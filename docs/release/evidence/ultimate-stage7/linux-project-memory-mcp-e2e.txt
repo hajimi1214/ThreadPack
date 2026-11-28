@@ -1,0 +1,33 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts tests/browser/project-shared-state.spec.ts --workers=1
+
+
+Running 24 tests using 1 worker
+
+  ✓   1 [chromium] › tests/browser/project-memory.spec.ts:187:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (5.3s)
+  ✓   2 [chromium] › tests/browser/project-memory.spec.ts:241:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (5.6s)
+  ✓   3 [chromium] › tests/browser/project-memory.spec.ts:307:1 › a project without facts can export its project-scoped context pack (2.2s)
+  ✓   4 [chromium] › tests/browser/project-memory.spec.ts:323:1 › rejecting a fact invalidates generated Markdown and JSON context together (5.3s)
+  ✓   5 [chromium] › tests/browser/project-memory.spec.ts:364:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (5.9s)
+  ✓   6 [chromium] › tests/browser/project-memory.spec.ts:419:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (6.4s)
+  ✓   7 [chromium] › tests/browser/project-memory.spec.ts:534:1 › user preferences are categorized, reviewed, and included with their lifecycle status (4.0s)
+  ✓   8 [chromium] › tests/browser/project-memory.spec.ts:568:1 › rejected claims stay terminal until the user creates a linked review candidate (9.2s)
+  ✓   9 [chromium] › tests/browser/project-memory.spec.ts:652:1 › expired facts leave current context while preserving signed history after reload (5.8s)
+  ✓  10 [chromium] › tests/browser/project-memory.spec.ts:706:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (5.3s)
+  ✓  11 [chromium] › tests/browser/project-memory.spec.ts:763:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (4.7s)
+  ✓  12 [chromium] › tests/browser/project-memory.spec.ts:810:1 › version-one project backups restore after the IndexedDB schema migration (3.3s)
+  ✓  13 [chromium] › tests/browser/project-memory.spec.ts:830:1 › project backup versions one through eight migrate with a deterministic untrusted history record (6.1s)
+  ✓  14 [chromium] › tests/browser/project-memory.spec.ts:883:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (2.8s)
+  ✓  15 [chromium] › tests/browser/project-memory.spec.ts:902:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (6.2s)
+  ✓  16 [chromium] › tests/browser/project-memory.spec.ts:983:1 › indexed database version one projects survive the schema upgrade and accept memory facts (4.0s)
+  ✓  17 [chromium] › tests/browser/project-memory.spec.ts:1049:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (13.0s)
+  ✓  18 [chromium] › tests/browser/project-memory.spec.ts:1238:1 › deleting an imported trust copy leaves the source project anchor intact (4.1s)
+  ✓  19 [chromium] › tests/browser/project-memory.spec.ts:1309:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit (8.7s)
+  ✓  20 [chromium] › tests/browser/project-memory.spec.ts:1385:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (6.8s)
+  ✓  21 [chromium] › tests/browser/project-memory.spec.ts:1508:1 › changing evidence relationships revokes the prior signed fact confirmation (4.0s)
+  ✓  22 [chromium] › tests/browser/project-memory.spec.ts:1537:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (5.4s)
+  ✓  23 [chromium] › tests/browser/project-memory.spec.ts:1626:1 › missing source revisions remain visible as unverified without breaking project memory reads (7.0s)
+  ✓  24 [chromium] › tests/browser/project-shared-state.spec.ts:38:1 › project changes update one authorized shared file and survive a reload (18.1s)
+
+  24 passed (2.8m)

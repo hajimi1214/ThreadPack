@@ -1,0 +1,36 @@
+Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255)[2m from https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip[22m
+Error: Download failed: server returned code 404 body '<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip</Details></Error>'. URL: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+    at IncomingMessage.handleError (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34250:23)
+    at IncomingMessage.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255)[2m from https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip[22m
+Error: Download failed: server returned code 404 body '<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip</Details></Error>'. URL: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+    at IncomingMessage.handleError (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34250:23)
+    at IncomingMessage.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255)[2m from https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip[22m
+Error: Download failed: server returned code 404 body '<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip</Details></Error>'. URL: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+    at IncomingMessage.handleError (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34250:23)
+    at IncomingMessage.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255)[2m from https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip[22m
+Error: Download failed: server returned code 404 body '<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip</Details></Error>'. URL: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+    at IncomingMessage.handleError (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34250:23)
+    at IncomingMessage.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255)[2m from https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip[22m
+Error: Download failed: server returned code 404 body '<?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip</Details></Error>'. URL: https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+    at IncomingMessage.handleError (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34250:23)
+    at IncomingMessage.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1729:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Failed to install browsers
+Error: Failed to download Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255), caused by
+Error: Download failure, code=1
+    at ChildProcess.<anonymous> (/tmp/threadpack-linux-cft-mirror-src-MUK6bs/node_modules/playwright-core/lib/coreBundle.js:34127:32)
+    at ChildProcess.emit (node:events:508:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:294:12)

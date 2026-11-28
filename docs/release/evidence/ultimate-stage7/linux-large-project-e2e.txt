@@ -1,0 +1,11 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-large-persistence.spec.ts --workers=1
+
+
+Running 1 test using 1 worker
+
+THREADPACK_LARGE_PROJECT_METRICS {"browser":"chromium","sampleCount":1,"sourceBytes":104845392,"sourceGenerationMs":310.8349380000001,"coldStartMs":441.657733,"coldNavigationMs":237.10000000000582,"importAndParseMs":4041.6952380000002,"heapAfterImport":{"usedJSHeapSize":11200000,"totalJSHeapSize":15200000,"jsHeapSizeLimit":3760000000},"persistProjectMs":6505.212240000001,"storedRevisionBytes":104871301,"hotStartMs":316.4191489999994,"searchToVisibleResultMs":3031.9697610000003,"heapAfterSearch":{"usedJSHeapSize":11200000,"totalJSHeapSize":15200000,"jsHeapSizeLimit":3760000000}}
+  ✓  1 [chromium] › tests/browser/project-large-persistence.spec.ts:19:1 › large saved snapshots above the external import limit survive reload and search (25.0s)
+
+  1 passed (43.1s)

@@ -8,7 +8,7 @@ Starting candidate HEAD: `f08bbeb963001307bca6e4593cfd1e758fbfe269`
 
 Source commit: `437065946770a30b40a6c009ad8b0f83eff3e14a`
 
-Test commits: `c670acf777ef11985e023eb8c16dcff91f2b4abc`, `3a69998fac16d7533f031cafa7cc491f0de585b5`
+Test and compatibility commits: `c670acf777ef11985e023eb8c16dcff91f2b4abc`, `3a69998fac16d7533f031cafa7cc491f0de585b5`, `9341c54ac02b4b3e883e5bd5aaab0946af3501b9`, `0752c5d01ba8006f1f4d20ab67795a5608cf6f9c`
 
 Status: **IN PROGRESS**. This checkpoint closes one verified browser-policy defect and records the broader audit boundary. It is not Stage 7 completion.
 
@@ -16,7 +16,7 @@ Status: **IN PROGRESS**. This checkpoint closes one verified browser-policy defe
 
 The production HTML CSP restricted `connect-src` to same-origin and a local Vite WebSocket, while the optional memory-extraction UI accepts user-selected HTTPS endpoints. A Chromium test against a locally intercepted `https://threadpack-ai.example.invalid/v1/chat/completions` request showed `fetch` blocked by CSP and the Playwright route handler was never reached.
 
-The production CSP now allows HTTPS connections and HTTP only for localhost/loopback hosts, while preserving the existing default-deny policy for scripts, workers, images, fonts, forms, and objects. The AI feature continues to require the explicit user opt-in, selected conversations, validated endpoint, and explicit submit action. Remote redirects remain rejected and browser credentials remain omitted. The browser regression now uses an `.invalid` HTTPS endpoint and intercepts the request locally, so no external network service receives test data.
+The production CSP now allows HTTPS connections and HTTP only for localhost/loopback hosts, while preserving the existing default-deny policy for scripts, workers, images, fonts, forms, and objects. A later Linux run found that Chromium rejects the CSP source expression `http://[::1]:*`. The policy now uses the valid default-port source `http://[::1]`, and endpoint validation rejects custom ports for literal IPv6 loopback URLs while retaining `localhost` and IPv4 loopback custom ports. The browser regression asserts that CSP emits no invalid-source warning. The AI feature continues to require the explicit user opt-in, selected conversations, validated endpoint, and explicit submit action. Remote redirects remain rejected and browser credentials remain omitted. The browser test uses an `.invalid` HTTPS endpoint intercepted locally, so no external service receives test data.
 
 ## Validation
 
@@ -29,32 +29,38 @@ The production CSP now allows HTTPS connections and HTTP only for localhost/loop
 | AI extraction browser regression on Chromium | VERIFIED, 1/1 passed |
 | AI extraction browser regression on Firefox | VERIFIED, 1/1 passed |
 | AI extraction browser regression on WebKit | VERIFIED, 1/1 passed |
+| CSP IPv6 loopback source syntax and endpoint compatibility | VERIFIED, invalid-source assertion passes on Chromium, Firefox, WebKit and Ubuntu Chromium; literal IPv6 loopback HTTP accepts default port and rejects custom port |
 | `npm audit --audit-level=high` | VERIFIED, zero known vulnerabilities reported |
 | `npm audit --omit=dev --audit-level=high` | VERIFIED, zero known production vulnerabilities reported |
 | ZIP entry-count and expansion-bomb bounds | VERIFIED, 257 entries rejected; a 102,454-byte archive declaring 104,857,601 expanded bytes was rejected before decompression |
-| 100 MiB-class saved-project import, persistence, reload, and search | VERIFIED, one synthetic sample on each of Chromium, Firefox and WebKit; measured values below |
-| Linux, performance baselines, forced-kill recovery, and long-run memory | NOT VERIFIED |
+| Windows 100 MiB project persistence/search | VERIFIED, one synthetic sample on Chromium, Firefox and WebKit |
+| Ubuntu 26.04 WSL2 typecheck/unit/build/audits | VERIFIED, typecheck and build passed; 262/262 unit tests; both audits reported zero vulnerabilities |
+| Ubuntu 26.04 WSL2 project-memory and MCP shared-state E2E | VERIFIED, Chromium 24/24, including the no-invalid-CSP-source assertion |
+| Ubuntu 26.04 WSL2 large-project E2E | VERIFIED, 104,845,392-byte input and 104,871,301-byte saved revision survived reload and deep search |
+| Forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior | NOT VERIFIED |
 
-The remote-shaped endpoint resolves to `.invalid` and is intercepted by Playwright. No test request was sent to an external service.
+The remote-shaped endpoint resolves to `.invalid` and is intercepted by Playwright. No test request was sent to an external service. The Linux browser regression verifies the production CSP source syntax after the invalid IPv6 wildcard source was removed.
 
 ## Large-project measurements
 
-The existing large-persistence browser test generated a 104,845,392-byte source and verified a 104,871,301-byte saved revision after reload and search. Timings are one sample per browser on this Windows host with a local production preview. They are observations, not acceptance thresholds.
+The existing large-persistence browser test generated a 104,845,392-byte source and verified a 104,871,301-byte saved revision after reload and search. Timings are one sample per browser on the listed Windows or Ubuntu 26.04 WSL2 host with a local production preview. They are observations, not acceptance thresholds.
 
 | Browser | Cold page start | Navigation | Import and parse | Project persistence | Reload | Search to result | Renderer JS heap after import/search |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Chromium | 391 ms | 192 ms | 3.05 s | 3.10 s | 191 ms | 3.07 s | 11.9 MB / 11.9 MB |
 | Firefox | 661 ms | 541 ms | 3.32 s | 4.46 s | 295 ms | 2.05 s | unavailable |
 | WebKit | 237 ms | 195 ms | 2.94 s | 5.28 s | 682 ms | 2.30 s | unavailable |
+| Ubuntu Chromium | 442 ms | 237 ms | 4.04 s | 6.51 s | 316 ms | 3.03 s | 11.2 MB / 11.2 MB |
 
-`performance.memory` was available only in Chromium and measures the page renderer's JavaScript heap, not total browser or worker-process memory. These single samples do not establish long-run stability, peak memory, Linux performance, or a cross-device target.
+`performance.memory` was available in Chromium on both Windows and Ubuntu and measures the page renderer's JavaScript heap, not total browser or worker-process memory. Firefox and WebKit did not expose it in the test context. These single samples do not establish long-run stability, peak memory, or a cross-device target.
 
 ## Broader security findings
 
 - **P1 external-client boundary remains open.** WorkBuddy 5.11.3's read-only ThreadPack model request was accompanied by a built-in workspace-root action outside the synthetic test authorization. The final response said the default workspace was empty, but execution of the directory read is not independently verifiable. No further WorkBuddy model calls were made. See `docs/release/phase-reports/ultimate-stage6-workbuddy-readonly-validation.md`.
 - **P2 CSP tradeoff.** Supporting a user-configured HTTPS endpoint requires `connect-src https:`. The app sends data only through its explicit AI flow, but an application-script compromise could use the broader network allowance. A nonce/hash-based inline-script policy is not implemented because the production bundle is single-file and currently requires inline script/style allowances.
+- **P2 IPv6 local endpoint limit.** CSP permits literal `http://[::1]` only on the default HTTP port because the browser rejected the wildcard-port form. Custom-port local endpoints should use `localhost` or `127.0.0.1`.
 - **P2 Windows local credential permissions.** The MCP registry and config are user-local, but Windows ACL inheritance is not verified by the CLI.
-- **NOT VERIFIED.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, Windows ACL behavior, and Linux behavior have not been measured. The tested ZIP cases cover entry count and declared expansion size limits.
+- **NOT VERIFIED.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, and Windows ACL behavior have not been measured. Linux Chromium passed the project-memory/shared-state suite and the 100 MiB persistence flow. Linux performance has only one sample and no baseline target. The tested ZIP cases cover entry count and declared expansion size limits.
 
 The WorkBuddy temporary service is disabled. The temporary configuration file and isolated test directory remain pending the user's action-time confirmation for an irreversible in-app connector deletion. They are not part of the repository or the MCP server's current active state.
 
@@ -67,8 +73,34 @@ The WorkBuddy temporary service is disabled. The temporary configuration file an
 - `docs/release/evidence/ultimate-stage7/csp-typecheck.txt`
 - `docs/release/evidence/ultimate-stage7/csp-unit-tests-redacted.txt` records 261/261 tests. The committed copy redacts the test-only secret sentinel; the raw output remains in the ignored local `raw/` directory.
 - `docs/release/evidence/ultimate-stage7/csp-production-build.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-typecheck.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-unit-tests-redacted.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-production-build.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-chromium-e2e.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-firefox-e2e.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-webkit-e2e-final.txt`
+- `docs/release/evidence/ultimate-stage7/ipv6-csp-typecheck.txt`, `ipv6-csp-unit-tests-redacted.txt`, and `ipv6-csp-production-build.txt`
 - `docs/release/evidence/ultimate-stage7/npm-audit-all.txt`
 - `docs/release/evidence/ultimate-stage7/npm-audit-production.txt`
+- `docs/release/evidence/ultimate-stage7/linux-environment-redacted.txt`
+- `docs/release/evidence/ultimate-stage7/linux-runtime-sha256.txt`
+- `docs/release/evidence/ultimate-stage7/linux-node-version.txt`
+- `docs/release/evidence/ultimate-stage7/linux-npm-ci.txt`
+- `docs/release/evidence/ultimate-stage7/linux-typecheck.txt`
+- `docs/release/evidence/ultimate-stage7/linux-unit-tests-redacted.txt` records 262/262 tests. The committed copy redacts a test-only sentinel; the original run log remains in the ignored local `raw/` directory.
+- `docs/release/evidence/ultimate-stage7/linux-production-build.txt`
+- `docs/release/evidence/ultimate-stage7/linux-npm-audit-all.txt`
+- `docs/release/evidence/ultimate-stage7/linux-npm-audit-production.txt`
+- `docs/release/evidence/ultimate-stage7/linux-final-typecheck.txt`, `linux-final-unit-tests-redacted.txt`, `linux-final-production-build.txt`, `linux-final-npm-audit-all.txt`, and `linux-final-npm-audit-production.txt` are the exact-candidate checks rerun after the IPv6 CSP fix.
+- `docs/release/evidence/ultimate-stage7/linux-playwright-install-chromium.txt`
+- `docs/release/evidence/ultimate-stage7/linux-playwright-install-chromium-retry.txt` records initial Playwright CDN download resets. The final run used a direct official Google Storage headless-shell archive, verified against Google object MD5 metadata, and unpacked required libraries into a temporary directory without changing system packages.
+- `docs/release/evidence/ultimate-stage7/linux-chromium-dependency-download-final.txt`, `linux-chrome-headless-integrity.txt`, and `linux-cft-chrome-version.txt` record the verified temporary browser/runtime setup.
+- `docs/release/evidence/ultimate-stage7/linux-project-memory-mcp-e2e.txt` records 24/24 Linux Chromium project/memory/MCP cases, including the CSP-source validity assertion.
+- `docs/release/evidence/ultimate-stage7/linux-large-project-e2e.txt` records the Linux large-project reload/search test and measured values.
+- `docs/release/evidence/ultimate-stage7/linux-project-memory-mcp-e2e.txt` and `linux-large-project-e2e.txt` record the exact-candidate 24/24 project/MCP suite and large-persistence test after the CSP syntax correction.
+- `docs/release/evidence/ultimate-stage7/linux-final-runtime-sha256.txt`, `linux-final-node-version.txt`, `linux-final-npm-ci.txt`, `linux-final-typecheck.txt`, `linux-final-unit-tests-redacted.txt`, `linux-final-production-build.txt`, and `linux-final-npm-audit-*.txt` are the exact-candidate Linux checks on commit `0752c5d`.
+- `docs/release/evidence/ultimate-stage7/linux-project-memory-mcp-e2e.txt` and `linux-large-project-e2e.txt` were rerun from that exact source snapshot. They include the AI endpoint CSP-source assertion and the 100 MiB persistent snapshot measurement.
+- `docs/release/evidence/ultimate-stage7/linux-csp-chromium-e2e.txt` records the initial Linux AI endpoint smoke test. The final 24-test run also contains and passes that AI extraction case with the CSP-source assertion.
 - `docs/release/evidence/ultimate-stage7/stage7-security-unit-tests-redacted.txt` records the final 262/262 Node test run, including the ZIP-limit cases. The committed copy redacts a test-only sentinel; the original raw output remains in the ignored local `raw/` directory.
 - `docs/release/evidence/ultimate-stage7/large-project-performance-chromium-final.txt`
 - `docs/release/evidence/ultimate-stage7/large-project-performance-firefox-final.txt`
