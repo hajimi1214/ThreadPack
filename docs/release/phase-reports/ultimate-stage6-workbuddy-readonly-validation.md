@@ -73,7 +73,9 @@ These observations verify the real model call and returned ThreadPack data. They
 - **NOT VERIFIED — Cross-project isolation, candidate writes, review, multi-client state refresh, and failure recovery.**
 - **NOT VERIFIED — Prompt-injection resistance.** The fixture contained only a benign historical note, not a malicious instruction sample.
 
-The separate `.workbuddy\mcp.json` config was created for this test and the MCP entry was disabled after the query. The synthetic backup and metadata log were copied to the evidence directory. The temporary `mcp.json` and working directory still exist at report time. WorkBuddy's MCP manager presents an irreversible Delete confirmation for the cached connector entry, which was canceled. PowerShell removal of the temporary config and directory was rejected twice by the automatic review policy with `blocked by policy`. Action-time confirmation is pending before retrying cleanup. The MCP entry remains disabled.
+The separate `.workbuddy\mcp.json` config was created for this test and the MCP entry was disabled after the query. The synthetic backup and metadata log were copied to the evidence directory. After verifying that the config contained only this read-only test entry and that the temporary directory contained only the two expected synthetic artifacts with matching hashes, both were removed and their absence was verified. The WorkBuddy MCP manager still retains a disabled cached connector row. Its in-app Delete button presented an irreversible confirmation, which was canceled. The local service and config are absent, so that row cannot launch the removed test server. Deleting the client-managed cached row remains pending action-time confirmation.
+
+The post-test filesystem state and connection-log hash/count summary are recorded in `docs/release/evidence/ultimate-stage6/workbuddy-stage6-cleanup-verification.txt`.
 
 ## Evidence files
 

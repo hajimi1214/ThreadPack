@@ -1,0 +1,15 @@
+ThreadPack WorkBuddy Stage 6 cleanup verification
+Date: 2026-11-29
+WorkBuddy: 5.11.3
+ThreadPack candidate: f08bbeb963001307bca6e4593cfd1e758fbfe269
+Temporary MCP mode: stdio, read-only, no inbox
+
+Before removal, the MCP config was checked to contain only the threadpack-stage6-readonly entry. Its command, args, read-only flag, backup path, and separate metadata-log path matched this test. The temporary data directory contained exactly connection-log.jsonl and synthetic-project-v8.jsonl. Both file hashes matched the values in the WorkBuddy validation report.
+
+After removal, verified with direct filesystem existence checks:
+C:\Users\30317\.workbuddy\mcp.json: absent
+D:\Github项目\ThreadPack-阶段资料\workbuddy-mcp-acceptance: absent
+
+WorkBuddy's MCP manager retains a disabled cached connector row. Its Delete action displayed an irreversible confirmation and was canceled. With the config and test directory absent, no ThreadPack MCP process or test backup remains available to that connector row.
+
+The redacted/canonical copies of the synthetic backup and metadata-only connection log remain in docs/release/evidence/ultimate-stage6/ for audit. The connection log records 12 metadata events, including tools/list and three successful ThreadPack tool calls. It contains no prompt arguments or project context bodies.

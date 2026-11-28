@@ -62,7 +62,7 @@ The existing large-persistence browser test generated a 104,845,392-byte source 
 - **P2 Windows local credential permissions.** The MCP registry and config are user-local, but Windows ACL inheritance is not verified by the CLI.
 - **NOT VERIFIED.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, and Windows ACL behavior have not been measured. Linux Chromium passed the project-memory/shared-state suite and the 100 MiB persistence flow. Linux performance has only one sample and no baseline target. The tested ZIP cases cover entry count and declared expansion size limits.
 
-The WorkBuddy temporary service is disabled. The temporary configuration file and isolated test directory remain pending the user's action-time confirmation for an irreversible in-app connector deletion. They are not part of the repository or the MCP server's current active state.
+The WorkBuddy temporary `mcp.json` and isolated synthetic test directory have been removed after verifying their exact contents and SHA-256 hashes. WorkBuddy retains a disabled cached connector row whose in-app deletion is irreversible and still awaits action-time confirmation. No active ThreadPack service, inbox, or config remains from the test.
 
 ## Evidence files
 
