@@ -28,9 +28,10 @@ const categories: MemoryCategory[] = ['goal', 'decision', 'preference', 'constra
 export function validateAIEndpoint(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { throw new Error('Enter a valid AI endpoint URL.'); }
-  const localHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+  const localHttpHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+    || url.hostname === '[::1]' && !url.port;
   if (url.username || url.password || url.search || url.hash
-    || url.protocol !== 'https:' && !(url.protocol === 'http:' && localHost)) {
+    || url.protocol !== 'https:' && !(url.protocol === 'http:' && localHttpHost)) {
     throw new Error('AI endpoints must use HTTPS. HTTP is allowed only for localhost.');
   }
   return url.toString();
