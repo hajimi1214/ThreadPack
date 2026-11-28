@@ -453,6 +453,12 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
   let capturedAuthorization = '';
   let capturedEvidence = '';
   let routeError = '';
+  const cspSourceErrors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /Content Security Policy.*invalid source/i.test(message.text())) {
+      cspSourceErrors.push(message.text());
+    }
+  });
   await page.route('**/v1/chat/completions', async route => {
     try {
       const request = route.request();
@@ -492,6 +498,7 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
   expect(capturedAuthorization).toBe(`Bearer ${secret}`);
   expect(capturedEvidence).toContain('The service must never send conversation text over the network.');
   expect(routeError).toBe('');
+  expect(cspSourceErrors).toEqual([]);
 
   await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
