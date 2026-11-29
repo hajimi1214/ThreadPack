@@ -786,7 +786,7 @@ test('MCP recovers a recent inbox lock owned by a process that has terminated', 
       sourceName: 'recovery.json', createdAt: 1 } },
   ].map(record => JSON.stringify(record)).join('\n') + '\n';
   await writeFile(backupPath, backup, 'utf8');
-  await writeFile(inboxPath, '', 'utf8');
+  await writeFile(inboxPath, '{"type":"threadpack_update","version":1,"proposal":', 'utf8');
   const lockOwner = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   await once(lockOwner, 'spawn');
   const ownerPid = lockOwner.pid;

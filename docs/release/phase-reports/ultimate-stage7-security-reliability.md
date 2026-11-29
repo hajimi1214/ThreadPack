@@ -136,12 +136,12 @@ This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGR
 
 ## MCP inbox stale-lock recovery checkpoint
 
-Cross-process MCP inbox locks now remove a lock immediately when its recorded owner PID is confirmed dead. Locks whose metadata is incomplete still use the existing age threshold so a concurrent process that just created a lock is not mistaken for a crashed owner. A regression writes a recent lock record with a non-running owner PID, submits an evidence-bound candidate, and verifies the candidate is appended as one newline-terminated JSONL record, the stale lock is removed, and the input project backup remains byte-for-byte unchanged.
+Cross-process MCP inbox locks now remove a lock immediately when its recorded owner PID is confirmed dead. Locks whose metadata is incomplete still use the existing age threshold so a concurrent process that just created a lock is not mistaken for a crashed owner. A regression starts and terminates a child process, then constructs its recent dead-PID lock state together with an unterminated partial JSONL tail, as would remain after interrupted append. The next request recovers the partial tail, submits an evidence-bound candidate, and verifies exactly one complete newline-terminated JSONL record, stale-lock removal, and a byte-for-byte unchanged project backup. The pre-existing concurrency regression additionally submits the same idempotency key from eight concurrent MCP subprocesses and verifies one appended record and seven deduplicated results.
 
 | Validation | Result | Evidence |
 | --- | --- | --- |
 | TypeScript type check | VERIFIED, exit code 0 | `inbox-lock-typecheck.txt` |
-| Full Node suite including stale-lock recovery | VERIFIED, 263 passed, 0 failed | `inbox-lock-unit-tests.txt` |
+| Full Node suite including Windows ACL, stale-lock and concurrent-submission coverage | VERIFIED, 264 passed, 0 failed | `inbox-lock-unit-tests.txt` |
 | Production web and CLI build | VERIFIED, exit code 0 | `inbox-lock-production-build.txt` |
 | Chromium project/MCP/shared-state/coordinator/memory E2E after lock change | VERIFIED, 34 passed | `inbox-lock-browser-e2e.txt` |
 
