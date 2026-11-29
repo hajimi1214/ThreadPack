@@ -1,0 +1,21 @@
+Date: 2026-11-29
+Client: WorkBuddy 5.11.3
+ThreadPack candidate: release-candidate/third-round-stage5-baseline at 5988d5406c438e4e10f2da38de16b5d33e609a5c
+Project scope: synthetic-project-stage6-workbuddy
+
+Bounded UI observations
+
+- The WorkBuddy composer displayed "Allow full access".
+- The visible model reply repeated the candidate open-question and its synthetic quote. It said the project snapshot still had 0 candidate updates in the project audit and distinguished that from items awaiting review in the inbox.
+- The same visible reply claimed it had recorded the interaction in a WorkBuddy memory file. The path and file contents were intentionally not inspected because that WorkBuddy local state is outside the ThreadPack synthetic test scope. Whether the write occurred is NOT VERIFIED.
+- ThreadPack Project Library displayed a shared-state file requiring renewed permission.
+- ThreadPack Project Library displayed `threadpack-live-project.jsonl · 0 pending` and an inbox permission error. The independently inspected `updates.jsonl` still contains the candidate, so the project UI had not imported it.
+- An automated attempt to open the inbox picker was intercepted by the browser automation layer. No file was replaced and no candidate was approved or rejected.
+- WorkBuddy's temporary MCP config remained limited to the synthetic project's read and candidate-update capabilities, with task coordination disabled. The attempt to restore the previously absent config file was rejected by the command tool policy. No alternate deletion command was attempted.
+
+Evidence boundaries
+
+- This file is a bounded manual transcription of the visible client and project UI, not a raw model transcript.
+- The metadata-only MCP log does not capture WorkBuddy's prompt, full response body, or local-file operations.
+- No real project file or WorkBuddy memory file was read or modified.
+- Candidate status remains pending in the source inbox. No ThreadPack user review event was created.

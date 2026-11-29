@@ -180,3 +180,25 @@ ThreadPack 浏览器项目库确认恢复了同一个合成项目及其静态事
 当前用户级 WorkBuddy 临时配置和合成测试目录仍存在于本地，以便继续完成审核链路；未发现运行中的 ThreadPack MCP 子进程。任务结束或客户端验证明确停止时，必须按原始状态移除临时配置和测试目录，并验证其恢复为不存在。不得把旧版只读清理记录误读为当前测试配置已清理。
 
 阶段 6 继续标记 **IN PROGRESS**。WorkBuddy 的范围外本地文件访问风险为 P1，真实候选审核和跨客户端读取也未完成。没有充分证据宣布阶段通过。
+
+### 后续现场复核与安全状态
+
+随后对同一合成项目的当前浏览器状态和 WorkBuddy 5.11.3 会话作了复核，结果以 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-ui-followup.txt` 中的脱敏手工观察摘要为准。
+
+ThreadPack 项目面板显示共享快照文件需要重新授权。候选收件箱连接指向空的 `threadpack-live-project.jsonl`，界面显示 0 条待审并报告收件箱读取权限不足。实际候选仍保存在 `updates.jsonl`，项目库没有导入它。Playwright 浏览器接管拦截了原生 `showOpenFilePicker`，所以不能自动把正确收件箱重新选入；本次没有将空文件覆盖或误认为候选已审。
+
+WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再次读取到的项目快照仍为 0 条已进入审计记录的候选，并声称已把这次交互写入 WorkBuddy 自身的记忆文件。该路径属于测试授权范围外的 WorkBuddy 本地状态，没有读取或修改该文件，也没有独立确认写入是否发生。WorkBuddy 输入区仍显示“允许完全访问”。因此，先前的 P1 本地访问边界问题继续开放，并新增了模型声称执行范围外本地记忆写入、执行状态 **NOT VERIFIED** 的证据。此结果不代表 ThreadPack MCP 工具读取或写入了该文件。
+
+尝试通过 PowerShell 恢复用户级 WorkBuddy 配置的原始“文件不存在”状态时，命令执行工具以 `Rejected by policy` 拒绝了删除操作。该配置仍只包含先前授权的合成项目候选更新连接，未授予任务协调。没有尝试使用其他命令绕过该拒绝。当前没有新的 ThreadPack MCP 请求继续进行。配置和收件箱的清理仍待完成。
+
+| 验收项 | 后续现场状态 |
+| --- | --- |
+| WorkBuddy 当前权限模式 | VERIFIED，界面显示“允许完全访问” |
+| WorkBuddy 声称的本地记忆写入 | NOT VERIFIED，回复中有该声明，未检查声明指向的文件 |
+| 正确收件箱导入 ThreadPack | FAILED，本地项目库连接了空的 `threadpack-live-project.jsonl`，`updates.jsonl` 的候选未进入项目库 |
+| 共享快照当前可读取状态 | NOT VERIFIED，项目面板要求重新授权；MCP 配置仍指向静态合成快照 |
+| 用户审核及共享版本刷新 | NOT VERIFIED，没有对候选执行接受或拒绝 |
+| 临时 WorkBuddy 配置清理 | FAILED，执行工具拒绝删除；配置仍存在 |
+| 合成数据和真实用户文件边界 | VERIFIED，未读取或修改 WorkBuddy 本地记忆文件 |
+
+该复核进一步确认阶段 6 尚未通过。停止调用 WorkBuddy 写入工具，直到本地文件访问边界和临时客户端配置处理完毕。
