@@ -132,7 +132,7 @@
 2. **P2** 凭据签发、轮换和撤销目前通过 CLI 管理，配置向导只生成手动粘贴的示例，不会主动探测外部客户端。连接日志按需启用，达到上限后需手动轮换。
 3. **P2** 归档仅整理 ThreadPack 活动列表，不会撤销共享 MCP 文件连接。UI 已对此作出提示。
 4. **P2** 本次只在 Windows Chromium 环境验证，Linux、Firefox、WebKit 与真实外部 AI 客户端均未验证。
-5. **P2** POSIX 注册表/日志权限行为未在 Linux 验证；Windows ACL 继承也未检查。
+5. **P2 at this checkpoint** POSIX 注册表/日志权限行为未在 Linux 验证；Windows 注册表 ACL 当时未检查。后续 Stage 7 Windows ACL checkpoint 已验证 ThreadPack 注册表及其直接父目录拒绝其他身份的 allow ACL。POSIX ACL 的 Linux 主机行为仍 NOT VERIFIED，独立 WorkBuddy 客户端配置 ACL 仍不由 ThreadPack 校验。
 6. **P3** `--check` 对预期错误使用 CLI 现有的通用错误隐藏行为，失败可识别但原因可能需要手动检查参数和文件。
 
 没有发现本检查点造成的 P0/P1 缺陷。阶段 6 仍有真实客户端能力验证和实机验证未完成，保持 IN PROGRESS，不能以本报告宣布阶段完成或正式发布。
@@ -218,3 +218,7 @@ WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再�
 为阻止当前 WorkBuddy 临时配置继续访问 ThreadPack，已通过候选 CLI 撤销 `workbuddy-stage6` 注册客户端。注册表回读显示该主体仍精确限定到合成项目，`taskCoordination=false`，并有非空 `revokedAt`。随后按 `node.exe` 进程映像名和候选 CLI 路径过滤的只读进程检查结果为 0 个活动 MCP 子进程。摘要证据保存在 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-revocation-status.txt`。
 
 WorkBuddy 用户级 `mcp.json` 仍存在并引用已撤销凭据；尝试恢复原先文件缺失状态的删除命令被执行工具策略拒绝。没有尝试绕过该拒绝。注册表每次请求都会重新校验客户端凭据，因此现存配置不能通过当前注册表认证。该清理限制仍需处理。WorkBuddy 应用本身的“允许完全访问”模式不会由 ThreadPack 凭据撤销改变；本次未再向 WorkBuddy 发送模型请求。阶段 6 的 P1 客户端本地访问边界仍开放。
+
+随后候选代码增加了 Windows 注册表及其父目录 ACL 检查。实测 WorkBuddy 临时配置目录有 `CodexSandboxUsers` 读取授权，D: 合成测试目录继承了 `Authenticated Users` 修改权限。当前注册表操作会拒绝这些广泛权限路径，所以该旧测试配置不能重新启用。实际客户端配置里的 bearer token 的 ACL 未由 ThreadPack 检查；该客户端配置目录仍属于 WorkBuddy 安全边界风险。Windows 受保护目录上的 MCP 凭据测试另见阶段 7 Windows ACL 检查点。
+
+Stage 7 的后续 Windows 回归在受保护的隔离测试目录中验证了注册表父目录权限、注册表文件权限、拒绝宽 ACL、并确保未在不安全目录创建注册表或锁文件。当前 Windows 全量验证为 264/264 Node 测试通过，Chromium 项目/MCP 回归 34/34，类型检查与生产构建通过。专项目录 ACL 测试位于 `docs/release/evidence/ultimate-stage7/windows-acl-SHA256SUMS.txt`。

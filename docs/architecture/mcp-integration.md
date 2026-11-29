@@ -16,7 +16,7 @@ ThreadPack 提供本地 stdio MCP 服务，入口位于 `cli/mcp-server.ts`。�
 
 `threadpack mcp-client issue` 为客户端项目组合生成 256 位随机 bearer token。注册表仅保存 SHA-256 摘要，不保存令牌明文。`list` 不显示摘要或令牌，`rotate` 立即使旧令牌失效，`revoke` 保留撤销记录。MCP 服务在启动及每次资源/工具请求前重新验证客户端、项目范围和权限。令牌从环境变量读取，不出现在命令参数或连接日志中。
 
-这是 ThreadPack 本机注册主体的持有者认证。它不能证明 WorkBuddy、Codex、Claude Code 等外部平台的账号或操作者身份，也不提供跨 Windows 用户账户、远程网络服务或同一操作系统账户内恶意进程的隔离。凭据注册表在 POSIX 系统上要求仅当前用户访问；Windows ACL 由文件父目录继承，本版本没有独立读取和验证 Windows ACL。客户端配置可能包含 bearer token，应按密钥文件保管。
+这是 ThreadPack 本机注册主体的持有者认证。它不能证明 WorkBuddy、Codex、Claude Code 等外部平台的账号或操作者身份，也不提供跨 Windows 用户账户、远程网络服务或同一操作系统账户内恶意进程的隔离。凭据注册表在 POSIX 系统上要求仅当前用户访问；Windows 会校验注册表文件及直接父目录 ACL，仅接受当前用户、SYSTEM 与 Administrators 的 allow 规则，并要求当前用户具有完全控制。宽 ACL 的路径会 fail closed，CLI 不会自动更改既有父目录权限。独立 MCP 客户端配置可能包含 bearer token，其 ACL 不由 ThreadPack 校验，应按密钥文件保管。
 
 MCP 候选更新通路写入单独 inbox，并由用户审核后才可能影响正式项目记录。运行中已认证的主体可提交候选，但共享 inbox 中的历史客户端标签和任务认领仍不具备离线密码学签名，默认继续作为未验证协调元数据展示。精确项目 ID 会在每次读取或写入前与备份项目 ID 比较。用户仍须通过操作系统文件权限保护共享备份、凭据注册表和 inbox。此机制不提供远程授权。
 

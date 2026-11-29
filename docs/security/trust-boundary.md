@@ -20,6 +20,8 @@ The Context Pack, Markdown export, JSON Context Pack, MCP Context, and MCP Tasks
 
 The browser stores projects in its current IndexedDB profile. Local MCP stdio reads only the explicitly selected backup and optional update inbox. Read-only access is the default. Registered local principals bind bearer-token possession to one exact project and independently granted write capabilities. This does not authenticate the external WorkBuddy, Codex, Claude Code, or other platform account and does not isolate malicious processes running under the same OS user.
 
+On Windows, ThreadPack verifies the registered-client registry file and its parent-directory ACL before using the registry. Only the current user, SYSTEM, and built-in Administrators may receive allow entries. This does not inspect the ACL of the separate WorkBuddy/Codex/Claude Code configuration file that may store the bearer token.
+
 For browser-selected AI endpoints, remote HTTP requests require HTTPS. Plain HTTP is limited to localhost and IPv4 loopback on their configured ports, and literal IPv6 loopback on the default HTTP port because the browser CSP accepts that host source without a wildcard port.
 
 An optional MCP connection log stores client-declared metadata, observed method/tool names, outcomes, and durations. It does not store prompts, arguments, or returned project context.

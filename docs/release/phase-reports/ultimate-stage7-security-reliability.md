@@ -37,7 +37,7 @@ The production CSP now allows HTTPS connections and HTTP only for localhost/loop
 | Ubuntu 26.04 WSL2 typecheck/unit/build/audits | VERIFIED, typecheck and build passed; 262/262 unit tests; both audits reported zero vulnerabilities |
 | Ubuntu 26.04 WSL2 project-memory and MCP shared-state E2E | VERIFIED, Chromium 24/24, including the no-invalid-CSP-source assertion |
 | Ubuntu 26.04 WSL2 large-project E2E | VERIFIED, 104,845,392-byte input and 104,871,301-byte saved revision survived reload and deep search |
-| Forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior | NOT VERIFIED |
+| Forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior | NOT VERIFIED at this initial checkpoint; the registry ACL subset is verified in the later Windows ACL checkpoint below |
 
 The remote-shaped endpoint resolves to `.invalid` and is intercepted by Playwright. No test request was sent to an external service. The Linux browser regression verifies the production CSP source syntax after the invalid IPv6 wildcard source was removed.
 
@@ -59,10 +59,10 @@ The existing large-persistence browser test generated a 104,845,392-byte source 
 - **P1 external-client boundary remains open.** WorkBuddy 5.11.3's read-only ThreadPack model request was accompanied by a built-in workspace-root action outside the synthetic test authorization. The final response said the default workspace was empty, but execution of the directory read is not independently verifiable. No further WorkBuddy model calls were made. See `docs/release/phase-reports/ultimate-stage6-workbuddy-readonly-validation.md`.
 - **P2 CSP tradeoff.** Supporting a user-configured HTTPS endpoint requires `connect-src https:`. The app sends data only through its explicit AI flow, but an application-script compromise could use the broader network allowance. A nonce/hash-based inline-script policy is not implemented because the production bundle is single-file and currently requires inline script/style allowances.
 - **P2 IPv6 local endpoint limit.** CSP permits literal `http://[::1]` only on the default HTTP port because the browser rejected the wildcard-port form. Custom-port local endpoints should use `localhost` or `127.0.0.1`.
-- **P2 Windows local credential permissions.** The MCP registry and config are user-local, but Windows ACL inheritance is not verified by the CLI.
-- **NOT VERIFIED.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, and Windows ACL behavior have not been measured. Linux Chromium passed the project-memory/shared-state suite and the 100 MiB persistence flow. Linux performance has only one sample and no baseline target. The tested ZIP cases cover entry count and declared expansion size limits.
+- **P2 Windows client-config permissions.** The later Windows checkpoint enforces ACLs for ThreadPack's registered-client registry. The separate WorkBuddy/client config can still contain a bearer token and is governed by that client's directory ACL, which ThreadPack does not inspect.
+- **NOT VERIFIED at the initial checkpoint.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, and Windows ACL behavior had not been measured. The final Windows checkpoint below verifies registry file and parent-directory ACL rejection. Windows ACLs on third-party client configuration remain outside that test. Linux Chromium passed the project-memory/shared-state suite and the 100 MiB persistence flow. Linux performance has only one sample and no baseline target. The tested ZIP cases cover entry count and declared expansion size limits.
 
-The WorkBuddy temporary `mcp.json` and isolated synthetic test directory have been removed after verifying their exact contents and SHA-256 hashes. WorkBuddy retains a disabled cached connector row whose in-app deletion is irreversible and still awaits action-time confirmation. No active ThreadPack service, inbox, or config remains from the test.
+At the time of the initial read-only WorkBuddy run, its temporary `mcp.json` and synthetic test directory had been removed after hash verification. A later candidate-write follow-up restored a temporary config and data directory. Their current status is recorded in the Stage 6 follow-up and revocation checkpoint below; the earlier cleanup statement describes only that first run.
 
 ## Evidence files
 
@@ -132,7 +132,7 @@ The project library previously treated loss of read permission on the candidate 
 
 The permission regression uses a synthetic fixture and local MCP subprocess only. It does not transmit data to a real AI endpoint. The browser permission adapter is test code and does not change production permission policy. The full test runs also retain the existing project conflict, backup recovery, signature verification, MCP authorization and context trust assertions.
 
-This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior, and additional fault recovery cases remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.
+This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because disk-full recovery, multi-hour operation, broad fault injection, and Windows client-configuration ACL behavior remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.
 
 ## MCP inbox stale-lock recovery checkpoint
 
@@ -149,4 +149,30 @@ This regression verifies detection of an exited PID represented by a fresh lock 
 
 The existing inbox idempotency/concurrency test was increased from two to eight simultaneous MCP subprocesses sharing the same inbox. All eight calls succeed, exactly one record is appended, one response reports `pending`, and seven report `already-submitted`. The focused regression passed 1/1 after the change. This expands contention coverage without removing prior lock, retry, interrupted-response, project-isolation, or assertion checks.
 
-The final test run after the eight-client contention change remains 263/263 with typecheck and production web/CLI build passing. The 34-case Chromium E2E run predates only the test-strengthening change; the production lock code did not change after that browser run. The commit report identifies those evidence scopes explicitly.
+## Windows MCP client registry ACL verification
+
+The candidate now verifies Windows access control lists on both the registered-client registry file and its parent directory. ACLs must be owned by the current user, grant the current user full control, and contain no allow entries for other identities beyond SYSTEM and built-in Administrators. Existing registries under a broadly writable/readable inherited directory fail closed. Newly created registry files have their DACL protected and explicitly limited before any token hash is written. Registry reads, client issue/rotate/revoke, and MCP authentication enforce the check. The CLI does not tighten an existing parent directory automatically, because changing that directory could affect unrelated files. Store registries in a dedicated user-protected directory.
+
+The Windows-only regression creates the test root with a protected ACL, verifies issue/list, adds an `Authenticated Users` modify grant to the parent directory and confirms reads and new registry issuance fail, removes the added grant, then adds an `Authenticated Users` read grant to the registry file and confirms reads fail until that grant is removed. The test cleans up both temporary ACL grants in `finally` blocks. A prior read-only ACL inspection found the real temporary WorkBuddy config directory grants `CodexSandboxUsers` read access and the D: synthetic test directory grants `Authenticated Users` modify access. The temporary WorkBuddy credential is already revoked; no active ThreadPack MCP process remains. The config file itself remains outside the restricted-registry check and its bearer-token ACL is NOT VERIFIED by ThreadPack.
+
+| Validation | Result | Evidence |
+| --- | --- | --- |
+| Windows registry and parent-directory ACL regression | VERIFIED on Windows | `windows-registry-acl-regression.txt`; included in the final 264-test suite |
+| Reject broad directory grant before creating registry or lock | VERIFIED on Windows | The ACL regression grants `Authenticated Users` modify access to the protected test root, then verifies issue fails and no registry or lock file is created |
+| Reject broad registry file read grant | VERIFIED on Windows | The ACL regression adds an `Authenticated Users` read ACE and verifies list fails until the ACE is removed |
+| Existing user WorkBuddy configuration ACL | NOT VERIFIED by ThreadPack registry policy | The JSON config is external client configuration and is not the registry. Its path was inspected read-only in the local acceptance session and has inherited `CodexSandboxUsers` read access |
+| Broad D: test directory ACL | FAILED against new registry requirement | The directory inherited `Authenticated Users` modify permission. It is unsuitable for new local registry issuance until placed in a protected per-user directory |
+
+This closes the previously unverified Windows ACL behavior for ThreadPack's client registry on the tested Windows host. It does not secure the separate client config, protect against malicious processes running as the same user, or repair existing broad parent directories. Linux POSIX ACL behavior remains based on the existing mode-bit checks and its separate platform test evidence.
+
+Final exact-candidate checks after the ACL enforcement and browser-fixture isolation passed TypeScript checking, **264/264** Node tests, production web/CLI build, the Windows ACL regression 1/1, and Chromium project/shared-state/coordinator/memory E2E **34/34**. The evidence summaries and SHA-256 list are in `docs/release/evidence/ultimate-stage7/windows-acl-*.txt`.
+
+At the eight-client contention checkpoint, the full suite passed 263/263 with typecheck and production web/CLI build passing. The current final counts below include the subsequent Windows ACL regression.
+
+## Final Windows ACL candidate verification
+
+The test harness now places browser-E2E MCP client registries in dedicated temporary directories with protected test-only ACLs. This allows the same ACL enforcement used by product clients to stay enabled during shared-state and task-coordination E2E tests.
+
+On the final ACL candidate, the Windows-only registry ACL regression passes 1/1. Full typecheck passes, the full Node suite passes **264/264**, and the web/CLI production build succeeds. The complete Chromium project library, project memory, shared-state, task coordination and MCP suite passes **34/34** after the test fixture directory was protected. Detailed results are in `docs/release/evidence/ultimate-stage7/windows-acl-final-typecheck.txt`, `windows-acl-final-unit-tests.txt`, `windows-acl-final-production-build.txt`, `windows-acl-browser-e2e.txt` and `windows-registry-acl-regression.txt`.
+
+The ACL check covers the Windows-hosted ThreadPack registry and its immediate parent directory. The local WorkBuddy `.workbuddy` directory still grants `CodexSandboxUsers` read access to the client configuration, and the D: synthetic acceptance directory grants `Authenticated Users` modify access. A registry in those broad directories now fails closed. The bearer token stored in the external WorkBuddy configuration is not protected by the ThreadPack registry ACL check. Stage 6 therefore retains the P1 WorkBuddy local-file boundary finding, and stage 7 does not claim system-wide ACL coverage.
