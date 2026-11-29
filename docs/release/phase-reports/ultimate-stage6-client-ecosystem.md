@@ -222,3 +222,11 @@ WorkBuddy 用户级 `mcp.json` 仍存在并引用已撤销凭据；尝试恢复�
 随后候选代码增加了 Windows 注册表及其父目录 ACL 检查。实测 WorkBuddy 临时配置目录有 `CodexSandboxUsers` 读取授权，D: 合成测试目录继承了 `Authenticated Users` 修改权限。当前注册表操作会拒绝这些广泛权限路径，所以该旧测试配置不能重新启用。实际客户端配置里的 bearer token 的 ACL 未由 ThreadPack 检查；该客户端配置目录仍属于 WorkBuddy 安全边界风险。Windows 受保护目录上的 MCP 凭据测试另见阶段 7 Windows ACL 检查点。
 
 Stage 7 的后续 Windows 回归在受保护的隔离测试目录中验证了注册表父目录权限、注册表文件权限、拒绝宽 ACL、并确保未在不安全目录创建注册表或锁文件。当前 Windows 全量验证为 264/264 Node 测试通过，Chromium 项目/MCP 回归 34/34，类型检查与生产构建通过。专项目录 ACL 测试位于 `docs/release/evidence/ultimate-stage7/windows-acl-SHA256SUMS.txt`。
+
+### 本地凭据包装器与临时客户端最终状态
+
+为避免 bearer token 留在可由 `CodexSandboxUsers` 读取的 `.workbuddy\mcp.json` 中，已在受保护的用户目录 `C:\Users\30317\.threadpack-mcp` 建立本地 MCP 包装器。ACL 检查显示该目录及 token 文件只允许当前用户、SYSTEM 和 Administrators。WorkBuddy 配置现在仅指向 `cmd.exe /d /c` 包装脚本，配置 JSON 不包含 `env` token 值。包装器从受保护 token 文件读取令牌，再启动带精确合成项目范围和候选更新权限的候选 CLI。
+
+一次直接由本机测试进程调用包装器的 JSON-RPC `tools/list` 和 `threadpack_project_context` 请求成功，项目标识为 `synthetic-project-stage6-workbuddy`，令牌精确值未出现在工具响应中。这是包装器与注册表认证验证，不是 WorkBuddy 应用启动包装器，也不是模型调用。其后新签发的临时 `workbuddy-stage6` 凭据被撤销，受保护 token 文件清空至 0 字节，注册表保留撤销记录，活动 MCP 子进程为 0。包装器和 WorkBuddy 配置仍在本机，但配置指向已撤销凭据。WorkBuddy UI 仍显示“允许完全访问”，因此没有发送新的 WorkBuddy 模型请求。
+
+摘要证据位于 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt`。真实 WorkBuddy 的配置格式虽被更新，但应用是否实际通过该包装器连接、工具发现、真实模型是否调用工具以及新鲜共享状态消费均未验证。历史候选仍在 `updates.jsonl` 中，ThreadPack 项目库尚未导入或审核它。候选人机审核和跨客户端接续仍为 NOT VERIFIED，阶段 6 继续 IN PROGRESS。
