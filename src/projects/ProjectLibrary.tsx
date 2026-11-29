@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
+  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
@@ -312,6 +312,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
+  function reconnectUpdateInbox() {
+    if (!selectedProject) return;
+    void run('inbox-reconnect', async () => {
+      await reconnectSharedProjectInbox(selectedProject.id);
+      setSharedStatus(await getSharedProjectBackupStatus(selectedProject.id));
+      setProposals(await listProjectUpdateProposals(selectedProject.id));
+      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
+      await refreshProjectMetadata(selectedProject.id);
+    });
+  }
+
   function saveSession() {
     if (!activeSession || !selectedProject) return;
     void run('save-session', async () => {
@@ -423,8 +434,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             : <button className="button secondary small" disabled={!!busy || !sharedFileAvailable} onClick={connectSharedFile}><Link2 size={13} />{t.projectSharedConnect}</button>}
         </div>
         <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox}>
-          <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected ? `${sharedStatus.inboxFilename ?? ''} · ${proposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}` : t.projectUpdateInboxHint}</small></div>
-          {sharedStatus.inboxConnected && <button className="button secondary small" disabled={!!busy} onClick={checkUpdateInbox}><RefreshCw size={13} />{t.projectUpdateCheck}</button>}<button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
+          <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected
+            ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${proposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
+            : t.projectUpdateInboxHint}</small></div>
+          {sharedStatus.inboxConnected && <button className="button secondary small" disabled={!!busy} onClick={sharedStatus.inboxPermissionRequired ? reconnectUpdateInbox : checkUpdateInbox}>
+            <RefreshCw size={13} />{sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxReconnect : t.projectUpdateCheck}
+          </button>}
+          <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
         </div>
         <McpSetupGuide projectId={selectedProject.id} t={t} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>

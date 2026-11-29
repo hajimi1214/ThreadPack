@@ -115,3 +115,21 @@ The WorkBuddy temporary `mcp.json` and isolated synthetic test directory have be
 - `docs/security/threat-model.md` records assets, actors, controls, and unverified areas.
 - `docs/security/trust-boundary.md` records instruction/data, fact/evidence, client/storage, and AI endpoint boundaries.
 - `docs/release/evidence/ultimate-stage7/` holds the current checkpoint's test and audit logs.
+
+## Shared update inbox permission recovery checkpoint
+
+The project library previously treated loss of read permission on the candidate inbox as a project shared-state permission failure, and exposed no way to restore the inbox handle after reload. The app now tracks `inboxPermissionRequired` separately from the project snapshot's read/write state. The inbox panel names the affected file and offers a specific restore-access action. That action re-requests read access from the saved inbox handle, imports newly appended records through the existing validation and idempotency path, then refreshes candidate and task state.
+
+| Validation | Result | Evidence |
+| --- | --- | --- |
+| TypeScript type check | VERIFIED, exit code 0 | `inbox-permission-typecheck.txt` |
+| Full Node test suite | VERIFIED, 262 passed, 0 failed, 0 skipped | `inbox-permission-unit-tests.txt` |
+| Chromium shared-state, project, memory, coordination and MCP E2E | VERIFIED, 34 passed, 0 failed, single worker | `inbox-permission-browser-e2e.txt` |
+| Production web and CLI build | VERIFIED, exit code 0 | `inbox-permission-production-build.txt` |
+| Permission expiration, reload, reauthorization, newly written candidate import and pending review state | VERIFIED in the browser permission simulator backed by OPFS | The E2E creates a project-scoped test client, writes an evidence-bound candidate to a separate inbox, changes the saved inbox permission to `prompt`, reloads, restores access, and observes one pending proposal |
+| Native Windows picker permission UI and OS ACL behavior | NOT VERIFIED | Browser automation simulates File System Access permission changes and does not exercise Windows' native authorization dialog |
+| WorkBuddy consumption of a refreshed shared snapshot | NOT VERIFIED | The WorkBuddy configuration remained bound to the static synthetic backup during the attempted real-client flow |
+
+The permission regression uses a synthetic fixture and local MCP subprocess only. It does not transmit data to a real AI endpoint. The browser permission adapter is test code and does not change production permission policy. The full test runs also retain the existing project conflict, backup recovery, signature verification, MCP authorization and context trust assertions.
+
+This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior, and additional fault recovery cases remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.

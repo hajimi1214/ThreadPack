@@ -393,3 +393,120 @@ test('project changes update one authorized shared file and survive a reload', a
   await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Revoked');
   await expect(restored.locator('.memory-fact').filter({ hasText: conflictingStatement })).toContainText('Rejected');
 });
+
+test('a saved update inbox restores permission and imports new candidates after reload', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    let inboxReadPermission: PermissionState = sessionStorage.getItem('threadpack-test-inbox-permission') as PermissionState || 'granted';
+    const testWindow = window as Window & {
+      showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
+      showOpenFilePicker?: () => Promise<FileSystemFileHandle[]>;
+      setInboxReadPermission?: (permission: PermissionState) => void;
+      readProjectFile?: () => Promise<string>;
+      setInboxFile?: (text: string) => Promise<void>;
+    };
+    const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
+    const prototype = typeof FileSystemFileHandle === 'undefined' ? undefined : FileSystemFileHandle.prototype as unknown as Record<string, unknown>;
+    if (typeof testWindow.showSaveFilePicker !== 'function' || typeof storage.getDirectory !== 'function'
+      || typeof prototype?.queryPermission !== 'function' || typeof prototype.requestPermission !== 'function') return;
+    testWindow.showSaveFilePicker = async () => (await storage.getDirectory!()).getFileHandle('permission-recovery-project.jsonl', { create: true });
+    testWindow.showOpenFilePicker = async () => [await (await storage.getDirectory!()).getFileHandle('permission-recovery-inbox.jsonl', { create: true })];
+    testWindow.readProjectFile = async () => {
+      const handle = await (await storage.getDirectory!()).getFileHandle('permission-recovery-project.jsonl');
+      return await (await handle.getFile()).text();
+    };
+    testWindow.setInboxFile = async text => {
+      const handle = await (await storage.getDirectory!()).getFileHandle('permission-recovery-inbox.jsonl');
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+    };
+    testWindow.setInboxReadPermission = permission => {
+      inboxReadPermission = permission;
+      sessionStorage.setItem('threadpack-test-inbox-permission', permission);
+    };
+    Object.defineProperty(prototype, 'queryPermission', {
+      configurable: true,
+      value: async (descriptor?: { mode?: 'read' | 'readwrite' }) => descriptor?.mode === 'read' ? inboxReadPermission : 'granted',
+    });
+    Object.defineProperty(prototype, 'requestPermission', {
+      configurable: true,
+      value: async (descriptor?: { mode?: 'read' | 'readwrite' }) => {
+        if (descriptor?.mode === 'read') {
+          inboxReadPermission = 'granted';
+          sessionStorage.setItem('threadpack-test-inbox-permission', 'granted');
+        }
+        return 'granted';
+      },
+    });
+  });
+
+  await page.goto('/');
+  const supported = await page.evaluate(() => {
+    const prototype = typeof FileSystemFileHandle === 'undefined' ? undefined : FileSystemFileHandle.prototype as unknown as Record<string, unknown>;
+    return window.isSecureContext && typeof (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function'
+      && typeof (window as Window & { showOpenFilePicker?: unknown }).showOpenFilePicker === 'function'
+      && typeof (navigator.storage as StorageManager & { getDirectory?: unknown }).getDirectory === 'function'
+      && typeof prototype?.queryPermission === 'function' && typeof prototype.requestPermission === 'function';
+  });
+  test.skip(!supported, 'This environment does not expose secure local file sharing.');
+
+  await importConversation(page);
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Inbox permission recovery');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(library.locator('.project-session-item')).toContainText('Shared project evidence');
+  await library.getByRole('button', { name: 'Connect live local state', exact: true }).click();
+  await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+  await library.getByRole('button', { name: 'Connect inbox', exact: true }).click();
+  await expect(library.getByLabel('AI update inbox')).toContainText('permission-recovery-inbox.jsonl · 0 pending');
+
+  const statePath = testInfo.outputPath('permission-recovery-project.jsonl');
+  const inboxPath = testInfo.outputPath('permission-recovery-inbox.jsonl');
+  const registryPath = testInfo.outputPath('permission-recovery-client-registry.json');
+  const sharedText = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
+  await writeFile(statePath, sharedText, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const records = sharedText.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+    type: string; projectId?: string; data?: { id?: string; currentVersion?: number; sessionId?: string; version?: number; content?: string };
+  });
+  const projectId = records.find(record => record.type === 'threadpack_project')?.projectId;
+  expect(projectId).toBeTruthy();
+  const registration = await issueMcpClient({ registryPath, id: 'permission-recovery-client', projectId: projectId!,
+    allowCandidateUpdates: true, allowTaskCoordination: false });
+  const session = records.find(record => record.type === 'session')!.data!;
+  const revision = records.find(record => record.type === 'revision' && record.data?.sessionId === session.id
+    && record.data?.version === session.currentVersion)!.data!;
+  const message = revision.content!.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { id?: string; content?: string })
+    .find(item => item.content?.includes('The shared project state stays local.'))!;
+  const script = `import { runMcpServer } from ${JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href)}; await runMcpServer(process.argv.slice(1), 'test');`;
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_submit_update', arguments: {
+    idempotencyKey: 'permission-recovery-candidate', sessionId: session.id, sessionVersion: session.currentVersion,
+    messageId: message.id, evidenceQuote: 'The shared project state stays local.', category: 'open-question',
+    topic: 'Shared state recovery', statement: 'The candidate remains pending when inbox access is restored.', evidenceReference: 'saved synthetic message',
+  } } }) + '\n';
+  const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script, '--', '--backup', statePath,
+    '--inbox', inboxPath, '--client-id', 'permission-recovery-client', '--project-id', projectId!, '--client-registry', registryPath,
+    '--client-token-env', 'THREADPACK_PERMISSION_RECOVERY_TOKEN', '--allow-candidate-updates'], {
+    cwd: resolve('.'), encoding: 'utf8', input: request,
+    env: { ...process.env, THREADPACK_PERMISSION_RECOVERY_TOKEN: registration.token },
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout.trim()).error).toBeUndefined();
+  const inboxContent = await readFile(inboxPath, 'utf8');
+  await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), inboxContent);
+
+  await page.evaluate(() => (window as Window & { setInboxReadPermission?: (permission: PermissionState) => void }).setInboxReadPermission?.('prompt'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const restored = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current');
+  await expect(restored.getByLabel('AI update inbox')).toContainText('permission-recovery-inbox.jsonl · Inbox permission required');
+  await restored.getByRole('button', { name: 'Restore inbox access', exact: true }).click();
+  await expect(restored.locator('.project-update-inbox')).toContainText('permission-recovery-inbox.jsonl · 1 pending');
+  const proposal = restored.locator('.project-update-item').filter({ hasText: 'The candidate remains pending when inbox access is restored.' });
+  await expect(proposal).toContainText('The candidate remains pending when inbox access is restored.');
+  await expect(proposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
+});

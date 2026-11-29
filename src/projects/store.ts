@@ -59,6 +59,7 @@ export interface SharedProjectBackupStatus {
   syncedAt?: number;
   inboxConnected?: boolean;
   inboxFilename?: string;
+  inboxPermissionRequired?: boolean;
   pendingUpdates?: number;
 }
 
@@ -2339,6 +2340,15 @@ export async function connectSharedProjectInbox(projectId: string, handle: Share
   return importSharedProjectUpdates(projectId);
 }
 
+export async function reconnectSharedProjectInbox(projectId: string): Promise<ProjectUpdateImportResult> {
+  const { project, shared } = await sharedProjectStatus(projectId);
+  if (!project || project.restoringSince || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
+  let permission = await shared.inboxHandle.queryPermission({ mode: 'read' });
+  if (permission !== 'granted') permission = await shared.inboxHandle.requestPermission({ mode: 'read' });
+  if (permission !== 'granted') throw new Error('Read permission is required for the candidate update inbox.');
+  return importSharedProjectUpdates(projectId);
+}
+
 export async function reviewProjectUpdateProposal(projectId: string, proposalId: string, decision: 'accepted' | 'rejected'): Promise<MemoryStatus | undefined> {
   await expireProjectMemoryFacts(projectId);
   const now = Date.now();
@@ -2517,7 +2527,7 @@ export async function revokeAcceptedProjectUpdate(projectId: string, proposalId:
   else if (current) await recordFactLifecycleEvent(projectId, current, 'claim.revoked', 'user-revoked');
 }
 function publicSharedStatus(project: ProjectRecord | undefined, shared: SharedProjectBackupRecord | undefined,
-  state?: SharedProjectBackupStatus['state']): SharedProjectBackupStatus {
+  state?: SharedProjectBackupStatus['state'], inboxPermissionRequired = false): SharedProjectBackupStatus {
   if (!project || !shared) return { connected: false, state: 'disconnected' };
   return {
     connected: true,
@@ -2526,6 +2536,7 @@ function publicSharedStatus(project: ProjectRecord | undefined, shared: SharedPr
     syncedAt: shared.syncedAt || undefined,
     inboxConnected: !!shared.inboxHandle,
     inboxFilename: shared.inboxHandle?.name,
+    inboxPermissionRequired,
   };
 }
 
@@ -2535,10 +2546,9 @@ export async function getSharedProjectBackupStatus(projectId: string): Promise<S
   try {
     const permission = await shared.handle.queryPermission({ mode: 'readwrite' });
     if (permission !== 'granted') return publicSharedStatus(project, shared, 'permission-required');
-    if (shared.inboxHandle && await shared.inboxHandle.queryPermission({ mode: 'read' }) !== 'granted') {
-      return publicSharedStatus(project, shared, 'permission-required');
-    }
-    return publicSharedStatus(project, shared);
+    const inboxPermissionRequired = !!shared.inboxHandle
+      && await shared.inboxHandle.queryPermission({ mode: 'read' }) !== 'granted';
+    return publicSharedStatus(project, shared, undefined, inboxPermissionRequired);
   } catch { return publicSharedStatus(project, shared, 'error'); }
 }
 

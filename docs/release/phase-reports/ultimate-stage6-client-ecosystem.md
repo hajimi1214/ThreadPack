@@ -181,6 +181,16 @@ ThreadPack 浏览器项目库确认恢复了同一个合成项目及其静态事
 
 阶段 6 继续标记 **IN PROGRESS**。WorkBuddy 的范围外本地文件访问风险为 P1，真实候选审核和跨客户端读取也未完成。没有充分证据宣布阶段通过。
 
+### 收件箱权限恢复产品修复
+
+后续修复了项目库在页面重启后无法恢复 AI 更新收件箱读取权限的产品缺口。项目共享快照读写状态与收件箱读取权限现在分别投影。收件箱权限过期时，界面保留收件箱文件名并显示独立的读取权限提示，提供“恢复收件箱访问”按钮。重新授权后会重读收件箱新增区间、导入通过来源校验的候选并刷新待审列表。共享快照的读写权限仍独立报告。
+
+Chromium E2E 用本地 OPFS 文件句柄适配器模拟文件选择器和权限状态。测试创建项目并连接快照与收件箱，经测试注册的项目范围 MCP 客户端写入一条具有精确消息来源绑定的候选，然后将收件箱读取权限切换为 `prompt` 并重载页面。UI 显示收件箱权限失效，用户恢复访问后，应用重新读取 JSONL，导入候选并显示 `1 pending`，候选保持可审核状态。完整共享状态、协调、项目库及记忆回归 34/34 通过。全量单测 262/262、类型检查和生产构建通过。详细摘要位于 `docs/release/evidence/ultimate-stage7/inbox-permission-typecheck.txt`、`inbox-permission-unit-tests.txt`、`inbox-permission-production-build.txt` 与 `inbox-permission-browser-e2e.txt`。
+
+该自动化验证证明应用的权限状态投影、重新授权调用、收件箱重读和候选导入行为。Playwright 使用本地模拟的 `FileSystemFileHandle` 权限状态，未验证真实 Windows 文件选择器的原生授权弹窗，也没有把候选审核、真实 WorkBuddy 本地状态访问或 WorkBuddy 对最新共享快照的读取标记为 VERIFIED。
+
+临时 WorkBuddy 客户端 `workbuddy-stage6` 已从本地客户端注册表撤销。其项目权限仍限定在合成项目，注册表保留撤销时间，活动 ThreadPack MCP `node.exe` 子进程计数为 0。WorkBuddy 用户级临时 `mcp.json` 仍存在，配置指向已撤销客户端。恢复该文件原先不存在状态的删除操作被命令执行策略拒绝，未使用替代命令绕过。WorkBuddy 自身仍显示“允许完全访问”，且可见模型回复声称写入 WorkBuddy 自身记忆目录，该写入未独立验证，也未读取其目标文件。上述客户端本地访问风险继续作为 P1 保持开放。
+
 ### 后续现场复核与安全状态
 
 随后对同一合成项目的当前浏览器状态和 WorkBuddy 5.11.3 会话作了复核，结果以 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-ui-followup.txt` 中的脱敏手工观察摘要为准。
