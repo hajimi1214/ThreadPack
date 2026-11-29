@@ -2,7 +2,7 @@
 
 This roadmap tracks the ten-stage product mission in `docs/release/ultimate-stage0-baseline.md` and the referenced project brief. Status is based on committed implementation and current evidence, not plans alone.
 
-Latest Stage 7 implementation checkpoint: `0fa3cb36612bbec20fef8bb8286545dd71871d10` on `release-candidate/third-round-stage5-baseline`. Remote `main` remains `77a197696480e8edebdc9bde7bca43443d3a759b`.
+Windows registry ACL implementation checkpoint: `0fa3cb36612bbec20fef8bb8286545dd71871d10` on `release-candidate/third-round-stage5-baseline`. Subsequent candidate commits add ACL evidence, eight-client inbox contention coverage, interrupted-tail recovery, and acceptance updates. Remote `main` remains `77a197696480e8edebdc9bde7bca43443d3a759b`.
 
 | Stage | Scope | Status | Candidate evidence |
 | --- | --- | --- | --- |

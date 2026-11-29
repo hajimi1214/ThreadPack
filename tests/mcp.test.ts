@@ -302,8 +302,22 @@ test('MCP rechecks registered credentials during a live stdio session', async ()
     const listed = await send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     assert.deepEqual(listed.result?.tools?.map(tool => tool.name), ['threadpack_project_context', 'threadpack_project_tasks']);
 
+    if (process.platform === 'win32') {
+      const widened = spawnSync('icacls.exe', [registryPath, '/grant', '*S-1-5-11:(R)'], { encoding: 'utf8', windowsHide: true });
+      assert.equal(widened.status, 0, widened.stderr);
+      try {
+        const aclDenied = await send({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
+        assert.equal(aclDenied.error?.code, -32000);
+      } finally {
+        const restoredAcl = spawnSync('icacls.exe', [registryPath, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+        assert.equal(restoredAcl.status, 0, restoredAcl.stderr);
+      }
+      const restored = await send({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
+      assert.deepEqual(restored.result?.tools?.map(tool => tool.name), ['threadpack_project_context', 'threadpack_project_tasks']);
+    }
+
     await revokeMcpClient(registryPath, 'live-client');
-    const revoked = await send({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
+    const revoked = await send({ jsonrpc: '2.0', id: 5, method: 'tools/list' });
     assert.equal(revoked.error?.code, -32000);
   } finally {
     child.stdin.end();
