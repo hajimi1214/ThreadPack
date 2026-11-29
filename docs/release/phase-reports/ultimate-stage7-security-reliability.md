@@ -168,7 +168,7 @@ A live-session regression additionally starts a persistent authenticated MCP std
 
 This closes the previously unverified Windows ACL behavior for ThreadPack's client registry on the tested Windows host. It does not secure the separate client config, protect against malicious processes running as the same user, or repair existing broad parent directories. Linux POSIX ACL behavior remains based on the existing mode-bit checks and its separate platform test evidence.
 
-Final exact-candidate checks after the ACL enforcement and browser-fixture isolation passed TypeScript checking, **264/264** Node tests, production web/CLI build, the Windows ACL regression 1/1, and Chromium project/shared-state/coordinator/memory E2E **34/34**. The evidence summaries and SHA-256 list are in `docs/release/evidence/ultimate-stage7/windows-acl-*.txt`.
+At the final Windows ACL checkpoint, typecheck, **264/264** Node tests, production web/CLI build, the Windows ACL regression 1/1, and Chromium project/shared-state/coordinator/memory E2E **34/34** passed. After the lock-recovery test was extended to cover a malformed lock with an aged mtime, the current Windows candidate workspace passed typecheck, **265/265** Node tests, and production web/CLI build. The 34-case browser regression remains scoped to the project/shared-state, task-coordination and memory flows; inbox lock recovery is exercised by Node tests. The current full-test and build summaries are `inbox-lock-unit-tests.txt` and `inbox-lock-production-build.txt`.
 
 At the eight-client contention checkpoint, the full suite passed 263/263 with typecheck and production web/CLI build passing. The current final counts below include the subsequent Windows ACL regression.
 
