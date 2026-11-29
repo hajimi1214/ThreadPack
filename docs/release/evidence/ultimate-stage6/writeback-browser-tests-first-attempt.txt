@@ -1,0 +1,5 @@
+Command: THREADPACK_BROWSER=chromium npm run test:e2e -- tests/browser/project-library.spec.ts tests/browser/project-shared-state.spec.ts tests/browser/project-coordination.spec.ts tests/browser/project-memory.spec.ts --workers=1
+Exit code: 1
+First run: 32 passed, 1 failed
+Failure: project-coordination fixture used an unregistered MCP client with write permissions. The server rejected the request as configured.
+Corrective action: register a temporary test principal with project-scoped candidate-update and task-coordination permissions, then rerun without removing assertions.

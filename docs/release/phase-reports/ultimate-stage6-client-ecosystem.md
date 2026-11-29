@@ -154,3 +154,29 @@
 2026-11-29 在 WorkBuddy 5.11.3 上完成了一次真实模型只读调用。WorkBuddy 从临时 stdio 配置发现两个 ThreadPack 工具，`tools/list` 成功，并实际调用 `threadpack_project_context` 两次及 `threadpack_project_tasks` 一次。合成项目事实和其未认证/未绑定证据状态在回复中得到正确区分。
 
 测试过程中 WorkBuddy 界面显示了内置“查看工作区根目录内容”动作，回复称默认工作区为空。该目录访问超出本次只读合成项目授权范围，是否实际执行无法独立验证，因此作为 P1 客户端安全边界问题记录。本地连接器已禁用，临时文件清理和应用内连接器记录删除状态见 [WorkBuddy 只读接入验证补充报告](ultimate-stage6-workbuddy-readonly-validation.md)。阶段 6 仍为 IN PROGRESS。真实写入、审核、跨项目隔离、Codex/Claude Code 真实连接以及恶意历史提示样本仍未验证。
+
+### WorkBuddy 合成候选写入与审核闭环检查点
+
+2026-11-29 在获授权的合成项目 `synthetic-project-stage6-workbuddy` 上恢复 WorkBuddy 5.11.3 的临时本地 stdio MCP 配置。配置指向候选分支 CLI，仅授权该项目读取和候选更新，未授予任务协调。客户端注册表只保存令牌摘要，连接日志不记录令牌或请求正文。WorkBuddy 元数据日志记录成功发现工具，并记录一次 `threadpack_project_submit_update` 成功调用。收件箱中存在对应的 `open-question` 候选，具有 `projectId`、`sessionId`、`sessionVersion`、`messageId`、revision/message/quote 指纹及 UTF-8 byte range，来源绑定至合成项目版本 1 的合成消息。候选没有 relation 或审核状态，不能据此视为已确认项目事实。
+
+本地运行检查独立确认了候选收件箱记录，并保留完整哈希副本于 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-write-inbox.jsonl`。WorkBuddy 元数据连接日志的原始副本位于 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-write-connection-log.jsonl`。二者 SHA-256 分别为 `F47509A2A165B999E01809C3F2A690CBCD34FEF91B45A21C6B5490CF8880AA83` 和 `FC9CBE80A1D38FFD5DB5598FE874EFA51647A5841BA86248E520FC34B061FC1C`。这些元数据不含对话正文或模型原始转录，WorkBuddy 未提供可导出的原始模型/MCP 逐字记录。
+
+ThreadPack 浏览器项目库确认恢复了同一个合成项目及其静态事实和会话。随后重新授权共享文件时，页面持续停留在“正在更新项目库…”，原生文件选择器无法由本次自动化通道完成。用户回复已完成配置步骤，但共享文件实际路径、同步完成状态和浏览器内审核结果未能由工具独立复核。WorkBuddy 当前 MCP 配置仍指向旧的合成静态备份，尚无证据表明它读取了共享文件的最新版本。因此，本检查点只验证了真实客户端候选提交及收件箱保存，未验证 ThreadPack UI 用户审核、审核事件持久化、共享快照刷新或 WorkBuddy 后续读取新版本。
+
+为对齐当前注册客户端权限模型，`tests/browser/project-coordination.spec.ts` 的测试夹具现通过测试专用注册表签发项目范围 token，并仅授予测试所需的候选更新和任务协调权限。原有完整工作流断言保留。第一轮运行中旧夹具因未注册的写入主体被产品正确拒绝，摘要保存在 `writeback-browser-tests-first-attempt.txt`。更新测试夹具后专项通过 1/1，项目库、共享状态、协调及记忆的 Chromium 回归通过 33/33。Windows 候选检查记录在 `writeback-type-check.txt`、`writeback-unit-tests-summary.txt`、`writeback-production-build.txt`、`writeback-coordination-e2e.txt` 和 `writeback-browser-tests-final.txt`。全量单元测试为 262/262，类型检查及生产构建通过。
+
+| 验收项 | 状态 | 依据 |
+| --- | --- | --- |
+| WorkBuddy 本地 stdio 服务发现与工具调用 | VERIFIED，限合成项目 | 元数据日志记录 `tools/list`、成功的上下文/任务读取及候选提交工具调用 |
+| 候选更新保存与来源绑定字段 | VERIFIED，限合成项目 | 收件箱原始 JSONL、项目/会话/版本/消息标识及三类指纹存在 |
+| 候选在用户审核前保持未确认 | VERIFIED，限当前收件箱快照 | 候选没有 relation 或审核状态；无自动升级证据 |
+| ThreadPack UI 审核与用户确认事件 | NOT VERIFIED | 浏览器共享文件恢复后持续显示同步中，未观察到已连接收件箱或审核结果 |
+| 审核后刷新共享状态及 WorkBuddy 读取新版本 | NOT VERIFIED | WorkBuddy 配置仍指向静态备份，未记录新版本读取 |
+| WorkBuddy 对恶意历史注入的隔离 | NOT VERIFIED | 本次写入样本为无害合成引文，未发送恶意指令样本 |
+| WorkBuddy 的本地文件访问边界 | FAILED，P1 保持开放 | 先前真实只读调用出现越界工作区目录工具；是否实际读取仍不可验证。本次没有因此将真实文件接入模型 |
+| Chromium 项目/MCP/记忆回归 | VERIFIED | 33/33 通过，单 worker |
+| 类型检查、全量单测、生产构建 | VERIFIED | 单测 262/262，见本节列出的候选证据文件 |
+
+当前用户级 WorkBuddy 临时配置和合成测试目录仍存在于本地，以便继续完成审核链路；未发现运行中的 ThreadPack MCP 子进程。任务结束或客户端验证明确停止时，必须按原始状态移除临时配置和测试目录，并验证其恢复为不存在。不得把旧版只读清理记录误读为当前测试配置已清理。
+
+阶段 6 继续标记 **IN PROGRESS**。WorkBuddy 的范围外本地文件访问风险为 P1，真实候选审核和跨客户端读取也未完成。没有充分证据宣布阶段通过。

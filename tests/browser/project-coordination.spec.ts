@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { issueMcpClient } from '../../cli/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test.use({ serviceWorkers: 'block' });
@@ -78,19 +79,31 @@ test('MCP task claims and results flow through shared project review', async ({ 
 
   const statePath = testInfo.outputPath('coordination-project.jsonl');
   const inboxPath = testInfo.outputPath('coordination-inbox.jsonl');
+  const registryPath = testInfo.outputPath('coordination-client-registry.json');
   await writeFile(inboxPath, '', 'utf8');
+  const initialState = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
+  await writeFile(statePath, initialState, 'utf8');
+  const projectRecord = initialState.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; projectId?: string })
+    .find(record => record.type === 'threadpack_project');
+  expect(projectRecord?.projectId).toBeTruthy();
+  const registration = await issueMcpClient({
+    registryPath,
+    id: 'codex-local',
+    projectId: projectRecord!.projectId!,
+    allowCandidateUpdates: true,
+    allowTaskCoordination: true,
+  });
   const script = `import { runMcpServer } from ${JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href)}; await runMcpServer(process.argv.slice(1), 'test');`;
   async function callTool(name: string, args: Record<string, unknown> = {}, syncInbox = true) {
     const state = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
     await writeFile(statePath, state, 'utf8');
-    const projectRecord = state.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; projectId?: string })
-      .find(record => record.type === 'threadpack_project');
-    expect(projectRecord?.projectId).toBeTruthy();
     const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) + '\n';
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script, '--',
       '--backup', statePath, '--inbox', inboxPath, '--client-id', 'codex-local', '--project-id', projectRecord!.projectId!,
+      '--client-registry', registryPath, '--client-token-env', 'THREADPACK_COORDINATION_TEST_TOKEN',
       '--allow-candidate-updates', '--allow-task-coordination'], {
       cwd: resolve('.'), encoding: 'utf8', input,
+      env: { ...process.env, THREADPACK_COORDINATION_TEST_TOKEN: registration.token },
     });
     expect(result.status, result.stderr).toBe(0);
     const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: Record<string, unknown> } };
