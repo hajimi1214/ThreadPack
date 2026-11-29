@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { constants as fsConstants } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { constants as fsConstants, lstatSync } from 'node:fs';
 import { lstat, open, rename, unlink } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -12,6 +13,7 @@ const MAX_CLIENTS = 256;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const windowsAclVerifiedPaths = new Map<string, { dev: number; ino: number; ctimeMs: number }>();
 
 export interface McpClientPermissions {
   readProject: true;
@@ -56,6 +58,74 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 function registryError(): Error {
   return new Error('The MCP client registry is invalid or cannot be accessed securely.');
+}
+
+function runWindowsRegistryAclScript(path: string, script: string): Record<string, unknown> {
+  const powershellPath = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  try {
+    const output = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text', '-EncodedCommand',
+      Buffer.from(script, 'utf16le').toString('base64')], {
+      encoding: 'utf8', timeout: 5_000, windowsHide: true,
+      env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_REGISTRY_ACL_PATH: resolve(path) },
+    });
+    let result: unknown;
+    try { result = JSON.parse(output) as unknown; }
+    catch { throw new Error(`The Windows MCP client registry ACL check returned invalid data (${JSON.stringify(output.slice(0, 120))}).`); }
+    if (!isRecord(result)) throw registryError();
+    return result;
+  } catch (cause) {
+    if (cause instanceof SyntaxError) throw new Error('The Windows MCP client registry ACL check returned invalid data.');
+    if (cause instanceof Error && cause.message.startsWith('The Windows MCP client registry ACL check returned invalid data (')) throw cause;
+    if (isRecord(cause) && typeof cause.status === 'number') {
+      throw new Error(`The Windows MCP client registry ACL check failed with exit code ${cause.status}.`);
+    }
+    throw registryError();
+  }
+}
+
+function protectWindowsRegistryFile(path: string): void {
+  const script = [
+    "$ProgressPreference = 'SilentlyContinue'",
+    "$ErrorActionPreference = 'Stop'",
+    '$acl = Get-Acl -LiteralPath $env:THREADPACK_REGISTRY_ACL_PATH',
+    '$acl.SetAccessRuleProtection($true, $false)',
+    'foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }',
+    '$identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")), (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")))',
+    'foreach ($identity in $identities) { $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow); $acl.AddAccessRule($rule) }',
+    'Set-Acl -LiteralPath $env:THREADPACK_REGISTRY_ACL_PATH -AclObject $acl',
+    'ConvertTo-Json -Compress @{ protected = $true }',
+  ].join('; ');
+  runWindowsRegistryAclScript(path, script);
+  assertWindowsRegistryAcl(path);
+}
+
+function assertWindowsRegistryAcl(path: string): void {
+  const resolvedPath = resolve(path);
+  const info = lstatSync(resolvedPath);
+  const cached = windowsAclVerifiedPaths.get(resolvedPath);
+  if (cached && cached.dev === info.dev && cached.ino === info.ino && cached.ctimeMs === info.ctimeMs) return;
+  const script = [
+    "$ProgressPreference = 'SilentlyContinue'",
+    "$ErrorActionPreference = 'Stop'",
+    '$acl = Get-Acl -LiteralPath $env:THREADPACK_REGISTRY_ACL_PATH',
+    '$currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value',
+    '$ownerSid = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value',
+    '$allowed = @($currentSid, "S-1-5-18", "S-1-5-32-544")',
+    '$unexpected = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $allowed })',
+    '$currentUserRules = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -eq $currentSid })',
+    '$currentUserRights = 0; foreach ($rule in $currentUserRules) { $currentUserRights = $currentUserRights -bor [int]$rule.FileSystemRights }',
+    '$fullControl = [int][System.Security.AccessControl.FileSystemRights]::FullControl',
+    '$ownerMatches = $ownerSid -eq $currentSid',
+    '$currentUserHasFullControl = (($currentUserRights -band $fullControl) -eq $fullControl)',
+    '$isSecure = $ownerMatches -and $currentUserHasFullControl -and $unexpected.Count -eq 0',
+    'ConvertTo-Json -Compress @{ secure = $isSecure; ownerMatches = $ownerMatches; currentUserHasFullControl = $currentUserHasFullControl; unexpectedRuleCount = $unexpected.Count }',
+  ].join('; ');
+  const result = runWindowsRegistryAclScript(resolvedPath, script);
+  if (result.secure !== true) throw new Error(
+    `The MCP client registry ACL is too broad or incomplete (owner=${result.ownerMatches === true}, userFullControl=${result.currentUserHasFullControl === true}, otherAllowRules=${String(result.unexpectedRuleCount ?? 'unknown')}).`,
+  );
+  if (info.isSymbolicLink()) throw registryError();
+  windowsAclVerifiedPaths.set(resolvedPath, { dev: info.dev, ino: info.ino, ctimeMs: info.ctimeMs });
 }
 
 function validateRegistry(value: unknown): McpClientRegistry {
@@ -110,6 +180,7 @@ async function inspectRegistryFile(path: string): Promise<void> {
 async function readRegistryBytes(path: string): Promise<Buffer> {
   let file: FileHandle | undefined;
   try {
+    if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
     const beforeOpen = await lstat(path);
     if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink() || beforeOpen.size > MAX_REGISTRY_BYTES
       || process.platform !== 'win32' && (beforeOpen.mode & 0o077) !== 0) throw registryError();
@@ -123,6 +194,12 @@ async function readRegistryBytes(path: string): Promise<Buffer> {
       || afterOpen.dev !== opened.dev || afterOpen.ino !== opened.ino
       || opened.size > MAX_REGISTRY_BYTES
       || process.platform !== 'win32' && (opened.mode & 0o077) !== 0) throw registryError();
+
+    if (process.platform === 'win32') {
+      assertWindowsRegistryAcl(path);
+      const afterAclCheck = await lstat(path);
+      if (afterAclCheck.isSymbolicLink() || afterAclCheck.dev !== opened.dev || afterAclCheck.ino !== opened.ino) throw registryError();
+    }
 
     const bytes = await file.readFile();
     if (bytes.byteLength > MAX_REGISTRY_BYTES) throw registryError();
@@ -153,6 +230,7 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
   const temporary = `${target}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`;
   const parent = await lstat(dirname(target)).catch(() => undefined);
   if (!parent?.isDirectory()) throw new Error('The MCP client registry directory must already exist.');
+  if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(target));
 
   try {
     await inspectRegistryFile(target);
@@ -163,11 +241,18 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
   let file: FileHandle | undefined;
   try {
     file = await open(temporary, 'wx', 0o600);
+    if (process.platform === 'win32') {
+      await file.close();
+      file = undefined;
+      protectWindowsRegistryFile(temporary);
+      file = await open(temporary, 'r+');
+    }
     await file.writeFile(`${JSON.stringify(registry, null, 2)}\n`, 'utf8');
     await file.sync();
     await file.close();
     file = undefined;
     await rename(temporary, target);
+    if (process.platform === 'win32') assertWindowsRegistryAcl(target);
     if (process.platform !== 'win32') {
       const written = await lstat(target);
       if ((written.mode & 0o077) !== 0) throw registryError();
@@ -179,6 +264,7 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
 }
 
 async function withRegistryLock<T>(path: string, action: () => Promise<T>): Promise<T> {
+  if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
   const lockPath = `${resolve(path)}.lock`;
   let lock: FileHandle | undefined;
   try {

@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { issueMcpClient } from '../../cli/mcp-client-registry';
+import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test.use({ serviceWorkers: 'block' });
@@ -79,7 +80,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
 
   const statePath = testInfo.outputPath('coordination-project.jsonl');
   const inboxPath = testInfo.outputPath('coordination-inbox.jsonl');
-  const registryPath = testInfo.outputPath('coordination-client-registry.json');
+  const registryPath = await createTestMcpRegistryPath(testInfo, 'coordination-client-registry.json');
   await writeFile(inboxPath, '', 'utf8');
   const initialState = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
   await writeFile(statePath, initialState, 'utf8');

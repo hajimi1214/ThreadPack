@@ -4,6 +4,7 @@ import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { issueMcpClient } from '../../cli/mcp-client-registry';
+import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import {
   digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain,
   incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED,
@@ -200,7 +201,7 @@ test('project changes update one authorized shared file and survive a reload', a
   const inboxBackupPath = testInfo.outputPath('shared-live.jsonl');
   await writeFile(inboxBackupPath, sharedText, 'utf8');
   const inboxPath = testInfo.outputPath('threadpack-project-updates.jsonl');
-  const registryPath = testInfo.outputPath('threadpack-mcp-client-registry.json');
+  const registryPath = await createTestMcpRegistryPath(testInfo, 'threadpack-mcp-client-registry.json');
   let registeredClientToken: string | undefined;
   let registeredProjectId: string | undefined;
   await unlink(inboxPath).catch(() => {});
@@ -465,7 +466,7 @@ test('a saved update inbox restores permission and imports new candidates after 
 
   const statePath = testInfo.outputPath('permission-recovery-project.jsonl');
   const inboxPath = testInfo.outputPath('permission-recovery-inbox.jsonl');
-  const registryPath = testInfo.outputPath('permission-recovery-client-registry.json');
+  const registryPath = await createTestMcpRegistryPath(testInfo, 'permission-recovery-client-registry.json');
   const sharedText = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
   await writeFile(statePath, sharedText, 'utf8');
   await writeFile(inboxPath, '', 'utf8');

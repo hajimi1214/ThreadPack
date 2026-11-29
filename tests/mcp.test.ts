@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,13 +14,33 @@ import {
 } from '../src/projects/backup-format';
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
-import { issueMcpClient, revokeMcpClient } from '../cli/mcp-client-registry';
+import { issueMcpClient, listMcpClients, revokeMcpClient } from '../cli/mcp-client-registry';
 
 let folder: string;
 let cli: string;
 
 before(async () => {
   folder = await mkdtemp(join(tmpdir(), 'threadpack-mcp-'));
+  if (process.platform === 'win32') {
+    const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const script = [
+      "$ProgressPreference = 'SilentlyContinue'",
+      "$ErrorActionPreference = 'Stop'",
+      '$path = $env:THREADPACK_TEST_FOLDER',
+      '$acl = Get-Acl -LiteralPath $path',
+      '$acl.SetAccessRuleProtection($true, $false)',
+      'foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }',
+      '$identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")), (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")))',
+      'foreach ($identity in $identities) { $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow); $acl.AddAccessRule($rule) }',
+      'Set-Acl -LiteralPath $path -AclObject $acl',
+    ].join('; ');
+    const securedFolder = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(script, 'utf16le').toString('base64')], {
+      encoding: 'utf8', windowsHide: true,
+      env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_TEST_FOLDER: folder },
+    });
+    assert.equal(securedFolder.status, 0, securedFolder.stderr);
+  }
   cli = join(folder, 'threadpack.mjs');
   await build({ entryPoints: ['cli/index.ts'], outfile: cli, bundle: true, platform: 'node', format: 'esm', target: 'node20', define: { __THREADPACK_VERSION__: JSON.stringify('test') } });
 });
@@ -200,6 +220,50 @@ test('registered MCP client credentials are project-scoped, revocable, and store
   assert.notEqual(revokedToken.status, 0);
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   assert.equal(await readFile(inboxPath).catch(() => ''), '');
+});
+
+test('Windows MCP client registries reject ACL grants to other accounts', async t => {
+  if (process.platform !== 'win32') { t.skip('Windows ACL validation is platform-specific.'); return; }
+  const registryPath = join(folder, 'windows-acl-client-registry.json');
+  await issueMcpClient({ registryPath, id: 'windows-acl-client', projectId: 'windows-acl-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  assert.equal((await listMcpClients(registryPath)).length, 1);
+
+  const grant = spawnSync('icacls.exe', [registryPath, '/grant', '*S-1-5-11:(M)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(grant.status, 0, grant.stderr);
+  try {
+    await assert.rejects(listMcpClients(registryPath), /invalid or cannot be accessed securely/);
+  } finally {
+    const removeGrant = spawnSync('icacls.exe', [registryPath, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeGrant.status, 0, removeGrant.stderr);
+  }
+  assert.equal((await listMcpClients(registryPath)).length, 1);
+
+  const parentGrant = spawnSync('icacls.exe', [folder, '/grant', '*S-1-5-11:(M)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(parentGrant.status, 0, parentGrant.stderr);
+  try {
+    await assert.rejects(listMcpClients(registryPath), /invalid or cannot be accessed securely/);
+    const unsafeFolder = join(folder, 'unsafe-acl-directory');
+    await mkdir(unsafeFolder);
+    const unsafeRegistry = join(unsafeFolder, 'registry.json');
+    await assert.rejects(issueMcpClient({ registryPath: unsafeRegistry, id: 'unsafe-acl-client', projectId: 'windows-acl-project',
+      allowCandidateUpdates: false, allowTaskCoordination: false }), /registry ACL is too broad or incomplete/);
+    await assert.rejects(readFile(unsafeRegistry, 'utf8'), { code: 'ENOENT' });
+    await assert.rejects(readFile(`${unsafeRegistry}.lock`, 'utf8'), { code: 'ENOENT' });
+  } finally {
+    const removeParentGrant = spawnSync('icacls.exe', [folder, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeParentGrant.status, 0, removeParentGrant.stderr);
+  }
+
+  const fileGrant = spawnSync('icacls.exe', [registryPath, '/grant', '*S-1-5-11:(R)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(fileGrant.status, 0, fileGrant.stderr);
+  try {
+    await assert.rejects(listMcpClients(registryPath), /invalid or cannot be accessed securely/);
+  } finally {
+    const removeFileGrant = spawnSync('icacls.exe', [registryPath, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeFileGrant.status, 0, removeFileGrant.stderr);
+  }
+  assert.equal((await listMcpClients(registryPath)).length, 1);
 });
 
 test('MCP rechecks registered credentials during a live stdio session', async () => {
