@@ -189,7 +189,7 @@ Chromium E2E 用本地 OPFS 文件句柄适配器模拟文件选择器和权限�
 
 该自动化验证证明应用的权限状态投影、重新授权调用、收件箱重读和候选导入行为。Playwright 使用本地模拟的 `FileSystemFileHandle` 权限状态，未验证真实 Windows 文件选择器的原生授权弹窗，也没有把候选审核、真实 WorkBuddy 本地状态访问或 WorkBuddy 对最新共享快照的读取标记为 VERIFIED。
 
-临时 WorkBuddy 客户端 `workbuddy-stage6` 已从本地客户端注册表撤销。其项目权限仍限定在合成项目，注册表保留撤销时间，活动 ThreadPack MCP `node.exe` 子进程计数为 0。WorkBuddy 用户级临时 `mcp.json` 仍存在，配置指向已撤销客户端。恢复该文件原先不存在状态的删除操作被命令执行策略拒绝，未使用替代命令绕过。WorkBuddy 自身仍显示“允许完全访问”，且可见模型回复声称写入 WorkBuddy 自身记忆目录，该写入未独立验证，也未读取其目标文件。上述客户端本地访问风险继续作为 P1 保持开放。
+临时 WorkBuddy 客户端曾先后使用过两枚合成项目范围凭据。当前注册表中的客户端凭据已撤销，token 文件已清空为 0 字节，活动 ThreadPack MCP 子进程为 0。后续将 bearer token 从用户级 WorkBuddy JSON 配置移入受保护的 `C:\Users\30317\.threadpack-mcp` 目录，并改用本地包装脚本读取；注册表和 token 文件 ACL 仅允许当前用户、SYSTEM、Administrators。用户级 `mcp.json` 仍存在但不包含 token，而是调用该包装脚本和已撤销的主体。删除配置文件以恢复其原先不存在状态仍被执行策略拒绝，未尝试绕过。WorkBuddy UI 仍显示“允许完全访问”，先前模型声称写入 WorkBuddy 自身记忆目录的操作仍未独立验证且未读取目标文件，P1 客户端本地访问边界风险继续开放。
 
 ### 后续现场复核与安全状态
 
@@ -197,7 +197,7 @@ Chromium E2E 用本地 OPFS 文件句柄适配器模拟文件选择器和权限�
 
 ThreadPack 项目面板显示共享快照文件需要重新授权。候选收件箱连接指向空的 `threadpack-live-project.jsonl`，界面显示 0 条待审并报告收件箱读取权限不足。实际候选仍保存在 `updates.jsonl`，项目库没有导入它。Playwright 浏览器接管拦截了原生 `showOpenFilePicker`，所以不能自动把正确收件箱重新选入；本次没有将空文件覆盖或误认为候选已审。
 
-WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再次读取到的项目快照仍为 0 条已进入审计记录的候选，并声称已把这次交互写入 WorkBuddy 自身的记忆文件。该路径属于测试授权范围外的 WorkBuddy 本地状态，没有读取或修改该文件，也没有独立确认写入是否发生。WorkBuddy 输入区仍显示“允许完全访问”。因此，先前的 P1 本地访问边界问题继续开放，并新增了模型声称执行范围外本地记忆写入、执行状态 **NOT VERIFIED** 的证据。此结果不代表 ThreadPack MCP 工具读取或写入了该文件。
+WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再次读取到的项目快照仍为 0 条已进入审计记录的候选，并声称已把这次交互写入 WorkBuddy 自身的记忆文件。该路径属于测试授权范围外的 WorkBuddy 本地状态，没有读取或修改该文件，也没有独立确认写入是否发生。WorkBuddy 输入区仍显示“允许完全访问”。本地包装器和 ThreadPack 项目范围凭据不能约束 WorkBuddy 的其他工具，因此 P1 本地访问边界问题继续开放，并新增了模型声称执行范围外本地记忆写入、执行状态 **NOT VERIFIED** 的证据。此结果不代表 ThreadPack MCP 工具读取或写入了该文件。
 
 尝试通过 PowerShell 恢复用户级 WorkBuddy 配置的原始“文件不存在”状态时，命令执行工具以 `Rejected by policy` 拒绝了删除操作。该配置仍只包含先前授权的合成项目候选更新连接，未授予任务协调。没有尝试使用其他命令绕过该拒绝。当前没有新的 ThreadPack MCP 请求继续进行。配置和收件箱的清理仍待完成。
 
@@ -208,7 +208,7 @@ WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再�
 | 正确收件箱导入 ThreadPack | FAILED，本地项目库连接了空的 `threadpack-live-project.jsonl`，`updates.jsonl` 的候选未进入项目库 |
 | 共享快照当前可读取状态 | NOT VERIFIED，项目面板要求重新授权；MCP 配置仍指向静态合成快照 |
 | 用户审核及共享版本刷新 | NOT VERIFIED，没有对候选执行接受或拒绝 |
-| 临时 WorkBuddy 配置清理 | FAILED，执行工具拒绝删除；配置仍存在 |
+| 临时 WorkBuddy 配置清理 | FAILED，删除操作被执行策略拒绝；配置经整改不含 bearer token，但仍存在并指向已撤销客户端 |
 | 合成数据和真实用户文件边界 | VERIFIED，未读取或修改 WorkBuddy 本地记忆文件 |
 
 该复核进一步确认阶段 6 尚未通过。停止调用 WorkBuddy 写入工具，直到本地文件访问边界和临时客户端配置处理完毕。
@@ -217,7 +217,7 @@ WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再�
 
 为阻止当前 WorkBuddy 临时配置继续访问 ThreadPack，已通过候选 CLI 撤销 `workbuddy-stage6` 注册客户端。注册表回读显示该主体仍精确限定到合成项目，`taskCoordination=false`，并有非空 `revokedAt`。随后按 `node.exe` 进程映像名和候选 CLI 路径过滤的只读进程检查结果为 0 个活动 MCP 子进程。摘要证据保存在 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-revocation-status.txt`。
 
-WorkBuddy 用户级 `mcp.json` 仍存在并引用已撤销凭据；尝试恢复原先文件缺失状态的删除命令被执行工具策略拒绝。没有尝试绕过该拒绝。注册表每次请求都会重新校验客户端凭据，因此现存配置不能通过当前注册表认证。该清理限制仍需处理。WorkBuddy 应用本身的“允许完全访问”模式不会由 ThreadPack 凭据撤销改变；本次未再向 WorkBuddy 发送模型请求。阶段 6 的 P1 客户端本地访问边界仍开放。
+WorkBuddy 用户级 `mcp.json` 仍存在并通过本地包装器启动 ThreadPack；包装器读取的令牌已清空，注册表客户端已撤销，因此 MCP 认证无法成功。尝试移除原先新增的 WorkBuddy 配置文件被执行策略拒绝，未尝试绕过。WorkBuddy 应用本身的“允许完全访问”模式不会由 ThreadPack 凭据状态改变；没有在该模式下发起进一步模型请求。阶段 6 的 P1 客户端本地访问边界仍开放。
 
 随后候选代码增加了 Windows 注册表及其父目录 ACL 检查。实测 WorkBuddy 临时配置目录有 `CodexSandboxUsers` 读取授权，D: 合成测试目录继承了 `Authenticated Users` 修改权限。当前注册表操作会拒绝这些广泛权限路径，所以该旧测试配置不能重新启用。实际客户端配置里的 bearer token 的 ACL 未由 ThreadPack 检查；该客户端配置目录仍属于 WorkBuddy 安全边界风险。Windows 受保护目录上的 MCP 凭据测试另见阶段 7 Windows ACL 检查点。
 
@@ -227,6 +227,6 @@ Stage 7 的后续 Windows 回归在受保护的隔离测试目录中验证了注
 
 为避免 bearer token 留在可由 `CodexSandboxUsers` 读取的 `.workbuddy\mcp.json` 中，已在受保护的用户目录 `C:\Users\30317\.threadpack-mcp` 建立本地 MCP 包装器。ACL 检查显示该目录及 token 文件只允许当前用户、SYSTEM 和 Administrators。WorkBuddy 配置现在仅指向 `cmd.exe /d /c` 包装脚本，配置 JSON 不包含 `env` token 值。包装器从受保护 token 文件读取令牌，再启动带精确合成项目范围和候选更新权限的候选 CLI。
 
-一次直接由本机测试进程调用包装器的 JSON-RPC `tools/list` 和 `threadpack_project_context` 请求成功，项目标识为 `synthetic-project-stage6-workbuddy`，令牌精确值未出现在工具响应中。这是包装器与注册表认证验证，不是 WorkBuddy 应用启动包装器，也不是模型调用。其后新签发的临时 `workbuddy-stage6` 凭据被撤销，受保护 token 文件清空至 0 字节，注册表保留撤销记录，活动 MCP 子进程为 0。包装器和 WorkBuddy 配置仍在本机，但配置指向已撤销凭据。WorkBuddy UI 仍显示“允许完全访问”，因此没有发送新的 WorkBuddy 模型请求。
+一次直接由本机测试进程调用包装器的 JSON-RPC `tools/list` 和 `threadpack_project_context` 请求成功，项目标识为 `synthetic-project-stage6-workbuddy`，令牌精确值未出现在工具响应中。这是包装器与注册表认证验证，不是 WorkBuddy 应用启动包装器，也不是模型调用。其后新签发的临时 `workbuddy-stage6` 凭据被撤销，受保护 token 文件清空至 0 字节，注册表保留撤销记录，活动 MCP 子进程为 0。包装器和 WorkBuddy 配置仍在本机，但配置指向已撤销凭据。WorkBuddy UI 仍显示“允许完全访问”，因此没有发送新的 WorkBuddy 模型请求。摘要证据见 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt`。
 
 摘要证据位于 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt`。真实 WorkBuddy 的配置格式虽被更新，但应用是否实际通过该包装器连接、工具发现、真实模型是否调用工具以及新鲜共享状态消费均未验证。历史候选仍在 `updates.jsonl` 中，ThreadPack 项目库尚未导入或审核它。候选人机审核和跨客户端接续仍为 NOT VERIFIED，阶段 6 继续 IN PROGRESS。

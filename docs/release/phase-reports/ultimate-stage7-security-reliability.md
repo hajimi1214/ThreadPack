@@ -176,6 +176,25 @@ At the eight-client contention checkpoint, the full suite passed 263/263 with ty
 
 The test harness now places browser-E2E MCP client registries in dedicated temporary directories with protected test-only ACLs. This allows the same ACL enforcement used by product clients to stay enabled during shared-state and task-coordination E2E tests.
 
-On the final ACL candidate, the Windows-only registry ACL regression passes 1/1. Full typecheck passes, the full Node suite passes **264/264**, and the web/CLI production build succeeds. The complete Chromium project library, project memory, shared-state, task coordination and MCP suite passes **34/34** after the test fixture directory was protected. Detailed results are in `docs/release/evidence/ultimate-stage7/windows-acl-final-typecheck.txt`, `windows-acl-final-unit-tests.txt`, `windows-acl-final-production-build.txt`, `windows-acl-browser-e2e.txt` and `windows-registry-acl-regression.txt`.
+On the final ACL candidate, the Windows-only registry ACL regression passes 1/1, and a live MCP session rejects registry ACL broadening before accepting requests again after ACL restoration. Full typecheck passes, the full Node suite passes **264/264**, and the web/CLI production build succeeds. The complete Chromium project library, project memory, shared-state, task coordination and MCP suite passes **34/34** after the test fixture directory was protected. Detailed results are in `docs/release/evidence/ultimate-stage7/windows-acl-final-typecheck.txt`, `windows-acl-final-unit-tests.txt`, `windows-acl-final-production-build.txt`, `windows-acl-browser-e2e.txt`, `windows-registry-acl-regression.txt` and `windows-live-registry-acl-session.txt`.
 
 The ACL check covers the Windows-hosted ThreadPack registry and its immediate parent directory. The local WorkBuddy `.workbuddy` directory grants `CodexSandboxUsers` read access to the client configuration, and the D: synthetic acceptance directory grants `Authenticated Users` modify access. A registry in those broad directories now fails closed. The current WorkBuddy JSON configuration was changed to call a local wrapper and contains no bearer-token environment value. The token resides in a separate protected user directory, but WorkBuddy's own full-access mode remains outside ThreadPack ACL enforcement. Stage 6 retains the P1 WorkBuddy local-file boundary finding, and Stage 7 does not claim system-wide ACL coverage.
+
+## Ubuntu 26.04 WSL2 exact-source validation
+
+The Linux validation source was archived from candidate commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`, which is the source containing the Windows registry ACL implementation, inbox recovery and lock-recovery changes. The checkout was exported with `git archive` and extracted to `/tmp/threadpack-linux-candidate`; dependencies and browser libraries were installed/extracted in temporary WSL directories only. Node.js 24.14.1 was downloaded from nodejs.org and verified against its official `SHASUMS256.txt`.
+
+`npm ci` installed 178 locked packages and reported zero known vulnerabilities. TypeScript checking passed. The full Node suite passed 263/264 with zero failures and one expected skip for the Windows-only MCP ACL regression. The single-file web and CLI production builds passed. The Linux Chromium shared-state, project-coordination, project-library and memory E2E suite passed 34/34 using Google Chrome for Testing headless shell 159.0.8154.6. Playwright's CDN downloads reset in this WSL network, so the browser archive was downloaded from the official Google Storage object and its 131,851,262-byte size and MD5 matched the object's metadata. Required libraries were extracted from Ubuntu packages to `/tmp` without installing packages into the WSL system.
+
+| Linux validation | Result | Evidence |
+| --- | --- | --- |
+| OS and Node runtime | VERIFIED, Ubuntu 26.04 WSL2, Node 24.14.1, npm 11.11.0 | `docs/release/evidence/ultimate-stage7/linux-fcb-runtime.txt` |
+| Candidate source | VERIFIED, `fcbfb7728eb25df3d41f898273fce8e149ec96ac` | `linux-fcb-runtime.txt`, source archive in the local validation workflow |
+| Locked dependency installation | VERIFIED, 178 packages, 0 reported vulnerabilities | `linux-fcb-package-install.txt` |
+| TypeScript check | VERIFIED, exit code 0 | `linux-fcb-typecheck.txt` |
+| Full Node suite | VERIFIED, 263 pass, 0 fail, 1 Windows-only skip | `linux-fcb-unit-tests.txt` |
+| Web and CLI production build | VERIFIED, exit code 0 | `linux-fcb-production-build.txt` |
+| Chromium browser archive | VERIFIED against official Google Storage size and MD5 metadata | `linux-fcb-chromium-browser.txt` |
+| Project, shared-state, coordination and memory browser suite | VERIFIED, 34/34 | `linux-fcb-browser-e2e.txt` |
+
+This Linux run verifies source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`. Later changes on the current branch after that Linux source snapshot are documentation and test-assertion updates only. Windows ACL-specific behavior is verified on Windows and correctly skipped on Linux. Linux POSIX ACL behavior remains NOT VERIFIED. The evidence summary checksums are in `docs/release/evidence/ultimate-stage7/linux-fcb-SHA256SUMS.txt`.
