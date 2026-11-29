@@ -692,15 +692,14 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(backup, await readFile(backupPath, 'utf8'));
 
   const concurrentInboxPath = join(folder, 'concurrent-project-updates.jsonl');
-  const concurrent = await Promise.all([
-    runMcpProcess(backupPath, concurrentInboxPath, input, updatePermissions),
-    runMcpProcess(backupPath, concurrentInboxPath, input, updatePermissions),
-  ]);
-  assert.deepEqual(concurrent.map(result => result.status), [0, 0]);
+  const concurrent = await Promise.all(Array.from({ length: 8 }, () =>
+    runMcpProcess(backupPath, concurrentInboxPath, input, updatePermissions)));
+  assert.deepEqual(concurrent.map(result => result.status), Array(8).fill(0));
   const concurrentRecords = (await readFile(concurrentInboxPath, 'utf8')).trim().split('\n');
   assert.equal(concurrentRecords.length, 1);
   const concurrentStatuses = concurrent.map(result => (JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status).sort();
-  assert.deepEqual(concurrentStatuses, ['already-submitted', 'pending']);
+  assert.equal(concurrentStatuses.filter(status => status === 'pending').length, 1);
+  assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
 });
 
 test('MCP recovers a recent inbox lock owned by a process that has terminated', async () => {

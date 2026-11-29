@@ -146,3 +146,7 @@ Cross-process MCP inbox locks now remove a lock immediately when its recorded ow
 | Chromium project/MCP/shared-state/coordinator/memory E2E after lock change | VERIFIED, 34 passed | `inbox-lock-browser-e2e.txt` |
 
 This regression verifies detection of an exited PID represented by a fresh lock record. It does not simulate an operating-system crash at every possible instruction boundary, disk-full errors during fsync, Windows ACL denial, or multi-hour process survival. Stage 7 remains **IN PROGRESS**.
+
+The existing inbox idempotency/concurrency test was increased from two to eight simultaneous MCP subprocesses sharing the same inbox. All eight calls succeed, exactly one record is appended, one response reports `pending`, and seven report `already-submitted`. The focused regression passed 1/1 after the change. This expands contention coverage without removing prior lock, retry, interrupted-response, project-isolation, or assertion checks.
+
+The final test run after the eight-client contention change remains 263/263 with typecheck and production web/CLI build passing. The 34-case Chromium E2E run predates only the test-strengthening change; the production lock code did not change after that browser run. The commit report identifies those evidence scopes explicitly.
