@@ -1,0 +1,10 @@
+Date: 2026-11-29
+Candidate branch: release-candidate/third-round-stage5-baseline
+Client: workbuddy-stage6
+Project scope: synthetic-project-stage6-workbuddy
+
+`threadpack mcp-client revoke` returned a registered client with `revokedAt=1795933991882`. Its retained permissions are `readProject=true`, `candidateUpdates=true`, and `taskCoordination=false`. The registry stores a token hash only. This evidence file contains no token or token hash.
+
+A process check filtered by process image `node.exe`, the exact candidate CLI path, and the synthetic client ID returned 0 matching active MCP child processes. The user-level WorkBuddy config still exists and points to the revoked client. Its removal was rejected by the command execution policy, and no alternate deletion command was attempted.
+
+WorkBuddy 5.11.3 still showed the composer permission mode `Allow full access`. No further model request was sent after the visible response that claimed to write to WorkBuddy's own memory. That local file was not inspected or modified, so the claimed write remains NOT VERIFIED.

@@ -202,3 +202,9 @@ WorkBuddy 会话中的可见模型回复复述了候选问题和引文，称再�
 | 合成数据和真实用户文件边界 | VERIFIED，未读取或修改 WorkBuddy 本地记忆文件 |
 
 该复核进一步确认阶段 6 尚未通过。停止调用 WorkBuddy 写入工具，直到本地文件访问边界和临时客户端配置处理完毕。
+
+### 临时客户端凭据撤销
+
+为阻止当前 WorkBuddy 临时配置继续访问 ThreadPack，已通过候选 CLI 撤销 `workbuddy-stage6` 注册客户端。注册表回读显示该主体仍精确限定到合成项目，`taskCoordination=false`，并有非空 `revokedAt`。随后按 `node.exe` 进程映像名和候选 CLI 路径过滤的只读进程检查结果为 0 个活动 MCP 子进程。摘要证据保存在 `docs/release/evidence/ultimate-stage6/workbuddy-stage6-revocation-status.txt`。
+
+WorkBuddy 用户级 `mcp.json` 仍存在并引用已撤销凭据；尝试恢复原先文件缺失状态的删除命令被执行工具策略拒绝。没有尝试绕过该拒绝。注册表每次请求都会重新校验客户端凭据，因此现存配置不能通过当前注册表认证。该清理限制仍需处理。WorkBuddy 应用本身的“允许完全访问”模式不会由 ThreadPack 凭据撤销改变；本次未再向 WorkBuddy 发送模型请求。阶段 6 的 P1 客户端本地访问边界仍开放。
