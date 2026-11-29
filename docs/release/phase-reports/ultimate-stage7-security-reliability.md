@@ -136,16 +136,16 @@ This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGR
 
 ## MCP inbox stale-lock recovery checkpoint
 
-Cross-process MCP inbox locks now remove a lock immediately when its recorded owner PID is confirmed dead. Locks whose metadata is incomplete still use the existing age threshold so a concurrent process that just created a lock is not mistaken for a crashed owner. A regression starts and terminates a child process, then constructs its recent dead-PID lock state together with an unterminated partial JSONL tail, as would remain after interrupted append. The next request recovers the partial tail, submits an evidence-bound candidate, and verifies exactly one complete newline-terminated JSONL record, stale-lock removal, and a byte-for-byte unchanged project backup. The pre-existing concurrency regression additionally submits the same idempotency key from eight concurrent MCP subprocesses and verifies one appended record and seven deduplicated results.
+Cross-process MCP inbox locks now remove a lock immediately when its recorded owner PID is confirmed dead. Locks whose metadata is incomplete are preserved during a 2-second creation grace period, then reclaimed if they remain ownerless. This balances recovery after a creator exits between `open('wx')` and writing PID metadata against avoiding a race with a concurrent lock creator. One regression starts and terminates a child process, then constructs its recent dead-PID lock state together with an unterminated partial JSONL tail, as would remain after interrupted append. The next request recovers the partial tail, submits an evidence-bound candidate, and verifies exactly one complete newline-terminated JSONL record, stale-lock removal, and a byte-for-byte unchanged project backup. A second regression uses a recent malformed lock with an aged mtime to verify recovery after the metadata grace period. The pre-existing concurrency regression additionally submits the same idempotency key from eight concurrent MCP subprocesses and verifies one appended record and seven deduplicated results.
 
 | Validation | Result | Evidence |
 | --- | --- | --- |
 | TypeScript type check | VERIFIED, exit code 0 | `inbox-lock-typecheck.txt` |
-| Full Node suite including Windows ACL, stale-lock and concurrent-submission coverage | VERIFIED, 264 passed, 0 failed | `inbox-lock-unit-tests.txt` |
+| Full Node suite including Windows ACL, stale-lock, malformed-lock, and concurrent-submission coverage | VERIFIED, 264 passed, 0 failed | `inbox-lock-unit-tests.txt` |
 | Production web and CLI build | VERIFIED, exit code 0 | `inbox-lock-production-build.txt` |
 | Chromium project/MCP/shared-state/coordinator/memory E2E after lock change | VERIFIED, 34 passed | `inbox-lock-browser-e2e.txt` |
 
-This regression verifies detection of an exited PID represented by a fresh lock record. It does not simulate an operating-system crash at every possible instruction boundary, disk-full errors during fsync, Windows ACL denial, or multi-hour process survival. Stage 7 remains **IN PROGRESS**.
+These regressions verify detection of an exited PID, recovery of a partial JSONL tail, and delayed recovery of incomplete lock metadata after the configured grace interval. They do not simulate an operating-system crash at every possible instruction boundary, disk-full errors during fsync, or multi-hour process survival. Stage 7 remains **IN PROGRESS**.
 
 The existing inbox idempotency/concurrency test was increased from two to eight simultaneous MCP subprocesses sharing the same inbox. All eight calls succeed, exactly one record is appended, one response reports `pending`, and seven report `already-submitted`. The focused regression passed 1/1 after the change. This expands contention coverage without removing prior lock, retry, interrupted-response, project-isolation, or assertion checks.
 

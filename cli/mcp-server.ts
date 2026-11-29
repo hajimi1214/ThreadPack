@@ -23,6 +23,7 @@ import { authenticateMcpClient } from './mcp-client-registry';
 import type { AuthenticatedMcpClient } from './mcp-client-registry';
 
 const MAX_BACKUP_BYTES = MAX_SHARED_PROJECT_BACKUP_BYTES;
+const INBOX_LOCK_METADATA_GRACE_MS = 2_000;
 const MEMORY_STATUSES = new Set(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked']);
 const MEMORY_CATEGORIES = new Set(['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question']);
 const MEMORY_ORIGINS = new Set(['user', 'ai']);
@@ -192,7 +193,7 @@ async function withInboxLock<T>(path: string, projectId: string,
             try { process.kill(ownerPid, 0); ownerAlive = true; }
             catch (probeError) { ownerAlive = (probeError as NodeJS.ErrnoException).code === 'EPERM'; }
           }
-          if (!ownerAlive && (hasOwnerPid || Date.now() - lockInfo.mtimeMs > 60_000)) { await unlink(lockPath); continue; }
+          if (!ownerAlive && (hasOwnerPid || Date.now() - lockInfo.mtimeMs > INBOX_LOCK_METADATA_GRACE_MS)) { await unlink(lockPath); continue; }
         } catch { continue; }
         await sleep(25 + Math.floor(Math.random() * 25));
       }

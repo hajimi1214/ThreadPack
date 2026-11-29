@@ -1,7 +1,8 @@
 Command: npm test
 Exit code: 0
-ℹ tests 264
-ℹ pass 264
+ℹ tests 265
+ℹ pass 265
 ℹ fail 0
 ℹ skipped 0
-ℹ duration_ms 503618.0451
+ℹ todo 0
+ℹ duration_ms 510657.7309

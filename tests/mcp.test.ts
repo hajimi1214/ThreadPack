@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -827,6 +827,46 @@ test('MCP recovers a recent inbox lock owned by a process that has terminated', 
   assert.equal(inbox.trim().split('\n').length, 1);
   assert.equal(JSON.parse(inbox.trim()).proposal.statement,
     'Candidate updates remain recoverable after an interrupted MCP process.');
+  await assert.rejects(readFile(lockPath, 'utf8'), { code: 'ENOENT' });
+  assert.equal(await readFile(backupPath, 'utf8'), backup);
+});
+
+test('MCP reclaims an aged incomplete inbox lock after the metadata grace window', async () => {
+  const backupPath = join(folder, 'incomplete-lock-project.jsonl');
+  const inboxPath = join(folder, 'incomplete-lock-updates.jsonl');
+  const lockPath = `${inboxPath}.threadpack.lock`;
+  const content = JSON.stringify({ id: 'incomplete-lock-message', role: 'user', content: 'Recover incomplete inbox lock metadata.' }) + '\n';
+  const fingerprintValue = createHash('sha256').update(content).digest('hex');
+  const backup = [
+    { type: 'threadpack_project', version: 5, projectId: 'project-incomplete-lock', createdAt: 1,
+      project: { name: 'Incomplete lock', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 0, updateCount: 0 },
+    { type: 'session', data: { id: 'incomplete-session', sessionKey: 'source:generic:incomplete-session', title: 'Incomplete lock',
+      sourceName: 'incomplete.json', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      fingerprint: fingerprintValue, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'incomplete-session', version: 1, fingerprint: fingerprintValue, content,
+      title: 'Incomplete lock', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: 'incomplete.json', createdAt: 1 } },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  await writeFile(lockPath, '{"pid":', 'utf8');
+  const staleTime = new Date(Date.now() - 3_000);
+  await utimes(lockPath, staleTime, staleTime);
+
+  const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_submit_update', arguments: {
+    idempotencyKey: 'incomplete-lock-update', sessionId: 'incomplete-session', sessionVersion: 1,
+    messageId: 'incomplete-lock-message', category: 'open-question', topic: 'Incomplete lock recovery',
+    statement: 'An incomplete lock file can be recovered after its creator stops.',
+    evidenceReference: 'incomplete lock fixture', evidenceQuote: 'Recover incomplete inbox lock metadata.',
+  } } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, input,
+    ['--client-id', 'incomplete-lock-client', '--project-id', 'project-incomplete-lock', '--allow-candidate-updates']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal((JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status, 'pending');
+  const inbox = await readFile(inboxPath, 'utf8');
+  assert.equal(inbox.trim().split('\n').length, 1);
+  assert.equal(JSON.parse(inbox.trim()).proposal.statement, 'An incomplete lock file can be recovered after its creator stops.');
   await assert.rejects(readFile(lockPath, 'utf8'), { code: 'ENOENT' });
   assert.equal(await readFile(backupPath, 'utf8'), backup);
 });
