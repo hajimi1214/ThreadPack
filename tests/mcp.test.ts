@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { build } from 'esbuild';
 import { test, before, after } from 'node:test';
@@ -700,6 +701,57 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(concurrentRecords.length, 1);
   const concurrentStatuses = concurrent.map(result => (JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status).sort();
   assert.deepEqual(concurrentStatuses, ['already-submitted', 'pending']);
+});
+
+test('MCP recovers a recent inbox lock owned by a process that has terminated', async () => {
+  const backupPath = join(folder, 'recovered-lock-project.jsonl');
+  const inboxPath = join(folder, 'recovered-lock-updates.jsonl');
+  const lockPath = `${inboxPath}.threadpack.lock`;
+  const content = [
+    { id: 'recovery-message', role: 'user', content: 'Keep shared inbox updates recoverable.' },
+  ].map(message => JSON.stringify(message)).join('\n') + '\n';
+  const revisionFingerprint = createHash('sha256').update(content).digest('hex');
+  const backup = [
+    { type: 'threadpack_project', version: 5, projectId: 'project-lock-recovery', createdAt: 1,
+      project: { name: 'Lock recovery', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 0, updateCount: 0 },
+    { type: 'session', data: { id: 'recovery-session', sessionKey: 'source:generic:recovery-session', title: 'Lock recovery',
+      sourceName: 'recovery.json', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      fingerprint: revisionFingerprint, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'recovery-session', version: 1, fingerprint: revisionFingerprint, content,
+      title: 'Lock recovery', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: 'recovery.json', createdAt: 1 } },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const lockOwner = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  await once(lockOwner, 'spawn');
+  const ownerPid = lockOwner.pid;
+  if (!ownerPid) throw new Error('The test lock-owner process did not start.');
+  lockOwner.kill();
+  await once(lockOwner, 'exit');
+  await writeFile(lockPath, JSON.stringify({ pid: ownerPid, createdAt: Date.now() }), 'utf8');
+
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_submit_update', arguments: {
+      idempotencyKey: 'lock-recovery-update', sessionId: 'recovery-session', sessionVersion: 1,
+      messageId: 'recovery-message', category: 'open-question', topic: 'Inbox recovery',
+      statement: 'Candidate updates remain recoverable after an interrupted MCP process.',
+      evidenceReference: 'recovery fixture', evidenceQuote: 'shared inbox updates recoverable',
+    },
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request,
+    ['--client-id', 'recovery-client', '--project-id', 'project-lock-recovery', '--allow-candidate-updates']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal((JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } })
+    .result?.structuredContent?.status, 'pending');
+  const inbox = await readFile(inboxPath, 'utf8');
+  assert.equal(inbox.endsWith('\n'), true);
+  assert.equal(inbox.trim().split('\n').length, 1);
+  assert.equal(JSON.parse(inbox.trim()).proposal.statement,
+    'Candidate updates remain recoverable after an interrupted MCP process.');
+  await assert.rejects(readFile(lockPath, 'utf8'), { code: 'ENOENT' });
+  assert.equal(await readFile(backupPath, 'utf8'), backup);
 });
 
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {

@@ -1,0 +1,4 @@
+Command: npm run build
+Exit code: 0
+vite v6.4.6 building for production...
+✓ built in 9.28s

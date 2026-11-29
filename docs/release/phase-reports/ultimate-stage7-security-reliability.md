@@ -133,3 +133,16 @@ The project library previously treated loss of read permission on the candidate 
 The permission regression uses a synthetic fixture and local MCP subprocess only. It does not transmit data to a real AI endpoint. The browser permission adapter is test code and does not change production permission policy. The full test runs also retain the existing project conflict, backup recovery, signature verification, MCP authorization and context trust assertions.
 
 This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior, and additional fault recovery cases remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.
+
+## MCP inbox stale-lock recovery checkpoint
+
+Cross-process MCP inbox locks now remove a lock immediately when its recorded owner PID is confirmed dead. Locks whose metadata is incomplete still use the existing age threshold so a concurrent process that just created a lock is not mistaken for a crashed owner. A regression writes a recent lock record with a non-running owner PID, submits an evidence-bound candidate, and verifies the candidate is appended as one newline-terminated JSONL record, the stale lock is removed, and the input project backup remains byte-for-byte unchanged.
+
+| Validation | Result | Evidence |
+| --- | --- | --- |
+| TypeScript type check | VERIFIED, exit code 0 | `inbox-lock-typecheck.txt` |
+| Full Node suite including stale-lock recovery | VERIFIED, 263 passed, 0 failed | `inbox-lock-unit-tests.txt` |
+| Production web and CLI build | VERIFIED, exit code 0 | `inbox-lock-production-build.txt` |
+| Chromium project/MCP/shared-state/coordinator/memory E2E after lock change | VERIFIED, 34 passed | `inbox-lock-browser-e2e.txt` |
+
+This regression verifies detection of an exited PID represented by a fresh lock record. It does not simulate an operating-system crash at every possible instruction boundary, disk-full errors during fsync, Windows ACL denial, or multi-hour process survival. Stage 7 remains **IN PROGRESS**.

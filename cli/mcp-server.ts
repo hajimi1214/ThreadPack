@@ -187,11 +187,12 @@ async function withInboxLock<T>(path: string, projectId: string,
           let ownerPid = -1;
           try { ownerPid = Number((JSON.parse(await readFile(lockPath, 'utf8')) as { pid?: unknown }).pid); } catch { /* A concurrent lock creator may not have written metadata yet. */ }
           let ownerAlive = false;
-          if (Number.isSafeInteger(ownerPid) && ownerPid > 0) {
+          const hasOwnerPid = Number.isSafeInteger(ownerPid) && ownerPid > 0;
+          if (hasOwnerPid) {
             try { process.kill(ownerPid, 0); ownerAlive = true; }
             catch (probeError) { ownerAlive = (probeError as NodeJS.ErrnoException).code === 'EPERM'; }
           }
-          if (!ownerAlive && Date.now() - lockInfo.mtimeMs > 60_000) { await unlink(lockPath); continue; }
+          if (!ownerAlive && (hasOwnerPid || Date.now() - lockInfo.mtimeMs > 60_000)) { await unlink(lockPath); continue; }
         } catch { continue; }
         await sleep(25 + Math.floor(Math.random() * 25));
       }
