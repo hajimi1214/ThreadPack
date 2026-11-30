@@ -282,7 +282,6 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
 
   await dialog.getByLabel('Authenticate this local MCP client', { exact: true }).check();
   await dialog.getByLabel('Client registry path').fill('C:\\Project Data\\mcp-clients.json');
-  await dialog.getByLabel('One-time client token').fill('A'.repeat(43));
   await dialog.getByLabel('Token environment variable').fill('PATH');
   expect(await snippet.inputValue()).toContain('Complete the client ID, registry path');
   await dialog.getByLabel('Token environment variable').fill('THREADPACK_CLIENT_TOKEN');
@@ -292,8 +291,20 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(writableValue).toContain('"--client-registry"');
   expect(writableValue).toContain('C:\\\\Project Data\\\\mcp-clients.json');
   expect(writableValue).toContain('"--allow-candidate-updates"');
-  expect(writableValue).toContain('A'.repeat(43));
+  expect(writableValue).toContain('THREADPACK_CLIENT_TOKEN');
+  expect(writableValue).not.toContain('A'.repeat(43));
+  expect(writableValue).not.toContain('"env"');
+  expect(writableValue).not.toContain('[mcp_servers.threadpack.env]');
   expect(writableValue).not.toContain('"--read-only"');
+
+  await dialog.getByLabel('Embed the token in the generated client configuration').check();
+  expect(await snippet.inputValue()).toContain('Complete the client ID, registry path');
+  await dialog.getByLabel('One-time client token').fill('A'.repeat(43));
+  const embeddedValue = await snippet.inputValue();
+  expect(embeddedValue).toContain('A'.repeat(43));
+  expect(embeddedValue).toContain('[mcp_servers.threadpack.env]');
+  await dialog.getByLabel('Embed the token in the generated client configuration').uncheck();
+  expect(await snippet.inputValue()).not.toContain('A'.repeat(43));
 
   await dialog.getByLabel('Allow candidate updates').uncheck();
   await dialog.getByLabel('Allow task coordination').check();
@@ -309,5 +320,7 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(jsonArguments).toContain('--allow-task-coordination');
   expect(jsonArguments).toContain('workbuddy');
   expect(jsonArguments).toContain('--client-registry');
-  expect(JSON.parse(jsonValue).mcpServers.threadpack.env.THREADPACK_CLIENT_TOKEN).toBe('A'.repeat(43));
+  expect(jsonArguments).toContain('THREADPACK_CLIENT_TOKEN');
+  expect(JSON.parse(jsonValue).mcpServers.threadpack.env).toBeUndefined();
+  expect(jsonValue).not.toContain('A'.repeat(43));
 });

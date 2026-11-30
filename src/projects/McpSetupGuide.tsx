@@ -43,6 +43,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
   const [clientRegistryPath, setClientRegistryPath] = useState('');
   const [clientToken, setClientToken] = useState('');
   const [clientTokenEnvironment, setClientTokenEnvironment] = useState('THREADPACK_CLIENT_TOKEN');
+  const [embedClientToken, setEmbedClientToken] = useState(false);
   const [authenticateClient, setAuthenticateClient] = useState(false);
   const [allowCandidates, setAllowCandidates] = useState(false);
   const [allowTaskCoordination, setAllowTaskCoordination] = useState(false);
@@ -61,12 +62,14 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     return result;
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientRegistryPath, clientTokenEnvironment, connectionLogPath, inboxPath, projectId, resolvedClientId]);
   const configuration = useMemo(() => target === 'codex'
-    ? codexConfiguration(command.trim() || 'threadpack', args, authenticated ? clientTokenEnvironment.trim() : undefined, clientToken)
-    : jsonConfiguration(command.trim() || 'threadpack', args, authenticated ? clientTokenEnvironment.trim() : undefined, clientToken),
-  [args, authenticated, clientToken, clientTokenEnvironment, command, target]);
+    ? codexConfiguration(command.trim() || 'threadpack', args,
+      authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken)
+    : jsonConfiguration(command.trim() || 'threadpack', args,
+      authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken),
+  [args, authenticated, clientToken, clientTokenEnvironment, command, embedClientToken, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim())
-      && /^[A-Za-z0-9_-]{43}$/.test(clientToken));
+      && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
   const ready = !!command.trim() && !!backupPath.trim() && authReady;
 
   async function copyConfiguration() {
@@ -105,7 +108,8 @@ export default function McpSetupGuide({ projectId, t }: Props) {
         <label><span>{t.mcpSetupClientId}</span><input value={clientId} onChange={event => setClientId(event.target.value)} placeholder={target} autoComplete="off" /></label>
         <label><span>{t.mcpSetupRegistry}</span><input value={clientRegistryPath} onChange={event => setClientRegistryPath(event.target.value)} placeholder={t.mcpSetupRegistryPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupTokenEnv}</span><input value={clientTokenEnvironment} onChange={event => setClientTokenEnvironment(event.target.value)} autoComplete="off" /></label>
-        <label><span>{t.mcpSetupToken}</span><input type="password" value={clientToken} onChange={event => setClientToken(event.target.value)} autoComplete="new-password" /></label>
+        <label><input type="checkbox" checked={embedClientToken} onChange={event => setEmbedClientToken(event.target.checked)} />{t.mcpSetupEmbedToken}</label>
+        {embedClientToken && <label><span>{t.mcpSetupToken}</span><input type="password" value={clientToken} onChange={event => setClientToken(event.target.value)} autoComplete="new-password" /></label>}
         <p className="mcp-setup-note">{t.mcpSetupTokenWarning}</p>
       </div>}
       <fieldset className="mcp-setup-permissions">
