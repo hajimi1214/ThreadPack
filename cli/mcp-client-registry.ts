@@ -282,6 +282,7 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
 
 async function withRegistryLock<T>(path: string, action: () => Promise<T>): Promise<T> {
   if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
+  else await inspectPosixRegistryDirectory(path);
   const lockPath = `${resolve(path)}.lock`;
   let lock: FileHandle | undefined;
   try {

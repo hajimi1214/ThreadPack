@@ -335,9 +335,11 @@ test('POSIX MCP client registries reject group or other access to the parent dir
   try {
     await chmod(registryDirectory, 0o733);
     await assert.rejects(listMcpClients(registryPath), /cannot be accessed securely/);
+    await assert.rejects(readFile(`${registryPath}.lock`), { code: 'ENOENT' });
     await assert.rejects(issueMcpClient({ registryPath: join(registryDirectory, 'new-registry.json'), id: 'new-client',
       projectId: 'posix-project', allowCandidateUpdates: false, allowTaskCoordination: false }), /cannot be accessed securely/);
     await assert.rejects(readFile(join(registryDirectory, 'new-registry.json')), { code: 'ENOENT' });
+    await assert.rejects(readFile(`${join(registryDirectory, 'new-registry.json')}.lock`), { code: 'ENOENT' });
   } finally {
     await chmod(registryDirectory, 0o700);
   }
