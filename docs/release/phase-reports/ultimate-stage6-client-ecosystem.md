@@ -230,3 +230,12 @@ Stage 7 的后续 Windows 回归在受保护的隔离测试目录中验证了注
 一次直接由本机测试进程调用包装器的 JSON-RPC `tools/list` 和 `threadpack_project_context` 请求成功，项目标识为 `synthetic-project-stage6-workbuddy`，令牌精确值未出现在工具响应中。这是包装器与注册表认证验证，不是 WorkBuddy 应用启动包装器，也不是模型调用。其后新签发的临时 `workbuddy-stage6` 凭据被撤销，受保护 token 文件清空至 0 字节，注册表保留撤销记录，活动 MCP 子进程为 0。包装器和 WorkBuddy 配置仍在本机，但配置指向已撤销凭据。WorkBuddy UI 仍显示“允许完全访问”，因此没有发送新的 WorkBuddy 模型请求。摘要证据见 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt`。
 
 摘要证据位于 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt`。真实 WorkBuddy 的配置格式虽被更新，但应用是否实际通过该包装器连接、工具发现、真实模型是否调用工具以及新鲜共享状态消费均未验证。历史候选仍在 `updates.jsonl` 中，ThreadPack 项目库尚未导入或审核它。候选人机审核和跨客户端接续仍为 NOT VERIFIED，阶段 6 继续 IN PROGRESS。
+
+### Token-safe client configuration snippet checkpoint
+
+The project-library MCP setup guide now omits the bearer token from generated client configuration by default. Authenticated snippets retain the configured token environment-variable name in the CLI arguments. The user can explicitly opt in to embedding the one-time token, which also places it in the copied configuration and clipboard. The UI explains that the variable must reach the launched server process through a protected local wrapper or secret manager and that the client should be restarted after changing its launch environment.
+
+The Chromium project-library browser suite passed 8/8 before the additional TOML assertion was added. The setup-guide test passed again 1/1 with assertions that default Codex TOML and WorkBuddy JSON omit token values and environment blocks, and that explicit embedding is opt-in. TypeScript checking and the production Web/CLI build passed. The final full Node/MCP result and logs are recorded with the checkpoint evidence. Source/test commit `d4fdcef9329ab8cdfbe4c188b8d7c62f22f7046e`.
+
+This does not verify that WorkBuddy, Codex, Claude Code or another desktop client actually inherits a configured environment variable. It does not test their launch format or credentials in real client processes. Stage 6 remains IN PROGRESS, with the previously recorded WorkBuddy local-file access boundary P1 and the real review-and-follow-up workflow NOT VERIFIED.
+Detailed checkpoint report and hashed test logs for the token-safe snippet update are in `docs/release/phase-reports/ultimate-stage6-token-safe-setup.md` and `docs/release/evidence/ultimate-stage6/token-safe-client-config/`.

@@ -1,0 +1,9 @@
+Date 2026-11-30 Asia/Shanghai
+OS Microsoft Windows 11 家庭版 中文版
+Node v24.14.1
+npm 11.11.0
+Playwright 1.65.1
+Candidate branch release-candidate/third-round-stage5-baseline
+Start HEAD e36ebcfd278903093b5f132919011692b4cef9f3
+Source/test commit d4fdcef9329ab8cdfbe4c188b8d7c62f22f7046e
+External client access NOT USED

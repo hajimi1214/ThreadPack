@@ -27,3 +27,7 @@ MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能�
 `threadpack mcp --check` 以只读方式验证备份、收件箱、项目范围和本地进程配置下可用的工具，并输出诊断 JSON 后退出。它不启动 MCP stdio 会话，不探测外部 AI 客户端，也不证明对端已经连接。
 
 外部 AI 产品是否能配置 stdio、本地服务进程权限及模型自动调用工具取决于客户端版本和用户授权。仅有 MCP 服务可启动或协议工具可被测试不代表任意客户端真实支持或已完成接续。
+
+## Credential handling in generated client snippets
+
+The project-library setup guide defaults to a snippet containing only the configured `THREADPACK_` token environment-variable name. It does not put the bearer token into the client configuration or clipboard by default. The user must make the variable available to the launched MCP server through a protected local wrapper or secret manager and restart the client after changing its launch environment. An explicit opt-in can embed the one-time token in the generated configuration. That choice stores the token in the configuration and clipboard and remains the user's responsibility. `threadpack mcp --check` validates the environment of its own invocation and does not prove that a desktop client launches the server or inherits the variable.
