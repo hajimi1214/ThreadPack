@@ -1,0 +1,42 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test --workers=1 tests/browser/project-memory.spec.ts
+
+[WebServer] (node:39380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:32256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 26 tests using 1 worker
+
+(node:13420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [firefox] › tests\browser\project-memory.spec.ts:269:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (9.2s)
+  ok  2 [firefox] › tests\browser\project-memory.spec.ts:323:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (6.8s)
+  ok  3 [firefox] › tests\browser\project-memory.spec.ts:389:1 › a project without facts can export its project-scoped context pack (2.5s)
+  ok  4 [firefox] › tests\browser\project-memory.spec.ts:405:1 › rejecting a fact invalidates generated Markdown and JSON context together (5.7s)
+  ok  5 [firefox] › tests\browser\project-memory.spec.ts:446:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (6.7s)
+  ok  6 [firefox] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (7.7s)
+  ok  7 [firefox] › tests\browser\project-memory.spec.ts:623:1 › user preferences are categorized, reviewed, and included with their lifecycle status (5.0s)
+  ok  8 [firefox] › tests\browser\project-memory.spec.ts:657:1 › rejected claims stay terminal until the user creates a linked review candidate (15.2s)
+  ok  9 [firefox] › tests\browser\project-memory.spec.ts:741:1 › expired facts leave current context while preserving signed history after reload (8.2s)
+  ok 10 [firefox] › tests\browser\project-memory.spec.ts:795:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (6.9s)
+  ok 11 [firefox] › tests\browser\project-memory.spec.ts:854:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (6.0s)
+  ok 12 [firefox] › tests\browser\project-memory.spec.ts:886:1 › an aborted supersession transaction preserves the original fact and trust head (7.4s)
+  ok 13 [firefox] › tests\browser\project-memory.spec.ts:925:1 › an aborted replacement confirmation resumes from a signed supersession review state (9.9s)
+  ok 14 [firefox] › tests\browser\project-memory.spec.ts:985:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (5.5s)
+  ok 15 [firefox] › tests\browser\project-memory.spec.ts:1032:1 › version-one project backups restore after the IndexedDB schema migration (4.3s)
+  ok 16 [firefox] › tests\browser\project-memory.spec.ts:1052:1 › project backup versions one through eight migrate with a deterministic untrusted history record (10.5s)
+  ok 17 [firefox] › tests\browser\project-memory.spec.ts:1105:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (3.3s)
+  ok 18 [firefox] › tests\browser\project-memory.spec.ts:1124:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (8.2s)
+  ok 19 [firefox] › tests\browser\project-memory.spec.ts:1205:1 › indexed database version one projects survive the schema upgrade and accept memory facts (5.9s)
+  ok 20 [firefox] › tests\browser\project-memory.spec.ts:1271:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (17.1s)
+  ok 21 [firefox] › tests\browser\project-memory.spec.ts:1460:1 › deleting an imported trust copy leaves the source project anchor intact (5.1s)
+  -  22 [firefox] › tests\browser\project-memory.spec.ts:1531:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit
+  ok 23 [firefox] › tests\browser\project-memory.spec.ts:1607:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (8.9s)
+  ok 24 [firefox] › tests\browser\project-memory.spec.ts:1730:1 › changing evidence relationships revokes the prior signed fact confirmation (5.2s)
+  ok 25 [firefox] › tests\browser\project-memory.spec.ts:1759:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (7.3s)
+  ok 26 [firefox] › tests\browser\project-memory.spec.ts:1848:1 › missing source revisions remain visible as unverified without breaking project memory reads (8.3s)
+
+  1 skipped
+  25 passed (3.6m)

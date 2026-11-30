@@ -1,0 +1,159 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test --workers=1 tests/browser/project-memory.spec.ts
+
+[WebServer] (node:17808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 26 tests using 1 worker
+
+(node:46864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [webkit] › tests\browser\project-memory.spec.ts:269:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (21.5s)
+  ok  2 [webkit] › tests\browser\project-memory.spec.ts:323:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (19.1s)
+  ok  3 [webkit] › tests\browser\project-memory.spec.ts:389:1 › a project without facts can export its project-scoped context pack (7.1s)
+  ok  4 [webkit] › tests\browser\project-memory.spec.ts:405:1 › rejecting a fact invalidates generated Markdown and JSON context together (16.6s)
+  ok  5 [webkit] › tests\browser\project-memory.spec.ts:446:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (16.2s)
+  x   6 [webkit] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (21.3s)
+(node:36112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [webkit] › tests\browser\project-memory.spec.ts:623:1 › user preferences are categorized, reviewed, and included with their lifecycle status (12.5s)
+  x   8 [webkit] › tests\browser\project-memory.spec.ts:657:1 › rejected claims stay terminal until the user creates a linked review candidate (1.3h)
+(node:8164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   9 [webkit] › tests\browser\project-memory.spec.ts:741:1 › expired facts leave current context while preserving signed history after reload (31.8s)
+(node:46132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 10 [webkit] › tests\browser\project-memory.spec.ts:795:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (32.1s)
+  ok 11 [webkit] › tests\browser\project-memory.spec.ts:854:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (17.6s)
+  ok 12 [webkit] › tests\browser\project-memory.spec.ts:886:1 › an aborted supersession transaction preserves the original fact and trust head (22.5s)
+  ok 13 [webkit] › tests\browser\project-memory.spec.ts:925:1 › an aborted replacement confirmation resumes from a signed supersession review state (24.4s)
+  ok 14 [webkit] › tests\browser\project-memory.spec.ts:985:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (23.2s)
+  ok 15 [webkit] › tests\browser\project-memory.spec.ts:1032:1 › version-one project backups restore after the IndexedDB schema migration (12.6s)
+  ok 16 [webkit] › tests\browser\project-memory.spec.ts:1052:1 › project backup versions one through eight migrate with a deterministic untrusted history record (18.7s)
+  ok 17 [webkit] › tests\browser\project-memory.spec.ts:1105:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (11.2s)
+  ok 18 [webkit] › tests\browser\project-memory.spec.ts:1124:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (23.5s)
+  ok 19 [webkit] › tests\browser\project-memory.spec.ts:1205:1 › indexed database version one projects survive the schema upgrade and accept memory facts (13.2s)
+  ok 20 [webkit] › tests\browser\project-memory.spec.ts:1271:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (43.8s)
+  ok 21 [webkit] › tests\browser\project-memory.spec.ts:1460:1 › deleting an imported trust copy leaves the source project anchor intact (12.2s)
+  -  22 [webkit] › tests\browser\project-memory.spec.ts:1531:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit
+  ok 23 [webkit] › tests\browser\project-memory.spec.ts:1607:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (20.7s)
+  ok 24 [webkit] › tests\browser\project-memory.spec.ts:1730:1 › changing evidence relationships revokes the prior signed fact confirmation (19.2s)
+  ok 25 [webkit] › tests\browser\project-memory.spec.ts:1759:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (19.6s)
+  ok 26 [webkit] › tests\browser\project-memory.spec.ts:1848:1 › missing source revisions remain visible as unverified without breaking project memory reads (18.3s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' }).locator('p')
+    Expected: "Conversation text must stay offline."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' }).locator('p') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' }).locator('p')
+
+
+      588 |   await proposal.getByRole('button', { name: 'Confirm', exact: true }).click();
+      589 |   const confirmedProposal = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' });
+    > 590 |   await expect(confirmedProposal.locator('p')).toHaveText('Conversation text must stay offline.');
+          |                                                ^
+      591 |   await expect(confirmedProposal).toContainText('Confirmed by user');
+      592 |   const download = page.waitForEvent('download');
+      593 |   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:590:48
+
+    Error Context: test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests\browser\project-memory.spec.ts:657:1 › rejected claims stay terminal until the user creates a linked review candidate 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+
+
+       at helpers\project-trust.ts:17
+
+      15 |     await panel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+      16 |   }
+    > 17 |   await expect(panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+         |                                                                                                     ^
+      18 |   const downloadReady = page.waitForEvent('download');
+      19 |   await panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+      20 |   const download = await downloadReady;
+        at setupLocalProjectTrust (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\helpers\project-trust.ts:17:101)
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:663:26
+
+    Error Context: test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › tests\browser\project-memory.spec.ts:741:1 › expired facts leave current context while preserving signed history after reload 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' })
+      - Test timeout of 30000ms exceeded.
+
+
+      755 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      756 |   const currentFact = dialog.locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' });
+    > 757 |   await expect(currentFact).toContainText('Signed by this project’s local trusted key');
+          |                             ^
+      758 |   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+      759 |   expect(projectId).toBeTruthy();
+      760 |
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:757:29
+
+    Error Context: test-results\project-memory-expired-fac-9b275-signed-history-after-reload-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-expired-fac-9b275-signed-history-after-reload-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-expired-fac-9b275-signed-history-after-reload-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [webkit] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+    [webkit] › tests\browser\project-memory.spec.ts:657:1 › rejected claims stay terminal until the user creates a linked review candidate 
+    [webkit] › tests\browser\project-memory.spec.ts:741:1 › expired facts leave current context while preserving signed history after reload 
+  1 skipped
+  22 passed (10.6h)

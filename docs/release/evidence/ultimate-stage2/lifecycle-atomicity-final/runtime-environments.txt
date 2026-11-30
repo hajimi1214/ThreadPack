@@ -1,0 +1,7 @@
+Windows 11 build 10.0.26200
+Node.js 24.14.1, npm 11.11.0, Playwright 1.65.1
+Ubuntu 26.04 LTS under WSL2
+Node.js 22.16.0, npm 10.9.2
+Chrome for Testing 159.0.8154.6
+Chrome Headless Shell Google Storage MD5 BJJDSoRgfLrepeAnvl4bTA==
+Chrome Headless Shell SHA-256 77A6442FD3C8ACD3BEF9E1067FC26F5EF464277D22F0E8CB58DC3E4077A3E458

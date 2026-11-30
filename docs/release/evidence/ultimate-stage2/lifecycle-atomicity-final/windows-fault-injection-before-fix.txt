@@ -1,0 +1,76 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test --workers=1 --grep aborted tests/browser/project-memory.spec.ts
+
+[WebServer] (node:18276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:46216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:47572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:852:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (4.3s)
+(node:46348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 [chromium] › tests\browser\project-memory.spec.ts:884:1 › an aborted supersession transaction preserves the original fact and trust head (5.7s)
+  x  3 [chromium] › tests\browser\project-memory.spec.ts:923:1 › an aborted replacement confirmation resumes from a signed supersession review state (4.6s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:852:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "needs-review"
+    Received: "confirmed"
+
+      874 |   const fact = after.facts.find(item => item.statement === 'A claim becomes confirmed only with its signed event.') as
+      875 |     { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+    > 876 |   expect(fact?.status).toBe('needs-review');
+          |                        ^
+      877 |   expect(fact?.confirmationTrust).not.toBe('authenticated');
+      878 |   expect(fact?.confirmationEventId).toBeUndefined();
+      879 |   expect(after.trustSequence).toBe(before.trustSequence);
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:876:24
+
+    Error Context: test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\project-memory.spec.ts:923:1 › an aborted replacement confirmation resumes from a signed supersession review state 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "needs-review"
+    Received: "confirmed"
+
+      949 |     { id: string; status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+      950 |   expect(oldFact?.status).toBe('superseded');
+    > 951 |   expect(replacement?.status).toBe('needs-review');
+          |                               ^
+      952 |   expect(replacement?.supersedes).toBe(oldFact?.id);
+      953 |   expect(oldFact?.supersededBy).toBe(replacement?.id);
+      954 |   expect(replacement?.confirmationTrust).not.toBe('authenticated');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:951:31
+
+    Error Context: test-results\project-memory-an-aborted--13700-d-supersession-review-state-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--13700-d-supersession-review-state-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--13700-d-supersession-review-state-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\browser\project-memory.spec.ts:852:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain 
+    [chromium] › tests\browser\project-memory.spec.ts:923:1 › an aborted replacement confirmation resumes from a signed supersession review state 
+  1 passed (43.1s)

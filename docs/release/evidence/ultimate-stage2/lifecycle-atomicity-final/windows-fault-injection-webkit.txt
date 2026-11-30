@@ -1,0 +1,18 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test --workers=1 --grep aborted tests/browser/project-memory.spec.ts
+
+[WebServer] (node:40288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:14852) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:16552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-memory.spec.ts:854:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (19.3s)
+  ok 2 [webkit] › tests\browser\project-memory.spec.ts:886:1 › an aborted supersession transaction preserves the original fact and trust head (16.5s)
+  ok 3 [webkit] › tests\browser\project-memory.spec.ts:925:1 › an aborted replacement confirmation resumes from a signed supersession review state (21.8s)
+
+  3 passed (1.3m)

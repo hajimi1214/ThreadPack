@@ -21,6 +21,8 @@ Replacement of an active fact records the old/new relationship with `supersedes`
 
 For an authenticated replacement, the new fact remains `needs-review` while a signed transaction revokes the old confirmation, makes the old fact terminal, and records both relationship links. ThreadPack confirms the replacement in a subsequent signed event only after that transaction commits. This ordering keeps an interrupted replacement from leaving both claims current. Saving a replacement for review does not terminate the old fact.
 
+User confirmation follows the same atomicity rule. A new user-authored claim is persisted as `needs-review`; its transition to `confirmed`, revision increment, status-history event reference, signed confirmation event and project trust-chain head commit in one IndexedDB read-write transaction. If the transaction aborts, the fact stays in review and the trust chain does not advance. During replacement, the old fact supersession transaction commits first. If the later replacement-confirmation transaction aborts, the old fact remains historical and the new fact remains reviewable.
+
 ## Expiration
 
 `expiresAt` is optional epoch-millisecond metadata. Expiration is materialized lazily by project memory reads, status operations, task listing, update-inbox import and backup export. Context and MCP projections also apply expiration immediately even before the stored terminal transition is materialized. Confirmed facts that expire preserve the original confirmation event and append a separate signed confirmation-revocation lifecycle event.
