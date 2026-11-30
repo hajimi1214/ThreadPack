@@ -276,7 +276,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupFillAuth: 'Renseignez l’identifiant client, le chemin du registre, la variable du jeton et le jeton pour générer une configuration authentifiée.',
   mcpSetupCopy: 'Copier l’extrait', mcpSetupCopied: 'Copié', mcpSetupUnverified: 'Exemple uniquement. Vérifiez le format avec votre version du client, puis lancez threadpack mcp --check avec les mêmes paramètres. Cela ne connecte ni ne teste le client.',
   projectBackupImport: 'Restaurer une sauvegarde', projectBackupExport: 'Télécharger la sauvegarde',
-  projectBackupExported: 'Sauvegarde du projet téléchargée.', projectBackupRestored: 'Sauvegarde restaurée comme projet distinct.',
+  projectBackupExported: 'Sauvegarde du projet téléchargée.', projectBackupRestored: 'Sauvegarde restaurée comme projet distinct.', projectBackupAlreadyImported: 'Cette sauvegarde avait déjà été importée. Le projet existant a été ouvert sans remplacer ses données actuelles.',
   projectTextMatch: 'Correspondance dans le contenu', projectListLimit: '{shown} conversations affichées sur {total}.',
   projectLocalPrivacy: 'Par défaut, les projets restent dans ce profil de navigateur. Le partage direct facultatif écrit le projet choisi dans un fichier privé destiné aux clients MCP locaux.',
   projectBackupSensitive: 'Les sauvegardes contiennent les conversations et notes non expurgées. Gardez-les privées.',

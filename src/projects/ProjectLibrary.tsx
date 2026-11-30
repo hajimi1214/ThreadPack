@@ -397,8 +397,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!file) return;
     void run('backup-import', async () => {
       const restored = await restoreProjectBackup(file);
-      await refreshProjects(restored.id);
-      notify(t.projectBackupRestored);
+      await refreshProjects(restored.project.id);
+      notify(restored.alreadyImported ? t.projectBackupAlreadyImported : t.projectBackupRestored);
     }).finally(() => { if (backupInput.current) backupInput.current.value = ''; });
   }
 

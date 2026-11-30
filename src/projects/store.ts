@@ -38,6 +38,11 @@ export interface ProjectRecord {
   migrationHistory?: ProjectBackupMigrationRecord[];
 }
 
+export interface ProjectBackupRestoreResult {
+  project: ProjectRecord;
+  alreadyImported: boolean;
+}
+
 export interface SharedProjectFileHandle extends FileSystemFileHandle {
   queryPermission(descriptor?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
   requestPermission(descriptor?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
@@ -3018,7 +3023,7 @@ async function writeRestoredRevision(projectId: string, session: ProjectSessionR
   try { await done; } catch (error) { throw error; }
 }
 
-export async function restoreProjectBackup(file: Blob): Promise<ProjectRecord> {
+export async function restoreProjectBackup(file: Blob): Promise<ProjectBackupRestoreResult> {
   const iterator = readBackupLines(file);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
@@ -3254,8 +3259,28 @@ export async function restoreProjectBackup(file: Blob): Promise<ProjectRecord> {
     });
     const completed = { ...project, migrationHistory: migrationEvents, restoringSince: undefined, updatedAt: Date.now() };
     delete completed.restoringSince;
-    await withTransaction(['projects'], 'readwrite', async transaction => { transaction.objectStore('projects').put(completed); });
-    return completed;
+    let existingImport: ProjectRecord | undefined;
+    await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
+      'readwrite', async transaction => {
+        const projects = transaction.objectStore('projects');
+        const existingProjects = await idbRequest<ProjectRecord[]>(projects.getAll());
+        existingImport = existingProjects.find(candidate => candidate.id !== project!.id
+          && !candidate.restoringSince
+          && candidate.migrationHistory?.some(previous => previous.id === migration.id));
+        if (existingImport) {
+          await removeProjectRows(transaction, project!.id);
+          if (existingImport.archivedAt !== undefined) {
+            delete existingImport.archivedAt;
+            touchProject(existingImport);
+            projects.put(existingImport);
+          }
+          return;
+        }
+        projects.put(completed);
+      });
+    return existingImport
+      ? { project: existingImport, alreadyImported: true }
+      : { project: completed, alreadyImported: false };
   } catch (error) {
     if (project) {
       try {

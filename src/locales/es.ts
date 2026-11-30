@@ -276,7 +276,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupFillAuth: 'Completa los campos de ID del cliente, ruta del registro, variable del token y token para generar una configuración autenticada.',
   mcpSetupCopy: 'Copiar fragmento', mcpSetupCopied: 'Copiado', mcpSetupUnverified: 'Solo es un ejemplo. Confirma el formato para tu versión del cliente y ejecuta threadpack mcp --check con los mismos ajustes. Esto no conecta ni prueba el cliente.',
   projectBackupImport: 'Restaurar copia', projectBackupExport: 'Descargar copia',
-  projectBackupExported: 'Copia del proyecto descargada.', projectBackupRestored: 'Copia restaurada como proyecto independiente.',
+  projectBackupExported: 'Copia del proyecto descargada.', projectBackupRestored: 'Copia restaurada como proyecto independiente.', projectBackupAlreadyImported: 'Esta copia ya se había importado. Se abrió el proyecto existente sin reemplazar sus datos actuales.',
   projectTextMatch: 'Coincide en el contenido', projectListLimit: 'Se muestran {shown} de {total} conversaciones coincidentes.',
   projectLocalPrivacy: 'De forma predeterminada, los proyectos permanecen en este perfil del navegador. El uso compartido en vivo opcional escribe el proyecto elegido en un archivo privado para clientes MCP locales.',
   projectBackupSensitive: 'Las copias contienen conversaciones y notas sin redactar. Mantén esos archivos en privado.',

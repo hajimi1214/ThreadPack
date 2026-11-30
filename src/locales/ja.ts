@@ -168,7 +168,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupFillAuth: '認証付き設定を生成するには、クライアント ID、レジストリのパス、トークン環境変数とトークンを入力してください。',
   mcpSetupCopy: '設定例をコピー', mcpSetupCopied: 'コピーしました', mcpSetupUnverified: 'これは設定例です。クライアントのバージョンに合う形式を確認し、同じ設定で threadpack mcp --check を実行してください。クライアントへの接続やテストは行いません。',
   projectBackupImport: 'バックアップを復元', projectBackupExport: 'バックアップをダウンロード',
-  projectBackupExported: 'プロジェクトのバックアップをダウンロードしました。', projectBackupRestored: 'バックアップを別のプロジェクトとして復元しました。',
+  projectBackupExported: 'プロジェクトのバックアップをダウンロードしました。', projectBackupRestored: 'バックアップを別のプロジェクトとして復元しました。', projectBackupAlreadyImported: 'このバックアップはすでにインポートされています。現在のデータを置き換えず、既存のプロジェクトを開きました。',
   projectTextMatch: '会話本文に一致', projectListLimit: '一致する会話 {total} 件中 {shown} 件を表示。',
   projectLocalPrivacy: 'プロジェクトは既定でこのブラウザープロファイルに保存されます。ライブ共有を有効にすると、選択したプロジェクトがローカル MCP クライアント用の非公開ファイルに書き込まれます。',
   projectBackupSensitive: 'バックアップには未加工の会話とプロジェクトメモが含まれます。安全に保管してください。',

@@ -166,7 +166,7 @@ const en = {
   mcpSetupFillAuth: 'Complete the client ID, registry path, token variable and token fields to generate an authenticated snippet.',
   mcpSetupCopy: 'Copy snippet', mcpSetupCopied: 'Copied', mcpSetupUnverified: 'Example only. Confirm this format against your client version, then run threadpack mcp --check with the same settings. This does not connect or test the client.',
   projectBackupImport: 'Restore backup', projectBackupExport: 'Download backup',
-  projectBackupExported: 'Project backup downloaded.', projectBackupRestored: 'Backup restored as a separate project.',
+  projectBackupExported: 'Project backup downloaded.', projectBackupRestored: 'Backup restored as a separate project.', projectBackupAlreadyImported: 'This backup was already imported. Opened the existing project without replacing its current data.',
   projectTextMatch: 'Matched in conversation content', projectListLimit: 'Showing {shown} of {total} matching conversations.',
   projectLocalPrivacy: 'Projects stay in this browser profile by default. Optional live sharing writes the selected project to a private file for local MCP clients.',
   projectBackupSensitive: 'Backups contain unredacted conversations and project notes. Keep backup files private.',

@@ -1103,6 +1103,106 @@ test('project backup versions one through eight migrate with a deterministic unt
   expect(migrationIds.size).toBe(8);
 });
 
+test('restoring the same backup twice opens its existing project without replacing newer local history', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const backup = legacyBackup(2);
+  await restoreBackup(page, dialog, 'repeated-source-backup.jsonl', backup);
+  const importedProject = dialog.locator('.project-list-item').filter({ hasText: 'Legacy v2' }).first();
+  await expect(importedProject).toBeVisible();
+  await importedProject.click();
+  const importedId = await importedProject.getAttribute('data-project-id');
+  expect(importedId).toBeTruthy();
+  const importedState = await readProjectMigrationState(page, importedId!);
+  expect(importedState.migrations).toHaveLength(1);
+  const projectIdsBeforeRepeat = (await dialog.locator('.project-list-item').evaluateAll(items => items
+    .map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id))).sort();
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('open-question');
+  await form.locator('input').nth(0).fill('Post-import work');
+  await form.locator('textarea').nth(0).fill('Keep local work added after restore.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review')).toContainText('Keep local work added after restore.');
+
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  await expect(dialog.locator(`.project-archived-item[data-project-id="${importedId}"]`)).toBeVisible();
+  await restoreBackup(page, dialog, 'repeated-source-backup-again.jsonl', backup);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(projectIdsBeforeRepeat.length);
+  const projectIds = await dialog.locator('.project-list-item').evaluateAll(items => items.map(item => item.getAttribute('data-project-id')));
+  const afterImportStates = await Promise.all(projectIds.filter((id): id is string => !!id)
+    .map(id => readProjectMigrationState(page, id)));
+  expect(projectIds.filter((id): id is string => !!id).sort()).toEqual(projectIdsBeforeRepeat);
+  expect(afterImportStates.map(state => ({ name: state.project?.name, migrationIds: state.migrations.map(migration => migration.id) })))
+    .toContainEqual({ name: 'Legacy v2', migrationIds: importedState.migrations.map(migration => migration.id) });
+  await expect(dialog.locator(`.project-list-item[data-project-id="${importedId}"]`)).toHaveAttribute('aria-pressed', 'true');
+  expect(afterImportStates.find(state => state.project?.id === importedId)?.project).not.toHaveProperty('archivedAt');
+  await expect(page.locator('.toast')).toContainText('This backup was already imported');
+  await expect(dialog.locator('.memory-fact.needs-review')).toContainText('Keep local work added after restore.');
+});
+
+test('concurrent imports of the same backup publish only one restored project', async ({ page }) => {
+  test.setTimeout(120_000);
+  const otherPage = await page.context().newPage();
+  try {
+    await page.goto('/');
+    const firstDialog = await openProjectMemory(page);
+    await otherPage.goto('/');
+    const secondDialog = await openProjectMemory(otherPage);
+    const firstChooser = page.waitForEvent('filechooser');
+    const secondChooser = otherPage.waitForEvent('filechooser');
+    await Promise.all([
+      firstDialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click(),
+      secondDialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click(),
+    ]);
+    const [firstFileChooser, secondFileChooser] = await Promise.all([firstChooser, secondChooser]);
+    const contents = Buffer.from(legacyBackup(2));
+    await Promise.all([
+      firstFileChooser.setFiles({ name: 'concurrent-import.jsonl', mimeType: 'application/x-ndjson', buffer: contents }),
+      secondFileChooser.setFiles({ name: 'concurrent-import.jsonl', mimeType: 'application/x-ndjson', buffer: contents }),
+    ]);
+
+    await expect(firstDialog.locator('.project-list-item')).toHaveCount(2, { timeout: 30_000 });
+    await expect(secondDialog.locator('.project-list-item')).toHaveCount(2, { timeout: 30_000 });
+    const firstIds = (await firstDialog.locator('.project-list-item').evaluateAll(items => items
+      .map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id))).sort();
+    const secondIds = (await secondDialog.locator('.project-list-item').evaluateAll(items => items
+      .map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id))).sort();
+    expect(firstIds).toEqual(secondIds);
+    await expect(firstDialog.locator('.project-list-item').filter({ hasText: 'Legacy v2' })).toHaveCount(1);
+  } finally {
+    await otherPage.close();
+  }
+});
+
+test('restoring a v9 backup twice preserves its existing migration history', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await restoreBackup(page, dialog, 'v9-source-project.jsonl', legacyBackup(2));
+  await dialog.locator('.project-list-item').filter({ hasText: 'Legacy v2' }).first().click();
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  const v9Backup = await readFile(backupPath!, 'utf8');
+  expect(JSON.parse(v9Backup.split(/\r?\n/, 1)[0]!).version).toBe(9);
+
+  await restoreBackup(page, dialog, 'v9-backup-with-history.jsonl', v9Backup);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(3);
+  const importedId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(importedId).toBeTruthy();
+  const importedState = await readProjectMigrationState(page, importedId!);
+  expect(importedState.migrations).toHaveLength(2);
+
+  await restoreBackup(page, dialog, 'v9-backup-with-history-again.jsonl', v9Backup);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(3);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${importedId}"]`)).toHaveAttribute('aria-pressed', 'true');
+  expect((await readProjectMigrationState(page, importedId!)).migrations).toEqual(importedState.migrations);
+  await expect(page.locator('.toast')).toContainText('This backup was already imported');
+});
+
 test('a legacy AI record claiming confirmed is read as a proposal and requires explicit review', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
@@ -1201,6 +1301,53 @@ test('v9 backup manifests reject corruption and rollback staging before a clean 
   await restoreBackup(page, dialog, 'duplicate-migration.jsonl', duplicateMigrationBackup);
   await expect(dialog.getByRole('alert')).toContainText('duplicate migration records');
   await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+});
+
+test('abandoned restore staging is reclaimed before retrying the preserved source backup', async ({ page }) => {
+  const abandonedProjectId = 'interrupted-restore-stage';
+  await page.goto('/');
+  await openProjectMemory(page);
+  await page.evaluate(async id => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error('The project database open was blocked.'));
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(
+          ['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'deviceKeys', 'trustEvents'], 'readwrite');
+        const oldRestore = Date.now() - 25 * 60 * 60 * 1000;
+        transaction.objectStore('projects').add({ id, name: 'Interrupted hidden restore', summary: '', importantNotes: '',
+          createdAt: oldRestore, updatedAt: oldRestore, restoringSince: oldRestore });
+        transaction.objectStore('sessions').add({ key: [id, 'stale-session'], projectId: id, id: 'stale-session', sessionKey: 'stale' });
+        transaction.objectStore('revisions').add({ key: [id, 'stale-session', 1], projectId: id, sessionId: 'stale-session', version: 1 });
+        transaction.objectStore('memory').add({ key: `${id}\0stale-fact`, projectId: id, id: 'stale-fact' });
+        transaction.objectStore('shared').add({ projectId: id });
+        transaction.objectStore('updates').add({ key: `${id}\0stale-update`, projectId: id, id: 'stale-update' });
+        transaction.objectStore('claims').add({ key: `${id}\0stale-claim`, projectId: id, id: 'stale-claim' });
+        transaction.objectStore('deviceKeys').add({ key: [id, 'stale-key'], projectId: id, keyId: 'stale-key' });
+        transaction.objectStore('trustEvents').add({ key: [id, 1], projectId: id, sequence: 1 });
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error ?? new Error('The abandoned restore fixture write failed.'));
+        transaction.onabort = () => reject(transaction.error ?? new Error('The abandoned restore fixture write was aborted.'));
+      });
+    } finally {
+      db.close();
+    }
+  }, abandonedProjectId);
+
+  await page.reload();
+  const dialog = await openProjectMemory(page);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${abandonedProjectId}"]`)).toHaveCount(0);
+  expect(await readProjectRecordCounts(page, abandonedProjectId)).toEqual({
+    projects: 0, sessions: 0, revisions: 0, memory: 0, updates: 0, claims: 0,
+    projectTrust: 0, deviceKeys: 0, trustEvents: 0, trustAnchors: 0, migrations: 0,
+  });
+
+  await restoreBackup(page, dialog, 'retry-preserved-source.jsonl', legacyBackup(2));
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Legacy v2' })).toBeVisible();
 });
 
 test('indexed database version one projects survive the schema upgrade and accept memory facts', async ({ page }) => {
@@ -1323,6 +1470,9 @@ test('local fact confirmations are signed, revocable, and retained as authentica
   await importedTrustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('already trusted by another local project');
   await expect(imported).toContainText('Confirmed status · no authenticated confirmation event');
+  await dialog.getByRole('button', { name: 'Delete project', exact: true }).first().click();
+  await dialog.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(dialog.locator(`.project-list-item[data-project-id="${importedProjectId}"]`)).toHaveCount(0);
 
   await dialog.locator(`.project-list-item[data-project-id="${sourceProjectId}"]`).click();
   const trustedFact = dialog.locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' });

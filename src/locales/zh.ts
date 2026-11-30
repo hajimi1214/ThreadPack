@@ -165,7 +165,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupFillAuth: '请填写有效客户端 ID、注册表路径、THREADPACK_ 开头的环境变量名和一次性令牌。',
   mcpSetupCopy: '复制片段', mcpSetupCopied: '已复制', mcpSetupUnverified: '此处仅提供示例。请按客户端版本核对格式，再用相同参数运行 threadpack mcp --check。本操作不会连接或测试客户端。',
   projectBackupImport: '恢复备份', projectBackupExport: '下载备份',
-  projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。',
+  projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
   projectTextMatch: '匹配会话正文', projectListLimit: '显示 {shown} / {total} 个匹配会话。',
   projectLocalPrivacy: '项目默认保存在此浏览器配置中。启用实时共享后，所选项目会写入供本地 MCP 客户端读取的私人文件。',
   projectBackupSensitive: '备份包含未脱敏的会话和项目记录，请妥善保管。',
