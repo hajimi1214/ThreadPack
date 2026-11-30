@@ -1,0 +1,74 @@
+[WebServer] (node:36980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:37792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 1 worker
+
+(node:36500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-memory.spec.ts:269:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (6.5s)
+  ok  2 [chromium] › tests\browser\project-memory.spec.ts:323:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (9.3s)
+  ok  3 [chromium] › tests\browser\project-memory.spec.ts:389:1 › a project without facts can export its project-scoped context pack (2.6s)
+  ok  4 [chromium] › tests\browser\project-memory.spec.ts:405:1 › rejecting a fact invalidates generated Markdown and JSON context together (5.2s)
+  ok  5 [chromium] › tests\browser\project-memory.spec.ts:446:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (7.4s)
+  ok  6 [chromium] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (8.8s)
+  ok  7 [chromium] › tests\browser\project-memory.spec.ts:624:1 › user preferences are categorized, reviewed, and included with their lifecycle status (5.9s)
+  ok  8 [chromium] › tests\browser\project-memory.spec.ts:658:1 › rejected claims stay terminal until the user creates a linked review candidate (10.4s)
+  ok  9 [chromium] › tests\browser\project-memory.spec.ts:742:1 › expired facts leave current context while preserving signed history after reload (6.8s)
+  ok 10 [chromium] › tests\browser\project-memory.spec.ts:796:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (5.5s)
+  ok 11 [chromium] › tests\browser\project-memory.spec.ts:855:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (4.1s)
+  ok 12 [chromium] › tests\browser\project-memory.spec.ts:887:1 › an aborted supersession transaction preserves the original fact and trust head (5.5s)
+  ok 13 [chromium] › tests\browser\project-memory.spec.ts:926:1 › an aborted replacement confirmation resumes from a signed supersession review state (8.1s)
+  ok 14 [chromium] › tests\browser\project-memory.spec.ts:986:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (4.7s)
+  ok 15 [chromium] › tests\browser\project-memory.spec.ts:1033:1 › version-one project backups restore after the IndexedDB schema migration (3.2s)
+  ok 16 [chromium] › tests\browser\project-memory.spec.ts:1053:1 › project backup versions one through eight migrate with a deterministic untrusted history record (6.5s)
+  ok 17 [chromium] › tests\browser\project-memory.spec.ts:1106:1 › restoring the same backup twice opens its existing project without replacing newer local history (5.2s)
+  ok 18 [chromium] › tests\browser\project-memory.spec.ts:1146:1 › concurrent imports of the same backup publish only one restored project (5.2s)
+  ok 19 [chromium] › tests\browser\project-memory.spec.ts:1180:1 › restoring a v9 backup twice preserves its existing migration history (3.9s)
+  ok 20 [chromium] › tests\browser\project-memory.spec.ts:1206:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (3.0s)
+  ok 21 [chromium] › tests\browser\project-memory.spec.ts:1225:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (6.5s)
+  ok 22 [chromium] › tests\browser\project-memory.spec.ts:1306:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (4.3s)
+  ok 23 [chromium] › tests\browser\project-memory.spec.ts:1353:1 › indexed database version one projects survive the schema upgrade and accept memory facts (4.6s)
+  x  24 [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (25.9s)
+(node:26876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 25 [chromium] › tests\browser\project-memory.spec.ts:1608:1 › deleting an imported trust copy leaves the source project anchor intact (5.1s)
+  ok 26 [chromium] › tests\browser\project-memory.spec.ts:1679:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit (10.2s)
+  ok 27 [chromium] › tests\browser\project-memory.spec.ts:1755:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (8.0s)
+  ok 28 [chromium] › tests\browser\project-memory.spec.ts:1878:1 › changing evidence relationships revokes the prior signed fact confirmation (4.0s)
+  ok 29 [chromium] › tests\browser\project-memory.spec.ts:1907:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (6.4s)
+  ok 30 [chromium] › tests\browser\project-memory.spec.ts:1996:1 › missing source revisions remain visible as unverified without breaking project memory reads (7.7s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not ""
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      1573 |       && state.trustStatus === 'untrusted-import' && state.sequence === 1)?.projectId ?? '';
+      1574 |     return staleTrustProjectId;
+    > 1575 |   }, { timeout: 15_000 }).not.toBe('');
+           |                               ^
+      1576 |   await dialog.locator(`.project-list-item[data-project-id="${staleTrustProjectId}"]`).click();
+      1577 |   const staleTrustPanel = dialog.getByLabel('Verifiable project confirmations');
+      1578 |   await staleTrustPanel.locator('input[type="file"]').setInputFiles({
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:1575:31
+
+    Error Context: test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history
+  29 passed (4.0m)

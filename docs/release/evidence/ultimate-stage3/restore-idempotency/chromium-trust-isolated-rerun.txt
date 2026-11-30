@@ -1,0 +1,42 @@
+[WebServer] (node:40152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:13732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (28.1s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not ""
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      1573 |       && state.trustStatus === 'untrusted-import' && state.sequence === 1)?.projectId ?? '';
+      1574 |     return staleTrustProjectId;
+    > 1575 |   }, { timeout: 15_000 }).not.toBe('');
+           |                               ^
+      1576 |   await dialog.locator(`.project-list-item[data-project-id="${staleTrustProjectId}"]`).click();
+      1577 |   const staleTrustPanel = dialog.getByLabel('Verifiable project confirmations');
+      1578 |   await staleTrustPanel.locator('input[type="file"]').setInputFiles({
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:1575:31
+
+    Error Context: test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-local-fact--26166-authenticated-trust-history-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history

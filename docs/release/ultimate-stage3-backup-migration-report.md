@@ -97,3 +97,7 @@ Browser restore 和 MCP backup reader 共用 `src/projects/backup-format.ts` 的
 ## 下一阶段
 
 阶段 4 目标为统一 Browser UI、Markdown、JSON Context Pack、MCP、Tasks、Agent Handoff 与备份的唯一可信状态投影，并验证筛选、来源、可信状态、版本追溯与上下文预算一致性。开始前以阶段 3 候选提交为基线。
+
+## 幂等导入补充
+
+阶段 3 的重复备份导入、并发导入和过期暂存清理已在源码提交 `49d651c843fbb9ae07f00d4f4101efed7349fc3f` 中补强并在 Windows 浏览器验证。结果、限制和日志索引见 [阶段 3 幂等恢复补充报告](phase-reports/ultimate-stage3-restore-idempotency.md)。阶段 3 总体结论仍为 CONDITIONAL PASS。

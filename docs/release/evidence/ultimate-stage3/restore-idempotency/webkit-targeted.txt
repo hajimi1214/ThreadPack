@@ -1,0 +1,56 @@
+[WebServer] (node:10000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:47308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:42212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-memory.spec.ts:1106:1 › restoring the same backup twice opens its existing project without replacing newer local history (16.4s)
+  ok 2 [webkit] › tests\browser\project-memory.spec.ts:1146:1 › concurrent imports of the same backup publish only one restored project (21.0s)
+  x  3 [webkit] › tests\browser\project-memory.spec.ts:1180:1 › restoring a v9 backup twice preserves its existing migration history (30.6s)
+(node:18960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 [webkit] › tests\browser\project-memory.spec.ts:1306:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (10.7s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:1180:1 › restoring a v9 backup twice preserves its existing migration history
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('status')
+    Expected substring: "This backup was already imported"
+    Error: strict mode violation: getByRole('status') resolved to 2 elements:
+        1) <div role="status" class="toast  above-dialog">…</div> aka getByRole('status').filter({ hasText: 'Backup restored as a separate' })
+        2) <span role="status" class="project-busy">…</span> aka getByText('Updating project library…')
+
+    Call log:
+      - Expect "toContainText" getByRole('status') with timeout 5000ms
+      - waiting for getByRole('status')
+
+
+      1201 |   await expect(dialog.locator(`.project-list-item[data-project-id="${importedId}"]`)).toHaveAttribute('aria-pressed', 'true');
+      1202 |   expect((await readProjectMigrationState(page, importedId!)).migrations).toEqual(importedState.migrations);
+    > 1203 |   await expect(page.getByRole('status')).toContainText('This backup was already imported');
+           |                                          ^
+      1204 | });
+      1205 |
+      1206 | test('a legacy AI record claiming confirmed is read as a proposal and requires explicit review', async ({ page }) => {
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:1203:42
+
+    Error Context: test-results\project-memory-restoring-a-a6ced--existing-migration-history-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-restoring-a-a6ced--existing-migration-history-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-restoring-a-a6ced--existing-migration-history-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\project-memory.spec.ts:1180:1 › restoring a v9 backup twice preserves its existing migration history
+  3 passed (1.9m)

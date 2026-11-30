@@ -1,0 +1,34 @@
+[WebServer] (node:50636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 1 worker
+
+(node:15580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-memory.spec.ts:269:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (7.3s)
+  ok  2 [chromium] › tests\browser\project-memory.spec.ts:323:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (6.7s)
+  ok  3 [chromium] › tests\browser\project-memory.spec.ts:389:1 › a project without facts can export its project-scoped context pack (2.8s)
+  ok  4 [chromium] › tests\browser\project-memory.spec.ts:405:1 › rejecting a fact invalidates generated Markdown and JSON context together (5.9s)
+  ok  5 [chromium] › tests\browser\project-memory.spec.ts:446:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (6.3s)
+  ok  6 [chromium] › tests\browser\project-memory.spec.ts:501:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (6.8s)
+  ok  7 [chromium] › tests\browser\project-memory.spec.ts:624:1 › user preferences are categorized, reviewed, and included with their lifecycle status (4.8s)
+  ok  8 [chromium] › tests\browser\project-memory.spec.ts:658:1 › rejected claims stay terminal until the user creates a linked review candidate (9.3s)
+  ok  9 [chromium] › tests\browser\project-memory.spec.ts:742:1 › expired facts leave current context while preserving signed history after reload (5.7s)
+  ok 10 [chromium] › tests\browser\project-memory.spec.ts:796:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (5.0s)
+  ok 11 [chromium] › tests\browser\project-memory.spec.ts:855:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (5.3s)
+  ok 12 [chromium] › tests\browser\project-memory.spec.ts:887:1 › an aborted supersession transaction preserves the original fact and trust head (5.8s)
+  ok 13 [chromium] › tests\browser\project-memory.spec.ts:926:1 › an aborted replacement confirmation resumes from a signed supersession review state (7.3s)
+  ok 14 [chromium] › tests\browser\project-memory.spec.ts:986:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (4.9s)
+  ok 15 [chromium] › tests\browser\project-memory.spec.ts:1033:1 › version-one project backups restore after the IndexedDB schema migration (3.2s)
+  ok 16 [chromium] › tests\browser\project-memory.spec.ts:1053:1 › project backup versions one through eight migrate with a deterministic untrusted history record (6.8s)
+  ok 17 [chromium] › tests\browser\project-memory.spec.ts:1106:1 › restoring the same backup twice opens its existing project without replacing newer local history (5.0s)
+  ok 18 [chromium] › tests\browser\project-memory.spec.ts:1146:1 › concurrent imports of the same backup publish only one restored project (5.0s)
+  ok 19 [chromium] › tests\browser\project-memory.spec.ts:1180:1 › restoring a v9 backup twice preserves its existing migration history (4.0s)
+  ok 20 [chromium] › tests\browser\project-memory.spec.ts:1206:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (3.1s)
+  ok 21 [chromium] › tests\browser\project-memory.spec.ts:1225:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (7.0s)
+  ok 22 [chromium] › tests\browser\project-memory.spec.ts:1306:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (5.3s)
+  ok 23 [chromium] › tests\browser\project-memory.spec.ts:1353:1 › indexed database version one projects survive the schema upgrade and accept memory facts (7.1s)
+  ok 24 [chromium] › tests\browser\project-memory.spec.ts:1419:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (24.6s)
+  ok 25 [chromium] › tests\browser\project-memory.spec.ts:1611:1 › deleting an imported trust copy leaves the source project anchor intact (8.3s)
