@@ -1,0 +1,14 @@
+[WebServer] (node:20456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:15224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review (25.9s)
+  ok 2 [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload (30.5s)
+  ok 3 [chromium] › tests\browser\project-shared-state.spec.ts:398:1 › a saved update inbox restores permission and imports new candidates after reload (13.4s)
+
+  3 passed (1.7m)

@@ -1,0 +1,9 @@
+Date 2026-11-30 Asia/Shanghai
+OS Microsoft Windows 11 家庭版 中文版
+Node v24.14.1
+npm 11.11.0
+Candidate branch release-candidate/third-round-stage5-baseline
+Start HEAD c34211ff4544dec1b4ac6de164605fcf170f03b1
+Source/test commit recorded in report after commit
+Faults synthetic: partial append ENOSPC, fsync EIO, lock close EIO
+Real disk-full and OS crash NOT TESTED

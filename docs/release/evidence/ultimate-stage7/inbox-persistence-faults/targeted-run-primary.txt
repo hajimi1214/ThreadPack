@@ -1,0 +1,11 @@
+✔ MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key (16222.1963ms)
+✔ MCP reports a sync failure and an idempotent retry does not duplicate the complete inbox record (15074.7579ms)
+✔ MCP removes the inbox lock even when closing the lock handle fails after append (14807.7812ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46855.5872

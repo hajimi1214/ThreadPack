@@ -198,3 +198,30 @@ The Linux validation source was archived from candidate commit `fcbfb7728eb25df3
 | Project, shared-state, coordination and memory browser suite | VERIFIED, 34/34 | `linux-fcb-browser-e2e.txt` |
 
 This Linux run verifies source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`. Later changes on the current branch after that Linux source snapshot are documentation and test-assertion updates only. Windows ACL-specific behavior is verified on Windows and correctly skipped on Linux. Linux POSIX ACL behavior remains NOT VERIFIED. The evidence summary checksums are in `docs/release/evidence/ultimate-stage7/linux-fcb-SHA256SUMS.txt`.
+
+## MCP inbox persistence fault-injection follow-up
+
+### Scope
+
+The inbox append path was fault-injected in isolated temporary fixtures. No user files or external clients were used. A preload hook wrapped Node's `fs/promises` handles only when the opened file path exactly matched the temporary inbox or lock file. It generated one-shot `ENOSPC` after a partial write, `EIO` on `sync()` after a complete write, and `EIO` on closing the temporary lock handle after the append.
+
+The lock cleanup now attempts to unlink the lock path even when closing the lock handle throws. The original close error is still reported and the append status is not returned as success. Source and test commit `69f31256e1016dc99d12983cfc72b81771712aec`.
+
+### Validation
+
+| Validation | Result |
+| --- | --- |
+| Partial JSONL append followed by synthetic `ENOSPC` | **VERIFIED**. First RPC returns an error. The lock is removed. Retrying the same idempotency key truncates the incomplete tail and appends one complete record with status `pending`. The project backup remains byte-identical. |
+| Complete JSONL append followed by synthetic `fsync()` `EIO` | **VERIFIED**. First RPC returns an error. The lock is removed. Retrying the same idempotency key reports `already-submitted`, does not change the inbox bytes, and leaves the project backup byte-identical. |
+| Lock handle close failure after append | **VERIFIED**. The caller receives an error, lock cleanup is still attempted, and a retry recognizes the already-appended candidate without duplicating it. |
+| Focused fault-injection tests | **VERIFIED**, 3/3 passed. |
+| `npm run check` | **VERIFIED**, exit code 0. |
+| `npm test` | **VERIFIED**, 268/268 passed, 0 failed, 0 skipped. |
+| `npm run build` | **VERIFIED**, production web and CLI build passed. |
+| MCP browser regressions | **VERIFIED**, Chromium 3/3 for task claim/review, shared project update and inbox permission restore. |
+
+Raw test summaries, browser results, and the SHA-256 manifest are in `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/`.
+
+### Remaining boundary
+
+The fault hook simulates write, sync and close errors on disposable fixture files. It does not exhaust the physical disk, emulate filesystem/controller cache behavior, terminate the OS or kill the process at every instruction boundary. Those failure modes remain **NOT VERIFIED**. Stage 7 remains **IN PROGRESS**, and the existing WorkBuddy local-file boundary P1 remains open under Stage 6.
