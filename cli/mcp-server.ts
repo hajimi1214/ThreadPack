@@ -212,8 +212,8 @@ async function withInboxLock<T>(path: string, projectId: string,
       }
       return result.value;
     } finally {
-      await lock.close();
-      await unlink(lockPath).catch(() => {});
+      try { await lock.close(); }
+      finally { await unlink(lockPath).catch(() => {}); }
     }
   } finally {
     releaseQueue();

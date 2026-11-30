@@ -47,7 +47,7 @@ before(async () => {
 
 after(async () => { await rm(folder, { recursive: true, force: true }); });
 
-async function runMcpProcess(backupPath: string, inboxPath: string, input: string, extraArguments: string[] = [], extraEnvironment: NodeJS.ProcessEnv = {}): Promise<{ status: number | null; stdout: string; stderr: string }> {
+async function runMcpProcess(backupPath: string, inboxPath: string, input: string, extraArguments: string[] = [], extraEnvironment: NodeJS.ProcessEnv = {}, extraNodeArguments: string[] = []): Promise<{ status: number | null; stdout: string; stderr: string }> {
   let serverArguments = [...extraArguments];
   const environment = { ...process.env, ...extraEnvironment };
   const clientIdIndex = serverArguments.indexOf('--client-id');
@@ -68,7 +68,7 @@ async function runMcpProcess(backupPath: string, inboxPath: string, input: strin
     environment.THREADPACK_TEST_CLIENT_TOKEN = issued.token;
   }
   return new Promise((resolveResult, rejectResult) => {
-    const child = spawn(process.execPath, [cli, 'mcp', '--backup', backupPath, '--inbox', inboxPath, ...serverArguments], { stdio: ['pipe', 'pipe', 'pipe'], env: environment });
+    const child = spawn(process.execPath, [...extraNodeArguments, cli, 'mcp', '--backup', backupPath, '--inbox', inboxPath, ...serverArguments], { stdio: ['pipe', 'pipe', 'pipe'], env: environment });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
@@ -77,6 +77,107 @@ async function runMcpProcess(backupPath: string, inboxPath: string, input: strin
     child.once('close', status => resolveResult({ status, stdout, stderr }));
     child.stdin.end(input);
   });
+}
+
+async function prepareInboxWriteFailureFixture(name: string) {
+  const projectId = `inbox-fault-${name}`;
+  const backupPath = join(folder, `${name}-project.jsonl`);
+  const inboxPath = join(folder, `${name}-updates.jsonl`);
+  const lockPath = `${inboxPath}.threadpack.lock`;
+  const content = JSON.stringify({ id: `${name}-message`, role: 'user',
+    content: 'A synthetic inbox write can be recovered after failure.' }) + '\n';
+  const fingerprintValue = createHash('sha256').update(content).digest('hex');
+  const backup = [
+    { type: 'threadpack_project', version: 5, projectId, createdAt: 1,
+      project: { name: 'Inbox write failure fixture', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 0, updateCount: 0 },
+    { type: 'session', data: { id: `${name}-session`, sessionKey: `source:generic:${name}`, title: 'Synthetic inbox session',
+      sourceName: `${name}.json`, platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      fingerprint: fingerprintValue, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: `${name}-session`, version: 1, fingerprint: fingerprintValue, content,
+      title: 'Synthetic inbox session', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: `${name}.json`, createdAt: 1 } },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_submit_update', arguments: {
+      idempotencyKey: `${name}-stable-retry-key`, sessionId: `${name}-session`, sessionVersion: 1,
+      messageId: `${name}-message`, category: 'decision', topic: 'Inbox durability',
+      statement: 'Recover the synthetic inbox append safely after failure.',
+      evidenceReference: 'synthetic recovery fixture', evidenceQuote: 'can be recovered after failure',
+    },
+  } }) + '\n';
+  return { projectId, backupPath, inboxPath, lockPath, backup, input };
+}
+
+async function writeInboxFailurePreload(name: string): Promise<string> {
+  const hookPath = join(folder, `${name}-failure-hook.cjs`);
+  const source = String.raw`
+const fsPromises = require('node:fs/promises');
+const { syncBuiltinESMExports } = require('node:module');
+const originalOpen = fsPromises.open;
+const targetPath = process.env.THREADPACK_TEST_INBOX_FAULT_PATH;
+const mode = process.env.THREADPACK_TEST_INBOX_FAULT_MODE;
+let injected = false;
+
+function injectedError(code) {
+  const failure = new Error('Synthetic inbox persistence failure.');
+  failure.code = code;
+  return failure;
+}
+
+fsPromises.open = async function (path, flags, ...args) {
+  const handle = await originalOpen.call(this, path, flags, ...args);
+  if (String(path) !== targetPath) return handle;
+
+  if (flags === 'a' && mode === 'partial-write') {
+    const originalWriteFile = handle.writeFile.bind(handle);
+    handle.writeFile = async function (data, options) {
+      if (!injected) {
+        injected = true;
+        const bytes = typeof data === 'string'
+          ? Buffer.from(data, typeof options === 'string' ? options : options?.encoding ?? 'utf8')
+          : Buffer.from(data);
+        await handle.write(bytes.subarray(0, Math.max(1, Math.floor(bytes.length / 2))));
+        throw injectedError('ENOSPC');
+      }
+      return originalWriteFile(data, options);
+    };
+  }
+
+  if (flags === 'a' && mode === 'sync') {
+    const originalSync = handle.sync.bind(handle);
+    handle.sync = async function () {
+      if (!injected) {
+        injected = true;
+        throw injectedError('EIO');
+      }
+      return originalSync();
+    };
+  }
+
+  if (flags === 'wx' && mode === 'lock-close') {
+    const originalClose = handle.close.bind(handle);
+    handle.close = async function () {
+      await originalClose();
+      if (!injected) {
+        injected = true;
+        throw injectedError('EIO');
+      }
+    };
+  }
+  return handle;
+};
+
+syncBuiltinESMExports();
+`;
+  await writeFile(hookPath, source, 'utf8');
+  return hookPath;
+}
+
+function inboxRpcErrorCode(result: { stdout: string }): number | undefined {
+  return (JSON.parse(result.stdout.trim()) as { error?: { code?: number } }).error?.code;
 }
 
 test('MCP diagnostics validate local files and effective permissions without writing', async () => {
@@ -778,6 +879,84 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   const concurrentStatuses = concurrent.map(result => (JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status).sort();
   assert.equal(concurrentStatuses.filter(status => status === 'pending').length, 1);
   assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
+});
+
+test('MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('partial-write');
+  const hookPath = await writeInboxFailurePreload('partial-write');
+  const permissions = ['--client-id', 'partial-write-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const injected = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions, {
+    THREADPACK_TEST_INBOX_FAULT_PATH: fixture.inboxPath,
+    THREADPACK_TEST_INBOX_FAULT_MODE: 'partial-write',
+  }, ['--require', hookPath]);
+  assert.equal(injected.status, 0, injected.stderr);
+  assert.equal(inboxRpcErrorCode(injected), -32000);
+  assert.match(injected.stderr, /Synthetic inbox persistence failure/);
+  const partial = await readFile(fixture.inboxPath, 'utf8');
+  assert.ok(partial.length > 0);
+  assert.equal(partial.endsWith('\n'), false);
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+
+  const retried = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(retried.status, 0, retried.stderr);
+  const response = JSON.parse(retried.stdout.trim()) as { result?: { structuredContent?: { status?: string } } };
+  assert.equal(response.result?.structuredContent?.status, 'pending');
+  const inbox = await readFile(fixture.inboxPath, 'utf8');
+  assert.equal(inbox.endsWith('\n'), true);
+  assert.equal(inbox.trim().split('\n').length, 1);
+  assert.equal(JSON.parse(inbox.trim()).proposal.statement, 'Recover the synthetic inbox append safely after failure.');
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+  assert.equal(await readFile(fixture.backupPath, 'utf8'), fixture.backup);
+});
+
+test('MCP reports a sync failure and an idempotent retry does not duplicate the complete inbox record', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('sync-failure');
+  const hookPath = await writeInboxFailurePreload('sync-failure');
+  const permissions = ['--client-id', 'sync-failure-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const injected = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions, {
+    THREADPACK_TEST_INBOX_FAULT_PATH: fixture.inboxPath,
+    THREADPACK_TEST_INBOX_FAULT_MODE: 'sync',
+  }, ['--require', hookPath]);
+  assert.equal(injected.status, 0, injected.stderr);
+  assert.equal(inboxRpcErrorCode(injected), -32000);
+  assert.match(injected.stderr, /Synthetic inbox persistence failure/);
+  const afterFailure = await readFile(fixture.inboxPath, 'utf8');
+  assert.equal(afterFailure.endsWith('\n'), true);
+  assert.equal(afterFailure.trim().split('\n').length, 1);
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+
+  const retried = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(retried.status, 0, retried.stderr);
+  const response = JSON.parse(retried.stdout.trim()) as { result?: { structuredContent?: { status?: string } } };
+  assert.equal(response.result?.structuredContent?.status, 'already-submitted');
+  assert.equal(await readFile(fixture.inboxPath, 'utf8'), afterFailure);
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+  assert.equal(await readFile(fixture.backupPath, 'utf8'), fixture.backup);
+});
+
+test('MCP removes the inbox lock even when closing the lock handle fails after append', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('lock-close-failure');
+  const hookPath = await writeInboxFailurePreload('lock-close-failure');
+  const permissions = ['--client-id', 'lock-close-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const injected = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions, {
+    THREADPACK_TEST_INBOX_FAULT_PATH: fixture.lockPath,
+    THREADPACK_TEST_INBOX_FAULT_MODE: 'lock-close',
+  }, ['--require', hookPath]);
+  assert.equal(injected.status, 0, injected.stderr);
+  assert.equal(inboxRpcErrorCode(injected), -32000);
+  assert.match(injected.stderr, /Synthetic inbox persistence failure/);
+  const afterFailure = await readFile(fixture.inboxPath, 'utf8');
+  assert.equal(afterFailure.endsWith('\n'), true);
+  assert.equal(afterFailure.trim().split('\n').length, 1);
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+
+  const retried = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(retried.status, 0, retried.stderr);
+  const response = JSON.parse(retried.stdout.trim()) as { result?: { structuredContent?: { status?: string } } };
+  assert.equal(response.result?.structuredContent?.status, 'already-submitted');
+  assert.equal(await readFile(fixture.inboxPath, 'utf8'), afterFailure);
+  await assert.rejects(readFile(fixture.lockPath, 'utf8'), { code: 'ENOENT' });
+  assert.equal(await readFile(fixture.backupPath, 'utf8'), fixture.backup);
 });
 
 test('MCP recovers a recent inbox lock owned by a process that has terminated', async () => {
