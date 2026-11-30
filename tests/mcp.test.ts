@@ -898,7 +898,9 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
     runMcpProcess(backupPath, inboxPath, clientRequest('claim', 'codex-task-claim'), clientPermissions('codex')),
     runMcpProcess(backupPath, inboxPath, clientRequest('claim', 'claude-task-claim'), clientPermissions('claude-code')),
   ]);
-  assert.deepEqual(claims.map(result => result.status), [0, 0]);
+  assert.deepEqual(claims.map(result => result.status), [0, 0], JSON.stringify(claims.map(result => ({
+    status: result.status, stdout: result.stdout, stderr: result.stderr,
+  }))));
   const claimResults = claims.map(result => JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { claimId: string; status: string } }; error?: { code: number } });
   assert.equal(claimResults.filter(result => result.result?.structuredContent?.status === 'recorded').length, 1);
   assert.equal(claimResults.filter(result => result.error?.code === -32000).length, 1);

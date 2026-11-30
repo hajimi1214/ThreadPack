@@ -1457,8 +1457,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     const fact: ProjectMemoryFact = {
       key: `${projectId}\0${id}`, id, projectId, category: input.category, topic, normalizedTopic,
       statement: input.statement.trim(), revision: 1, origin: input.origin,
-      status: input.supersedes && input.status === 'confirmed' ? 'needs-review' : input.status,
-      statusHistory: [{ status: input.supersedes && input.status === 'confirmed' ? 'needs-review' : input.status, changedAt: now }],
+      status: input.status === 'confirmed' ? 'needs-review' : input.status,
+      statusHistory: [{ status: input.status === 'confirmed' ? 'needs-review' : input.status, changedAt: now }],
       ...(input.expiresAt !== undefined ? { expiresAt: input.expiresAt } : {}),
       ...(input.reconsiders ? { reconsiders: input.reconsiders } : {}),
       ...(input.category === 'task' ? { taskState: input.taskState ?? 'unclear' } : {}),
@@ -1507,8 +1507,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         const additions = evidence.filter(item => !knownEvidence.has(evidenceKey(item)));
         if (sameUserFact.evidence.length + additions.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
         sameUserFact.evidence.push(...additions);
-        if (sameUserFact.status !== input.status) appendStatusChange(sameUserFact, input.status, now);
-        sameUserFact.status = input.status;
+        const storedStatus = input.status === 'confirmed' ? 'needs-review' : input.status;
+        if (sameUserFact.status !== storedStatus) appendStatusChange(sameUserFact, storedStatus, now);
+        sameUserFact.status = storedStatus;
         if (input.expiresAt !== undefined && sameUserFact.expiresAt !== input.expiresAt) {
           sameUserFact.expiresAt = input.expiresAt;
           delete sameUserFact.expiredAt;
@@ -1603,23 +1604,44 @@ async function ensureProjectTrustReady(projectId: string): Promise<void> {
 }
 
 async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact): Promise<ProjectMemoryFact> {
-  if (fact.status !== 'confirmed') return fact;
   await ensureProjectTrustReady(projectId);
+  const transitionToConfirmed = fact.status !== 'confirmed';
+  if (transitionToConfirmed && (!canReviewMemoryStatusTransition(fact.status, 'confirmed') || fact.conflictsWith.length)) {
+    throw new Error('Resolve conflicts and review the fact before confirming it.');
+  }
   const confirmationVersion = (fact.confirmationVersion ?? 0) + 1;
   const trust = await getProjectTrustSummary(projectId);
   if (!trust.state) throw new Error('Set up a local trust identity before confirming project facts.');
-  const candidate = { ...fact, confirmationProjectId: trust.state.sourceProjectId ?? fact.projectId, confirmationVersion };
+  const revision = (fact.revision ?? 1) + (transitionToConfirmed ? 1 : 0);
+  const candidate = { ...fact, status: 'confirmed' as const, revision,
+    confirmationProjectId: trust.state.sourceProjectId ?? fact.projectId, confirmationVersion };
   const material = await factConfirmationMaterial(candidate);
   await appendProjectTrustEvent(projectId, {
     eventType: 'claim.confirmed', subjectId: fact.id, subjectFingerprint: material.subjectFingerprint,
-    subjectVersion: candidate.revision ?? 1, evidenceFingerprints: material.evidenceFingerprints, changedAt: Date.now(),
+    subjectVersion: revision, evidenceFingerprints: material.evidenceFingerprints, changedAt: Date.now(),
     details: {
       confirmationVersion, expiresAt: candidate.expiresAt ?? null, toStatus: 'confirmed',
-      lifecycleRevision: candidate.revision ?? 1, lifecycleProjectId: candidate.confirmationProjectId,
+      lifecycleRevision: revision, lifecycleProjectId: candidate.confirmationProjectId,
     },
   }, { factMutation: {
     factId: fact.id, expectedUpdatedAt: fact.updatedAt, expectedRevision: fact.revision ?? 1,
     apply(current, event, changedAt) {
+      if (current.status !== fact.status || current.conflictsWith.length) {
+        throw new Error('The project fact changed or entered conflict review before confirmation.');
+      }
+      if (transitionToConfirmed) {
+        current.status = 'confirmed';
+        appendStatusChange(current, 'confirmed', changedAt, event);
+        current.revision = revision;
+        delete current.reviewStateBeforeConflict;
+      } else {
+        const statusChange = current.statusHistory?.at(-1);
+        if (statusChange?.status === 'confirmed') {
+          statusChange.trustEventId = event.id;
+          statusChange.trustEventHash = event.eventHash;
+          statusChange.trustKeyId = event.actorKeyId;
+        }
+      }
       current.confirmationVersion = confirmationVersion;
       current.confirmationProjectId = candidate.confirmationProjectId;
       current.confirmationEventId = event.id;
@@ -1801,12 +1823,15 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
       await recordFactConfirmationRevocation(projectId, previous, current, reason);
     }
   }
-  if (input.status === 'confirmed' && fact.status === 'confirmed') {
-    return recordFactConfirmation(projectId, fact);
+  if (input.status === 'confirmed' && !fact.conflictsWith.length
+    && (fact.status === 'needs-review' || fact.status === 'confirmed') && !input.supersedes) {
+    const current = (await listProjectMemory(projectId)).find(item => item.id === fact.id);
+    if (!current) throw new Error('The project fact disappeared before its confirmation was signed.');
+    return recordFactConfirmation(projectId, current);
   }
   if (input.status === 'confirmed' && input.supersedes && fact.status === 'needs-review' && !fact.conflictsWith.length) {
-    await recordFactSupersession(projectId, fact.id, input.supersedes);
-    return updateProjectMemoryStatus(projectId, fact.id, 'confirmed');
+    const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes);
+    return recordFactConfirmation(projectId, replacement);
   }
   return (await listProjectMemory(projectId)).find(item => item.id === fact.id) ?? fact;
 }
@@ -1863,14 +1888,13 @@ export async function updateProjectMemoryStatus(
   const before = await withTransaction(['memory'], 'readonly', async transaction =>
     idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
   if (!before) throw new Error('This project memory entry is unavailable.');
-  if (status === 'confirmed') await ensureProjectTrustReady(projectId);
-  const trust = status === 'confirmed' ? undefined : await getProjectTrustSummary(projectId);
-  const priorConfirmationTrust = trust ? await factConfirmationTrust(before, trust) : undefined;
-  const shouldRevokeSignedConfirmation = status !== 'confirmed' && before.confirmationEventId
+  if (status === 'confirmed') return recordFactConfirmation(projectId, before);
+  const trust = await getProjectTrustSummary(projectId);
+  const priorConfirmationTrust = await factConfirmationTrust(before, trust);
+  const shouldRevokeSignedConfirmation = !!before.confirmationEventId
     && before.status === 'confirmed' && priorConfirmationTrust === 'authenticated';
   const canSignRevocation = shouldRevokeSignedConfirmation && !!trust?.readyForConfirmations;
   const updated = await updateProjectMemoryStatusInternal(projectId, factId, status);
-  if (status === 'confirmed' && updated.status === 'confirmed') return recordFactConfirmation(projectId, updated);
   if (shouldRevokeSignedConfirmation && canSignRevocation) return recordFactConfirmationRevocation(projectId, before, updated, status);
   if (status === 'rejected') return recordFactLifecycleEvent(projectId, updated, 'claim.rejected', 'user-rejected');
   if (status === 'revoked') return recordFactLifecycleEvent(projectId, updated, 'claim.revoked', 'user-revoked');

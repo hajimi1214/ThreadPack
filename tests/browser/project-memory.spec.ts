@@ -41,6 +41,88 @@ async function saveCurrentSession(dialog: Locator) {
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
 }
 
+async function addConfirmedUserFact(dialog: Locator, topic: string, statement: string) {
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill(topic);
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(fact).toContainText('Signed by this project’s local trusted key');
+  return fact;
+}
+
+async function readProjectMemorySnapshot(page: Page, projectId: string) {
+  return page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['memory', 'projectTrust', 'trustEvents'], 'readonly');
+    const transactionDone = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const read = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const [facts, trust, eventRecords] = await Promise.all([
+      read<Record<string, unknown>[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(id))),
+      read<{ sequence: number; headHash: string } | undefined>(transaction.objectStore('projectTrust').get(id)),
+      read<{ event: { eventType: string; subjectId: string; sequence: number } }[]>(
+        transaction.objectStore('trustEvents').index('projectId').getAll(IDBKeyRange.only(id))),
+    ]);
+    await transactionDone;
+    db.close();
+    return { facts, trustSequence: trust?.sequence ?? 0, trustHead: trust?.headHash ?? null,
+      events: eventRecords.map(record => record.event) };
+  }, projectId);
+}
+
+async function abortNextLifecycleTransaction(page: Page, failurePoint: 'confirmation-event' | 'supersession-write') {
+  await page.evaluate(point => {
+    const testWindow = window as Window & { __threadpackLifecycleFault?: string };
+    const prototype = IDBObjectStore.prototype;
+    if (point === 'confirmation-event') {
+      const originalAdd = prototype.add;
+      prototype.add = function (value: unknown, key?: IDBValidKey) {
+        const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+        const event = (value as { event?: { eventType?: string } } | null)?.event;
+        if (this.name === 'trustEvents' && event?.eventType === 'claim.confirmed') {
+          const transaction = this.transaction;
+          request.addEventListener('success', () => {
+            prototype.add = originalAdd;
+            testWindow.__threadpackLifecycleFault = point;
+            transaction.abort();
+          }, { once: true });
+        }
+        return request;
+      };
+      return;
+    }
+
+    const originalPut = prototype.put;
+    prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+      const fact = value as { status?: string } | null;
+      if (this.name === 'memory' && fact?.status === 'superseded' && this.transaction.objectStoreNames.contains('trustEvents')) {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          prototype.put = originalPut;
+          testWindow.__threadpackLifecycleFault = point;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  }, failurePoint);
+}
+
 async function restoreBackup(page: Page, dialog: Locator, name: string, contents: string | Buffer) {
   const chooser = page.waitForEvent('filechooser');
   const importButton = dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true });
@@ -348,7 +430,7 @@ test('rejecting a fact invalidates generated Markdown and JSON context together'
   const memoryRecord = (await readFile(backupPath!, 'utf8')).split('\n').filter(Boolean)
     .map(line => JSON.parse(line) as { type: string; data?: { status?: string; statusHistory?: { status: string }[] } })
     .find(record => record.type === 'memory');
-  expect(memoryRecord?.data?.statusHistory?.map(item => item.status)).toEqual(['confirmed', 'rejected']);
+  expect(memoryRecord?.data?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'confirmed', 'rejected']);
 
   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Generate project context', exact: true })).not.toHaveValue(/The runtime must remain offline\./);
@@ -502,6 +584,7 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
 
   await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+  await expect(ai.getByRole('button', { name: 'Extract suggestions', exact: true })).toBeEnabled({ timeout: 30_000 });
   await expect(userFact).toContainText('Signed by this project’s local trusted key');
   await proposal.getByRole('button', { name: 'Confirm', exact: true }).click();
   const confirmedProposal = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' });
@@ -521,7 +604,7 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
   const backupMemories = backupRecords.filter(record => record.type === 'memory').map(record => record.data!);
   const savedUserFact = backupMemories.find(fact => fact.origin === 'user');
   const savedAIProposal = backupMemories.find(fact => fact.origin === 'ai');
-  expect(savedUserFact).toMatchObject({ status: 'confirmed', revision: 1 });
+  expect(savedUserFact).toMatchObject({ status: 'confirmed', revision: 2 });
   expect(savedUserFact?.confirmationEventId).toBeTruthy();
   expect(savedUserFact?.evidence).toEqual([expect.objectContaining({ kind: 'user' })]);
   expect(savedAIProposal).toMatchObject({ status: 'confirmed' });
@@ -757,7 +840,9 @@ test('superseded facts retain signed history and can only return through an expl
   const reconsiderRecord = facts.find(item => item.reconsiders === oldRecord?.id);
   expect(oldRecord?.status).toBe('superseded');
   expect(oldRecord?.supersededBy).toBe(newRecord?.id);
-  expect(oldRecord?.statusHistory).toMatchObject([{ status: 'confirmed' }, { status: 'superseded' }]);
+  expect(oldRecord?.statusHistory).toMatchObject([
+    { status: 'needs-review' }, { status: 'confirmed' }, { status: 'superseded' },
+  ]);
   expect(newRecord?.status).toBe('needs-review');
   expect(newRecord?.supersedes).toBe(oldRecord?.id);
   expect(newRecord?.statusHistory).toMatchObject([
@@ -765,6 +850,137 @@ test('superseded facts retain signed history and can only return through an expl
   ]);
   expect((oldRecord?.statusHistory as { trustEventId?: string }[]).at(-1)?.trustEventId).toBeTruthy();
   expect(reconsiderRecord?.status).toBe('needs-review');
+});
+
+test('an aborted confirmation transaction leaves its candidate in review without advancing the trust chain', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Confirmation atomicity');
+  await form.locator('textarea').nth(0).fill('A claim becomes confirmed only with its signed event.');
+  await form.locator('select').nth(1).selectOption('user');
+  await abortNextLifecycleTransaction(page, 'confirmation-event');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('confirmation-event');
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const fact = after.facts.find(item => item.statement === 'A claim becomes confirmed only with its signed event.') as
+    { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+  expect(fact?.status).toBe('needs-review');
+  expect(fact?.confirmationTrust).not.toBe('authenticated');
+  expect(fact?.confirmationEventId).toBeUndefined();
+  expect(after.trustSequence).toBe(before.trustSequence);
+  expect(after.trustHead).toBe(before.trustHead);
+  expect(after.events).toEqual(before.events);
+});
+
+test('an aborted supersession transaction preserves the original fact and trust head', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const originalStatement = 'The service stays on the internal network.';
+  const replacementStatement = 'The service stays on the isolated internal network.';
+  const original = await addConfirmedUserFact(dialog, 'Network boundary', originalStatement);
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('textarea').nth(0).fill(replacementStatement);
+  await abortNextLifecycleTransaction(page, 'supersession-write');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('supersession-write');
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const oldFact = after.facts.find(item => item.statement === originalStatement) as
+    { id: string; status?: string; revision?: number; supersededBy?: string } | undefined;
+  const newFact = after.facts.find(item => item.statement === replacementStatement) as
+    { status?: string; supersedes?: string; confirmationEventId?: string } | undefined;
+  const priorOldFact = before.facts.find(item => item.statement === originalStatement) as { id: string; revision?: number } | undefined;
+  expect(oldFact?.status).toBe('confirmed');
+  expect(oldFact?.revision).toBe(priorOldFact?.revision);
+  expect(oldFact?.supersededBy).toBeUndefined();
+  expect(newFact?.status).toBe('needs-review');
+  expect(newFact?.supersedes).toBeUndefined();
+  expect(newFact?.confirmationEventId).toBeUndefined();
+  expect(after.trustSequence).toBe(before.trustSequence);
+  expect(after.trustHead).toBe(before.trustHead);
+  expect(after.events).toEqual(before.events);
+});
+
+test('an aborted replacement confirmation resumes from a signed supersession review state', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const originalStatement = 'The service stays on the internal network.';
+  const replacementStatement = 'The service stays on the isolated internal network.';
+  const original = await addConfirmedUserFact(dialog, 'Network boundary', originalStatement);
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('textarea').nth(0).fill(replacementStatement);
+  await abortNextLifecycleTransaction(page, 'confirmation-event');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('confirmation-event');
+
+  let after = await readProjectMemorySnapshot(page, projectId!);
+  const oldFact = after.facts.find(item => item.statement === originalStatement) as
+    { id: string; status?: string; supersededBy?: string } | undefined;
+  const replacement = after.facts.find(item => item.statement === replacementStatement) as
+    { id: string; status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+  expect(oldFact?.status).toBe('superseded');
+  expect(replacement?.status).toBe('needs-review');
+  expect(replacement?.supersedes).toBe(oldFact?.id);
+  expect(oldFact?.supersededBy).toBe(replacement?.id);
+  expect(replacement?.confirmationTrust).not.toBe('authenticated');
+  expect(replacement?.confirmationEventId).toBeUndefined();
+  expect(after.trustSequence).toBe(before.trustSequence + 1);
+  expect(after.events.map(event => event.eventType)).toEqual(['claim.confirmed', 'claim.confirmation-revoked']);
+
+  await page.reload();
+  dialog = await openProjectMemory(page);
+  const project = dialog.locator(`.project-list-item[data-project-id="${projectId}"]`);
+  await expect(project).toBeVisible();
+  await project.click();
+  const reviewCandidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
+  await expect(reviewCandidate).toBeVisible();
+  await reviewCandidate.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(1);
+  await expect(dialog.locator('.memory-fact.superseded')).toContainText('Confirmation was revoked');
+
+  after = await readProjectMemorySnapshot(page, projectId!);
+  const confirmedReplacement = after.facts.find(item => item.statement === replacementStatement) as
+    { status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+  expect(confirmedReplacement?.status).toBe('confirmed');
+  expect(confirmedReplacement?.supersedes).toBe(oldFact?.id);
+  expect(confirmedReplacement?.confirmationTrust).toBe('authenticated');
+  expect(confirmedReplacement?.confirmationEventId).toBeTruthy();
+  expect(after.trustSequence).toBe(before.trustSequence + 2);
+  expect(after.events.map(event => event.eventType)).toEqual([
+    'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
+  ]);
 });
 
 test('saving a replacement for review keeps the earlier fact in nonterminal conflict review', async ({ page }) => {

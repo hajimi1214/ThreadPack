@@ -178,7 +178,7 @@ test('project changes update one authorized shared file and survive a reload', a
     return sharedMemory()?.status;
   }, { timeout: 30_000 }).toBe('rejected');
   expect(sharedMemory()?.status).toBe('rejected');
-  expect(sharedMemory()?.statusHistory?.map(item => item.status)).toEqual(['confirmed', 'rejected']);
+  expect(sharedMemory()?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'confirmed', 'rejected']);
   const rejectedContext = await readThroughMcp(sharedText);
   expect(rejectedContext.result?.structuredContent?.sourceVersion).not.toBe(confirmedContext.result?.structuredContent?.sourceVersion);
   expect(rejectedContext.result?.structuredContent?.includedFactIds).not.toContain(sharedMemory()?.id);
