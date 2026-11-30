@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -321,6 +321,29 @@ test('registered MCP client credentials are project-scoped, revocable, and store
   assert.notEqual(revokedToken.status, 0);
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   assert.equal(await readFile(inboxPath).catch(() => ''), '');
+});
+
+test('POSIX MCP client registries reject group or other access to the parent directory', async t => {
+  if (process.platform === 'win32') { t.skip('POSIX mode-bit validation is platform-specific.'); return; }
+  const registryDirectory = join(folder, 'posix-broad-registry-directory');
+  const registryPath = join(registryDirectory, 'registry.json');
+  await mkdir(registryDirectory, { mode: 0o700 });
+  await issueMcpClient({ registryPath, id: 'posix-client', projectId: 'posix-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const originalRegistry = await readFile(registryPath);
+
+  try {
+    await chmod(registryDirectory, 0o733);
+    await assert.rejects(listMcpClients(registryPath), /cannot be accessed securely/);
+    await assert.rejects(issueMcpClient({ registryPath: join(registryDirectory, 'new-registry.json'), id: 'new-client',
+      projectId: 'posix-project', allowCandidateUpdates: false, allowTaskCoordination: false }), /cannot be accessed securely/);
+    await assert.rejects(readFile(join(registryDirectory, 'new-registry.json')), { code: 'ENOENT' });
+  } finally {
+    await chmod(registryDirectory, 0o700);
+  }
+
+  assert.equal((await listMcpClients(registryPath)).length, 1);
+  assert.equal(await readFile(registryPath, 'utf8'), originalRegistry.toString('utf8'));
 });
 
 test('Windows MCP client registries reject ACL grants to other accounts', async t => {

@@ -177,10 +177,18 @@ async function inspectRegistryFile(path: string): Promise<void> {
   if (process.platform !== 'win32' && (info.mode & 0o077) !== 0) throw registryError();
 }
 
+async function inspectPosixRegistryDirectory(path: string): Promise<{ dev: number; ino: number }> {
+  const info = await lstat(dirname(resolve(path)));
+  if (!info.isDirectory() || (info.mode & 0o077) !== 0) throw registryError();
+  return { dev: info.dev, ino: info.ino };
+}
+
 async function readRegistryBytes(path: string): Promise<Buffer> {
   let file: FileHandle | undefined;
   try {
+    let parentBefore: { dev: number; ino: number } | undefined;
     if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
+    else parentBefore = await inspectPosixRegistryDirectory(path);
     const beforeOpen = await lstat(path);
     if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink() || beforeOpen.size > MAX_REGISTRY_BYTES
       || process.platform !== 'win32' && (beforeOpen.mode & 0o077) !== 0) throw registryError();
@@ -189,9 +197,11 @@ async function readRegistryBytes(path: string): Promise<Buffer> {
     file = await open(path, fsConstants.O_RDONLY | noFollow);
     const opened = await file.stat();
     const afterOpen = await lstat(path);
+    const parentAfter = parentBefore ? await inspectPosixRegistryDirectory(path) : undefined;
     if (!opened.isFile() || afterOpen.isSymbolicLink()
       || opened.dev !== beforeOpen.dev || opened.ino !== beforeOpen.ino
       || afterOpen.dev !== opened.dev || afterOpen.ino !== opened.ino
+      || parentBefore && parentAfter && (parentBefore.dev !== parentAfter.dev || parentBefore.ino !== parentAfter.ino)
       || opened.size > MAX_REGISTRY_BYTES
       || process.platform !== 'win32' && (opened.mode & 0o077) !== 0) throw registryError();
 
@@ -229,7 +239,11 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
   const target = resolve(path);
   const temporary = `${target}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`;
   const parent = await lstat(dirname(target)).catch(() => undefined);
-  if (!parent?.isDirectory()) throw new Error('The MCP client registry directory must already exist.');
+  if (!parent?.isDirectory() || parent.isSymbolicLink()) {
+    throw new Error('The MCP client registry directory must already exist.');
+  }
+  if (process.platform !== 'win32' && (parent.mode & 0o077) !== 0) throw registryError();
+  const parentIdentity = { dev: parent.dev, ino: parent.ino };
   if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(target));
 
   try {
@@ -254,8 +268,11 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
     await rename(temporary, target);
     if (process.platform === 'win32') assertWindowsRegistryAcl(target);
     if (process.platform !== 'win32') {
+      const finalParent = await lstat(dirname(target));
       const written = await lstat(target);
-      if ((written.mode & 0o077) !== 0) throw registryError();
+      if (!finalParent.isDirectory() || (finalParent.mode & 0o077) !== 0
+        || finalParent.dev !== parentIdentity.dev || finalParent.ino !== parentIdentity.ino
+        || (written.mode & 0o077) !== 0) throw registryError();
     }
   } finally {
     await file?.close().catch(() => {});
