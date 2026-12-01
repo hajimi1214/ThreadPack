@@ -1,4 +1,4 @@
-# ThreadPack 阶段 8 产品体验检查点：项目引导与备份恢复
+# ThreadPack 阶段 8 产品体验检查点：项目引导、备份恢复与系统诊断
 
 日期：2026-12-01
 
@@ -8,9 +8,11 @@
 
 备份恢复确认检查点源码与浏览器测试提交：`ed5960cd433225e1a5a660b12a7c93aaee961ef8`
 
+系统诊断源码、浏览器测试与验证日志提交：`47dd0be7c79a85abe3d3777c9a71b45f7bd2f431`
+
 ## 结论
 
-**阶段 8 为 IN PROGRESS。本报告记录首次项目设置与备份恢复确认两个检查点，不代表完整产品体验已完成。**
+**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认与系统诊断三个检查点，不代表完整产品体验已完成。**
 
 首次创建项目时，用户现在可以在同一表单填写名称、当前状态和重要记录。项目名称输入框获得初始焦点，摘要和重要记录可留空。项目和这些初始值通过同一个 IndexedDB 写事务保存。创建后再次打开或刷新页面会恢复相同内容。无活动项目但保留归档项目时，界面继续显示归档恢复列表和快速创建入口，不将其识别为首次使用。
 
@@ -21,6 +23,8 @@
 ## 备份恢复确认检查点
 
 备份恢复现采用两步流程。选择文件后先显示文件名、字节数、独立项目导入说明和信任历史提示。用户明确确认后才调用既有完整校验与恢复逻辑。取消不写入项目，校验失败时保留所选文件以便重试，并将面向用户的失败说明与技术详情分开显示。界面不在完成完整校验前预览备份内部的项目名或记录摘要。
+
+项目库新增本地系统诊断。用户可以检查 IndexedDB、Web Crypto、安全上下文、共享项目文件和更新收件箱文件 API、浏览器来源存储估值及持久化状态。诊断下载由用户手动触发。JSON 报告包含项目数量和能力状态，不读取会话正文，不包含项目名称、文件路径、凭据或堆栈。IndexedDB 缺失时会如实显示不可用并将项目数量置为未知。
 
 本检查点还纠正了阶段 7 报告中对 IPv6 CSP 来源的错误结论。当前生产 CSP 不声明 Chromium 拒绝的 `http://[::1]` 来源，AI 端点校验拒绝 IPv6 回环 HTTP 地址。Chromium、Firefox 和 WebKit 均通过当前生产构建的 CSP 回归。
 
@@ -33,6 +37,7 @@
 - 首次引导仅在没有活动项目和归档项目时出现。
 - 空项目会话列表说明如何导入会话，并可用本地化按钮返回工作台。
 - 备份恢复需要用户明确确认，恢复为独立项目，保留原备份文件，并在失败时显示安全的重试说明和可展开的校验详情。
+- 系统诊断可以检查本地浏览器能力并导出不含项目内容的 JSON 报告。
 - 项目库窄视口布局、归档恢复、项目历史、备份及 MCP 配置入口保留回归覆盖。
 - 删除失去调用点的 `projectEmpty` 本地化文案，避免旧空状态和引导文案并存。
 - 开发入口从仓库根许可证文档读取应用内文本，并测试它与公共下载版本一致，修复 Vite 开发服务器拒绝从 `public/` 目录使用 `?raw` 导入的问题。
@@ -42,12 +47,12 @@
 
 | 验证项 | 结果 | 证据 |
 | --- | --- | --- |
-| TypeScript 检查 | VERIFIED，退出码 0 | `docs/release/evidence/ultimate-stage8/windows-type-check-backup-wizard-20261201.txt` |
-| Node/MCP 单测 | VERIFIED，当前源码全量串行运行 269 项，268 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，耗时约 612 秒。 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-backup-wizard-20261201.txt` |
-| Web 与 CLI 生产构建 | VERIFIED，生产 Web 与 CLI 构建通过 | `docs/release/evidence/ultimate-stage8/windows-production-build-backup-wizard-20261201.txt` |
-| 项目库 Chromium 浏览器回归 | VERIFIED，串行 13/13 通过，包含首次创建/重载、多语言引导、空项目下一步、备份确认/取消/失败重试、归档恢复、项目历史、窄视口及 MCP 配置。首轮并行执行为 10 通过、3 失败，三个失败用例隔离重跑 3/3 通过。并行稳定性仍 NOT VERIFIED。 | `backup-restore-wizard-chromium-20261201.txt`, `backup-restore-wizard-chromium-serial-20261201.txt`, `backup-restore-wizard-chromium-isolated-failures-20261201.txt` |
-| 备份恢复确认与五语言文案 Firefox | VERIFIED，2/2 通过 | `docs/release/evidence/ultimate-stage8/backup-restore-wizard-firefox-20261201.txt` |
-| 备份恢复确认与五语言文案 WebKit | VERIFIED，2/2 通过 | `docs/release/evidence/ultimate-stage8/backup-restore-wizard-webkit-20261201.txt` |
+| TypeScript 检查 | VERIFIED，退出码 0 | `docs/release/evidence/ultimate-stage8/windows-type-check-support-diagnostics-20261201.txt` |
+| Node/MCP 单测 | VERIFIED，当前源码全量串行运行 269 项，268 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，耗时约 564 秒。首轮该检查点运行有 1 个任务租约用例失败，隔离运行 1/1 通过，后续两次完整运行均通过。 | `windows-unit-tests-support-diagnostics-attempt-1-20261201.txt`, `mcp-task-lease-isolated-support-diagnostics-20261201.txt`, `windows-unit-tests-support-diagnostics-attempt-2-20261201.txt`, `windows-unit-tests-support-diagnostics-final-20261201.txt` |
+| Web 与 CLI 生产构建 | VERIFIED，生产 Web 与 CLI 构建通过 | `docs/release/evidence/ultimate-stage8/windows-production-build-support-diagnostics-20261201.txt` |
+| 项目库 Chromium 浏览器回归 | VERIFIED，串行 14/14 通过，覆盖首次创建/重载、多语言引导、空项目下一步、备份确认/取消/损坏备份重试、诊断报告隐私、IndexedDB 不可用反馈、归档恢复、项目历史、窄视口及 MCP 配置。首轮备份恢复检查点并行执行曾为 10 通过、3 失败，三个失败用例隔离重跑 3/3 通过；当前代码状态下的完整并行稳定性仍 NOT VERIFIED。 | `support-diagnostics-chromium-final-20261201.txt`; 初次并行失败日志 `backup-restore-wizard-chromium-attempt-1-20261201.txt` 和隔离复跑 `backup-restore-wizard-chromium-isolated-failures-20261201.txt` |
+| 系统诊断、备份恢复和五语言文案 Firefox | VERIFIED，2/2 通过 | `docs/release/evidence/ultimate-stage8/support-diagnostics-firefox-final-20261201.txt` |
+| 系统诊断、备份恢复和五语言文案 WebKit | VERIFIED，2/2 通过 | `docs/release/evidence/ultimate-stage8/support-diagnostics-webkit-final-20261201.txt` |
 | 五语言空项目下一步单项复核 | VERIFIED，5/5 浏览器上下文通过 | `docs/release/evidence/ultimate-stage8/project-library-empty-next-step-20261201.txt` |
 | 生产 CSP Chromium | VERIFIED，1/1 通过，无浏览器无效来源警告 | `docs/release/evidence/ultimate-stage8/csp-chromium-20261201.txt` |
 | 生产 CSP Firefox | VERIFIED，1/1 通过，无浏览器无效来源警告 | `docs/release/evidence/ultimate-stage8/csp-firefox-20261201.txt` |
@@ -56,7 +61,7 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，清单中所有日志和图像文件 SHA-256 与提交字节相符 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，40 个日志和图像文件的 SHA-256 与已提交 Git 对象字节相符 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 
@@ -70,7 +75,7 @@
 
 - 安装、首次启动、项目连接和客户端配置的完整引导。
 - 数据迁移向导、完整备份预检摘要、长时间恢复进度及完整失败恢复指引。当前恢复面板只展示文件名和大小，不预览内部记录。
-- 面向用户的故障诊断和可复现错误报告。
+- 面向用户的故障诊断和可复现错误报告。当前报告仅含浏览器能力和项目数量，未实现日志采集、用户备注或可复现错误包。
 - 项目历史、记忆生命周期、证据、冲突和任务管理的整体易用性检查。
 - 全部阶段 8 页面、五种语言以及键盘和辅助技术的完整验收。
 
@@ -78,4 +83,4 @@
 
 ## 下一步入口
 
-沿阶段 8 的剩余体验要求继续推进，优先完善数据迁移向导和面向用户的系统诊断，并在报告和证据齐备后更新路线图和验收矩阵。真实 WorkBuddy、Codex 或其他账号交互按原任务书的授权条件处理，合成测试不会替代真实客户端验收。
+沿阶段 8 的剩余体验要求继续推进，优先完善数据迁移向导，并扩展诊断以支持可复现错误报告。真实 WorkBuddy、Codex 或其他账号交互按原任务书的授权条件处理，合成测试不会替代真实客户端验收。
