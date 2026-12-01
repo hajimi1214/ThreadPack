@@ -71,6 +71,39 @@ test('first project setup instructions are localized in all supported interface 
   }
 });
 
+test('empty-project next steps are localized and return to the workbench in every supported language', async ({ browser }) => {
+  const locales = [
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', projectName: 'Project name', create: 'Create project', close: 'Close', nextStep: 'To add project history, return to the workbench, import a conversation, then save it here.', returnLabel: 'Return to workbench' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', projectName: '项目名称', create: '新建项目', close: '关闭', nextStep: '要添加项目历史，请返回工作台，导入一段对话，再保存到此项目。', returnLabel: '返回工作台' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', projectName: 'プロジェクト名', create: 'プロジェクトを作成', close: '閉じる', nextStep: '履歴を追加するには、ワークベンチに戻って会話を読み込み、このプロジェクトに保存してください。', returnLabel: 'ワークベンチに戻る' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', projectName: 'Nom du projet', create: 'Créer un projet', close: 'Fermer', nextStep: 'Pour ajouter un historique, revenez à l’atelier, importez une conversation, puis enregistrez-la ici.', returnLabel: 'Retourner à l’atelier' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', projectName: 'Nombre del proyecto', create: 'Crear proyecto', close: 'Cerrar', nextStep: 'Para añadir historial, vuelve al espacio de trabajo, importa una conversación y guárdala aquí.', returnLabel: 'Volver al espacio de trabajo' },
+  ];
+
+  for (const [index, locale] of locales.entries()) {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+      await page.getByRole('button', { name: locale.projects, exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
+      await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+      await dialog.getByLabel(locale.projectName, { exact: true }).fill(`Empty project ${index + 1}`);
+      await dialog.getByRole('button', { name: locale.create, exact: true }).click();
+      const emptyState = dialog.locator('.project-empty-state');
+      await expect(emptyState.getByText(locale.nextStep, { exact: true })).toBeVisible();
+      const guidance = emptyState.getByText(locale.nextStep, { exact: true });
+      const guidanceColor = await guidance.evaluate(element => getComputedStyle(element).color);
+      expect(guidanceColor).not.toBe('rgb(135, 149, 169)');
+      await emptyState.getByRole('button', { name: locale.returnLabel, exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('an archived project keeps the quick-create flow and stays available for restoration', async ({ page }) => {
   await page.goto('/');
   let dialog = await openProjects(page);

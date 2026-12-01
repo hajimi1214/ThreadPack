@@ -143,7 +143,7 @@ const zh: Record<TranslationKey, string> = {
   projectUpdated: '更新于', projectStatus: '当前状态', projectImportantNotes: '重要记录',
   projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。',
   projectSessions: '会话', projectSearch: '搜索项目历史…', projectNoMatches: '没有匹配的会话。',
-  projectNoSessions: '此项目还没有保存会话。', projectSaveSession: '保存当前会话',
+  projectNoSessions: '此项目还没有保存会话。', projectNoSessionsNextStep: '要添加项目历史，请返回工作台，导入一段对话，再保存到此项目。', projectReturnToWorkbench: '返回工作台', projectSaveSession: '保存当前会话',
   projectSessionSaved: '会话已保存到项目历史。', projectDuplicate: '此会话已是最新版本。',
   projectVersion: '版本', projectOpenSession: '打开', projectHistory: '版本历史', projectCurrent: '当前',
   projectRestoreRevision: '恢复', projectRevisionRestored: '已根据所选历史记录创建新版本。',

@@ -146,7 +146,7 @@ const ja: Record<TranslationKey, string> = {
   projectUpdated: '更新', projectStatus: '現在の状況', projectImportantNotes: '重要な記録',
   projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。',
   projectSessions: '会話', projectSearch: 'プロジェクト履歴を検索…', projectNoMatches: '一致する会話はありません。',
-  projectNoSessions: 'このプロジェクトには会話がありません。', projectSaveSession: '現在の会話を保存',
+  projectNoSessions: 'このプロジェクトには会話がありません。', projectNoSessionsNextStep: '履歴を追加するには、ワークベンチに戻って会話を読み込み、このプロジェクトに保存してください。', projectReturnToWorkbench: 'ワークベンチに戻る', projectSaveSession: '現在の会話を保存',
   projectSessionSaved: '会話をプロジェクト履歴に保存しました。', projectDuplicate: 'この会話はすでに最新です。',
   projectVersion: 'バージョン', projectOpenSession: '開く', projectHistory: 'バージョン履歴', projectCurrent: '現在',
   projectRestoreRevision: '復元', projectRevisionRestored: '選択した履歴から新しいバージョンを作成しました。',

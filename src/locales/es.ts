@@ -254,7 +254,7 @@ const es: Record<TranslationKey, string> = {
   projectUpdated: 'Actualizado', projectStatus: 'Estado actual', projectImportantNotes: 'Registros importantes',
   projectSaveDetails: 'Guardar detalles', projectDetailsSaved: 'Detalles del proyecto guardados.',
   projectSessions: 'Conversaciones', projectSearch: 'Buscar en el historial…', projectNoMatches: 'Ninguna conversación coincide.',
-  projectNoSessions: 'Este proyecto aún no tiene conversaciones guardadas.', projectSaveSession: 'Guardar conversación actual',
+  projectNoSessions: 'Este proyecto aún no tiene conversaciones guardadas.', projectNoSessionsNextStep: 'Para añadir historial, vuelve al espacio de trabajo, importa una conversación y guárdala aquí.', projectReturnToWorkbench: 'Volver al espacio de trabajo', projectSaveSession: 'Guardar conversación actual',
   projectSessionSaved: 'Conversación guardada en el historial del proyecto.', projectDuplicate: 'Esta conversación ya está actualizada.',
   projectVersion: 'Versión', projectOpenSession: 'Abrir', projectHistory: 'Historial de versiones', projectCurrent: 'Actual',
   projectRestoreRevision: 'Restaurar', projectRevisionRestored: 'Se creó una nueva versión desde el historial seleccionado.',

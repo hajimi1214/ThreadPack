@@ -8,12 +8,12 @@ transforming...
 rendering chunks...
 [plugin vite:singlefile]
 
-[plugin vite:singlefile] Inlining: index-DsDagkte.js
-[plugin vite:singlefile] Inlining: style-BUh7p61-.css
+[plugin vite:singlefile] Inlining: index-BCiKXdKE.js
+[plugin vite:singlefile] Inlining: style-B7W1tF7F.css
 computing gzip size...
 dist/sw.js           2.84 kB
-dist/index.html  1,313.57 kB │ gzip: 397.07 kB
-✓ built in 7.97s
+dist/index.html  1,314.98 kB │ gzip: 397.80 kB
+✓ built in 8.15s
 
 > threadpack@1.7.1 build:cli
 > node scripts/build-cli.mjs

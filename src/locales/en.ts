@@ -144,7 +144,7 @@ const en = {
   projectUpdated: 'Updated', projectStatus: 'Current status', projectImportantNotes: 'Important records',
   projectSaveDetails: 'Save project details', projectDetailsSaved: 'Project details saved.',
   projectSessions: 'Conversations', projectSearch: 'Search project history…', projectNoMatches: 'No conversations match this search.',
-  projectNoSessions: 'No conversations saved in this project.', projectSaveSession: 'Save current conversation',
+  projectNoSessions: 'No conversations saved in this project.', projectNoSessionsNextStep: 'To add project history, return to the workbench, import a conversation, then save it here.', projectReturnToWorkbench: 'Return to workbench', projectSaveSession: 'Save current conversation',
   projectSessionSaved: 'Conversation saved to project history.', projectDuplicate: 'This conversation is already up to date.',
   projectVersion: 'Version', projectOpenSession: 'Open', projectHistory: 'Version history', projectCurrent: 'Current',
   projectRestoreRevision: 'Restore', projectRevisionRestored: 'A new version was created from the selected history entry.',
