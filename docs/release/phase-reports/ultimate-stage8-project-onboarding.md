@@ -20,7 +20,7 @@
 
 ## 结论
 
-**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部无障碍、记忆冲突比较，以及备份预检和恢复进度检查点，不代表完整产品体验已完成。**
+**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部无障碍、记忆冲突比较、记忆状态历史时间线，以及备份预检和恢复进度检查点，不代表完整产品体验已完成。**
 
 首次创建项目时，用户现在可以在同一表单填写名称、当前状态和重要记录。项目名称输入框获得初始焦点，摘要和重要记录可留空。项目和这些初始值通过同一个 IndexedDB 写事务保存。创建后再次打开或刷新页面会恢复相同内容。无活动项目但保留归档项目时，界面继续显示归档恢复列表和快速创建入口，不将其识别为首次使用。
 
@@ -69,6 +69,7 @@
 - 备份恢复面板会说明支持版本、旧版迁移和信任边界，并标明中断后需要从原文件重新开始。
 - 项目搜索具有清晰键盘焦点提示，恢复说明在窄视口下不产生横向溢出。
 - 记忆冲突详情可展开比较关联事实的陈述、状态、类别、来源和信任标签，并支持键盘激活。
+- 记忆事实卡片可展开状态历史，按当前界面语言显示日期时间；仅能与本机可信事件链逐项匹配的状态事件标为已认证。导入后尚未在本机重新建立信任的事件明确标为未认证。仅根据过期日期投影的状态会单独注明，说明文字提醒状态变化本身不独立验证事实。
 - 项目库窄视口布局、归档恢复、项目历史、备份及 MCP 配置入口保留回归覆盖。
 - 删除失去调用点的 `projectEmpty` 本地化文案，避免旧空状态和引导文案并存。
 - 开发入口从仓库根许可证文档读取应用内文本，并测试它与公共下载版本一致，修复 Vite 开发服务器拒绝从 `public/` 目录使用 `?raw` 导入的问题。
@@ -79,14 +80,15 @@
 | 验证项 | 结果 | 证据 |
 | --- | --- | --- |
 | TypeScript 检查 | VERIFIED，退出码 0 | `docs/release/evidence/ultimate-stage8/windows-type-check-backup-preflight-20261201.txt` |
-| Node/MCP 单测 | VERIFIED，全量串行 272 项，271 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 568 秒 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-backup-preflight-20261201.txt` |
-| Web 与 CLI 生产构建 | VERIFIED，生产 Web 与 CLI 构建通过 | `docs/release/evidence/ultimate-stage8/windows-production-build-backup-preflight-20261201.txt` |
+| Node/MCP 单测 | VERIFIED，全量串行 272 项，271 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时 593 秒 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-memory-status-history-20261202.txt` |
+| Web 与 CLI 生产构建 | VERIFIED，包含 TypeScript 检查、生产 Web 和 CLI 构建，命令退出码 0 | `docs/release/evidence/ultimate-stage8/windows-production-build-memory-status-history-20261202.txt` |
 | 项目库 Chromium 浏览器回归 | VERIFIED，串行 16/16 通过。增加扫描摘要和坏备份预检失败/重试/取消，既有首次创建、多语言、诊断隐私、搜索焦点、窄屏、归档和 MCP 配置回归仍通过。并行稳定性仍 NOT VERIFIED | `docs/release/evidence/ultimate-stage8/backup-preflight-project-library-chromium-20261201.txt` |
 | 项目记忆 Chromium 浏览器回归 | VERIFIED，当前 `project-memory.spec.ts` 串行 32/32 通过，含 4.4 MiB v9 大文件预检进度、恢复进度、清单拒绝和失败后恢复回归 | `docs/release/evidence/ultimate-stage8/backup-preflight-project-memory-chromium-20261201.txt` |
+| 记忆状态历史时间线浏览器回归 | VERIFIED，Chromium 项目记忆全套 32/32；拒绝和过期时间线在 Chromium 2/2、Firefox 1/1、WebKit 1/1 通过。Chromium 覆盖 360px 布局、五种语言、本机认证与导入后未认证状态 | `memory-status-history-project-memory-chromium-final-20261202.txt`, `memory-status-history-lifecycle-chromium-final-20261202.txt`, `memory-status-history-lifecycle-firefox-final-20261202.txt`, `memory-status-history-lifecycle-webkit-final-20261202.txt`, `memory-status-history-authentication-chromium-rerun-20261202.txt`, `memory-status-history-authentication-firefox-20261202.txt`, `memory-status-history-authentication-webkit-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 Firefox | VERIFIED，2/2 通过 | `backup-preflight-memory-firefox-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 WebKit | VERIFIED，2/2 通过 | `backup-preflight-memory-webkit-20261201.txt` |
-| 当前候选类型检查与生产构建 | VERIFIED，类型检查、生产 Web 构建及 CLI 构建通过 | `windows-type-check-backup-preflight-20261201.txt`, `windows-production-build-backup-preflight-20261201.txt` |
+| 当前候选类型检查与生产构建 | VERIFIED，最新候选源码通过 TypeScript 检查、生产 Web 与 CLI 构建 | `windows-production-build-memory-status-history-20261202.txt` |
 | 冲突详情键盘和 360px 布局 | VERIFIED，替代审查流程在 Chromium、Firefox、WebKit 各 1/1 通过 | `project-memory-conflict-details-responsive-chromium-20261201.txt`, `project-memory-conflict-details-responsive-firefox-20261201.txt`, `project-memory-conflict-details-responsive-webkit-20261201.txt` |
 | 冲突详情检查点类型检查、Node/MCP 和生产构建 | VERIFIED，当时的 Windows 类型检查通过；269 项 Node/MCP 测试 268 通过、0 失败、1 个 POSIX 专项跳过；生产 Web 与 CLI 构建通过 | `windows-type-check-memory-conflict-details-20261201.txt`, `windows-unit-tests-memory-conflict-details-20261201.txt`, `windows-production-build-memory-conflict-details-20261201.txt` |
 | 焦点环、窄屏恢复及诊断流程 Firefox | VERIFIED，3/3 通过 | `docs/release/evidence/ultimate-stage8/project-library-accessibility-review-firefox-final-20261201.txt` |
@@ -103,11 +105,13 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，90 个证据文件的 SHA-256 与提交 `c07a8fed525aa4b735733470deac2d77e18c0772` 的 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，102 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 
 阶段8有两次被中断的全量 Node/MCP 执行。它们的日志没有测试汇总，被保留为未完成尝试且未计为通过。备份预检开发中的失败尝试和纠正记录在 `backup-preflight-failure-review-20261201.md`。其中 Node 夹具、语言测试夹具和完整项目历史测试都在修正后通过隔离与最终全套运行。较早的 Chromium 项目库并行运行有三个失败用例，三项隔离重跑和当时的完整串行套件均通过。当前候选没有重新运行并行浏览器套件，并行稳定性仍为 NOT VERIFIED。
+
+记忆状态时间线使用已有的生命周期记录，不改变事实状态或签名事件。首次完整 Chromium 记忆套件运行中，新增时间线说明使一项旧断言的 `.locator('p')` 同时匹配事实陈述与时间线说明，结果为 31/32。断言已改为只选择事实正文，隔离回归和后续全套均通过。时间线仅在事实状态历史包含多条记录时展开。历史缺失时界面不会展示推导出的状态变更事件。界面只在状态事件与本机已验证事件的 ID、哈希、密钥、对象和目标状态全部匹配时显示本机认证标记。它不把状态历史本身当作事实或证据的独立验证。
 
 证据文本按 UTF-8/LF 保存，并移除命令输出中纯格式性的行末空白。测试名称、结果、摘要、错误信息及堆栈内容保留。`SHA256SUMS.txt` 校验提交后的证据文件字节。
 
@@ -125,4 +129,4 @@
 
 ## 下一步入口
 
-沿阶段 8 的剩余体验要求继续推进，完善迁移差异说明、恢复中断后的可续传方案，再扩展诊断以支持可复现错误报告和记忆历史时间线。真实 WorkBuddy、Codex 或其他账号交互按原任务书的授权条件处理，合成测试不会替代真实客户端验收。
+继续沿阶段 8 的剩余体验要求推进，优先处理语义迁移差异、恢复中断后的恢复策略、可复现错误报告、整体记忆与任务体验审查及完整辅助技术验收。真实 WorkBuddy、Codex 或其他账号交互按原任务书的授权条件处理，合成测试不会替代真实客户端验收。

@@ -621,7 +621,7 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
   await expect(userFact).toContainText('Signed by this project’s local trusted key');
   await proposal.getByRole('button', { name: 'Confirm', exact: true }).click();
   const confirmedProposal = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' });
-  await expect(confirmedProposal.locator('p')).toHaveText('Conversation text must stay offline.');
+  await expect(confirmedProposal.locator(':scope > p')).toHaveText('Conversation text must stay offline.');
   await expect(confirmedProposal).toContainText('Confirmed by user');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -708,6 +708,21 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await expect(original).toContainText('Rejected');
   await expect(original).toContainText('Lifecycle event signed by this project’s local trusted key');
   await expect(original.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
+  const statusTimeline = original.locator('details.memory-status-history');
+  const statusTimelineSummary = statusTimeline.locator('summary');
+  await expect(statusTimelineSummary).toHaveText('Status history (2)');
+  await statusTimelineSummary.focus();
+  await statusTimelineSummary.press('Enter');
+  const statusEntries = statusTimeline.locator('ol > li');
+  await expect(statusEntries).toHaveCount(2);
+  await expect(statusEntries.nth(0).locator('.memory-status')).toHaveText('Needs review');
+  await expect(statusEntries.nth(1).locator('.memory-status')).toHaveText('Rejected');
+  await expect(statusEntries.locator('time')).toHaveCount(2);
+  await expect(statusEntries.nth(0).locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
+  await expect(statusEntries.nth(0).locator('time')).not.toHaveText('Date unavailable');
+  await expect(statusEntries.nth(0).locator('small')).toHaveCount(0);
+  await expect(statusEntries.nth(1)).toContainText('Status event authenticated by this local project key');
+  await expect(statusTimeline).toContainText('Status changes do not independently verify the claim.');
 
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const duplicateForm = dialog.locator('.memory-form');
@@ -755,6 +770,11 @@ test('rejected claims stay terminal until the user creates a linked review candi
     await expect(importedRejected).toContainText('Rejected');
     await expect(importedRejected).toContainText('Lifecycle status not authenticated');
     await expect(importedRejected.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
+    const importedTimeline = importedRejected.locator('details.memory-status-history');
+    await expect(importedTimeline.locator('ol > li')).toHaveCount(2);
+    await importedTimeline.locator('summary').click();
+    await expect(importedTimeline.locator('ol > li').nth(1))
+      .toContainText('Status event is not authenticated on this device');
     const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
     await trustPanel.locator('input[type="file"]').setInputFiles({
       name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
@@ -764,9 +784,33 @@ test('rejected claims stay terminal until the user creates a linked review candi
     await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
     await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
     await expect(importedRejected).toContainText('Lifecycle event signed by this project’s local trusted key');
+    await expect(importedTimeline.locator('ol > li').nth(1))
+      .toContainText('Status event authenticated by this local project key');
     await expect(importedRejected.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
+    await expect(importedRejected.locator('details.memory-status-history ol > li')).toHaveCount(2);
     await expect(restoredDialog.locator('.memory-fact.needs-review')
       .filter({ hasText: 'Reconsiders a terminal historical record' })).toContainText('Needs review');
+    await page.setViewportSize({ width: 360, height: 800 });
+    const timelineBounds = await importedRejected.locator('details.memory-status-history').evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return { withinViewport: bounds.left >= 0 && bounds.right <= window.innerWidth, contentFits: element.scrollWidth <= element.clientWidth };
+    });
+    expect(timelineBounds).toEqual({ withinViewport: true, contentFits: true });
+
+    const timelineLocales = [
+      { label: 'English', summary: 'Status history (2)', review: 'Needs review', rejected: 'Rejected', signed: 'Status event authenticated by this local project key' },
+      { label: '简体中文', summary: '状态历史（2）', review: '需要审查', rejected: '已拒绝', signed: '状态事件已由此项目的本地密钥认证' },
+      { label: '日本語', summary: 'ステータス履歴（2）', review: '確認が必要', rejected: '却下', signed: 'ステータスイベントはこのプロジェクトのローカル鍵で認証済みです' },
+      { label: 'Français', summary: 'Historique des statuts (2)', review: 'À vérifier', rejected: 'Rejeté', signed: 'Événement de statut authentifié par la clé locale du projet' },
+      { label: 'Español', summary: 'Historial de estado (2)', review: 'Requiere revisión', rejected: 'Rechazado', signed: 'Evento de estado autenticado por la clave local del proyecto' },
+    ];
+    for (const locale of timelineLocales) {
+      await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+      const localizedTimeline = page.locator('.memory-fact.rejected .memory-status-history');
+      await expect(localizedTimeline.locator('summary')).toHaveText(locale.summary);
+      await expect(localizedTimeline.locator('ol > li .memory-status')).toHaveText([locale.review, locale.rejected]);
+      await expect(localizedTimeline.locator('ol > li').nth(1)).toContainText(locale.signed);
+    }
   } finally {
     await restoredPage.context().close();
   }
@@ -804,6 +848,12 @@ test('expired facts leave current context while preserving signed history after 
   await expect(expired).toContainText('Confirmation was revoked');
   await expect(expired).toContainText('Lifecycle event signed by this project’s local trusted key');
   await expect(expired.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
+  const expirationTimeline = expired.locator('details.memory-status-history');
+  await expect(expirationTimeline.locator('summary')).toHaveText('Status history (3)');
+  await expirationTimeline.locator('summary').click();
+  await expect(expirationTimeline.locator('ol > li .memory-status'))
+    .toHaveText(['Needs review', 'Confirmed by user', 'Expired']);
+  await expect(expirationTimeline).not.toContainText('Projected from the expiration date');
 
   await restoredDialog.getByRole('button', { name: 'Build context', exact: true }).click();
   const context = await restoredDialog.getByRole('textbox', { name: 'Generate project context', exact: true }).inputValue();

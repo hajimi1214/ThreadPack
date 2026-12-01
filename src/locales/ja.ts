@@ -211,6 +211,7 @@ const ja: Record<TranslationKey, string> = {
   memorySavedReview: '事実を確認待ちで保存しました。', memoryStatusConfirmed: 'ユーザーが確認済み', memoryStatusProposed: 'AI の提案 · 未確認',
   memoryStatusNeedsReview: '確認が必要', memoryStatusRejected: '却下', memoryStatusSuperseded: '置き換え済み',
   memoryStatusExpired: '期限切れ', memoryStatusRevoked: '撤回済み', memoryRevokeFact: '撤回',
+  memoryStatusHistory: 'ステータス履歴（{count}）', memoryStatusHistoryHint: '記録されたステータス変更を表示します。ステータスの変更だけでは事実が独立して検証されたことを示しません。', memoryStatusHistoryTimeUnavailable: '日時を利用できません', memoryStatusHistoryProjectedExpiry: '有効期限から投影された状態', memoryStatusHistorySignedEvent: 'ステータスイベントはこのプロジェクトのローカル鍵で認証済みです', memoryStatusHistoryUnverifiedEvent: 'このデバイスではステータスイベントを認証していません',
   memoryReconsiderFact: '新しい確認項目として再検討', memoryExpiresAt: '有効期限（任意）',
   memoryReconsideredFrom: '終了した履歴項目を再検討',
   memoryLifecycleSigned: 'このプロジェクトのローカル信頼鍵で署名された履歴イベント',

@@ -319,6 +319,7 @@ const es: Record<TranslationKey, string> = {
   memorySavedReview: 'Hecho guardado para revisión.', memoryStatusConfirmed: 'Confirmado por el usuario', memoryStatusProposed: 'Propuesta de IA · sin confirmar',
   memoryStatusNeedsReview: 'Requiere revisión', memoryStatusRejected: 'Rechazado', memoryStatusSuperseded: 'Reemplazado',
   memoryStatusExpired: 'Caducado', memoryStatusRevoked: 'Revocado', memoryRevokeFact: 'Revocar',
+  memoryStatusHistory: 'Historial de estado ({count})', memoryStatusHistoryHint: 'Este historial muestra los cambios de estado registrados. Los cambios de estado no verifican el hecho de forma independiente.', memoryStatusHistoryTimeUnavailable: 'Fecha no disponible', memoryStatusHistoryProjectedExpiry: 'Estado proyectado a partir de la fecha de caducidad', memoryStatusHistorySignedEvent: 'Evento de estado autenticado por la clave local del proyecto', memoryStatusHistoryUnverifiedEvent: 'El evento de estado no está autenticado en este dispositivo',
   memoryReconsiderFact: 'Reconsiderar como nuevo elemento de revisión', memoryExpiresAt: 'Válido hasta (opcional)',
   memoryReconsideredFrom: 'Reconsidera un registro histórico terminal',
   memoryLifecycleSigned: 'Evento de ciclo de vida firmado por la clave local de confianza',

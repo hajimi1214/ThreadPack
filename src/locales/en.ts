@@ -209,6 +209,7 @@ const en = {
   memorySavedReview: 'Fact saved for review.', memoryStatusConfirmed: 'Confirmed by user', memoryStatusProposed: 'AI proposal · not confirmed',
   memoryStatusNeedsReview: 'Needs review', memoryStatusRejected: 'Rejected', memoryStatusSuperseded: 'Superseded',
   memoryStatusExpired: 'Expired', memoryStatusRevoked: 'Revoked', memoryRevokeFact: 'Revoke',
+  memoryStatusHistory: 'Status history ({count})', memoryStatusHistoryHint: 'This history shows recorded status changes. Status changes do not independently verify the claim.', memoryStatusHistoryTimeUnavailable: 'Date unavailable', memoryStatusHistoryProjectedExpiry: 'Projected from the expiration date', memoryStatusHistorySignedEvent: 'Status event authenticated by this local project key', memoryStatusHistoryUnverifiedEvent: 'Status event is not authenticated on this device',
   memoryReconsiderFact: 'Reconsider as a new review item', memoryExpiresAt: 'Valid until (optional)',
   memoryReconsideredFrom: 'Reconsiders a terminal historical record',
   memoryLifecycleSigned: 'Lifecycle event signed by this project’s local trusted key',

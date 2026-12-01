@@ -319,6 +319,7 @@ const fr: Record<TranslationKey, string> = {
   memorySavedReview: 'Fait enregistré pour vérification.', memoryStatusConfirmed: 'Confirmé par l’utilisateur', memoryStatusProposed: 'Proposition IA · non confirmée',
   memoryStatusNeedsReview: 'À vérifier', memoryStatusRejected: 'Rejeté', memoryStatusSuperseded: 'Remplacé',
   memoryStatusExpired: 'Expiré', memoryStatusRevoked: 'Révoqué', memoryRevokeFact: 'Révoquer',
+  memoryStatusHistory: 'Historique des statuts ({count})', memoryStatusHistoryHint: 'Cet historique montre les changements de statut enregistrés. Ces changements ne vérifient pas le fait de manière indépendante.', memoryStatusHistoryTimeUnavailable: 'Date indisponible', memoryStatusHistoryProjectedExpiry: 'Statut projeté depuis la date d’expiration', memoryStatusHistorySignedEvent: 'Événement de statut authentifié par la clé locale du projet', memoryStatusHistoryUnverifiedEvent: 'Événement de statut non authentifié sur cet appareil',
   memoryReconsiderFact: 'Réexaminer comme nouvel élément', memoryExpiresAt: 'Valable jusqu’au (facultatif)',
   memoryReconsideredFrom: 'Réexamine un élément historique terminal',
   memoryLifecycleSigned: 'Événement de cycle de vie signé par la clé locale de confiance',

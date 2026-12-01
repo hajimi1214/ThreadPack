@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownToLine, Check, Clipboard, Download, KeyRound, LoaderCircle, Plus, Search, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { parseInput } from '../core';
 import type { Message } from '../core';
-import type { TranslationKey } from '../i18n';
+import type { Lang, TranslationKey } from '../i18n';
 import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from './store';
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
   revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, ProjectMemoryFact, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
@@ -28,6 +28,7 @@ interface Props {
   reloadKey: number;
   sessions: ProjectSessionSummary[];
   t: Record<TranslationKey, string>;
+  lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
   onChanged: () => Promise<void>;
 }
@@ -81,6 +82,23 @@ function lifecycleTrustLabel(fact: ProjectMemoryFact, t: Record<TranslationKey, 
     : fact.lifecycleTrust === 'invalid' ? t.memoryLifecycleInvalid : t.memoryLifecycleUnverified;
 }
 
+function memoryStatusChangeTime(changedAt: number, formatter: Intl.DateTimeFormat, t: Record<TranslationKey, string>) {
+  const date = new Date(changedAt);
+  return Number.isNaN(date.getTime())
+    ? { dateTime: undefined, label: t.memoryStatusHistoryTimeUnavailable }
+    : { dateTime: date.toISOString(), label: formatter.format(date) };
+}
+
+function memoryStatusEventTrust(change: MemoryStatusChange,
+  factId: string, trust: ProjectTrustSummary, t: Record<TranslationKey, string>): string | null {
+  if (!change.trustEventId) return null;
+  const event = trust.events.find(candidate => candidate.id === change.trustEventId);
+  const authenticated = !!trust.trusted && !!trust.verification?.verifiedEventIds.includes(change.trustEventId)
+    && !!event && event.eventHash === change.trustEventHash && event.actorKeyId === change.trustKeyId
+    && event.subjectId === factId && event.details?.toStatus === change.status;
+  return authenticated ? t.memoryStatusHistorySignedEvent : t.memoryStatusHistoryUnverifiedEvent;
+}
+
 function safeEvidenceMessages(content: string): Message[] {
   const archive = parseInput(content, 'threadpack-session.jsonl');
   const conversation = archive.conversations[0];
@@ -112,8 +130,10 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
   } finally { reader.releaseLock(); }
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, notify, onChanged }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
+  const statusHistoryDateFormatter = useMemo(() =>
+    new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
   const [sessionStates, setSessionStates] = useState<SessionState[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
@@ -665,10 +685,30 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, no
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
       const missingConflictCount = fact.conflictsWith.length - linkedConflictFacts.length;
+      const statusHistory = fact.statusHistory?.length
+        ? fact.statusHistory
+        : [{ status: fact.status, changedAt: fact.createdAt }];
       return <article className={`memory-fact ${fact.status}`} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
+      {statusHistory.length > 1 && <details className="memory-status-history">
+        <summary>{t.memoryStatusHistory.replace('{count}', String(statusHistory.length))}</summary>
+        <p>{t.memoryStatusHistoryHint}</p>
+        <ol>{statusHistory.map((change, index) => {
+          const time = memoryStatusChangeTime(change.changedAt, statusHistoryDateFormatter, t);
+          const projectedExpiry = change.status === 'expired' && fact.lifecycleTrust === 'inactive' && fact.expiredAt !== undefined;
+          const eventTrust = memoryStatusEventTrust(change, fact.id, trust, t);
+          return <li key={`${change.status}-${change.changedAt}-${index}`}>
+            <div>
+              <span className={`memory-status ${change.status}`}>{memoryStatusLabel(change.status, t)}</span>
+              {projectedExpiry && <small>{t.memoryStatusHistoryProjectedExpiry}</small>}
+              {eventTrust && <small>{eventTrust}</small>}
+            </div>
+            <time dateTime={time.dateTime}>{time.label}</time>
+          </li>;
+        })}</ol>
+      </details>}
       {fact.conflictsWith.length > 0 && <details className="memory-conflict-details">
         <summary>{t.memoryConflictDetails.replace('{count}', String(fact.conflictsWith.length))}</summary>
         <div className="memory-conflict-comparison">
