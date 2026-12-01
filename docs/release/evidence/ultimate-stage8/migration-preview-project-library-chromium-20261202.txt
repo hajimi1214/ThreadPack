@@ -1,0 +1,66 @@
+[WebServer] (node:46968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:19544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 16 tests using 1 worker
+
+(node:25808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-library.spec.ts:34:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.1s)
+  ok  2 [chromium] › tests\browser\project-library.spec.ts:66:1 › support diagnostics download capability results without project content or names (3.0s)
+  ok  3 [chromium] › tests\browser\project-library.spec.ts:167:1 › project-history search exposes a visible grouped focus indicator (2.1s)
+  ok  4 [chromium] › tests\browser\project-library.spec.ts:182:1 › backup restore guidance fits a narrow viewport (1.7s)
+  ok  5 [chromium] › tests\browser\project-library.spec.ts:201:1 › first project setup saves its name and optional details and restores them after reload (2.7s)
+  x   6 [chromium] › tests\browser\project-library.spec.ts:225:1 › first project setup and backup recovery prompts are localized in all supported interface languages (2.4s)
+(node:37756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [chromium] › tests\browser\project-library.spec.ts:278:1 › empty-project next steps are localized and return to the workbench in every supported language (12.5s)
+  ok  8 [chromium] › tests\browser\project-library.spec.ts:311:1 › an archived project keeps the quick-create flow and stays available for restoration (2.5s)
+  ok  9 [chromium] › tests\browser\project-library.spec.ts:325:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.3s)
+  ok 10 [chromium] › tests\browser\project-library.spec.ts:401:1 › unchanged session imports refresh source metadata without adding a revision (2.3s)
+  ok 11 [chromium] › tests\browser\project-library.spec.ts:438:1 › project records stay isolated and deleting a project removes its history (2.3s)
+  ok 12 [chromium] › tests\browser\project-library.spec.ts:460:1 › project snapshots and backups retain inactive conversation branches (3.1s)
+  ok 13 [chromium] › tests\browser\project-library.spec.ts:500:1 › project library fits a narrow viewport without horizontal page overflow (2.0s)
+  ok 14 [chromium] › tests\browser\project-library.spec.ts:531:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.9s)
+  ok 15 [chromium] › tests\browser\project-library.spec.ts:559:1 › archiving a project preserves its identity and history and allows restoration (3.7s)
+  ok 16 [chromium] › tests\browser\project-library.spec.ts:588:1 › MCP setup guide generates a project-scoped read-only client snippet by default (3.7s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:225:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).locator('.project-backup-preflight').locator('p')
+    Expected substring: "total records"
+    Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).locator('.project-backup-preflight').locator('p') resolved to 2 elements:
+        1) <p>Version 1, total records: 1. Sessions: 0, history…</p> aka getByText('Version 1, total records: 1.')
+        2) <p>An import is stored as a separate v9 project (an …</p> aka getByText('An import is stored as a')
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).locator('.project-backup-preflight').locator('p') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).locator('.project-backup-preflight').locator('p')
+
+
+      257 |     const preflightSummary = recovery.locator('.project-backup-preflight');
+      258 |     await expect(preflightSummary).toContainText(locale.preflightReady);
+    > 259 |     await expect(preflightSummary.locator('p')).toContainText(locale.preflightSummary);
+          |                                                 ^
+      260 |     await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeEnabled();
+      261 |     await expect(recovery).toContainText(locale.migrationText);
+      262 |     await expect(recovery).toContainText(locale.migrationPreview);
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:259:49
+
+    Error Context: test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-library.spec.ts:225:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+  15 passed (1.4m)

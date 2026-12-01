@@ -1,0 +1,105 @@
+[WebServer] (node:56524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:42432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 16 tests using 1 worker
+
+(node:8672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-library.spec.ts:34:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.3s)
+  ok  2 [chromium] › tests\browser\project-library.spec.ts:66:1 › support diagnostics download capability results without project content or names (2.9s)
+  ok  3 [chromium] › tests\browser\project-library.spec.ts:167:1 › project-history search exposes a visible grouped focus indicator (2.1s)
+  x   4 [chromium] › tests\browser\project-library.spec.ts:182:1 › backup restore guidance fits a narrow viewport (7.0s)
+(node:37292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 [chromium] › tests\browser\project-library.spec.ts:214:1 › first project setup saves its name and optional details and restores them after reload (4.0s)
+  x   6 [chromium] › tests\browser\project-library.spec.ts:238:1 › first project setup and backup recovery prompts are localized in all supported interface languages (7.7s)
+(node:33816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [chromium] › tests\browser\project-library.spec.ts:291:1 › empty-project next steps are localized and return to the workbench in every supported language (12.4s)
+  ok  8 [chromium] › tests\browser\project-library.spec.ts:324:1 › an archived project keeps the quick-create flow and stays available for restoration (2.6s)
+  ok  9 [chromium] › tests\browser\project-library.spec.ts:338:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.3s)
+  ok 10 [chromium] › tests\browser\project-library.spec.ts:414:1 › unchanged session imports refresh source metadata without adding a revision (2.2s)
+  ok 11 [chromium] › tests\browser\project-library.spec.ts:451:1 › project records stay isolated and deleting a project removes its history (2.5s)
+  ok 12 [chromium] › tests\browser\project-library.spec.ts:473:1 › project snapshots and backups retain inactive conversation branches (2.9s)
+  ok 13 [chromium] › tests\browser\project-library.spec.ts:513:1 › project library fits a narrow viewport without horizontal page overflow (2.0s)
+  ok 14 [chromium] › tests\browser\project-library.spec.ts:544:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.6s)
+  ok 15 [chromium] › tests\browser\project-library.spec.ts:572:1 › archiving a project preserves its identity and history and allows restoration (3.5s)
+  ok 16 [chromium] › tests\browser\project-library.spec.ts:601:1 › MCP setup guide generates a project-scoped read-only client snippet by default (3.6s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:182:1 › backup restore guidance fits a narrow viewport
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight')
+    Expected substring: "An import is stored as a separate v9 project"
+    Received string:    "Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 0 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight')
+        14 × locator resolved to <div class="project-backup-preflight" aria-label="Backup content scan complete">…</div>
+           - unexpected value "Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 0 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified."
+
+
+      196 |   await expect(recovery).toBeVisible();
+      197 |   const migrationPreview = recovery.locator('.project-backup-preflight');
+    > 198 |   await expect(migrationPreview).toContainText('An import is stored as a separate v9 project');
+          |                                  ^
+      199 |   const previewBounds = await migrationPreview.evaluate(element => ({
+      200 |     scrollWidth: element.scrollWidth,
+      201 |     clientWidth: element.clientWidth,
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:198:34
+
+    Error Context: test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\project-library.spec.ts:238:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true })
+    Expected substring: "La copia declara 0 hechos de origen IA como confirmados. Los hechos que sigan activos al restaurarlos aparecerán como pendientes de revisión; los hechos caducados permanecerán en el historial. Las confirmaciones importadas no están autenticadas en este dispositivo. La validación completa de hechos, pruebas y firmas continúa durante la restauración."
+    Received string:    "Review backup before restoringThe backup will be checked during restore and added as a separate project. Existing project data will not be replaced.Selected filerestore-copy.jsonlFile size235 bytesOnly ThreadPack project backups v1–v9 are supported. Versions 1–8 migrate to the current format. Older confirmations and imported signing history remain unauthenticated on this device. After an interruption, select the original file to start again. Restore does not resume from a saved position.If the backup contains trust history, it remains unverified on this device until you re-trust it with the encrypted recovery kit and matching fingerprint.Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 0 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified.Restore as a separate projectCancel"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true })
+        14 × locator resolved to <section aria-busy="false" class="project-backup-restore" aria-label="Review backup before restoring">…</section>
+           - unexpected value "Review backup before restoringThe backup will be checked during restore and added as a separate project. Existing project data will not be replaced.Selected filerestore-copy.jsonlFile size235 bytesOnly ThreadPack project backups v1–v9 are supported. Versions 1–8 migrate to the current format. Older confirmations and imported signing history remain unauthenticated on this device. After an interruption, select the original file to start again. Restore does not resume from a saved position.If the backup contains trust history, it remains unverified on this device until you re-trust it with the encrypted recovery kit and matching fingerprint.Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 0 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified.Restore as a separate projectCancel"
+
+
+      273 |     await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeEnabled();
+      274 |     await expect(recovery).toContainText(locale.migrationText);
+    > 275 |     await expect(recovery).toContainText(locale.migrationPreview);
+          |                            ^
+      276 |     await recovery.getByRole('button', { name: locale.cancel, exact: true }).click();
+      277 |
+      278 |     const damagedChooser = page.waitForEvent('filechooser');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:275:28
+
+    Error Context: test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\browser\project-library.spec.ts:182:1 › backup restore guidance fits a narrow viewport
+    [chromium] › tests\browser\project-library.spec.ts:238:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+  14 passed (1.6m)

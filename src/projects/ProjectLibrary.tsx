@@ -613,6 +613,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       new Intl.NumberFormat(lang).format(values[key as keyof typeof values]));
   }
 
+  function formatBackupMigrationPreview(result: ProjectBackupPreflightResult) {
+    return t.projectBackupMigrationPreview
+      .replace('{targetVersion}', new Intl.NumberFormat(lang).format(result.targetVersion))
+      .replace('{aiConfirmed}', new Intl.NumberFormat(lang).format(result.declaredAiConfirmedMemoryCount));
+  }
+
   const formatDate = (value: number) => dateFormatter.format(new Date(value));
 
   return <div className="project-library">
@@ -635,6 +641,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       {backupPreflight?.phase === 'ready' && <div className="project-backup-preflight" aria-label={t.projectBackupPreflightReady}>
         <strong>{t.projectBackupPreflightReady}</strong>
         <p>{formatBackupPreflightSummary(backupPreflight.result)}</p>
+        <p>{formatBackupMigrationPreview(backupPreflight.result)}</p>
         <small>{backupPreflight.result.manifestVerified ? t.projectBackupPreflightManifest : t.projectBackupPreflightLegacy}</small>
       </div>}
       {backupPreflight?.phase === 'failed' && <div className="project-backup-preflight-error" role="alert">

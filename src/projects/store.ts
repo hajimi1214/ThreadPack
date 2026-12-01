@@ -50,8 +50,10 @@ export interface ProjectBackupPreflightProgress {
 
 export interface ProjectBackupPreflightResult {
   version: ProjectBackupHeader['version'];
+  targetVersion: typeof PROJECT_BACKUP_VERSION;
   totalRecords: number;
   recordCounts: BackupRecordCounts;
+  declaredAiConfirmedMemoryCount: number;
   manifestVerified: boolean;
 }
 
@@ -2842,6 +2844,7 @@ export async function preflightProjectBackup(
   let sourceRecordCount = 0;
   let seenManifest = false;
   let seenMigration = false;
+  let aiConfirmedFactCount = 0;
   const recordCounts = emptyBackupRecordCounts();
   const migrationIds = new Set<string>();
 
@@ -2883,6 +2886,10 @@ export async function preflightProjectBackup(
       }
 
       incrementBackupRecordCount(recordCounts, typeof record.type === 'string' ? record.type : '');
+      if (record.type === 'memory' && isRecord(record.data)
+        && record.data.origin === 'ai' && record.data.status === 'confirmed') {
+        aiConfirmedFactCount++;
+      }
       if (record.type === 'migration') {
         if (!isRecord(record.data) || typeof record.fingerprint !== 'string'
           || await sha256Fingerprint(JSON.stringify(record.data)) !== record.fingerprint) {
@@ -2908,8 +2915,10 @@ export async function preflightProjectBackup(
 
     return {
       version: header.version,
+      targetVersion: PROJECT_BACKUP_VERSION,
       totalRecords: sourceRecordCount + (seenManifest ? 1 : 0),
       recordCounts,
+      declaredAiConfirmedMemoryCount: aiConfirmedFactCount,
       manifestVerified: seenManifest,
     };
   } finally { await iterator.return(undefined).catch(() => {}); }

@@ -898,7 +898,9 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   const concurrentInboxPath = join(folder, 'concurrent-project-updates.jsonl');
   const concurrent = await Promise.all(Array.from({ length: 8 }, () =>
     runMcpProcess(backupPath, concurrentInboxPath, input, updatePermissions)));
-  assert.deepEqual(concurrent.map(result => result.status), Array(8).fill(0));
+  assert.deepEqual(concurrent.map(result => result.status), Array(8).fill(0), JSON.stringify(concurrent.map(result => ({
+    status: result.status, stdout: result.stdout, stderr: result.stderr,
+  }))));
   const concurrentRecords = (await readFile(concurrentInboxPath, 'utf8')).trim().split('\n');
   assert.equal(concurrentRecords.length, 1);
   const concurrentStatuses = concurrent.map(result => (JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status).sort();
@@ -1157,12 +1159,15 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   for (let round = 0; round < 10; round++) {
     const client = `cycle-client-${round}`;
     const claim = await runMcpProcess(backupPath, inboxPath, clientRequest('claim', `${client}-claim`), clientPermissions(client));
+    assert.equal(claim.status, 0, claim.stderr + claim.stdout);
     const claimResult = (JSON.parse(claim.stdout.trim()) as { result?: { structuredContent?: { status: string; claimId: string } } }).result?.structuredContent;
     assert.equal(claimResult?.status, 'recorded');
     repeatedClaimIds.add(claimResult!.claimId);
     const renewed = await runMcpProcess(backupPath, inboxPath, clientRequest('renew', `${client}-renew`, claimResult!.claimId), clientPermissions(client));
+    assert.equal(renewed.status, 0, renewed.stderr + renewed.stdout);
     assert.equal((JSON.parse(renewed.stdout.trim()) as { result?: { structuredContent?: { action: string } } }).result?.structuredContent?.action, 'renewed');
     const released = await runMcpProcess(backupPath, inboxPath, clientRequest('release', `${client}-release`, claimResult!.claimId), clientPermissions(client));
+    assert.equal(released.status, 0, released.stderr + released.stdout);
     assert.equal((JSON.parse(released.stdout.trim()) as { result?: { structuredContent?: { action: string } } }).result?.structuredContent?.action, 'released');
   }
   const inboxEvents = (await readFile(inboxPath, 'utf8')).trim().split('\n')

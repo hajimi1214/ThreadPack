@@ -6,7 +6,7 @@ import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
-import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
+import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { preflightProjectBackup } from '../src/projects/store';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
@@ -42,10 +42,43 @@ test('backup preflight reports legacy counts without exposing project metadata',
   const result = await preflightProjectBackup(file, value => { progress.push(value.bytesRead); });
 
   assert.deepEqual(result, {
-    version: 1, totalRecords: 1, recordCounts: emptyBackupRecordCounts(), manifestVerified: false,
+    version: 1, targetVersion: 9, totalRecords: 1, recordCounts: emptyBackupRecordCounts(),
+    declaredAiConfirmedMemoryCount: 0, manifestVerified: false,
   });
   assert.equal(progress.at(-1), file.size);
   assert.equal(JSON.stringify(result).includes('Private project name'), false);
+});
+
+test('backup preflight previews AI-confirmed record effects without exposing memory content', async () => {
+  const header = {
+    type: 'threadpack_project', version: 9, projectId: 'source-project', createdAt: 1,
+    project: { name: 'PRIVATE_PROJECT_NAME', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0,
+    trustStateCount: 0, trustEventCount: 0, migrationCount: 0,
+  };
+  const memoryRecord = {
+    type: 'memory', fingerprint: 'deferred-until-restore',
+    data: { id: 'private-fact-id', origin: 'ai', status: 'confirmed', topic: 'PRIVATE_TOPIC',
+      statement: 'PRIVATE_MEMORY_STATEMENT', createdAt: 1, expiresAt: 1,
+      evidence: [{ reference: 'PRIVATE_EVIDENCE_REFERENCE' }] },
+  };
+  const recordChain = await extendProjectBackupRecordChain(
+    await extendProjectBackupRecordChain(PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(header)),
+    await digestProjectBackupRecord(memoryRecord));
+  const recordCounts = emptyBackupRecordCounts();
+  incrementBackupRecordCount(recordCounts, 'memory');
+  const manifest = { type: 'manifest', version: 1, recordCount: 2, recordChainHash: recordChain, recordCounts };
+  const file = new Blob([`${JSON.stringify(header)}\n${JSON.stringify(memoryRecord)}\n${JSON.stringify(manifest)}\n`]);
+
+  const result = await preflightProjectBackup(file);
+  assert.equal(result.version, 9);
+  assert.equal(result.targetVersion, 9);
+  assert.equal(result.declaredAiConfirmedMemoryCount, 1);
+  assert.equal(result.manifestVerified, true);
+  const preview = JSON.stringify(result);
+  for (const privateValue of ['PRIVATE_PROJECT_NAME', 'PRIVATE_TOPIC', 'PRIVATE_MEMORY_STATEMENT', 'PRIVATE_EVIDENCE_REFERENCE']) {
+    assert.equal(preview.includes(privateValue), false);
+  }
 });
 
 test('backup preflight verifies v9 manifests and rejects count or chain mismatches', async () => {

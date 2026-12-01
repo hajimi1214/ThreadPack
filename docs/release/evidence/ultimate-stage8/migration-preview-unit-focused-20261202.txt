@@ -1,0 +1,12 @@
+✔ backup preflight reports legacy counts without exposing project metadata (38.1431ms)
+✔ backup preflight previews AI-confirmed record effects without exposing memory content (11.9259ms)
+✔ backup preflight verifies v9 manifests and rejects count or chain mismatches (6.9854ms)
+✔ backup preflight cancellation stops the stream without accepting a partial scan (2.3148ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 952.5505

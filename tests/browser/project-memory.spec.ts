@@ -1323,7 +1323,11 @@ test('a legacy AI record claiming confirmed is read as a proposal and requires e
   data.origin = 'ai';
   data.statusHistory = [{ status: 'confirmed', changedAt: data.createdAt }];
   memory.fingerprint = createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex');
-  await restoreBackup(page, dialog, 'legacy-ai-confirmed.jsonl', `${rows.map(row => JSON.stringify(row)).join('\n')}\n`);
+  const preflight = await selectBackupForReview(page, dialog, 'legacy-ai-confirmed.jsonl', `${rows.map(row => JSON.stringify(row)).join('\n')}\n`);
+  await expect(preflight).toContainText('The backup declares 1 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history.');
+  await expect(preflight).toContainText('Imported confirmations are unauthenticated on this device.');
+  await expect(preflight).toContainText('Full fact, evidence and signature validation continues during restore.');
+  await confirmBackupRestore(dialog);
   await expect(dialog.locator('.project-list-item[aria-pressed="true"]')).toContainText('Legacy v2');
   const record = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Keep the release process controlled.' });
   await expect(record).toContainText('Legacy AI record claimed confirmation');

@@ -1,0 +1,49 @@
+[WebServer] (node:45192) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:38432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:34824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:1317:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (7.8s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1317:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true })
+    Expected substring: "Imported confirmations remain unauthenticated on this device."
+    Received string:    "Review backup before restoringThe backup will be checked during restore and added as a separate project. Existing project data will not be replaced.Selected filelegacy-ai-confirmed.jsonlFile size1,686 bytesOnly ThreadPack project backups v1–v9 are supported. Versions 1–8 migrate to the current format. Older confirmations and imported signing history remain unauthenticated on this device. After an interruption, select the original file to start again. Restore does not resume from a saved position.If the backup contains trust history, it remains unverified on this device until you re-trust it with the encrypted recovery kit and matching fingerprint.Backup content scan completeVersion 2, total records: 4. Sessions: 1, history entries: 1, memory entries: 1, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 1 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified.Restore as a separate projectCancel"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true })
+        14 × locator resolved to <section aria-busy="false" class="project-backup-restore" aria-label="Review backup before restoring">…</section>
+           - unexpected value "Review backup before restoringThe backup will be checked during restore and added as a separate project. Existing project data will not be replaced.Selected filelegacy-ai-confirmed.jsonlFile size1,686 bytesOnly ThreadPack project backups v1–v9 are supported. Versions 1–8 migrate to the current format. Older confirmations and imported signing history remain unauthenticated on this device. After an interruption, select the original file to start again. Restore does not resume from a saved position.If the backup contains trust history, it remains unverified on this device until you re-trust it with the encrypted recovery kit and matching fingerprint.Backup content scan completeVersion 2, total records: 4. Sessions: 1, history entries: 1, memory entries: 1, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.The backup declares 1 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified.Restore as a separate projectCancel"
+
+
+      1326 |   const preflight = await selectBackupForReview(page, dialog, 'legacy-ai-confirmed.jsonl', `${rows.map(row => JSON.stringify(row)).join('\n')}\n`);
+      1327 |   await expect(preflight).toContainText('The backup declares 1 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history.');
+    > 1328 |   await expect(preflight).toContainText('Imported confirmations remain unauthenticated on this device.');
+           |                           ^
+      1329 |   await expect(preflight).toContainText('Full fact, evidence and signature validation continues during restore.');
+      1330 |   await confirmBackupRestore(dialog);
+      1331 |   await expect(dialog.locator('.project-list-item[aria-pressed="true"]')).toContainText('Legacy v2');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:1328:27
+
+    Error Context: test-results\project-memory-a-legacy-AI-2de62-nd-requires-explicit-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-a-legacy-AI-2de62-nd-requires-explicit-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-a-legacy-AI-2de62-nd-requires-explicit-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1317:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review
