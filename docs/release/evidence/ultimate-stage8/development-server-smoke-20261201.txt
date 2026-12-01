@@ -1,0 +1,10 @@
+Date: 2026-12-01 Asia/Shanghai
+Repository: hajimi1214/ThreadPack
+Candidate branch: release-candidate/third-round-stage5-baseline
+Source worktree: D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段
+Command: npm run dev -- --host 127.0.0.1 --port 5174
+Runtime: Vite 6.4.6
+Browser: Chromium, local Playwright smoke check
+Flow: Open http://127.0.0.1:5174/, open Projects, wait for Start your first project
+Result: Setup rendered. No console errors, page errors, or failed requests.
+No project data was entered or saved.

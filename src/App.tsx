@@ -22,7 +22,7 @@ import CommandMenu from './components/CommandMenu';
 import SnippetExplorer from './components/SnippetExplorer';
 import MarkdownDocument from './components/MarkdownDocument';
 import type { QuickAction } from './components/CommandMenu';
-import THIRD_PARTY_NOTICES from '../public/third-party-licenses.txt?raw';
+import THIRD_PARTY_NOTICES from '../THIRD_PARTY_NOTICES.md?raw';
 import { APP_VERSION } from './version';
 import { startPwa, applyUpdate } from './pwa';
 import type { ParseInfo, CleanSummary, QueryResult, ExportResult, ExportSourceSessionResult, ContextBundleResult, ExcerptExportResult, HandoffResult, ImportProgress, CopyMessageResult, CompareMessageResult, PinIdsResult, PinNumbersResult } from './worker/types';

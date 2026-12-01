@@ -35,6 +35,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [sessionTotal, setSessionTotal] = useState(0);
   const [query, setQuery] = useState('');
   const [newName, setNewName] = useState('');
+  const [newSummary, setNewSummary] = useState('');
+  const [newImportantNotes, setNewImportantNotes] = useState('');
   const [projectName, setProjectName] = useState('');
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
@@ -55,6 +57,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
+  const projectGridClass = projectsLoading || projects.length > 0
+    ? 'project-library-grid'
+    : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
   function supportsLocalFilePicker(pickerName: 'showSaveFilePicker' | 'showOpenFilePicker') {
     const pickerWindow = window as Window & { showSaveFilePicker?: unknown; showOpenFilePicker?: unknown };
@@ -182,8 +188,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function create() {
     if (projectsLoading) return;
     void run('create', async () => {
-      const project = await createProject(newName);
+      const initialDetails = projects.length === 0
+        ? { summary: newSummary, importantNotes: newImportantNotes }
+        : undefined;
+      const project = await createProject(newName, initialDetails);
       setNewName('');
+      setNewSummary('');
+      setNewImportantNotes('');
       await refreshProjects(project.id);
       notify(t.projectCreated);
     });
@@ -409,11 +420,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => restoreBackup(event.target.files?.[0])} />
     {error && <p className="project-error" role="alert">{error}</p>}
-    <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={projectsLoading || !!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>
-    <div className="project-library-grid">
+    {firstProjectSetup ? <section className="project-first-setup" aria-labelledby="project-first-setup-title">
+      <h3 id="project-first-setup-title">{t.projectSetupTitle}</h3>
+      <p>{t.projectSetupHint}</p>
+      <div className="project-fields project-first-setup-fields">
+        <label><span>{t.projectName}</span><input autoFocus={firstProjectSetup} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label>
+        <label><span>{t.projectStatus}</span><textarea value={newSummary} maxLength={10_000} rows={2} onChange={event => setNewSummary(event.target.value)} /></label>
+        <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
+      </div>
+      <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
+    </section> : !projectsLoading && <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
+    <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty">{t.projectLoading}</p>}
-        {!projectsLoading && !projects.length && <p className="project-empty">{t.projectEmpty}</p>}
         {projects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} onClick={() => setSelectedProjectId(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
         {!!archivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>

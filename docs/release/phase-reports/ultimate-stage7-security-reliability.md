@@ -16,7 +16,7 @@ Status: **IN PROGRESS**. This checkpoint closes one verified browser-policy defe
 
 The production HTML CSP restricted `connect-src` to same-origin and a local Vite WebSocket, while the optional memory-extraction UI accepts user-selected HTTPS endpoints. A Chromium test against a locally intercepted `https://threadpack-ai.example.invalid/v1/chat/completions` request showed `fetch` blocked by CSP and the Playwright route handler was never reached.
 
-The production CSP now allows HTTPS connections and HTTP only for localhost/loopback hosts, while preserving the existing default-deny policy for scripts, workers, images, fonts, forms, and objects. A later Linux run found that Chromium rejects the CSP source expression `http://[::1]:*`. The policy now uses the valid default-port source `http://[::1]`, and endpoint validation rejects custom ports for literal IPv6 loopback URLs while retaining `localhost` and IPv4 loopback custom ports. The browser regression asserts that CSP emits no invalid-source warning. The AI feature continues to require the explicit user opt-in, selected conversations, validated endpoint, and explicit submit action. Remote redirects remain rejected and browser credentials remain omitted. The browser test uses an `.invalid` HTTPS endpoint intercepted locally, so no external service receives test data.
+The production CSP allows HTTPS connections and HTTP only for localhost and IPv4 loopback hosts, while preserving the existing default-deny policy for scripts, workers, images, fonts, forms, and objects. A later Linux run found that Chromium rejects the CSP source expression `http://[::1]:*`. The follow-up changed it to `http://[::1]`, but a current-source Chromium startup check still reports that expression as invalid. The IPv6 source has now been removed, and endpoint validation rejects HTTP URLs using literal IPv6 loopback. `localhost` and IPv4 loopback retain their configured-port support. The browser regression checks the policy and asserts that startup emits no invalid-source warning. The AI feature continues to require the explicit user opt-in, selected conversations, validated endpoint, and explicit submit action. Remote redirects remain rejected and browser credentials remain omitted. The browser test uses an `.invalid` HTTPS endpoint intercepted locally, so no external service receives test data.
 
 ## Validation
 
@@ -29,7 +29,8 @@ The production CSP now allows HTTPS connections and HTTP only for localhost/loop
 | AI extraction browser regression on Chromium | VERIFIED, 1/1 passed |
 | AI extraction browser regression on Firefox | VERIFIED, 1/1 passed |
 | AI extraction browser regression on WebKit | VERIFIED, 1/1 passed |
-| CSP IPv6 loopback source syntax and endpoint compatibility | VERIFIED, invalid-source assertion passes on Chromium, Firefox, WebKit and Ubuntu Chromium; literal IPv6 loopback HTTP accepts default port and rejects custom port |
+| Current-source CSP syntax and loopback endpoint compatibility | VERIFIED, production policy omits the browser-invalid IPv6 source and no invalid-source warning is emitted on Chromium, Firefox, or WebKit; localhost and IPv4 loopback HTTP are accepted, while IPv6 loopback HTTP is rejected |
+| Ubuntu validation after the final CSP correction | NOT VERIFIED, the current CSP/endpoint change was not rerun on Linux |
 | `npm audit --audit-level=high` | VERIFIED, zero known vulnerabilities reported |
 | `npm audit --omit=dev --audit-level=high` | VERIFIED, zero known production vulnerabilities reported |
 | ZIP entry-count and expansion-bomb bounds | VERIFIED, 257 entries rejected; a 102,454-byte archive declaring 104,857,601 expanded bytes was rejected before decompression |
@@ -39,7 +40,7 @@ The production CSP now allows HTTPS connections and HTTP only for localhost/loop
 | Ubuntu 26.04 WSL2 large-project E2E | VERIFIED, 104,845,392-byte input and 104,871,301-byte saved revision survived reload and deep search |
 | Forced process termination, disk-full recovery, multi-hour operation, Windows ACL behavior | NOT VERIFIED at this initial checkpoint; the registry ACL subset is verified in the later Windows ACL checkpoint below |
 
-The remote-shaped endpoint resolves to `.invalid` and is intercepted by Playwright. No test request was sent to an external service. The Linux browser regression verifies the production CSP source syntax after the invalid IPv6 wildcard source was removed.
+The remote-shaped endpoint resolves to `.invalid` and is intercepted by Playwright. No test request was sent to an external service. The earlier Linux run verified removal of the wildcard-port source but did not catch Chromium's warning for the default-port IPv6 source. The current-source Chromium, Firefox, and WebKit regression verifies the corrected policy, and the endpoint validator rejects IPv6 HTTP URLs.
 
 ## Large-project measurements
 
@@ -58,7 +59,7 @@ The existing large-persistence browser test generated a 104,845,392-byte source 
 
 - **P1 external-client boundary remains open.** WorkBuddy 5.11.3's read-only ThreadPack model request was accompanied by a built-in workspace-root action outside the synthetic test authorization. The final response said the default workspace was empty, but execution of the directory read is not independently verifiable. No further WorkBuddy model calls were made. See `docs/release/phase-reports/ultimate-stage6-workbuddy-readonly-validation.md`.
 - **P2 CSP tradeoff.** Supporting a user-configured HTTPS endpoint requires `connect-src https:`. The app sends data only through its explicit AI flow, but an application-script compromise could use the broader network allowance. A nonce/hash-based inline-script policy is not implemented because the production bundle is single-file and currently requires inline script/style allowances.
-- **P2 IPv6 local endpoint limit.** CSP permits literal `http://[::1]` only on the default HTTP port because the browser rejected the wildcard-port form. Custom-port local endpoints should use `localhost` or `127.0.0.1`.
+- **P2 IPv6 local endpoint compatibility.** Chromium rejects the IPv6 loopback source expression in the production CSP. ThreadPack therefore rejects HTTP endpoints using `[::1]`. Use `localhost` or `127.0.0.1` for local HTTP endpoints. HTTPS remains available for validated endpoints.
 - **P2 Windows client-config permissions.** The later Windows checkpoint enforces ACLs for ThreadPack's registered-client registry. The separate WorkBuddy/client config can still contain a bearer token and is governed by that client's directory ACL, which ThreadPack does not inspect.
 - **NOT VERIFIED at the initial checkpoint.** Peak decompression memory for complex/malformed archives, process-kill and disk-full recovery, multi-hour sessions, and Windows ACL behavior had not been measured. The final Windows checkpoint below verifies registry file and parent-directory ACL rejection. Windows ACLs on third-party client configuration remain outside that test. Linux Chromium passed the project-memory/shared-state suite and the 100 MiB persistence flow. Linux performance has only one sample and no baseline target. The tested ZIP cases cover entry count and declared expansion size limits.
 
@@ -91,7 +92,7 @@ At the time of the initial read-only WorkBuddy run, its temporary `mcp.json` and
 - `docs/release/evidence/ultimate-stage7/linux-production-build.txt`
 - `docs/release/evidence/ultimate-stage7/linux-npm-audit-all.txt`
 - `docs/release/evidence/ultimate-stage7/linux-npm-audit-production.txt`
-- `docs/release/evidence/ultimate-stage7/linux-final-typecheck.txt`, `linux-final-unit-tests-redacted.txt`, `linux-final-production-build.txt`, `linux-final-npm-audit-all.txt`, and `linux-final-npm-audit-production.txt` are the exact-candidate checks rerun after the IPv6 CSP fix.
+- `docs/release/evidence/ultimate-stage7/linux-final-typecheck.txt`, `linux-final-unit-tests-redacted.txt`, `linux-final-production-build.txt`, `linux-final-npm-audit-all.txt`, and `linux-final-npm-audit-production.txt` are the exact-candidate checks rerun after the initial IPv6 CSP change. The current-source follow-up above records the subsequent removal of the still-invalid source expression.
 - `docs/release/evidence/ultimate-stage7/linux-playwright-install-chromium.txt`
 - `docs/release/evidence/ultimate-stage7/linux-playwright-install-chromium-retry.txt` records initial Playwright CDN download resets. The final run used a direct official Google Storage headless-shell archive, verified against Google object MD5 metadata, and unpacked required libraries into a temporary directory without changing system packages.
 - `docs/release/evidence/ultimate-stage7/linux-chromium-dependency-download-final.txt`, `linux-chrome-headless-integrity.txt`, and `linux-cft-chrome-version.txt` record the verified temporary browser/runtime setup.

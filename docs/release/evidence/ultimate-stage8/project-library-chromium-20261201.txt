@@ -1,0 +1,22 @@
+[WebServer] (node:7160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:46992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+(node:43288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\project-library.spec.ts:28:1 › first project setup saves its name and optional details and restores them after reload (5.0s)
+  ok  2 tests\browser\project-library.spec.ts:52:1 › first project setup instructions are localized in all supported interface languages (4.2s)
+  ok  3 tests\browser\project-library.spec.ts:74:1 › an archived project keeps the quick-create flow and stays available for restoration (2.7s)
+  ok  4 tests\browser\project-library.spec.ts:88:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.5s)
+  ok  5 tests\browser\project-library.spec.ts:159:1 › unchanged session imports refresh source metadata without adding a revision (2.3s)
+  ok  6 tests\browser\project-library.spec.ts:196:1 › project records stay isolated and deleting a project removes its history (2.4s)
+  ok  7 tests\browser\project-library.spec.ts:218:1 › project snapshots and backups retain inactive conversation branches (3.4s)
+  ok  8 tests\browser\project-library.spec.ts:258:1 › project library fits a narrow viewport without horizontal page overflow (2.2s)
+  ok  9 tests\browser\project-library.spec.ts:274:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.3s)
+  ok 10 tests\browser\project-library.spec.ts:284:1 › archiving a project preserves its identity and history and allows restoration (3.4s)
+  ok 11 tests\browser\project-library.spec.ts:313:1 › MCP setup guide generates a project-scoped read-only client snippet by default (4.0s)
+
+  11 passed (1.1m)

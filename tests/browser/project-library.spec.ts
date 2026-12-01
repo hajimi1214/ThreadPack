@@ -25,6 +25,66 @@ async function importBackup(page: Page, dialog: Locator, name: string, contents:
   await (await chooser).setFiles({ name, mimeType: 'application/x-ndjson', buffer: contents });
 }
 
+test('first project setup saves its name and optional details and restores them after reload', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await expect(dialog.getByRole('heading', { name: 'Start your first project' })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Project name', exact: true })).toBeFocused();
+  await dialog.getByLabel('Project name', { exact: true }).fill('Product acceptance');
+  await dialog.getByLabel('Current status', { exact: true }).fill('Validate the project handoff flow.');
+  await dialog.getByLabel('Important records', { exact: true }).fill('Only synthetic project information is stored here.');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const details = dialog.locator('.project-detail');
+  await expect(details.getByLabel('Project name', { exact: true })).toHaveValue('Product acceptance');
+  await expect(details.getByRole('textbox', { name: 'Current status', exact: true })).toHaveValue('Validate the project handoff flow.');
+  await expect(details.getByRole('textbox', { name: 'Important records', exact: true })).toHaveValue('Only synthetic project information is stored here.');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.reload();
+  dialog = await openProjects(page);
+  const restoredDetails = dialog.locator('.project-detail');
+  await expect(restoredDetails.getByLabel('Project name', { exact: true })).toHaveValue('Product acceptance');
+  await expect(restoredDetails.getByRole('textbox', { name: 'Current status', exact: true })).toHaveValue('Validate the project handoff flow.');
+  await expect(restoredDetails.getByRole('textbox', { name: 'Important records', exact: true })).toHaveValue('Only synthetic project information is stored here.');
+});
+
+test('first project setup instructions are localized in all supported interface languages', async ({ page }) => {
+  await page.goto('/');
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  const locales = [
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.' },
+  ];
+
+  for (const locale of locales) {
+    await languagePicker.selectOption({ label: locale.label });
+    await page.getByRole('button', { name: locale.projects, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
+    await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+    await expect(dialog.getByRole('heading', { name: locale.heading, exact: true })).toBeVisible();
+    await expect(dialog.getByText(locale.hint, { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: locale.close, exact: true }).click();
+  }
+});
+
+test('an archived project keeps the quick-create flow and stays available for restoration', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Archived project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+
+  await expect(dialog.getByRole('heading', { name: 'Start your first project' })).toHaveCount(0);
+  await expect(dialog.locator('.project-create-row')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'Archived projects' })).toContainText('Archived project');
+  await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(dialog.locator('.project-list-item')).toContainText('Archived project');
+});
+
 test('project history survives reloads, deduplicates imports, restores versions and verifies backups', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'source-v1.json', 'ORIGINAL_VERSION_ONE_SEARCH_MARKER');

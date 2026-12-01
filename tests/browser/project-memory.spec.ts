@@ -498,6 +498,23 @@ test('memory can be rejected after local signing-key loss without claiming the r
   await expect(restoredDialog.getByLabel('Verifiable project confirmations')).toContainText('The active signing key is missing');
 });
 
+test('production CSP uses browser-valid localhost and IPv4 loopback sources', async ({ page }) => {
+  const invalidSourceErrors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /Content Security Policy.*invalid source/i.test(message.text())) {
+      invalidSourceErrors.push(message.text());
+    }
+  });
+  await page.goto('/');
+  await expect(page.locator('.site-footer')).toBeVisible();
+
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(policy).toContain('http://localhost:*');
+  expect(policy).toContain('http://127.0.0.1:*');
+  expect(policy).not.toContain('http://[::1]');
+  expect(invalidSourceErrors).toEqual([]);
+});
+
 test('AI proposals are source-checked, stay pending review, and leave no stored API key', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'ai-evidence.json', 'The service must never send conversation text over the network.');

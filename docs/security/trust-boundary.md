@@ -22,7 +22,7 @@ The browser stores projects in its current IndexedDB profile. Local MCP stdio re
 
 On POSIX systems, ThreadPack requires the registered-client registry file and its immediate parent directory to have no group/other permission bits. POSIX ACL masks that widen the mode bits are rejected. This behavior was exercised with synthetic named-user ACLs on Ubuntu WSL2 tmpfs. On Windows, ThreadPack verifies the registry file and its parent-directory ACL before using the registry. Only the current user, SYSTEM, and built-in Administrators may receive allow entries. This does not inspect the ACL of the separate WorkBuddy/Codex/Claude Code configuration file that may store the bearer token.
 
-For browser-selected AI endpoints, remote HTTP requests require HTTPS. Plain HTTP is limited to localhost and IPv4 loopback on their configured ports, and literal IPv6 loopback on the default HTTP port because the browser CSP accepts that host source without a wildcard port.
+For browser-selected AI endpoints, remote HTTP requests require HTTPS. Plain HTTP is limited to `localhost` and `127.0.0.1`. Chromium rejects an IPv6 loopback source in the production CSP, so HTTP requests to `[::1]` are not supported.
 
 An optional MCP connection log stores client-declared metadata, observed method/tool names, outcomes, and durations. It does not store prompts, arguments, or returned project context.
 

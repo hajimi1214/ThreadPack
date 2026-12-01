@@ -260,7 +260,7 @@ test('terminal facts stay out of current context and remain labeled in package h
 test('AI endpoints reject credential-bearing and insecure remote URLs', () => {
   assert.equal(validateAIEndpoint('https://api.example.test/v1/chat/completions'), 'https://api.example.test/v1/chat/completions');
   assert.equal(validateAIEndpoint('http://localhost:8080/v1/chat/completions'), 'http://localhost:8080/v1/chat/completions');
-  assert.equal(validateAIEndpoint('http://[::1]/v1/chat/completions'), 'http://[::1]/v1/chat/completions');
+  assert.throws(() => validateAIEndpoint('http://[::1]/v1/chat/completions'), /HTTPS/);
   assert.throws(() => validateAIEndpoint('http://[::1]:8080/v1/chat/completions'), /HTTPS/);
   assert.throws(() => validateAIEndpoint('http://api.example.test/v1/chat/completions'), /HTTPS/);
   assert.throws(() => validateAIEndpoint('https://user:secret@api.example.test/v1'), /HTTPS/);

@@ -882,9 +882,20 @@ export async function listArchivedProjects(): Promise<ProjectRecord[]> {
       .sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0)));
 }
 
-export async function createProject(name: string): Promise<ProjectRecord> {
+export async function createProject(
+  name: string,
+  details?: Partial<Pick<ProjectRecord, 'summary' | 'importantNotes'>>,
+): Promise<ProjectRecord> {
+  const initialDetails: unknown = details === undefined ? {} : details;
+  if (!isRecord(initialDetails) || Object.keys(initialDetails).some(key => !['summary', 'importantNotes'].includes(key))) {
+    throw new Error('Project details are invalid.');
+  }
+  const summary = initialDetails.summary ?? '';
+  const importantNotes = initialDetails.importantNotes ?? '';
+  if (typeof summary !== 'string' || summary.length > 10_000) throw new Error('Project status must be 10,000 characters or fewer.');
+  if (typeof importantNotes !== 'string' || importantNotes.length > 20_000) throw new Error('Important notes must be 20,000 characters or fewer.');
   const project: ProjectRecord = {
-    id: makeId(), name: normalizeName(name), summary: '', importantNotes: '',
+    id: makeId(), name: normalizeName(name), summary, importantNotes,
     createdAt: Date.now(), updatedAt: Date.now(),
   };
   await withTransaction(['projects'], 'readwrite', async transaction => {
