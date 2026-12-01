@@ -1,6 +1,6 @@
 # ThreadPack 阶段 8 产品体验检查点：项目引导、备份迁移与系统诊断
 
-日期：2026-12-01
+日期：2026-12-02
 
 候选分支：`release-candidate/third-round-stage5-baseline`
 
@@ -17,6 +17,8 @@
 记忆冲突比较界面、浏览器回归、报告与证据提交：`b54f795206913669599aa486f5185e26da1a701a`
 
 备份内容预检、扫描取消与恢复进度源码及测试提交：`c07a8fed525aa4b735733470deac2d77e18c0772`
+
+记忆状态历史时间线检查点提交：`23f89ab2204d8456d8600cf01c336d21b1cb82ae`
 
 ## 结论
 
@@ -66,6 +68,7 @@
 - 在确认导入前进行只读的 v1–v9 JSONL 结构预检，核对记录类型、声明计数和 v9 manifest，并显示不含项目名称或正文的分类计数摘要。
 - 扫描和恢复界面显示进度；扫描可取消或重试。恢复处理失败时保留原文件并清理失败的暂存项目。
 - 系统诊断可以检查本地浏览器能力并导出不含项目内容的 JSON 报告。
+- 支持报告要求用户填写问题概述和复现步骤后才允许下载，并包含用户文字、ThreadPack 版本、浏览器信息和诊断快照；报告不自动采集项目内容、文件路径、凭据、堆栈或运行日志。
 - 备份恢复面板会说明支持版本、旧版迁移和信任边界，并标明中断后需要从原文件重新开始。
 - 项目搜索具有清晰键盘焦点提示，恢复说明在窄视口下不产生横向溢出。
 - 记忆冲突详情可展开比较关联事实的陈述、状态、类别、来源和信任标签，并支持键盘激活。
@@ -85,10 +88,13 @@
 | 项目库 Chromium 浏览器回归 | VERIFIED，串行 16/16 通过。增加扫描摘要和坏备份预检失败/重试/取消，既有首次创建、多语言、诊断隐私、搜索焦点、窄屏、归档和 MCP 配置回归仍通过。并行稳定性仍 NOT VERIFIED | `docs/release/evidence/ultimate-stage8/backup-preflight-project-library-chromium-20261201.txt` |
 | 项目记忆 Chromium 浏览器回归 | VERIFIED，当前 `project-memory.spec.ts` 串行 32/32 通过，含 4.4 MiB v9 大文件预检进度、恢复进度、清单拒绝和失败后恢复回归 | `docs/release/evidence/ultimate-stage8/backup-preflight-project-memory-chromium-20261201.txt` |
 | 记忆状态历史时间线浏览器回归 | VERIFIED，Chromium 项目记忆全套 32/32；拒绝和过期时间线在 Chromium 2/2、Firefox 1/1、WebKit 1/1 通过。Chromium 覆盖 360px 布局、五种语言、本机认证与导入后未认证状态 | `memory-status-history-project-memory-chromium-final-20261202.txt`, `memory-status-history-lifecycle-chromium-final-20261202.txt`, `memory-status-history-lifecycle-firefox-final-20261202.txt`, `memory-status-history-lifecycle-webkit-final-20261202.txt`, `memory-status-history-authentication-chromium-rerun-20261202.txt`, `memory-status-history-authentication-firefox-20261202.txt`, `memory-status-history-authentication-webkit-20261202.txt` |
+| 可复现支持报告浏览器回归 | VERIFIED，最终源码 Chromium 项目库全套 16/16，另有最终源码的支持报告下载、IndexedDB 不可用及 360px 布局回归 3/3。包含报告仅在填写问题概述和复现步骤后启用、用户输入显式包含、诊断结果和浏览器/应用版本元数据，以及项目正文与名称仍不自动泄露。Firefox 和 WebKit 五语言支持报告入口各 1/1 | `support-report-project-library-chromium-final-20261202.txt`, `support-report-final-chromium-20261202.txt`, `support-report-locales-firefox-20261202.txt`, `support-report-locales-webkit-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 Firefox | VERIFIED，2/2 通过 | `backup-preflight-memory-firefox-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 WebKit | VERIFIED，2/2 通过 | `backup-preflight-memory-webkit-20261201.txt` |
 | 当前候选类型检查与生产构建 | VERIFIED，最新候选源码通过 TypeScript 检查、生产 Web 与 CLI 构建 | `windows-production-build-memory-status-history-20261202.txt` |
+| 支持报告检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 与 CLI 构建均通过 | `windows-production-build-support-report-20261202.txt` |
+| 支持报告检查点 Node/MCP 单测 | VERIFIED，272 项中 271 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 568 秒。此界面变化未修改 Node/MCP 行为 | `windows-unit-tests-support-report-20261202.txt` |
 | 冲突详情键盘和 360px 布局 | VERIFIED，替代审查流程在 Chromium、Firefox、WebKit 各 1/1 通过 | `project-memory-conflict-details-responsive-chromium-20261201.txt`, `project-memory-conflict-details-responsive-firefox-20261201.txt`, `project-memory-conflict-details-responsive-webkit-20261201.txt` |
 | 冲突详情检查点类型检查、Node/MCP 和生产构建 | VERIFIED，当时的 Windows 类型检查通过；269 项 Node/MCP 测试 268 通过、0 失败、1 个 POSIX 专项跳过；生产 Web 与 CLI 构建通过 | `windows-type-check-memory-conflict-details-20261201.txt`, `windows-unit-tests-memory-conflict-details-20261201.txt`, `windows-production-build-memory-conflict-details-20261201.txt` |
 | 焦点环、窄屏恢复及诊断流程 Firefox | VERIFIED，3/3 通过 | `docs/release/evidence/ultimate-stage8/project-library-accessibility-review-firefox-final-20261201.txt` |
@@ -105,7 +111,7 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，102 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，110 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 
@@ -121,7 +127,7 @@
 
 - 安装、首次启动、项目连接和客户端配置的完整引导。
 - 完整数据迁移向导及恢复断点续传。当前预检只显示支持版本、声明记录类别数量和 v9 manifest 关系，不展示语义级迁移差异，也不在预检中验证全部事实内容、证据绑定与签名信任链。长恢复可显示实时进度，但无持久化游标。进程或浏览器中断后仍须从原文件重新开始。
-- 面向用户的故障诊断和可复现错误报告。当前报告仅含浏览器能力和项目数量，未实现日志采集、用户备注或可复现错误包。
+- 跨产品统一的故障报告与日志采集仍未实现。项目库诊断已支持用户主动填写问题概述和复现步骤，并将用户文字、ThreadPack 版本、浏览器 User-Agent 和本地能力诊断组合成可下载 JSON。下载需要概述和复现步骤均非空。报告不自动包含项目名称、对话正文、项目状态、重要记录、文件路径、凭据或堆栈。现有错误报告没有采集应用运行日志，也不能自动生成跨页面或跨客户端的事件时间线。
 - 项目历史、记忆生命周期、证据、冲突和任务管理的整体易用性检查。
 - 全部阶段 8 页面、五种语言以及键盘和辅助技术的完整验收。当前只完成项目库部分键盘焦点、局部文案和窄屏检查。
 

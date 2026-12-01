@@ -13,6 +13,7 @@ import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, Projec
 import type { ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
+import { APP_VERSION } from '../version';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
@@ -67,6 +68,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
+  const [supportIssueSummary, setSupportIssueSummary] = useState('');
+  const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
@@ -562,12 +565,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function downloadDiagnosticReport() {
-    if (!diagnosticReport) return;
-    const blob = new Blob([JSON.stringify(diagnosticReport, null, 2)], { type: 'application/json' });
+    const issueSummary = supportIssueSummary.trim();
+    const reproductionSteps = supportReproductionSteps.trim();
+    if (!diagnosticReport || !issueSummary || !reproductionSteps) return;
+    const report = {
+      format: 'threadpack.support-report.v1',
+      generatedAt: new Date().toISOString(),
+      threadpackVersion: APP_VERSION,
+      language: diagnosticReport.language,
+      browser: { userAgent: navigator.userAgent, secureContext: window.isSecureContext },
+      issue: { summary: issueSummary, reproductionSteps },
+      diagnostics: diagnosticReport,
+      includesProjectContent: false,
+      includesUserProvidedText: true,
+    } as const;
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `threadpack-support-diagnostics-${diagnosticReport.generatedAt.replace(/[:.]/g, '-')}.json`;
+    anchor.download = `threadpack-support-report-${report.generatedAt.replace(/[:.]/g, '-')}.json`;
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
@@ -659,7 +675,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           ? t.projectDiagnosticUnknown : diagnosticStatusText(diagnosticReport.originStorageEstimate.persistent ? 'available' : 'unavailable'))}</p>
         <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
         <p>{t.projectDiagnosticPrivacy}</p>
-        <button className="button secondary small" onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
+        <p>{t.projectSupportReportHint}</p>
+        <label className="project-support-field"><span>{t.projectSupportIssueSummary}</span><textarea maxLength={2000} rows={2} value={supportIssueSummary} onChange={event => setSupportIssueSummary(event.target.value)} /></label>
+        <label className="project-support-field"><span>{t.projectSupportReproductionSteps}</span><textarea maxLength={5000} rows={4} value={supportReproductionSteps} onChange={event => setSupportReproductionSteps(event.target.value)} /></label>
+        <p>{t.projectSupportReportPrivacy}</p>
+        <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
       </div>}
     </section>
     {firstProjectSetup ? <section className="project-first-setup" aria-labelledby="project-first-setup-title">

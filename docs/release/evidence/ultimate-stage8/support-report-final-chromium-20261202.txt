@@ -1,0 +1,14 @@
+[WebServer] (node:7756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:56752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:10788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-library.spec.ts:66:1 › support diagnostics download capability results without project content or names (3.5s)
+  ok 2 [chromium] › tests\browser\project-library.spec.ts:499:1 › project library fits a narrow viewport without horizontal page overflow (2.2s)
+  ok 3 [chromium] › tests\browser\project-library.spec.ts:530:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.9s)
+
+  3 passed (34.1s)
