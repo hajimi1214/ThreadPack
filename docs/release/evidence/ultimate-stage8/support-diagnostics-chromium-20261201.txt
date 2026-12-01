@@ -1,0 +1,30 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --workers=1
+
+[WebServer] (node:5216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:46928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 1 worker
+
+(node:50680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-library.spec.ts:29:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.2s)
+  ok  2 [chromium] › tests\browser\project-library.spec.ts:58:1 › support diagnostics download capability results without project content or names (2.8s)
+  ok  3 [chromium] › tests\browser\project-library.spec.ts:92:1 › first project setup saves its name and optional details and restores them after reload (4.0s)
+  ok  4 [chromium] › tests\browser\project-library.spec.ts:116:1 › first project setup and backup recovery prompts are localized in all supported interface languages (5.2s)
+  ok  5 [chromium] › tests\browser\project-library.spec.ts:142:1 › empty-project next steps are localized and return to the workbench in every supported language (13.2s)
+  ok  6 [chromium] › tests\browser\project-library.spec.ts:175:1 › an archived project keeps the quick-create flow and stays available for restoration (2.8s)
+  ok  7 [chromium] › tests\browser\project-library.spec.ts:189:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.4s)
+  ok  8 [chromium] › tests\browser\project-library.spec.ts:262:1 › unchanged session imports refresh source metadata without adding a revision (2.2s)
+  ok  9 [chromium] › tests\browser\project-library.spec.ts:299:1 › project records stay isolated and deleting a project removes its history (2.4s)
+  ok 10 [chromium] › tests\browser\project-library.spec.ts:321:1 › project snapshots and backups retain inactive conversation branches (2.7s)
+  ok 11 [chromium] › tests\browser\project-library.spec.ts:361:1 › project library fits a narrow viewport without horizontal page overflow (1.7s)
+  ok 12 [chromium] › tests\browser\project-library.spec.ts:377:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (993ms)
+  ok 13 [chromium] › tests\browser\project-library.spec.ts:387:1 › archiving a project preserves its identity and history and allows restoration (3.5s)
+  ok 14 [chromium] › tests\browser\project-library.spec.ts:416:1 › MCP setup guide generates a project-scoped read-only client snippet by default (3.8s)
+
+  14 passed (1.4m)
+EXIT_CODE=0

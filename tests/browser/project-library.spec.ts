@@ -55,6 +55,40 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
+test('support diagnostics download capability results without project content or names', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('LOCAL_PROJECT_SECRET_MARKER');
+  await dialog.getByLabel('Current status', { exact: true }).fill('LOCAL_PROJECT_STATUS_MARKER');
+  await dialog.getByLabel('Important records', { exact: true }).fill('LOCAL_PROJECT_NOTES_MARKER');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  await expect(diagnostics).toContainText('1 active project');
+  await expect(diagnostics).toContainText('Local project database');
+  await expect(diagnostics.locator('li').filter({ hasText: 'Local project database' }).locator('[data-status="available"]')).toBeVisible();
+  await expect(diagnostics.locator('li').filter({ hasText: 'Web Crypto' }).locator('[data-status="available"]')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await diagnostics.getByRole('button', { name: 'Download diagnostic report', exact: true }).click();
+  const reportPath = await (await download).path();
+  expect(reportPath).toBeTruthy();
+  const reportText = await readFile(reportPath!, 'utf8');
+  const report = JSON.parse(reportText) as {
+    format: string; activeProjectCount: number; archivedProjectCount: number;
+    checks: Record<string, string>; includesUserContent: boolean;
+  };
+  expect(report.format).toBe('threadpack.support-diagnostics.v1');
+  expect(report.activeProjectCount).toBe(1);
+  expect(report.archivedProjectCount).toBe(0);
+  expect(report.checks.indexedDb).toBe('available');
+  expect(report.includesUserContent).toBe(false);
+  expect(reportText).not.toContain('LOCAL_PROJECT_SECRET_MARKER');
+  expect(reportText).not.toContain('LOCAL_PROJECT_STATUS_MARKER');
+  expect(reportText).not.toContain('LOCAL_PROJECT_NOTES_MARKER');
+});
+
 test('first project setup saves its name and optional details and restores them after reload', async ({ page }) => {
   await page.goto('/');
   let dialog = await openProjects(page);
@@ -83,11 +117,11 @@ test('first project setup and backup recovery prompts are localized in all suppo
   await page.goto('/');
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
-    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel' },
-    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消' },
-    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル' },
-    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler' },
-    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar' },
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel', diagnostics: 'System diagnostics', runDiagnostics: 'Run diagnostics' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消', diagnostics: '系统诊断', runDiagnostics: '运行诊断' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル', diagnostics: 'システム診断', runDiagnostics: '診断を実行' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler', diagnostics: 'Diagnostic du système', runDiagnostics: 'Lancer le diagnostic' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar', diagnostics: 'Diagnóstico del sistema', runDiagnostics: 'Ejecutar diagnóstico' },
   ];
 
   for (const locale of locales) {
@@ -97,6 +131,8 @@ test('first project setup and backup recovery prompts are localized in all suppo
     await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
     await expect(dialog.getByRole('heading', { name: locale.heading, exact: true })).toBeVisible();
     await expect(dialog.getByText(locale.hint, { exact: true })).toBeVisible();
+    const diagnostics = dialog.getByRole('region', { name: locale.diagnostics, exact: true });
+    await expect(diagnostics.getByRole('button', { name: locale.runDiagnostics, exact: true })).toBeVisible();
     await dialog.getByLabel(locale.backup, { exact: true }).setInputFiles({ name: 'restore-copy.jsonl', mimeType: 'application/json', buffer: Buffer.from('') });
     const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
     await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeVisible();
@@ -346,6 +382,19 @@ test('disabling IndexedDB reports a project-library error while temporary proces
   await importConversation(page, 'temporary.json', 'TEMPORARY_WORKFLOW_MARKER');
   const dialog = await openProjects(page);
   await expect(dialog.getByRole('alert')).toContainText('Local project storage is unavailable');
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  await expect(diagnostics.locator('li').filter({ hasText: 'Local project database' })).toContainText('Unavailable');
+  const download = page.waitForEvent('download');
+  await diagnostics.getByRole('button', { name: 'Download diagnostic report', exact: true }).click();
+  const reportPath = await (await download).path();
+  expect(reportPath).toBeTruthy();
+  const diagnosticReport = JSON.parse(await readFile(reportPath!, 'utf8')) as {
+    checks: { indexedDb: string }; activeProjectCount: number | null; includesUserContent: boolean;
+  };
+  expect(diagnosticReport.checks.indexedDb).toBe('unavailable');
+  expect(diagnosticReport.activeProjectCount).toBeNull();
+  expect(diagnosticReport.includesUserContent).toBe(false);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('.message-content').filter({ hasText: 'TEMPORARY_WORKFLOW_MARKER' })).toHaveCount(1);
 });

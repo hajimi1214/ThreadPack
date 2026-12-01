@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2, Unlink, Upload, X } from 'lucide-react';
+import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
@@ -15,6 +15,18 @@ import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
+type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
+type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
+interface ProjectDiagnosticReport {
+  format: 'threadpack.support-diagnostics.v1';
+  generatedAt: string;
+  language: Lang;
+  activeProjectCount: number | null;
+  archivedProjectCount: number | null;
+  checks: Record<DiagnosticCheckId, DiagnosticStatus>;
+  originStorageEstimate: { usageBytes: number | null; quotaBytes: number | null; persistent: boolean | null };
+  includesUserContent: false;
+}
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -47,6 +59,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [error, setError] = useState('');
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupRestoreError, setBackupRestoreError] = useState('');
+  const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
+  const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
@@ -420,6 +434,81 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
+  async function runDiagnostics() {
+    if (diagnosticsBusy) return;
+    setDiagnosticsBusy(true);
+    setError('');
+    try {
+      const [activeProjectsResult, archivedProjectsResult] = await Promise.allSettled([listProjects(), listArchivedProjects()]);
+      const projectStorageAvailable = activeProjectsResult.status === 'fulfilled' && archivedProjectsResult.status === 'fulfilled';
+      let cryptoAvailable = false;
+      try {
+        if (window.crypto?.subtle) {
+          await window.crypto.subtle.digest('SHA-256', new Uint8Array());
+          cryptoAvailable = true;
+        }
+      } catch { cryptoAvailable = false; }
+
+      const browserStorage = navigator.storage;
+      let usageBytes: number | null = null;
+      let quotaBytes: number | null = null;
+      let persistent: boolean | null = null;
+      let storageEstimateAvailable = false;
+      if (browserStorage?.estimate) {
+        try {
+          const estimate = await browserStorage.estimate();
+          usageBytes = Number.isFinite(estimate.usage) ? estimate.usage! : null;
+          quotaBytes = Number.isFinite(estimate.quota) ? estimate.quota! : null;
+          storageEstimateAvailable = usageBytes !== null || quotaBytes !== null;
+        } catch { storageEstimateAvailable = false; }
+      }
+      if (browserStorage?.persisted) {
+        try { persistent = await browserStorage.persisted(); } catch { persistent = null; }
+      }
+
+      setDiagnosticReport({
+        format: 'threadpack.support-diagnostics.v1',
+        generatedAt: new Date().toISOString(),
+        language: lang,
+        activeProjectCount: activeProjectsResult.status === 'fulfilled' ? activeProjectsResult.value.length : null,
+        archivedProjectCount: archivedProjectsResult.status === 'fulfilled' ? archivedProjectsResult.value.length : null,
+        checks: {
+          indexedDb: projectStorageAvailable ? 'available' : 'unavailable',
+          webCrypto: cryptoAvailable ? 'available' : 'unavailable',
+          secureContext: window.isSecureContext ? 'available' : 'unavailable',
+          sharedFileAccess: sharedFileAvailable ? 'available' : 'unsupported',
+          inboxFileAccess: inboxFileAvailable ? 'available' : 'unsupported',
+          storageEstimate: storageEstimateAvailable ? 'available' : 'unsupported',
+        },
+        originStorageEstimate: { usageBytes, quotaBytes, persistent },
+        includesUserContent: false,
+      });
+    } catch {
+      setError(t.projectDiagnosticFailed);
+    } finally {
+      setDiagnosticsBusy(false);
+    }
+  }
+
+  function downloadDiagnosticReport() {
+    if (!diagnosticReport) return;
+    const blob = new Blob([JSON.stringify(diagnosticReport, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `threadpack-support-diagnostics-${diagnosticReport.generatedAt.replace(/[:.]/g, '-')}.json`;
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function diagnosticStatusText(status: DiagnosticStatus) {
+    return status === 'available' ? t.projectDiagnosticAvailable : status === 'unsupported' ? t.projectDiagnosticUnsupported : t.projectDiagnosticUnavailable;
+  }
+
+  function formatBytes(value: number | null) {
+    return value === null ? t.projectDiagnosticUnknown : `${new Intl.NumberFormat(lang).format(value)} ${t.projectBackupRestoreBytes}`;
+  }
+
   const formatDate = (value: number) => dateFormatter.format(new Date(value));
 
   return <div className="project-library">
@@ -436,6 +525,27 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <button className="button secondary small" disabled={!!busy} onClick={() => { setBackupFile(null); setBackupRestoreError(''); setError(''); }}>{t.cancel}</button>
       </div>
     </section>}
+    <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle}>
+      <div className="project-diagnostics-heading"><div><h3><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
+        <button className="button secondary small" disabled={diagnosticsBusy || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
+      </div>
+      {diagnosticReport && <div className="project-diagnostics-result" aria-live="polite">
+        <p>{t.projectDiagnosticProjectCounts.replace('{active}', String(diagnosticReport.activeProjectCount ?? '—')).replace('{archived}', String(diagnosticReport.archivedProjectCount ?? '—'))}</p>
+        <ul>
+          {([
+            ['indexedDb', t.projectDiagnosticIndexedDb], ['webCrypto', t.projectDiagnosticCrypto],
+            ['secureContext', t.projectDiagnosticSecureContext], ['sharedFileAccess', t.projectDiagnosticSharedFiles],
+            ['inboxFileAccess', t.projectDiagnosticInboxFiles], ['storageEstimate', t.projectDiagnosticBrowserStorage],
+          ] as const).map(([id, label]) => <li key={id}><span>{label}</span><strong data-status={diagnosticReport.checks[id]}>{diagnosticStatusText(diagnosticReport.checks[id])}</strong></li>)}
+        </ul>
+        <p>{t.projectDiagnosticStorageValues.replace('{usage}', formatBytes(diagnosticReport.originStorageEstimate.usageBytes)).replace('{quota}', formatBytes(diagnosticReport.originStorageEstimate.quotaBytes))}</p>
+        <p>{t.projectDiagnosticPersistence.replace('{status}', diagnosticReport.originStorageEstimate.persistent === null
+          ? t.projectDiagnosticUnknown : diagnosticStatusText(diagnosticReport.originStorageEstimate.persistent ? 'available' : 'unavailable'))}</p>
+        <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
+        <p>{t.projectDiagnosticPrivacy}</p>
+        <button className="button secondary small" onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
+      </div>}
+    </section>
     {firstProjectSetup ? <section className="project-first-setup" aria-labelledby="project-first-setup-title">
       <h3 id="project-first-setup-title">{t.projectSetupTitle}</h3>
       <p>{t.projectSetupHint}</p>

@@ -65,6 +65,18 @@
 .project-backup-restore dt{color:#718198;}
 .project-backup-restore dd{margin:0;color:#304968;overflow-wrap:anywhere;}
 .project-backup-restore-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
+.project-diagnostics{display:grid;gap:9px;margin:10px 0 16px;padding:12px;border:1px solid #e3e9f0;border-radius:7px;background:#fcfdff;color:#607189;font-size:9px;line-height:1.6;}
+.project-diagnostics-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.project-diagnostics-heading h3{display:flex;align-items:center;gap:6px;margin:0;color:#506581;font-size:11px;}
+.project-diagnostics-heading p,.project-diagnostics-result p{margin:3px 0 0;}
+.project-diagnostics-result{display:grid;gap:7px;padding-top:8px;border-top:1px solid #e7ecf4;}
+.project-diagnostics-result ul{display:grid;gap:4px;margin:0;padding:0;list-style:none;}
+.project-diagnostics-result li{display:flex;justify-content:space-between;gap:10px;}
+.project-diagnostics-result li strong{font-weight:600;}
+.project-diagnostics-result li strong[data-status="available"]{color:#39705b;}
+.project-diagnostics-result li strong[data-status="unavailable"]{color:#a75b46;}
+.project-diagnostics-result li strong[data-status="unsupported"]{color:#7b8798;}
+.project-diagnostics-result .button{justify-self:end;}
 .project-library-footnote,.project-busy{display:flex;align-items:center;gap:7px;margin-top:15px;font-size:9px;line-height:1.6;color:#8190a4;}
 .project-backup-warning{margin-top:5px;color:#8c715f;}
 .project-busy{position:sticky;bottom:0;justify-content:center;padding:8px;background:#fff;border-top:1px solid #e7ecf4;}

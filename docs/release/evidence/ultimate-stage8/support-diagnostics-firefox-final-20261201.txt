@@ -1,0 +1,18 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --grep support diagnostics|backup recovery prompts --workers=1
+
+[WebServer] (node:52364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:42912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:39708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-library.spec.ts:58:1 › support diagnostics download capability results without project content or names (5.6s)
+  ok 2 [firefox] › tests\browser\project-library.spec.ts:116:1 › first project setup and backup recovery prompts are localized in all supported interface languages (9.7s)
+
+  2 passed (40.7s)
+EXIT_CODE=0
