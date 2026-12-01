@@ -171,6 +171,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupCopy: '設定例をコピー', mcpSetupCopied: 'コピーしました', mcpSetupUnverified: 'これは設定例です。クライアントのバージョンに合う形式を確認し、同じ設定で threadpack mcp --check を実行してください。クライアントへの接続やテストは行いません。',
   projectBackupImport: 'バックアップを復元', projectBackupExport: 'バックアップをダウンロード',
   projectBackupExported: 'プロジェクトのバックアップをダウンロードしました。', projectBackupRestored: 'バックアップを別のプロジェクトとして復元しました。', projectBackupAlreadyImported: 'このバックアップはすでにインポートされています。現在のデータを置き換えず、既存のプロジェクトを開きました。',
+  projectBackupRestoreTitle: '復元前にバックアップを確認', projectBackupRestoreInstructions: '復元時にバックアップを検証し、別のプロジェクトとして追加します。既存のプロジェクトデータは置き換えません。', projectBackupRestoreFile: '選択したファイル', projectBackupRestoreSize: 'ファイルサイズ', projectBackupRestoreBytes: 'バイト', projectBackupRestoreTrustNotice: 'バックアップに信頼履歴が含まれる場合、このデバイスで再信頼するまで未検証のままです。暗号化リカバリーキットと一致するフィンガープリントを使用してください。', projectBackupRestoreConfirm: '別のプロジェクトとして復元', projectBackupRestoring: '検証して復元しています…', projectBackupRestoreFailed: 'バックアップを復元できませんでした。既存のプロジェクトデータは置き換えていません。このファイルを保管して再試行してください。', projectBackupRestoreTechnicalDetails: '技術的な詳細',
   projectTextMatch: '会話本文に一致', projectListLimit: '一致する会話 {total} 件中 {shown} 件を表示。',
   projectLocalPrivacy: 'プロジェクトは既定でこのブラウザープロファイルに保存されます。ライブ共有を有効にすると、選択したプロジェクトがローカル MCP クライアント用の非公開ファイルに書き込まれます。',
   projectBackupSensitive: 'バックアップには未加工の会話とプロジェクトメモが含まれます。安全に保管してください。',

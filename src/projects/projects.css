@@ -52,7 +52,19 @@
 .project-empty-next-step{max-width:460px;font-size:10px;line-height:1.7;color:#667b98;}
 .project-empty-state .text-button{margin-top:6px;padding-left:0;}
 .project-error,.project-confirm{display:flex;align-items:center;gap:9px;margin:10px 0;padding:10px;border:1px solid #efd7cc;border-radius:6px;background:#fff7f3;color:#9a5c46;font-size:10px;line-height:1.6;}
+.project-error{align-items:flex-start;flex-direction:column;}
+.project-error p{margin:0;}
+.project-error details{max-width:100%;}
+.project-error details p{margin-top:5px;overflow-wrap:anywhere;}
 .project-confirm span{flex:1;}
+.project-backup-restore{display:grid;gap:10px;margin:10px 0;padding:13px;border:1px solid #d9e3ef;border-radius:8px;background:#f7f9fc;color:#52657e;font-size:10px;line-height:1.6;}
+.project-backup-restore h3{margin:0;color:#304968;font-size:13px;}
+.project-backup-restore p{margin:3px 0 0;}
+.project-backup-restore dl{display:grid;gap:5px;margin:0;}
+.project-backup-restore dl>div{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:8px;}
+.project-backup-restore dt{color:#718198;}
+.project-backup-restore dd{margin:0;color:#304968;overflow-wrap:anywhere;}
+.project-backup-restore-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
 .project-library-footnote,.project-busy{display:flex;align-items:center;gap:7px;margin-top:15px;font-size:9px;line-height:1.6;color:#8190a4;}
 .project-backup-warning{margin-top:5px;color:#8c715f;}
 .project-busy{position:sticky;bottom:0;justify-content:center;padding:8px;background:#fff;border-top:1px solid #e7ecf4;}

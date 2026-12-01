@@ -23,7 +23,37 @@ async function importBackup(page: Page, dialog: Locator, name: string, contents:
   const chooser = page.waitForEvent('filechooser');
   await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
   await (await chooser).setFiles({ name, mimeType: 'application/x-ndjson', buffer: contents });
+  await dialog.getByRole('region', { name: 'Review backup before restoring' }).getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
 }
+
+test('backup recovery waits for confirmation and cancel leaves the project list unchanged', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Recovery source');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  expect(backupPath).toBeTruthy();
+  const contents = await readFile(backupPath!, 'utf8');
+
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'recovery-source.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(contents) });
+  const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  await expect(recovery).toContainText('recovery-source.jsonl');
+  await expect(recovery).toContainText('Existing project data will not be replaced.');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+
+  await recovery.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(recovery).toHaveCount(0);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+
+  await importBackup(page, dialog, 'recovery-source.jsonl', Buffer.from(contents));
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
+});
 
 test('first project setup saves its name and optional details and restores them after reload', async ({ page }) => {
   await page.goto('/');
@@ -49,15 +79,15 @@ test('first project setup saves its name and optional details and restores them 
   await expect(restoredDetails.getByRole('textbox', { name: 'Important records', exact: true })).toHaveValue('Only synthetic project information is stored here.');
 });
 
-test('first project setup instructions are localized in all supported interface languages', async ({ page }) => {
+test('first project setup and backup recovery prompts are localized in all supported interface languages', async ({ page }) => {
   await page.goto('/');
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
-    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.' },
-    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。' },
-    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。' },
-    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.' },
-    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.' },
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar' },
   ];
 
   for (const locale of locales) {
@@ -67,6 +97,10 @@ test('first project setup instructions are localized in all supported interface 
     await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
     await expect(dialog.getByRole('heading', { name: locale.heading, exact: true })).toBeVisible();
     await expect(dialog.getByText(locale.hint, { exact: true })).toBeVisible();
+    await dialog.getByLabel(locale.backup, { exact: true }).setInputFiles({ name: 'restore-copy.jsonl', mimeType: 'application/json', buffer: Buffer.from('') });
+    const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
+    await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeVisible();
+    await recovery.getByRole('button', { name: locale.cancel, exact: true }).click();
     await dialog.getByRole('button', { name: locale.close, exact: true }).click();
   }
 });
@@ -177,6 +211,8 @@ test('project history survives reloads, deduplicates imports, restores versions 
   lines[2] = JSON.stringify(firstRevision);
   await importBackup(page, dialog, 'corrupt-project.jsonl', Buffer.from(lines.join('\n') + '\n'));
   await expect(dialog.getByRole('alert')).toContainText('integrity check');
+  await expect(dialog.getByRole('alert')).toContainText('Existing project data was not replaced.');
+  await expect(dialog.getByRole('region', { name: 'Review backup before restoring' })).toContainText('corrupt-project.jsonl');
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
 
   await importBackup(page, dialog, 'project-backup.jsonl', Buffer.from(backupText));

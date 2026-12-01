@@ -45,6 +45,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [backupRestoreError, setBackupRestoreError] = useState('');
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
@@ -404,13 +406,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  function restoreBackup(file: File | undefined) {
-    if (!file) return;
+  function restoreBackup() {
+    if (!backupFile) return;
+    setBackupRestoreError('');
     void run('backup-import', async () => {
-      const restored = await restoreProjectBackup(file);
+      const restored = await restoreProjectBackup(backupFile).catch(value => {
+        setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
+        throw new Error(t.projectBackupRestoreFailed);
+      });
+      setBackupFile(null);
       await refreshProjects(restored.project.id);
       notify(restored.alreadyImported ? t.projectBackupAlreadyImported : t.projectBackupRestored);
-    }).finally(() => { if (backupInput.current) backupInput.current.value = ''; });
+    });
   }
 
   const formatDate = (value: number) => dateFormatter.format(new Date(value));
@@ -418,8 +425,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   return <div className="project-library">
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
     <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
-    <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => restoreBackup(event.target.files?.[0])} />
-    {error && <p className="project-error" role="alert">{error}</p>}
+    <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { setBackupFile(event.target.files?.[0] ?? null); setBackupRestoreError(''); setError(''); event.target.value = ''; }} />
+    {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
+    {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={busy === 'backup-import'}>
+      <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
+      <dl><div><dt>{t.projectBackupRestoreFile}</dt><dd>{backupFile.name}</dd></div><div><dt>{t.projectBackupRestoreSize}</dt><dd>{new Intl.NumberFormat(lang).format(backupFile.size)} {t.projectBackupRestoreBytes}</dd></div></dl>
+      <p>{t.projectBackupRestoreTrustNotice}</p>
+      <div className="project-backup-restore-actions">
+        <button className="button primary small" disabled={!!busy} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
+        <button className="button secondary small" disabled={!!busy} onClick={() => { setBackupFile(null); setBackupRestoreError(''); setError(''); }}>{t.cancel}</button>
+      </div>
+    </section>}
     {firstProjectSetup ? <section className="project-first-setup" aria-labelledby="project-first-setup-title">
       <h3 id="project-first-setup-title">{t.projectSetupTitle}</h3>
       <p>{t.projectSetupHint}</p>

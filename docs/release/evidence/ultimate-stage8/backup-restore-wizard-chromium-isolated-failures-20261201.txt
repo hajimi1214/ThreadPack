@@ -1,0 +1,19 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --grep first project setup saves its name|empty-project next steps are localized|project history survives reloads --workers=1
+
+[WebServer] (node:8292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:11208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-library.spec.ts:58:1 › first project setup saves its name and optional details and restores them after reload (3.3s)
+  ok 2 [chromium] › tests\browser\project-library.spec.ts:108:1 › empty-project next steps are localized and return to the workbench in every supported language (12.0s)
+  ok 3 [chromium] › tests\browser\project-library.spec.ts:155:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.1s)
+
+  3 passed (45.6s)
+EXIT_CODE=0

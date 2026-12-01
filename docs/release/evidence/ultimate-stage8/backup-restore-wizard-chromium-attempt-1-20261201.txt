@@ -1,0 +1,142 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts
+
+[WebServer] (node:53288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:32988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 13 tests using 8 workers
+
+(node:28308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:54848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:54760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  6 [chromium] › tests\browser\project-library.spec.ts:141:1 › an archived project keeps the quick-create flow and stays available for restoration (15.5s)
+  ok  8 [chromium] › tests\browser\project-library.spec.ts:265:1 › project records stay isolated and deleting a project removes its history (17.7s)
+  ok  4 [chromium] › tests\browser\project-library.spec.ts:82:1 › first project setup and backup recovery prompts are localized in all supported interface languages (24.5s)
+  ok 10 [chromium] › tests\browser\project-library.spec.ts:327:1 › project library fits a narrow viewport without horizontal page overflow (6.4s)
+  ok  7 [chromium] › tests\browser\project-library.spec.ts:228:1 › unchanged session imports refresh source metadata without adding a revision (25.0s)
+  ok  2 [chromium] › tests\browser\project-library.spec.ts:29:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (27.7s)
+  ok 11 [chromium] › tests\browser\project-library.spec.ts:343:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (3.4s)
+  ok  9 [chromium] › tests\browser\project-library.spec.ts:287:1 › project snapshots and backups retain inactive conversation branches (14.4s)
+  x   1 [chromium] › tests\browser\project-library.spec.ts:58:1 › first project setup saves its name and optional details and restores them after reload (26.7s)
+  x   5 [chromium] › tests\browser\project-library.spec.ts:155:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (30.5s)
+  x   3 [chromium] › tests\browser\project-library.spec.ts:108:1 › empty-project next steps are localized and return to the workbench in every supported language (30.0s)
+  ok 12 [chromium] › tests\browser\project-library.spec.ts:353:1 › archiving a project preserves its identity and history and allows restoration (8.2s)
+  ok 13 [chromium] › tests\browser\project-library.spec.ts:382:1 › MCP setup guide generates a project-scoped read-only client snippet by default (8.1s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:58:1 › first project setup saves its name and optional details and restores them after reload
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+    Expected: "false"
+    Received: "true"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+        3 × locator resolved to <section aria-busy="true" class="project-list" aria-label="Projects">…</section>
+          - unexpected value "true"
+
+
+      16 |   await page.getByRole('button', { name: 'Projects', exact: true }).click();
+      17 |   const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    > 18 |   await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+         |                                                 ^
+      19 |   return dialog;
+      20 | }
+      21 |
+        at openProjects (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:18:49)
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:60:16
+
+    Error Context: test-results\project-library-first-proj-efb36--restores-them-after-reload-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-first-proj-efb36--restores-them-after-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-first-proj-efb36--restores-them-after-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\project-library.spec.ts:108:1 › empty-project next steps are localized and return to the workbench in every supported language
+
+    Test timeout of 30000ms exceeded.
+
+    Error: browserContext.close: Target page, context or browser has been closed
+
+      134 |       await expect(dialog).toHaveCount(0);
+      135 |     } finally {
+    > 136 |       await context.close();
+          |       ^
+      137 |     }
+      138 |   }
+      139 | });
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:136:7
+
+    Error Context: test-results\project-library-empty-proj-6e939-in-every-supported-language-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-empty-proj-6e939-in-every-supported-language-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-empty-proj-6e939-in-every-supported-language-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › tests\browser\project-library.spec.ts:155:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('.messages-list')
+    Expected: "false"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" locator('.messages-list') with timeout 5000ms
+      - waiting for locator('.messages-list')
+
+
+      10 |     })),
+      11 |   });
+    > 12 |   await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+         |                                                ^
+      13 | }
+      14 |
+      15 | async function openProjects(page: Page) {
+        at importConversation (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:12:48)
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:157:3
+
+    Error Context: test-results\project-library-project-hi-724d5-rsions-and-verifies-backups-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-project-hi-724d5-rsions-and-verifies-backups-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-project-hi-724d5-rsions-and-verifies-backups-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › tests\browser\project-library.spec.ts:58:1 › first project setup saves its name and optional details and restores them after reload
+    [chromium] › tests\browser\project-library.spec.ts:108:1 › empty-project next steps are localized and return to the workbench in every supported language
+    [chromium] › tests\browser\project-library.spec.ts:155:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups
+  10 passed (1.0m)

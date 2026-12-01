@@ -168,6 +168,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupCopy: '复制片段', mcpSetupCopied: '已复制', mcpSetupUnverified: '此处仅提供示例。请按客户端版本核对格式，再用相同参数运行 threadpack mcp --check。本操作不会连接或测试客户端。',
   projectBackupImport: '恢复备份', projectBackupExport: '下载备份',
   projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
+  projectBackupRestoreTitle: '恢复前检查备份', projectBackupRestoreInstructions: '恢复时会校验备份，并将其添加为独立项目。不会替换现有项目数据。', projectBackupRestoreFile: '所选文件', projectBackupRestoreSize: '文件大小', projectBackupRestoreBytes: '字节', projectBackupRestoreTrustNotice: '如果备份包含信任历史，在此设备重新建立信任前，这些记录仍未验证。请使用加密恢复包和匹配的指纹。', projectBackupRestoreConfirm: '恢复为独立项目', projectBackupRestoring: '正在校验并恢复…', projectBackupRestoreFailed: '无法恢复此备份。现有项目数据未被替换。请保留此文件并重试。', projectBackupRestoreTechnicalDetails: '技术详情',
   projectTextMatch: '匹配会话正文', projectListLimit: '显示 {shown} / {total} 个匹配会话。',
   projectLocalPrivacy: '项目默认保存在此浏览器配置中。启用实时共享后，所选项目会写入供本地 MCP 客户端读取的私人文件。',
   projectBackupSensitive: '备份包含未脱敏的会话和项目记录，请妥善保管。',
