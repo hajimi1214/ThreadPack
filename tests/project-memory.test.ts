@@ -6,6 +6,8 @@ import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
+import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
+import { preflightProjectBackup } from '../src/projects/store';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -27,6 +29,65 @@ test('chunked UTF-8 byte counting matches encoding across surrogate boundaries',
     '🙂'.repeat(20_000),
   ];
   for (const value of values) assert.equal(utf8ByteLength(value), new TextEncoder().encode(value).byteLength);
+});
+
+test('backup preflight reports legacy counts without exposing project metadata', async () => {
+  const header = {
+    type: 'threadpack_project', version: 1, createdAt: 1,
+    project: { name: 'Private project name', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0,
+  };
+  const file = new Blob([`${JSON.stringify(header)}\n`]);
+  const progress: number[] = [];
+  const result = await preflightProjectBackup(file, value => { progress.push(value.bytesRead); });
+
+  assert.deepEqual(result, {
+    version: 1, totalRecords: 1, recordCounts: emptyBackupRecordCounts(), manifestVerified: false,
+  });
+  assert.equal(progress.at(-1), file.size);
+  assert.equal(JSON.stringify(result).includes('Private project name'), false);
+});
+
+test('backup preflight verifies v9 manifests and rejects count or chain mismatches', async () => {
+  const header = {
+    type: 'threadpack_project', version: 9, projectId: 'source-project', createdAt: 1,
+    project: { name: 'Private project name', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 0, updateCount: 0, claimCount: 0,
+    trustStateCount: 0, trustEventCount: 0, migrationCount: 0,
+  };
+  const chain = await extendProjectBackupRecordChain(
+    PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(header));
+  const manifest = {
+    type: 'manifest', version: 1, recordCount: 1, recordChainHash: chain,
+    recordCounts: emptyBackupRecordCounts(),
+  };
+  const validFile = new Blob([`${JSON.stringify(header)}\n${JSON.stringify(manifest)}\n`]);
+  const valid = await preflightProjectBackup(validFile);
+  assert.equal(valid.version, 9);
+  assert.equal(valid.totalRecords, 2);
+  assert.equal(valid.manifestVerified, true);
+
+  const damagedManifest = { ...manifest, recordChainHash: 'a'.repeat(64) };
+  const damagedFile = new Blob([`${JSON.stringify(header)}\n${JSON.stringify(damagedManifest)}\n`]);
+  await assert.rejects(preflightProjectBackup(damagedFile), /manifest does not match/);
+
+  const invalidCounts = { ...header, factCount: 1 };
+  const invalidCountsChain = await extendProjectBackupRecordChain(
+    PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(invalidCounts));
+  const invalidCountsManifest = { ...manifest, recordChainHash: invalidCountsChain };
+  const invalidCountsFile = new Blob([`${JSON.stringify(invalidCounts)}\n${JSON.stringify(invalidCountsManifest)}\n`]);
+  await assert.rejects(preflightProjectBackup(invalidCountsFile), /manifest does not match|incomplete/);
+});
+
+test('backup preflight cancellation stops the stream without accepting a partial scan', async () => {
+  const header = {
+    type: 'threadpack_project', version: 1, createdAt: 1,
+    project: { name: 'Cancellation fixture', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0,
+  };
+  const file = new Blob([`${JSON.stringify(header)}\n`, ' '.repeat(200_000)]);
+  const controller = new AbortController();
+  await assert.rejects(preflightProjectBackup(file, () => controller.abort(), controller.signal), { name: 'AbortError' });
 });
 
 test('one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions', () => {

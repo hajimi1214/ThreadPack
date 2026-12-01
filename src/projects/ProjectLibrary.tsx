@@ -6,10 +6,10 @@ import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
-  editProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
+  editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import type { ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
+import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -27,6 +27,10 @@ interface ProjectDiagnosticReport {
   originStorageEstimate: { usageBytes: number | null; quotaBytes: number | null; persistent: boolean | null };
   includesUserContent: false;
 }
+type BackupPreflightState =
+  | { phase: 'scanning'; bytesRead: number }
+  | { phase: 'ready'; result: ProjectBackupPreflightResult }
+  | { phase: 'failed'; error: string };
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -59,6 +63,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [error, setError] = useState('');
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupRestoreError, setBackupRestoreError] = useState('');
+  const [backupPreflight, setBackupPreflight] = useState<BackupPreflightState | null>(null);
+  const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
@@ -72,12 +78,61 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalEvidence, setEditingProposalEvidence] = useState('');
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
+  const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+
+  useEffect(() => () => backupPreflightController.current?.abort(), []);
+
+  function startBackupPreflight(file: File) {
+    backupPreflightController.current?.abort();
+    const controller = new AbortController();
+    backupPreflightController.current = controller;
+    setBackupPreflight({ phase: 'scanning', bytesRead: 0 });
+    let lastProgressPercent = -1;
+    void preflightProjectBackup(file, async progress => {
+      if (backupPreflightController.current !== controller) return;
+      const percent = progress.totalBytes > 0 ? Math.floor(progress.bytesRead / progress.totalBytes * 100) : 0;
+      if (percent === lastProgressPercent) return;
+      lastProgressPercent = percent;
+      setBackupPreflight({ phase: 'scanning', bytesRead: progress.bytesRead });
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }, controller.signal)
+      .then(result => {
+        if (backupPreflightController.current === controller) setBackupPreflight({ phase: 'ready', result });
+      })
+      .catch(value => {
+        if (backupPreflightController.current === controller && (value as Error).name !== 'AbortError') {
+          setBackupPreflight({ phase: 'failed', error: value instanceof Error ? value.message : t.projectBackupPreflightFailed });
+        }
+      })
+      .finally(() => {
+        if (backupPreflightController.current === controller) backupPreflightController.current = null;
+      });
+  }
+
+  function selectBackupFile(file: File | null) {
+    if (!file) return;
+    setBackupFile(file);
+    setBackupRestoreError('');
+    setBackupRestoreProgress(null);
+    setError('');
+    startBackupPreflight(file);
+  }
+
+  function clearBackupSelection() {
+    backupPreflightController.current?.abort();
+    backupPreflightController.current = null;
+    setBackupFile(null);
+    setBackupPreflight(null);
+    setBackupRestoreError('');
+    setBackupRestoreProgress(null);
+    setError('');
+  }
   function supportsLocalFilePicker(pickerName: 'showSaveFilePicker' | 'showOpenFilePicker') {
     const pickerWindow = window as Window & { showSaveFilePicker?: unknown; showOpenFilePicker?: unknown };
     const handleConstructor = (globalThis as typeof globalThis & {
@@ -421,14 +476,27 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function restoreBackup() {
-    if (!backupFile) return;
+    if (!backupFile || backupPreflight?.phase !== 'ready') return;
     setBackupRestoreError('');
+    let lastProgressPercent = -1;
     void run('backup-import', async () => {
-      const restored = await restoreProjectBackup(backupFile).catch(value => {
+      setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords });
+      let restored;
+      try {
+        restored = await restoreProjectBackup(backupFile, progress => {
+          const percent = progress.totalRecords > 0 ? Math.floor(progress.recordsProcessed / progress.totalRecords * 100) : 0;
+          if (percent === lastProgressPercent) return;
+          lastProgressPercent = percent;
+          setBackupRestoreProgress(progress);
+        });
+      } catch (value) {
+        setBackupRestoreProgress(null);
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
         throw new Error(t.projectBackupRestoreFailed);
-      });
+      }
       setBackupFile(null);
+      setBackupPreflight(null);
+      setBackupRestoreProgress(null);
       await refreshProjects(restored.project.id);
       notify(restored.alreadyImported ? t.projectBackupAlreadyImported : t.projectBackupRestored);
     });
@@ -512,21 +580,65 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return value === null ? t.projectDiagnosticUnknown : `${new Intl.NumberFormat(lang).format(value)} ${t.projectBackupRestoreBytes}`;
   }
 
+  function formatBackupPreflightSummary(result: ProjectBackupPreflightResult) {
+    const counts = result.recordCounts;
+    const values = {
+      version: result.version,
+      records: result.totalRecords,
+      sessions: counts.session,
+      revisions: counts.revision,
+      facts: counts.memory,
+      updates: counts.update,
+      claims: counts.claim,
+      trust: counts.trust_state + counts.trust_event,
+      migrations: counts.migration,
+    };
+    return t.projectBackupPreflightSummary.replace(/\{(\w+)\}/g, (_match, key: string) =>
+      new Intl.NumberFormat(lang).format(values[key as keyof typeof values]));
+  }
+
   const formatDate = (value: number) => dateFormatter.format(new Date(value));
 
   return <div className="project-library">
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
-    <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
-    <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { setBackupFile(event.target.files?.[0] ?? null); setBackupRestoreError(''); setError(''); event.target.value = ''; }} />
+    <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
+    <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
-    {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={busy === 'backup-import'}>
+    {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
       <dl><div><dt>{t.projectBackupRestoreFile}</dt><dd>{backupFile.name}</dd></div><div><dt>{t.projectBackupRestoreSize}</dt><dd>{new Intl.NumberFormat(lang).format(backupFile.size)} {t.projectBackupRestoreBytes}</dd></div></dl>
       <p className="project-backup-restore-migration">{t.projectBackupMigrationGuide}</p>
       <p>{t.projectBackupRestoreTrustNotice}</p>
+      {backupPreflight?.phase === 'scanning' && <div className="project-backup-progress" role="status">
+        <span>{t.projectBackupPreflightScanning}</span>
+        <progress aria-label={t.projectBackupPreflightScanning} max={backupFile.size || 1} value={Math.min(backupPreflight.bytesRead, backupFile.size)} />
+        <small>{t.projectBackupPreflightProgress
+          .replace('{processed}', new Intl.NumberFormat(lang).format(backupPreflight.bytesRead))
+          .replace('{total}', new Intl.NumberFormat(lang).format(backupFile.size))}</small>
+      </div>}
+      {backupPreflight?.phase === 'ready' && <div className="project-backup-preflight" aria-label={t.projectBackupPreflightReady}>
+        <strong>{t.projectBackupPreflightReady}</strong>
+        <p>{formatBackupPreflightSummary(backupPreflight.result)}</p>
+        <small>{backupPreflight.result.manifestVerified ? t.projectBackupPreflightManifest : t.projectBackupPreflightLegacy}</small>
+      </div>}
+      {backupPreflight?.phase === 'failed' && <div className="project-backup-preflight-error" role="alert">
+        <p>{t.projectBackupPreflightFailed}</p>
+        <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupPreflight.error}</p></details>
+      </div>}
+      {busy === 'backup-import' && backupRestoreProgress && <div className="project-backup-progress" role="status">
+        {backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
+          ? <span>{t.projectBackupRestoreFinalizing}</span>
+          : <span>{t.projectBackupRestoreProgress
+            .replace('{processed}', new Intl.NumberFormat(lang).format(backupRestoreProgress.recordsProcessed))
+            .replace('{total}', new Intl.NumberFormat(lang).format(backupRestoreProgress.totalRecords))}</span>}
+        <progress aria-label={t.projectBackupRestoring} max={backupRestoreProgress.totalRecords}
+          value={backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
+            ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
+      </div>}
       <div className="project-backup-restore-actions">
-        <button className="button primary small" disabled={!!busy} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
-        <button className="button secondary small" disabled={!!busy} onClick={() => { setBackupFile(null); setBackupRestoreError(''); setError(''); }}>{t.cancel}</button>
+        {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
+        <button className="button primary small" disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
+        <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>
     </section>}
     <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy}>

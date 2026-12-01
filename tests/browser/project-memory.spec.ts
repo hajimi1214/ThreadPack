@@ -124,17 +124,24 @@ async function abortNextLifecycleTransaction(page: Page, failurePoint: 'confirma
 }
 
 async function restoreBackup(page: Page, dialog: Locator, name: string, contents: string | Buffer) {
+  await selectBackupForReview(page, dialog, name, contents);
+  await confirmBackupRestore(dialog);
+}
+
+async function selectBackupForReview(page: Page, dialog: Locator, name: string, contents: string | Buffer) {
   const chooser = page.waitForEvent('filechooser');
   const importButton = dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true });
   await expect(importButton).toBeEnabled();
   await importButton.click();
   await (await chooser).setFiles({ name, mimeType: 'application/x-ndjson', buffer: Buffer.from(contents) });
-  await confirmBackupRestore(dialog);
+  return dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
 }
 
 async function confirmBackupRestore(dialog: Locator) {
   const confirmation = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
-  await confirmation.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  const restoreButton = confirmation.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(restoreButton).toBeEnabled();
+  await restoreButton.click();
 }
 
 function legacyBackup(version: number): string {
@@ -1317,10 +1324,13 @@ test('v9 backup manifests reject corruption and rollback staging before a clean 
   manifest.recordChainHash = `${String(manifest.recordChainHash).startsWith('a') ? 'b' : 'a'}${String(manifest.recordChainHash).slice(1)}`;
   const damagedBackup = `${records.map(record => JSON.stringify(record)).join('\n')}\n`;
 
-  await restoreBackup(page, dialog, 'damaged-manifest.jsonl', damagedBackup);
-  await expect(dialog.getByRole('alert')).toContainText('manifest does not match');
+  const damagedReview = await selectBackupForReview(page, dialog, 'damaged-manifest.jsonl', damagedBackup);
+  await expect(damagedReview.getByRole('alert')).toContainText('manifest does not match');
+  await expect(damagedReview.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeDisabled();
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   expect(await readProjectRecordCounts(page, originalProjectId!)).toEqual(beforeCounts);
+  await damagedReview.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(damagedReview).toHaveCount(0);
 
   await restoreBackup(page, dialog, 'recovery-retry.jsonl', validBackup);
   await expect(dialog.locator('.project-list-item')).toHaveCount(2);
@@ -1352,9 +1362,67 @@ test('v9 backup manifests reject corruption and rollback staging before a clean 
   roundTripRecords.splice(roundTripRecords.length - 1, 0, structuredClone(migrationRecord));
   (roundTripRecords[0] as { migrationCount: number }).migrationCount++;
   const duplicateMigrationBackup = await rechainBackupManifest(roundTripRecords);
-  await restoreBackup(page, dialog, 'duplicate-migration.jsonl', duplicateMigrationBackup);
-  await expect(dialog.getByRole('alert')).toContainText('duplicate migration records');
+  const duplicateMigrationReview = await selectBackupForReview(page, dialog, 'duplicate-migration.jsonl', duplicateMigrationBackup);
+  await expect(duplicateMigrationReview.getByRole('alert')).toContainText('duplicate migration records');
+  await expect(duplicateMigrationReview.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeDisabled();
+  await duplicateMigrationReview.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(duplicateMigrationReview).toHaveCount(0);
   await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+});
+
+test('large backup preflight and restore expose progress before publishing the project', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/');
+  const largeContent = 'Large backup progress fixture. '.repeat(150_000);
+  await importConversation(page, 'large-backup-progress.json', largeContent);
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  const backupContents = await readFile(backupPath!);
+
+  await page.evaluate(() => {
+    const originalStream = Blob.prototype.stream;
+    Blob.prototype.stream = function (this: Blob) {
+      const stream = originalStream.call(this);
+      if (!(this instanceof File) || this.name !== 'large-project-backup.jsonl') return stream;
+      const reader = stream.getReader();
+      let pendingChunk: Uint8Array | null = null;
+      let pendingOffset = 0;
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await new Promise(resolve => setTimeout(resolve, 30));
+          if (!pendingChunk || pendingOffset === pendingChunk.byteLength) {
+            const next = await reader.read();
+            if (next.done) { controller.close(); return; }
+            pendingChunk = next.value;
+            pendingOffset = 0;
+          }
+          const chunkEnd = Math.min(pendingOffset + 16_384, pendingChunk.byteLength);
+          controller.enqueue(pendingChunk.slice(pendingOffset, chunkEnd));
+          pendingOffset = chunkEnd;
+        },
+        cancel(reason) { return reader.cancel(reason); },
+      });
+    };
+  });
+
+  const preview = await selectBackupForReview(page, dialog, 'large-project-backup.jsonl', backupContents);
+  const preflightProgress = preview.getByRole('progressbar', { name: 'Scanning backup contents…', exact: true });
+  await expect(preflightProgress).toBeVisible();
+  await expect(preflightProgress).toHaveAttribute('max', String(backupContents.byteLength));
+  await expect(preview.locator('.project-backup-preflight')).toContainText('Version 9', { timeout: 60_000 });
+  await expect(preview.locator('.project-backup-preflight')).toContainText('manifest matches the scanned records');
+
+  const restoreButton = preview.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(restoreButton).toBeEnabled();
+  await restoreButton.click();
+  const restoreProgress = preview.getByRole('progressbar', { name: 'Checking and restoring…', exact: true });
+  await expect(restoreProgress).toBeVisible();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2, { timeout: 60_000 });
+  await expect(preview).toHaveCount(0);
 });
 
 test('abandoned restore staging is reclaimed before retrying the preserved source backup', async ({ page }) => {

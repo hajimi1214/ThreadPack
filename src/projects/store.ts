@@ -18,7 +18,7 @@ import {
   PROJECT_BACKUP_CHAIN_SEED, PROJECT_BACKUP_MANIFEST_VERSION, PROJECT_BACKUP_VERSION,
   validateProjectBackupManifest, validateProjectBackupMigration,
 } from './backup-format';
-import type { ProjectBackupMigrationRecord } from './backup-format';
+import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-format';
 
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
@@ -41,6 +41,23 @@ export interface ProjectRecord {
 export interface ProjectBackupRestoreResult {
   project: ProjectRecord;
   alreadyImported: boolean;
+}
+
+export interface ProjectBackupPreflightProgress {
+  bytesRead: number;
+  totalBytes: number;
+}
+
+export interface ProjectBackupPreflightResult {
+  version: ProjectBackupHeader['version'];
+  totalRecords: number;
+  recordCounts: BackupRecordCounts;
+  manifestVerified: boolean;
+}
+
+export interface ProjectBackupRestoreProgress {
+  recordsProcessed: number;
+  totalRecords: number;
 }
 
 export interface SharedProjectFileHandle extends FileSystemFileHandle {
@@ -2688,16 +2705,28 @@ export async function disconnectSharedProjectBackup(projectId: string): Promise<
   });
 }
 
-function readBackupLines(file: Blob): AsyncGenerator<string> {
+function readBackupLines(
+  file: Blob,
+  onProgress?: (progress: ProjectBackupPreflightProgress) => void | Promise<void>,
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
   return (async function* () {
     if (!file.stream) throw new Error('This browser cannot read project backups.');
     const reader = file.stream().getReader();
     const decoder = new TextDecoder('utf-8', { fatal: true });
     let pending = '';
+    let bytesRead = 0;
+    const cancelReader = () => { void reader.cancel().catch(() => {}); };
+    signal?.addEventListener('abort', cancelReader, { once: true });
     try {
+      throwIfBackupReadAborted(signal);
       for (;;) {
         const chunk = await reader.read();
+        throwIfBackupReadAborted(signal);
         if (chunk.done) break;
+        bytesRead += chunk.value.byteLength;
+        await onProgress?.({ bytesRead: Math.min(bytesRead, file.size), totalBytes: file.size });
+        throwIfBackupReadAborted(signal);
         pending += decoder.decode(chunk.value, { stream: true });
         let newline = pending.indexOf('\n');
         while (newline >= 0) {
@@ -2710,8 +2739,19 @@ function readBackupLines(file: Blob): AsyncGenerator<string> {
       }
       pending += decoder.decode();
       if (pending.trim()) yield pending.replace(/\r$/, '');
-    } finally { reader.releaseLock(); }
+    } finally {
+      signal?.removeEventListener('abort', cancelReader);
+      reader.releaseLock();
+    }
   })();
+}
+
+function throwIfBackupReadAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  if (signal.reason instanceof Error && signal.reason.name === 'AbortError') throw signal.reason;
+  const error = new Error('The project backup scan was cancelled.');
+  error.name = 'AbortError';
+  throw error;
 }
 
 function parseBackupLine(line: string): Record<string, unknown> {
@@ -2771,6 +2811,108 @@ function validateBackupHeader(value: Record<string, unknown>): ProjectBackupHead
     trustEventCount: value.version >= 8 ? value.trustEventCount as number : 0,
     migrationCount: value.version === PROJECT_BACKUP_VERSION ? value.migrationCount as number : 0,
   };
+}
+
+function declaredBackupRecordCounts(header: ProjectBackupHeader): BackupRecordCounts {
+  return {
+    session: header.sessionCount,
+    revision: header.revisionCount,
+    memory: header.factCount,
+    update: header.updateCount,
+    claim: header.claimCount,
+    trust_state: header.trustStateCount,
+    trust_event: header.trustEventCount,
+    migration: header.migrationCount,
+  };
+}
+
+function expectedBackupRecordTotal(header: ProjectBackupHeader): number {
+  return 1 + Object.values(declaredBackupRecordCounts(header)).reduce((total, count) => total + count, 0)
+    + (header.version === PROJECT_BACKUP_VERSION ? 1 : 0);
+}
+
+export async function preflightProjectBackup(
+  file: Blob,
+  onProgress?: (progress: ProjectBackupPreflightProgress) => void | Promise<void>,
+  signal?: AbortSignal,
+): Promise<ProjectBackupPreflightResult> {
+  const iterator = readBackupLines(file, onProgress, signal);
+  let header: ProjectBackupHeader;
+  let sourceChain = PROJECT_BACKUP_CHAIN_SEED;
+  let sourceRecordCount = 0;
+  let seenManifest = false;
+  let seenMigration = false;
+  const recordCounts = emptyBackupRecordCounts();
+  const migrationIds = new Set<string>();
+
+  try {
+    const first = await iterator.next();
+    if (first.done) throw new Error('The project backup is empty.');
+    const headerRecord = parseBackupLine(first.value);
+    header = validateBackupHeader(headerRecord);
+    sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
+    sourceRecordCount = 1;
+
+    for (;;) {
+      throwIfBackupReadAborted(signal);
+      const next = await iterator.next();
+      if (next.done) break;
+      const record = parseBackupLine(next.value);
+      if (seenManifest) throw new Error('The project backup contains records after its manifest.');
+      if (seenMigration && record.type !== 'migration' && record.type !== 'manifest') {
+        throw new Error('The project backup contains data records after its migration history.');
+      }
+
+      if (record.type === 'manifest') {
+        if (header.version !== PROJECT_BACKUP_VERSION) throw new Error('A legacy project backup cannot contain a v9 manifest.');
+        const manifest = validateProjectBackupManifest(record);
+        if (manifest.recordCount !== sourceRecordCount || manifest.recordChainHash !== sourceChain
+          || !backupRecordCountsMatch(manifest.recordCounts, recordCounts)) {
+          throw new Error('The project backup manifest does not match the validated records.');
+        }
+        seenManifest = true;
+        continue;
+      }
+
+      if (record.type === 'memory' && header.version < 2
+        || record.type === 'update' && header.version < 6
+        || record.type === 'claim' && header.version < 7
+        || (record.type === 'trust_state' || record.type === 'trust_event') && header.version < 8
+        || record.type === 'migration' && (header.version !== PROJECT_BACKUP_VERSION || !header.projectId)) {
+        throw new Error('The project backup contains a record that is not supported by its version.');
+      }
+
+      incrementBackupRecordCount(recordCounts, typeof record.type === 'string' ? record.type : '');
+      if (record.type === 'migration') {
+        if (!isRecord(record.data) || typeof record.fingerprint !== 'string'
+          || await sha256Fingerprint(JSON.stringify(record.data)) !== record.fingerprint) {
+          throw new Error('The project backup contains an invalid migration record.');
+        }
+        const migration = await validateProjectBackupMigration(record.data, header.projectId!);
+        if (migrationIds.has(migration.id)) throw new Error('The project backup contains duplicate migration records.');
+        migrationIds.add(migration.id);
+        seenMigration = true;
+      }
+
+      sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(record));
+      sourceRecordCount++;
+    }
+
+    const expectedCounts = declaredBackupRecordCounts(header);
+    if (sourceRecordCount !== 1 + Object.values(expectedCounts).reduce((total, count) => total + count, 0)
+      || !backupRecordCountsMatch(expectedCounts, recordCounts)
+      || header.version === PROJECT_BACKUP_VERSION && !seenManifest
+      || header.version !== PROJECT_BACKUP_VERSION && seenManifest) {
+      throw new Error('The project backup is incomplete.');
+    }
+
+    return {
+      version: header.version,
+      totalRecords: sourceRecordCount + (seenManifest ? 1 : 0),
+      recordCounts,
+      manifestVerified: seenManifest,
+    };
+  } finally { await iterator.return(undefined).catch(() => {}); }
 }
 
 async function validateBackupTrustState(value: unknown, localProjectId: string, sourceProjectId: string): Promise<ProjectTrustState> {
@@ -3044,7 +3186,10 @@ async function writeRestoredRevision(projectId: string, session: ProjectSessionR
   try { await done; } catch (error) { throw error; }
 }
 
-export async function restoreProjectBackup(file: Blob): Promise<ProjectBackupRestoreResult> {
+export async function restoreProjectBackup(
+  file: Blob,
+  onProgress?: (progress: ProjectBackupRestoreProgress) => void,
+): Promise<ProjectBackupRestoreResult> {
   const iterator = readBackupLines(file);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
@@ -3079,9 +3224,12 @@ export async function restoreProjectBackup(file: Blob): Promise<ProjectBackupRes
     header = validateBackupHeader(headerRecord);
     sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
     sourceRecordCount = 1;
+    const totalRecords = expectedBackupRecordTotal(header);
     project = { id: makeId(), ...header.project, updatedAt: Date.now(), restoringSince: Date.now() };
     assess = evidenceReader({ projectId: project.id, sourceProjectId: header.projectId }, false);
     await withTransaction(['projects'], 'readwrite', async transaction => { transaction.objectStore('projects').add(project!); });
+    let recordsProcessed = 1;
+    onProgress?.({ recordsProcessed, totalRecords });
     for (;;) {
       const next = await iterator.next();
       if (next.done) break;
@@ -3098,6 +3246,8 @@ export async function restoreProjectBackup(file: Blob): Promise<ProjectBackupRes
           throw new Error('The project backup manifest does not match the validated records.');
         }
         seenManifest = true;
+        recordsProcessed++;
+        onProgress?.({ recordsProcessed, totalRecords });
         continue;
       }
       if (record.type === 'session') {
@@ -3210,6 +3360,8 @@ export async function restoreProjectBackup(file: Blob): Promise<ProjectBackupRes
       sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(record));
       sourceRecordCount++;
       incrementBackupRecordCount(sourceRecordCounts, record.type);
+      recordsProcessed++;
+      onProgress?.({ recordsProcessed, totalRecords });
     }
     if (activeSession && expectedVersion <= activeSession.currentVersion
       || sessionCount !== header.sessionCount || revisionCount !== header.revisionCount || facts.length !== header.factCount

@@ -20,10 +20,15 @@ async function openProjects(page: Page) {
 }
 
 async function importBackup(page: Page, dialog: Locator, name: string, contents: Buffer) {
+  const importButton = dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true });
+  await expect(importButton).toBeEnabled();
   const chooser = page.waitForEvent('filechooser');
-  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await importButton.click();
   await (await chooser).setFiles({ name, mimeType: 'application/x-ndjson', buffer: contents });
-  await dialog.getByRole('region', { name: 'Review backup before restoring' }).getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  const preview = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  const restoreButton = preview.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(restoreButton).toBeEnabled();
+  await restoreButton.click();
 }
 
 test('backup recovery waits for confirmation and cancel leaves the project list unchanged', async ({ page }) => {
@@ -44,6 +49,9 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
   await expect(recovery).toContainText('recovery-source.jsonl');
   await expect(recovery).toContainText('Existing project data will not be replaced.');
+  await expect(recovery.locator('.project-backup-preflight')).toContainText('Version 9');
+  await expect(recovery.locator('.project-backup-preflight')).toContainText('manifest matches the scanned records');
+  await expect(recovery.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeEnabled();
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
 
   await recovery.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -200,11 +208,11 @@ test('first project setup and backup recovery prompts are localized in all suppo
   await page.goto('/');
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
-    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel', migrationText: 'Only ThreadPack project backups v1–v9 are supported.', diagnostics: 'System diagnostics', runDiagnostics: 'Run diagnostics' },
-    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消', migrationText: '仅支持 ThreadPack 项目备份 v1–v9。', diagnostics: '系统诊断', runDiagnostics: '运行诊断' },
-    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル', migrationText: '対応するのは ThreadPack プロジェクトバックアップ v1～v9 です。', diagnostics: 'システム診断', runDiagnostics: '診断を実行' },
-    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler', migrationText: 'Seules les sauvegardes de projet ThreadPack v1 à v9 sont prises en charge.', diagnostics: 'Diagnostic du système', runDiagnostics: 'Lancer le diagnostic' },
-    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar', migrationText: 'Solo se admiten copias de proyectos ThreadPack v1–v9.', diagnostics: 'Diagnóstico del sistema', runDiagnostics: 'Ejecutar diagnóstico' },
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel', migrationText: 'Only ThreadPack project backups v1–v9 are supported.', preflightReady: 'Backup content scan complete', preflightSummary: 'total records', preflightFailed: 'The backup could not be scanned.', preflightRetry: 'Retry scan', diagnostics: 'System diagnostics', runDiagnostics: 'Run diagnostics' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消', migrationText: '仅支持 ThreadPack 项目备份 v1–v9。', preflightReady: '备份内容扫描完成', preflightSummary: '记录总数', preflightFailed: '无法扫描此备份。', preflightRetry: '重新扫描', diagnostics: '系统诊断', runDiagnostics: '运行诊断' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル', migrationText: '対応するのは ThreadPack プロジェクトバックアップ v1～v9 です。', preflightReady: 'バックアップの内容を確認しました', preflightSummary: 'レコード総数', preflightFailed: 'バックアップをスキャンできませんでした。', preflightRetry: '再スキャン', diagnostics: 'システム診断', runDiagnostics: '診断を実行' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler', migrationText: 'Seules les sauvegardes de projet ThreadPack v1 à v9 sont prises en charge.', preflightReady: 'Analyse du contenu terminée', preflightSummary: 'nombre total d’enregistrements', preflightFailed: 'La sauvegarde n’a pas pu être analysée.', preflightRetry: 'Réessayer l’analyse', diagnostics: 'Diagnostic du système', runDiagnostics: 'Lancer le diagnostic' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar', migrationText: 'Solo se admiten copias de proyectos ThreadPack v1–v9.', preflightReady: 'Análisis del contenido completado', preflightSummary: 'total de registros', preflightFailed: 'No se pudo analizar la copia.', preflightRetry: 'Reintentar análisis', diagnostics: 'Diagnóstico del sistema', runDiagnostics: 'Ejecutar diagnóstico' },
   ];
 
   for (const locale of locales) {
@@ -216,11 +224,30 @@ test('first project setup and backup recovery prompts are localized in all suppo
     await expect(dialog.getByText(locale.hint, { exact: true })).toBeVisible();
     const diagnostics = dialog.getByRole('region', { name: locale.diagnostics, exact: true });
     await expect(diagnostics.getByRole('button', { name: locale.runDiagnostics, exact: true })).toBeVisible();
-    await dialog.getByLabel(locale.backup, { exact: true }).setInputFiles({ name: 'restore-copy.jsonl', mimeType: 'application/json', buffer: Buffer.from('') });
+    const backupCreatedAt = 1_700_000_000_000;
+    const legacyBackup = Buffer.from(`${JSON.stringify({
+      type: 'threadpack_project', version: 1, createdAt: backupCreatedAt,
+      project: { name: 'Localized restore fixture', summary: '', importantNotes: '', createdAt: backupCreatedAt, updatedAt: backupCreatedAt },
+      sessionCount: 0, revisionCount: 0,
+    })}\n`);
+    await dialog.getByLabel(locale.backup, { exact: true }).setInputFiles({ name: 'restore-copy.jsonl', mimeType: 'application/x-ndjson', buffer: legacyBackup });
     const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
-    await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeVisible();
+    const preflightSummary = recovery.locator('.project-backup-preflight');
+    await expect(preflightSummary).toContainText(locale.preflightReady);
+    await expect(preflightSummary.locator('p')).toContainText(locale.preflightSummary);
+    await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeEnabled();
     await expect(recovery).toContainText(locale.migrationText);
     await recovery.getByRole('button', { name: locale.cancel, exact: true }).click();
+
+    const damagedChooser = page.waitForEvent('filechooser');
+    await dialog.locator('.project-library-heading').getByRole('button', { name: locale.backup, exact: true }).click();
+    await (await damagedChooser).setFiles({ name: 'invalid-copy.jsonl', mimeType: 'application/json', buffer: Buffer.from('{') });
+    const damagedRecovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
+    await expect(damagedRecovery.getByRole('alert')).toContainText(locale.preflightFailed);
+    await expect(damagedRecovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeDisabled();
+    await damagedRecovery.getByRole('button', { name: locale.preflightRetry, exact: true }).click();
+    await expect(damagedRecovery.getByRole('alert')).toContainText(locale.preflightFailed);
+    await damagedRecovery.getByRole('button', { name: locale.cancel, exact: true }).click();
     await dialog.getByRole('button', { name: locale.close, exact: true }).click();
   }
 });
@@ -332,8 +359,11 @@ test('project history survives reloads, deduplicates imports, restores versions 
   await importBackup(page, dialog, 'corrupt-project.jsonl', Buffer.from(lines.join('\n') + '\n'));
   await expect(dialog.getByRole('alert')).toContainText('integrity check');
   await expect(dialog.getByRole('alert')).toContainText('Existing project data was not replaced.');
-  await expect(dialog.getByRole('region', { name: 'Review backup before restoring' })).toContainText('corrupt-project.jsonl');
+  const corruptReview = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  await expect(corruptReview).toContainText('corrupt-project.jsonl');
+  await expect(corruptReview.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeEnabled();
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await corruptReview.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await importBackup(page, dialog, 'project-backup.jsonl', Buffer.from(backupText));
   await expect(dialog.locator('.project-list-item')).toHaveCount(2);
