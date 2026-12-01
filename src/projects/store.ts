@@ -874,6 +874,16 @@ export async function listProjects(): Promise<ProjectRecord[]> {
       .sort((a, b) => b.updatedAt - a.updatedAt));
 }
 
+export async function getProjectLibraryCounts(): Promise<{ active: number; archived: number }> {
+  const projects = await withTransaction(['projects'], 'readonly', async transaction =>
+    idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll()));
+  const availableProjects = projects.filter(project => !project.restoringSince);
+  return {
+    active: availableProjects.filter(project => project.archivedAt === undefined).length,
+    archived: availableProjects.filter(project => Number.isSafeInteger(project.archivedAt)).length,
+  };
+}
+
 export async function listArchivedProjects(): Promise<ProjectRecord[]> {
   await cleanAbandonedRestores();
   return withTransaction(['projects'], 'readonly', async transaction =>

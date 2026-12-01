@@ -1,0 +1,21 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --grep support diagnostics|grouped focus indicator|narrow viewport|backup recovery prompts --workers=1
+
+[WebServer] (node:56052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:39272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:13948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-library.spec.ts:58:1 › support diagnostics download capability results without project content or names (5.5s)
+  ok 2 [firefox] › tests\browser\project-library.spec.ts:92:1 › project-history search exposes a visible grouped focus indicator (2.6s)
+  ok 3 [firefox] › tests\browser\project-library.spec.ts:107:1 › backup restore guidance fits a narrow viewport (2.0s)
+  ok 4 [firefox] › tests\browser\project-library.spec.ts:150:1 › first project setup and backup recovery prompts are localized in all supported interface languages (9.8s)
+  ok 5 [firefox] › tests\browser\project-library.spec.ts:398:1 › project library fits a narrow viewport without horizontal page overflow (2.2s)
+
+  5 passed (46.3s)
+EXIT_CODE=0

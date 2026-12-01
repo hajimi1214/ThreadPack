@@ -62,6 +62,39 @@ test('support diagnostics download capability results without project content or
   await dialog.getByLabel('Current status', { exact: true }).fill('LOCAL_PROJECT_STATUS_MARKER');
   await dialog.getByLabel('Important records', { exact: true }).fill('LOCAL_PROJECT_NOTES_MARKER');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const stagingWriteVerified = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const existing = await new Promise<boolean>((resolve, reject) => {
+      const transaction = database.transaction('projects', 'readwrite');
+      const projects = transaction.objectStore('projects');
+      projects.put({ id: 'diagnostic-staging-marker', name: 'DIAGNOSTIC_STAGING_SECRET', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1, restoringSince: Date.now() });
+      const request = projects.get('diagnostic-staging-marker');
+      request.onsuccess = () => resolve(!!request.result);
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+    return existing;
+  });
+  expect(stagingWriteVerified).toBe(true);
+  const stagingProjectExistsBeforeDiagnostics = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const project = await new Promise<unknown>((resolve, reject) => {
+      const request = database.transaction('projects', 'readonly').objectStore('projects').get('diagnostic-staging-marker');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return !!project;
+  });
+  expect(stagingProjectExistsBeforeDiagnostics).toBe(true);
 
   const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
   await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
@@ -87,6 +120,56 @@ test('support diagnostics download capability results without project content or
   expect(reportText).not.toContain('LOCAL_PROJECT_SECRET_MARKER');
   expect(reportText).not.toContain('LOCAL_PROJECT_STATUS_MARKER');
   expect(reportText).not.toContain('LOCAL_PROJECT_NOTES_MARKER');
+  expect(reportText).not.toContain('DIAGNOSTIC_STAGING_SECRET');
+  const stagingProjectStillExists = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const project = await new Promise<unknown>((resolve, reject) => {
+      const request = database.transaction('projects', 'readonly').objectStore('projects').get('diagnostic-staging-marker');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return !!project;
+  });
+  expect(stagingProjectStillExists).toBe(true);
+});
+
+test('project-history search exposes a visible grouped focus indicator', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Keyboard access');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const search = dialog.getByRole('searchbox', { name: 'Search project history…', exact: true });
+  await search.focus();
+
+  const focusStyle = await search.evaluate(element => {
+    const style = getComputedStyle(element.parentElement!);
+    return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset };
+  });
+  expect(focusStyle).toEqual({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '2px' });
+});
+
+test('backup restore guidance fits a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'long-backup-name-for-mobile-layout.jsonl', mimeType: 'application/json', buffer: Buffer.from('') });
+  const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  await expect(recovery).toBeVisible();
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth,
+    panel: document.querySelector<HTMLElement>('.project-backup-restore')!.getBoundingClientRect().width,
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.panel).toBeLessThanOrEqual(dimensions.viewport);
 });
 
 test('first project setup saves its name and optional details and restores them after reload', async ({ page }) => {

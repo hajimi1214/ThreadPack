@@ -4,7 +4,7 @@ import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
-  getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
+  getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
@@ -439,8 +439,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setDiagnosticsBusy(true);
     setError('');
     try {
-      const [activeProjectsResult, archivedProjectsResult] = await Promise.allSettled([listProjects(), listArchivedProjects()]);
-      const projectStorageAvailable = activeProjectsResult.status === 'fulfilled' && archivedProjectsResult.status === 'fulfilled';
+      const projectCountsResult = await getProjectLibraryCounts().then(
+        value => ({ status: 'fulfilled' as const, value }),
+        reason => ({ status: 'rejected' as const, reason }),
+      );
+      const projectStorageAvailable = projectCountsResult.status === 'fulfilled';
       let cryptoAvailable = false;
       try {
         if (window.crypto?.subtle) {
@@ -470,8 +473,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         format: 'threadpack.support-diagnostics.v1',
         generatedAt: new Date().toISOString(),
         language: lang,
-        activeProjectCount: activeProjectsResult.status === 'fulfilled' ? activeProjectsResult.value.length : null,
-        archivedProjectCount: archivedProjectsResult.status === 'fulfilled' ? archivedProjectsResult.value.length : null,
+        activeProjectCount: projectCountsResult.status === 'fulfilled' ? projectCountsResult.value.active : null,
+        archivedProjectCount: projectCountsResult.status === 'fulfilled' ? projectCountsResult.value.archived : null,
         checks: {
           indexedDb: projectStorageAvailable ? 'available' : 'unavailable',
           webCrypto: cryptoAvailable ? 'available' : 'unavailable',
@@ -526,7 +529,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <button className="button secondary small" disabled={!!busy} onClick={() => { setBackupFile(null); setBackupRestoreError(''); setError(''); }}>{t.cancel}</button>
       </div>
     </section>}
-    <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle}>
+    <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy}>
       <div className="project-diagnostics-heading"><div><h3><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
         <button className="button secondary small" disabled={diagnosticsBusy || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
       </div>

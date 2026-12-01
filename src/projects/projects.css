@@ -34,6 +34,7 @@
 .project-sessions-heading{margin:13px 0 10px;}
 .project-sessions-heading h3 span{margin-left:4px;color:#8492a8;font-size:11px;font-weight:500;}
 .project-search{display:flex;align-items:center;gap:7px;width:min(260px,58%);min-height:34px;padding:0 8px;border:1px solid #dfe6f0;border-radius:6px;background:#fbfcfe;color:#8292a8;}
+.project-search:focus-within{outline:2px solid #709af0;outline-offset:2px;border-color:#85a9df;}
 .project-search input{border:0;background:transparent;padding:7px 0;outline:none;}
 .project-save-session{display:flex;width:100%;justify-content:flex-start;margin-bottom:8px;}
 .project-save-session span{min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;opacity:.8;}
@@ -57,7 +58,7 @@
 .project-error details{max-width:100%;}
 .project-error details p{margin-top:5px;overflow-wrap:anywhere;}
 .project-confirm span{flex:1;}
-.project-backup-restore{display:grid;gap:10px;margin:10px 0;padding:13px;border:1px solid #d9e3ef;border-radius:8px;background:#f7f9fc;color:#52657e;font-size:10px;line-height:1.6;}
+.project-backup-restore{display:grid;gap:10px;margin:10px 0;padding:13px;border:1px solid #d9e3ef;border-radius:8px;background:#f7f9fc;color:#52657e;font-size:11px;line-height:1.65;}
 .project-backup-restore h3{margin:0;color:#304968;font-size:13px;}
 .project-backup-restore p{margin:3px 0 0;}
 .project-backup-restore .project-backup-restore-migration{padding-top:8px;border-top:1px solid #e3e9f0;color:#64758b;}
@@ -66,7 +67,7 @@
 .project-backup-restore dt{color:#718198;}
 .project-backup-restore dd{margin:0;color:#304968;overflow-wrap:anywhere;}
 .project-backup-restore-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
-.project-diagnostics{display:grid;gap:9px;margin:10px 0 16px;padding:12px;border:1px solid #e3e9f0;border-radius:7px;background:#fcfdff;color:#607189;font-size:9px;line-height:1.6;}
+.project-diagnostics{display:grid;gap:9px;margin:10px 0 16px;padding:12px;border:1px solid #e3e9f0;border-radius:7px;background:#fcfdff;color:#607189;font-size:11px;line-height:1.65;}
 .project-diagnostics-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .project-diagnostics-heading h3{display:flex;align-items:center;gap:6px;margin:0;color:#506581;font-size:11px;}
 .project-diagnostics-heading p,.project-diagnostics-result p{margin:3px 0 0;}
