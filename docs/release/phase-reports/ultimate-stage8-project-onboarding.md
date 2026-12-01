@@ -36,6 +36,8 @@
 
 本轮局部可访问性回归验证了 Chromium 全套项目库 16/16、Firefox 3/3 和 WebKit 3/3。覆盖搜索焦点指示、360px 恢复说明和诊断状态。该结果不代表所有页面或完整辅助技术兼容性验收。
 
+记忆冲突比较检查点让用户展开关联事实，直接比较双方陈述、状态、类别和来源，并显示相关确认信任或终态历史标签。摘要可通过键盘聚焦并按 Enter 展开。360px 视口下详情保持在视口内，内容没有横向溢出。原 Chromium 全量回归为 30/31，唯一失败是并发恢复测试选择文件后没有确认新版恢复预览。测试现在让两个浏览器页面分别确认预览后再验证并发幂等，隔离用例和最终完整套件均通过。当前 `project-memory.spec.ts` 串行运行 31/31，冲突替代流程在 Chromium、Firefox 和 WebKit 各通过 1/1。初次使用 `--project=chromium` 的命令因仓库用 `THREADPACK_BROWSER` 选择项目而未启动测试，相关输出保存在 `project-memory-concurrent-chromium-20261201.txt`，之后用正确配置重跑。
+
 本检查点还纠正了阶段 7 报告中对 IPv6 CSP 来源的错误结论。当前生产 CSP 不声明 Chromium 拒绝的 `http://[::1]` 来源，AI 端点校验拒绝 IPv6 回环 HTTP 地址。Chromium、Firefox 和 WebKit 均通过当前生产构建的 CSP 回归。
 
 这次 CSP 修正尚未在 Linux 主机重新运行。已提交的 Linux 注册表和 inbox 验证覆盖较早的 CSP 源码状态，因此不作为这项 HTML 和端点兼容改动的 Linux 验证证据。
@@ -50,6 +52,7 @@
 - 系统诊断可以检查本地浏览器能力并导出不含项目内容的 JSON 报告。
 - 备份恢复面板会说明支持版本、旧版迁移和信任边界，并标明中断后需要从原文件重新开始。
 - 项目搜索具有清晰键盘焦点提示，恢复说明在窄视口下不产生横向溢出。
+- 记忆冲突详情可展开比较关联事实的陈述、状态、类别、来源和信任标签，并支持键盘激活。
 - 项目库窄视口布局、归档恢复、项目历史、备份及 MCP 配置入口保留回归覆盖。
 - 删除失去调用点的 `projectEmpty` 本地化文案，避免旧空状态和引导文案并存。
 - 开发入口从仓库根许可证文档读取应用内文本，并测试它与公共下载版本一致，修复 Vite 开发服务器拒绝从 `public/` 目录使用 `?raw` 导入的问题。
@@ -63,6 +66,9 @@
 | Node/MCP 单测 | VERIFIED，当前源码全量串行运行 269 项，268 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，耗时约 528 秒。 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-accessibility-review-20261201.txt` |
 | Web 与 CLI 生产构建 | VERIFIED，生产 Web 与 CLI 构建通过 | `docs/release/evidence/ultimate-stage8/windows-production-build-accessibility-review-20261201.txt` |
 | 项目库 Chromium 浏览器回归 | VERIFIED，串行 16/16 通过，覆盖首次创建/重载、多语言设置、空项目下一步、v1–v9 迁移指引、备份确认/取消/损坏备份重试、诊断报告隐私与不清理暂存项目、可见搜索焦点环、窄屏恢复说明、归档恢复、项目历史及 MCP 配置。首个诊断暂存夹具因使用已超过 24 小时的时间戳而被正常列表清理逻辑清除。将夹具改为当前恢复中状态后，诊断专项与完整套件均通过。此前的完整并行稳定性仍 NOT VERIFIED。 | `project-library-accessibility-review-chromium-attempt-1-20261201.txt`, `project-library-accessibility-review-chromium-final-20261201.txt`, `project-library-diagnostics-readonly-chromium-20261201.txt` |
+| 项目记忆 Chromium 浏览器回归 | VERIFIED，当前测试文件串行 31/31 通过。失败的首轮为 30/31，失败来自并发恢复测试未点击预览确认按钮。修正测试后并发用例 1/1，完整套件 31/31 | `project-memory-conflict-details-chromium-final-20261201.txt`, `project-memory-concurrent-chromium-final-20261201.txt`, `project-memory-conflict-details-full-chromium-20261201.txt` |
+| 冲突详情键盘和 360px 布局 | VERIFIED，替代审查流程在 Chromium、Firefox、WebKit 各 1/1 通过 | `project-memory-conflict-details-responsive-chromium-20261201.txt`, `project-memory-conflict-details-responsive-firefox-20261201.txt`, `project-memory-conflict-details-responsive-webkit-20261201.txt` |
+| 当前候选类型检查、Node/MCP 和生产构建 | VERIFIED，类型检查退出码 0；269 项 Node/MCP 测试 268 通过、0 失败、1 个平台专项跳过；生产 Web 与 CLI 构建通过 | `windows-type-check-memory-conflict-details-20261201.txt`, `windows-unit-tests-memory-conflict-details-20261201.txt`, `windows-production-build-memory-conflict-details-20261201.txt` |
 | 焦点环、窄屏恢复及诊断流程 Firefox | VERIFIED，3/3 通过 | `docs/release/evidence/ultimate-stage8/project-library-accessibility-review-firefox-final-20261201.txt` |
 | 焦点环、窄屏恢复及诊断流程 WebKit | VERIFIED，3/3 通过 | `docs/release/evidence/ultimate-stage8/project-library-accessibility-review-webkit-final-20261201.txt` |
 | 备份迁移说明、恢复流程及五语言文案 Firefox | VERIFIED，2/2 通过 | `docs/release/evidence/ultimate-stage8/project-library-migration-guide-firefox-20261201.txt` |
@@ -77,7 +83,7 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，60 个日志和图像文件的 SHA-256 与已提交 Git 对象字节相符 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，79 个日志和图像文件的 SHA-256 与已提交 Git 对象字节相符 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 

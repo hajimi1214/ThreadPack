@@ -129,6 +129,12 @@ async function restoreBackup(page: Page, dialog: Locator, name: string, contents
   await expect(importButton).toBeEnabled();
   await importButton.click();
   await (await chooser).setFiles({ name, mimeType: 'application/x-ndjson', buffer: Buffer.from(contents) });
+  await confirmBackupRestore(dialog);
+}
+
+async function confirmBackupRestore(dialog: Locator) {
+  const confirmation = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await confirmation.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
 }
 
 function legacyBackup(version: number): string {
@@ -294,13 +300,16 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
-  await expect(dialog.locator('.memory-fact').filter({ hasText: 'The runtime must stay offline.' }))
-    .toContainText('Confirmation was revoked');
-  const conflict = dialog.locator('.memory-fact').filter({ hasText: 'The runtime requires a cloud connection.' });
+  const original = dialog.locator('.memory-fact > p').getByText('The runtime must stay offline.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  await expect(original).toContainText('Confirmation was revoked');
+  const conflict = dialog.locator('.memory-fact > p').getByText('The runtime requires a cloud connection.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(conflict).toContainText('Needs review');
   await conflict.getByRole('button', { name: 'Reject', exact: true }).click();
-  await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: 'The runtime requires a cloud connection.' }))
-    .toContainText('Rejected', { timeout: 30_000 });
+  const rejectedConflict = dialog.locator('.memory-fact.rejected > p').getByText('The runtime requires a cloud connection.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  await expect(rejectedConflict).toContainText('Rejected', { timeout: 30_000 });
   await expect(dialog.locator('.memory-conflict-banner')).not.toBeVisible();
 
   await dialog.locator('.memory-context-controls input').fill('offline runtime');
@@ -1022,15 +1031,28 @@ test('saving a replacement for review keeps the earlier fact in nonterminal conf
   await form.locator('textarea').nth(0).fill('The service must use the isolated internal network.');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
 
-  const reviewedOriginal = dialog.locator('.memory-fact.needs-review p')
-    .getByText('The service must use the internal network.', { exact: true }).locator('..');
-  const replacementCandidate = dialog.locator('.memory-fact.needs-review p')
-    .getByText('The service must use the isolated internal network.', { exact: true }).locator('..');
+  const reviewedOriginal = dialog.locator('.memory-fact.needs-review > p')
+    .getByText('The service must use the internal network.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  const replacementCandidate = dialog.locator('.memory-fact.needs-review > p')
+    .getByText('The service must use the isolated internal network.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(reviewedOriginal).toHaveClass(/memory-fact needs-review/);
   await expect(replacementCandidate).toHaveClass(/memory-fact needs-review/);
   await expect(reviewedOriginal).toContainText('Needs review');
   await expect(replacementCandidate).toContainText('Needs review');
   await expect(dialog.locator('.memory-fact.superseded')).toHaveCount(0);
+
+  const conflictDetails = replacementCandidate.locator('details.memory-conflict-details');
+  const conflictSummary = conflictDetails.locator('summary');
+  await expect(conflictSummary).toHaveText('Compare linked facts (1)');
+  await conflictSummary.focus();
+  await expect(conflictSummary).toBeFocused();
+  await conflictSummary.press('Enter');
+  await expect(conflictDetails.locator('.memory-conflict-entry')).toHaveCount(1);
+  await expect(conflictDetails).toContainText('The service must use the internal network.');
+  await expect(replacementCandidate.locator(':scope > p')).toHaveText('The service must use the isolated internal network.');
+  await expect(conflictDetails).toContainText('Needs review');
 
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -1045,6 +1067,17 @@ test('saving a replacement for review keeps the earlier fact in nonterminal conf
   expect(savedCandidate?.supersedes).toBeUndefined();
   expect(savedOriginal?.conflictsWith).toContain(savedCandidate?.id);
   expect(savedCandidate?.conflictsWith).toContain(savedOriginal?.id);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(conflictDetails).toBeVisible();
+  const conflictLayout = await conflictDetails.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return {
+      withinViewport: bounds.left >= 0 && bounds.right <= window.innerWidth,
+      contentFits: element.scrollWidth <= element.clientWidth,
+    };
+  });
+  expect(conflictLayout).toEqual({ withinViewport: true, contentFits: true });
 });
 
 test('version-one project backups restore after the IndexedDB schema migration', async ({ page }) => {
@@ -1179,6 +1212,10 @@ test('concurrent imports of the same backup publish only one restored project', 
     await Promise.all([
       firstFileChooser.setFiles({ name: 'concurrent-import.jsonl', mimeType: 'application/x-ndjson', buffer: contents }),
       secondFileChooser.setFiles({ name: 'concurrent-import.jsonl', mimeType: 'application/x-ndjson', buffer: contents }),
+    ]);
+    await Promise.all([
+      confirmBackupRestore(firstDialog),
+      confirmBackupRestore(secondDialog),
     ]);
 
     await expect(firstDialog.locator('.project-list-item')).toHaveCount(2, { timeout: 30_000 });

@@ -1,0 +1,7 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --grep saving a replacement for review --workers=1
+
+Error: Process from config.webServer was not able to start. Exit code: 2
+
+EXIT_CODE=1

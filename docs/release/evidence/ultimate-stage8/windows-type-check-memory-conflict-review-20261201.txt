@@ -1,0 +1,7 @@
+
+> threadpack@1.7.1 check
+> tsc --noEmit
+
+tests/browser/project-memory.spec.ts(1037,42): error TS2345: Argument of type '"summary"' is not assignable to parameter of type '"generic" | "status" | "code" | "search" | "link" | "article" | "blockquote" | "button" | "caption" | "dialog" | "figure" | "form" | "img" | "main" | "menu" | "menuitem" | "meter" | ... 64 more ... | "superscript"'.
+tests/browser/project-memory.spec.ts(1039,35): error TS2345: Argument of type '"summary"' is not assignable to parameter of type '"generic" | "status" | "code" | "search" | "link" | "article" | "blockquote" | "button" | "caption" | "dialog" | "figure" | "form" | "img" | "main" | "menu" | "menuitem" | "meter" | ... 64 more ... | "superscript"'.
+EXIT_CODE=2

@@ -660,11 +660,28 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, no
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
-    <div className="memory-fact-list">{projectedFacts.map(fact => <article className={`memory-fact ${fact.status}`} key={fact.id}>
+    <div className="memory-fact-list">{projectedFacts.map(fact => {
+      const linkedConflictFacts = fact.conflictsWith
+        .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
+        .filter((candidate): candidate is typeof fact => !!candidate);
+      const missingConflictCount = fact.conflictsWith.length - linkedConflictFacts.length;
+      return <article className={`memory-fact ${fact.status}`} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
-      {fact.conflictsWith.length > 0 && <small className="memory-conflict-note">{t.memoryPotentialConflict} · {fact.conflictsWith.length}</small>}
+      {fact.conflictsWith.length > 0 && <details className="memory-conflict-details">
+        <summary>{t.memoryConflictDetails.replace('{count}', String(fact.conflictsWith.length))}</summary>
+        <div className="memory-conflict-comparison">
+          {linkedConflictFacts.map(conflict => <article className="memory-conflict-entry" key={conflict.id}>
+            <div><span>{memoryStatusLabel(conflict.status, t)}</span><span>{memoryCategoryLabel(conflict.category, t)}</span><span>{conflict.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span></div>
+            <strong>{conflict.topic}</strong>
+            <p>{conflict.statement}</p>
+            {(conflict.status === 'confirmed' || conflict.confirmationTrust === 'revoked') && <small>{confirmationTrustLabel(conflict, t)}</small>}
+            {isTerminalMemoryStatus(conflict.status) && <small>{lifecycleTrustLabel(conflict, t)}</small>}
+          </article>)}
+          {missingConflictCount > 0 && <p className="memory-conflict-missing">{t.memoryConflictMissing.replace('{count}', String(missingConflictCount))}</p>}
+        </div>
+      </details>}
       {fact.supersedes && <small>{t.memorySupersedes} · {fact.supersedes}</small>}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
@@ -693,7 +710,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, no
       </div>}
       {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {fact.reconsiders}</small>}
       {fact.expiresAt && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}
-    </article>)}</div>
+    </article>;
+    })}</div>
 
     <details className="memory-ai-panel" open={aiEnabled}>
       <summary><Sparkles size={14} />{t.memoryAIEnhancement}</summary>

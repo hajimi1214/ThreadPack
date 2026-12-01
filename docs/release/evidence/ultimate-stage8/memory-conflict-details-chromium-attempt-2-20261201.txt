@@ -1,0 +1,53 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --grep saving a replacement for review --workers=1
+
+[WebServer] (node:31940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:15248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:1003:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (4.1s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1003:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review p').getByText('The service must use the internal network.', { exact: true }).locator('..')
+    Expected pattern: /memory-fact needs-review/
+    Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review p').getByText('The service must use the internal network.', { exact: true }).locator('..') resolved to 2 elements:
+        1) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewConfirmation was revokedConstraintsUser enteredNetwork boundaryThe')
+        2) <article class="memory-conflict-entry">…</article> aka getByText('Needs reviewConstraintsUser enteredNetwork boundaryThe service must use the').nth(1)
+
+    Call log:
+      - Expect "toHaveClass" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review p').getByText('The service must use the internal network.', { exact: true }).locator('..') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review p').getByText('The service must use the internal network.', { exact: true }).locator('..')
+
+
+      1027 |   const replacementCandidate = dialog.locator('.memory-fact.needs-review p')
+      1028 |     .getByText('The service must use the isolated internal network.', { exact: true }).locator('..');
+    > 1029 |   await expect(reviewedOriginal).toHaveClass(/memory-fact needs-review/);
+           |                                  ^
+      1030 |   await expect(replacementCandidate).toHaveClass(/memory-fact needs-review/);
+      1031 |   await expect(reviewedOriginal).toContainText('Needs review');
+      1032 |   await expect(replacementCandidate).toContainText('Needs review');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-memory.spec.ts:1029:34
+
+    Error Context: test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1003:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review
+EXIT_CODE=1

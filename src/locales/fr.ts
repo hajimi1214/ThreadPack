@@ -321,7 +321,7 @@ const fr: Record<TranslationKey, string> = {
   memoryMarkReview: 'À vérifier', memoryCorrectFact: 'Corriger ou remplacer', memoryFactConfirmed: 'Fait confirmé.',
   memoryFactRejected: 'Proposition de mémoire rejetée.', memoryFactNeedsReview: 'Fait marqué à vérifier.',
   memoryConflictAlert: 'Des faits ont le même sujet mais diffèrent. Vérifiez-les ou remplacez explicitement l’ancien.',
-  memoryPotentialConflict: 'Conflit possible', memorySupersedes: 'Remplace', memoryStaleEvidence: 'Preuve issue d’une ancienne version',
+  memoryPotentialConflict: 'Conflit possible', memoryConflictDetails: 'Comparer les faits associés ({count})', memoryConflictMissing: '{count} entrée(s) de conflit associée(s) n’ont pas pu être chargée(s).', memorySupersedes: 'Remplace', memoryStaleEvidence: 'Preuve issue d’une ancienne version',
   memoryEvidenceMatched: 'Extrait associé au message enregistré', memoryEvidenceUserRecorded: 'Saisi par l’utilisateur · non vérifié indépendamment',
   memoryEvidenceBinding: 'Liaison à la source', memoryEvidenceRelation: 'Relation de preuve', memoryEvidenceRelationHint: 'Une correspondance localise uniquement le texte. La relation choisie enregistre l’examen de l’utilisateur, pas une vérification indépendante.',
   memoryBindingMatched: 'Source correspondante exacte', memoryBindingUnverified: 'Liaison à la source non vérifiée', memoryBindingInvalid: 'Liaison à la source invalide',

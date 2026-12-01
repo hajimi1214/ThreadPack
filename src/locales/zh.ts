@@ -210,7 +210,7 @@ const zh: Record<TranslationKey, string> = {
   memoryMarkReview: '标记待审', memoryCorrectFact: '修正或替代', memoryFactConfirmed: '记忆事实已确认。',
   memoryFactRejected: '已拒绝这条记忆建议。', memoryFactNeedsReview: '已将事实标记为待审。',
   memoryConflictAlert: '有些事实主题相同但内容不同，请审查或明确替代旧事实。',
-  memoryPotentialConflict: '可能冲突', memorySupersedes: '替代', memoryStaleEvidence: '证据来自较旧会话版本',
+  memoryPotentialConflict: '可能冲突', memoryConflictDetails: '比较关联事实（{count}）', memoryConflictMissing: '有 {count} 条关联冲突记录无法读取。', memorySupersedes: '替代', memoryStaleEvidence: '证据来自较旧会话版本',
   memoryEvidenceMatched: '摘录已与保存的消息匹配', memoryEvidenceUserRecorded: '用户记录 · 应用未独立验证',
   memoryEvidenceUnattached: '未附外部来源', memoryAIAssistant: 'AI 建议', memoryAIEnhancement: '可选 AI 提取',
   memoryEvidenceBinding: '来源绑定', memoryEvidenceRelation: '证据关系', memoryEvidenceRelationHint: '来源匹配仅定位文本。选择关系只记录用户审阅，不代表独立验证。',

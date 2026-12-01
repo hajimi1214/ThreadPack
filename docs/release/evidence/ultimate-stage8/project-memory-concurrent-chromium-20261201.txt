@@ -1,0 +1,4 @@
+Error: Project(s) "chromium" not found. Available projects: ""
+    at Object.filterProjects (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\node_modules\playwright\lib\runner\index.js:2244:11)
+    at runTests (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\node_modules\playwright\lib\cli\testActions.js:59:30)
+    at _Command.<anonymous> (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\node_modules\playwright\lib\program.js:55:7)
