@@ -319,7 +319,7 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   await expect(rejectedConflict).toContainText('Rejected', { timeout: 30_000 });
   await expect(dialog.locator('.memory-conflict-banner')).not.toBeVisible();
 
-  await dialog.locator('.memory-context-controls input').fill('offline runtime');
+  await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill('offline runtime');
   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
   const context = dialog.getByRole('textbox', { name: 'Generate project context', exact: true });
   await expect(context).toHaveValue(/The runtime must stay offline\./);
@@ -334,6 +334,23 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   expect(strFromU8(packageFiles['PROJECT_CONTEXT.md']!)).toContain('The runtime must stay offline.');
   expect(JSON.parse(strFromU8(packageFiles['threadpack-memory.json']!)).facts[0].evidence[0].sessionTitle).toBe('Runtime decisions');
   expect(strFromU8(packageFiles['AGENTS.md']!)).toContain('AI proposals are not confirmed facts');
+});
+
+test('project memory context search has a localized accessible name', async ({ page }) => {
+  await page.goto('/');
+  await openProjectMemory(page);
+  const locales = [
+    { label: 'English', search: 'What does the next task need to know?' },
+    { label: '简体中文', search: '下一项任务需要了解什么？' },
+    { label: '日本語', search: '次のタスクに必要な情報' },
+    { label: 'Français', search: 'Informations utiles pour la prochaine tâche' },
+    { label: 'Español', search: 'Qué necesita saber la próxima tarea' },
+  ];
+
+  for (const locale of locales) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+    await expect(page.getByRole('dialog').getByRole('textbox', { name: locale.search, exact: true })).toBeVisible();
+  }
 });
 
 test('the context builder applies filters and exports an untrusted incremental delta from a project baseline', async ({ page }) => {
@@ -673,7 +690,7 @@ test('user preferences are categorized, reviewed, and included with their lifecy
   const preference = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Keep responses concise.' });
   await expect(preference).toContainText('User preference');
   await expect(preference).toContainText('Needs review');
-  await dialog.locator('.memory-context-controls input').fill('response style');
+  await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill('response style');
   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
   const context = await dialog.getByRole('textbox', { name: 'Generate project context', exact: true }).inputValue();
   expect(context).toContain('PREFERENCE');
@@ -713,6 +730,26 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await expect(statusTimelineSummary).toHaveText('Status history (2)');
   await statusTimelineSummary.focus();
   await statusTimelineSummary.press('Enter');
+  const statusTimelineContrast = await statusTimeline.evaluate(element => {
+    const toLuminance = (color: string) => {
+      const channels = color.match(/[\d.]+/g)!.slice(0, 3).map(value => Number(value) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+    };
+    const background = toLuminance(getComputedStyle(element).backgroundColor);
+    const textElements = [element.querySelector(':scope > p')!, ...element.querySelectorAll('li small, li time')];
+    return textElements.map(textElement => {
+      const style = getComputedStyle(textElement);
+      const foreground = toLuminance(style.color);
+      const lighter = Math.max(foreground, background);
+      const darker = Math.min(foreground, background);
+      return {
+        contrast: (lighter + 0.05) / (darker + 0.05),
+        fontSize: Number.parseFloat(style.fontSize),
+      };
+    });
+  });
+  expect(statusTimelineContrast.every(item => item.contrast >= 4.5 && item.fontSize >= 9)).toBe(true);
   const statusEntries = statusTimeline.locator('ol > li');
   await expect(statusEntries).toHaveCount(2);
   await expect(statusEntries.nth(0).locator('.memory-status')).toHaveText('Needs review');

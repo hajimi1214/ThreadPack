@@ -1,0 +1,48 @@
+[WebServer] (node:54748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:35188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\languages.spec.ts:42:3 › English: localized demo, cleanup, help, mobile layout, and saved preference (3.8s)
+  ok 2 [chromium] › tests\browser\languages.spec.ts:42:3 › 简体中文: localized demo, cleanup, help, mobile layout, and saved preference (3.5s)
+  ok 3 [chromium] › tests\browser\languages.spec.ts:42:3 › 日本語: localized demo, cleanup, help, mobile layout, and saved preference (3.3s)
+  ok 4 [chromium] › tests\browser\languages.spec.ts:42:3 › Français: localized demo, cleanup, help, mobile layout, and saved preference (3.4s)
+  ok 5 [chromium] › tests\browser\languages.spec.ts:42:3 › Español: localized demo, cleanup, help, mobile layout, and saved preference (3.8s)
+  ok 6 [chromium] › tests\browser\languages.spec.ts:135:1 › diagnostics follow the selected interface language after an error (3.3s)
+  ok 7 [chromium] › tests\browser\languages.spec.ts:159:5 › invalid stored preference › supported browser locale › falls back to the supported browser language without restoring conversation data (944ms)
+  x  8 [chromium] › tests\browser\languages.spec.ts:174:5 › invalid stored preference › unsupported browser locale › uses English when neither stored nor browser language is supported (10.1s)
+
+
+  1) [chromium] › tests\browser\languages.spec.ts:174:5 › invalid stored preference › unsupported browser locale › uses English when neither stored nor browser language is supported
+
+    Error: page.goto: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+      - navigating to "http://127.0.0.1:4318/", waiting until "load"
+
+
+      174 |     test('uses English when neither stored nor browser language is supported', async ({ page }) => {
+      175 |       await page.addInitScript(() => localStorage.setItem('threadpack-language', '__proto__'));
+    > 176 |       await page.goto('/');
+          |                  ^
+      177 |       await expect(page.getByRole('combobox', { name: 'Language / 语言', exact: true })).toHaveValue('en');
+      178 |       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      179 |       await expect(page.getByRole('button', { name: dictionary('en').demo, exact: true })).toBeVisible();
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\languages.spec.ts:176:18
+
+    Error Context: test-results\languages-invalid-stored-p-664ac-owser-language-is-supported-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\languages-invalid-stored-p-664ac-owser-language-is-supported-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\languages-invalid-stored-p-664ac-owser-language-is-supported-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\languages.spec.ts:174:5 › invalid stored preference › unsupported browser locale › uses English when neither stored nor browser language is supported
+  7 passed (58.3s)

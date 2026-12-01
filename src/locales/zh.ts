@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  skipToMainContent: '跳转到主要内容',
   tagline: "对话文件工具", workbench: '工作台', handoff: '交接包', help: '使用说明', local: '所有处理均在本机完成',
   heroLabel: "本地对话工具", heroTitle: "清理对话，\n导出需要的内容。",
   heroDescription: "导入对话文件，移除冗余内容，导出清理后的副本或交接包。",

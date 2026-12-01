@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const ja: Record<TranslationKey, string> = {
+  skipToMainContent: 'メインコンテンツへスキップ',
   tagline: "会話ファイルのツール",
   workbench: 'ワークスペース', handoff: '引き継ぎパック', help: '使い方', local: 'すべての処理はこの端末内で完結します',
   heroLabel: "端末内で使える会話ツール", heroTitle: "会話を整理。\n必要な内容を書き出す。",

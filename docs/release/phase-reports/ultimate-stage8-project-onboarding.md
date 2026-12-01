@@ -24,9 +24,13 @@
 
 恢复前语义迁移预览源码、测试、报告与证据检查点提交：`37c26b6765f84a2e3b3fc46b4713bae8afbb6513`
 
+记忆搜索可访问名称、状态时间线对比度和全站跳过导航检查点的源码与浏览器验证已完成。
+
+本检查点覆盖的记忆页面浏览器回归、跳过导航语言流程、生产构建及 Windows Node/MCP 单测现已全部完成验证。
+
 ## 结论
 
-**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部无障碍、记忆冲突比较、记忆状态历史时间线、可复现支持报告，以及备份预检、语义迁移预览和恢复进度检查点，不代表完整产品体验已完成。**
+**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部键盘和辅助技术无障碍、记忆冲突比较、记忆状态历史时间线、可复现支持报告，以及备份预检、语义迁移预览和恢复进度检查点，不代表完整产品体验已完成。**
 
 首次创建项目时，用户现在可以在同一表单填写名称、当前状态和重要记录。项目名称输入框获得初始焦点，摘要和重要记录可留空。项目和这些初始值通过同一个 IndexedDB 写事务保存。创建后再次打开或刷新页面会恢复相同内容。无活动项目但保留归档项目时，界面继续显示归档恢复列表和快速创建入口，不将其识别为首次使用。
 
@@ -78,6 +82,8 @@
 - 项目搜索具有清晰键盘焦点提示，恢复说明在窄视口下不产生横向溢出。
 - 记忆冲突详情可展开比较关联事实的陈述、状态、类别、来源和信任标签，并支持键盘激活。
 - 记忆事实卡片可展开状态历史，按当前界面语言显示日期时间；仅能与本机可信事件链逐项匹配的状态事件标为已认证。导入后尚未在本机重新建立信任的事件明确标为未认证。仅根据过期日期投影的状态会单独注明，说明文字提醒状态变化本身不独立验证事实。
+- 记忆上下文搜索框现有本地化可访问名称。状态时间线说明、认证状态及日期文字使用满足至少 4.5:1 对比度的颜色，并保留窄屏换行。全站新增键盘可访问的跳过导航链接，跳转到有程序化焦点的主要内容区域。
+- 记忆上下文搜索框现有本地化可访问名称。状态时间线说明、认证状态及日期文字使用满足至少 4.5:1 对比度的颜色，并保留窄屏换行。
 - 项目库窄视口布局、归档恢复、项目历史、备份及 MCP 配置入口保留回归覆盖。
 - 删除失去调用点的 `projectEmpty` 本地化文案，避免旧空状态和引导文案并存。
 - 开发入口从仓库根许可证文档读取应用内文本，并测试它与公共下载版本一致，修复 Vite 开发服务器拒绝从 `public/` 目录使用 `?raw` 导入的问题。
@@ -88,17 +94,22 @@
 | 验证项 | 结果 | 证据 |
 | --- | --- | --- |
 | TypeScript 检查 | VERIFIED，退出码 0 | `docs/release/evidence/ultimate-stage8/windows-type-check-backup-preflight-20261201.txt` |
-| Node/MCP 单测 | VERIFIED，最新全量串行 273 项，272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 586 秒。此结论对应最终的完整运行，不掩盖保留的间歇性失败尝试 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-migration-preview-final-20261202.txt` |
+| Node/MCP 单测 | VERIFIED，最新全量串行 273 项中 272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 612 秒。既往间歇性子进程失败及隔离重跑另有完整记录 | `docs/release/evidence/ultimate-stage8/windows-unit-tests-memory-accessibility-20261202.txt` |
 | Web 与 CLI 生产构建 | VERIFIED，包含 TypeScript 检查、生产 Web 和 CLI 构建，命令退出码 0 | `docs/release/evidence/ultimate-stage8/windows-production-build-memory-status-history-20261202.txt` |
 | 项目库 Chromium 浏览器回归 | VERIFIED，串行 16/16 通过。增加扫描摘要和坏备份预检失败/重试/取消，既有首次创建、多语言、诊断隐私、搜索焦点、窄屏、归档和 MCP 配置回归仍通过。并行稳定性仍 NOT VERIFIED | `docs/release/evidence/ultimate-stage8/backup-preflight-project-library-chromium-20261201.txt` |
 | 项目记忆 Chromium 浏览器回归 | VERIFIED，当前 `project-memory.spec.ts` 串行 32/32 通过，含 4.4 MiB v9 大文件预检进度、恢复进度、清单拒绝和失败后恢复回归 | `docs/release/evidence/ultimate-stage8/backup-preflight-project-memory-chromium-20261201.txt` |
 | 记忆状态历史时间线浏览器回归 | VERIFIED，Chromium 项目记忆全套 32/32；拒绝和过期时间线在 Chromium 2/2、Firefox 1/1、WebKit 1/1 通过。Chromium 覆盖 360px 布局、五种语言、本机认证与导入后未认证状态 | `memory-status-history-project-memory-chromium-final-20261202.txt`, `memory-status-history-lifecycle-chromium-final-20261202.txt`, `memory-status-history-lifecycle-firefox-final-20261202.txt`, `memory-status-history-lifecycle-webkit-final-20261202.txt`, `memory-status-history-authentication-chromium-rerun-20261202.txt`, `memory-status-history-authentication-firefox-20261202.txt`, `memory-status-history-authentication-webkit-20261202.txt` |
+| 记忆搜索名称和时间线对比度辅助技术切片 | VERIFIED，按访问名称定位的记忆搜索覆盖英文、简体中文、日语、法语和西班牙语；Chromium 完整记忆套件 33/33，Firefox 和 WebKit 的搜索名称与对比度关键回归各 2/2。Playwright 实算时间线文字对比度不少于 4.5:1，并检查最小 9px 字号 | `accessibility-memory-keyboard-chromium-20261202.txt`, `accessibility-project-memory-chromium-20261202.txt`, `accessibility-memory-firefox-20261202.txt`, `accessibility-memory-webkit-20261202.txt` |
+| 全站键盘跳过导航切片 | VERIFIED，五种语言主流程均验证 Tab 可见焦点、Enter 跳转和主内容焦点。该语言套件 7/8。一个既有存储语言回退测试在完整运行中出现一次 `page.goto` 导航中断，隔离重跑 1/1 通过，故将该用例列为一次性波动而不是全套全绿 | `accessibility-skip-link-languages-chromium-20261202.txt`, `accessibility-skip-link-language-fallback-chromium-20261202.txt` |
+| 记忆页面无障碍完整回归 | VERIFIED，Chromium 记忆套件 33/33。五语言记忆搜索访问名称、键盘打开状态时间线、信任标签及过期历史投影均有断言 | `accessibility-project-memory-chromium-20261202.txt` |
+| 记忆无障碍检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 与 CLI 构建通过 | `windows-production-build-memory-accessibility-20261202.txt` |
+| 记忆无障碍检查点 Node/MCP 单测 | VERIFIED，273 项中 272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 598 秒 | `windows-unit-tests-memory-accessibility-20261202.txt` |
 | 可复现支持报告浏览器回归 | VERIFIED，最终源码 Chromium 项目库全套 16/16，另有最终源码的支持报告下载、IndexedDB 不可用及 360px 布局回归 3/3。包含报告仅在填写问题概述和复现步骤后启用、用户输入显式包含、诊断结果和浏览器/应用版本元数据，以及项目正文与名称仍不自动泄露。Firefox 和 WebKit 五语言支持报告入口各 1/1 | `support-report-project-library-chromium-final-20261202.txt`, `support-report-final-chromium-20261202.txt`, `support-report-locales-firefox-20261202.txt`, `support-report-locales-webkit-20261202.txt` |
 | 恢复前语义迁移预览 | VERIFIED，预检以不含正文、事实主题或证据引用的汇总显示目标版本及 AI 来源且声明为已确认的事实计数，并说明恢复时仍有效的记录将进入待审查投影，已过期记录仍保留为历史。Chromium 项目库 16/16（包含 360px 窄屏无溢出）、记忆全套 32/32及 AI 确认转换复核 1/1；Firefox、WebKit 的五语言预检和 AI 声明确认转换各 2/2 | `migration-preview-project-library-chromium-final-20261202.txt`, `migration-preview-project-memory-chromium-20261202.txt`, `migration-preview-project-memory-chromium-final-20261202.txt`, `migration-preview-firefox-20261202.txt`, `migration-preview-webkit-20261202.txt`, `migration-preview-unit-focused-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 Firefox | VERIFIED，2/2 通过 | `backup-preflight-memory-firefox-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 WebKit | VERIFIED，2/2 通过 | `backup-preflight-memory-webkit-20261201.txt` |
-| 当前候选类型检查与生产构建 | VERIFIED，最新候选源码通过 TypeScript 检查、生产 Web 与 CLI 构建 | `windows-production-build-migration-preview-20261202.txt` |
+| 当前候选类型检查与生产构建 | VERIFIED，最新候选源码通过 TypeScript 检查、生产 Web 与 CLI 构建 | `windows-production-build-memory-accessibility-20261202.txt` |
 | 支持报告检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 与 CLI 构建均通过 | `windows-production-build-support-report-20261202.txt` |
 | 支持报告检查点 Node/MCP 单测 | VERIFIED，272 项中 271 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 568 秒。此界面变化未修改 Node/MCP 行为 | `windows-unit-tests-support-report-20261202.txt` |
 | 语义迁移预览检查点 Node/MCP 单测 | VERIFIED，最新两次完整串行运行均为 273 项中 272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 586 秒和 603 秒。更早的两类间歇失败、隔离复跑及限制另行记录 | `windows-unit-tests-migration-preview-final-20261202.txt`, `windows-unit-tests-migration-preview-final2-20261202.txt`, `windows-unit-tests-migration-preview-attempt-20261202.txt`, `migration-preview-full-suite-retry-review-20261202.md`, `migration-preview-mcp-inbox-eight-client-final-20261202.txt`, `migration-preview-mcp-task-lease-isolated-20261202.txt` |
@@ -119,7 +130,7 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，128 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，136 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 
@@ -142,6 +153,8 @@
 - 跨产品统一的故障报告与日志采集仍未实现。项目库诊断已支持用户主动填写问题概述和复现步骤，并将用户文字、ThreadPack 版本、浏览器 User-Agent 和本地能力诊断组合成可下载 JSON。下载需要概述和复现步骤均非空。报告不自动包含项目名称、对话正文、项目状态、重要记录、文件路径、凭据或堆栈。现有错误报告没有采集应用运行日志，也不能自动生成跨页面或跨客户端的事件时间线。
 - 项目历史、记忆生命周期、证据、冲突和任务管理的整体易用性检查。
 - 全部阶段 8 页面、五种语言以及键盘和辅助技术的完整验收。当前只完成项目库部分键盘焦点、局部文案和窄屏检查。
+
+记忆无障碍检查点由独立审查发现并修复两个局部缺口。上下文搜索框加入可本地化的可访问名称，浏览器测试按访问名称填写并检查五种界面语言。状态时间线说明、认证状态和日期颜色加深至对浅色底至少 4.5:1 的实算对比度，字号至少 9px。测试直接读取浏览器计算样式并计算对比度。Chromium 完整记忆套件通过 33/33，包含键盘打开时间线、窄屏与本机/导入信任状态；Firefox、WebKit关键回归各 2/2。全站跳过导航链接支持五种语言，并在 Chromium 验证键盘焦点、可见性及激活后的主内容焦点。语言套件为 7/8，唯一失败是既有回退用例导航偶发中止，单项重跑 1/1 通过。上述浏览器结果是有限页面与流程检查，不代表屏幕阅读器或完整全站辅助技术验收。
 
 阶段 6 的 WorkBuddy 本地访问边界 P1 及真实跨客户端读写与人工审核闭环仍开放。阶段 7 的真实磁盘耗尽、任意崩溃边界、多小时性能、其他 POSIX 文件系统 ACL 行为和同一操作系统用户隔离仍未验证。当前阶段不宣称阶段 6、阶段 7 或整体产品目标完成。
 

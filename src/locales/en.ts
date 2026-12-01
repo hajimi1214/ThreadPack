@@ -1,4 +1,5 @@
 const en = {
+  skipToMainContent: 'Skip to main content',
   tagline: "CONVERSATION TOOLS",
   workbench: 'Workbench', handoff: 'Handoff builder', help: 'How it works', local: 'All processing stays on this device',
   heroLabel: "Local conversation tools", heroTitle: "Clean conversations.\nExport what you need.",

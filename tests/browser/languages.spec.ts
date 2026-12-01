@@ -56,6 +56,14 @@ for (const language of SUPPORTED_LANGUAGES) {
     await expect(page.getByRole('button', { name: t.demo, exact: true })).toBeVisible();
     await expect(page.locator('.landing-showcase').getByRole('heading', { name: t.showcaseTitle, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: t.help, exact: true })).toBeVisible();
+    const skipLink = page.getByRole('link', { name: t.skipToMainContent, exact: true });
+    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
+    await page.keyboard.press('Tab');
+    await expect(skipLink).toBeFocused();
+    expect(await skipLink.evaluate(element => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+    await expect(page).toHaveURL(/#main-content$/);
     await noHorizontalOverflow(page);
 
     await page.getByRole('button', { name: t.showcaseAction, exact: true }).click();

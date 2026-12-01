@@ -623,6 +623,7 @@ export default function App() {
   );
 
   return <div className={`app-shell ${archive ? 'has-archive' : ''} ${view === 'handoff' ? 'handoff-view' : ''}`} onMouseDownCapture={rememberDialogTrigger} onClickCapture={rememberDialogTrigger} onDragOver={e => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) setDragging(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }} onDrop={e => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files[0]) void openFile(e.dataTransfer.files[0]); }}>
+    <a className="skip-link" href="#main-content">{t.skipToMainContent}</a>
     <header className="site-header">
       <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate('workbench'); }} aria-label="ThreadPack"><span className="brand-icon"><img src={mascotIcon} alt="" /></span><span>Thread<span className="brand-light">Pack</span><span className="version">v{APP_VERSION}</span></span></a>
       <nav className="main-nav" aria-label={t.workbench}>
@@ -633,7 +634,7 @@ export default function App() {
       <div className="header-actions">{installPrompt && <button className="install-button" onClick={() => void installApp()}><Download size={14} />{t.installApp}</button>}<button className="command-trigger" aria-label={t.quickActions} title={`${t.quickActions} (Ctrl/⌘ K)`} onClick={() => setDialog('commands')}><Command size={15} /><kbd>Ctrl K</kbd></button><button className="help-button" aria-label={t.help} onClick={event => openDialogFrom('help', event.currentTarget)}><HelpCircle size={15} /><span>{t.help}</span></button><span className="header-divider" /><label className="language-picker"><Globe2 size={14} /><select aria-label="Language / 语言" value={lang} onChange={event => setLang(event.target.value as Lang)}>{SUPPORTED_LANGUAGES.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}</select><ChevronDown size={11} /></label></div>
     </header>
 
-    <main className={archive ? 'loaded' : ''}>
+    <main id="main-content" tabIndex={-1} className={archive ? 'loaded' : ''}>
       {updateReady && <div className="update-notice" role="status"><p>{t.updateReady}</p><button className="button secondary small" onClick={applyUpdate}>{t.updateApp}</button><button className="icon-button" aria-label={t.close} onClick={() => setUpdateReady(false)}><X size={16} /></button></div>}
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span />{t.heroLabel}</div><h1>{view === 'handoff' ? t.handoffTitle : t.heroTitle.split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p>{view === 'handoff' ? t.handoffSub : t.heroDescription}</p></div>

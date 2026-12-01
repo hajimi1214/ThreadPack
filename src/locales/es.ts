@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const es: Record<TranslationKey, string> = {
+  skipToMainContent: 'Ir al contenido principal',
   tagline: "HERRAMIENTAS PARA CONVERSACIONES",
   workbench: 'Panel',
   handoff: 'Traspaso',
