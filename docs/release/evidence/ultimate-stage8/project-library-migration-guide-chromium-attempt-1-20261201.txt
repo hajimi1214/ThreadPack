@@ -1,0 +1,68 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --workers=1
+
+[WebServer] (node:21744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:8780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 1 worker
+
+(node:45880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-library.spec.ts:29:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.1s)
+  ok  2 [chromium] › tests\browser\project-library.spec.ts:58:1 › support diagnostics download capability results without project content or names (2.7s)
+  ok  3 [chromium] › tests\browser\project-library.spec.ts:92:1 › first project setup saves its name and optional details and restores them after reload (3.7s)
+  x   4 [chromium] › tests\browser\project-library.spec.ts:116:1 › first project setup and backup recovery prompts are localized in all supported interface languages (7.1s)
+(node:51804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 [chromium] › tests\browser\project-library.spec.ts:145:1 › empty-project next steps are localized and return to the workbench in every supported language (12.3s)
+  ok  6 [chromium] › tests\browser\project-library.spec.ts:178:1 › an archived project keeps the quick-create flow and stays available for restoration (2.6s)
+  ok  7 [chromium] › tests\browser\project-library.spec.ts:192:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.0s)
+  ok  8 [chromium] › tests\browser\project-library.spec.ts:265:1 › unchanged session imports refresh source metadata without adding a revision (2.1s)
+  ok  9 [chromium] › tests\browser\project-library.spec.ts:302:1 › project records stay isolated and deleting a project removes its history (2.5s)
+  ok 10 [chromium] › tests\browser\project-library.spec.ts:324:1 › project snapshots and backups retain inactive conversation branches (2.8s)
+  ok 11 [chromium] › tests\browser\project-library.spec.ts:364:1 › project library fits a narrow viewport without horizontal page overflow (1.8s)
+  ok 12 [chromium] › tests\browser\project-library.spec.ts:380:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.5s)
+  ok 13 [chromium] › tests\browser\project-library.spec.ts:403:1 › archiving a project preserves its identity and history and allows restoration (3.4s)
+  ok 14 [chromium] › tests\browser\project-library.spec.ts:432:1 › MCP setup guide generates a project-scoped read-only client snippet by default (3.6s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:116:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).getByText('Only ThreadPack project backups v1–v9 are supported.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).getByText('Only ThreadPack project backups v1–v9 are supported.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring', exact: true }).getByText('Only ThreadPack project backups v1–v9 are supported.', { exact: true })
+
+
+      137 |     const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
+      138 |     await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeVisible();
+    > 139 |     await expect(recovery.getByText(locale.migrationText, { exact: true })).toBeVisible();
+          |                                                                             ^
+      140 |     await recovery.getByRole('button', { name: locale.cancel, exact: true }).click();
+      141 |     await dialog.getByRole('button', { name: locale.close, exact: true }).click();
+      142 |   }
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:139:77
+
+    Error Context: test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-first-proj-6b8eb-pported-interface-languages-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-library.spec.ts:116:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+  13 passed (1.4m)
+EXIT_CODE=1

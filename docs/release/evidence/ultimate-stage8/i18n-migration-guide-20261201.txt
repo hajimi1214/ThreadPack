@@ -1,0 +1,11 @@
+✔ all five interface languages have a complete nonblank dictionary (4.0412ms)
+✔ saved language wins, browser regions match, and unsupported preferences fall back safely (0.3681ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 331.9803
+EXIT_CODE=0

@@ -519,6 +519,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
       <dl><div><dt>{t.projectBackupRestoreFile}</dt><dd>{backupFile.name}</dd></div><div><dt>{t.projectBackupRestoreSize}</dt><dd>{new Intl.NumberFormat(lang).format(backupFile.size)} {t.projectBackupRestoreBytes}</dd></div></dl>
+      <p className="project-backup-restore-migration">{t.projectBackupMigrationGuide}</p>
       <p>{t.projectBackupRestoreTrustNotice}</p>
       <div className="project-backup-restore-actions">
         <button className="button primary small" disabled={!!busy} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
