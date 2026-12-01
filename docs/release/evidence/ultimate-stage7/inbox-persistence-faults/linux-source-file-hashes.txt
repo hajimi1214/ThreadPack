@@ -1,0 +1,7 @@
+Linux source commit afc55bb6cb92fb3273f9fbe606c7c28b7dc5d9b5
+f125a29aacbdbfd93cfeecadd02346752b9bf9c2784246bef8bff845fe1308b6  /mnt/d/Github项目/ThreadPack-阶段资料/发布候选/第三轮第五阶段/cli/mcp-client-registry.ts
+f125a29aacbdbfd93cfeecadd02346752b9bf9c2784246bef8bff845fe1308b6  /home/hajimi/threadpack-stage7-posix-final-afc55bb-2/source/cli/mcp-client-registry.ts
+7a9444dc89330f256e8d5748af3659970a5c4ed6132dbf150524be164e7065ec  /mnt/d/Github项目/ThreadPack-阶段资料/发布候选/第三轮第五阶段/tests/mcp.test.ts
+7a9444dc89330f256e8d5748af3659970a5c4ed6132dbf150524be164e7065ec  /home/hajimi/threadpack-stage7-posix-final-afc55bb-2/source/tests/mcp.test.ts
+0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e  /mnt/d/Github项目/ThreadPack-阶段资料/发布候选/第三轮第五阶段/package-lock.json
+0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e  /home/hajimi/threadpack-stage7-posix-final-afc55bb-2/source/package-lock.json

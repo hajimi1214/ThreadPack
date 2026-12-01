@@ -132,7 +132,7 @@ The project library previously treated loss of read permission on the candidate 
 
 The permission regression uses a synthetic fixture and local MCP subprocess only. It does not transmit data to a real AI endpoint. The browser permission adapter is test code and does not change production permission policy. The full test runs also retain the existing project conflict, backup recovery, signature verification, MCP authorization and context trust assertions.
 
-This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because disk-full recovery, multi-hour operation, broad fault injection, and Windows client-configuration ACL behavior remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.
+This closes a browser-level local inbox recovery gap. Stage 7 remains **IN PROGRESS** because real disk-full recovery, multi-hour operation, exhaustive crash-boundary fault injection, and Windows client-configuration ACL behavior remain NOT VERIFIED. The independent P1 WorkBuddy local-file boundary finding remains open under Stage 6.
 
 ## MCP inbox stale-lock recovery checkpoint
 
@@ -145,7 +145,7 @@ Cross-process MCP inbox locks now remove a lock immediately when its recorded ow
 | Production web and CLI build | VERIFIED, exit code 0 | `inbox-lock-production-build.txt` |
 | Chromium project/MCP/shared-state/coordinator/memory E2E after lock change | VERIFIED, 34 passed | `inbox-lock-browser-e2e.txt` |
 
-These regressions verify detection of an exited PID, recovery of a partial JSONL tail, and delayed recovery of incomplete lock metadata after the configured grace interval. They do not simulate an operating-system crash at every possible instruction boundary, disk-full errors during fsync, or multi-hour process survival. Stage 7 remains **IN PROGRESS**.
+These regressions verify detection of an exited PID, recovery of a partial JSONL tail, and delayed recovery of incomplete lock metadata after the configured grace interval. Later inbox persistence fault injection separately covers synthetic partial-write ENOSPC and sync/close errors. The tests do not exhaust real disk space, simulate an operating-system crash at every possible instruction boundary, or cover multi-hour process survival. Stage 7 remains **IN PROGRESS**.
 
 The existing inbox idempotency/concurrency test was increased from two to eight simultaneous MCP subprocesses sharing the same inbox. All eight calls succeed, exactly one record is appended, one response reports `pending`, and seven report `already-submitted`. The focused regression passed 1/1 after the change. This expands contention coverage without removing prior lock, retry, interrupted-response, project-isolation, or assertion checks.
 
@@ -166,7 +166,7 @@ A live-session regression additionally starts a persistent authenticated MCP std
 | Existing user WorkBuddy configuration ACL | NOT VERIFIED by ThreadPack registry policy | The JSON config is external client configuration and is not the registry. Its path was inspected read-only in the local acceptance session and has inherited `CodexSandboxUsers` read access |
 | Broad D: test directory ACL | FAILED against new registry requirement | The directory inherited `Authenticated Users` modify permission. It is unsuitable for new local registry issuance until placed in a protected per-user directory |
 
-This closes the previously unverified Windows ACL behavior for ThreadPack's client registry on the tested Windows host. It does not secure the separate client config, protect against malicious processes running as the same user, or repair existing broad parent directories. Linux POSIX ACL behavior remains based on the existing mode-bit checks and its separate platform test evidence.
+This closes the previously unverified Windows ACL behavior for ThreadPack's client registry on the tested Windows host. It does not secure the separate client config, protect against malicious processes running as the same user, or repair existing broad parent directories. POSIX registry mode checks on Ubuntu WSL2 and the named-user ACL mode projection are verified in the later checkpoint below; other filesystem-specific ACL behavior remains unverified.
 
 At the final Windows ACL checkpoint, typecheck, **264/264** Node tests, production web/CLI build, the Windows ACL regression 1/1, and Chromium project/shared-state/coordinator/memory E2E **34/34** passed. After the lock-recovery test was extended to cover a malformed lock with an aged mtime, the current Windows candidate workspace passed typecheck, **265/265** Node tests, and production web/CLI build. The 34-case browser regression remains scoped to the project/shared-state, task-coordination and memory flows; inbox lock recovery is exercised by Node tests. The current full-test and build summaries are `inbox-lock-unit-tests.txt` and `inbox-lock-production-build.txt`.
 
@@ -197,7 +197,7 @@ The Linux validation source was archived from candidate commit `fcbfb7728eb25df3
 | Chromium browser archive | VERIFIED against official Google Storage size and MD5 metadata | `linux-fcb-chromium-browser.txt` |
 | Project, shared-state, coordination and memory browser suite | VERIFIED, 34/34 | `linux-fcb-browser-e2e.txt` |
 
-This Linux run verifies source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`. Later changes on the current branch after that Linux source snapshot are documentation and test-assertion updates only. Windows ACL-specific behavior is verified on Windows and correctly skipped on Linux. Linux POSIX ACL behavior remains NOT VERIFIED. The evidence summary checksums are in `docs/release/evidence/ultimate-stage7/linux-fcb-SHA256SUMS.txt`.
+This earlier Linux run verifies source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`; it does not include later inbox persistence fault-injection and POSIX parent-directory validation changes. Windows ACL-specific behavior is verified on Windows and correctly skipped on Linux. At the time of this source snapshot, POSIX registry permission behavior was NOT VERIFIED. Current-source Linux results are recorded in the follow-up below. The evidence summary checksums are in `docs/release/evidence/ultimate-stage7/linux-fcb-SHA256SUMS.txt`.
 
 ## MCP inbox persistence fault-injection follow-up
 
@@ -205,7 +205,7 @@ This Linux run verifies source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`
 
 The inbox append path was fault-injected in isolated temporary fixtures. No user files or external clients were used. A preload hook wrapped Node's `fs/promises` handles only when the opened file path exactly matched the temporary inbox or lock file. It generated one-shot `ENOSPC` after a partial write, `EIO` on `sync()` after a complete write, and `EIO` on closing the temporary lock handle after the append.
 
-The lock cleanup now attempts to unlink the lock path even when closing the lock handle throws. The original close error is still reported and the append status is not returned as success. Source and test commit `69f31256e1016dc99d12983cfc72b81771712aec`.
+The lock cleanup now attempts to unlink the lock path even when closing the lock handle throws. The original close error is still reported and the append status is not returned as success. Source and test commit `69f31256e1016dc99d12983cfc72b81771712aec`. This follow-up was subsequently included with POSIX parent validation in `2c1985a7b5fddc63f4b36f3254233c23946d37c0`.
 
 ### Validation
 
@@ -216,7 +216,7 @@ The lock cleanup now attempts to unlink the lock path even when closing the lock
 | Lock handle close failure after append | **VERIFIED**. The caller receives an error, lock cleanup is still attempted, and a retry recognizes the already-appended candidate without duplicating it. |
 | Focused fault-injection tests | **VERIFIED**, 3/3 passed. |
 | `npm run check` | **VERIFIED**, exit code 0. |
-| `npm test` | **VERIFIED**, 268/268 passed, 0 failed, 0 skipped. |
+| `npm test` | **VERIFIED**, 268 passed, 0 failed, 1 POSIX-only ACL test skipped on Windows. |
 | `npm run build` | **VERIFIED**, production web and CLI build passed. |
 | MCP browser regressions | **VERIFIED**, Chromium 3/3 for task claim/review, shared project update and inbox permission restore. |
 
@@ -225,3 +225,28 @@ Raw test summaries, browser results, and the SHA-256 manifest are in `docs/relea
 ### Remaining boundary
 
 The fault hook simulates write, sync and close errors on disposable fixture files. It does not exhaust the physical disk, emulate filesystem/controller cache behavior, terminate the OS or kill the process at every instruction boundary. Those failure modes remain **NOT VERIFIED**. Stage 7 remains **IN PROGRESS**, and the existing WorkBuddy local-file boundary P1 remains open under Stage 6.
+
+## POSIX MCP client registry permission checkpoint
+
+Source commit: `2c1985a7b5fddc63f4b36f3254233c23946d37c0`.
+
+On Ubuntu 26.04 WSL2, the candidate runtime source was copied into an isolated `/tmp` directory from this commit, including the inbox fault-injection changes from `69f31256e1016dc99d12983cfc72b81771712aec`. The Linux copy hashes match the Windows candidate for `cli/mcp-client-registry.ts`, `tests/mcp.test.ts`, and `package-lock.json`; details are in `linux-source-file-hashes.txt`. Node.js 24.14.1 was downloaded from the official Node distribution and checked against its published SHA-256 manifest. `npm ci --no-audit --no-fund` installed the locked dependencies.
+
+The registry rejects an existing registry file and a new registry path when the immediate parent directory exposes group/other permission bits. Read operations check the parent directory before and after opening the registry and reject if the directory identity changes. POSIX reads also check the registry file's mode before and after opening it. POSIX writes verify the parent directory before creating the atomic temporary file and after rename. These checks cover the registry file and its immediate parent only. Ancestor directories above that configured parent, path replacement races involving an untrusted ancestor, and isolation from processes running as the same user are outside this policy.
+
+A Linux test creates a registry in a private temporary directory, changes the directory to mode `0733`, and verifies listing and new issue operations fail without changing the existing registry or creating a new one. Restoring the directory to `0700` permits registry access again. The manual ACL probe writes a POSIX ACL xattr with a named-user grant to the registry parent and another to the registry file. On the tested Ubuntu WSL2 `/tmp` tmpfs, the Linux mode projection widens to `0730` and `0640`; the CLI rejects the broad parent and file permissions. Restoring parent `0700` and file `0600` permits listing. This establishes behavior only for the tested Ubuntu WSL2 tmpfs mode projection, not every filesystem or ACL implementation.
+
+| Platform / check | Result | Evidence |
+| --- | --- | --- |
+| Windows 11, Node 24.14.1 | **VERIFIED**, current candidate `afc55bb6cb92fb3273f9fbe606c7c28b7dc5d9b5` typecheck, `npm test` 268 passed and 1 POSIX-only test skipped, production build, Chromium MCP E2E 11/11 | `windows-type-check.txt`, `windows-unit-tests-20261201.txt`, `windows-production-build.txt`, `chromium-project-mcp-e2e.txt` |
+| Ubuntu Node distribution SHA-256 | **VERIFIED**, Node 24.14.1 tarball matched the official `SHASUMS256.txt` | `linux-runtime-check.txt` |
+| Locked Linux dependency installation | **VERIFIED**, npm ci added 178 packages | `linux-npm-ci.txt` |
+| Ubuntu 26.04 WSL2, Node 24.14.1, npm 11.11.0 | **VERIFIED**, typecheck, 268 passed and 1 Windows-only ACL test skipped, production build | `linux-type-check.txt`, `linux-unit-tests.txt`, `linux-production-build.txt` |
+| POSIX parent-directory mode regression | **VERIFIED**, 1/1 passed | `linux-posix-parent-mode-test.txt` |
+| Named-user POSIX ACL projection for file and parent | **VERIFIED** on the tested Ubuntu WSL2 `/tmp` tmpfs | `linux-posix-acl-registry.txt` |
+| Real WorkBuddy/client configuration ACL | **NOT VERIFIED**, external client configuration remains outside this registry policy | See the Stage 6 report |
+| Other filesystem-specific POSIX ACL behavior | **NOT VERIFIED** | Not exercised |
+| Ancestor directory permissions above the configured immediate parent | **NOT VERIFIED** | Policy scope is the immediate parent directory |
+| Same-OS-user process isolation | **NOT VERIFIED** | Outside the local registry boundary |
+
+Evidence and SHA-256 manifest are in `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/`. This checkpoint does not verify third-party client configuration ACLs, ancestor directories above the configured parent, other filesystem ACL semantics, same-user process isolation, real disk exhaustion, OS crashes, or arbitrary process termination timing. Stage 7 remains **IN PROGRESS**. Stage 6's WorkBuddy P1 local-file access boundary remains open.

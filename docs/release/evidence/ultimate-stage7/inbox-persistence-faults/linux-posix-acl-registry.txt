@@ -1,0 +1,1 @@
+PASS: POSIX parent/file ACL denial and restored secure mode 0700/0600.
