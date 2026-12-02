@@ -87,6 +87,15 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     <summary>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpSetupIntro}</p>
+      <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
+        <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
+        <ol>
+          <li>{t.mcpSetupStepInstall}</li>
+          <li>{t.mcpSetupStepPaths}</li>
+          <li>{t.mcpSetupStepApply}</li>
+          <li>{t.mcpSetupStepCheck}</li>
+        </ol>
+      </section>
       <div className="mcp-setup-fields">
         <label><span>{t.mcpSetupClient}</span><select value={target} onChange={event => setTarget(event.target.value as ClientTarget)}>
           <option value="codex">Codex · config.toml</option>
