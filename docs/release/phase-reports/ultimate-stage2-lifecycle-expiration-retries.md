@@ -6,6 +6,8 @@ Repository: `hajimi1214/ThreadPack`
 
 Candidate branch: `release-candidate/third-round-stage5-baseline`
 
+Implementation and evidence commit: `da2483d50fbfe9bc704e27711321a5626c789852`
+
 ## Conclusion
 
 **Stage 2 remains CONDITIONAL PASS.**
