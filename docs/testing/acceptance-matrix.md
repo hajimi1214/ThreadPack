@@ -129,4 +129,12 @@ Validation: Chromium project-memory suite 41/41; Chromium project-library suite 
 
 NOT VERIFIED: browser-process kill, OS crash/power loss, disk exhaustion, arbitrary transaction interruption, real multi-hour device load or persistent restore resume. The lease is local cleanup coordination and does not authenticate a client or provide a resumable cursor.
 
+## Stage 8 task progress and backup scan announcement — 2026-12-03
+
+VERIFIED: task memory cards show the task's workflow state as a localized progress badge, separate from the memory review lifecycle status. Non-task memory cards do not show a task badge. Existing five-language task-state labels are reused. The backup preflight completion heading now exposes a short named `role="status"`; the full memory preview and its pagination stay outside the live status region, so page changes do not queue the whole list for announcement.
+
+Validation: the new task-card browser flow checks in-progress/blocked versus needs-review, the absence of a task badge on a preference fact, all five languages and a 360px no-overflow viewport. It passes 1/1 on Chromium, Firefox and WebKit. The backup restore localization flow checks the completion status role and per-fact preview in all five languages; it passes 1/1 on Chromium, Firefox and WebKit. Updated full Chromium project-memory and project-library suites pass 42/42 and 18/18. TypeScript and production Web/CLI build pass.
+
+NOT VERIFIED: screen-reader/browser combinations, a full accessibility audit, full-site keyboard access, complete Stage 8 or overall product acceptance. Role exposure and localized content tests do not substitute for manual assistive-technology evaluation.
+
 At the 2026-12-02 checkpoint, backup preflight previewed the target version and counted source memory records declaring both AI origin and confirmed status. The summary used fixed copy and counts, without project names, fact topics, statements or evidence references. Its browser suites and Node/MCP counts below are historical results for that checkpoint and are superseded by the 2026-12-03 per-memory preview results above. The preview was declaration-level at that time; full fact validation, evidence binding and trust-chain validation continue during restore. Real historical backup compatibility remains NOT VERIFIED. Earlier attempts and evidence remain under `docs/release/evidence/ultimate-stage8/`.
