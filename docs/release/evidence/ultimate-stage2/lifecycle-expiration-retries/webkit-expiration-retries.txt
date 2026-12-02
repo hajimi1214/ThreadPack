@@ -1,0 +1,13 @@
+[WebServer] (node:33636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:36032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:32892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-memory.spec.ts:1387:1 › a project-memory read retries two stale expiration snapshots without duplicate events (23.5s)
+  ok 2 [webkit] › tests\browser\project-memory.spec.ts:1478:1 › concurrent project-memory reads expire one fact once without failing either reader (14.0s)
+
+  2 passed (1.0m)

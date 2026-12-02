@@ -1,0 +1,51 @@
+# Stage 2 follow-up: bounded retry for concurrent fact expiration
+
+Date: 2026-12-03
+
+Repository: `hajimi1214/ThreadPack`
+
+Candidate branch: `release-candidate/third-round-stage5-baseline`
+
+## Conclusion
+
+**Stage 2 remains CONDITIONAL PASS.**
+
+Trusted expiration previously retried one stale fact or trust-chain snapshot. A second concurrent change could surface an error even though atomicity was preserved. This follow-up allows four retries after the initial attempt, rereading the fact between attempts. A fact another reader has already terminalized is treated as complete; no retry can publish an unsigned or duplicate terminal event because the fact mutation, signed event and trust head remain in one IndexedDB transaction.
+
+The remaining bound is deliberate: after five stale attempts (one initial attempt plus four retries), the current read fails and leaves the due fact unchanged for a later read. Sustained contention beyond that bound is **NOT VERIFIED** and remains P2. Semantic paraphrases are still outside exact normalized duplicate detection. Linux browser E2E and the previously recorded Firefox/WebKit full-suite capability skips are also **NOT VERIFIED**.
+
+## Changes
+
+- `src/projects/store.ts` defines a fixed four-retry limit for trusted expiration and centralizes recognition of stale fact/trust snapshots. Other errors still fail immediately.
+- `tests/browser/project-memory.spec.ts` has a deterministic single-page fault-injection test that makes the initial expiration candidate and its first reload stale, then verifies the next retry commits each due fact once. A separate two-tab test continues to verify concurrent readers.
+- The deterministic regression checks the exact signed expiration event referenced by each terminal status-history row and verifies the trust sequence advances exactly once per fact.
+- The unfinished Stage 3 restore-resume draft is excluded from this change and preserved locally in `stash@{0}` as `WIP stage3 backup restore resume draft, unverified`.
+
+## Verification
+
+Test data is synthetic. Current-source results:
+
+| Scope | Result |
+| --- | --- |
+| Windows TypeScript check | **VERIFIED**, `npm run check`, exit code 0. |
+| Windows Node/MCP suite | **VERIFIED**, 278 total: 277 passed, 0 failed, 1 POSIX-only ACL test skipped. |
+| Windows production Web/CLI build | **VERIFIED**, `npm run build`, exit code 0. |
+| Linux TypeScript check | **VERIFIED**, Node.js 22.16.0 Debian Bookworm container, exit code 0. |
+| Linux Node/MCP suite | **VERIFIED**, 278 total: 277 passed, 0 failed, 1 Windows-only ACL test skipped. |
+| Linux production Web/CLI build | **VERIFIED**, exit code 0. |
+| Chromium stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
+| Firefox stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
+| WebKit stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
+| Full Chromium project-memory suite | **VERIFIED on rerun**, 43/43. The preceding full run passed 42/43; an unrelated task-card save timed out once and its isolated rerun passed 1/1. Both full-run logs are retained. |
+| Linux browser E2E | **NOT VERIFIED**; no Linux Playwright browser is installed in the current environment. |
+| Full Firefox/WebKit project-memory suites | **NOT RUN** in this follow-up; earlier full-suite capability skips remain recorded. |
+
+The Linux checks ran in an isolated container over a read-only source mount with an ephemeral working copy; the original Windows workspace and `main` were not altered. No browser was installed or claimed for that Linux run.
+
+## Evidence
+
+Logs and byte-level SHA-256 values are stored in `docs/release/evidence/ultimate-stage2/lifecycle-expiration-retries/`. The initial Chromium full-suite attempt and its clean rerun are both retained so the transient failure remains visible.
+
+## Scope and remaining stage limitations
+
+This follow-up changes only trusted expiration retry behavior. It does not establish real-world identity, semantic duplicate detection, physical multi-device recovery or real external AI-client exchange. The broader Stage 2 result remains **CONDITIONAL PASS** due to the unverified browser/platform cases and the bounded retry limit above.

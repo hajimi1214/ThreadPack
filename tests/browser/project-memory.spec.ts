@@ -74,7 +74,7 @@ async function readProjectMemorySnapshot(page: Page, projectId: string) {
     const [facts, trust, eventRecords] = await Promise.all([
       read<Record<string, unknown>[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(id))),
       read<{ sequence: number; headHash: string } | undefined>(transaction.objectStore('projectTrust').get(id)),
-      read<{ event: { eventType: string; subjectId: string; sequence: number } }[]>(
+      read<{ event: { id: string; eventType: string; subjectId: string; sequence: number; details?: Record<string, unknown> } }[]>(
         transaction.objectStore('trustEvents').index('projectId').getAll(IDBKeyRange.only(id))),
     ]);
     await transactionDone;
@@ -1384,6 +1384,97 @@ test('an aborted unsigned-claim expiration keeps its review state until a signed
   expect(completed.trustSequence).toBe(before.trustSequence + 1);
 });
 
+test('a project-memory read retries two stale expiration snapshots without duplicate events', async ({ page }) => {
+  test.setTimeout(120_000);
+  const createdAt = new Date('2026-11-27T12:00:00.000Z');
+  const expiredAt = new Date('2026-12-03T00:00:00.000Z');
+  await page.clock.install({ time: createdAt });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statements = [
+    'Concurrent readers must persist one expiration event per fact.',
+    'Repeated stale snapshots must not fail later expirations.',
+    'Every due fact must remain signed under concurrent reads.',
+  ];
+  for (const [index, statement] of statements.entries()) {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('decision');
+    await form.locator('input').nth(0).fill(`Concurrent expiration ${index + 1}`);
+    await form.locator('textarea').nth(0).fill(statement);
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill('2026-11-28');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+  }
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  try {
+    await page.clock.setFixedTime(expiredAt);
+    const firstFactId = (before.facts.find(item => item.statement === statements[0]) as { id: string } | undefined)?.id;
+    expect(firstFactId).toBeTruthy();
+    if (!firstFactId) throw new Error('The first expiring fact is unavailable.');
+    await page.evaluate(memoryKey => {
+      const testWindow = window as Window & {
+        __threadpackStaleExpiryReadCount?: number;
+        __clearThreadpackStaleExpiryReads?: () => void;
+      };
+      const prototype = IDBObjectStore.prototype;
+      const originalGet = prototype.get;
+      let matchingReads = 0;
+      testWindow.__threadpackStaleExpiryReadCount = 0;
+      testWindow.__clearThreadpackStaleExpiryReads = () => {
+        prototype.get = originalGet;
+        delete testWindow.__clearThreadpackStaleExpiryReads;
+      };
+      prototype.get = function (key: IDBValidKey | IDBKeyRange) {
+        const request = originalGet.call(this, key);
+        if (this.name === 'memory' && key === memoryKey) {
+          matchingReads++;
+          if (matchingReads === 1 || matchingReads === 3) {
+            testWindow.__threadpackStaleExpiryReadCount = (testWindow.__threadpackStaleExpiryReadCount ?? 0) + 1;
+            request.addEventListener('success', () => {
+              const fact = request.result as { updatedAt?: number } | undefined;
+              if (fact) fact.updatedAt = (fact.updatedAt ?? 0) - 1;
+            }, { once: true });
+          }
+        }
+        return request;
+      };
+    }, `${projectId}\0${firstFactId}`);
+    await page.getByRole('button', { name: 'Projects', exact: true }).click();
+    const expiredDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    await expiredDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+    for (const statement of statements) {
+      await expect(expiredDialog.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible();
+    }
+    await expect(expiredDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => (window as Window & { __threadpackStaleExpiryReadCount?: number })
+      .__threadpackStaleExpiryReadCount)).toBe(2);
+    await page.evaluate(() =>
+      (window as Window & { __clearThreadpackStaleExpiryReads?: () => void }).__clearThreadpackStaleExpiryReads?.());
+    const after = await readProjectMemorySnapshot(page, projectId!);
+    expect(after.trustSequence).toBe(before.trustSequence + statements.length);
+    for (const statement of statements) {
+      const fact = after.facts.find(item => item.statement === statement) as {
+        id: string; status: string; statusHistory?: { trustEventId?: string }[]
+      } | undefined;
+      expect(fact?.status).toBe('expired');
+      const eventId = fact?.statusHistory?.at(-1)?.trustEventId;
+      expect(after.events.filter(event => event.eventType === 'claim.confirmation-revoked' && event.subjectId === fact?.id))
+        .toHaveLength(1);
+      expect(after.events.find(event => event.id === eventId)?.details?.toStatus).toBe('expired');
+    }
+  } finally {
+    await page.evaluate(() =>
+      (window as Window & { __clearThreadpackStaleExpiryReads?: () => void }).__clearThreadpackStaleExpiryReads?.());
+  }
+});
+
 test('concurrent project-memory reads expire one fact once without failing either reader', async ({ page }) => {
   test.setTimeout(120_000);
   const createdAt = new Date('2026-11-27T12:00:00.000Z');
@@ -1404,6 +1495,7 @@ test('concurrent project-memory reads expire one fact once without failing eithe
   await form.locator('input[type="date"]').fill('2026-11-28');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+  const before = await readProjectMemorySnapshot(page, projectId!);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   const secondPage = await page.context().newPage();
@@ -1427,9 +1519,11 @@ test('concurrent project-memory reads expire one fact once without failing eithe
     ]);
     await expect(firstDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
     await expect(secondDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
-    const snapshot = await readProjectMemorySnapshot(page, projectId!);
-    expect(snapshot.events.filter(event => event.eventType === 'claim.confirmation-revoked'
-      && event.subjectId === snapshot.facts.find(item => item.statement === statement)?.id)).toHaveLength(1);
+    const after = await readProjectMemorySnapshot(page, projectId!);
+    expect(after.trustSequence).toBe(before.trustSequence + 1);
+    const fact = after.facts.find(item => item.statement === statement) as { id: string } | undefined;
+    expect(after.events.filter(event => event.eventType === 'claim.confirmation-revoked' && event.subjectId === fact?.id))
+      .toHaveLength(1);
   } finally {
     await secondPage.close();
   }

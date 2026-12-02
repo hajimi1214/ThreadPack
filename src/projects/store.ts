@@ -23,6 +23,7 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
+const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
 const RESTORE_LEASE_RENEW_INTERVAL = 60 * 60 * 1000;
 const UPDATE_REVIEW_STALE_AFTER = 5 * 60 * 1000;
 const encoder = new TextEncoder();
@@ -1516,6 +1517,11 @@ async function commitTrustedMemoryStatusTransition(
   return updated;
 }
 
+function isStaleTrustedMemoryTransitionError(error: unknown): boolean {
+  return error instanceof Error
+    && /trust history changed during signing|fact changed before its signed .* event could be committed|related conflict changed before the signed lifecycle event could be committed/i.test(error.message);
+}
+
 async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now()): Promise<void> {
   const trust = await getProjectTrustSummary(projectId);
   if (trust.readyForConfirmations) {
@@ -1527,19 +1533,21 @@ async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now
         && fact.expiresAt !== undefined && fact.expiresAt <= observedAt).map(fact => fact.id);
     });
     for (const factId of dueIds) {
-      const fact = await withTransaction(['memory'], 'readonly', transaction =>
+      let candidate = await withTransaction(['memory'], 'readonly', transaction =>
         idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
-      if (!fact || isTerminalMemoryStatus(fact.status) || fact.expiresAt === undefined || fact.expiresAt > observedAt) continue;
-      try {
-        await commitTrustedMemoryStatusTransition(projectId, fact, 'expired', observedAt);
-      } catch (error) {
-        const staleSnapshot = error instanceof Error
-          && /trust history changed during signing|fact changed before its signed .* event could be committed|related conflict changed before the signed lifecycle event could be committed/i.test(error.message);
-        if (!staleSnapshot) throw error;
-        const latest = await withTransaction(['memory'], 'readonly', transaction =>
-          idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
-        if (!latest || isTerminalMemoryStatus(latest.status) || latest.expiresAt === undefined || latest.expiresAt > observedAt) continue;
-        await commitTrustedMemoryStatusTransition(projectId, latest, 'expired', observedAt);
+      for (let attempt = 0; attempt <= TRUSTED_EXPIRATION_STALE_RETRY_LIMIT; attempt++) {
+        if (!candidate || isTerminalMemoryStatus(candidate.status) || candidate.expiresAt === undefined || candidate.expiresAt > observedAt) break;
+        try {
+          await commitTrustedMemoryStatusTransition(projectId, candidate, 'expired', observedAt);
+          break;
+        } catch (error) {
+          if (!isStaleTrustedMemoryTransitionError(error)) throw error;
+          const latest = await withTransaction(['memory'], 'readonly', transaction =>
+            idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
+          if (!latest || isTerminalMemoryStatus(latest.status) || latest.expiresAt === undefined || latest.expiresAt > observedAt) break;
+          if (attempt === TRUSTED_EXPIRATION_STALE_RETRY_LIMIT) throw error;
+          candidate = latest;
+        }
       }
     }
     return;

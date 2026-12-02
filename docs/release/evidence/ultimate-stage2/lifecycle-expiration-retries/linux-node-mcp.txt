@@ -1,0 +1,1682 @@
+
+> threadpack@1.7.1 test
+> tsx --test --test-concurrency=1 tests/*.test.ts
+
+TAP version 13
+# Subtest: backup migration identities are deterministic and bind their source format and digest
+ok 1 - backup migration identities are deterministic and bind their source format and digest
+  ---
+  duration_ms: 3.669431
+  type: 'test'
+  ...
+# Subtest: built-in cleanup recipes describe their options and preserve exact custom rules
+ok 2 - built-in cleanup recipes describe their options and preserve exact custom rules
+  ---
+  duration_ms: 3.37335
+  type: 'test'
+  ...
+# Subtest: manual edits leave the quick-recipe state and empty rules stay empty
+ok 3 - manual edits leave the quick-recipe state and empty rules stay empty
+  ---
+  duration_ms: 0.247373
+  type: 'test'
+  ...
+# Subtest: CLI exports redacted Markdown while keeping input intact and diagnostics content-free
+ok 4 - CLI exports redacted Markdown while keeping input intact and diagnostics content-free
+  ---
+  duration_ms: 137.580215
+  type: 'test'
+  ...
+# Subtest: CLI saves a byte-for-byte original copy beside the cleaned export without changing input
+ok 5 - CLI saves a byte-for-byte original copy beside the cleaned export without changing input
+  ---
+  duration_ms: 91.602096
+  type: 'test'
+  ...
+# Subtest: CLI preserves stdin bytes and keeps JSONL machine fields unchanged with Chinese diagnostics
+ok 6 - CLI preserves stdin bytes and keeps JSONL machine fields unchanged with Chinese diagnostics
+  ---
+  duration_ms: 100.846576
+  type: 'test'
+  ...
+# Subtest: CLI protects both output destinations and all source aliases for original copies
+ok 7 - CLI protects both output destinations and all source aliases for original copies
+  ---
+  duration_ms: 606.493436
+  type: 'test'
+  ...
+# Subtest: CLI translates Markdown headings, warnings, reports, and errors without translating JSON schema keys
+ok 8 - CLI translates Markdown headings, warnings, reports, and errors without translating JSON schema keys
+  ---
+  duration_ms: 386.199723
+  type: 'test'
+  ...
+# Subtest: CLI localizes exports, warnings, diagnostics, and help in all five languages
+ok 9 - CLI localizes exports, warnings, diagnostics, and help in all five languages
+  ---
+  duration_ms: 2229.604669
+  type: 'test'
+  ...
+# Subtest: CLI refuses overwriting output unless force is explicit
+ok 10 - CLI refuses overwriting output unless force is explicit
+  ---
+  duration_ms: 200.117357
+  type: 'test'
+  ...
+# Subtest: CLI refuses input=output and hard-linked aliases even with force
+ok 11 - CLI refuses input=output and hard-linked aliases even with force
+  ---
+  duration_ms: 142.831648
+  type: 'test'
+  ...
+# Subtest: CLI exports parseable canonical JSONL from stdin
+ok 12 - CLI exports parseable canonical JSONL from stdin
+  ---
+  duration_ms: 85.864661
+  type: 'test'
+  ...
+# Subtest: CLI report contains aggregate statistics and no message content
+ok 13 - CLI report contains aggregate statistics and no message content
+  ---
+  duration_ms: 92.589681
+  type: 'test'
+  ...
+# Subtest: CLI report carries content-free integrity codes for unknown provider records
+ok 14 - CLI report carries content-free integrity codes for unknown provider records
+  ---
+  duration_ms: 84.742811
+  type: 'test'
+  ...
+# Subtest: CLI timestamp mode selects valid recent messages and reports the handoff range and budget counts
+ok 15 - CLI timestamp mode selects valid recent messages and reports the handoff range and budget counts
+  ---
+  duration_ms: 169.542605
+  type: 'test'
+  ...
+# Subtest: CLI report names every message shortened or omitted by the handoff budget
+ok 16 - CLI report names every message shortened or omitted by the handoff budget
+  ---
+  duration_ms: 259.659742
+  type: 'test'
+  ...
+# Subtest: CLI handoff includes redacted notes and selected messages with independent NOTE aliases
+ok 17 - CLI handoff includes redacted notes and selected messages with independent NOTE aliases
+  ---
+  duration_ms: 140.868527
+  type: 'test'
+  ...
+# Subtest: CLI rejects malformed notes without exposing their contents
+ok 18 - CLI rejects malformed notes without exposing their contents
+  ---
+  duration_ms: 588.192923
+  type: 'test'
+  ...
+# Subtest: CLI validates repeated handoff message numbers against the selected conversation
+ok 19 - CLI validates repeated handoff message numbers against the selected conversation
+  ---
+  duration_ms: 407.626542
+  type: 'test'
+  ...
+# Subtest: CLI keeps a pinned duplicate tool message in the handoff
+ok 20 - CLI keeps a pinned duplicate tool message in the handoff
+  ---
+  duration_ms: 100.591406
+  type: 'test'
+  ...
+# Subtest: CLI reports warning details in JSON and stderr while retaining warningCount
+ok 21 - CLI reports warning details in JSON and stderr while retaining warningCount
+  ---
+  duration_ms: 90.705257
+  type: 'test'
+  ...
+# Subtest: CLI keeps notes, source, redaction, and output files separate across hard-linked aliases
+ok 22 - CLI keeps notes, source, redaction, and output files separate across hard-linked aliases
+  ---
+  duration_ms: 329.529948
+  type: 'test'
+  ...
+# Subtest: CLI help documents the recent-message default
+ok 23 - CLI help documents the recent-message default
+  ---
+  duration_ms: 283.155066
+  type: 'test'
+  ...
+# Subtest: CLI report uses a fixed schema format and never echoes a private source label
+ok 24 - CLI report uses a fixed schema format and never echoes a private source label
+  ---
+  duration_ms: 134.047509
+  type: 'test'
+  ...
+# Subtest: CLI rejects invalid numeric arguments and unknown flags without echoing input
+ok 25 - CLI rejects invalid numeric arguments and unknown flags without echoing input
+  ---
+  duration_ms: 511.316262
+  type: 'test'
+  ...
+# Subtest: CLI rejects empty input and unavailable conversation numbers
+ok 26 - CLI rejects empty input and unavailable conversation numbers
+  ---
+  duration_ms: 191.095313
+  type: 'test'
+  ...
+# Subtest: CLI rejects oversized files before reading their content
+ok 27 - CLI rejects oversized files before reading their content
+  ---
+  duration_ms: 147.307005
+  type: 'test'
+  ...
+# Subtest: CLI creates an explicitly labeled deterministic handoff
+ok 28 - CLI creates an explicitly labeled deterministic handoff
+  ---
+  duration_ms: 124.354978
+  type: 'test'
+  ...
+# Subtest: CLI redacts bare URL credentials in every cleaned format and exposes overlap counts without values
+ok 29 - CLI redacts bare URL credentials in every cleaned format and exposes overlap counts without values
+  ---
+  duration_ms: 926.675176
+  type: 'test'
+  ...
+# Subtest: CLI email mode never partially labels a standalone multi-at credential as an email
+ok 30 - CLI email mode never partially labels a standalone multi-at credential as an email
+  ---
+  duration_ms: 90.507546
+  type: 'test'
+  ...
+# Subtest: CLI can explicitly retain emails and rejects contradictory email flags
+ok 31 - CLI can explicitly retain emails and rejects contradictory email flags
+  ---
+  duration_ms: 188.39409
+  type: 'test'
+  ...
+# Subtest: CLI custom literal redaction remains active with --no-redact and preserves significant spaces
+ok 32 - CLI custom literal redaction remains active with --no-redact and preserves significant spaces
+  ---
+  duration_ms: 97.378729
+  type: 'test'
+  ...
+# Subtest: CLI custom redaction report contains only aggregate custom counts
+ok 33 - CLI custom redaction report contains only aggregate custom counts
+  ---
+  duration_ms: 104.206085
+  type: 'test'
+  ...
+# Subtest: CLI protects custom rule files and their hard-linked aliases from both input and output roles
+ok 34 - CLI protects custom rule files and their hard-linked aliases from both input and output roles
+  ---
+  duration_ms: 319.007136
+  type: 'test'
+  ...
+# Subtest: CLI rejects invalid custom rule files without leaking values or file paths
+ok 35 - CLI rejects invalid custom rule files without leaking values or file paths
+  ---
+  duration_ms: 394.264281
+  type: 'test'
+  ...
+# Subtest: selected grammars highlight tokens while preserving exact code and whitespace
+ok 36 - selected grammars highlight tokens while preserving exact code and whitespace
+  ---
+  duration_ms: 57.968767
+  type: 'test'
+  ...
+# Subtest: unsupported, inherited, and oversized language inputs stay complete plain text
+ok 37 - unsupported, inherited, and oversized language inputs stay complete plain text
+  ---
+  duration_ms: 0.635982
+  type: 'test'
+  ...
+# Subtest: React renders malicious-looking code as escaped text rather than executable elements
+ok 38 - React renders malicious-looking code as escaped text rather than executable elements
+  ---
+  duration_ms: 25.19361
+  type: 'test'
+  ...
+# Subtest: wrap mode changes only presentation and preserves empty lines and trailing whitespace
+ok 39 - wrap mode changes only presentation and preserves empty lines and trailing whitespace
+  ---
+  duration_ms: 2.320414
+  type: 'test'
+  ...
+# Subtest: Codex JSONL imports response records once, converts images and preserves tool call arguments
+ok 40 - Codex JSONL imports response records once, converts images and preserves tool call arguments
+  ---
+  duration_ms: 14.679691
+  type: 'test'
+  ...
+# Subtest: Codex reasoning records and non-message events retain distinct timeline meaning
+ok 41 - Codex reasoning records and non-message events retain distinct timeline meaning
+  ---
+  duration_ms: 2.80131
+  type: 'test'
+  ...
+# Subtest: Claude Code tool_result is a tool output even inside a user envelope
+ok 42 - Claude Code tool_result is a tool output even inside a user envelope
+  ---
+  duration_ms: 27.015833
+  type: 'test'
+  ...
+# Subtest: ChatGPT follows only the active branch in parent order
+ok 43 - ChatGPT follows only the active branch in parent order
+  ---
+  duration_ms: 2.817093
+  type: 'test'
+  ...
+# Subtest: generic OpenAI tool calls retain arguments and pair with their result
+ok 44 - generic OpenAI tool calls retain arguments and pair with their result
+  ---
+  duration_ms: 2.30841
+  type: 'test'
+  ...
+# Subtest: integrity checks report duplicate IDs, missing parents, cycles, and unmatched tool events
+ok 45 - integrity checks report duplicate IDs, missing parents, cycles, and unmatched tool events
+  ---
+  duration_ms: 0.906642
+  type: 'test'
+  ...
+# Subtest: malformed and unknown JSONL records are reported and unknown records remain in the timeline
+ok 46 - malformed and unknown JSONL records are reported and unknown records remain in the timeline
+  ---
+  duration_ms: 0.651564
+  type: 'test'
+  ...
+# Subtest: Codex session metadata and unknown records survive cleaned interchange exports
+ok 47 - Codex session metadata and unknown records survive cleaned interchange exports
+  ---
+  duration_ms: 1.923658
+  type: 'test'
+  ...
+# Subtest: cleaned ThreadPack session JSONL round-trips branches and source provenance
+ok 48 - cleaned ThreadPack session JSONL round-trips branches and source provenance
+  ---
+  duration_ms: 2.563628
+  type: 'test'
+  ...
+# Subtest: malformed ChatGPT mapping entries remain reviewable timeline records
+ok 49 - malformed ChatGPT mapping entries remain reviewable timeline records
+  ---
+  duration_ms: 0.981915
+  type: 'test'
+  ...
+# Subtest: unrecognized conversation entries in a mixed archive are retained as timeline events
+ok 50 - unrecognized conversation entries in a mixed archive are retained as timeline events
+  ---
+  duration_ms: 0.694771
+  type: 'test'
+  ...
+# Subtest: ChatGPT image asset pointers are labeled without pretending to contain image bytes
+ok 51 - ChatGPT image asset pointers are labeled without pretending to contain image bytes
+  ---
+  duration_ms: 0.880939
+  type: 'test'
+  ...
+# Subtest: Claude exports support multiple conversations and human sender
+ok 52 - Claude exports support multiple conversations and human sender
+  ---
+  duration_ms: 0.405133
+  type: 'test'
+  ...
+# Subtest: Claude message UUIDs, parent links, and original timestamps remain traceable
+ok 53 - Claude message UUIDs, parent links, and original timestamps remain traceable
+  ---
+  duration_ms: 0.54149
+  type: 'test'
+  ...
+# Subtest: canonical JSONL round-trips without losing content or Unicode
+ok 54 - canonical JSONL round-trips without losing content or Unicode
+  ---
+  duration_ms: 0.50225
+  type: 'test'
+  ...
+# Subtest: JSONL parsing accepts a known source byte length without re-encoding the text
+ok 55 - JSONL parsing accepts a known source byte length without re-encoding the text
+  ---
+  duration_ms: 0.730724
+  type: 'test'
+  ...
+# Subtest: stdin text automatically recognizes JSONL and generic messages JSON
+ok 56 - stdin text automatically recognizes JSONL and generic messages JSON
+  ---
+  duration_ms: 1.02839
+  type: 'test'
+  ...
+# Subtest: invalid JSON errors; partial JSONL explicitly reports dropped lines
+ok 57 - invalid JSON errors; partial JSONL explicitly reports dropped lines
+  ---
+  duration_ms: 0.880949
+  type: 'test'
+  ...
+# Subtest: unknown JSON schema is retained verbatim and reported
+ok 58 - unknown JSON schema is retained verbatim and reported
+  ---
+  duration_ms: 0.378278
+  type: 'test'
+  ...
+# Subtest: known JSON schemas preserve unknown role content with content-free warnings
+ok 59 - known JSON schemas preserve unknown role content with content-free warnings
+  ---
+  duration_ms: 1.018789
+  type: 'test'
+  ...
+# Subtest: normalized JSONL preserves partial-import integrity for a forward-compatible role
+ok 60 - normalized JSONL preserves partial-import integrity for a forward-compatible role
+  ---
+  duration_ms: 0.84182
+  type: 'test'
+  ...
+# Subtest: empty known conversations warn, while empty ChatGPT root nodes do not become fake messages
+ok 61 - empty known conversations warn, while empty ChatGPT root nodes do not become fake messages
+  ---
+  duration_ms: 0.735715
+  type: 'test'
+  ...
+# Subtest: plain text role headings split messages while source code is preserved
+ok 62 - plain text role headings split messages while source code is preserved
+  ---
+  duration_ms: 1.323288
+  type: 'test'
+  ...
+# Subtest: transcript-like lines inside fenced code never split messages
+ok 63 - transcript-like lines inside fenced code never split messages
+  ---
+  duration_ms: 0.281101
+  type: 'test'
+  ...
+# Subtest: cleanup does not mutate source or shorten user/assistant code
+ok 64 - cleanup does not mutate source or shorten user/assistant code
+  ---
+  duration_ms: 2.792934
+  type: 'test'
+  ...
+# Subtest: only exact tool duplicates are omitted; differing middles remain distinct
+ok 65 - only exact tool duplicates are omitted; differing middles remain distinct
+  ---
+  duration_ms: 3.007637
+  type: 'test'
+  ...
+# Subtest: provider credentials, contextual secrets, bearer and emails get stable aliases
+ok 66 - provider credentials, contextual secrets, bearer and emails get stable aliases
+  ---
+  duration_ms: 0.887714
+  type: 'test'
+  ...
+# Subtest: PEM keys and JSON embedded base64 images are removed without invalidating JSON text
+ok 67 - PEM keys and JSON embedded base64 images are removed without invalidating JSON text
+  ---
+  duration_ms: 0.548134
+  type: 'test'
+  ...
+# Subtest: redaction scans the entire tool output before trimming can remove credential boundaries
+ok 68 - redaction scans the entire tool output before trimming can remove credential boundaries
+  ---
+  duration_ms: 0.438931
+  type: 'test'
+  ...
+# Subtest: a trim boundary cannot hide a provider prefix and expose its credential suffix
+ok 69 - a trim boundary cannot hide a provider prefix and expose its credential suffix
+  ---
+  duration_ms: 0.464434
+  type: 'test'
+  ...
+# Subtest: archive format and report metadata never inherit arbitrary source credentials
+ok 70 - archive format and report metadata never inherit arbitrary source credentials
+  ---
+  duration_ms: 0.868309
+  type: 'test'
+  ...
+# Subtest: image removal preserves prose on the next line
+ok 71 - image removal preserves prose on the next line
+  ---
+  duration_ms: 0.319549
+  type: 'test'
+  ...
+# Subtest: multimodal base64 line wrapping is normalized before cleanup
+ok 72 - multimodal base64 line wrapping is normalized before cleanup
+  ---
+  duration_ms: 0.474744
+  type: 'test'
+  ...
+# Subtest: redaction covers exported title and source with aliases stable across metadata and messages
+ok 73 - redaction covers exported title and source with aliases stable across metadata and messages
+  ---
+  duration_ms: 0.751728
+  type: 'test'
+  ...
+# Subtest: a provider token overlapping an assignment is replaced only once per occurrence
+ok 74 - a provider token overlapping an assignment is replaced only once per occurrence
+  ---
+  duration_ms: 0.279598
+  type: 'test'
+  ...
+# Subtest: minimum tool budget retains both ends and reports the exact omitted count
+ok 75 - minimum tool budget retains both ends and reports the exact omitted count
+  ---
+  duration_ms: 0.390763
+  type: 'test'
+  ...
+# Subtest: prefixed environment variables and connection strings are redacted
+ok 76 - prefixed environment variables and connection strings are redacted
+  ---
+  duration_ms: 0.481878
+  type: 'test'
+  ...
+# Subtest: disabling every transform preserves content, including credentials and emails
+ok 77 - disabling every transform preserves content, including credentials and emails
+  ---
+  duration_ms: 0.186599
+  type: 'test'
+  ...
+# Subtest: handoff includes explicit notes, pinned clean content and recent context
+ok 78 - handoff includes explicit notes, pinned clean content and recent context
+  ---
+  duration_ms: 1.731597
+  type: 'test'
+  ...
+# Subtest: source-order mode keeps the existing recent window when messages are pinned
+ok 79 - source-order mode keeps the existing recent window when messages are pinned
+  ---
+  duration_ms: 0.396977
+  type: 'test'
+  ...
+# Subtest: timestamp mode selects by valid timestamps and restores source order for display
+ok 80 - timestamp mode selects by valid timestamps and restores source order for display
+  ---
+  duration_ms: 0.748631
+  type: 'test'
+  ...
+# Subtest: timestamp ties use later source position and missing or invalid timestamps are excluded
+ok 81 - timestamp ties use later source position and missing or invalid timestamps are excluded
+  ---
+  duration_ms: 0.500807
+  type: 'test'
+  ...
+# Subtest: handoff honors budget for recent content and explicitly preserves oversized pins
+ok 82 - handoff honors budget for recent content and explicitly preserves oversized pins
+  ---
+  duration_ms: 0.744853
+  type: 'test'
+  ...
+# Subtest: handoff summary identifies recent messages omitted by the text budget
+ok 83 - handoff summary identifies recent messages omitted by the text budget
+  ---
+  duration_ms: 0.47211
+  type: 'test'
+  ...
+# Subtest: handoff budget shares excerpts across multiple long recent messages
+ok 84 - handoff budget shares excerpts across multiple long recent messages
+  ---
+  duration_ms: 0.660622
+  type: 'test'
+  ...
+# Subtest: fenced exports cannot be broken by backticks inside message bodies
+ok 85 - fenced exports cannot be broken by backticks inside message bodies
+  ---
+  duration_ms: 0.158582
+  type: 'test'
+  ...
+# Subtest: IDs normalize to deterministic sequential references regardless of provider identifiers
+ok 86 - IDs normalize to deterministic sequential references regardless of provider identifiers
+  ---
+  duration_ms: 0.429904
+  type: 'test'
+  ...
+# Subtest: provider credentials in identifiers or invalid timestamps cannot leak through normalized exports
+ok 87 - provider credentials in identifiers or invalid timestamps cannot leak through normalized exports
+  ---
+  duration_ms: 1.139554
+  type: 'test'
+  ...
+# Subtest: ChatGPT parent cycles terminate and report incomplete import
+ok 88 - ChatGPT parent cycles terminate and report incomplete import
+  ---
+  duration_ms: 0.564907
+  type: 'test'
+  ...
+# Subtest: invalid numeric limits fail rather than silently producing broken exports
+ok 89 - invalid numeric limits fail rather than silently producing broken exports
+  ---
+  duration_ms: 0.470025
+  type: 'test'
+  ...
+# Subtest: custom values are literal and still redacted when both standard scanners are disabled
+ok 90 - custom values are literal and still redacted when both standard scanners are disabled
+  ---
+  duration_ms: 3.427112
+  type: 'test'
+  ...
+# Subtest: repeated custom values use stable aliases across messages, title and source without mutation
+ok 91 - repeated custom values use stable aliases across messages, title and source without mutation
+  ---
+  duration_ms: 2.210691
+  type: 'test'
+  ...
+# Subtest: Unicode, multiline text and meaningful leading or trailing spaces match exactly
+ok 92 - Unicode, multiline text and meaningful leading or trailing spaces match exactly
+  ---
+  duration_ms: 0.441928
+  type: 'test'
+  ...
+# Subtest: overlapping standard and custom matches choose the longest interval and custom wins exact ties
+ok 93 - overlapping standard and custom matches choose the longest interval and custom wins exact ties
+  ---
+  duration_ms: 3.202415
+  type: 'test'
+  ...
+# Subtest: crossing custom intervals remove their full union rather than leaving a sensitive suffix
+ok 94 - crossing custom intervals remove their full union rather than leaving a sensitive suffix
+  ---
+  duration_ms: 1.127365
+  type: 'test'
+  ...
+# Subtest: crossing standard and custom intervals cover both boundaries and prefer the longer owner
+ok 95 - crossing standard and custom intervals cover both boundaries and prefer the longer owner
+  ---
+  duration_ms: 0.856881
+  type: 'test'
+  ...
+# Subtest: custom values are scanned before tool clipping can expose an unrecognizable tail
+ok 96 - custom values are scanned before tool clipping can expose an unrecognizable tail
+  ---
+  duration_ms: 23.992656
+  type: 'test'
+  ...
+# Subtest: deduplication compares raw outputs while custom scanning counts both repeated originals
+ok 97 - deduplication compares raw outputs while custom scanning counts both repeated originals
+  ---
+  duration_ms: 0.488673
+  type: 'test'
+  ...
+# Subtest: custom raw values never appear in changes, warnings or stats
+ok 98 - custom raw values never appear in changes, warnings or stats
+  ---
+  duration_ms: 0.508112
+  type: 'test'
+  ...
+# Subtest: custom validation enforces fixed limits without reflecting submitted input
+ok 99 - custom validation enforces fixed limits without reflecting submitted input
+  ---
+  duration_ms: 1.964442
+  type: 'test'
+  ...
+# Subtest: validation counts Unicode characters without trimming literal values
+ok 100 - validation counts Unicode characters without trimming literal values
+  ---
+  duration_ms: 0.790516
+  type: 'test'
+  ...
+# Subtest: no custom rules preserves the existing return shape with explicit zero count
+ok 101 - no custom rules preserves the existing return shape with explicit zero count
+  ---
+  duration_ms: 0.432478
+  type: 'test'
+  ...
+# Subtest: dense overlapping literal matches are merged while adjacent occurrences remain separate
+ok 102 - dense overlapping literal matches are merged while adjacent occurrences remain separate
+  ---
+  duration_ms: 18.58796
+  type: 'test'
+  ...
+# Subtest: link previews use one canonical project URL and an actual large preview image
+ok 103 - link previews use one canonical project URL and an actual large preview image
+  ---
+  duration_ms: 9.617168
+  type: 'test'
+  ...
+# Subtest: structured application data and the JavaScript-free fallback describe the real app
+ok 104 - structured application data and the JavaScript-free fallback describe the real app
+  ---
+  duration_ms: 5.73482
+  type: 'test'
+  ...
+# Subtest: crawler assets retain the GitHub Pages project prefix
+ok 105 - crawler assets retain the GitHub Pages project prefix
+  ---
+  duration_ms: 4.605255
+  type: 'test'
+  ...
+# Subtest: third-party license notices cover the offline highlighter and ZIP compressor
+ok 106 - third-party license notices cover the offline highlighter and ZIP compressor
+  ---
+  duration_ms: 7.766397
+  type: 'test'
+  ...
+# Subtest: only nonblank text in the four handoff note fields triggers draft protection
+ok 107 - only nonblank text in the four handoff note fields triggers draft protection
+  ---
+  duration_ms: 1.762601
+  type: 'test'
+  ...
+# Subtest: inherited or unrelated prototype keys do not count as saved handoff notes
+ok 108 - inherited or unrelated prototype keys do not count as saved handoff notes
+  ---
+  duration_ms: 0.409532
+  type: 'test'
+  ...
+# Subtest: redaction drafts accept CRLF and blank lines while preserving literal spaces and deduplicating
+ok 109 - redaction drafts accept CRLF and blank lines while preserving literal spaces and deduplicating
+  ---
+  duration_ms: 1.689051
+  type: 'test'
+  ...
+# Subtest: invalid redaction drafts are always dirty and return no submitted values
+ok 110 - invalid redaction drafts are always dirty and return no submitted values
+  ---
+  duration_ms: 1.15689
+  type: 'test'
+  ...
+# Subtest: dirty comparison distinguishes unapplied additions, removals and significant spaces
+ok 111 - dirty comparison distinguishes unapplied additions, removals and significant spaces
+  ---
+  duration_ms: 0.387357
+  type: 'test'
+  ...
+# Subtest: equivalent applied rule sets stay clean despite order, duplicates or line endings
+ok 112 - equivalent applied rule sets stay clean despite order, duplicates or line endings
+  ---
+  duration_ms: 0.291672
+  type: 'test'
+  ...
+# Subtest: draft validation agrees with Unicode limits and safely rejects corrupt applied state
+ok 113 - draft validation agrees with Unicode limits and safely rejects corrupt applied state
+  ---
+  duration_ms: 2.163735
+  type: 'test'
+  ...
+# Subtest: exact project/session/version/revision/message/quote bind
+ok 114 - exact project/session/version/revision/message/quote bind
+  ---
+  duration_ms: 16.72172
+  type: 'test'
+  ...
+# Subtest: wrong project scope fails closed
+ok 115 - wrong project scope fails closed
+  ---
+  duration_ms: 3.178427
+  type: 'test'
+  ...
+# Subtest: a copied project keeps its original source identity but binds to the current local project
+ok 116 - a copied project keeps its original source identity but binds to the current local project
+  ---
+  duration_ms: 4.13904
+  type: 'test'
+  ...
+# Subtest: wrong session or version cannot reuse a valid binding
+ok 117 - wrong session or version cannot reuse a valid binding
+  ---
+  duration_ms: 5.854854
+  type: 'test'
+  ...
+# Subtest: wrong revision fingerprint fails closed
+ok 118 - wrong revision fingerprint fails closed
+  ---
+  duration_ms: 2.612126
+  type: 'test'
+  ...
+# Subtest: wrong or missing message ID cannot redirect the binding
+ok 119 - wrong or missing message ID cannot redirect the binding
+  ---
+  duration_ms: 3.171863
+  type: 'test'
+  ...
+# Subtest: duplicate message IDs invalidate revision indexing
+ok 120 - duplicate message IDs invalidate revision indexing
+  ---
+  duration_ms: 0.824175
+  type: 'test'
+  ...
+# Subtest: wrong message fingerprint fails closed
+ok 121 - wrong message fingerprint fails closed
+  ---
+  duration_ms: 3.452073
+  type: 'test'
+  ...
+# Subtest: wrong quote fingerprint and byte range fail closed
+ok 122 - wrong quote fingerprint and byte range fail closed
+  ---
+  duration_ms: 4.179341
+  type: 'test'
+  ...
+# Subtest: version-two bindings require revision and exact UTF-8 quote fingerprints and range
+ok 123 - version-two bindings require revision and exact UTF-8 quote fingerprints and range
+  ---
+  duration_ms: 2.738182
+  type: 'test'
+  ...
+# Subtest: a quote in another message does not satisfy the specified message
+ok 124 - a quote in another message does not satisfy the specified message
+  ---
+  duration_ms: 2.567445
+  type: 'test'
+  ...
+# Subtest: the same quote in multiple messages remains tied to the selected message ID
+ok 125 - the same quote in multiple messages remains tied to the selected message ID
+  ---
+  duration_ms: 6.182209
+  type: 'test'
+  ...
+# Subtest: Unicode, CRLF, and multi-byte quote ranges select exact UTF-8 bytes
+ok 126 - Unicode, CRLF, and multi-byte quote ranges select exact UTF-8 bytes
+  ---
+  duration_ms: 3.466571
+  type: 'test'
+  ...
+# Subtest: source matching an unrelated statement does not imply support
+ok 127 - source matching an unrelated statement does not imply support
+  ---
+  duration_ms: 2.964884
+  type: 'test'
+  ...
+# Subtest: a malicious injection as the only evidence remains unsupported
+ok 128 - a malicious injection as the only evidence remains unsupported
+  ---
+  duration_ms: 2.933845
+  type: 'test'
+  ...
+# Subtest: a negated statement does not automatically support its positive form
+ok 129 - a negated statement does not automatically support its positive form
+  ---
+  duration_ms: 3.290361
+  type: 'test'
+  ...
+# Subtest: a user support attestation is bound to one claim and one evidence link
+ok 130 - a user support attestation is bound to one claim and one evidence link
+  ---
+  duration_ms: 6.284937
+  type: 'test'
+  ...
+# Subtest: one source can have independent evidence links on multiple claims
+ok 131 - one source can have independent evidence links on multiple claims
+  ---
+  duration_ms: 3.658061
+  type: 'test'
+  ...
+# Subtest: changing claim text invalidates a prior user support attestation
+ok 132 - changing claim text invalidates a prior user support attestation
+  ---
+  duration_ms: 3.438295
+  type: 'test'
+  ...
+# Subtest: an independent verification label cannot be accepted without a verifier record
+ok 133 - an independent verification label cannot be accepted without a verifier record
+  ---
+  duration_ms: 4.043324
+  type: 'test'
+  ...
+# Subtest: backup relation history is not trusted by the MCP projection
+ok 134 - backup relation history is not trusted by the MCP projection
+  ---
+  duration_ms: 6.686715
+  type: 'test'
+  ...
+# Subtest: legacy V1 evidence is rechecked and remains relation-unverified
+ok 135 - legacy V1 evidence is rechecked and remains relation-unverified
+  ---
+  duration_ms: 1.620312
+  type: 'test'
+  ...
+# Subtest: legacy V1 fingerprint cannot disambiguate duplicate message bodies
+ok 136 - legacy V1 fingerprint cannot disambiguate duplicate message bodies
+  ---
+  duration_ms: 1.897866
+  type: 'test'
+  ...
+# Subtest: source matching alone gives no context ranking advantage over an uncited claim
+ok 137 - source matching alone gives no context ranking advantage over an uncited claim
+  ---
+  duration_ms: 18.109629
+  type: 'test'
+  ...
+# Subtest: AI-provided relation fields are not accepted as parsed evidence attestation
+ok 138 - AI-provided relation fields are not accepted as parsed evidence attestation
+  ---
+  duration_ms: 0.926612
+  type: 'test'
+  ...
+# Subtest: handoff drafts round-trip only versioned settings and validate pinned message numbers
+ok 139 - handoff drafts round-trip only versioned settings and validate pinned message numbers
+  ---
+  duration_ms: 2.116149
+  type: 'test'
+  ...
+# Subtest: handoff drafts reject malformed structure, unsupported keys, duplicate pins and out-of-range numbers
+ok 140 - handoff drafts reject malformed structure, unsupported keys, duplicate pins and out-of-range numbers
+  ---
+  duration_ms: 0.705182
+  type: 'test'
+  ...
+# Subtest: handoff draft size limit is enforced on UTF-8 bytes for import and export
+ok 141 - handoff draft size limit is enforced on UTF-8 bytes for import and export
+  ---
+  duration_ms: 7.31936
+  type: 'test'
+  ...
+# Subtest: SHA-256 fingerprints are stable without exposing the input
+ok 142 - SHA-256 fingerprints are stable without exposing the input
+  ---
+  duration_ms: 14.773221
+  type: 'test'
+  ...
+# Subtest: all five interface languages have a complete nonblank dictionary
+ok 143 - all five interface languages have a complete nonblank dictionary
+  ---
+  duration_ms: 6.757941
+  type: 'test'
+  ...
+# Subtest: saved language wins, browser regions match, and unsupported preferences fall back safely
+ok 144 - saved language wins, browser regions match, and unsupported preferences fall back safely
+  ---
+  duration_ms: 0.336864
+  type: 'test'
+  ...
+# Subtest: Markdown preview renders GFM tables, task lists, and fenced code
+ok 145 - Markdown preview renders GFM tables, task lists, and fenced code
+  ---
+  duration_ms: 59.653945
+  type: 'test'
+  ...
+# Subtest: Markdown preview skips raw HTML, replaces remote images, and rejects unsafe link schemes
+ok 146 - Markdown preview skips raw HTML, replaces remote images, and rejects unsafe link schemes
+  ---
+  duration_ms: 10.928193
+  type: 'test'
+  ...
+# Subtest: MCP diagnostics validate local files and effective permissions without writing
+ok 147 - MCP diagnostics validate local files and effective permissions without writing
+  ---
+  duration_ms: 512.75097
+  type: 'test'
+  ...
+# Subtest: registered MCP client credentials are project-scoped, revocable, and stored only as hashes
+ok 148 - registered MCP client credentials are project-scoped, revocable, and stored only as hashes
+  ---
+  duration_ms: 940.486699
+  type: 'test'
+  ...
+# Subtest: POSIX MCP client registries reject group or other access to the parent directory
+ok 149 - POSIX MCP client registries reject group or other access to the parent directory
+  ---
+  duration_ms: 33.39914
+  type: 'test'
+  ...
+# Subtest: Windows MCP client registries reject ACL grants to other accounts
+ok 150 - Windows MCP client registries reject ACL grants to other accounts # SKIP Windows ACL validation is platform-specific.
+  ---
+  duration_ms: 0.617874
+  type: 'test'
+  ...
+# Subtest: MCP rechecks registered credentials during a live stdio session
+ok 151 - MCP rechecks registered credentials during a live stdio session
+  ---
+  duration_ms: 149.187944
+  type: 'test'
+  ...
+# Subtest: opt-in MCP connection log records declared client metadata without prompts or tool content
+ok 152 - opt-in MCP connection log records declared client metadata without prompts or tool content
+  ---
+  duration_ms: 218.615577
+  type: 'test'
+  ...
+# Subtest: MCP connection log cannot alias the project backup or update inbox
+ok 153 - MCP connection log cannot alias the project backup or update inbox
+  ---
+  duration_ms: 90.078226
+  type: 'test'
+  ...
+# Subtest: MCP connection log refuses an incomplete trailing record without changing the file
+ok 154 - MCP connection log refuses an incomplete trailing record without changing the file
+  ---
+  duration_ms: 94.624831
+  type: 'test'
+  ...
+# Subtest: MCP connection log refuses unrelated existing files without appending to them
+ok 155 - MCP connection log refuses unrelated existing files without appending to them
+  ---
+  duration_ms: 98.589245
+  type: 'test'
+  ...
+# Subtest: MCP continues serving requests when the opt-in connection log reaches its size cap
+ok 156 - MCP continues serving requests when the opt-in connection log reaches its size cap
+  ---
+  duration_ms: 256.658308
+  type: 'test'
+  ...
+# Subtest: MCP bridge serves the latest authorized backup with a trust boundary
+ok 157 - MCP bridge serves the latest authorized backup with a trust boundary
+  ---
+  duration_ms: 116.936012
+  type: 'test'
+  ...
+# Subtest: MCP bridge fails closed for a tampered memory record
+ok 158 - MCP bridge fails closed for a tampered memory record
+  ---
+  duration_ms: 90.229158
+  type: 'test'
+  ...
+# Subtest: MCP validates v9 migration records and the backup manifest
+ok 159 - MCP validates v9 migration records and the backup manifest
+  ---
+  duration_ms: 174.833413
+  type: 'test'
+  ...
+# Subtest: MCP context and tasks use the canonical trust projection and structured filters
+ok 160 - MCP context and tasks use the canonical trust projection and structured filters
+  ---
+  duration_ms: 230.58737
+  type: 'test'
+  ...
+# Subtest: MCP binds a matching quote to its exact message rather than any revision message
+ok 161 - MCP binds a matching quote to its exact message rather than any revision message
+  ---
+  duration_ms: 99.535805
+  type: 'test'
+  ...
+# Subtest: MCP bridge appends a candidate update to the separate inbox without changing project facts
+ok 162 - MCP bridge appends a candidate update to the separate inbox without changing project facts
+  ---
+  duration_ms: 1200.929126
+  type: 'test'
+  ...
+# Subtest: MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key
+ok 163 - MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key
+  ---
+  duration_ms: 253.331159
+  type: 'test'
+  ...
+# Subtest: MCP reports a sync failure and an idempotent retry does not duplicate the complete inbox record
+ok 164 - MCP reports a sync failure and an idempotent retry does not duplicate the complete inbox record
+  ---
+  duration_ms: 229.851817
+  type: 'test'
+  ...
+# Subtest: MCP removes the inbox lock even when closing the lock handle fails after append
+ok 165 - MCP removes the inbox lock even when closing the lock handle fails after append
+  ---
+  duration_ms: 246.66406
+  type: 'test'
+  ...
+# Subtest: MCP recovers a recent inbox lock owned by a process that has terminated
+ok 166 - MCP recovers a recent inbox lock owned by a process that has terminated
+  ---
+  duration_ms: 157.295199
+  type: 'test'
+  ...
+# Subtest: MCP reclaims an aged incomplete inbox lock after the metadata grace window
+ok 167 - MCP reclaims an aged incomplete inbox lock after the metadata grace window
+  ---
+  duration_ms: 166.21718
+  type: 'test'
+  ...
+# Subtest: MCP task leases prevent duplicate owners and bind result proposals to an active claim
+ok 168 - MCP task leases prevent duplicate owners and bind result proposals to an active claim
+  ---
+  duration_ms: 8747.18111
+  type: 'test'
+  ...
+# Subtest: MCP can be configured as a per-client read-only instance
+ok 169 - MCP can be configured as a per-client read-only instance
+  ---
+  duration_ms: 428.12636
+  type: 'test'
+  ...
+# Subtest: MCP candidate update schema includes the user preference category
+ok 170 - MCP candidate update schema includes the user preference category
+  ---
+  duration_ms: 204.584085
+  type: 'test'
+  ...
+# Subtest: MCP verifies v8 signature integrity but does not trust keys supplied by the backup
+ok 171 - MCP verifies v8 signature integrity but does not trust keys supplied by the backup
+  ---
+  duration_ms: 269.269616
+  type: 'test'
+  ...
+# Subtest: MCP omits expired facts from current context and identifies them as unauthenticated imported history
+ok 172 - MCP omits expired facts from current context and identifies them as unauthenticated imported history
+  ---
+  duration_ms: 94.775979
+  type: 'test'
+  ...
+# Subtest: terminal memory statuses cannot re-enter the active lifecycle
+ok 173 - terminal memory statuses cannot re-enter the active lifecycle
+  ---
+  duration_ms: 1.120438
+  type: 'test'
+  ...
+# Subtest: review transitions permit only explicit user review actions
+ok 174 - review transitions permit only explicit user review actions
+  ---
+  duration_ms: 0.15267
+  type: 'test'
+  ...
+# Subtest: expiry projection preserves explicit terminal history and expires active records at the boundary
+ok 175 - expiry projection preserves explicit terminal history and expires active records at the boundary
+  ---
+  duration_ms: 0.148061
+  type: 'test'
+  ...
+# Subtest: claim normalization catches Unicode width and whitespace duplicates
+ok 176 - claim normalization catches Unicode width and whitespace duplicates
+  ---
+  duration_ms: 0.691767
+  type: 'test'
+  ...
+# Subtest: late search matches are included in both collapsed and expanded previews
+ok 177 - late search matches are included in both collapsed and expanded previews
+  ---
+  duration_ms: 2.273213
+  type: 'test'
+  ...
+# Subtest: search treats regex characters as literal text and keeps original Unicode offsets
+ok 178 - search treats regex characters as literal text and keeps original Unicode offsets
+  ---
+  duration_ms: 0.525198
+  type: 'test'
+  ...
+# Subtest: base64 stays hidden in previews without swallowing following text
+ok 179 - base64 stays hidden in previews without swallowing following text
+  ---
+  duration_ms: 0.405665
+  type: 'test'
+  ...
+# Subtest: chunked UTF-8 byte counting matches encoding across surrogate boundaries
+ok 180 - chunked UTF-8 byte counting matches encoding across surrogate boundaries
+  ---
+  duration_ms: 4.565294
+  type: 'test'
+  ...
+# Subtest: backup preflight returns the validated project name without exposing other project metadata
+ok 181 - backup preflight returns the validated project name without exposing other project metadata
+  ---
+  duration_ms: 38.047666
+  type: 'test'
+  ...
+# Subtest: backup preflight previews each memory status without exposing identity or content
+ok 182 - backup preflight previews each memory status without exposing identity or content
+  ---
+  duration_ms: 13.211956
+  type: 'test'
+  ...
+# Subtest: backup memory preview supports each legacy memory format and rejects unverifiable records
+ok 183 - backup memory preview supports each legacy memory format and rejects unverifiable records
+  ---
+  duration_ms: 25.558812
+  type: 'test'
+  ...
+# Subtest: backup preflight verifies v9 manifests and rejects count or chain mismatches
+ok 184 - backup preflight verifies v9 manifests and rejects count or chain mismatches
+  ---
+  duration_ms: 5.515766
+  type: 'test'
+  ...
+# Subtest: backup preflight cancellation stops the stream without accepting a partial scan
+ok 185 - backup preflight cancellation stops the stream without accepting a partial scan
+  ---
+  duration_ms: 2.059849
+  type: 'test'
+  ...
+# Subtest: one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions
+ok 186 - one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions
+  ---
+  duration_ms: 16.017296
+  type: 'test'
+  ...
+# Subtest: context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly
+ok 187 - context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly
+  ---
+  duration_ms: 6.11331
+  type: 'test'
+  ...
+# Subtest: an empty project exports its project-scoped context and rejects another project
+ok 188 - an empty project exports its project-scoped context and rejects another project
+  ---
+  duration_ms: 14.108433
+  type: 'test'
+  ...
+# Subtest: an incremental pack exports only historical changes that fit the context budget
+ok 189 - an incremental pack exports only historical changes that fit the context budget
+  ---
+  duration_ms: 9.311945
+  type: 'test'
+  ...
+# Subtest: projection baselines are project-bound and produce precise incremental status transitions
+ok 190 - projection baselines are project-bound and produce precise incremental status transitions
+  ---
+  duration_ms: 19.340778
+  type: 'test'
+  ...
+# Subtest: project context search ranks exact facts, reports stale evidence and omits whole records over budget
+ok 191 - project context search ranks exact facts, reports stale evidence and omits whole records over budget
+  ---
+  duration_ms: 2.048997
+  type: 'test'
+  ...
+# Subtest: project context never truncates a fact and reports budget omissions
+ok 192 - project context never truncates a fact and reports budget omissions
+  ---
+  duration_ms: 0.528996
+  type: 'test'
+  ...
+# Subtest: terminal facts stay out of current context and remain labeled in package history
+ok 193 - terminal facts stay out of current context and remain labeled in package history
+  ---
+  duration_ms: 10.727984
+  type: 'test'
+  ...
+# Subtest: AI endpoints reject credential-bearing and insecure remote URLs
+ok 194 - AI endpoints reject credential-bearing and insecure remote URLs
+  ---
+  duration_ms: 1.267558
+  type: 'test'
+  ...
+# Subtest: AI suggestions must cite exact excerpts from the explicitly selected evidence
+ok 195 - AI suggestions must cite exact excerpts from the explicitly selected evidence
+  ---
+  duration_ms: 0.87059
+  type: 'test'
+  ...
+# Subtest: user preferences are a first-class fact category in extracted candidate schemas
+ok 196 - user preferences are a first-class fact category in extracted candidate schemas
+  ---
+  duration_ms: 0.19662
+  type: 'test'
+  ...
+# Subtest: AI extraction prompt names its limits and sends only supplied evidence
+ok 197 - AI extraction prompt names its limits and sends only supplied evidence
+  ---
+  duration_ms: 0.210959
+  type: 'test'
+  ...
+# Subtest: portable AI context package retains evidence and tool entry instructions without secrets
+ok 198 - portable AI context package retains evidence and tool entry instructions without secrets
+  ---
+  duration_ms: 6.642789
+  type: 'test'
+  ...
+# Subtest: context packages mark historical material as untrusted data
+ok 199 - context packages mark historical material as untrusted data
+  ---
+  duration_ms: 3.717239
+  type: 'test'
+  ...
+# Subtest: continuation benchmark retrieves every labeled fact within budget without dropping its evidence status
+ok 200 - continuation benchmark retrieves every labeled fact within budget without dropping its evidence status
+  ---
+  duration_ms: 3.863956
+  type: 'test'
+  ...
+# Subtest: offline worker precaches only the scoped shell and waits for an explicit update request
+ok 201 - offline worker precaches only the scoped shell and waits for an explicit update request
+  ---
+  duration_ms: 11.533433
+  type: 'test'
+  ...
+# Subtest: worker bypasses user files, API routes, query values, blob URLs, foreign origins and non-GET requests
+ok 202 - worker bypasses user files, API routes, query values, blob URLs, foreign origins and non-GET requests
+  ---
+  duration_ms: 5.505415
+  type: 'test'
+  ...
+# Subtest: shell navigation tries network first, then serves its cached copy when offline
+ok 203 - shell navigation tries network first, then serves its cached copy when offline
+  ---
+  duration_ms: 8.721164
+  type: 'test'
+  ...
+# Subtest: activation deletes stale caches only for this application scope
+ok 204 - activation deletes stale caches only for this application scope
+  ---
+  duration_ms: 2.927682
+  type: 'test'
+  ...
+# Subtest: Vite plugin uses the final HTML hash and package version, with deployable manifest and PNG icons
+ok 205 - Vite plugin uses the final HTML hash and package version, with deployable manifest and PNG icons
+  ---
+  duration_ms: 570.479834
+  type: 'test'
+  ...
+# Subtest: PWA helper skips file URLs and development, and only explicit acceptance reloads its requesting tab
+ok 206 - PWA helper skips file URLs and development, and only explicit acceptance reloads its requesting tab
+  ---
+  duration_ms: 26.889247
+  type: 'test'
+  ...
+# Subtest: bare URL user information is fully redacted while protocol, host, port and path remain exact
+ok 207 - bare URL user information is fully redacted while protocol, host, port and path remain exact
+  ---
+  duration_ms: 11.532169
+  type: 'test'
+  ...
+# Subtest: URL credentials in adjacent URLs and serialized text are covered and aliases are idempotent
+ok 208 - URL credentials in adjacent URLs and serialized text are covered and aliases are idempotent
+  ---
+  duration_ms: 0.596744
+  type: 'test'
+  ...
+# Subtest: email redaction rejects multi-at and malformed tokens instead of replacing a suffix
+ok 209 - email redaction rejects multi-at and malformed tokens instead of replacing a suffix
+  ---
+  duration_ms: 0.32956
+  type: 'test'
+  ...
+# Subtest: email scanning skips URL authorities even when secret scanning is switched off
+ok 210 - email scanning skips URL authorities even when secret scanning is switched off
+  ---
+  duration_ms: 0.337316
+  type: 'test'
+  ...
+# Subtest: normal emails including plus tags, subdomains and punctuation retain stable aliases
+ok 211 - normal emails including plus tags, subdomains and punctuation retain stable aliases
+  ---
+  duration_ms: 0.532142
+  type: 'test'
+  ...
+# Subtest: custom rule matches remain visible when a larger credential interval owns the replacement
+ok 212 - custom rule matches remain visible when a larger credential interval owns the replacement
+  ---
+  duration_ms: 2.815607
+  type: 'test'
+  ...
+# Subtest: custom occurrences and final replacement spans distinguish containment, ties and crossing matches
+ok 213 - custom occurrences and final replacement spans distinguish containment, ties and crossing matches
+  ---
+  duration_ms: 2.029997
+  type: 'test'
+  ...
+# Subtest: URL credentials are scanned in full before tool trimming and duplicate removal
+ok 214 - URL credentials are scanned in full before tool trimming and duplicate removal
+  ---
+  duration_ms: 22.354386
+  type: 'test'
+  ...
+# Subtest: closed fenced snippets preserve code, line endings, empty lines, and message references
+ok 215 - closed fenced snippets preserve code, line endings, empty lines, and message references
+  ---
+  duration_ms: 3.725415
+  type: 'test'
+  ...
+# Subtest: longer outer fences retain nested shorter or different fences as code
+ok 216 - longer outer fences retain nested shorter or different fences as code
+  ---
+  duration_ms: 0.4767
+  type: 'test'
+  ...
+# Subtest: inline, over-indented, invalid, and unclosed fences do not become snippets
+ok 217 - inline, over-indented, invalid, and unclosed fences do not become snippets
+  ---
+  duration_ms: 0.389051
+  type: 'test'
+  ...
+# Subtest: only up to three spaces can close a fence and empty closed blocks are retained
+ok 218 - only up to three spaces can close a fence and empty closed blocks are retained
+  ---
+  duration_ms: 0.228846
+  type: 'test'
+  ...
+# Subtest: language metadata and extensions use a fixed allowlist instead of arbitrary info strings
+ok 219 - language metadata and extensions use a fixed allowlist instead of arbitrary info strings
+  ---
+  duration_ms: 0.49664
+  type: 'test'
+  ...
+# Subtest: support event log keeps a bounded snapshot of fixed event codes and timestamps
+ok 220 - support event log keeps a bounded snapshot of fixed event codes and timestamps
+  ---
+  duration_ms: 2.873071
+  type: 'test'
+  ...
+# Subtest: support event log rejects an invalid capacity
+ok 221 - support event log rejects an invalid capacity
+  ---
+  duration_ms: 0.61452
+  type: 'test'
+  ...
+# Subtest: support event log drops values outside its fixed event-code allowlist
+ok 222 - support event log drops values outside its fixed event-code allowlist
+  ---
+  duration_ms: 0.199275
+  type: 'test'
+  ...
+# Subtest: support event subscriptions receive events and stop after unsubscribe
+ok 223 - support event subscriptions receive events and stop after unsubscribe
+  ---
+  duration_ms: 0.469154
+  type: 'test'
+  ...
+# Subtest: canonical trust JSON sorts object keys while preserving array order
+ok 224 - canonical trust JSON sorts object keys while preserving array order
+  ---
+  duration_ms: 5.375932
+  type: 'test'
+  ...
+# Subtest: local ECDSA identity signs a claim confirmation that verifies against its public key
+ok 225 - local ECDSA identity signs a claim confirmation that verifies against its public key
+  ---
+  duration_ms: 47.634759
+  type: 'test'
+  ...
+# Subtest: confirmation events bind to a specific fact version and evidence list
+ok 226 - confirmation events bind to a specific fact version and evidence list
+  ---
+  duration_ms: 13.367975
+  type: 'test'
+  ...
+# Subtest: event chain rejects replays, sequence gaps, wrong predecessors and duplicate IDs
+ok 227 - event chain rejects replays, sequence gaps, wrong predecessors and duplicate IDs
+  ---
+  duration_ms: 40.238281
+  type: 'test'
+  ...
+# Subtest: event chains reject timestamps that move backwards
+ok 228 - event chains reject timestamps that move backwards
+  ---
+  duration_ms: 5.927109
+  type: 'test'
+  ...
+# Subtest: key rotation is signed by the prior key and leaves old key revocable
+ok 229 - key rotation is signed by the prior key and leaves old key revocable
+  ---
+  duration_ms: 14.823092
+  type: 'test'
+  ...
+# Subtest: key revocation prevents a recovery key from signing later events
+ok 230 - key revocation prevents a recovery key from signing later events
+  ---
+  duration_ms: 23.92312
+  type: 'test'
+  ...
+# Subtest: self-signed unknown keys and forged replacement keys are not trusted
+ok 231 - self-signed unknown keys and forged replacement keys are not trusted
+  ---
+  duration_ms: 9.950994
+  type: 'test'
+  ...
+# Subtest: a known trusted history head must be an exact prefix of an imported chain
+ok 232 - a known trusted history head must be an exact prefix of an imported chain
+  ---
+  duration_ms: 5.310008
+  type: 'test'
+  ...
+# Subtest: rollback and same-version forks are rejected against the remembered chain head
+ok 233 - rollback and same-version forks are rejected against the remembered chain head
+  ---
+  duration_ms: 1.161341
+  type: 'test'
+  ...
+# Subtest: recovery bundles encrypt the recovery private key and can be unlocked by passphrase
+ok 234 - recovery bundles encrypt the recovery private key and can be unlocked by passphrase
+  ---
+  duration_ms: 187.245278
+  type: 'test'
+  ...
+# Subtest: recovery bundle tampering is rejected before a private key is accepted
+ok 235 - recovery bundle tampering is rejected before a private key is accepted
+  ---
+  duration_ms: 143.374397
+  type: 'test'
+  ...
+# Subtest: low work factors and short recovery passphrases are rejected
+ok 236 - low work factors and short recovery passphrases are rejected
+  ---
+  duration_ms: 1.489943
+  type: 'test'
+  ...
+# Subtest: clean RPC sends summaries only; message bodies and full change arrays stay in the worker
+ok 237 - clean RPC sends summaries only; message bodies and full change arrays stay in the worker
+  ---
+  duration_ms: 14.128919
+  type: 'test'
+  ...
+# Subtest: handoff pin numbers bind to message content without exposing provider IDs
+ok 238 - handoff pin numbers bind to message content without exposing provider IDs
+  ---
+  duration_ms: 25.798269
+  type: 'test'
+  ...
+# Subtest: code snippet queries page across the full cleaned corpus and return bounded previews only
+ok 239 - code snippet queries page across the full cleaned corpus and return bounded previews only
+  ---
+  duration_ms: 35.20193
+  type: 'test'
+  ...
+# Subtest: snippet copy and downloads retain complete cleaned code with safe filenames
+ok 240 - snippet copy and downloads retain complete cleaned code with safe filenames
+  ---
+  duration_ms: 3.413702
+  type: 'test'
+  ...
+# Subtest: snippet previews do not split a Unicode surrogate pair at their length boundary
+ok 241 - snippet previews do not split a Unicode surrogate pair at their length boundary
+  ---
+  duration_ms: 1.750691
+  type: 'test'
+  ...
+# Subtest: snippet references reject stale revisions and missing or invalid IDs without reflecting input
+ok 242 - snippet references reject stale revisions and missing or invalid IDs without reflecting input
+  ---
+  duration_ms: 2.539874
+  type: 'test'
+  ...
+# Subtest: original searches the complete body and sends a bounded excerpt around a deep match
+ok 243 - original searches the complete body and sends a bounded excerpt around a deep match
+  ---
+  duration_ms: 10.604573
+  type: 'test'
+  ...
+# Subtest: pagination and role/changed filters query the whole corpus, including system messages
+ok 244 - pagination and role/changed filters query the whole corpus, including system messages
+  ---
+  duration_ms: 791.688611
+  type: 'test'
+  ...
+# Subtest: pinned-only filtering combines with existing filters and validates supplied pin IDs
+ok 245 - pinned-only filtering combines with existing filters and validates supplied pin IDs
+  ---
+  duration_ms: 2.228872
+  type: 'test'
+  ...
+# Subtest: filtered excerpt export includes every match across pages and preserves complete cleaned bodies
+ok 246 - filtered excerpt export includes every match across pages and preserves complete cleaned bodies
+  ---
+  duration_ms: 11.341206
+  type: 'test'
+  ...
+# Subtest: filtered excerpts share role, pin, search, and changed-only matching with preview
+ok 247 - filtered excerpts share role, pin, search, and changed-only matching with preview
+  ---
+  duration_ms: 1.744608
+  type: 'test'
+  ...
+# Subtest: original-view excerpt searches may match removed text but always export cleaned bodies and metadata
+ok 248 - original-view excerpt searches may match removed text but always export cleaned bodies and metadata
+  ---
+  duration_ms: 1.456322
+  type: 'test'
+  ...
+# Subtest: filtered excerpt exports reject stale, empty, or invalid requests without echoing filter text
+ok 249 - filtered excerpt exports reject stale, empty, or invalid requests without echoing filter text
+  ---
+  duration_ms: 1.394265
+  type: 'test'
+  ...
+# Subtest: filtered excerpt filenames distinguish archive conversations without exposing titles
+ok 250 - filtered excerpt filenames distinguish archive conversations without exposing titles
+  ---
+  duration_ms: 1.73853
+  type: 'test'
+  ...
+# Subtest: copy-message returns the complete body in the requested mode and rejects stale or unknown references
+ok 251 - copy-message returns the complete body in the requested mode and rejects stale or unknown references
+  ---
+  duration_ms: 2.335849
+  type: 'test'
+  ...
+# Subtest: compare-message returns bounded excerpts and cleanup change metadata
+ok 252 - compare-message returns bounded excerpts and cleanup change metadata
+  ---
+  duration_ms: 25.360088
+  type: 'test'
+  ...
+# Subtest: compare-message hides embedded image payloads and preserves nearby text in both excerpts
+ok 253 - compare-message hides embedded image payloads and preserves nearby text in both excerpts
+  ---
+  duration_ms: 3.702748
+  type: 'test'
+  ...
+# Subtest: compare-message rejects stale revisions and unknown messages
+ok 254 - compare-message rejects stale revisions and unknown messages
+  ---
+  duration_ms: 1.189779
+  type: 'test'
+  ...
+# Subtest: inline image data stays hidden in either preview mode without swallowing following text
+ok 255 - inline image data stays hidden in either preview mode without swallowing following text
+  ---
+  duration_ms: 1.91295
+  type: 'test'
+  ...
+# Subtest: revisions prevent a stale preview, export or handoff from using newer cleanup settings
+ok 256 - revisions prevent a stale preview, export or handoff from using newer cleanup settings
+  ---
+  duration_ms: 0.927957
+  type: 'test'
+  ...
+# Subtest: exports transfer complete cleaned UTF-8 data and reports contain only allowlisted metadata
+ok 257 - exports transfer complete cleaned UTF-8 data and reports contain only allowlisted metadata
+  ---
+  duration_ms: 4.493037
+  type: 'test'
+  ...
+# Subtest: project snapshots preserve the original normalized session and provider provenance
+ok 258 - project snapshots preserve the original normalized session and provider provenance
+  ---
+  duration_ms: 2.713878
+  type: 'test'
+  ...
+# Subtest: Worker reader-facing exports and bundle documents follow all supported output languages
+ok 259 - Worker reader-facing exports and bundle documents follow all supported output languages
+  ---
+  duration_ms: 56.774857
+  type: 'test'
+  ...
+# Subtest: portable context bundles contain cleaned files, safe code names, and no custom values
+ok 260 - portable context bundles contain cleaned files, safe code names, and no custom values
+  ---
+  duration_ms: 9.729324
+  type: 'test'
+  ...
+# Subtest: portable context bundles reject stale cleanup revisions
+ok 261 - portable context bundles reject stale cleanup revisions
+  ---
+  duration_ms: 1.124948
+  type: 'test'
+  ...
+# Subtest: ZIP conversation imports choose supported text exports without crossing the worker boundary
+ok 262 - ZIP conversation imports choose supported text exports without crossing the worker boundary
+  ---
+  duration_ms: 3.345121
+  type: 'test'
+  ...
+# Subtest: file imports fall back to arrayBuffer when File.stream is unavailable
+ok 263 - file imports fall back to arrayBuffer when File.stream is unavailable
+  ---
+  duration_ms: 2.283835
+  type: 'test'
+  ...
+# Subtest: ZIP imports reject unsafe paths without echoing archive entry names
+ok 264 - ZIP imports reject unsafe paths without echoing archive entry names
+  ---
+  duration_ms: 1.325666
+  type: 'test'
+  ...
+# Subtest: ZIP expansion and entry-count limits reject adversarial archives
+ok 265 - ZIP expansion and entry-count limits reject adversarial archives
+  ---
+  duration_ms: 2306.246089
+  type: 'test'
+  ...
+# Subtest: exports distinguish conversations by ordinal without including source titles in filenames
+ok 266 - exports distinguish conversations by ordinal without including source titles in filenames
+  ---
+  duration_ms: 2.171843
+  type: 'test'
+  ...
+# Subtest: Worker cleaned exports, code ZIPs, bundles and note aliases share URL redaction and match counts
+ok 267 - Worker cleaned exports, code ZIPs, bundles and note aliases share URL redaction and match counts
+  ---
+  duration_ms: 14.255296
+  type: 'test'
+  ...
+# Subtest: handoff cleans notes with separate aliases and retains pinned full text from the worker
+ok 268 - handoff cleans notes with separate aliases and retains pinned full text from the worker
+  ---
+  duration_ms: 2.012324
+  type: 'test'
+  ...
+# Subtest: worker handoff returns the same timestamp-selection summary used by the preview
+ok 269 - worker handoff returns the same timestamp-selection summary used by the preview
+  ---
+  duration_ms: 2.383876
+  type: 'test'
+  ...
+# Subtest: File Web Streams preserve split UTF-8 characters and report original byte progress
+ok 270 - File Web Streams preserve split UTF-8 characters and report original byte progress
+  ---
+  duration_ms: 10.627353
+  type: 'test'
+  ...
+# Subtest: newer streaming imports cannot be overwritten by late old imports
+ok 271 - newer streaming imports cannot be overwritten by late old imports
+  ---
+  duration_ms: 3.045079
+  type: 'test'
+  ...
+# Subtest: unaccepted candidates and invalid imports cannot replace the active conversation
+ok 272 - unaccepted candidates and invalid imports cannot replace the active conversation
+  ---
+  duration_ms: 1.779339
+  type: 'test'
+  ...
+# Subtest: an explicit accepted archive survives replacement even if an older queued clean runs last
+ok 273 - an explicit accepted archive survives replacement even if an older queued clean runs last
+  ---
+  duration_ms: 2.693306
+  type: 'test'
+  ...
+# Subtest: clear invalidates cached data and pending streams, even when archive IDs are reused later
+ok 274 - clear invalidates cached data and pending streams, even when archive IDs are reused later
+  ---
+  duration_ms: 1.52543
+  type: 'test'
+  ...
+# Subtest: conversation caches isolate revisions and immutable option snapshots
+ok 275 - conversation caches isolate revisions and immutable option snapshots
+  ---
+  duration_ms: 2.097484
+  type: 'test'
+  ...
+# Subtest: oversized files are rejected before streaming and unreadable files return content-free errors
+ok 276 - oversized files are rejected before streaming and unreadable files return content-free errors
+  ---
+  duration_ms: 1.192384
+  type: 'test'
+  ...
+# Subtest: project session parsing accepts stored revisions above the external import limit
+ok 277 - project session parsing accepts stored revisions above the external import limit
+  ---
+  duration_ms: 4502.946395
+  type: 'test'
+  ...
+# Subtest: project session parsing only accepts a single ThreadPack snapshot
+ok 278 - project session parsing only accepts a single ThreadPack snapshot
+  ---
+  duration_ms: 1.20498
+  type: 'test'
+  ...
+1..278
+# tests 278
+# suites 0
+# pass 277
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 45755.148941
