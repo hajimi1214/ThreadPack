@@ -191,6 +191,7 @@ test('project changes update one authorized shared file and survive a reload', a
   await page.reload();
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   let restored = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await restored.getByRole('button', { name: /Live shared project/ }).click();
   await expect(restored.getByLabel('Connect live local state')).toContainText('threadpack-live-project.jsonl');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current');
   sharedText = await page.evaluate(async () => await (window as unknown as { readSharedAuditFile: () => Promise<string> }).readSharedAuditFile());
@@ -328,19 +329,20 @@ test('project changes update one authorized shared file and survive a reload', a
   await submitCandidate('Releases may be published automatically.', 'Release policy');
   await restored.getByRole('button', { name: 'Check inbox', exact: true }).click();
   const conflictingStatement = 'Releases may be published automatically.';
+  const acceptedMemoryFact = restored.locator('.memory-fact:has(> p:text-is("Releases require explicit user approval."))');
+  const conflictingMemoryFact = restored.locator('.memory-fact:has(> p:text-is("Releases may be published automatically."))');
   const secondProposal = restored.locator('.project-update-item').filter({ hasText: conflictingStatement });
   await expect(secondProposal).toContainText(conflictingStatement, { timeout: 30_000 });
   await secondProposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
   await expect(restored.locator('.memory-conflict-banner')).toBeVisible();
-  await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Needs review');
+  await expect(acceptedMemoryFact).toContainText('Needs review');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const acceptedHistory = restored.getByLabel('Update audit history').locator('.project-update-item').filter({ hasText: acceptedStatement });
   await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
-  await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Revoked');
-  await expect(restored.locator('.memory-fact').filter({ hasText: conflictingStatement })).toContainText('Needs review');
-  const conflictingFact = restored.locator('.memory-fact').filter({ hasText: conflictingStatement });
-  await conflictingFact.getByRole('button', { name: 'Reject', exact: true }).click();
-  await expect(conflictingFact).toContainText('Rejected');
+  await expect(acceptedMemoryFact).toContainText('Revoked');
+  await expect(conflictingMemoryFact).toContainText('Needs review');
+  await conflictingMemoryFact.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(conflictingMemoryFact).toContainText('Rejected');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const finalBackupDownload = page.waitForEvent('download');
   await restored.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -386,13 +388,15 @@ test('project changes update one authorized shared file and survive a reload', a
   const restoreChooser = page.waitForEvent('filechooser');
   await restored.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
   await (await restoreChooser).setFiles(renamedBackupPath);
+  const restorePreview = restored.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await restorePreview.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
   await expect(restored.locator('.project-list-item')).toHaveCount(3);
   const copiedProject = restored.getByRole('button', { name: /Restored audit copy/ });
   await copiedProject.click();
   await expect(restored.getByLabel('Update audit history')).toContainText('revoked');
   await expect(restored.getByLabel('Update audit history')).toContainText('Accept as confirmed fact');
-  await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Revoked');
-  await expect(restored.locator('.memory-fact').filter({ hasText: conflictingStatement })).toContainText('Rejected');
+  await expect(acceptedMemoryFact).toContainText('Revoked');
+  await expect(conflictingMemoryFact).toContainText('Rejected');
 });
 
 test('a saved update inbox restores permission and imports new candidates after reload', async ({ page }, testInfo) => {

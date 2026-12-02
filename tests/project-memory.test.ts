@@ -31,10 +31,10 @@ test('chunked UTF-8 byte counting matches encoding across surrogate boundaries',
   for (const value of values) assert.equal(utf8ByteLength(value), new TextEncoder().encode(value).byteLength);
 });
 
-test('backup preflight reports legacy counts without exposing project metadata', async () => {
+test('backup preflight returns the validated project name without exposing other project metadata', async () => {
   const header = {
     type: 'threadpack_project', version: 1, createdAt: 1,
-    project: { name: 'Private project name', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    project: { name: 'Private project name', summary: 'PRIVATE_PROJECT_SUMMARY', importantNotes: 'PRIVATE_PROJECT_NOTES', createdAt: 1, updatedAt: 1 },
     sessionCount: 0, revisionCount: 0,
   };
   const file = new Blob([`${JSON.stringify(header)}\n`]);
@@ -42,11 +42,13 @@ test('backup preflight reports legacy counts without exposing project metadata',
   const result = await preflightProjectBackup(file, value => { progress.push(value.bytesRead); });
 
   assert.deepEqual(result, {
-    version: 1, targetVersion: 9, totalRecords: 1, recordCounts: emptyBackupRecordCounts(),
+    projectName: 'Private project name', version: 1, targetVersion: 9, totalRecords: 1, recordCounts: emptyBackupRecordCounts(),
     declaredAiConfirmedMemoryCount: 0, manifestVerified: false,
   });
   assert.equal(progress.at(-1), file.size);
-  assert.equal(JSON.stringify(result).includes('Private project name'), false);
+  const preview = JSON.stringify(result);
+  assert.equal(preview.includes('PRIVATE_PROJECT_SUMMARY'), false);
+  assert.equal(preview.includes('PRIVATE_PROJECT_NOTES'), false);
 });
 
 test('backup preflight previews AI-confirmed record effects without exposing memory content', async () => {
@@ -71,12 +73,13 @@ test('backup preflight previews AI-confirmed record effects without exposing mem
   const file = new Blob([`${JSON.stringify(header)}\n${JSON.stringify(memoryRecord)}\n${JSON.stringify(manifest)}\n`]);
 
   const result = await preflightProjectBackup(file);
+  assert.equal(result.projectName, 'PRIVATE_PROJECT_NAME');
   assert.equal(result.version, 9);
   assert.equal(result.targetVersion, 9);
   assert.equal(result.declaredAiConfirmedMemoryCount, 1);
   assert.equal(result.manifestVerified, true);
   const preview = JSON.stringify(result);
-  for (const privateValue of ['PRIVATE_PROJECT_NAME', 'PRIVATE_TOPIC', 'PRIVATE_MEMORY_STATEMENT', 'PRIVATE_EVIDENCE_REFERENCE']) {
+  for (const privateValue of ['PRIVATE_TOPIC', 'PRIVATE_MEMORY_STATEMENT', 'PRIVATE_EVIDENCE_REFERENCE']) {
     assert.equal(preview.includes(privateValue), false);
   }
 });

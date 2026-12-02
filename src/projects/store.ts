@@ -49,6 +49,7 @@ export interface ProjectBackupPreflightProgress {
 }
 
 export interface ProjectBackupPreflightResult {
+  projectName: string;
   version: ProjectBackupHeader['version'];
   targetVersion: typeof PROJECT_BACKUP_VERSION;
   totalRecords: number;
@@ -2914,6 +2915,7 @@ export async function preflightProjectBackup(
     }
 
     return {
+      projectName: header.project.name,
       version: header.version,
       targetVersion: PROJECT_BACKUP_VERSION,
       totalRecords: sourceRecordCount + (seenManifest ? 1 : 0),

@@ -628,7 +628,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
-      <dl><div><dt>{t.projectBackupRestoreFile}</dt><dd>{backupFile.name}</dd></div><div><dt>{t.projectBackupRestoreSize}</dt><dd>{new Intl.NumberFormat(lang).format(backupFile.size)} {t.projectBackupRestoreBytes}</dd></div></dl>
+      <dl>
+        <div><dt>{t.projectBackupRestoreFile}</dt><dd>{backupFile.name}</dd></div>
+        {backupPreflight?.phase === 'ready' && <div><dt>{t.projectBackupRestoreProject}</dt><dd>{backupPreflight.result.projectName}</dd></div>}
+        <div><dt>{t.projectBackupRestoreSize}</dt><dd>{new Intl.NumberFormat(lang).format(backupFile.size)} {t.projectBackupRestoreBytes}</dd></div>
+      </dl>
       <p className="project-backup-restore-migration">{t.projectBackupMigrationGuide}</p>
       <p>{t.projectBackupRestoreTrustNotice}</p>
       {backupPreflight?.phase === 'scanning' && <div className="project-backup-progress" role="status">
