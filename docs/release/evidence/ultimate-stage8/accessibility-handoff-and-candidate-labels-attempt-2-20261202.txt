@@ -1,0 +1,52 @@
+[WebServer] (node:44232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:35416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload (32.7s)
+(node:55920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 [chromium] › tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes (2.0s)
+
+
+  1) [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Releases require explicit user approval.' })
+    Expected substring: "Needs review"
+    Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Releases require explicit user approval.' }) resolved to 2 elements:
+        1) <article class="memory-fact needs-review">…</article> aka getByRole('article').filter({ hasText: 'Needs reviewConfirmation was' })
+        2) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewDecisions & completed workUser enteredRelease policyReleases may be').nth(1)
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Releases require explicit user approval.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Releases require explicit user approval.' })
+
+
+      338 |   await secondProposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+      339 |   await expect(restored.locator('.memory-conflict-banner')).toBeVisible();
+    > 340 |   await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Needs review');
+          |                                                                                         ^
+      341 |   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+      342 |   const acceptedHistory = restored.getByLabel('Update audit history').locator('.project-update-item').filter({ hasText: acceptedStatement });
+      343 |   await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-shared-state.spec.ts:340:89
+
+    Error Context: test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+  1 passed (1.2m)

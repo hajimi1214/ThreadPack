@@ -148,9 +148,17 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
   const candidate = library.locator('.project-update-item').filter({ hasText: 'The backup restore completed successfully.' });
   await expect(candidate).toContainText('The backup restore completed successfully.', { timeout: 30_000 });
+  await candidate.getByRole('button', { name: 'Edit candidate', exact: true }).click();
+  const candidateEdit = candidate.locator('.project-update-edit');
+  const evidenceReference = candidateEdit.getByRole('textbox', { name: 'File path or result reference', exact: true });
+  const evidenceQuote = candidateEdit.getByRole('textbox', { name: 'Exact excerpt', exact: true });
+  await expect(evidenceReference).toHaveCount(1);
+  await expect(evidenceQuote).toHaveCount(1);
+  await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
-  await expect(library.locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' })).toContainText('Needs review');
+  const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
+  await expect(originalFact).toContainText('Needs review');
   await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const shared = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
   const sharedRecords = shared.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { action?: string; taskId?: string; claimId?: string; status?: string; statement?: string } });
@@ -167,6 +175,8 @@ test('MCP task claims and results flow through shared project review', async ({ 
   const restoreChooser = page.waitForEvent('filechooser');
   await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
   await (await restoreChooser).setFiles(backupPath!);
+  const restorePreview = library.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await restorePreview.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
   await expect(library.locator('.project-list-item')).toHaveCount(2);
   await library.locator('.project-list-item').last().click();
   await expect(library.getByLabel('AI task coordination')).toContainText('Claim released');

@@ -1,0 +1,48 @@
+[WebServer] (node:25672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:28524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review (31.0s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' })
+    Expected substring: "Needs review"
+    Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' }) resolved to 2 elements:
+        1) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewConfirmation was revokedNext stepsUser enteredBackup recoveryVerify')
+        2) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewNext stepsUser enteredBackup recoveryThe backup restore completed').nth(1)
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' })
+
+
+      158 |   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+      159 |   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
+    > 160 |   await expect(library.locator('.memory-fact').filter({ hasText: 'Verify project backup restoration.' })).toContainText('Needs review');
+          |                                                                                                           ^
+      161 |   await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+      162 |   const shared = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
+      163 |   const sharedRecords = shared.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { action?: string; taskId?: string; claimId?: string; status?: string; statement?: string } });
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-coordination.spec.ts:160:107
+
+    Error Context: test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review

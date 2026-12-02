@@ -1,0 +1,52 @@
+[WebServer] (node:53384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:33748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:30320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload (2.1m)
+(node:37364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 [chromium] › tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes (2.0s)
+
+
+  1) [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+
+    Test timeout of 120000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Connect live local state')
+    Expected substring: "threadpack-live-project.jsonl"
+    Error: Test timeout of 120000ms exceeded.
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Connect live local state') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Connect live local state')
+
+
+      192 |   await page.getByRole('button', { name: 'Projects', exact: true }).click();
+      193 |   let restored = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    > 194 |   await expect(restored.getByLabel('Connect live local state')).toContainText('threadpack-live-project.jsonl');
+          |                                                                 ^
+      195 |   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current');
+      196 |   sharedText = await page.evaluate(async () => await (window as unknown as { readSharedAuditFile: () => Promise<string> }).readSharedAuditFile());
+      197 |   expect(sharedText).toContain('Automatically shared latest project status.');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-shared-state.spec.ts:194:65
+
+    Error Context: test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+  1 passed (2.7m)

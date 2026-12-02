@@ -28,6 +28,8 @@
 
 本检查点覆盖的记忆页面浏览器回归、跳过导航语言流程、生产构建及 Windows Node/MCP 单测现已全部完成验证。
 
+交接预览键盘滚动和候选编辑证据字段名称检查点的源码、浏览器回归与生产构建现已完成验证。
+
 ## 结论
 
 **阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部键盘和辅助技术无障碍、记忆冲突比较、记忆状态历史时间线、可复现支持报告，以及备份预检、语义迁移预览和恢复进度检查点，不代表完整产品体验已完成。**
@@ -84,6 +86,7 @@
 - 记忆事实卡片可展开状态历史，按当前界面语言显示日期时间；仅能与本机可信事件链逐项匹配的状态事件标为已认证。导入后尚未在本机重新建立信任的事件明确标为未认证。仅根据过期日期投影的状态会单独注明，说明文字提醒状态变化本身不独立验证事实。
 - 记忆上下文搜索框现有本地化可访问名称。状态时间线说明、认证状态及日期文字使用满足至少 4.5:1 对比度的颜色，并保留窄屏换行。全站新增键盘可访问的跳过导航链接，跳转到有程序化焦点的主要内容区域。
 - 记忆上下文搜索框现有本地化可访问名称。状态时间线说明、认证状态及日期文字使用满足至少 4.5:1 对比度的颜色，并保留窄屏换行。
+- 文本和 Markdown 交接预览作为带可访问名称的键盘可聚焦区域，长内容可以用 PageDown 滚动。候选编辑中的证据引用与原文摘录使用不同的现有本地化标签。
 - 项目库窄视口布局、归档恢复、项目历史、备份及 MCP 配置入口保留回归覆盖。
 - 删除失去调用点的 `projectEmpty` 本地化文案，避免旧空状态和引导文案并存。
 - 开发入口从仓库根许可证文档读取应用内文本，并测试它与公共下载版本一致，修复 Vite 开发服务器拒绝从 `public/` 目录使用 `?raw` 导入的问题。
@@ -104,6 +107,9 @@
 | 记忆页面无障碍完整回归 | VERIFIED，Chromium 记忆套件 33/33。五语言记忆搜索访问名称、键盘打开状态时间线、信任标签及过期历史投影均有断言 | `accessibility-project-memory-chromium-20261202.txt` |
 | 记忆无障碍检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 与 CLI 构建通过 | `windows-production-build-memory-accessibility-20261202.txt` |
 | 记忆无障碍检查点 Node/MCP 单测 | VERIFIED，273 项中 272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 598 秒 | `windows-unit-tests-memory-accessibility-20261202.txt` |
+| 长交接预览键盘滚动 | VERIFIED，文本和 Markdown 两种预览中均验证 Tab 聚焦、PageDown 增加预览滚动位置及继续 Tab 离开。Chromium、Firefox、WebKit 各 1/1 | `accessibility-handoff-keyboard-chromium-final-20261202.txt`, `accessibility-handoff-keyboard-firefox-final-20261202.txt`, `accessibility-handoff-keyboard-webkit-20261202.txt` |
+| 候选编辑证据字段访问名称与协作流程 | VERIFIED，Chromium MCP 任务认领、提交候选、按“文件路径或结果引用”和“原文摘录”独立定位编辑、接受冲突、导出与确认备份恢复 1/1 | `accessibility-candidate-evidence-labels-coordination-chromium-20261202.txt` |
+| 本检查点 TypeScript 与生产构建 | VERIFIED，`npm run build` 退出码 0，覆盖 TypeScript、单文件 Web 和 CLI 生产构建 | `windows-production-build-handoff-a11y-20261202.txt` |
 | 可复现支持报告浏览器回归 | VERIFIED，最终源码 Chromium 项目库全套 16/16，另有最终源码的支持报告下载、IndexedDB 不可用及 360px 布局回归 3/3。包含报告仅在填写问题概述和复现步骤后启用、用户输入显式包含、诊断结果和浏览器/应用版本元数据，以及项目正文与名称仍不自动泄露。Firefox 和 WebKit 五语言支持报告入口各 1/1 | `support-report-project-library-chromium-final-20261202.txt`, `support-report-final-chromium-20261202.txt`, `support-report-locales-firefox-20261202.txt`, `support-report-locales-webkit-20261202.txt` |
 | 恢复前语义迁移预览 | VERIFIED，预检以不含正文、事实主题或证据引用的汇总显示目标版本及 AI 来源且声明为已确认的事实计数，并说明恢复时仍有效的记录将进入待审查投影，已过期记录仍保留为历史。Chromium 项目库 16/16（包含 360px 窄屏无溢出）、记忆全套 32/32及 AI 确认转换复核 1/1；Firefox、WebKit 的五语言预检和 AI 声明确认转换各 2/2 | `migration-preview-project-library-chromium-final-20261202.txt`, `migration-preview-project-memory-chromium-20261202.txt`, `migration-preview-project-memory-chromium-final-20261202.txt`, `migration-preview-firefox-20261202.txt`, `migration-preview-webkit-20261202.txt`, `migration-preview-unit-focused-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
@@ -130,7 +136,7 @@
 | 桌面和窄视口布局复核 | VERIFIED，实际浏览器截图经缩略图拼图检查 | `docs/release/evidence/ultimate-stage8/first-project-layout-desktop.png`, `first-project-layout-mobile.png` |
 | 开发服务器启动和项目库打开 | VERIFIED，Chromium 冒烟检查无控制台错误、页面异常或网络请求错误 | `docs/release/evidence/ultimate-stage8/development-server-smoke-20261201.txt` |
 | 阶段 7 已提交证据清单 | VERIFIED，按 Git 提交字节核对 21 项 SHA-256 | `docs/release/evidence/ultimate-stage7/inbox-persistence-faults/SHA256SUMS.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，136 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，152 个证据文件的 SHA-256 均与暂存 Git 对象字节相符，0 项差异 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 
 生产构建生成的 HTML 为单文件 Web 产物，Playwright 使用同一 Vite 生产预览构建运行浏览器检查。AI 端点回归请求被 Playwright 本地路由截获，未联系外部服务。
 
@@ -155,6 +161,8 @@
 - 全部阶段 8 页面、五种语言以及键盘和辅助技术的完整验收。当前只完成项目库部分键盘焦点、局部文案和窄屏检查。
 
 记忆无障碍检查点由独立审查发现并修复两个局部缺口。上下文搜索框加入可本地化的可访问名称，浏览器测试按访问名称填写并检查五种界面语言。状态时间线说明、认证状态和日期颜色加深至对浅色底至少 4.5:1 的实算对比度，字号至少 9px。测试直接读取浏览器计算样式并计算对比度。Chromium 完整记忆套件通过 33/33，包含键盘打开时间线、窄屏与本机/导入信任状态；Firefox、WebKit关键回归各 2/2。全站跳过导航链接支持五种语言，并在 Chromium 验证键盘焦点、可见性及激活后的主内容焦点。语言套件为 7/8，唯一失败是既有回退用例导航偶发中止，单项重跑 1/1 通过。上述浏览器结果是有限页面与流程检查，不代表屏幕阅读器或完整全站辅助技术验收。
+
+后续无障碍切片修复了交接预览独立滚动区域无法通过键盘进入，以及候选编辑中证据引用和摘录字段标签重复的问题。纯文本 `<pre>` 和 Markdown 根节点现在都是带“交接预览”可访问名称的 `region`，可以用 Tab 聚焦并以 PageDown 滚动。候选编辑复用五种语言均已有的文件/结果引用和原文摘录标签。更新后的预览回归在 Chromium、Firefox 和 WebKit 各通过 1/1。Chromium MCP 项目协作流程通过 1/1，实际经过候选编辑、接受冲突和备份预检确认。一次更长的跨重载共享文件全流程检查在重载后未重新显示共享文件名，超时失败，未计为通过；其余候选编辑字段名称和提交不代表该跨重载问题已验证。首轮预览 WebKit 尝试曾因浏览器上下文关闭失败，第二轮暴露默认文本视图按钮定位器不稳定，改为检查 `aria-pressed` 后重跑通过。构建检查覆盖 TypeScript、Web 与 CLI 生产构建。证据文件包含每次失败和最终通过日志。完整辅助技术、屏幕阅读器及全站键盘验收仍未完成。
 
 阶段 6 的 WorkBuddy 本地访问边界 P1 及真实跨客户端读写与人工审核闭环仍开放。阶段 7 的真实磁盘耗尽、任意崩溃边界、多小时性能、其他 POSIX 文件系统 ACL 行为和同一操作系统用户隔离仍未验证。当前阶段不宣称阶段 6、阶段 7 或整体产品目标完成。
 

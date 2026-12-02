@@ -737,8 +737,8 @@ export default function App() {
             {handoffSummary.truncatedMessageIds.length > 0 && <p><strong>{t.truncatedMessages}</strong> {handoffSummary.truncatedMessageIds.join(', ')}</p>}
           </div>}
           {markdownPreview
-            ? <MarkdownDocument className="handoff-document handoff-markdown" source={handoffText} imageLabel={t.imagePreviewHidden} />
-            : <pre className="handoff-document">{handoffText}</pre>}
+            ? <MarkdownDocument className="handoff-document handoff-markdown" source={handoffText} imageLabel={t.imagePreviewHidden} role="region" tabIndex={0} ariaLabel={t.handoffPreview} />
+            : <pre className="handoff-document" role="region" tabIndex={0} aria-label={t.handoffPreview}>{handoffText}</pre>}
           <div className="handoff-note"><ShieldCheck size={15} />{t.handoffNote}</div>
         </section>
       </div>}

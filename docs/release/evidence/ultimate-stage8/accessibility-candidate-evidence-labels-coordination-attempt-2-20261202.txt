@@ -1,0 +1,49 @@
+[WebServer] (node:51120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:43644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review (33.9s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item')
+    Expected: 2
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      176 |   await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+      177 |   await (await restoreChooser).setFiles(backupPath!);
+    > 178 |   await expect(library.locator('.project-list-item')).toHaveCount(2);
+          |                                                       ^
+      179 |   await library.locator('.project-list-item').last().click();
+      180 |   await expect(library.getByLabel('AI task coordination')).toContainText('Claim released');
+      181 | });
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-coordination.spec.ts:178:55
+
+    Error Context: test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:11:1 › MCP task claims and results flow through shared project review

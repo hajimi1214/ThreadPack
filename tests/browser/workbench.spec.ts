@@ -113,6 +113,33 @@ test('mobile handoff shows its preview and actions without opening the keyboard'
   await expect(page.locator('.handoff-document')).toContainText('Keep the current preview visible.');
 });
 
+test('long handoff previews are keyboard-scrollable in text and Markdown modes', async ({ page }) => {
+  await page.goto('/');
+  const longContent = Array.from({ length: 100 }, (_, index) => `Section ${index + 1}: keep the project history available to the next reviewer.`).join('\n\n');
+  await upload(page, 'long-handoff.json', { messages: [{ role: 'user', content: longContent }] });
+  await page.getByRole('button', { name: 'Handoff builder', exact: true }).click();
+  const preview = page.locator('.handoff-document');
+  const markdownButton = page.getByRole('button', { name: 'Markdown', exact: true });
+  const textButton = page.locator('.handoff-preview-tools .markdown-view-toggle button').first();
+
+  for (const mode of ['text', 'markdown'] as const) {
+    if (mode === 'markdown') await markdownButton.click();
+    else await expect(textButton).toHaveAttribute('aria-pressed', 'true');
+
+    await expect(preview).toHaveAttribute('tabindex', '0');
+    await expect(preview).toHaveAttribute('aria-label', 'Handoff preview');
+    await expect(page.getByRole('region', { name: 'Handoff preview', exact: true })).toHaveCount(1);
+    await markdownButton.focus();
+    await page.keyboard.press('Tab');
+    await expect(preview).toBeFocused();
+    const before = await preview.evaluate(element => element.scrollTop);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => preview.evaluate(element => element.scrollTop)).toBeGreaterThan(before);
+    await page.keyboard.press('Tab');
+    await expect.poll(() => preview.evaluate(element => element === document.activeElement)).toBe(false);
+  }
+});
+
 test('Markdown reading mode renders GFM while text mode and copy retain source text', async ({ page }) => {
   await page.addInitScript(() => {
     let clipboardText = '';

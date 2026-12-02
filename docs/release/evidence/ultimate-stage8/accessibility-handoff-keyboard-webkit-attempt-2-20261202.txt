@@ -1,0 +1,42 @@
+[WebServer] (node:2488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:27328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes (30.2s)
+
+
+  1) [webkit] › tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Text', exact: true })
+
+
+      124 |   for (const mode of ['text', 'markdown'] as const) {
+      125 |     if (mode === 'markdown') await markdownButton.click();
+    > 126 |     else await page.getByRole('button', { name: 'Text', exact: true }).click();
+          |                                                                        ^
+      127 |
+      128 |     await expect(preview).toHaveAttribute('tabindex', '0');
+      129 |     await expect(preview).toHaveAttribute('aria-label', 'Handoff preview');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\workbench.spec.ts:126:72
+
+    Error Context: test-results\workbench-long-handoff-pre-52c14--in-text-and-Markdown-modes-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\workbench-long-handoff-pre-52c14--in-text-and-Markdown-modes-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\workbench-long-handoff-pre-52c14--in-text-and-Markdown-modes-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes

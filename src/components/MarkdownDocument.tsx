@@ -5,7 +5,14 @@ import HighlightedCode from './HighlightedCode';
 
 const plugins = [remarkGfm];
 
-function MarkdownDocument({ source, imageLabel, className = '' }: { source: string; imageLabel: string; className?: string }) {
+function MarkdownDocument({ source, imageLabel, className = '', role, tabIndex, ariaLabel }: {
+  source: string;
+  imageLabel: string;
+  className?: string;
+  role?: string;
+  tabIndex?: number;
+  ariaLabel?: string;
+}) {
   const components = useMemo<Components>(() => ({
     a: ({ href, children }) => href
       ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
@@ -19,7 +26,7 @@ function MarkdownDocument({ source, imageLabel, className = '' }: { source: stri
     },
   }), [imageLabel]);
 
-  return <div className={`markdown-document ${className}`}>
+  return <div className={`markdown-document ${className}`} role={role} tabIndex={tabIndex} aria-label={ariaLabel}>
     <ReactMarkdown remarkPlugins={plugins} components={components}>{source}</ReactMarkdown>
   </div>;
 }

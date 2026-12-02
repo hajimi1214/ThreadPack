@@ -1,0 +1,53 @@
+[WebServer] (node:17280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:58316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:49124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload (30.4s)
+(node:53704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 tests\browser\workbench.spec.ts:116:1 › long handoff previews are keyboard-scrollable in text and Markdown modes (2.1s)
+
+
+  1) tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-update-item').filter({ hasText: 'A draft release rule from the client.' }).locator('.project-update-edit').getByLabel('Exact excerpt', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-update-item').filter({ hasText: 'A draft release rule from the client.' }).locator('.project-update-edit').getByLabel('Exact excerpt', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-update-item').filter({ hasText: 'A draft release rule from the client.' }).locator('.project-update-edit').getByLabel('Exact excerpt', { exact: true })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      252 |   const evidenceQuote = proposalEdit.getByLabel('Exact excerpt', { exact: true });
+      253 |   await expect(evidenceReference).toHaveCount(1);
+    > 254 |   await expect(evidenceQuote).toHaveCount(1);
+          |                               ^
+      255 |   await proposalEdit.locator('input').nth(0).fill('Release policy');
+      256 |   await proposalEdit.locator('textarea').nth(0).fill('Releases require explicit user approval.');
+      257 |   await restored.locator('.project-update-edit').getByRole('button', { name: 'Save edit', exact: true }).click();
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-shared-state.spec.ts:254:31
+
+    Error Context: test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-shared-state-proje-78f16-d-file-and-survive-a-reload\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\browser\project-shared-state.spec.ts:39:1 › project changes update one authorized shared file and survive a reload
+  1 passed (1.1m)
