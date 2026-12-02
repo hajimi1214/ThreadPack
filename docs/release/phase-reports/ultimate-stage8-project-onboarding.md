@@ -265,4 +265,4 @@ MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享
 
 **NOT VERIFIED**：屏幕阅读器与辅助技术组合、人工辅助技术检查、全站键盘导航、完整阶段 8 与整体产品验收。ARIA role 和浏览器可访问树断言不代替手工屏幕阅读器验收。
 
-该 UI 检查点源码、测试和证据提交：`374e86d1480a17596e0db00d7da6286c5e6e34f6`。证据索引 `docs/release/evidence/ultimate-stage8/task-progress-status-20261203/SHA256SUMS.txt` 的 11 个条目已核验。路线图、验收矩阵和本阶段报告在后续文档提交中同步更新。
+该 UI 检查点源码与测试提交：`374e86d1480a17596e0db00d7da6286c5e6e34f6`。证据索引 `docs/release/evidence/ultimate-stage8/task-progress-status-20261203/SHA256SUMS.txt` 的 11 个条目已核验。路线图、验收矩阵和本阶段报告在后续文档检查点提交中同步更新。
