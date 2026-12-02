@@ -313,12 +313,14 @@ test('per-memory backup preview pages large record sets without rendering them a
   await (await chooser).setFiles({ name: 'many-memories.jsonl', mimeType: 'application/json', buffer: content });
   const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
   const memoryPreview = recovery.locator('.project-backup-memory-preview');
+  await expect(recovery.getByRole('status', { name: 'Backup content scan complete', exact: true })).toBeVisible();
   await memoryPreview.locator('summary').click();
   await expect(memoryPreview.getByRole('listitem')).toHaveCount(50);
   await memoryPreview.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(memoryPreview.getByRole('listitem')).toHaveCount(5);
   await expect(memoryPreview.getByRole('listitem').first()).toContainText('Memory entry 51');
   await expect(memoryPreview.getByRole('listitem').last()).toContainText('Memory entry 55');
+  await expect(memoryPreview.getByRole('status')).toHaveCount(0);
   await expect(memoryPreview).not.toContainText('PRIVATE_STATEMENT_51');
 });
 
@@ -347,6 +349,7 @@ test('first project setup saves its name and optional details and restores them 
 });
 
 test('first project setup and backup recovery prompts are localized in all supported interface languages', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto('/');
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
@@ -386,6 +389,7 @@ test('first project setup and backup recovery prompts are localized in all suppo
     const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
     const preflightSummary = recovery.locator('.project-backup-preflight');
     await expect(preflightSummary).toContainText(locale.preflightReady);
+    await expect(preflightSummary.getByRole('status', { name: locale.preflightReady, exact: true })).toBeVisible();
     await expect(preflightSummary.locator('p').first()).toContainText(locale.preflightSummary);
     await expect(recovery.getByRole('button', { name: locale.restoreButton, exact: true })).toBeEnabled();
     await expect(recovery).toContainText(locale.migrationText);

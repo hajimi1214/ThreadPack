@@ -66,6 +66,14 @@ function memoryStatusLabel(status: MemoryStatus, t: Record<TranslationKey, strin
   return t[labels[status]];
 }
 
+function taskStateLabel(state: TaskState, t: Record<TranslationKey, string>): string {
+  const labels: Record<TaskState, TranslationKey> = {
+    'not-started': 'memoryTaskNotStarted', 'in-progress': 'memoryTaskInProgress',
+    done: 'memoryTaskDone', blocked: 'memoryTaskBlocked', unclear: 'memoryTaskUnclear',
+  };
+  return t[labels[state]];
+}
+
 function confirmationTrustLabel(fact: ProjectMemoryFact, t: Record<TranslationKey, string>): string {
   const labels = {
     authenticated: 'memoryTrustStatusAuthenticated', legacy: 'memoryTrustStatusLegacy', invalid: 'memoryTrustStatusInvalid',
@@ -694,7 +702,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
       return <article className={`memory-fact ${fact.status}`} key={fact.id}>
-      <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
+      <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
       {statusHistory.length > 1 && <details className="memory-status-history">

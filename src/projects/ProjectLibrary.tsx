@@ -685,7 +685,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           .replace('{total}', new Intl.NumberFormat(lang).format(backupFile.size))}</small>
       </div>}
       {backupPreflight?.phase === 'ready' && <div className="project-backup-preflight" aria-label={t.projectBackupPreflightReady}>
-        <strong>{t.projectBackupPreflightReady}</strong>
+        <strong role="status" aria-label={t.projectBackupPreflightReady}>{t.projectBackupPreflightReady}</strong>
         <p>{formatBackupPreflightSummary(backupPreflight.result)}</p>
         <p>{formatBackupMigrationPreview(backupPreflight.result)}</p>
         <small>{backupPreflight.result.manifestVerified ? t.projectBackupPreflightManifest : t.projectBackupPreflightLegacy}</small>

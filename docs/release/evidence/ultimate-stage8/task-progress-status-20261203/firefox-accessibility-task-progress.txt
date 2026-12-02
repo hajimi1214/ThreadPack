@@ -1,0 +1,32 @@
+[WebServer] (node:45004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:48388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [firefox] › tests\browser\project-library.spec.ts:351:1 › first project setup and backup recovery prompts are localized in all supported interface languages (32.9s)
+(node:40524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 [firefox] › tests\browser\project-memory.spec.ts:742:1 › task cards expose task progress separately from review status in all languages (7.6s)
+
+
+  1) [firefox] › tests\browser\project-library.spec.ts:351:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results\project-library-first-proj-6b8eb-pported-interface-languages-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-first-proj-6b8eb-pported-interface-languages-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-first-proj-6b8eb-pported-interface-languages-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox] › tests\browser\project-library.spec.ts:351:1 › first project setup and backup recovery prompts are localized in all supported interface languages
+  1 passed (1.2m)

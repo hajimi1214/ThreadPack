@@ -739,6 +739,66 @@ test('user preferences are categorized, reviewed, and included with their lifecy
   expect(fact).toMatchObject({ category: 'preference', origin: 'user', status: 'needs-review' });
 });
 
+test('task cards expose task progress separately from review status in all languages', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'task-progress.json',
+    'Review the deployment checklist before release. Resolve the blocked migration test before deployment. Keep replies concise.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  const addFact = async (category: 'task' | 'preference', topic: string, statement: string, state?: 'in-progress' | 'blocked') => {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    const selects = form.locator('select');
+    await selects.nth(0).selectOption(category);
+    await form.locator('input').nth(0).fill(topic);
+    await form.locator('textarea').nth(0).fill(statement);
+    let evidenceIndex = 1;
+    if (category === 'task') {
+      await selects.nth(1).selectOption(state!);
+      evidenceIndex++;
+    }
+    await selects.nth(evidenceIndex).selectOption('conversation');
+    await selects.nth(evidenceIndex + 1).selectOption({ label: 'Runtime decisions' });
+    await selects.nth(evidenceIndex + 2).selectOption('1');
+    await selects.nth(evidenceIndex + 3).selectOption({ index: 0 });
+    await form.locator('textarea').nth(1).fill(statement);
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  };
+
+  await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
+  await addFact('task', 'Migration test', 'Resolve the blocked migration test before deployment.', 'blocked');
+  await addFact('preference', 'Reply style', 'Keep replies concise.');
+
+  const inProgress = page.locator('.memory-fact.needs-review').filter({ hasText: 'Review the deployment checklist before release.' });
+  const blocked = page.locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' });
+  const preference = page.locator('.memory-fact.needs-review').filter({ hasText: 'Keep replies concise.' });
+  await expect(inProgress.locator('.memory-status')).toContainText('Needs review');
+  await expect(blocked.locator('.memory-status')).toContainText('Needs review');
+  await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
+
+  const languages = [
+    { label: 'English', progress: 'Task progress', inProgress: 'In progress', blocked: 'Blocked' },
+    { label: '简体中文', progress: '任务进度', inProgress: '进行中', blocked: '受阻' },
+    { label: '日本語', progress: 'タスクの進捗', inProgress: '進行中', blocked: 'ブロック中' },
+    { label: 'Français', progress: 'Avancement', inProgress: 'En cours', blocked: 'Bloqué' },
+    { label: 'Español', progress: 'Progreso de tarea', inProgress: 'En curso', blocked: 'Bloqueada' },
+  ];
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  for (const language of languages) {
+    await languagePicker.selectOption({ label: language.label });
+    await expect(inProgress.locator('.memory-task-progress')).toContainText(language.progress);
+    await expect(inProgress.locator('.memory-task-progress')).toContainText(language.inProgress);
+    await expect(blocked.locator('.memory-task-progress')).toContainText(language.progress);
+    await expect(blocked.locator('.memory-task-progress')).toContainText(language.blocked);
+    await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
+  }
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
+
 test('rejected-claim duplicate protection is scoped to its project', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
