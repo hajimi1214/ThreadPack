@@ -1892,11 +1892,126 @@ test('large backup preflight and restore expose progress before publishing the p
   await expect(preview).toHaveCount(0);
 });
 
+test('an active restore lease prevents another tab from deleting partial staging after the stale-time boundary', async ({ page }) => {
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreLeaseTestNow?: number; __restoreLeaseSlowReadEntered?: boolean };
+    testWindow.__restoreLeaseTestNow = startedAt;
+    Date.now = () => testWindow.__restoreLeaseTestNow!;
+
+    const originalStream = Blob.prototype.stream;
+    let selectedBackupStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (this instanceof File && this.name === 'restore-lease-race.jsonl') {
+        selectedBackupStreamCount++;
+        if (selectedBackupStreamCount === 2) {
+          const source = this;
+          return new ReadableStream<Uint8Array>({
+            async start(controller) {
+              const text = new TextDecoder().decode(await source.arrayBuffer());
+              const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+              for (let index = 0; index < lines.length; index++) {
+                if (index === 2) {
+                  testWindow.__restoreLeaseSlowReadEntered = true;
+                  await new Promise(resolve => setTimeout(resolve, 8000));
+                }
+                controller.enqueue(new TextEncoder().encode(lines[index]!));
+              }
+              controller.close();
+            },
+          });
+        }
+      }
+      return originalStream.call(this);
+    };
+
+    const originalAdd = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+      const record = value as { restoringSince?: number } | null;
+      if (this.name === 'projects' && record?.restoringSince !== undefined) {
+        request.addEventListener('success', () => {
+          testWindow.__restoreLeaseTestNow = startedAt + 25 * 60 * 60 * 1000;
+        }, { once: true });
+      }
+      return request;
+    };
+  }, baseNow);
+
+  await page.goto('/');
+  const sourceTab = await openProjectMemory(page);
+  const chooser = page.waitForEvent('filechooser');
+  await sourceTab.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'restore-lease-race.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(legacyBackup(1)) });
+  const restorePreview = sourceTab.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await expect(restorePreview.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeEnabled();
+  await restorePreview.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restoreLeaseSlowReadEntered?: boolean }).__restoreLeaseSlowReadEntered === true), { timeout: 10_000 }).toBe(true);
+
+  const secondTab = await page.context().newPage();
+  await secondTab.addInitScript((now: number) => { Date.now = () => now; }, baseNow + 25 * 60 * 60 * 1000);
+  await secondTab.goto('/');
+  await secondTab.getByRole('button', { name: 'Projects', exact: true }).click();
+  const otherLibrary = secondTab.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(otherLibrary.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  const staging = await secondTab.evaluate(async () => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['projects', 'sessions'], 'readonly');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const projectRequest = transaction.objectStore('projects').getAll();
+      const projects = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+        projectRequest.onsuccess = () => resolve(projectRequest.result);
+        projectRequest.onerror = () => reject(projectRequest.error);
+      });
+      const project = projects.find(candidate => typeof candidate.restoringSince === 'number');
+      if (!project) { await done; return undefined; }
+      const sessionRequest = transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(project.id));
+      const sessions = await new Promise<unknown[]>((resolve, reject) => {
+        sessionRequest.onsuccess = () => resolve(sessionRequest.result);
+        sessionRequest.onerror = () => reject(sessionRequest.error);
+      });
+      await done;
+      return { id: project.id, restoringSince: project.restoringSince, leaseUntil: project.restoreLeaseUntil,
+        hasLeaseToken: typeof project.restoreLeaseToken === 'string', sessionCount: sessions.length };
+    } finally { db.close(); }
+  });
+  expect(staging).toMatchObject({ hasLeaseToken: true, sessionCount: 1 });
+  expect(staging!.leaseUntil as number).toBeGreaterThan(baseNow + 25 * 60 * 60 * 1000);
+  await expect(otherLibrary.locator('.project-list-item')).toHaveCount(1);
+  await expect(otherLibrary.locator(`.project-list-item[data-project-id="${staging!.id}"]`)).toHaveCount(0);
+  await secondTab.close();
+
+  await expect(sourceTab.locator('.project-list-item')).toHaveCount(2, { timeout: 20_000 });
+  const importedProject = sourceTab.locator('.project-list-item').filter({ hasText: 'Legacy v1' });
+  await expect(importedProject).toBeVisible();
+  const importedId = await importedProject.getAttribute('data-project-id');
+  expect(importedId).toBeTruthy();
+  expect(await readProjectRecordCounts(page, importedId!)).toEqual({
+    projects: 1, sessions: 1, revisions: 1, memory: 0, updates: 0, claims: 0,
+    projectTrust: 0, deviceKeys: 0, trustEvents: 0, trustAnchors: 0, migrations: 1,
+  });
+  const restored = await readProjectMigrationState(page, importedId!);
+  expect(restored.project?.restoringSince).toBeUndefined();
+  expect(restored.project?.restoreLeaseToken).toBeUndefined();
+  expect(restored.project?.restoreLeaseUntil).toBeUndefined();
+});
+
 test('abandoned restore staging is reclaimed before retrying the preserved source backup', async ({ page }) => {
   const abandonedProjectId = 'interrupted-restore-stage';
+  const expiredLeaseProjectId = 'expired-restore-lease-stage';
   await page.goto('/');
   await openProjectMemory(page);
-  await page.evaluate(async id => {
+  await page.evaluate(async ({ id, expiredLeaseId }) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('threadpack-project-library');
       request.onsuccess = () => resolve(request.result);
@@ -1910,6 +2025,9 @@ test('abandoned restore staging is reclaimed before retrying the preserved sourc
         const oldRestore = Date.now() - 25 * 60 * 60 * 1000;
         transaction.objectStore('projects').add({ id, name: 'Interrupted hidden restore', summary: '', importantNotes: '',
           createdAt: oldRestore, updatedAt: oldRestore, restoringSince: oldRestore });
+        transaction.objectStore('projects').add({ id: expiredLeaseId, name: 'Expired restore lease', summary: '', importantNotes: '',
+          createdAt: Date.now(), updatedAt: Date.now(), restoringSince: Date.now() - 1_000,
+          restoreLeaseToken: 'expired-owner', restoreLeaseUntil: Date.now() - 1 });
         transaction.objectStore('sessions').add({ key: [id, 'stale-session'], projectId: id, id: 'stale-session', sessionKey: 'stale' });
         transaction.objectStore('revisions').add({ key: [id, 'stale-session', 1], projectId: id, sessionId: 'stale-session', version: 1 });
         transaction.objectStore('memory').add({ key: `${id}\0stale-fact`, projectId: id, id: 'stale-fact' });
@@ -1925,12 +2043,17 @@ test('abandoned restore staging is reclaimed before retrying the preserved sourc
     } finally {
       db.close();
     }
-  }, abandonedProjectId);
+  }, { id: abandonedProjectId, expiredLeaseId: expiredLeaseProjectId });
 
   await page.reload();
   const dialog = await openProjectMemory(page);
   await expect(dialog.locator(`.project-list-item[data-project-id="${abandonedProjectId}"]`)).toHaveCount(0);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${expiredLeaseProjectId}"]`)).toHaveCount(0);
   expect(await readProjectRecordCounts(page, abandonedProjectId)).toEqual({
+    projects: 0, sessions: 0, revisions: 0, memory: 0, updates: 0, claims: 0,
+    projectTrust: 0, deviceKeys: 0, trustEvents: 0, trustAnchors: 0, migrations: 0,
+  });
+  expect(await readProjectRecordCounts(page, expiredLeaseProjectId)).toEqual({
     projects: 0, sessions: 0, revisions: 0, memory: 0, updates: 0, claims: 0,
     projectTrust: 0, deviceKeys: 0, trustEvents: 0, trustAnchors: 0, migrations: 0,
   });

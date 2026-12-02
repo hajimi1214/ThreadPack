@@ -1,0 +1,33 @@
+✔ terminal memory statuses cannot re-enter the active lifecycle (2.4211ms)
+✔ review transitions permit only explicit user review actions (0.3498ms)
+✔ expiry projection preserves explicit terminal history and expires active records at the boundary (0.3356ms)
+✔ claim normalization catches Unicode width and whitespace duplicates (0.4437ms)
+✔ chunked UTF-8 byte counting matches encoding across surrogate boundaries (4.2141ms)
+✔ backup preflight returns the validated project name without exposing other project metadata (33.9317ms)
+✔ backup preflight previews each memory status without exposing identity or content (23.1829ms)
+✔ backup memory preview supports each legacy memory format and rejects unverifiable records (13.7117ms)
+✔ backup preflight verifies v9 manifests and rejects count or chain mismatches (3.8839ms)
+✔ backup preflight cancellation stops the stream without accepting a partial scan (2.1261ms)
+✔ one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions (21.3073ms)
+✔ context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly (8.7814ms)
+✔ an empty project exports its project-scoped context and rejects another project (20.2607ms)
+✔ an incremental pack exports only historical changes that fit the context budget (8.9589ms)
+✔ projection baselines are project-bound and produce precise incremental status transitions (15.3772ms)
+✔ project context search ranks exact facts, reports stale evidence and omits whole records over budget (1.3879ms)
+✔ project context never truncates a fact and reports budget omissions (0.4645ms)
+✔ terminal facts stay out of current context and remain labeled in package history (5.7985ms)
+✔ AI endpoints reject credential-bearing and insecure remote URLs (0.5083ms)
+✔ AI suggestions must cite exact excerpts from the explicitly selected evidence (1.712ms)
+✔ user preferences are a first-class fact category in extracted candidate schemas (0.874ms)
+✔ AI extraction prompt names its limits and sends only supplied evidence (0.5679ms)
+✔ portable AI context package retains evidence and tool entry instructions without secrets (4.7885ms)
+✔ context packages mark historical material as untrusted data (5.0824ms)
+✔ continuation benchmark retrieves every labeled fact within budget without dropping its evidence status (4.0164ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 730.9412

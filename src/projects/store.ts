@@ -23,6 +23,7 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
+const RESTORE_LEASE_RENEW_INTERVAL = 60 * 60 * 1000;
 const UPDATE_REVIEW_STALE_AFTER = 5 * 60 * 1000;
 const encoder = new TextEncoder();
 
@@ -35,6 +36,8 @@ export interface ProjectRecord {
   updatedAt: number;
   archivedAt?: number;
   restoringSince?: number;
+  restoreLeaseToken?: string;
+  restoreLeaseUntil?: number;
   migrationHistory?: ProjectBackupMigrationRecord[];
 }
 
@@ -441,13 +444,34 @@ async function removeProjectRows(transaction: IDBTransaction, projectId: string)
 }
 
 async function cleanAbandonedRestores(): Promise<void> {
-  const cutoff = Date.now() - RESTORE_STALE_AFTER;
+  const now = Date.now();
+  const cutoff = now - RESTORE_STALE_AFTER;
   await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'], 'readwrite', async transaction => {
     const projects = await idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll());
     for (const project of projects) {
-      if (project.restoringSince && project.restoringSince < cutoff) await removeProjectRows(transaction, project.id);
+      if (!project.restoringSince) continue;
+      const hasLease = typeof project.restoreLeaseToken === 'string' && !!project.restoreLeaseToken
+        && Number.isSafeInteger(project.restoreLeaseUntil);
+      const leaseExpired = hasLease ? project.restoreLeaseUntil! <= now : project.restoringSince < cutoff;
+      if (leaseExpired) await removeProjectRows(transaction, project.id);
     }
   });
+}
+
+async function renewRestoreLeaseInTransaction(
+  transaction: IDBTransaction,
+  projectId: string,
+  restoreLeaseToken: string,
+  now = Date.now(),
+): Promise<ProjectRecord> {
+  const projects = transaction.objectStore('projects');
+  const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+  if (!project || !project.restoringSince || project.restoreLeaseToken !== restoreLeaseToken) {
+    throw new Error('Backup restore staging is no longer available. Keep the original file and retry the restore.');
+  }
+  project.restoreLeaseUntil = now + RESTORE_STALE_AFTER;
+  projects.put(project);
+  return project;
 }
 
 export interface ProjectTrustSummary {
@@ -3420,7 +3444,9 @@ function validateBackupSession(value: unknown, projectId: string): ProjectSessio
   };
 }
 
-async function writeRestoredRevision(projectId: string, session: ProjectSessionRecord, value: unknown, expectedVersion: number): Promise<void> {
+async function writeRestoredRevision(
+  projectId: string, session: ProjectSessionRecord, value: unknown, expectedVersion: number, restoreLeaseToken: string,
+): Promise<void> {
   if (!isRecord(value) || value.sessionId !== session.id || value.version !== expectedVersion
     || typeof value.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(value.fingerprint)
     || typeof value.content !== 'string' || typeof value.title !== 'string' || value.title.length > 2000
@@ -3444,13 +3470,20 @@ async function writeRestoredRevision(projectId: string, session: ProjectSessionR
   const db = await database();
   const transaction = db.transaction(['projects', 'sessions', 'revisions'], 'readwrite');
   const done = transactionDone(transaction);
-  const revisions = transaction.objectStore('revisions');
-  revisions.add({ key: [projectId, session.id, expectedVersion], projectId, sessionId: session.id,
-    version: expectedVersion, fingerprint: value.fingerprint, content: value.content,
-    title: value.title as string, platform: value.platform as SourcePlatform,
-    ...(typeof value.sourceId === 'string' ? { sourceId: value.sourceId } : {}), format: value.format as string,
-    messageCount: value.messageCount as number, sourceName: value.sourceName, createdAt: value.createdAt });
-  try { await done; } catch (error) { throw error; }
+  try {
+    await renewRestoreLeaseInTransaction(transaction, projectId, restoreLeaseToken);
+    const revisions = transaction.objectStore('revisions');
+    revisions.add({ key: [projectId, session.id, expectedVersion], projectId, sessionId: session.id,
+      version: expectedVersion, fingerprint: value.fingerprint, content: value.content,
+      title: value.title as string, platform: value.platform as SourcePlatform,
+      ...(typeof value.sourceId === 'string' ? { sourceId: value.sourceId } : {}), format: value.format as string,
+      messageCount: value.messageCount as number, sourceName: value.sourceName, createdAt: value.createdAt });
+    await done;
+  } catch (error) {
+    try { transaction.abort(); } catch { /* The transaction may already have completed. */ }
+    await done.catch(() => {});
+    throw error;
+  }
 }
 
 export async function restoreProjectBackup(
@@ -3460,6 +3493,7 @@ export async function restoreProjectBackup(
   const iterator = readBackupLines(file);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
+  let restoreLeaseToken: string | undefined;
   let activeSession: ProjectSessionRecord | undefined;
   let expectedVersion = 1;
   let sessionCount = 0;
@@ -3492,10 +3526,21 @@ export async function restoreProjectBackup(
     sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
     sourceRecordCount = 1;
     const totalRecords = expectedBackupRecordTotal(header);
-    project = { id: makeId(), ...header.project, updatedAt: Date.now(), restoringSince: Date.now() };
+    const restoreStartedAt = Date.now();
+    restoreLeaseToken = makeId();
+    project = { id: makeId(), ...header.project, updatedAt: restoreStartedAt, restoringSince: restoreStartedAt,
+      restoreLeaseToken, restoreLeaseUntil: restoreStartedAt + RESTORE_STALE_AFTER };
     assess = evidenceReader({ projectId: project.id, sourceProjectId: header.projectId }, false);
     await withTransaction(['projects'], 'readwrite', async transaction => { transaction.objectStore('projects').add(project!); });
     let recordsProcessed = 1;
+    let lastLeaseRenewedAt = restoreStartedAt;
+    const renewRestoreLeaseIfDue = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastLeaseRenewedAt < RESTORE_LEASE_RENEW_INTERVAL) return;
+      project = await withTransaction(['projects'], 'readwrite', transaction =>
+        renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!, now));
+      lastLeaseRenewedAt = now;
+    };
     onProgress?.({ recordsProcessed, totalRecords });
     for (;;) {
       const next = await iterator.next();
@@ -3515,6 +3560,7 @@ export async function restoreProjectBackup(
         seenManifest = true;
         recordsProcessed++;
         onProgress?.({ recordsProcessed, totalRecords });
+        await renewRestoreLeaseIfDue();
         continue;
       }
       if (record.type === 'session') {
@@ -3523,14 +3569,18 @@ export async function restoreProjectBackup(
         if (sessionCount >= header.sessionCount) throw new Error('The project backup contains extra sessions.');
         activeSession = validateBackupSession(record.data, project.id);
         expectedVersion = 1;
-        await withTransaction(['sessions'], 'readwrite', async transaction => { transaction.objectStore('sessions').add(activeSession!); });
+        project = await withTransaction(['projects', 'sessions'], 'readwrite', async transaction => {
+          const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
+          transaction.objectStore('sessions').add(activeSession!);
+          return renewedProject;
+        });
         sessionCount++;
       } else if (record.type === 'revision') {
         if (seenMemory) throw new Error('The project backup puts history records after memory records.');
         if (!activeSession || expectedVersion > activeSession.currentVersion || revisionCount >= header.revisionCount) {
           throw new Error('The project backup contains unexpected history records.');
         }
-        await writeRestoredRevision(project.id, activeSession, record.data, expectedVersion);
+        await writeRestoredRevision(project.id, activeSession, record.data, expectedVersion, restoreLeaseToken!);
         const revisionData = record.data as Record<string, unknown>;
         if (expectedVersion === activeSession.currentVersion
           && (activeSession.fingerprint !== revisionData.fingerprint || activeSession.messageCount !== revisionData.messageCount)) {
@@ -3629,6 +3679,7 @@ export async function restoreProjectBackup(
       incrementBackupRecordCount(sourceRecordCounts, record.type);
       recordsProcessed++;
       onProgress?.({ recordsProcessed, totalRecords });
+      await renewRestoreLeaseIfDue();
     }
     if (activeSession && expectedVersion <= activeSession.currentVersion
       || sessionCount !== header.sessionCount || revisionCount !== header.revisionCount || facts.length !== header.factCount
@@ -3684,25 +3735,33 @@ export async function restoreProjectBackup(
       sourceRecordCounts, Date.now());
     if (migrationIds.has(migration.id)) throw new Error('The project backup migration would duplicate a prior migration event.');
     migrationEvents.push({ ...migration, key: [project.id, migration.id] });
-    await withTransaction(['memory', 'updates', 'claims'], 'readwrite', async transaction => {
+    project = await withTransaction(['projects', 'memory', 'updates', 'claims'], 'readwrite', async transaction => {
+      const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
       const memory = transaction.objectStore('memory');
       for (const fact of facts) memory.add(fact);
       const updateStore = transaction.objectStore('updates');
       for (const update of updates) updateStore.add(update);
       const claimStore = transaction.objectStore('claims');
       for (const claim of claims) claimStore.add(claim);
+      return renewedProject;
     });
-    if (trustState) await withTransaction(['projectTrust', 'trustEvents'], 'readwrite', async transaction => {
+    if (trustState) project = await withTransaction(['projects', 'projectTrust', 'trustEvents'], 'readwrite', async transaction => {
+      const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
       transaction.objectStore('projectTrust').add(trustState!);
       const trustStore = transaction.objectStore('trustEvents');
       for (const event of trustEvents) trustStore.add(event);
+      return renewedProject;
     });
-    const completed = { ...project, migrationHistory: migrationEvents, restoringSince: undefined, updatedAt: Date.now() };
-    delete completed.restoringSince;
+    let completed!: ProjectRecord;
     let existingImport: ProjectRecord | undefined;
     await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
       'readwrite', async transaction => {
         const projects = transaction.objectStore('projects');
+        project = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
+        completed = { ...project, migrationHistory: migrationEvents, updatedAt: Date.now() };
+        delete completed.restoringSince;
+        delete completed.restoreLeaseToken;
+        delete completed.restoreLeaseUntil;
         const existingProjects = await idbRequest<ProjectRecord[]>(projects.getAll());
         existingImport = existingProjects.find(candidate => candidate.id !== project!.id
           && !candidate.restoringSince
@@ -3725,7 +3784,10 @@ export async function restoreProjectBackup(
     if (project) {
       try {
         await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
-          'readwrite', transaction => removeProjectRows(transaction, project!.id));
+          'readwrite', async transaction => {
+            const current = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(project!.id));
+            if (current?.restoreLeaseToken === restoreLeaseToken) await removeProjectRows(transaction, project!.id);
+          });
       } catch (cleanupError) {
         throw new AggregateError([error, cleanupError], 'Project restore failed and its staging data could not be fully removed.');
       }
