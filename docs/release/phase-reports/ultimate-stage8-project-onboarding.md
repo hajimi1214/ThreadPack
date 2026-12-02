@@ -120,9 +120,10 @@
 | 备份来源名称预览 | VERIFIED，项目预检单测 20/20；Chromium 项目库用例 2/2，覆盖与原始文件名不同的备份文件、五种语言名称标签，以及项目摘要、重要记录与事实正文不进入预检结果；TypeScript 与 Web/CLI 构建通过 | `backup-project-name-unit-20261202.txt`, `backup-project-name-preview-chromium-20261202.txt`, `windows-production-build-backup-project-name-20261202.txt` |
 | 共享项目重载与恢复全流程 | VERIFIED，Chromium 1/1。显式重新选择目标项目后验证页面重载恢复本地文件连接，随后完成 MCP 候选提交、冲突审阅、接受/撤销/拒绝、备份确认导入和恢复历史检查 | `shared-project-reload-selection-chromium-final-20261202.txt` |
 | MCP 引导步骤与格式回归 | VERIFIED，Chromium 2/2（包含配置格式和设置顺序）；五种语言的键盘展开、引导文字及 390px 布局在 Chromium、Firefox、WebKit 各 1/1 | `mcp-guide-locales-keyboard-chromium-20261202.txt`, `mcp-guide-locales-keyboard-firefox-20261202.txt`, `mcp-guide-locales-keyboard-webkit-20261202.txt` |
+| 当前 Chromium 项目库完整回归 | VERIFIED，17/17 串行通过，覆盖备份来源名称预览、五语言文案、MCP 引导和既有项目管理流程 | `backup-project-name-project-library-chromium-full-20261202.txt` |
 | MCP 引导 TypeScript 检查 | VERIFIED，`npm run check` 退出码 0 | `windows-type-check-mcp-guide-20261202.txt` |
 | MCP 引导生产构建 | VERIFIED，`npm run build` 退出码 0，Web 与 CLI 构建完成 | `windows-production-build-mcp-guide-20261202.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，164 个证据文件的 SHA-256 将在暂存后逐项核验 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
+| 阶段 8 本检查点证据 | VERIFIED，165 个证据文件的 SHA-256 将在暂存后逐项核验 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
 | 可复现支持报告浏览器回归 | VERIFIED，最终源码 Chromium 项目库全套 16/16，另有最终源码的支持报告下载、IndexedDB 不可用及 360px 布局回归 3/3。包含报告仅在填写问题概述和复现步骤后启用、用户输入显式包含、诊断结果和浏览器/应用版本元数据，以及项目正文与名称仍不自动泄露。Firefox 和 WebKit 五语言支持报告入口各 1/1 | `support-report-project-library-chromium-final-20261202.txt`, `support-report-final-chromium-20261202.txt`, `support-report-locales-firefox-20261202.txt`, `support-report-locales-webkit-20261202.txt` |
 | 恢复前语义迁移预览 | VERIFIED，预检以不含正文、事实主题或证据引用的汇总显示目标版本及 AI 来源且声明为已确认的事实计数，并说明恢复时仍有效的记录将进入待审查投影，已过期记录仍保留为历史。Chromium 项目库 16/16（包含 360px 窄屏无溢出）、记忆全套 32/32及 AI 确认转换复核 1/1；Firefox、WebKit 的五语言预检和 AI 声明确认转换各 2/2 | `migration-preview-project-library-chromium-final-20261202.txt`, `migration-preview-project-memory-chromium-20261202.txt`, `migration-preview-project-memory-chromium-final-20261202.txt`, `migration-preview-firefox-20261202.txt`, `migration-preview-webkit-20261202.txt`, `migration-preview-unit-focused-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
@@ -182,6 +183,8 @@
 跨重载共享文件用例现已通过 Chromium 1/1。第一次通过恢复预览重构后的测试遗漏了重新选择目标项目，页面恢复时按最近更新时间选中了另一个项目。随后一次运行暴露了冲突详情令旧文本过滤器匹配两张记忆卡片的问题，下一次运行暴露备份恢复测试遗漏显式确认。修复项目选择、正文定位和确认步骤后，整条流程验证了刷新后连接状态、MCP 候选审阅、冲突历史、下载备份及恢复副本。三次失败尝试和最终日志均已保留。
 
 MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享文件路径、应用配置并重启客户端、运行 `threadpack mcp --check` 的顺序引导用户。文案明确本地检查不代表桌面客户端已连接或调用工具。五语言浏览器测试以键盘展开/收起引导，核验四个步骤且在 390px 视口无横向溢出，Chromium、Firefox、WebKit 各 1/1。Chromium 同时复核 Codex、Claude Code、WorkBuddy 和通用 JSON 配置格式，包含只读默认值。TypeScript 检查、生产 Web 与 CLI 构建通过。此引导仍不等同于干净环境安装或真实客户端连接验收。
+
+恢复预览和 MCP 设置引导改动后的完整 Chromium 项目库回归通过 17/17。
 
 客户端引导步骤、五语言测试和生产构建检查点提交：`23ed1a4cfe855dd9ade9454d64fe2e17529bee79`
 
