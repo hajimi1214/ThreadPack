@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownToLine, Check, Clipboard, Download, KeyRound, LoaderCircle, Plus, Search, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { parseInput } from '../core';
 import type { Message } from '../core';
@@ -20,6 +20,7 @@ import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
+import { recordSupportEvent } from '../support-event-log';
 
 interface SessionState { id: string; title: string; currentVersion: number }
 interface RevisionChoice { version: number; current: boolean }
@@ -143,7 +144,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [recoveryImport, setRecoveryImport] = useState<RecoveryBundle | null>(null);
   const [recoveryImportPassphrase, setRecoveryImportPassphrase] = useState('');
   const [recoveryFingerprintConfirmation, setRecoveryFingerprintConfirmation] = useState('');
-  const [error, setError] = useState('');
+  const [error, setErrorState] = useState('');
+  const setError = useCallback((message: string) => {
+    if (message) recordSupportEvent('project_memory.operation_error');
+    setErrorState(message);
+  }, []);
   const memoryReadSequence = useRef(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<MemoryCategory>('decision');

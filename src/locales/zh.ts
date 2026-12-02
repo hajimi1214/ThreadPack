@@ -180,7 +180,7 @@ const zh: Record<TranslationKey, string> = {
   projectBackupPreflightLegacy: '此旧格式没有 v9 清单。声明计数与扫描记录一致。详细校验和迁移会在恢复时继续执行，导入的信任仍未验证。',
   projectBackupPreflightFailed: '无法扫描此备份。请保留原文件并重试扫描。', projectBackupPreflightRetry: '重新扫描',
   projectBackupRestoreProgress: '已校验 {processed}/{total} 条记录。', projectBackupRestoreFinalizing: '记录已扫描完毕，正在完成校验并保存…',
-  projectDiagnosticTitle: '系统诊断', projectDiagnosticIntro: '检查本地项目存储和浏览器能力，然后下载诊断报告供支持人员查看。', projectDiagnosticRun: '运行诊断', projectDiagnosticRunning: '正在检查…', projectDiagnosticDownload: '下载支持报告', projectDiagnosticAvailable: '可用', projectDiagnosticUnavailable: '不可用', projectDiagnosticUnsupported: '不支持', projectDiagnosticUnknown: '未知', projectDiagnosticIndexedDb: '本地项目数据库', projectDiagnosticCrypto: 'Web 加密功能', projectDiagnosticSecureContext: '安全浏览器上下文', projectDiagnosticSharedFiles: '共享项目文件访问', projectDiagnosticInboxFiles: '更新收件箱文件访问', projectDiagnosticBrowserStorage: '浏览器存储估算', projectDiagnosticProjectCounts: '{active} 个活动项目 · {archived} 个归档项目', projectDiagnosticStorageValues: '浏览器来源的估算存储用量 {usage} / {quota}', projectDiagnosticPersistence: '浏览器持久化存储 {status}', projectDiagnosticGeneratedAt: '报告生成时间 {time}', projectDiagnosticPrivacy: '报告不包含项目名称、对话内容、本地文件路径、凭据或堆栈信息。', projectSupportIssueSummary: '问题概述', projectSupportReproductionSteps: '复现步骤', projectSupportReportPrivacy: '下载的报告会包含你在此处填写的文字、ThreadPack 版本、浏览器信息和诊断结果。分享前请检查报告内容。', projectSupportReportHint: '填写问题概述和复现步骤后即可下载报告。', projectDiagnosticFailed: '无法完成诊断。请检查浏览器存储设置后重试。',
+  projectDiagnosticTitle: '系统诊断', projectDiagnosticIntro: '检查本地项目存储和浏览器能力，然后下载诊断报告供支持人员查看。', projectDiagnosticRun: '运行诊断', projectDiagnosticRunning: '正在检查…', projectDiagnosticDownload: '下载支持报告', projectDiagnosticAvailable: '可用', projectDiagnosticUnavailable: '不可用', projectDiagnosticUnsupported: '不支持', projectDiagnosticUnknown: '未知', projectDiagnosticIndexedDb: '本地项目数据库', projectDiagnosticCrypto: 'Web 加密功能', projectDiagnosticSecureContext: '安全浏览器上下文', projectDiagnosticSharedFiles: '共享项目文件访问', projectDiagnosticInboxFiles: '更新收件箱文件访问', projectDiagnosticBrowserStorage: '浏览器存储估算', projectDiagnosticProjectCounts: '{active} 个活动项目 · {archived} 个归档项目', projectDiagnosticStorageValues: '浏览器来源的估算存储用量 {usage} / {quota}', projectDiagnosticPersistence: '浏览器持久化存储 {status}', projectDiagnosticGeneratedAt: '报告生成时间 {time}', projectDiagnosticPrivacy: '报告不包含项目名称、对话内容、本地文件路径、凭据或堆栈信息。', projectSupportIssueSummary: '问题概述', projectSupportReproductionSteps: '复现步骤', projectSupportReportPrivacy: '下载的报告会包含你在此处填写的文字、ThreadPack 版本、浏览器信息、诊断结果，以及当前标签页最多 100 条固定事件代码和时间。报告不包含错误原文、项目内容或堆栈。分享前请检查报告内容。', projectSupportReportHint: '填写问题概述和复现步骤后即可下载报告。', projectDiagnosticFailed: '无法完成诊断。请检查浏览器存储设置后重试。',
   projectTextMatch: '匹配会话正文', projectListLimit: '显示 {shown} / {total} 个匹配会话。',
   projectLocalPrivacy: '项目默认保存在此浏览器配置中。启用实时共享后，所选项目会写入供本地 MCP 客户端读取的私人文件。',
   projectBackupSensitive: '备份包含未脱敏的会话和项目记录，请妥善保管。',
@@ -274,6 +274,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   snippetZipHint: "包含所有分页中符合条件的代码块。",
   snippetZipFailed: "无法创建 ZIP，请重试。",
   snippetWrap: "代码自动换行",
+  projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页最多保留最近 100 条事件时间和固定事件代码，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页中尚未记录应用事件。',
   thirdPartyNotices: "开源许可证",
 
 };

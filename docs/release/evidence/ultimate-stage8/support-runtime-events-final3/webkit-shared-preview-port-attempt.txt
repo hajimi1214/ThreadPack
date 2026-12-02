@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+(node:41740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names (11.9s)
+
+
+  1) [webkit] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names
+
+    Error: page.goto: Could not connect to server
+    Call log:
+      - navigating to "http://127.0.0.1:4318/", waiting until "load"
+
+
+      73 |     });
+      74 |   });
+    > 75 |   await page.goto('/');
+         |              ^
+      76 |   await page.getByRole('button', { name: 'How it works', exact: true }).click();
+      77 |   const help = page.getByRole('dialog');
+      78 |   await help.getByRole('button', { name: 'Share ThreadPack', exact: true }).click();
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:75:14
+
+    Error Context: test-results\project-library-support-di-7abcd-ut-project-content-or-names-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-support-di-7abcd-ut-project-content-or-names-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-support-di-7abcd-ut-project-content-or-names-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names

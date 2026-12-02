@@ -1,0 +1,16 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test --workers=1 --grep support diagnostics download capability results without project content or names
+
+[WebServer] (node:16188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:33300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names (6.4s)
+
+  1 passed (32.9s)

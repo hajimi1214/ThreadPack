@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
@@ -14,18 +14,21 @@ import type { ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
+import { getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
+import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
-  format: 'threadpack.support-diagnostics.v1';
+  format: 'threadpack.support-diagnostics.v2';
   generatedAt: string;
   language: Lang;
   activeProjectCount: number | null;
   archivedProjectCount: number | null;
   checks: Record<DiagnosticCheckId, DiagnosticStatus>;
   originStorageEstimate: { usageBytes: number | null; quotaBytes: number | null; persistent: boolean | null };
+  runtimeEvents: SupportRuntimeEvent[];
   includesUserContent: false;
 }
 type BackupPreflightState =
@@ -61,7 +64,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [history, setHistory] = useState<ProjectRevisionSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  const [error, setErrorState] = useState('');
+  const setError = useCallback((message: string) => {
+    if (message) recordSupportEvent('project_library.operation_error');
+    setErrorState(message);
+  }, []);
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupRestoreError, setBackupRestoreError] = useState('');
   const [backupPreflight, setBackupPreflight] = useState<BackupPreflightState | null>(null);
@@ -70,6 +77,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
+  const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
@@ -90,6 +98,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
+  useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
 
   function startBackupPreflight(file: File) {
     backupPreflightController.current?.abort();
@@ -110,6 +119,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       })
       .catch(value => {
         if (backupPreflightController.current === controller && (value as Error).name !== 'AbortError') {
+          recordSupportEvent('project_library.operation_error');
           setBackupPreflight({ phase: 'failed', error: value instanceof Error ? value.message : t.projectBackupPreflightFailed });
         }
       })
@@ -541,7 +551,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       }
 
       setDiagnosticReport({
-        format: 'threadpack.support-diagnostics.v1',
+        format: 'threadpack.support-diagnostics.v2',
         generatedAt: new Date().toISOString(),
         language: lang,
         activeProjectCount: projectCountsResult.status === 'fulfilled' ? projectCountsResult.value.active : null,
@@ -555,6 +565,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           storageEstimate: storageEstimateAvailable ? 'available' : 'unsupported',
         },
         originStorageEstimate: { usageBytes, quotaBytes, persistent },
+        runtimeEvents: getSupportEventSnapshot(),
         includesUserContent: false,
       });
     } catch {
@@ -569,15 +580,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const reproductionSteps = supportReproductionSteps.trim();
     if (!diagnosticReport || !issueSummary || !reproductionSteps) return;
     const report = {
-      format: 'threadpack.support-report.v1',
+      format: 'threadpack.support-report.v2',
       generatedAt: new Date().toISOString(),
       threadpackVersion: APP_VERSION,
       language: diagnosticReport.language,
       browser: { userAgent: navigator.userAgent, secureContext: window.isSecureContext },
       issue: { summary: issueSummary, reproductionSteps },
-      diagnostics: diagnosticReport,
+      diagnostics: { ...diagnosticReport, runtimeEvents },
       includesProjectContent: false,
       includesUserProvidedText: true,
+      includesRuntimeEventMessages: false,
+      includesStackTraces: false,
     } as const;
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -686,6 +699,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           ? t.projectDiagnosticUnknown : diagnosticStatusText(diagnosticReport.originStorageEstimate.persistent ? 'available' : 'unavailable'))}</p>
         <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
         <p>{t.projectDiagnosticPrivacy}</p>
+        <section className="project-support-events" aria-labelledby="project-support-events-heading">
+          <h4 id="project-support-events-heading">{t.projectSupportRuntimeEvents}</h4>
+          <p>{t.projectSupportRuntimeEventsHint}</p>
+          {runtimeEvents.length > 0
+            ? <ol>{runtimeEvents.map((event, index) => <li key={`${event.occurredAt}-${event.code}-${index}`}>
+              <time dateTime={event.occurredAt}>{new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(event.occurredAt))}</time>
+              <code>{event.code}</code>
+            </li>)}</ol>
+            : <p>{t.projectSupportNoRuntimeEvents}</p>}
+        </section>
         <p>{t.projectSupportReportHint}</p>
         <label className="project-support-field"><span>{t.projectSupportIssueSummary}</span><textarea maxLength={2000} rows={2} value={supportIssueSummary} onChange={event => setSupportIssueSummary(event.target.value)} /></label>
         <label className="project-support-field"><span>{t.projectSupportReproductionSteps}</span><textarea maxLength={5000} rows={4} value={supportReproductionSteps} onChange={event => setSupportReproductionSteps(event.target.value)} /></label>

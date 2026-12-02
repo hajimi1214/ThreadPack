@@ -1,0 +1,13 @@
+✔ support event log keeps a bounded snapshot of fixed event codes and timestamps (5.1742ms)
+✔ support event log rejects an invalid capacity (0.8068ms)
+✔ support event log drops values outside its fixed event-code allowlist (0.2148ms)
+✔ support event subscriptions receive events and stop after unsubscribe (0.2942ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 324.5893
+EXIT_CODE=0

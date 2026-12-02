@@ -1,0 +1,42 @@
+[WebServer] (node:40560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:39604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [firefox] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names (14.4s)
+
+
+  1) [firefox] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected substring: "Chrome"
+    Received string:    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+
+      184 |   expect(report.threadpackVersion).toMatch(/^\d+\.\d+\.\d+/);
+      185 |   expect(report.language).toBe('en');
+    > 186 |   expect(report.browser.userAgent).toContain('Chrome');
+          |                                    ^
+      187 |   expect(report.diagnostics.activeProjectCount).toBe(1);
+      188 |   expect(report.diagnostics.archivedProjectCount).toBe(0);
+      189 |   expect(report.diagnostics.checks.indexedDb).toBe('available');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:186:36
+
+    Error: apiRequestContext._wrapApiCall: ENOENT: no such file or directory, copyfile 'D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\test-results\.playwright-artifacts-0\traces\0082ce35d0bdbf7122bf-aa76e13e7e3a90660cc0-recording1.network' -> 'D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\test-results\.playwright-artifacts-0\traces\0082ce35d0bdbf7122bf-aa76e13e7e3a90660cc0-recording1-pwnetcopy-1.network'
+
+    Error: browserContext._wrapApiCall: ENOENT: no such file or directory, open 'D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\test-results\.playwright-artifacts-0\traces\0082ce35d0bdbf7122bf-aa76e13e7e3a90660cc0.trace'
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-support-di-7abcd-ut-project-content-or-names-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-support-di-7abcd-ut-project-content-or-names-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox] › tests\browser\project-library.spec.ts:68:1 › support diagnostics download capability results without project content or names

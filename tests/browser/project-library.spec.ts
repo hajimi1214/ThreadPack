@@ -66,12 +66,31 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
 });
 
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new Error('WORKBENCH_CLIPBOARD_SECRET_MARKER'); } },
+    });
+  });
   await page.goto('/');
+  await page.getByRole('button', { name: 'How it works', exact: true }).click();
+  const help = page.getByRole('dialog');
+  await help.getByRole('button', { name: 'Share ThreadPack', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Could not copy. Try again.');
+  await help.getByRole('button', { name: 'Close', exact: true }).click();
+
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('LOCAL_PROJECT_SECRET_MARKER');
   await dialog.getByLabel('Current status', { exact: true }).fill('LOCAL_PROJECT_STATUS_MARKER');
   await dialog.getByLabel('Important records', { exact: true }).fill('LOCAL_PROJECT_NOTES_MARKER');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const memoryForm = dialog.locator('.memory-form');
+  await memoryForm.locator('input').nth(0).fill('Support event coverage');
+  await memoryForm.locator('textarea').nth(0).fill('A memory panel error emits only its fixed event code.');
+  await memoryForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Select a saved message as evidence.');
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const stagingWriteVerified = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('threadpack-project-library', 7);
@@ -106,12 +125,46 @@ test('support diagnostics download capability results without project content or
   });
   expect(stagingProjectExistsBeforeDiagnostics).toBe(true);
 
+  const projectDetails = dialog.locator('.project-fields');
+  await projectDetails.getByLabel('Project name', { exact: true }).fill('');
+  await dialog.getByRole('button', { name: 'Save project details', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Project names must contain 1 to 100 characters.');
+  await projectDetails.getByLabel('Project name', { exact: true }).fill('LOCAL_PROJECT_SECRET_MARKER');
+  await page.evaluate(() => {
+    const error = new Error('RUNTIME_ERROR_SECRET_MARKER');
+    error.stack = 'RUNTIME_STACK_SECRET_MARKER';
+    window.dispatchEvent(new ErrorEvent('error', { message: error.message, error }));
+    const rejection = new Event('unhandledrejection');
+    Object.defineProperty(rejection, 'reason', { value: new Error('UNHANDLED_REJECTION_SECRET_MARKER') });
+    window.dispatchEvent(rejection);
+  });
+
   const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
   await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
   await expect(diagnostics).toContainText('1 active project');
   await expect(diagnostics).toContainText('Local project database');
   await expect(diagnostics.locator('li').filter({ hasText: 'Local project database' }).locator('[data-status="available"]')).toBeVisible();
   await expect(diagnostics.locator('li').filter({ hasText: 'Web Crypto' }).locator('[data-status="available"]')).toBeVisible();
+  const runtimeEvents = diagnostics.getByRole('region', { name: 'Recent application events', exact: true });
+  await expect(runtimeEvents.getByText('workbench.operation_error', { exact: true })).toBeVisible();
+  await expect(runtimeEvents.getByText('project_memory.operation_error', { exact: true })).toBeVisible();
+  await expect(runtimeEvents.getByText('project_library.operation_error', { exact: true })).toBeVisible();
+
+  const backupChooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await backupChooser).setFiles({ name: 'invalid-backup.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from('not a project backup\n') });
+  const failedPreflight = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  await expect(failedPreflight.locator('.project-backup-preflight-error')).toBeVisible();
+  await expect(runtimeEvents.getByText('project_library.operation_error', { exact: true })).toHaveCount(2);
+  await failedPreflight.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  await expect(runtimeEvents.getByText('runtime.javascript_error', { exact: true })).toBeVisible();
+  await expect(runtimeEvents.getByText('runtime.unhandled_rejection', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const error = new Error('LATE_RUNTIME_ERROR_SECRET_MARKER');
+    window.dispatchEvent(new ErrorEvent('error', { message: error.message, error }));
+  });
+  await expect(runtimeEvents.getByText('runtime.javascript_error', { exact: true })).toHaveCount(2);
 
   const supportSummary = diagnostics.getByRole('textbox', { name: 'Issue summary', exact: true });
   const supportSteps = diagnostics.getByRole('textbox', { name: 'Steps to reproduce', exact: true });
@@ -121,6 +174,7 @@ test('support diagnostics download capability results without project content or
   await expect(downloadButton).toBeDisabled();
   await supportSteps.fill('USER_ENTERED_REPRODUCTION_STEPS_MARKER');
   await expect(diagnostics).toContainText('The downloaded report includes the text you enter here');
+  await expect(diagnostics).toContainText('up to 100 fixed event codes with timestamps from this tab');
   const download = page.waitForEvent('download');
   await downloadButton.click();
   const reportPath = await (await download).path();
@@ -130,13 +184,14 @@ test('support diagnostics download capability results without project content or
     format: string; threadpackVersion: string; language: string;
     browser: { userAgent: string; secureContext: boolean };
     issue: { summary: string; reproductionSteps: string };
-    diagnostics: { activeProjectCount: number; archivedProjectCount: number; checks: Record<string, string>; includesUserContent: boolean };
+    diagnostics: { activeProjectCount: number; archivedProjectCount: number; checks: Record<string, string>; includesUserContent: boolean; runtimeEvents: { occurredAt: string; code: string }[] };
     includesProjectContent: boolean; includesUserProvidedText: boolean;
+    includesRuntimeEventMessages: boolean; includesStackTraces: boolean;
   };
-  expect(report.format).toBe('threadpack.support-report.v1');
+  expect(report.format).toBe('threadpack.support-report.v2');
   expect(report.threadpackVersion).toMatch(/^\d+\.\d+\.\d+/);
   expect(report.language).toBe('en');
-  expect(report.browser.userAgent).toContain('Chrome');
+  expect(report.browser.userAgent).toMatch(/^Mozilla\/5\.0/);
   expect(report.diagnostics.activeProjectCount).toBe(1);
   expect(report.diagnostics.archivedProjectCount).toBe(0);
   expect(report.diagnostics.checks.indexedDb).toBe('available');
@@ -145,10 +200,34 @@ test('support diagnostics download capability results without project content or
   expect(report.issue.reproductionSteps).toBe('USER_ENTERED_REPRODUCTION_STEPS_MARKER');
   expect(report.includesProjectContent).toBe(false);
   expect(report.includesUserProvidedText).toBe(true);
+  expect(report.diagnostics.runtimeEvents.map(event => event.code)).toEqual([
+    'workbench.operation_error', 'project_memory.operation_error', 'project_library.operation_error',
+    'runtime.javascript_error', 'runtime.unhandled_rejection', 'project_library.operation_error', 'runtime.javascript_error',
+  ]);
+  expect(report.diagnostics.runtimeEvents.every(event => Number.isFinite(Date.parse(event.occurredAt)))).toBe(true);
+  expect(report.includesRuntimeEventMessages).toBe(false);
+  expect(report.includesStackTraces).toBe(false);
   expect(reportText).not.toContain('LOCAL_PROJECT_SECRET_MARKER');
   expect(reportText).not.toContain('LOCAL_PROJECT_STATUS_MARKER');
   expect(reportText).not.toContain('LOCAL_PROJECT_NOTES_MARKER');
   expect(reportText).not.toContain('DIAGNOSTIC_STAGING_SECRET');
+  expect(reportText).not.toContain('RUNTIME_ERROR_SECRET_MARKER');
+  expect(reportText).not.toContain('RUNTIME_STACK_SECRET_MARKER');
+  expect(reportText).not.toContain('UNHANDLED_REJECTION_SECRET_MARKER');
+  expect(reportText).not.toContain('LATE_RUNTIME_ERROR_SECRET_MARKER');
+  expect(reportText).not.toContain('WORKBENCH_CLIPBOARD_SECRET_MARKER');
+  expect(reportText).not.toContain('A memory panel error emits only its fixed event code.');
+  const privacyLocales = [
+    { label: 'English', phrase: 'up to 100 fixed event codes with timestamps from this tab' },
+    { label: '简体中文', phrase: '当前标签页最多 100 条固定事件代码和时间' },
+    { label: '日本語', phrase: 'このタブで記録した最大 100 件の固定イベントコードと時刻' },
+    { label: 'Français', phrase: '100 codes d’événement fixes horodatés de cet onglet' },
+    { label: 'Español', phrase: '100 códigos de evento fijos con hora de esta pestaña' },
+  ];
+  for (const locale of privacyLocales) {
+    await page.locator('header select').selectOption({ label: locale.label });
+    await expect(page.getByText(locale.phrase, { exact: false })).toBeVisible();
+  }
   const stagingProjectStillExists = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('threadpack-project-library', 7);

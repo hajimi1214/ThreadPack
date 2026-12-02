@@ -38,7 +38,7 @@
 
 ## 结论
 
-**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部键盘和辅助技术无障碍、记忆冲突比较、记忆状态历史时间线、可复现支持报告，以及备份预检、语义迁移预览和恢复进度检查点，不代表完整产品体验已完成。**
+**阶段 8 为 IN PROGRESS。本报告记录首次项目设置、备份恢复确认、备份迁移引导、系统诊断、局部键盘和辅助技术无障碍、记忆冲突比较、记忆状态历史时间线、可复现支持报告及当前标签页事件快照，以及备份预检、语义迁移预览和恢复进度检查点，不代表完整产品体验已完成。**
 
 首次创建项目时，用户现在可以在同一表单填写名称、当前状态和重要记录。项目名称输入框获得初始焦点，摘要和重要记录可留空。项目和这些初始值通过同一个 IndexedDB 写事务保存。创建后再次打开或刷新页面会恢复相同内容。无活动项目但保留归档项目时，界面继续显示归档恢复列表和快速创建入口，不将其识别为首次使用。
 
@@ -86,7 +86,7 @@
 - 预检从记忆记录汇总 AI 来源且声明为已确认的条数，说明这些记录在导入后会显示为待审查，并指出导入确认在本机未经认证。此为来源字段预览，完整记录校验和证据绑定仍由恢复流程执行。
 - 扫描和恢复界面显示进度；扫描可取消或重试。恢复处理失败时保留原文件并清理失败的暂存项目。
 - 系统诊断可以检查本地浏览器能力并导出不含项目内容的 JSON 报告。
-- 支持报告要求用户填写问题概述和复现步骤后才允许下载，并包含用户文字、ThreadPack 版本、浏览器信息和诊断快照；报告不自动采集项目内容、文件路径、凭据、堆栈或运行日志。
+- 支持报告要求用户填写问题概述和复现步骤后才允许下载，并包含用户文字、ThreadPack 版本、浏览器信息、本地能力诊断及最多 100 条当前标签页固定事件代码和时间戳。事件缓冲只存于标签页内存，错误文字、项目数据、路径、凭据和堆栈不在事件日志中记录。
 - 备份恢复面板会说明支持版本、旧版迁移和信任边界，并标明中断后需要从原文件重新开始。
 - 项目搜索具有清晰键盘焦点提示，恢复说明在窄视口下不产生横向溢出。
 - 记忆冲突详情可展开比较关联事实的陈述、状态、类别、来源和信任标签，并支持键盘激活。
@@ -123,15 +123,20 @@
 | 当前 Chromium 项目库完整回归 | VERIFIED，17/17 串行通过，覆盖备份来源名称预览、五语言文案、MCP 引导和既有项目管理流程 | `backup-project-name-project-library-chromium-full-20261202.txt` |
 | MCP 引导 TypeScript 检查 | VERIFIED，`npm run check` 退出码 0 | `windows-type-check-mcp-guide-20261202.txt` |
 | MCP 引导生产构建 | VERIFIED，`npm run build` 退出码 0，Web 与 CLI 构建完成 | `windows-production-build-mcp-guide-20261202.txt` |
-| 阶段 8 本检查点证据 | VERIFIED，165 个证据文件的 SHA-256 将在暂存后逐项核验 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt` |
-| 可复现支持报告浏览器回归 | VERIFIED，最终源码 Chromium 项目库全套 16/16，另有最终源码的支持报告下载、IndexedDB 不可用及 360px 布局回归 3/3。包含报告仅在填写问题概述和复现步骤后启用、用户输入显式包含、诊断结果和浏览器/应用版本元数据，以及项目正文与名称仍不自动泄露。Firefox 和 WebKit 五语言支持报告入口各 1/1 | `support-report-project-library-chromium-final-20261202.txt`, `support-report-final-chromium-20261202.txt`, `support-report-locales-firefox-20261202.txt`, `support-report-locales-webkit-20261202.txt` |
+| 支持报告早期运行事件检查点（历史） | VERIFIED，当时事件日志单测 2/2；早期 Chromium 报告隐私回归 1/1。后续新增事件代码与错误路径覆盖见本报告 final3 行 | `support-runtime-events-unit-20261202.txt`, `support-runtime-events-chromium-final-20261202.txt` |
+| 支持报告早期完整 Windows Node/MCP 套件（历史） | VERIFIED，275 项中 274 通过、0 失败、1 个 POSIX 专项跳过，退出码 0；被后续 277 项套件取代 | `windows-unit-tests-support-runtime-events-20261202.txt` |
+| 支持报告早期 Chromium 项目库套件（历史） | VERIFIED，17/17 串行通过；当前 final3 全套结果见下行 | `support-runtime-events-project-library-chromium-20261202.txt` |
+| 支持报告及多语言隐私提示 TypeScript 与生产构建 | VERIFIED，当前候选 `npm run check` 和 `npm run build` 退出码 0 | `support-runtime-events-final3/windows-type-check-support-runtime-events-final6-20261202.txt`, `support-runtime-events-final3/windows-production-build-support-runtime-events-final3-20261202.txt` |
+| 支持报告事件改动 TypeScript 与生产构建（历史检查点） | VERIFIED，当时 TypeScript、单文件 Web 和 CLI 构建通过；当前 final3 构建见上行 | `windows-production-build-support-runtime-events-20261202.txt` |
+| 阶段 8早期证据包清单（历史） | NOT VERIFIED，该清单当时列出 172 项，计划在后续暂存后核对；该待办不代表 SHA 校验已通过。后续记录过另一个159项证据检查点；本次支持事件 final3 日志使用独立 SHA 清单 | `docs/release/evidence/ultimate-stage8/SHA256SUMS.txt`, `docs/release/evidence/ultimate-stage8/support-runtime-events-final3/SHA256SUMS.txt` |
+| 支持报告及运行事件快照浏览器回归 | VERIFIED，当前候选 Chromium 项目库套件 17/17；支持报告隐私与事件代码及五语言隐私提示回归在 Chromium、Firefox、WebKit 各 1/1。测试覆盖工作台剪贴板错误、记忆证据校验错误、项目字段错误、损坏备份预检错误、未处理浏览器错误/拒绝，验证下载字段、事件时间，以及错误文字、堆栈、项目名称/正文/状态/重要记录不进入报告 | `support-runtime-events-final3/support-runtime-events-project-library-chromium-final6-20261202.txt`, `support-runtime-events-final3/support-runtime-events-report-chromium-final6-20261202.txt`, `support-runtime-events-final3/support-runtime-events-report-firefox-final6-20261202.txt`, `support-runtime-events-final3/support-runtime-events-report-webkit-final6-20261202.txt`; all log hashes in `support-runtime-events-final3/SHA256SUMS.txt` |
 | 恢复前语义迁移预览 | VERIFIED，预检以不含正文、事实主题或证据引用的汇总显示目标版本及 AI 来源且声明为已确认的事实计数，并说明恢复时仍有效的记录将进入待审查投影，已过期记录仍保留为历史。Chromium 项目库 16/16（包含 360px 窄屏无溢出）、记忆全套 32/32及 AI 确认转换复核 1/1；Firefox、WebKit 的五语言预检和 AI 声明确认转换各 2/2 | `migration-preview-project-library-chromium-final-20261202.txt`, `migration-preview-project-memory-chromium-20261202.txt`, `migration-preview-project-memory-chromium-final-20261202.txt`, `migration-preview-firefox-20261202.txt`, `migration-preview-webkit-20261202.txt`, `migration-preview-unit-focused-20261202.txt` |
 | 备份预检摘要与失败重试五语言界面 | VERIFIED，英文、简体中文、日语、法语和西班牙语均验证有效扫描摘要、损坏文件失败说明及重试反馈。Chromium、Firefox、WebKit 各 1/1 | `backup-preflight-locales-chromium-20261201.txt`, `backup-preflight-locales-firefox-20261201.txt`, `backup-preflight-locales-webkit-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 Firefox | VERIFIED，2/2 通过 | `backup-preflight-memory-firefox-20261201.txt` |
 | v9 清单拒绝及大文件扫描/恢复进度 WebKit | VERIFIED，2/2 通过 | `backup-preflight-memory-webkit-20261201.txt` |
 | 当前候选类型检查与生产构建 | VERIFIED，最新候选源码通过 TypeScript 检查、生产 Web 与 CLI 构建 | `windows-production-build-memory-accessibility-20261202.txt` |
-| 支持报告检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 与 CLI 构建均通过 | `windows-production-build-support-report-20261202.txt` |
-| 支持报告检查点 Node/MCP 单测 | VERIFIED，272 项中 271 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 568 秒。此界面变化未修改 Node/MCP 行为 | `windows-unit-tests-support-report-20261202.txt` |
+| 支持报告早期 TypeScript 与生产构建（历史） | VERIFIED，当时 TypeScript、生产 Web 与 CLI 构建通过；当前候选 final3 构建见下行 | `windows-production-build-support-runtime-events-20261202.txt` |
+| 支持事件日志 Node/MCP 单测 | VERIFIED，日志单测 4/4 通过；当前完整 Windows Node/MCP 套件为 277 项中 276 通过、0 失败、1 个 POSIX 专项跳过，退出码 0。 | `support-runtime-events-final3/support-runtime-events-unit-final-20261202.txt`, `support-runtime-events-final3/windows-unit-tests-support-runtime-events-final3-20261202.txt` |
 | 语义迁移预览检查点 Node/MCP 单测 | VERIFIED，最新两次完整串行运行均为 273 项中 272 通过、0 失败、1 个 POSIX 专项跳过，退出码 0，用时约 586 秒和 603 秒。更早的两类间歇失败、隔离复跑及限制另行记录 | `windows-unit-tests-migration-preview-final-20261202.txt`, `windows-unit-tests-migration-preview-final2-20261202.txt`, `windows-unit-tests-migration-preview-attempt-20261202.txt`, `migration-preview-full-suite-retry-review-20261202.md`, `migration-preview-mcp-inbox-eight-client-final-20261202.txt`, `migration-preview-mcp-task-lease-isolated-20261202.txt` |
 | 语义迁移预览检查点类型检查与生产构建 | VERIFIED，TypeScript、生产 Web 和 CLI 构建均通过 | `windows-production-build-migration-preview-20261202.txt` |
 | 冲突详情键盘和 360px 布局 | VERIFIED，替代审查流程在 Chromium、Firefox、WebKit 各 1/1 通过 | `project-memory-conflict-details-responsive-chromium-20261201.txt`, `project-memory-conflict-details-responsive-firefox-20261201.txt`, `project-memory-conflict-details-responsive-webkit-20261201.txt` |
@@ -170,7 +175,7 @@
 
 - 安装、首次启动、项目连接和客户端配置的完整引导。
 - 完整数据迁移向导及恢复断点续传。预检现显示目标 v9、数据类别计数、AI 来源且声明已确认的记忆数量及其导入后的待审查状态，同时明确导入确认在本机未经认证。它仍未生成逐事实差异，也未在预检中验证全部事实内容、证据绑定与签名信任链。长恢复可显示实时进度，但无持久化游标。进程或浏览器中断后仍须从原文件重新开始。
-- 跨产品统一的故障报告与日志采集仍未实现。项目库诊断已支持用户主动填写问题概述和复现步骤，并将用户文字、ThreadPack 版本、浏览器 User-Agent 和本地能力诊断组合成可下载 JSON。下载需要概述和复现步骤均非空。报告不自动包含项目名称、对话正文、项目状态、重要记录、文件路径、凭据或堆栈。现有错误报告没有采集应用运行日志，也不能自动生成跨页面或跨客户端的事件时间线。
+- 支持报告现可包含问题概述、复现步骤、ThreadPack 版本、浏览器 User-Agent、本地能力诊断，以及当前标签页内存中的最多 100 条固定事件代码和时间戳。事件缓冲在页面加载后开始、刷新即清空，不持久化。全局捕获未处理的浏览器错误和拒绝；工作台错误提示、项目库操作/预检错误与项目记忆错误会记录固定代码。报告不自动包含项目名称、对话正文、项目状态、重要记录、文件路径、凭据、原始错误消息或堆栈。导出前仍需用户显式填写摘要和复现步骤并点击下载。当前事件不是跨页面、跨标签页或客户端间关联的时间线，支持报告格式为 v2。
 - 项目历史、记忆生命周期、证据、冲突和任务管理的整体易用性检查。
 - 全部阶段 8 页面、五种语言以及键盘和辅助技术的完整验收。当前只完成项目库部分键盘焦点、局部文案和窄屏检查。
 

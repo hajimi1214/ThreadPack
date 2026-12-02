@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { AlertCircle, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clipboard, Code2, Command, Copy, Download, Eye, FileJson, FileText, FolderOpen, Globe2, HelpCircle, ImageMinus, Layers, Link, LoaderCircle, LockKeyhole, Mail, Package, Pin, RotateCcw, Search, Settings2, ShieldCheck, Sparkles, Terminal, Trash2, Upload, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -29,6 +29,7 @@ import type { ParseInfo, CleanSummary, QueryResult, ExportResult, ExportSourceSe
 import ProjectLibrary from './projects/ProjectLibrary';
 import type { ProjectSessionInput } from './projects/store';
 import { MAX_PROJECT_SESSION_BYTES, utf8ByteLength } from './projects/limits';
+import { recordSupportEvent } from './support-event-log';
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
@@ -135,7 +136,11 @@ export default function App() {
   const [demo, setDemo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setErrorState] = useState('');
+  const setError = useCallback((message: string) => {
+    if (message) recordSupportEvent('workbench.operation_error');
+    setErrorState(message);
+  }, []);
   const [options, setOptions] = useState<CleanOptions>({ ...DEFAULT_OPTIONS });
   const [mode, setMode] = useState<'cleaned' | 'original'>('cleaned');
   const [markdownPreview, setMarkdownPreview] = useState(false);
@@ -386,7 +391,10 @@ export default function App() {
     setSelected(id); setProcessed(null); setPreview(null); setError('');
     setQuery(''); setFilter('all'); setChangedOnly(false); setPinnedOnly(false); setPage(0);
   }
-  function notify(text: string, tone: 'success' | 'error' = 'success') { setToast({ text, tone, id: ++notificationSequence.current }); }
+  function notify(text: string, tone: 'success' | 'error' = 'success') {
+    if (tone === 'error') recordSupportEvent('workbench.operation_error');
+    setToast({ text, tone, id: ++notificationSequence.current });
+  }
   function toggle(key: keyof CleanOptions) { setOptions(previous => ({ ...previous, [key]: !previous[key] })); }
   function togglePin(id: string) {
     notify(pins.includes(id) ? t.pinRemoved : t.pinAdded);
