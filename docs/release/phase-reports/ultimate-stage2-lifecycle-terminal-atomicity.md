@@ -8,6 +8,8 @@ Candidate branch: `release-candidate/third-round-stage5-baseline`
 
 Candidate HEAD before this addendum: `289f271a27dfdb897f53af2b888ad17e7d34699f`
 
+Implementation and evidence commit: `ea71637f1cf50a8bce4b065dd8b852cd56005984`
+
 ## Conclusion
 
 **Stage 2 remains CONDITIONAL PASS.**
