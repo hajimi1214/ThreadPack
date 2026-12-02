@@ -36,6 +36,42 @@ async function importConversation(page: import('@playwright/test').Page) {
   await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
 }
 
+async function readRevocationSnapshot(page: import('@playwright/test').Page, projectId: string, statement: string, proposalId: string) {
+  return page.evaluate(async input => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['memory', 'updates', 'projectTrust', 'trustEvents'], 'readonly');
+    const done = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const read = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const [facts, proposals, trust, events] = await Promise.all([
+      read<Record<string, unknown>[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(input.projectId))),
+      read<Record<string, unknown>[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(input.projectId))),
+      read<{ sequence: number; headHash: string } | undefined>(transaction.objectStore('projectTrust').get(input.projectId)),
+      read<{ event: { eventType: string; subjectId: string; sequence: number } }[]>(
+        transaction.objectStore('trustEvents').index('projectId').getAll(IDBKeyRange.only(input.projectId))),
+    ]);
+    await done;
+    db.close();
+    return {
+      fact: facts.find(item => item.statement === input.statement),
+      proposal: proposals.find(item => item.id === input.proposalId),
+      trustSequence: trust?.sequence ?? 0,
+      trustHead: trust?.headHash ?? null,
+      events: events.map(item => item.event),
+    };
+  }, { projectId, statement, proposalId });
+}
+
 test('project changes update one authorized shared file and survive a reload', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
@@ -338,8 +374,56 @@ test('project changes update one authorized shared file and survive a reload', a
   await expect(acceptedMemoryFact).toContainText('Needs review');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const acceptedHistory = restored.getByLabel('Update audit history').locator('.project-update-item').filter({ hasText: acceptedStatement });
+  const acceptedProposalId = acceptedUpdate?.id;
+  expect(acceptedProposalId).toBeTruthy();
+  const beforeRevocation = await readRevocationSnapshot(page, registeredProjectId!, acceptedStatement, acceptedProposalId!);
+  const expectedRevocationEvent = beforeRevocation.fact?.status === 'confirmed' ? 'claim.confirmation-revoked' : 'claim.revoked';
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __threadpackRevocationFault?: string };
+    const prototype = IDBObjectStore.prototype;
+    const originalAdd = prototype.add;
+    prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+      const event = (value as { event?: { eventType?: string } } | null)?.event;
+      if (this.name === 'trustEvents'
+        && (event?.eventType === 'claim.revoked' || event?.eventType === 'claim.confirmation-revoked')) {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          prototype.add = originalAdd;
+          testWindow.__threadpackRevocationFault = event.eventType;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  });
+  await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
+  await expect(restored.getByRole('alert')).toBeVisible();
+  const afterAbort = await readRevocationSnapshot(page, registeredProjectId!, acceptedStatement, acceptedProposalId!);
+  const faultEvent = await page.evaluate(() => (window as Window & { __threadpackRevocationFault?: string }).__threadpackRevocationFault);
+  const alertText = await restored.getByRole('alert').allTextContents();
+  expect(faultEvent, JSON.stringify({ expectedRevocationEvent, alertText, factStatus: afterAbort.fact?.status,
+    proposalStatus: afterAbort.proposal?.status, trustSequence: afterAbort.trustSequence,
+    expectedTrustSequence: beforeRevocation.trustSequence })).toBe(expectedRevocationEvent);
+  expect(afterAbort.fact?.status).toBe(beforeRevocation.fact?.status);
+  expect((afterAbort.fact?.statusHistory as { status: string }[]).map(change => change.status))
+    .toEqual((beforeRevocation.fact?.statusHistory as { status: string }[]).map(change => change.status));
+  expect(afterAbort.proposal?.status).toBe('accepted');
+  expect((afterAbort.proposal?.statusHistory as { status: string }[]).map(change => change.status))
+    .toEqual((beforeRevocation.proposal?.statusHistory as { status: string }[]).map(change => change.status));
+  expect(afterAbort.trustSequence).toBe(beforeRevocation.trustSequence);
+  expect(afterAbort.trustHead).toBe(beforeRevocation.trustHead);
+  expect(afterAbort.events).toEqual(beforeRevocation.events);
+
   await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
   await expect(acceptedMemoryFact).toContainText('Revoked');
+  const completedRevocation = await readRevocationSnapshot(page, registeredProjectId!, acceptedStatement, acceptedProposalId!);
+  expect(completedRevocation.fact?.status).toBe('revoked');
+  expect(completedRevocation.fact?.confirmationTrust).toBe('revoked');
+  expect(completedRevocation.proposal?.status).toBe('revoked');
+  expect((completedRevocation.proposal?.statusHistory as { status: string }[]).slice(-2).map(change => change.status))
+    .toEqual(['reviewing', 'revoked']);
+  expect(completedRevocation.trustSequence).toBe(beforeRevocation.trustSequence + 1);
   await expect(conflictingMemoryFact).toContainText('Needs review');
   await conflictingMemoryFact.getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(conflictingMemoryFact).toContainText('Rejected');

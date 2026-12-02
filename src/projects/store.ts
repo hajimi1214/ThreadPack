@@ -429,6 +429,11 @@ interface TrustFactMutation {
   expectedRevision: number;
   apply: (fact: ProjectMemoryFact, event: SignedTrustEvent, changedAt: number) => void;
 }
+interface TrustProposalMutation {
+  proposalId: string;
+  expectedAcceptedFactId: string;
+  apply: (proposal: ProjectUpdateProposal, event: SignedTrustEvent, changedAt: number) => void;
+}
 
 function isUsableLocalSigningKey(value: LocalProjectSigningKey | undefined, expectedKeyId: string): value is LocalProjectSigningKey {
   return !!value && value.keyId === expectedKeyId && typeof CryptoKey !== 'undefined'
@@ -555,7 +560,8 @@ async function appendProjectTrustEvent(
   projectId: string,
   draft: TrustEventDraft,
   options: { signer?: LocalSigningIdentity; replacementIdentity?: LocalSigningIdentity; discardReplacedPrivateKey?: boolean; trustAfterRecovery?: boolean;
-    factMutation?: TrustFactMutation; factMutations?: TrustFactMutation[]; revokeAcceptedProposalFactIds?: string[] } = {},
+    factMutation?: TrustFactMutation; factMutations?: TrustFactMutation[]; revokeAcceptedProposalFactIds?: string[];
+    proposalMutation?: TrustProposalMutation } = {},
 ): Promise<SignedTrustEvent> {
   const before = await getProjectTrustSummary(projectId);
   const state = before.state;
@@ -592,7 +598,7 @@ async function appendProjectTrustEvent(
   if (mutationIds.size !== factMutations.length) throw new Error('A signed trust event cannot mutate the same project fact more than once.');
   const revokeAcceptedProposalFactIds = [...new Set(options.revokeAcceptedProposalFactIds ?? [])];
   await withTransaction(['projects', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors',
-    ...(factMutations.length ? ['memory'] : []), ...(revokeAcceptedProposalFactIds.length ? ['updates'] : [])], 'readwrite', async transaction => {
+    ...(factMutations.length ? ['memory'] : []), ...(revokeAcceptedProposalFactIds.length || options.proposalMutation ? ['updates'] : [])], 'readwrite', async transaction => {
     const projects = transaction.objectStore('projects');
     const trustStore = transaction.objectStore('projectTrust');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
@@ -657,6 +663,16 @@ async function appendProjectTrustEvent(
       }
       mutation.apply(fact, event, changedAt);
       memory.put(fact);
+    }
+    if (options.proposalMutation) {
+      const mutation = options.proposalMutation;
+      const updates = transaction.objectStore('updates');
+      const proposal = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(`${projectId}\0${mutation.proposalId}`));
+      if (!proposal || proposal.status !== 'accepted' || proposal.acceptedFactId !== mutation.expectedAcceptedFactId) {
+        throw new Error('The accepted project update changed before its signed revocation could be committed.');
+      }
+      mutation.apply(proposal, event, changedAt);
+      updates.put(proposal);
     }
     for (const factId of revokeAcceptedProposalFactIds) await revokeAcceptedProposals(transaction, projectId, factId, changedAt);
     touchProject(project, changedAt);
@@ -1232,6 +1248,10 @@ async function factConfirmationTrust(fact: ProjectMemoryFact, trust: ProjectTrus
     : trust.events.find(event => event.eventType === 'claim.confirmation-revoked'
       && event.details?.confirmationEventId === confirmation.id);
   if (revocation) {
+    const history = fact.statusHistory ?? [];
+    const revocationHistoryIndex = history.findIndex(change => change.trustEventId === revocation.id);
+    const revocationHistory = revocationHistoryIndex >= 0 ? history[revocationHistoryIndex] : undefined;
+    const priorHistory = revocationHistoryIndex > 0 ? history[revocationHistoryIndex - 1] : undefined;
     const revocationHasLifecycleBinding = revocation.details?.toStatus !== undefined
       || revocation.details?.lifecycleRevision !== undefined || revocation.details?.lifecycleProjectId !== undefined;
     if (revocation.eventType !== 'claim.confirmation-revoked' || revocation.subjectId !== confirmation.subjectId
@@ -1239,12 +1259,15 @@ async function factConfirmationTrust(fact: ProjectMemoryFact, trust: ProjectTrus
       || revocation.details?.confirmationEventId !== confirmation.id
       || JSON.stringify([...revocation.evidenceFingerprints].sort()) !== JSON.stringify([...confirmation.evidenceFingerprints].sort())
       || fact.confirmationRevocationEventId !== undefined && fact.confirmationRevocationEventId !== revocation.id
-      || revocationHasLifecycleBinding && (revocation.details?.toStatus !== fact.status
-        || revocation.details?.lifecycleRevision !== fact.revision
+      || revocationHasLifecycleBinding && (!revocationHistory || !priorHistory
+        || revocation.details?.toStatus !== revocationHistory.status
+        || revocation.details?.fromStatus !== priorHistory.status
+        || !Number.isSafeInteger(revocation.details?.lifecycleRevision)
+        || (revocation.details?.lifecycleRevision as number) <= confirmation.subjectVersion
+        || (revocation.details?.lifecycleRevision as number) > (fact.revision ?? 1)
         || revocation.details?.lifecycleProjectId !== (fact.lifecycleProjectId ?? fact.projectId)
-        || fact.statusHistory?.at(-1)?.trustEventId !== revocation.id
-        || fact.statusHistory?.at(-1)?.trustEventHash !== revocation.eventHash
-        || fact.statusHistory?.at(-1)?.trustKeyId !== revocation.actorKeyId)) return 'invalid';
+        || revocationHistory.trustEventHash !== revocation.eventHash
+        || revocationHistory.trustKeyId !== revocation.actorKeyId)) return 'invalid';
     return 'revoked';
   }
   if (fact.status !== 'confirmed') return 'inactive';
@@ -1298,7 +1321,167 @@ async function factLifecycleTrust(fact: ProjectMemoryFact, trust: ProjectTrustSu
   return 'authenticated';
 }
 
+type TerminalMemoryStatus = Extract<MemoryStatus, 'rejected' | 'revoked' | 'expired'>;
+type TrustedLifecycleTarget = TerminalMemoryStatus | 'needs-review';
+
+async function commitTrustedMemoryStatusTransition(
+  projectId: string,
+  before: ProjectMemoryFact,
+  status: TrustedLifecycleTarget,
+  observedAt = Date.now(),
+  proposalMutation?: TrustProposalMutation,
+): Promise<ProjectMemoryFact> {
+  const trust = await getProjectTrustSummary(projectId);
+  if (!trust.readyForConfirmations || !trust.state) throw new Error('The local trust identity is not ready to sign this memory transition.');
+  if (isTerminalMemoryStatus(before.status) || !proposalMutation && status !== 'expired'
+    && !canReviewMemoryStatusTransition(before.status, status)) {
+    throw new Error(`The fact cannot transition from ${before.status} to ${status}.`);
+  }
+  if (status === 'expired' && (before.expiresAt === undefined || before.expiresAt > observedAt)) {
+    throw new Error('The project fact is not due to expire.');
+  }
+  const revision = (before.revision ?? 1) + 1;
+  const changedAt = Math.max(observedAt, before.updatedAt + 1);
+  const lifecycleProjectId = trust.state.sourceProjectId ?? projectId;
+  const confirmed = before.status === 'confirmed' && !!before.confirmationEventId
+    && await factConfirmationTrust(before, trust) === 'authenticated';
+  const revokesConfirmation = confirmed;
+  const candidate: ProjectMemoryFact = {
+    ...before,
+    status,
+    revision,
+    updatedAt: changedAt,
+    lifecycleProjectId,
+    ...(status === 'expired' ? { expiredAt: before.expiresAt } : {}),
+    ...(status === 'rejected' || status === 'revoked' || status === 'expired' ? { conflictsWith: [] } : {}),
+  };
+  const statusReason = status === 'expired' ? 'expires-at-reached'
+    : status === 'rejected' ? 'user-rejected'
+      : status === 'revoked' ? 'user-revoked' : undefined;
+  const eventType = revokesConfirmation ? 'claim.confirmation-revoked'
+    : status === 'expired' ? 'claim.expired'
+      : status === 'rejected' ? 'claim.rejected'
+        : status === 'revoked' ? 'claim.revoked' : undefined;
+  if (!eventType) throw new Error('This trusted memory transition has no signable lifecycle event.');
+
+  let draft: TrustEventDraft;
+  if (revokesConfirmation) {
+    const material = await factConfirmationMaterial(before);
+    draft = {
+      eventType: 'claim.confirmation-revoked', subjectId: before.id,
+      subjectFingerprint: material.subjectFingerprint, subjectVersion: before.revision ?? 1,
+      evidenceFingerprints: material.evidenceFingerprints, changedAt,
+      details: {
+        confirmationEventId: before.confirmationEventId!, reason: status === 'needs-review' ? 'needs-review' : status,
+        fromStatus: before.status, toStatus: status, lifecycleRevision: revision, lifecycleProjectId,
+      },
+    };
+  } else {
+    const material = await factLifecycleMaterial(candidate);
+    draft = {
+      eventType, subjectId: before.id, subjectFingerprint: material.subjectFingerprint,
+      subjectVersion: revision, evidenceFingerprints: material.evidenceFingerprints, changedAt,
+      details: {
+        fromStatus: before.status, toStatus: status, reason: statusReason!,
+        lifecycleRevision: revision, lifecycleProjectId,
+        ...(candidate.expiresAt !== undefined ? { expiresAt: candidate.expiresAt } : {}),
+      },
+    };
+  }
+
+  const conflicts = status === 'rejected' || status === 'revoked' || status === 'expired'
+    ? await withTransaction(['memory'], 'readonly', async transaction => {
+      const memory = transaction.objectStore('memory');
+      const related = await Promise.all(before.conflictsWith.map(id =>
+        idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${id}`))));
+      return related.filter((fact): fact is ProjectMemoryFact => !!fact && fact.id !== before.id);
+    })
+    : [];
+  const factMutations: TrustFactMutation[] = [{
+    factId: before.id, expectedUpdatedAt: before.updatedAt, expectedRevision: before.revision ?? 1,
+    apply(current, event, committedAt) {
+      if (current.status !== before.status || isTerminalMemoryStatus(current.status)
+        || JSON.stringify([...current.conflictsWith].sort()) !== JSON.stringify([...before.conflictsWith].sort())
+        || !proposalMutation && status !== 'expired' && !canReviewMemoryStatusTransition(current.status, status)
+        || status === 'expired' && (current.expiresAt !== before.expiresAt || current.expiresAt === undefined || current.expiresAt > observedAt)) {
+        throw new Error('The project fact changed before its signed lifecycle event could be committed.');
+      }
+      current.status = status;
+      if (status === 'expired') current.expiredAt = current.expiresAt;
+      if (status === 'rejected' || status === 'revoked' || status === 'expired') {
+        current.conflictsWith = [];
+        delete current.reviewStateBeforeConflict;
+      }
+      appendStatusChange(current, status, committedAt, event);
+      current.revision = revision;
+      current.updatedAt = committedAt;
+      current.lifecycleProjectId = lifecycleProjectId;
+      if (event.eventType === 'claim.confirmation-revoked') {
+        current.confirmationRevocationEventId = event.id;
+        current.confirmationTrust = 'revoked';
+      }
+    },
+  }];
+  for (const conflict of conflicts) {
+    factMutations.push({
+      factId: conflict.id, expectedUpdatedAt: conflict.updatedAt, expectedRevision: conflict.revision ?? 1,
+      apply(current, _event, committedAt) {
+        if (!current.conflictsWith.includes(before.id)) {
+          throw new Error('A related conflict changed before the signed lifecycle event could be committed.');
+        }
+        current.conflictsWith = current.conflictsWith.filter(id => id !== before.id);
+        if (!current.conflictsWith.length && current.status === 'needs-review' && current.reviewStateBeforeConflict) {
+          const restoredStatus = current.reviewStateBeforeConflict === 'proposed' ? 'proposed' : 'needs-review';
+          current.status = restoredStatus;
+          appendStatusChange(current, restoredStatus, committedAt);
+          delete current.reviewStateBeforeConflict;
+        }
+        current.updatedAt = committedAt;
+        current.revision = (current.revision ?? 1) + 1;
+      },
+    });
+  }
+
+  await appendProjectTrustEvent(projectId, draft, {
+    factMutations,
+    ...(status === 'rejected' || status === 'revoked' || status === 'expired' ? { revokeAcceptedProposalFactIds: [before.id] } : {}),
+    ...(proposalMutation ? { proposalMutation } : {}),
+  });
+  const updated = await withTransaction(['memory'], 'readonly', transaction =>
+    idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${before.id}`)));
+  if (!updated) throw new Error('The signed memory transition completed but its project fact is unavailable.');
+  return updated;
+}
+
 async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now()): Promise<void> {
+  const trust = await getProjectTrustSummary(projectId);
+  if (trust.readyForConfirmations) {
+    const dueIds = await withTransaction(['projects', 'memory'], 'readonly', async transaction => {
+      const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
+      if (!project || project.restoringSince) return [];
+      const facts = await idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId)));
+      return facts.filter(fact => !isTerminalMemoryStatus(fact.status)
+        && fact.expiresAt !== undefined && fact.expiresAt <= observedAt).map(fact => fact.id);
+    });
+    for (const factId of dueIds) {
+      const fact = await withTransaction(['memory'], 'readonly', transaction =>
+        idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
+      if (!fact || isTerminalMemoryStatus(fact.status) || fact.expiresAt === undefined || fact.expiresAt > observedAt) continue;
+      try {
+        await commitTrustedMemoryStatusTransition(projectId, fact, 'expired', observedAt);
+      } catch (error) {
+        const staleSnapshot = error instanceof Error
+          && /trust history changed during signing|fact changed before its signed .* event could be committed|related conflict changed before the signed lifecycle event could be committed/i.test(error.message);
+        if (!staleSnapshot) throw error;
+        const latest = await withTransaction(['memory'], 'readonly', transaction =>
+          idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
+        if (!latest || isTerminalMemoryStatus(latest.status) || latest.expiresAt === undefined || latest.expiresAt > observedAt) continue;
+        await commitTrustedMemoryStatusTransition(projectId, latest, 'expired', observedAt);
+      }
+    }
+    return;
+  }
+
   const changes = await withTransaction(['projects', 'memory', 'updates'], 'readwrite', async transaction => {
     const projects = transaction.objectStore('projects');
     const memory = transaction.objectStore('memory');
@@ -1342,15 +1525,6 @@ async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now
     return expired;
   });
   if (!changes.length) return;
-  const trust = await getProjectTrustSummary(projectId);
-  if (!trust.readyForConfirmations) return;
-  for (const change of changes) {
-    if (change.before.status === 'confirmed' && change.before.confirmationEventId) {
-      await recordFactConfirmationRevocation(projectId, change.before, change.after, 'expired');
-    } else {
-      await recordFactLifecycleEvent(projectId, change.after, 'claim.expired', 'expires-at-reached');
-    }
-  }
 }
 
 export async function listProjectMemory(projectId: string): Promise<ProjectMemoryFact[]> {
@@ -1939,11 +2113,10 @@ export async function updateProjectMemoryStatus(
   const priorConfirmationTrust = await factConfirmationTrust(before, trust);
   const shouldRevokeSignedConfirmation = !!before.confirmationEventId
     && before.status === 'confirmed' && priorConfirmationTrust === 'authenticated';
-  const canSignRevocation = shouldRevokeSignedConfirmation && !!trust?.readyForConfirmations;
+  if (trust.readyForConfirmations && (status === 'rejected' || status === 'revoked' || shouldRevokeSignedConfirmation)) {
+    return commitTrustedMemoryStatusTransition(projectId, before, status);
+  }
   const updated = await updateProjectMemoryStatusInternal(projectId, factId, status);
-  if (shouldRevokeSignedConfirmation && canSignRevocation) return recordFactConfirmationRevocation(projectId, before, updated, status);
-  if (status === 'rejected') return recordFactLifecycleEvent(projectId, updated, 'claim.rejected', 'user-rejected');
-  if (status === 'revoked') return recordFactLifecycleEvent(projectId, updated, 'claim.revoked', 'user-revoked');
   return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? updated;
 }
 
@@ -2540,9 +2713,25 @@ export async function revokeAcceptedProjectUpdate(projectId: string, proposalId:
     return fact;
   });
   const trust = await getProjectTrustSummary(projectId);
-  const hasAuthenticatedConfirmation = await factConfirmationTrust(before, trust) === 'authenticated';
-  const canSignRevocation = hasAuthenticatedConfirmation && trust.readyForConfirmations;
   const now = Date.now();
+  if (trust.readyForConfirmations) {
+    await commitTrustedMemoryStatusTransition(projectId, before, 'revoked', now, {
+        proposalId,
+        expectedAcceptedFactId: before.id,
+        apply(proposal, _event, changedAt) {
+          proposal.status = 'reviewing';
+          proposal.reviewingSince = changedAt;
+          proposal.statusHistory.push({ status: 'reviewing', changedAt });
+          appendProposalAudit(proposal, 'review-started', 'user', changedAt);
+          proposal.status = 'revoked';
+          proposal.reviewedAt = changedAt;
+          delete proposal.reviewingSince;
+          proposal.statusHistory.push({ status: 'revoked', changedAt });
+          appendProposalAudit(proposal, 'revoked', 'user', changedAt);
+        },
+      });
+    return;
+  }
   await withTransaction(['updates', 'projects', 'memory'], 'readwrite', async transaction => {
     const updates = transaction.objectStore('updates');
     const projects = transaction.objectStore('projects');
@@ -2591,10 +2780,6 @@ export async function revokeAcceptedProjectUpdate(projectId: string, proposalId:
     appendProposalAudit(current, 'revoked', 'user', now);
     updates.put(current);
   });
-  const current = await withTransaction(['memory'], 'readonly', transaction =>
-    idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + before.id)));
-  if (current && canSignRevocation) await recordFactConfirmationRevocation(projectId, before, current, 'revoked');
-  else if (current) await recordFactLifecycleEvent(projectId, current, 'claim.revoked', 'user-revoked');
 }
 function publicSharedStatus(project: ProjectRecord | undefined, shared: SharedProjectBackupRecord | undefined,
   state?: SharedProjectBackupStatus['state'], inboxPermissionRequired = false): SharedProjectBackupStatus {

@@ -84,19 +84,20 @@ async function readProjectMemorySnapshot(page: Page, projectId: string) {
   }, projectId);
 }
 
-async function abortNextLifecycleTransaction(page: Page, failurePoint: 'confirmation-event' | 'supersession-write') {
+async function abortNextLifecycleTransaction(page: Page,
+  failurePoint: 'confirmation-event' | 'supersession-write' | 'claim.rejected' | 'claim.revoked' | 'claim.expired' | 'claim.confirmation-revoked') {
   await page.evaluate(point => {
     const testWindow = window as Window & { __threadpackLifecycleFault?: string };
     const prototype = IDBObjectStore.prototype;
-    if (point === 'confirmation-event') {
-      const originalAdd = prototype.add;
-      prototype.add = function (value: unknown, key?: IDBValidKey) {
-        const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
-        const event = (value as { event?: { eventType?: string } } | null)?.event;
-        if (this.name === 'trustEvents' && event?.eventType === 'claim.confirmed') {
+    if (point === 'supersession-write') {
+      const originalPut = prototype.put;
+      prototype.put = function (value: unknown, key?: IDBValidKey) {
+        const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+        const fact = value as { status?: string } | null;
+        if (this.name === 'memory' && fact?.status === 'superseded' && this.transaction.objectStoreNames.contains('trustEvents')) {
           const transaction = this.transaction;
           request.addEventListener('success', () => {
-            prototype.add = originalAdd;
+            prototype.put = originalPut;
             testWindow.__threadpackLifecycleFault = point;
             transaction.abort();
           }, { once: true });
@@ -106,14 +107,15 @@ async function abortNextLifecycleTransaction(page: Page, failurePoint: 'confirma
       return;
     }
 
-    const originalPut = prototype.put;
-    prototype.put = function (value: unknown, key?: IDBValidKey) {
-      const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
-      const fact = value as { status?: string } | null;
-      if (this.name === 'memory' && fact?.status === 'superseded' && this.transaction.objectStoreNames.contains('trustEvents')) {
+    const originalAdd = prototype.add;
+    const eventType = point === 'confirmation-event' ? 'claim.confirmed' : point;
+    prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+      const event = (value as { event?: { eventType?: string } } | null)?.event;
+      if (this.name === 'trustEvents' && event?.eventType === eventType) {
         const transaction = this.transaction;
         request.addEventListener('success', () => {
-          prototype.put = originalPut;
+          prototype.add = originalAdd;
           testWindow.__threadpackLifecycleFault = point;
           transaction.abort();
         }, { once: true });
@@ -121,6 +123,38 @@ async function abortNextLifecycleTransaction(page: Page, failurePoint: 'confirma
       return request;
     };
   }, failurePoint);
+}
+
+async function abortLifecycleTransactionsUntilCleared(page: Page, eventType: 'claim.expired' | 'claim.confirmation-revoked') {
+  await page.evaluate(type => {
+    const testWindow = window as Window & {
+      __threadpackLifecycleFault?: string;
+      __clearThreadpackLifecycleFault?: () => void;
+    };
+    const prototype = IDBObjectStore.prototype;
+    const originalAdd = prototype.add;
+    testWindow.__clearThreadpackLifecycleFault = () => {
+      prototype.add = originalAdd;
+      delete testWindow.__clearThreadpackLifecycleFault;
+    };
+    prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+      const event = (value as { event?: { eventType?: string } } | null)?.event;
+      if (this.name === 'trustEvents' && event?.eventType === type) {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          testWindow.__threadpackLifecycleFault = type;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  }, eventType);
+}
+
+async function clearLifecycleTransactionFault(page: Page) {
+  await page.evaluate(() => (window as Window & { __clearThreadpackLifecycleFault?: () => void })
+    .__clearThreadpackLifecycleFault?.());
 }
 
 async function restoreBackup(page: Page, dialog: Locator, name: string, contents: string | Buffer) {
@@ -705,6 +739,54 @@ test('user preferences are categorized, reviewed, and included with their lifecy
   expect(fact).toMatchObject({ category: 'preference', origin: 'user', status: 'needs-review' });
 });
 
+test('rejected-claim duplicate protection is scoped to its project', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const firstProject = dialog.locator('.project-list-item[aria-pressed="true"]');
+  const firstProjectId = await firstProject.getAttribute('data-project-id');
+  expect(firstProjectId).toBeTruthy();
+  const statement = 'The retention policy is limited to this project.';
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retention');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const rejected = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(rejected).toBeVisible();
+  await rejected.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: statement })).toBeVisible();
+
+  await dialog.locator('.project-create-row').getByLabel('Project name', { exact: true }).fill('Second isolated project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const secondProject = dialog.locator('.project-list-item').filter({ hasText: 'Second isolated project' });
+  await expect(secondProject).toBeVisible();
+  const secondProjectId = await secondProject.getAttribute('data-project-id');
+  expect(secondProjectId).toBeTruthy();
+  await secondProject.click();
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retention');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+
+  await dialog.locator(`.project-list-item[data-project-id="${firstProjectId}"]`).click();
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retention');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('terminal record in this project');
+});
+
 test('rejected claims stay terminal until the user creates a linked review candidate', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
@@ -1002,6 +1084,295 @@ test('an aborted confirmation transaction leaves its candidate in review without
   expect(after.trustSequence).toBe(before.trustSequence);
   expect(after.trustHead).toBe(before.trustHead);
   expect(after.events).toEqual(before.events);
+});
+
+test('an aborted rejection transaction leaves the candidate and trust chain unchanged', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+
+  const statement = 'A rejected fact changes only with its signed lifecycle event.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Rejection atomicity');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const candidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(candidate).toBeVisible();
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await abortNextLifecycleTransaction(page, 'claim.rejected');
+  await candidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('claim.rejected');
+
+  const afterAbort = await readProjectMemorySnapshot(page, projectId!);
+  const unmodified = afterAbort.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(unmodified?.status).toBe('needs-review');
+  expect(unmodified?.statusHistory?.map(item => item.status)).toEqual(['needs-review']);
+  expect(afterAbort.trustSequence).toBe(before.trustSequence);
+  expect(afterAbort.trustHead).toBe(before.trustHead);
+  expect(afterAbort.events).toEqual(before.events);
+
+  await candidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: statement }))
+    .toContainText('Lifecycle event signed by this project’s local trusted key');
+  const completed = await readProjectMemorySnapshot(page, projectId!);
+  const rejected = completed.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(rejected?.status).toBe('rejected');
+  expect(rejected?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'rejected']);
+  expect(rejected?.statusHistory?.at(-1)?.trustEventId).toBeTruthy();
+  expect(completed.trustSequence).toBe(before.trustSequence + 1);
+});
+
+test('an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'A confirmed fact remains current until its signed revocation commits.';
+  await addConfirmedUserFact(dialog, 'Revocation atomicity', statement);
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await abortNextLifecycleTransaction(page, 'claim.confirmation-revoked');
+  await dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })
+    .getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('claim.confirmation-revoked');
+
+  const afterAbort = await readProjectMemorySnapshot(page, projectId!);
+  const unchanged = afterAbort.facts.find(item => item.statement === statement) as
+    { status?: string; confirmationRevocationEventId?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(unchanged?.status).toBe('confirmed');
+  expect(unchanged?.confirmationRevocationEventId).toBeUndefined();
+  expect(unchanged?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'confirmed']);
+  expect(afterAbort.trustSequence).toBe(before.trustSequence);
+  expect(afterAbort.trustHead).toBe(before.trustHead);
+  expect(afterAbort.events).toEqual(before.events);
+
+  await dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })
+    .getByRole('button', { name: 'Revoke', exact: true }).click();
+  const revoked = dialog.locator('.memory-fact.revoked').filter({ hasText: statement });
+  await expect(revoked).toContainText('Confirmation was revoked');
+  await expect(revoked).toContainText('Lifecycle event signed by this project’s local trusted key');
+  const completed = await readProjectMemorySnapshot(page, projectId!);
+  const committed = completed.facts.find(item => item.statement === statement) as
+    { status?: string; confirmationRevocationEventId?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(committed?.status).toBe('revoked');
+  expect(committed?.confirmationRevocationEventId).toBeTruthy();
+  expect(committed?.statusHistory?.at(-1)?.trustEventId).toBe(committed?.confirmationRevocationEventId);
+  expect(completed.trustSequence).toBe(before.trustSequence + 1);
+});
+
+test('later rejection preserves the validity of an earlier signed confirmation revocation', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const originalStatement = 'The retention window is 30 days.';
+  await addConfirmedUserFact(dialog, 'Retention boundary', originalStatement);
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retention boundary');
+  await form.locator('textarea').nth(0).fill('The retention window is 90 days.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
+
+  const original = dialog.locator('.memory-fact.needs-review:has(> p:text-is("The retention window is 30 days."))');
+  await expect(original).toContainText('Confirmation was revoked');
+  await original.getByRole('button', { name: 'Reject', exact: true }).click();
+  const rejected = dialog.locator('.memory-fact.rejected:has(> p:text-is("The retention window is 30 days."))');
+  await expect(rejected).toContainText('Confirmation was revoked');
+  await expect(rejected).toContainText('Lifecycle event signed by this project’s local trusted key');
+
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const fact = snapshot.facts.find(item => item.statement === originalStatement) as
+    { status?: string; confirmationTrust?: string; confirmationRevocationEventId?: string;
+      statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(fact?.status).toBe('rejected');
+  expect(fact?.confirmationTrust).toBe('revoked');
+  expect(fact?.confirmationRevocationEventId).toBeTruthy();
+  expect(fact?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'confirmed', 'needs-review', 'rejected']);
+  expect(fact?.statusHistory?.at(-2)?.trustEventId).toBe(fact?.confirmationRevocationEventId);
+  expect(fact?.statusHistory?.at(-1)?.trustEventId).toBeTruthy();
+});
+
+test('an aborted expiration transaction rolls back and the next read signs the due fact', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-11-27T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'An expired decision leaves current context only with its signed transition.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Expiration atomicity');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-11-28');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await abortLifecycleTransactionsUntilCleared(page, 'claim.confirmation-revoked');
+  await page.clock.setFixedTime(new Date('2026-12-03T00:00:00.000Z'));
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const expiringDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expiringDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('claim.confirmation-revoked');
+
+  const afterAbort = await readProjectMemorySnapshot(page, projectId!);
+  const unchanged = afterAbort.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(unchanged?.status).toBe('confirmed');
+  expect(unchanged?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'confirmed']);
+  expect(afterAbort.trustSequence).toBe(before.trustSequence);
+  expect(afterAbort.trustHead).toBe(before.trustHead);
+  expect(afterAbort.events).toEqual(before.events);
+
+  await clearLifecycleTransactionFault(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const restoredDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  const project = restoredDialog.locator(`.project-list-item[data-project-id="${projectId}"]`);
+  await expect(project).toBeVisible();
+  await project.click();
+  const expired = restoredDialog.locator('.memory-fact.expired').filter({ hasText: statement });
+  await expect(expired).toContainText('Lifecycle event signed by this project’s local trusted key');
+  const completed = await readProjectMemorySnapshot(page, projectId!);
+  const committed = completed.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(committed?.status).toBe('expired');
+  expect(committed?.statusHistory?.at(-1)?.trustEventId).toBeTruthy();
+  expect(completed.trustSequence).toBe(before.trustSequence + 1);
+});
+
+test('an aborted unsigned-claim expiration keeps its review state until a signed retry', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-11-27T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'A review candidate expires only with its signed lifecycle event.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Review expiry atomicity');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-11-28');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await abortLifecycleTransactionsUntilCleared(page, 'claim.expired');
+  await page.clock.setFixedTime(new Date('2026-12-03T00:00:00.000Z'));
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const expiringDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expiringDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('claim.expired');
+
+  const afterAbort = await readProjectMemorySnapshot(page, projectId!);
+  const unchanged = afterAbort.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string }[] } | undefined;
+  expect(unchanged?.status).toBe('needs-review');
+  expect(unchanged?.statusHistory?.map(item => item.status)).toEqual(['needs-review']);
+  expect(afterAbort.trustSequence).toBe(before.trustSequence);
+  expect(afterAbort.trustHead).toBe(before.trustHead);
+  expect(afterAbort.events).toEqual(before.events);
+
+  await clearLifecycleTransactionFault(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const restoredDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  const project = restoredDialog.locator(`.project-list-item[data-project-id="${projectId}"]`);
+  await expect(project).toBeVisible();
+  await project.click();
+  const expired = restoredDialog.locator('.memory-fact.expired').filter({ hasText: statement });
+  await expect(expired).toContainText('Lifecycle event signed by this project’s local trusted key');
+  const completed = await readProjectMemorySnapshot(page, projectId!);
+  const committed = completed.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(committed?.status).toBe('expired');
+  expect(committed?.statusHistory?.at(-1)?.trustEventId).toBeTruthy();
+  expect(completed.events.at(-1)?.eventType).toBe('claim.expired');
+  expect(completed.trustSequence).toBe(before.trustSequence + 1);
+});
+
+test('concurrent project-memory reads expire one fact once without failing either reader', async ({ page }) => {
+  test.setTimeout(120_000);
+  const createdAt = new Date('2026-11-27T12:00:00.000Z');
+  const expiredAt = new Date('2026-12-03T00:00:00.000Z');
+  await page.clock.install({ time: createdAt });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'Concurrent readers must persist a single expiration event.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Concurrent expiration');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-11-28');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  const secondPage = await page.context().newPage();
+  try {
+    await secondPage.clock.install({ time: expiredAt });
+    await secondPage.goto('/');
+    await page.clock.setFixedTime(expiredAt);
+    await Promise.all([
+      page.getByRole('button', { name: 'Projects', exact: true }).click(),
+      secondPage.getByRole('button', { name: 'Projects', exact: true }).click(),
+    ]);
+    const firstDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    const secondDialog = secondPage.getByRole('dialog', { name: 'Local project library', exact: true });
+    await Promise.all([
+      firstDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click(),
+      secondDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click(),
+    ]);
+    await Promise.all([
+      expect(firstDialog.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible(),
+      expect(secondDialog.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible(),
+    ]);
+    await expect(firstDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
+    await expect(secondDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
+    const snapshot = await readProjectMemorySnapshot(page, projectId!);
+    expect(snapshot.events.filter(event => event.eventType === 'claim.confirmation-revoked'
+      && event.subjectId === snapshot.facts.find(item => item.statement === statement)?.id)).toHaveLength(1);
+  } finally {
+    await secondPage.close();
+  }
 });
 
 test('an aborted supersession transaction preserves the original fact and trust head', async ({ page }) => {

@@ -1,0 +1,18 @@
+[WebServer] (node:27080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:42700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:18580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-memory.spec.ts:742:1 › rejected-claim duplicate protection is scoped to its project (10.4s)
+  ok 2 [firefox] › tests\browser\project-memory.spec.ts:1089:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (8.3s)
+  ok 3 [firefox] › tests\browser\project-memory.spec.ts:1136:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (9.0s)
+  ok 4 [firefox] › tests\browser\project-memory.spec.ts:1178:1 › later rejection preserves the validity of an earlier signed confirmation revocation (8.6s)
+  ok 5 [firefox] › tests\browser\project-memory.spec.ts:1216:1 › an aborted expiration transaction rolls back and the next read signs the due fact (11.1s)
+  ok 6 [firefox] › tests\browser\project-memory.spec.ts:1271:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry (9.7s)
+  ok 7 [firefox] › tests\browser\project-memory.spec.ts:1327:1 › concurrent project-memory reads expire one fact once without failing either reader (10.8s)
+
+  7 passed (1.6m)

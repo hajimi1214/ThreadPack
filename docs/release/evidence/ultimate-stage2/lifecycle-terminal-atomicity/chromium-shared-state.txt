@@ -1,0 +1,13 @@
+[WebServer] (node:39848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:34840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:33036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-shared-state.spec.ts:75:1 › project changes update one authorized shared file and survive a reload (27.8s)
+  ok 2 [chromium] › tests\browser\project-shared-state.spec.ts:486:1 › a saved update inbox restores permission and imports new candidates after reload (11.4s)
+
+  2 passed (1.1m)
