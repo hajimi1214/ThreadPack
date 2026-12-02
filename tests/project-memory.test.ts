@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from '../src/projects/memory-ai';
@@ -7,7 +8,7 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { preflightProjectBackup } from '../src/projects/store';
+import { preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -41,9 +42,11 @@ test('backup preflight returns the validated project name without exposing other
   const progress: number[] = [];
   const result = await preflightProjectBackup(file, value => { progress.push(value.bytesRead); });
 
-  assert.deepEqual(result, {
+  assert.deepEqual({ ...result, memoryPreview: { ...result.memoryPreview, evaluatedAt: 0 } }, {
     projectName: 'Private project name', version: 1, targetVersion: 9, totalRecords: 1, recordCounts: emptyBackupRecordCounts(),
-    declaredAiConfirmedMemoryCount: 0, manifestVerified: false,
+    declaredAiConfirmedMemoryCount: 0,
+    memoryPreview: { evaluatedAt: 0, entryCount: 0, entries: new Uint8Array() },
+    manifestVerified: false,
   });
   assert.equal(progress.at(-1), file.size);
   const preview = JSON.stringify(result);
@@ -51,37 +54,92 @@ test('backup preflight returns the validated project name without exposing other
   assert.equal(preview.includes('PRIVATE_PROJECT_NOTES'), false);
 });
 
-test('backup preflight previews AI-confirmed record effects without exposing memory content', async () => {
+test('backup preflight previews each memory status without exposing identity or content', async () => {
   const header = {
     type: 'threadpack_project', version: 9, projectId: 'source-project', createdAt: 1,
     project: { name: 'PRIVATE_PROJECT_NAME', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
-    sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0,
+    sessionCount: 0, revisionCount: 0, factCount: 7, updateCount: 0, claimCount: 0,
     trustStateCount: 0, trustEventCount: 0, migrationCount: 0,
   };
-  const memoryRecord = {
-    type: 'memory', fingerprint: 'deferred-until-restore',
-    data: { id: 'private-fact-id', origin: 'ai', status: 'confirmed', topic: 'PRIVATE_TOPIC',
-      statement: 'PRIVATE_MEMORY_STATEMENT', createdAt: 1, expiresAt: 1,
-      evidence: [{ reference: 'PRIVATE_EVIDENCE_REFERENCE' }] },
-  };
-  const recordChain = await extendProjectBackupRecordChain(
-    await extendProjectBackupRecordChain(PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(header)),
-    await digestProjectBackupRecord(memoryRecord));
+  const memoryData = [
+    { id: 'PRIVATE_ID_AI_CONFIRMED', category: 'decision', origin: 'ai', status: 'confirmed', topic: 'PRIVATE_TOPIC_AI', statement: 'PRIVATE_STATEMENT_AI', createdAt: 1, updatedAt: 1, evidence: [{ reference: 'PRIVATE_EVIDENCE_AI' }] },
+    { id: 'PRIVATE_ID_AI_EXPIRED', category: 'constraint', origin: 'ai', status: 'confirmed', topic: 'PRIVATE_TOPIC_EXPIRED', statement: 'PRIVATE_STATEMENT_EXPIRED', createdAt: 1, updatedAt: 1, expiresAt: 1, evidence: [{ reference: 'PRIVATE_EVIDENCE_EXPIRED' }] },
+    { id: 'PRIVATE_ID_USER_CONFIRMED', category: 'preference', origin: 'user', status: 'confirmed', topic: 'PRIVATE_TOPIC_USER', statement: 'PRIVATE_STATEMENT_USER', createdAt: 1, updatedAt: 1, evidence: [{ reference: 'PRIVATE_EVIDENCE_USER' }] },
+    { id: 'PRIVATE_ID_EXPIRES', category: 'risk', origin: 'ai', status: 'needs-review', topic: 'PRIVATE_TOPIC_RISK', statement: 'PRIVATE_STATEMENT_RISK', createdAt: 1, updatedAt: 1, expiresAt: 1, evidence: [{ reference: 'PRIVATE_EVIDENCE_RISK' }] },
+    { id: 'PRIVATE_ID_REJECTED', category: 'goal', origin: 'user', status: 'rejected', topic: 'PRIVATE_TOPIC_REJECTED', statement: 'PRIVATE_STATEMENT_REJECTED', createdAt: 1, updatedAt: 1, evidence: [{ reference: 'PRIVATE_EVIDENCE_REJECTED' }] },
+    { id: 'PRIVATE_ID_EXACT_EXPIRY', category: 'task', origin: 'user', status: 'proposed', topic: 'PRIVATE_TOPIC_EXACT', statement: 'PRIVATE_STATEMENT_EXACT', createdAt: 1, updatedAt: 1, expiresAt: 100, evidence: [{ reference: 'PRIVATE_EVIDENCE_EXACT' }] },
+    { id: 'PRIVATE_ID_FUTURE_EXPIRY', category: 'open-question', origin: 'user', status: 'proposed', topic: 'PRIVATE_TOPIC_FUTURE', statement: 'PRIVATE_STATEMENT_FUTURE', createdAt: 1, updatedAt: 1, expiresAt: 101, evidence: [{ reference: 'PRIVATE_EVIDENCE_FUTURE' }] },
+  ];
+  const memoryRecords = memoryData.map(data => ({ type: 'memory',
+    fingerprint: createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex'), data }));
+  let recordChain = await extendProjectBackupRecordChain(PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(header));
+  for (const memoryRecord of memoryRecords) {
+    recordChain = await extendProjectBackupRecordChain(recordChain, await digestProjectBackupRecord(memoryRecord));
+  }
   const recordCounts = emptyBackupRecordCounts();
-  incrementBackupRecordCount(recordCounts, 'memory');
-  const manifest = { type: 'manifest', version: 1, recordCount: 2, recordChainHash: recordChain, recordCounts };
-  const file = new Blob([`${JSON.stringify(header)}\n${JSON.stringify(memoryRecord)}\n${JSON.stringify(manifest)}\n`]);
+  for (const _record of memoryRecords) incrementBackupRecordCount(recordCounts, 'memory');
+  const manifest = { type: 'manifest', version: 1, recordCount: memoryRecords.length + 1, recordChainHash: recordChain, recordCounts };
+  const file = new Blob([`${[header, ...memoryRecords, manifest].map(record => JSON.stringify(record)).join('\n')}\n`]);
 
-  const result = await preflightProjectBackup(file);
+  const originalNow = Date.now;
+  Date.now = () => 100;
+  let result;
+  try { result = await preflightProjectBackup(file); }
+  finally { Date.now = originalNow; }
   assert.equal(result.projectName, 'PRIVATE_PROJECT_NAME');
   assert.equal(result.version, 9);
   assert.equal(result.targetVersion, 9);
-  assert.equal(result.declaredAiConfirmedMemoryCount, 1);
+  assert.equal(result.declaredAiConfirmedMemoryCount, 2);
   assert.equal(result.manifestVerified, true);
+  assert.equal(result.memoryPreview.evaluatedAt, 100);
+  assert.equal(result.memoryPreview.entryCount, 7);
+  assert.deepEqual(Array.from({ length: 7 }, (_, index) => readProjectBackupMemoryPreviewEntry(result.memoryPreview, index)), [
+    { ordinal: 1, category: 'decision', origin: 'ai', sourceStatus: 'confirmed', projectedStatus: 'needs-review', trustDisposition: 'confirmation-unverified' },
+    { ordinal: 2, category: 'constraint', origin: 'ai', sourceStatus: 'confirmed', projectedStatus: 'expired', trustDisposition: 'confirmation-unverified' },
+    { ordinal: 3, category: 'preference', origin: 'user', sourceStatus: 'confirmed', projectedStatus: 'confirmed', trustDisposition: 'confirmation-unverified' },
+    { ordinal: 4, category: 'risk', origin: 'ai', sourceStatus: 'needs-review', projectedStatus: 'expired', trustDisposition: 'none' },
+    { ordinal: 5, category: 'goal', origin: 'user', sourceStatus: 'rejected', projectedStatus: 'rejected', trustDisposition: 'lifecycle-unverified' },
+    { ordinal: 6, category: 'task', origin: 'user', sourceStatus: 'proposed', projectedStatus: 'expired', trustDisposition: 'none' },
+    { ordinal: 7, category: 'open-question', origin: 'user', sourceStatus: 'proposed', projectedStatus: 'proposed', trustDisposition: 'none' },
+  ]);
   const preview = JSON.stringify(result);
-  for (const privateValue of ['PRIVATE_TOPIC', 'PRIVATE_MEMORY_STATEMENT', 'PRIVATE_EVIDENCE_REFERENCE']) {
+  for (const privateValue of ['PRIVATE_TOPIC', 'PRIVATE_STATEMENT', 'PRIVATE_EVIDENCE', 'PRIVATE_ID']) {
     assert.equal(preview.includes(privateValue), false);
   }
+});
+
+test('backup memory preview supports each legacy memory format and rejects unverifiable records', async () => {
+  const data = { id: 'private-id', category: 'decision', topic: 'PRIVATE_TOPIC', normalizedTopic: 'private topic',
+    statement: 'PRIVATE_STATEMENT', origin: 'user', status: 'needs-review', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
+  const memory = { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex'), data };
+  for (let version = 2; version <= 8; version++) {
+    const header: Record<string, unknown> = {
+      type: 'threadpack_project', version, createdAt: 1,
+      project: { name: `Legacy v${version}`, summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 0, revisionCount: 0, factCount: 1,
+      ...(version >= 6 ? { updateCount: 0 } : {}), ...(version >= 7 ? { claimCount: 0 } : {}),
+      ...(version >= 8 ? { trustStateCount: 0, trustEventCount: 0 } : {}),
+    };
+    const result = await preflightProjectBackup(new Blob([`${JSON.stringify(header)}\n${JSON.stringify(memory)}\n`]));
+    assert.equal(result.version, version);
+    assert.equal(result.manifestVerified, false);
+    assert.equal(readProjectBackupMemoryPreviewEntry(result.memoryPreview, 0).projectedStatus, 'needs-review');
+  }
+
+  const damagedHeader = {
+    type: 'threadpack_project', version: 2, createdAt: 1,
+    project: { name: 'Damaged memory', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 1,
+  };
+  await assert.rejects(preflightProjectBackup(new Blob([
+    `${JSON.stringify(damagedHeader)}\n${JSON.stringify({ ...memory, fingerprint: '0'.repeat(64) })}\n`,
+  ])), /memory record that cannot be previewed safely/);
+  const invalidCategoryData = { ...data, category: 'PRIVATE_CATEGORY' };
+  const invalidCategoryRecord = { ...memory, data: invalidCategoryData,
+    fingerprint: createHash('sha256').update(JSON.stringify(invalidCategoryData), 'utf8').digest('hex') };
+  await assert.rejects(preflightProjectBackup(new Blob([
+    `${JSON.stringify(damagedHeader)}\n${JSON.stringify(invalidCategoryRecord)}\n`,
+  ])), /memory record that cannot be previewed safely/);
 });
 
 test('backup preflight verifies v9 manifests and rejects count or chain mismatches', async () => {

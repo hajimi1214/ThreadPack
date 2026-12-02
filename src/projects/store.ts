@@ -48,6 +48,22 @@ export interface ProjectBackupPreflightProgress {
   totalBytes: number;
 }
 
+export interface ProjectBackupMemoryPreview {
+  evaluatedAt: number;
+  entryCount: number;
+  /** Five bytes per memory entry: category, origin, source status, projected status, trust disposition. */
+  entries: Uint8Array;
+}
+
+export interface ProjectBackupMemoryPreviewEntry {
+  ordinal: number;
+  category: MemoryCategory;
+  origin: MemoryOrigin;
+  sourceStatus: MemoryStatus;
+  projectedStatus: MemoryStatus;
+  trustDisposition: 'none' | 'confirmation-unverified' | 'lifecycle-unverified';
+}
+
 export interface ProjectBackupPreflightResult {
   projectName: string;
   version: ProjectBackupHeader['version'];
@@ -55,6 +71,7 @@ export interface ProjectBackupPreflightResult {
   totalRecords: number;
   recordCounts: BackupRecordCounts;
   declaredAiConfirmedMemoryCount: number;
+  memoryPreview: ProjectBackupMemoryPreview;
   manifestVerified: boolean;
 }
 
@@ -194,6 +211,28 @@ const MEMORY_CATEGORIES: MemoryCategory[] = ['goal', 'decision', 'preference', '
 const MEMORY_STATUSES: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 const EVIDENCE_KINDS: EvidenceKind[] = ['conversation', 'repository', 'test', 'user'];
 const TASK_STATES: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
+const MEMORY_PREVIEW_ENTRY_BYTES = 5;
+const MEMORY_PREVIEW_TRUST_DISPOSITIONS = ['none', 'confirmation-unverified', 'lifecycle-unverified'] as const;
+
+export function readProjectBackupMemoryPreviewEntry(
+  preview: ProjectBackupMemoryPreview,
+  index: number,
+): ProjectBackupMemoryPreviewEntry {
+  if (!Number.isSafeInteger(index) || index < 0 || index >= preview.entryCount
+    || preview.entries.length !== preview.entryCount * MEMORY_PREVIEW_ENTRY_BYTES) {
+    throw new Error('The backup memory preview entry is unavailable.');
+  }
+  const offset = index * MEMORY_PREVIEW_ENTRY_BYTES;
+  const category = MEMORY_CATEGORIES[preview.entries[offset]!];
+  const origin = preview.entries[offset + 1] === 1 ? 'ai' : preview.entries[offset + 1] === 0 ? 'user' : undefined;
+  const sourceStatus = MEMORY_STATUSES[preview.entries[offset + 2]!];
+  const projectedStatus = MEMORY_STATUSES[preview.entries[offset + 3]!];
+  const trustDisposition = MEMORY_PREVIEW_TRUST_DISPOSITIONS[preview.entries[offset + 4]!];
+  if (!category || !origin || !sourceStatus || !projectedStatus || !trustDisposition) {
+    throw new Error('The backup memory preview contains an invalid entry.');
+  }
+  return { ordinal: index + 1, category, origin, sourceStatus, projectedStatus, trustDisposition };
+}
 
 function proposalSnapshot(proposal: Pick<ProjectUpdateProposal, 'category' | 'topic' | 'statement' | 'taskState' | 'sessionId' | 'sessionVersion' | 'messageId' | 'taskId' | 'claimId' | 'evidenceReference' | 'evidenceQuote'>): ProjectUpdateAuditEntry['snapshot'] {
   return { category: proposal.category, topic: proposal.topic, statement: proposal.statement,
@@ -3025,7 +3064,10 @@ export async function preflightProjectBackup(
   signal?: AbortSignal,
 ): Promise<ProjectBackupPreflightResult> {
   const iterator = readBackupLines(file, onProgress, signal);
+  const evaluatedAt = Date.now();
   let header: ProjectBackupHeader;
+  let memoryPreviewEntries: Uint8Array | undefined;
+  let memoryPreviewCount = 0;
   let sourceChain = PROJECT_BACKUP_CHAIN_SEED;
   let sourceRecordCount = 0;
   let seenManifest = false;
@@ -3039,6 +3081,7 @@ export async function preflightProjectBackup(
     if (first.done) throw new Error('The project backup is empty.');
     const headerRecord = parseBackupLine(first.value);
     header = validateBackupHeader(headerRecord);
+    memoryPreviewEntries = new Uint8Array(header.factCount * MEMORY_PREVIEW_ENTRY_BYTES);
     sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
     sourceRecordCount = 1;
 
@@ -3072,9 +3115,35 @@ export async function preflightProjectBackup(
       }
 
       incrementBackupRecordCount(recordCounts, typeof record.type === 'string' ? record.type : '');
-      if (record.type === 'memory' && isRecord(record.data)
-        && record.data.origin === 'ai' && record.data.status === 'confirmed') {
-        aiConfirmedFactCount++;
+      if (record.type === 'memory') {
+        const data = record.data;
+        if (!isRecord(data) || typeof record.fingerprint !== 'string' || !/^[a-f0-9]{64}$/i.test(record.fingerprint)
+          || await memoryBackupFingerprint(data as Omit<ProjectMemoryFact, 'key' | 'projectId'>) !== record.fingerprint
+          || !MEMORY_CATEGORIES.includes(data.category as MemoryCategory)
+          || !['user', 'ai'].includes(data.origin as string) || !MEMORY_STATUSES.includes(data.status as MemoryStatus)
+          || !Number.isSafeInteger(data.createdAt)
+          || data.expiresAt !== undefined && (!Number.isSafeInteger(data.expiresAt) || (data.expiresAt as number) < (data.createdAt as number))) {
+          throw new Error('The project backup contains a memory record that cannot be previewed safely.');
+        }
+        if (memoryPreviewCount >= header.factCount || !memoryPreviewEntries) {
+          throw new Error('The project backup contains more memory records than declared.');
+        }
+        const category = data.category as MemoryCategory;
+        const origin = data.origin as MemoryOrigin;
+        const sourceStatus = data.status as MemoryStatus;
+        const expiredAtScan = !isTerminalMemoryStatus(sourceStatus) && typeof data.expiresAt === 'number' && data.expiresAt <= evaluatedAt;
+        const effectiveStatus: MemoryStatus = expiredAtScan ? 'expired' : sourceStatus;
+        const projectedStatus = origin === 'ai' && effectiveStatus === 'confirmed' ? 'needs-review' : effectiveStatus;
+        const trustDisposition = sourceStatus === 'confirmed' ? 1
+          : isTerminalMemoryStatus(sourceStatus) ? 2 : 0;
+        const offset = memoryPreviewCount * MEMORY_PREVIEW_ENTRY_BYTES;
+        memoryPreviewEntries[offset] = MEMORY_CATEGORIES.indexOf(category);
+        memoryPreviewEntries[offset + 1] = origin === 'ai' ? 1 : 0;
+        memoryPreviewEntries[offset + 2] = MEMORY_STATUSES.indexOf(sourceStatus);
+        memoryPreviewEntries[offset + 3] = MEMORY_STATUSES.indexOf(projectedStatus);
+        memoryPreviewEntries[offset + 4] = trustDisposition;
+        memoryPreviewCount++;
+        if (origin === 'ai' && sourceStatus === 'confirmed') aiConfirmedFactCount++;
       }
       if (record.type === 'migration') {
         if (!isRecord(record.data) || typeof record.fingerprint !== 'string'
@@ -3094,6 +3163,7 @@ export async function preflightProjectBackup(
     const expectedCounts = declaredBackupRecordCounts(header);
     if (sourceRecordCount !== 1 + Object.values(expectedCounts).reduce((total, count) => total + count, 0)
       || !backupRecordCountsMatch(expectedCounts, recordCounts)
+      || memoryPreviewCount !== header.factCount
       || header.version === PROJECT_BACKUP_VERSION && !seenManifest
       || header.version !== PROJECT_BACKUP_VERSION && seenManifest) {
       throw new Error('The project backup is incomplete.');
@@ -3106,6 +3176,7 @@ export async function preflightProjectBackup(
       totalRecords: sourceRecordCount + (seenManifest ? 1 : 0),
       recordCounts,
       declaredAiConfirmedMemoryCount: aiConfirmedFactCount,
+      memoryPreview: { evaluatedAt, entryCount: memoryPreviewCount, entries: memoryPreviewEntries! },
       manifestVerified: seenManifest,
     };
   } finally { await iterator.return(undefined).catch(() => {}); }

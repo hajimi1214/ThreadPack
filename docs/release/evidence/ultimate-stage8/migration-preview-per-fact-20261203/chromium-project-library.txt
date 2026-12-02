@@ -1,0 +1,69 @@
+[WebServer] (node:28380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 18 tests using 1 worker
+
+(node:41000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\project-library.spec.ts:35:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.4s)
+  ok  2 tests\browser\project-library.spec.ts:69:1 › support diagnostics download capability results without project content or names (6.3s)
+  ok  3 tests\browser\project-library.spec.ts:249:1 › project-history search exposes a visible grouped focus indicator (2.1s)
+  x   4 tests\browser\project-library.spec.ts:264:1 › backup restore guidance fits a narrow viewport (7.1s)
+(node:45172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 tests\browser\project-library.spec.ts:296:1 › per-memory backup preview pages large record sets without rendering them all at once (2.6s)
+  ok  6 tests\browser\project-library.spec.ts:325:1 › first project setup saves its name and optional details and restores them after reload (4.1s)
+  ok  7 tests\browser\project-library.spec.ts:349:1 › first project setup and backup recovery prompts are localized in all supported interface languages (12.1s)
+  ok  8 tests\browser\project-library.spec.ts:418:1 › empty-project next steps are localized and return to the workbench in every supported language (12.6s)
+  ok  9 tests\browser\project-library.spec.ts:451:1 › an archived project keeps the quick-create flow and stays available for restoration (2.7s)
+  ok 10 tests\browser\project-library.spec.ts:465:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.3s)
+  ok 11 tests\browser\project-library.spec.ts:541:1 › unchanged session imports refresh source metadata without adding a revision (2.1s)
+  ok 12 tests\browser\project-library.spec.ts:578:1 › project records stay isolated and deleting a project removes its history (2.7s)
+  ok 13 tests\browser\project-library.spec.ts:600:1 › project snapshots and backups retain inactive conversation branches (2.7s)
+  ok 14 tests\browser\project-library.spec.ts:640:1 › project library fits a narrow viewport without horizontal page overflow (2.0s)
+  ok 15 tests\browser\project-library.spec.ts:671:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (1.6s)
+  ok 16 tests\browser\project-library.spec.ts:699:1 › archiving a project preserves its identity and history and allows restoration (3.5s)
+  ok 17 tests\browser\project-library.spec.ts:728:1 › MCP setup guide generates a project-scoped read-only client snippet by default (3.7s)
+  ok 18 tests\browser\project-library.spec.ts:810:1 › MCP setup guide steps are localized and keyboard-operable (3.3s)
+
+
+  1) tests\browser\project-library.spec.ts:264:1 › backup restore guidance fits a narrow viewport ──
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight')
+    Expected substring: "The backup declares 0 AI-origin memory entries as confirmed."
+    Received string:    "Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.AI-origin memory records declared as confirmed: 0. AI confirmations still active at scan are projected as needing review; entries expired at scan remain in history. Imported confirmations are unauthenticated on this device. Full record validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'Review backup before restoring' }).locator('.project-backup-preflight')
+        14 × locator resolved to <div class="project-backup-preflight" aria-label="Backup content scan complete">…</div>
+           - unexpected value "Backup content scan completeVersion 1, total records: 1. Sessions: 0, history entries: 0, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.AI-origin memory records declared as confirmed: 0. AI confirmations still active at scan are projected as needing review; entries expired at scan remain in history. Imported confirmations are unauthenticated on this device. Full record validation continues during restore.This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified."
+
+
+      278 |   await expect(recovery).toBeVisible();
+      279 |   const migrationPreview = recovery.locator('.project-backup-preflight');
+    > 280 |   await expect(migrationPreview).toContainText('The backup declares 0 AI-origin memory entries as confirmed.');
+          |                                  ^
+      281 |   const previewBounds = await migrationPreview.evaluate(element => ({
+      282 |     scrollWidth: element.scrollWidth,
+      283 |     clientWidth: element.clientWidth,
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:280:34
+
+    Error Context: test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-backup-res-b6415-ance-fits-a-narrow-viewport\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\browser\project-library.spec.ts:264:1 › backup restore guidance fits a narrow viewport ───
+  17 passed (1.9m)

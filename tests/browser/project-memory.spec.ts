@@ -1732,9 +1732,14 @@ test('a legacy AI record claiming confirmed is read as a proposal and requires e
   data.statusHistory = [{ status: 'confirmed', changedAt: data.createdAt }];
   memory.fingerprint = createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex');
   const preflight = await selectBackupForReview(page, dialog, 'legacy-ai-confirmed.jsonl', `${rows.map(row => JSON.stringify(row)).join('\n')}\n`);
-  await expect(preflight).toContainText('The backup declares 1 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history.');
+  await expect(preflight).toContainText('AI-origin memory records declared as confirmed: 1.');
   await expect(preflight).toContainText('Imported confirmations are unauthenticated on this device.');
-  await expect(preflight).toContainText('Full fact, evidence and signature validation continues during restore.');
+  await expect(preflight).toContainText('Full memory structure, relationships, evidence and signatures are validated during restore.');
+  const perMemoryPreview = preflight.locator('.project-backup-memory-preview');
+  await perMemoryPreview.locator('summary').click();
+  await expect(perMemoryPreview.getByRole('listitem')).toContainText('Memory entry 1');
+  await expect(perMemoryPreview.getByRole('listitem')).toContainText('Confirmed (source status) → Needs review');
+  await expect(perMemoryPreview).not.toContainText('Keep the release process controlled.');
   await confirmBackupRestore(dialog);
   await expect(dialog.locator('.project-list-item[aria-pressed="true"]')).toContainText('Legacy v2');
   const record = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Keep the release process controlled.' });

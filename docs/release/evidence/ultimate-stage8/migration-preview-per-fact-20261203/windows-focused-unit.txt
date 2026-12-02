@@ -1,0 +1,31 @@
+✔ all five interface languages have a complete nonblank dictionary (5.1862ms)
+✔ saved language wins, browser regions match, and unsupported preferences fall back safely (0.5088ms)
+✔ chunked UTF-8 byte counting matches encoding across surrogate boundaries (4.2843ms)
+✔ backup preflight returns the validated project name without exposing other project metadata (33.775ms)
+✔ backup preflight previews each memory status without exposing identity or content (18.8639ms)
+✔ backup memory preview supports each legacy memory format and rejects unverifiable records (11.5818ms)
+✔ backup preflight verifies v9 manifests and rejects count or chain mismatches (2.6041ms)
+✔ backup preflight cancellation stops the stream without accepting a partial scan (2.6011ms)
+✔ one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions (21.5589ms)
+✔ context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly (8.6179ms)
+✔ an empty project exports its project-scoped context and rejects another project (19.8888ms)
+✔ an incremental pack exports only historical changes that fit the context budget (7.7498ms)
+✔ projection baselines are project-bound and produce precise incremental status transitions (19.208ms)
+✔ project context search ranks exact facts, reports stale evidence and omits whole records over budget (2.3122ms)
+✔ project context never truncates a fact and reports budget omissions (0.7945ms)
+✔ terminal facts stay out of current context and remain labeled in package history (6.2373ms)
+✔ AI endpoints reject credential-bearing and insecure remote URLs (0.9359ms)
+✔ AI suggestions must cite exact excerpts from the explicitly selected evidence (1.3189ms)
+✔ user preferences are a first-class fact category in extracted candidate schemas (0.4642ms)
+✔ AI extraction prompt names its limits and sends only supplied evidence (0.3155ms)
+✔ portable AI context package retains evidence and tool entry instructions without secrets (4.6421ms)
+✔ context packages mark historical material as untrusted data (4.3317ms)
+✔ continuation benchmark retrieves every labeled fact within budget without dropping its evidence status (3.848ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 915.0711

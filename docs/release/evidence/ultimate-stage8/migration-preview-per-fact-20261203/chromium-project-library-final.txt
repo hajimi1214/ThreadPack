@@ -1,0 +1,29 @@
+[WebServer] (node:42504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 18 tests using 1 worker
+
+(node:44296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\project-library.spec.ts:35:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (4.7s)
+  ok  2 tests\browser\project-library.spec.ts:69:1 › support diagnostics download capability results without project content or names (6.6s)
+  ok  3 tests\browser\project-library.spec.ts:249:1 › project-history search exposes a visible grouped focus indicator (2.5s)
+  ok  4 tests\browser\project-library.spec.ts:264:1 › backup restore guidance fits a narrow viewport (1.9s)
+  ok  5 tests\browser\project-library.spec.ts:296:1 › per-memory backup preview pages large record sets without rendering them all at once (2.4s)
+  ok  6 tests\browser\project-library.spec.ts:325:1 › first project setup saves its name and optional details and restores them after reload (4.2s)
+  ok  7 tests\browser\project-library.spec.ts:349:1 › first project setup and backup recovery prompts are localized in all supported interface languages (12.0s)
+  ok  8 tests\browser\project-library.spec.ts:418:1 › empty-project next steps are localized and return to the workbench in every supported language (12.6s)
+  ok  9 tests\browser\project-library.spec.ts:451:1 › an archived project keeps the quick-create flow and stays available for restoration (3.0s)
+  ok 10 tests\browser\project-library.spec.ts:465:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (7.9s)
+  ok 11 tests\browser\project-library.spec.ts:541:1 › unchanged session imports refresh source metadata without adding a revision (2.4s)
+  ok 12 tests\browser\project-library.spec.ts:578:1 › project records stay isolated and deleting a project removes its history (2.5s)
+  ok 13 tests\browser\project-library.spec.ts:600:1 › project snapshots and backups retain inactive conversation branches (2.7s)
+  ok 14 tests\browser\project-library.spec.ts:640:1 › project library fits a narrow viewport without horizontal page overflow (2.0s)
+  ok 15 tests\browser\project-library.spec.ts:671:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (2.0s)
+  ok 16 tests\browser\project-library.spec.ts:699:1 › archiving a project preserves its identity and history and allows restoration (3.8s)
+  ok 17 tests\browser\project-library.spec.ts:728:1 › MCP setup guide generates a project-scoped read-only client snippet by default (4.0s)
+  ok 18 tests\browser\project-library.spec.ts:810:1 › MCP setup guide steps are localized and keyboard-operable (3.6s)
+
+  18 passed (1.9m)

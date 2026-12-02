@@ -7,10 +7,10 @@ import {
   getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
-  restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
+  readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
-import type { ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
+import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
@@ -35,6 +35,7 @@ type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
   | { phase: 'failed'; error: string };
+const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -72,6 +73,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupRestoreError, setBackupRestoreError] = useState('');
   const [backupPreflight, setBackupPreflight] = useState<BackupPreflightState | null>(null);
+  const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
@@ -104,6 +106,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     backupPreflightController.current?.abort();
     const controller = new AbortController();
     backupPreflightController.current = controller;
+    setBackupMemoryPreviewPage(0);
     setBackupPreflight({ phase: 'scanning', bytesRead: 0 });
     let lastProgressPercent = -1;
     void preflightProjectBackup(file, async progress => {
@@ -133,6 +136,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBackupFile(file);
     setBackupRestoreError('');
     setBackupRestoreProgress(null);
+    setBackupMemoryPreviewPage(0);
     setError('');
     startBackupPreflight(file);
   }
@@ -144,6 +148,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBackupPreflight(null);
     setBackupRestoreError('');
     setBackupRestoreProgress(null);
+    setBackupMemoryPreviewPage(0);
     setError('');
   }
   function supportsLocalFilePicker(pickerName: 'showSaveFilePicker' | 'showOpenFilePicker') {
@@ -510,6 +515,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setBackupFile(null);
       setBackupPreflight(null);
       setBackupRestoreProgress(null);
+      setBackupMemoryPreviewPage(0);
       await refreshProjects(restored.project.id);
       notify(restored.alreadyImported ? t.projectBackupAlreadyImported : t.projectBackupRestored);
     });
@@ -632,6 +638,29 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       .replace('{aiConfirmed}', new Intl.NumberFormat(lang).format(result.declaredAiConfirmedMemoryCount));
   }
 
+  function formatBackupMemoryPreviewEntry(result: ProjectBackupPreflightResult, index: number) {
+    const entry = readProjectBackupMemoryPreviewEntry(result.memoryPreview, index);
+    const categoryKeys: Record<MemoryCategory, TranslationKey> = {
+      goal: 'goal', decision: 'decisions', preference: 'memoryPreference', constraint: 'constraints', task: 'nextSteps',
+      risk: 'memoryRisk', 'open-question': 'memoryOpenQuestion',
+    };
+    const statusKeys: Record<MemoryStatus, TranslationKey> = {
+      confirmed: 'projectBackupMemoryStatusConfirmed', proposed: 'projectBackupMemoryStatusProposed', 'needs-review': 'projectBackupMemoryStatusNeedsReview',
+      rejected: 'projectBackupMemoryStatusRejected', superseded: 'projectBackupMemoryStatusSuperseded', expired: 'projectBackupMemoryStatusExpired', revoked: 'projectBackupMemoryStatusRevoked',
+    };
+    const originLabel = (origin: MemoryOrigin) => origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser;
+    const trustLabel = entry.trustDisposition === 'confirmation-unverified' ? t.projectBackupMemoryPreviewConfirmationUnverified
+      : entry.trustDisposition === 'lifecycle-unverified' ? t.projectBackupMemoryPreviewLifecycleUnverified
+        : t.projectBackupMemoryPreviewNoTrustTransition;
+    return t.projectBackupMemoryPreviewEntry
+      .replace('{entry}', new Intl.NumberFormat(lang).format(entry.ordinal))
+      .replace('{category}', t[categoryKeys[entry.category]])
+      .replace('{origin}', originLabel(entry.origin))
+      .replace('{sourceStatus}', t[statusKeys[entry.sourceStatus]])
+      .replace('{projectedStatus}', t[statusKeys[entry.projectedStatus]])
+      .replace('{trust}', trustLabel);
+  }
+
   const formatDate = (value: number) => dateFormatter.format(new Date(value));
 
   return <div className="project-library">
@@ -660,6 +689,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <p>{formatBackupPreflightSummary(backupPreflight.result)}</p>
         <p>{formatBackupMigrationPreview(backupPreflight.result)}</p>
         <small>{backupPreflight.result.manifestVerified ? t.projectBackupPreflightManifest : t.projectBackupPreflightLegacy}</small>
+        {backupPreflight.result.memoryPreview.entryCount > 0 && (() => {
+          const preview = backupPreflight.result.memoryPreview;
+          const pageCount = Math.ceil(preview.entryCount / BACKUP_MEMORY_PREVIEW_PAGE_SIZE);
+          const page = Math.min(backupMemoryPreviewPage, pageCount - 1);
+          const first = page * BACKUP_MEMORY_PREVIEW_PAGE_SIZE;
+          const end = Math.min(first + BACKUP_MEMORY_PREVIEW_PAGE_SIZE, preview.entryCount);
+          return <details className="project-backup-memory-preview">
+            <summary>{t.projectBackupMemoryPreviewSummary.replace('{count}', new Intl.NumberFormat(lang).format(preview.entryCount))}</summary>
+            <p>{t.projectBackupMemoryPreviewExplanation.replace('{time}', dateFormatter.format(new Date(preview.evaluatedAt)))}</p>
+            <ol start={first + 1}>{Array.from({ length: end - first }, (_, offset) => first + offset).map(index =>
+              <li key={index}>{formatBackupMemoryPreviewEntry(backupPreflight.result, index)}</li>)}</ol>
+            {pageCount > 1 && <div className="project-backup-memory-preview-pages">
+              <button className="button secondary small" disabled={page === 0} onClick={() => setBackupMemoryPreviewPage(page - 1)}>{t.projectBackupMemoryPreviewPrevious}</button>
+              <span>{t.projectBackupMemoryPreviewPage.replace('{page}', new Intl.NumberFormat(lang).format(page + 1)).replace('{pages}', new Intl.NumberFormat(lang).format(pageCount))}</span>
+              <button className="button secondary small" disabled={page + 1 >= pageCount} onClick={() => setBackupMemoryPreviewPage(page + 1)}>{t.projectBackupMemoryPreviewNext}</button>
+            </div>}
+          </details>;
+        })()}
       </div>}
       {backupPreflight?.phase === 'failed' && <div className="project-backup-preflight-error" role="alert">
         <p>{t.projectBackupPreflightFailed}</p>

@@ -70,6 +70,13 @@
 .project-backup-preflight strong{color:#304968;font-size:11px;}
 .project-backup-preflight p,.project-backup-preflight small,.project-backup-preflight-error p{margin:0;overflow-wrap:anywhere;}
 .project-backup-preflight small,.project-backup-preflight-error details{color:#64758b;}
+.project-backup-memory-preview{display:grid;gap:6px;padding-top:6px;border-top:1px solid #e4ebf2;}
+.project-backup-memory-preview summary{width:fit-content;color:#304968;cursor:pointer;font-weight:600;}
+.project-backup-memory-preview p{font-size:11px;}
+.project-backup-memory-preview ol{display:grid;gap:4px;max-height:280px;margin:0;padding:0 0 0 28px;overflow:auto;}
+.project-backup-memory-preview li{padding:2px 4px;overflow-wrap:anywhere;}
+.project-backup-memory-preview-pages{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;}
+.project-backup-memory-preview-pages span{font-size:11px;color:#64758b;}
 .project-backup-preflight-error{display:grid;gap:4px;padding:9px 10px;border:1px solid #e9caca;border-radius:6px;background:#fff8f7;color:#8c4c4c;}
 .project-backup-progress{display:grid;gap:5px;color:#425b7b;font-size:10px;line-height:1.5;}
 .project-backup-progress progress{display:block;width:100%;height:8px;accent-color:#4e79c4;}

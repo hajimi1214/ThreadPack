@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 async function importConversation(page: Page, name: string, content: string) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -276,7 +277,7 @@ test('backup restore guidance fits a narrow viewport', async ({ page }) => {
   const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
   await expect(recovery).toBeVisible();
   const migrationPreview = recovery.locator('.project-backup-preflight');
-  await expect(migrationPreview).toContainText('The backup declares 0 AI-origin facts as confirmed.');
+  await expect(migrationPreview).toContainText('AI-origin memory records declared as confirmed: 0.');
   const previewBounds = await migrationPreview.evaluate(element => ({
     scrollWidth: element.scrollWidth,
     clientWidth: element.clientWidth,
@@ -290,6 +291,35 @@ test('backup restore guidance fits a narrow viewport', async ({ page }) => {
   }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
   expect(dimensions.panel).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test('per-memory backup preview pages large record sets without rendering them all at once', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  const now = 1_700_000_000_000;
+  const header = { type: 'threadpack_project', version: 2, createdAt: now,
+    project: { name: 'Pagination fixture', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
+    sessionCount: 0, revisionCount: 0, factCount: 55 };
+  const rows = Array.from({ length: 55 }, (_, index) => {
+    const data = { id: `private-fact-${index + 1}`, category: 'decision', topic: `PRIVATE_TOPIC_${index + 1}`,
+      normalizedTopic: `private topic ${index + 1}`, statement: `PRIVATE_STATEMENT_${index + 1}`, origin: 'user', status: 'needs-review',
+      evidence: [{ id: `private-evidence-${index + 1}`, kind: 'user', reference: `PRIVATE_EVIDENCE_${index + 1}`,
+        quote: '', recordedAt: now, verification: 'unattached' }], conflictsWith: [], createdAt: now, updatedAt: now };
+    return { type: 'memory', data, fingerprint: createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex') };
+  });
+  const content = Buffer.from(`${[header, ...rows].map(row => JSON.stringify(row)).join('\n')}\n`);
+  await (await chooser).setFiles({ name: 'many-memories.jsonl', mimeType: 'application/json', buffer: content });
+  const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  const memoryPreview = recovery.locator('.project-backup-memory-preview');
+  await memoryPreview.locator('summary').click();
+  await expect(memoryPreview.getByRole('listitem')).toHaveCount(50);
+  await memoryPreview.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(memoryPreview.getByRole('listitem')).toHaveCount(5);
+  await expect(memoryPreview.getByRole('listitem').first()).toContainText('Memory entry 51');
+  await expect(memoryPreview.getByRole('listitem').last()).toContainText('Memory entry 55');
+  await expect(memoryPreview).not.toContainText('PRIVATE_STATEMENT_51');
 });
 
 test('first project setup saves its name and optional details and restores them after reload', async ({ page }) => {
@@ -320,11 +350,11 @@ test('first project setup and backup recovery prompts are localized in all suppo
   await page.goto('/');
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
-    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel', backupProject: 'Project in backup', migrationText: 'Only ThreadPack project backups v1–v9 are supported.', preflightReady: 'Backup content scan complete', migrationPreview: 'The backup declares 0 AI-origin facts as confirmed. Facts still active at restore are shown as needing review; expired facts remain in history. Imported confirmations are unauthenticated on this device. Full fact, evidence and signature validation continues during restore.', preflightSummary: 'total records', preflightFailed: 'The backup could not be scanned.', preflightRetry: 'Retry scan', diagnostics: 'System diagnostics', runDiagnostics: 'Run diagnostics', issueSummary: 'Issue summary', reproductionSteps: 'Steps to reproduce', downloadReport: 'Download support report' },
-    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消', backupProject: '备份中的项目', migrationText: '仅支持 ThreadPack 项目备份 v1–v9。', preflightReady: '备份内容扫描完成', migrationPreview: '记录声明有 0 条来自 AI 的记忆为已确认。恢复时仍有效的记录会显示为需要审查；已过期的记录保留在历史中。导入的确认在此设备上未认证。事实、证据和签名的完整校验会在恢复过程中继续执行。', preflightSummary: '记录总数', preflightFailed: '无法扫描此备份。', preflightRetry: '重新扫描', diagnostics: '系统诊断', runDiagnostics: '运行诊断', issueSummary: '问题概述', reproductionSteps: '复现步骤', downloadReport: '下载支持报告' },
-    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル', backupProject: 'バックアップ内のプロジェクト', migrationText: '対応するのは ThreadPack プロジェクトバックアップ v1～v9 です。', preflightReady: 'バックアップの内容を確認しました', migrationPreview: 'バックアップには AI 由来で確認済みと記録された事実が 0 件あります。復元時点で有効な事実は確認が必要な状態で表示され、期限切れの事実は履歴に残ります。取り込まれた確認はこの端末では未認証です。事実、証拠、署名の完全な検証は復元中に続行されます。', preflightSummary: 'レコード総数', preflightFailed: 'バックアップをスキャンできませんでした。', preflightRetry: '再スキャン', diagnostics: 'システム診断', runDiagnostics: '診断を実行', issueSummary: '問題の概要', reproductionSteps: '再現手順', downloadReport: 'サポートレポートをダウンロード' },
-    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler', backupProject: 'Projet dans la sauvegarde', migrationText: 'Seules les sauvegardes de projet ThreadPack v1 à v9 sont prises en charge.', preflightReady: 'Analyse du contenu terminée', migrationPreview: 'La sauvegarde déclare 0 faits d’origine IA comme confirmés. Les faits encore actifs au moment de la restauration apparaîtront comme nécessitant une vérification ; les faits expirés resteront dans l’historique. Les confirmations importées ne sont pas authentifiées sur cet appareil. La validation complète des faits, des preuves et des signatures continue pendant la restauration.', preflightSummary: 'nombre total d’enregistrements', preflightFailed: 'La sauvegarde n’a pas pu être analysée.', preflightRetry: 'Réessayer l’analyse', diagnostics: 'Diagnostic du système', runDiagnostics: 'Lancer le diagnostic', issueSummary: 'Résumé du problème', reproductionSteps: 'Étapes de reproduction', downloadReport: 'Télécharger le rapport de support' },
-    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar', backupProject: 'Proyecto en la copia', migrationText: 'Solo se admiten copias de proyectos ThreadPack v1–v9.', preflightReady: 'Análisis del contenido completado', migrationPreview: 'La copia declara 0 hechos de origen IA como confirmados. Los hechos que sigan activos al restaurarlos aparecerán como pendientes de revisión; los hechos caducados permanecerán en el historial. Las confirmaciones importadas no están autenticadas en este dispositivo. La validación completa de hechos, pruebas y firmas continúa durante la restauración.', preflightSummary: 'total de registros', preflightFailed: 'No se pudo analizar la copia.', preflightRetry: 'Reintentar análisis', diagnostics: 'Diagnóstico del sistema', runDiagnostics: 'Ejecutar diagnóstico', issueSummary: 'Resumen del problema', reproductionSteps: 'Pasos para reproducirlo', downloadReport: 'Descargar informe de soporte' },
+    { label: 'English', projects: 'Projects', dialog: 'Local project library', close: 'Close', heading: 'Start your first project', hint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.', backup: 'Restore backup', restoreTitle: 'Review backup before restoring', restoreButton: 'Restore as a separate project', cancel: 'Cancel', backupProject: 'Project in backup', migrationText: 'Only ThreadPack project backups v1–v9 are supported.', preflightReady: 'Backup content scan complete', migrationPreview: 'AI-origin memory records declared as confirmed: 1.', previewSummary: 'Review all 1 memory entries', previewEntry: 'Memory entry 1 · Decisions & completed work · AI suggested · Confirmed (source status) → Needs review · Imported confirmation is unauthenticated on this device.', preflightSummary: 'total records', preflightFailed: 'The backup could not be scanned.', preflightRetry: 'Retry scan', diagnostics: 'System diagnostics', runDiagnostics: 'Run diagnostics', issueSummary: 'Issue summary', reproductionSteps: 'Steps to reproduce', downloadReport: 'Download support report' },
+    { label: '简体中文', projects: '项目', dialog: '本地项目库', close: '关闭', heading: '创建你的第一个项目', hint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', backup: '恢复备份', restoreTitle: '恢复前检查备份', restoreButton: '恢复为独立项目', cancel: '取消', backupProject: '备份中的项目', migrationText: '仅支持 ThreadPack 项目备份 v1–v9。', preflightReady: '备份内容扫描完成', migrationPreview: '备份声明有 1 条 AI 来源记忆为已确认。', previewSummary: '逐条查看 1 条记忆状态', previewEntry: '记忆条目 1 · 已决定与已完成 · AI 提取 · 已确认（源状态） → 需要审查 · 导入的确认在此设备上未认证。', preflightSummary: '记录总数', preflightFailed: '无法扫描此备份。', preflightRetry: '重新扫描', diagnostics: '系统诊断', runDiagnostics: '运行诊断', issueSummary: '问题概述', reproductionSteps: '复现步骤', downloadReport: '下载支持报告' },
+    { label: '日本語', projects: 'プロジェクト', dialog: 'ローカルプロジェクトライブラリ', close: '閉じる', heading: '最初のプロジェクトを作成', hint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', backup: 'バックアップを復元', restoreTitle: '復元前にバックアップを確認', restoreButton: '別のプロジェクトとして復元', cancel: 'キャンセル', backupProject: 'バックアップ内のプロジェクト', migrationText: '対応するのは ThreadPack プロジェクトバックアップ v1～v9 です。', preflightReady: 'バックアップの内容を確認しました', migrationPreview: 'バックアップには AI 由来で確認済みと記録されたメモリが 1 件あります。', previewSummary: '1 件のメモリ項目を確認', previewEntry: 'メモリ項目 1 · 決定事項と完了した作業 · AI が抽出 · 確認済み（ソース状態） → 要確認 · 取り込まれた確認はこの端末では未認証です。', preflightSummary: 'レコード総数', preflightFailed: 'バックアップをスキャンできませんでした。', preflightRetry: '再スキャン', diagnostics: 'システム診断', runDiagnostics: '診断を実行', issueSummary: '問題の概要', reproductionSteps: '再現手順', downloadReport: 'サポートレポートをダウンロード' },
+    { label: 'Français', projects: 'Projets', dialog: 'Bibliothèque de projets locale', close: 'Fermer', heading: 'Créez votre premier projet', hint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', backup: 'Restaurer une sauvegarde', restoreTitle: 'Vérifier la sauvegarde avant restauration', restoreButton: 'Restaurer comme projet distinct', cancel: 'Annuler', backupProject: 'Projet dans la sauvegarde', migrationText: 'Seules les sauvegardes de projet ThreadPack v1 à v9 sont prises en charge.', preflightReady: 'Analyse du contenu terminée', migrationPreview: 'Enregistrements mémoire d’origine IA déclarés confirmés : 1.', previewSummary: 'Examiner les 1 entrées mémoire', previewEntry: 'Entrée mémoire 1 · Décisions et travail terminé · Extrait par IA · Confirmé (statut source) → À vérifier · La confirmation importée n’est pas authentifiée sur cet appareil.', preflightSummary: 'nombre total d’enregistrements', preflightFailed: 'La sauvegarde n’a pas pu être analysée.', preflightRetry: 'Réessayer l’analyse', diagnostics: 'Diagnostic du système', runDiagnostics: 'Lancer le diagnostic', issueSummary: 'Résumé du problème', reproductionSteps: 'Étapes de reproduction', downloadReport: 'Télécharger le rapport de support' },
+    { label: 'Español', projects: 'Proyectos', dialog: 'Biblioteca local de proyectos', close: 'Cerrar', heading: 'Crea tu primer proyecto', hint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', backup: 'Restaurar copia', restoreTitle: 'Revisa la copia antes de restaurarla', restoreButton: 'Restaurar como proyecto independiente', cancel: 'Cancelar', backupProject: 'Proyecto en la copia', migrationText: 'Solo se admiten copias de proyectos ThreadPack v1–v9.', preflightReady: 'Análisis del contenido completado', migrationPreview: 'Registros de memoria de origen IA declarados como confirmados: 1.', previewSummary: 'Revisar las 1 entradas de memoria', previewEntry: 'Entrada de memoria 1 · Decisiones y trabajo completado · Extraído por IA · Confirmado (estado de origen) → Pendiente de revisión · La confirmación importada no está autenticada en este dispositivo.', preflightSummary: 'total de registros', preflightFailed: 'No se pudo analizar la copia.', preflightRetry: 'Reintentar análisis', diagnostics: 'Diagnóstico del sistema', runDiagnostics: 'Ejecutar diagnóstico', issueSummary: 'Resumen del problema', reproductionSteps: 'Pasos para reproducirlo', downloadReport: 'Descargar informe de soporte' },
   ];
 
   for (const locale of locales) {
@@ -341,11 +371,17 @@ test('first project setup and backup recovery prompts are localized in all suppo
     await expect(diagnostics.getByRole('textbox', { name: locale.reproductionSteps, exact: true })).toBeVisible();
     await expect(diagnostics.getByRole('button', { name: locale.downloadReport, exact: true })).toBeDisabled();
     const backupCreatedAt = 1_700_000_000_000;
+    const memoryData = { id: 'PRIVATE_PREVIEW_MEMORY_ID', category: 'decision', topic: 'PRIVATE_PREVIEW_TOPIC', normalizedTopic: 'release policy',
+      statement: 'PRIVATE_PREVIEW_STATEMENT', origin: 'ai', status: 'confirmed', evidence: [{ id: 'PRIVATE_PREVIEW_EVIDENCE_ID', kind: 'user',
+        reference: 'PRIVATE_PREVIEW_EVIDENCE_REFERENCE', quote: '', recordedAt: backupCreatedAt, verification: 'unattached' }],
+      conflictsWith: [], createdAt: backupCreatedAt, updatedAt: backupCreatedAt };
+    const memoryRecord = { type: 'memory', data: memoryData,
+      fingerprint: createHash('sha256').update(JSON.stringify(memoryData), 'utf8').digest('hex') };
     const legacyBackup = Buffer.from(`${JSON.stringify({
-      type: 'threadpack_project', version: 1, createdAt: backupCreatedAt,
+      type: 'threadpack_project', version: 2, createdAt: backupCreatedAt, factCount: 1,
       project: { name: 'Localized restore fixture', summary: '', importantNotes: '', createdAt: backupCreatedAt, updatedAt: backupCreatedAt },
       sessionCount: 0, revisionCount: 0,
-    })}\n`);
+    })}\n${JSON.stringify(memoryRecord)}\n`);
     await dialog.getByLabel(locale.backup, { exact: true }).setInputFiles({ name: 'restore-copy.jsonl', mimeType: 'application/x-ndjson', buffer: legacyBackup });
     const recovery = dialog.getByRole('region', { name: locale.restoreTitle, exact: true });
     const preflightSummary = recovery.locator('.project-backup-preflight');
@@ -356,6 +392,14 @@ test('first project setup and backup recovery prompts are localized in all suppo
     await expect(recovery.locator('dl')).toContainText(locale.backupProject);
     await expect(recovery.locator('dl')).toContainText('Localized restore fixture');
     await expect(recovery).toContainText(locale.migrationPreview);
+    const memoryPreview = recovery.locator('.project-backup-memory-preview');
+    await expect(memoryPreview.getByRole('listitem')).toBeHidden();
+    await memoryPreview.getByText(locale.previewSummary, { exact: true }).click();
+    await expect(memoryPreview.getByRole('listitem')).toHaveText(locale.previewEntry);
+    await expect(memoryPreview).not.toContainText('PRIVATE_PREVIEW_MEMORY_ID');
+    await expect(memoryPreview).not.toContainText('PRIVATE_PREVIEW_TOPIC');
+    await expect(memoryPreview).not.toContainText('PRIVATE_PREVIEW_STATEMENT');
+    await expect(memoryPreview).not.toContainText('PRIVATE_PREVIEW_EVIDENCE_REFERENCE');
     await recovery.getByRole('button', { name: locale.cancel, exact: true }).click();
 
     const damagedChooser = page.waitForEvent('filechooser');
