@@ -315,6 +315,6 @@ MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享
 
 ## 2026-12-03：对比度断言补充复验
 
-在上述证据提交前，又将首次引导对话框中的项目隐私说明加入对比度检查。更新后的 Chromium 项目库浏览器套件通过 **19/19**。Windows Node/MCP 套件复跑通过 **282/283**，失败 0，另 1 项 POSIX-only 权限测试按平台跳过，运行时间约 528 秒。隔离候选 worktree 的 TypeScript 检查和生产 Web/CLI 构建通过。
+在上述证据提交前，又将首次引导对话框中的项目隐私说明和敏感备份提示加入对比度检查。敏感备份提示的 `#8c715f` 在白色背景上的当前计算值为 4.52:1。最终 Chromium 项目库浏览器套件通过 **19/19**；新增对比度断言在 Chromium、Firefox、WebKit 各通过 **1/1**。Windows Node/MCP 套件复跑通过 **282/283**，失败 0，另 1 项 POSIX-only 权限测试按平台跳过，运行时间约 528 秒。隔离候选 worktree 的 TypeScript 检查和生产 Web/CLI 构建通过。
 
-一次最初的 Playwright 命令因未设置配置所需的 `THREADPACK_BROWSER=chromium` 而未选择任何项目，未运行测试；修正浏览器选择后，19 项全部通过。历史对比度尝试中还出现过定位超时和 strict-mode 多元素匹配。虽然文件名为 `library-contrast-chromium-final.txt`，该日志本身仍是一次失败尝试；后续通过日志是 `chromium-focused-pre-footnote-check.txt` 的 3/3 和新增 footnote 断言后的完整项目库 19/19。该命令错误、失败尝试和最终日志均保存在证据目录。更新的 `SHA256SUMS.txt` 对目录中的每个证据文件计算哈希。以上复验没有验证 Firefox/WebKit 对新增 footnote 断言的行为；这两个浏览器此前通过的 2/2 是该检查点中其他对比度与本地化用例。屏幕阅读器、人工辅助技术审查、全站键盘导航和完整产品验收仍为 **NOT VERIFIED**。
+一次最初的 Playwright 命令因未设置配置所需的 `THREADPACK_BROWSER=chromium` 而未选择任何项目，未运行测试；修正浏览器选择后，19 项全部通过。历史对比度尝试中还出现过定位超时和 strict-mode 多元素匹配。虽然文件名为 `library-contrast-chromium-final.txt`，该日志本身仍是一次失败尝试；后续通过日志是 `chromium-focused-pre-footnote-check.txt` 的 3/3、最终 Chromium 项目库 19/19，以及三浏览器新增对比度断言各 1/1。该命令错误、失败尝试和最终日志均保存在证据目录。更新的 `SHA256SUMS.txt` 对目录中的每个证据文件计算哈希。屏幕阅读器、人工辅助技术审查、全站键盘导航和完整产品验收仍为 **NOT VERIFIED**。

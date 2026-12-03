@@ -1,0 +1,18 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --workers=1 --grep project library metadata and guidance meet readable text contrast
+
+[WebServer] (node:45168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:47704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast (17.3s)
+
+  1 passed (41.5s)
+
+ProcessExitCode: 0

@@ -97,6 +97,7 @@ test('project library metadata and guidance meet readable text contrast', async 
   await expectReadableContrast(dialog.locator('.project-empty-state .project-empty'));
   await expectReadableContrast(dialog.locator('.project-empty-next-step'));
   await expectReadableContrast(dialog.locator('.project-library-footnote').first());
+  await expectReadableContrast(dialog.locator('.project-backup-warning'));
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await importConversation(page, 'contrast-session.json', 'Contrast review history.');
   const library = await openProjects(page);
