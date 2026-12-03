@@ -1,0 +1,26 @@
+[WebServer] (node:39420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 15 tests using 1 worker
+
+(node:4028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-memory.spec.ts:1729:1 › version-one project backups restore after the IndexedDB schema migration (4.9s)
+  ok  2 [chromium] › tests\browser\project-memory.spec.ts:1749:1 › project backup versions one through eight migrate with a deterministic untrusted history record (11.4s)
+  ok  3 [chromium] › tests\browser\project-memory.spec.ts:1802:1 › restoring the same backup twice opens its existing project without replacing newer local history (5.7s)
+  ok  4 [chromium] › tests\browser\project-memory.spec.ts:1842:1 › concurrent imports of the same backup publish only one restored project (6.5s)
+  ok  5 [chromium] › tests\browser\project-memory.spec.ts:1880:1 › restoring a v9 backup twice preserves its existing migration history (5.8s)
+  ok  6 [chromium] › tests\browser\project-memory.spec.ts:1934:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (10.2s)
+  ok  7 [chromium] › tests\browser\project-memory.spec.ts:2021:1 › large backup preflight and restore expose progress before publishing the project (24.2s)
+  ok  8 [chromium] › tests\browser\project-memory.spec.ts:2076:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (10.8s)
+  ok  9 [chromium] › tests\browser\project-memory.spec.ts:2177:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (4.4s)
+  ok 10 [chromium] › tests\browser\project-memory.spec.ts:2231:1 › a damaged staged revision is rejected before publish and a clean import can retry (7.6s)
+  ok 11 [chromium] › tests\browser\project-memory.spec.ts:2323:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (7.0s)
+  ok 12 [chromium] › tests\browser\project-memory.spec.ts:2405:1 › an impossible saved checkpoint is discarded before retrying the backup (7.2s)
+  ok 13 [chromium] › tests\browser\project-memory.spec.ts:2495:1 › two tabs racing to resume one expired staging project publish one complete import (7.4s)
+  ok 14 [chromium] › tests\browser\project-memory.spec.ts:2575:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (11.7s)
+  ok 15 [chromium] › tests\browser\project-memory.spec.ts:2689:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (4.8s)
+
+  15 passed (2.9m)

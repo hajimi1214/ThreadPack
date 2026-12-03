@@ -1,0 +1,16 @@
+[WebServer] (node:16692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:28880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-memory.spec.ts:2076:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (18.5s)
+  ok 2 [webkit] › tests\browser\project-memory.spec.ts:2177:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (8.9s)
+  ok 3 [webkit] › tests\browser\project-memory.spec.ts:2231:1 › a damaged staged revision is rejected before publish and a clean import can retry (14.5s)
+  ok 4 [webkit] › tests\browser\project-memory.spec.ts:2323:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (13.5s)
+  ok 5 [webkit] › tests\browser\project-memory.spec.ts:2405:1 › an impossible saved checkpoint is discarded before retrying the backup (10.8s)
+
+  5 passed (2.2m)

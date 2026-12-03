@@ -101,3 +101,9 @@ Browser restore 和 MCP backup reader 共用 `src/projects/backup-format.ts` 的
 ## 幂等导入补充
 
 阶段 3 的重复备份导入、并发导入和过期暂存清理已在源码提交 `49d651c843fbb9ae07f00d4f4101efed7349fc3f` 中补强并在 Windows 浏览器验证。结果、限制和日志索引见 [阶段 3 幂等恢复补充报告](phase-reports/ultimate-stage3-restore-idempotency.md)。阶段 3 总体结论仍为 CONDITIONAL PASS。
+
+## 页面中断续传补充 — 2026-12-03
+
+页面生命周期中断后的恢复续传现已在 [续传恢复补充报告](phase-reports/ultimate-stage3-resumable-restore-followup.md) 中实现并验证。候选项目保持隐藏；重选原备份后从文件头重放并验证前缀，再继续同一暂存 ID。会话、revision、记忆、候选更新、任务认领和信任记录均与检查点在同一个 IndexedDB 事务提交。恢复会在发布前回读并校验暂存数据、关系、任务认领、v9 manifest 和信任链，然后在最终事务中再次核对租约与检查点。
+
+Linux 当前类型检查、277/278 Node/MCP 与生产 Web/CLI 构建通过。最终 Windows 全量 Node/MCP 运行 278 项中 276 项通过、1 项既有 MCP task-lease 子进程测试因 PowerShell `System.Web.Util.HttpEncoder` 初始化错误失败，另 1 项 POSIX 专项跳过；该测试及另外两个先前受影响的 inbox 子进程测试在隔离重跑中通过。Windows 类型检查与生产构建通过，但完整 Windows 全量测试稳定性仍 **NOT VERIFIED**。Chromium 当前恢复套件 15/15、v9 任务协调完整续传 1/1、已过期暂存双标签页竞争接管 1/1；Firefox/WebKit 各 5/5 续传与损坏恢复专项通过。Linux 浏览器、OS 进程强杀、掉电、磁盘耗尽、真实历史备份语料、Firefox/WebKit 双标签页接管竞争和大备份内存峰值仍 **NOT VERIFIED**。阶段 3 仍为 **CONDITIONAL PASS**。
