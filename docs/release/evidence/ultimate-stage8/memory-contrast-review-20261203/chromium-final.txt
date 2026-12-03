@@ -1,0 +1,50 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project fact metadata and evidence meet readable contrast
+
+[WebServer] (node:3980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:13124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:37664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast (1.5m)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.evaluate: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Conversation text stays on-device.' }).locator('.memory-fact > small')
+
+
+      56 |
+      57 | async function expectReadableTextContrast(locator: Locator) {
+    > 58 |   const failures = await locator.evaluate(element => {
+         |                                  ^
+      59 |     const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
+      60 |       Array.from(candidate.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
+      61 |     const luminance = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+        at expectReadableTextContrast (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:58:34)
+        at expectFactContrast (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:439:11)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:443:3
+
+    Error Context: test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast
+
+ProcessExitCode: 1

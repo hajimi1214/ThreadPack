@@ -54,6 +54,33 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   return fact;
 }
 
+async function expectReadableTextContrast(locator: Locator) {
+  const failures = await locator.evaluate(element => {
+    const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
+      Array.from(candidate.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
+    const luminance = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+      .map(channel => channel / 255)
+      .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+    return textElements.flatMap(candidate => {
+      const foreground = getComputedStyle(candidate).color;
+      let background: Element | null = candidate;
+      while (background) {
+        const value = getComputedStyle(background).backgroundColor;
+        if (value !== 'rgba(0, 0, 0, 0)' && value !== 'transparent') break;
+        background = background.parentElement;
+      }
+      const backgroundColor = background ? getComputedStyle(background).backgroundColor : 'rgb(255, 255, 255)';
+      const foregroundLuminance = luminance(foreground);
+      const backgroundLuminance = luminance(backgroundColor);
+      const ratio = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+        / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+      return ratio < 4.5 ? [{ text: candidate.textContent?.trim(), foreground, background: backgroundColor, ratio }] : [];
+    });
+  });
+  expect(failures, `Expected 4.5:1 contrast, found ${JSON.stringify(failures)}`).toEqual([]);
+}
+
 async function readProjectMemorySnapshot(page: Page, projectId: string) {
   return page.evaluate(async id => {
     const request = indexedDB.open('threadpack-project-library');
@@ -395,6 +422,37 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   expect(strFromU8(packageFiles['PROJECT_CONTEXT.md']!)).toContain('The runtime must stay offline.');
   expect(JSON.parse(strFromU8(packageFiles['threadpack-memory.json']!)).facts[0].evidence[0].sessionTitle).toBe('Runtime decisions');
   expect(strFromU8(packageFiles['AGENTS.md']!)).toContain('AI proposals are not confirmed facts');
+});
+
+test('project fact metadata and evidence meet readable contrast', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await importConversation(page, 'memory-contrast.json', 'Conversation text stays on-device.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await setupLocalProjectTrust(page, dialog);
+  const fact = await addConfirmedUserFact(dialog, 'Local processing', 'Conversation text stays on-device.');
+  await fact.locator('.memory-status-history summary').click();
+
+  const expectFactContrast = async (record: Locator) => {
+    await expectReadableTextContrast(record.locator('.memory-fact-heading'));
+    await expectReadableTextContrast(record.locator('.memory-evidence-list'));
+    await expectReadableTextContrast(record.locator('.memory-status-history'));
+  };
+  await expectFactContrast(fact);
+  await expectReadableTextContrast(dialog.getByLabel('Verifiable project confirmations'));
+
+  await fact.getByRole('button', { name: 'Revoke', exact: true }).click();
+  const revoked = dialog.locator('.memory-fact.revoked').filter({ hasText: 'Conversation text stays on-device.' });
+  await expect(revoked).toBeVisible();
+  await revoked.locator('.memory-status-history summary').click();
+  await expectFactContrast(revoked);
+
+  await expectReadableTextContrast(dialog.locator('.memory-context-controls'));
+  await expectReadableTextContrast(dialog.locator('.memory-context-filters'));
+  await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  await expect(dialog.locator('.memory-context-summary')).toBeVisible();
+  await expectReadableTextContrast(dialog.locator('.memory-context-summary'));
 });
 
 test('project memory context search has a localized accessible name', async ({ page }) => {

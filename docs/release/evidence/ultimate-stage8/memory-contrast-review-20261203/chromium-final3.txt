@@ -1,0 +1,60 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project fact metadata and evidence meet readable contrast
+
+[WebServer] (node:6964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27844) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:30692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast (3.9s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast
+
+    Error: Expected 4.5:1 contrast, found [{"text":"Revoked","foreground":"rgb(115, 127, 142)","background":"rgb(241, 242, 244)","ratio":3.6365065941656485}]
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "background": "rgb(241, 242, 244)",
+    +     "foreground": "rgb(115, 127, 142)",
+    +     "ratio": 3.6365065941656485,
+    +     "text": "Revoked",
+    +   },
+    + ]
+
+      79 |     });
+      80 |   });
+    > 81 |   expect(failures, `Expected 4.5:1 contrast, found ${JSON.stringify(failures)}`).toEqual([]);
+         |                                                                                  ^
+      82 | }
+      83 |
+      84 | async function readProjectMemorySnapshot(page: Page, projectId: string) {
+        at expectReadableTextContrast (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:81:82)
+        at expectFactContrast (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:438:5)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:449:3
+
+    Error Context: test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:427:1 › project fact metadata and evidence meet readable contrast
+
+ProcessExitCode: 1
