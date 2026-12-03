@@ -401,16 +401,19 @@ test('project memory context search has a localized accessible name', async ({ p
   await page.goto('/');
   await openProjectMemory(page);
   const locales = [
-    { label: 'English', search: 'What does the next task need to know?' },
-    { label: '简体中文', search: '下一项任务需要了解什么？' },
-    { label: '日本語', search: '次のタスクに必要な情報' },
-    { label: 'Français', search: 'Informations utiles pour la prochaine tâche' },
-    { label: 'Español', search: 'Qué necesita saber la próxima tarea' },
+    { label: 'English', search: 'What does the next task need to know?', generate: 'Build context', projectionVersion: 'Projection v1' },
+    { label: '简体中文', search: '下一项任务需要了解什么？', generate: '生成上下文', projectionVersion: '投影版本 1' },
+    { label: '日本語', search: '次のタスクに必要な情報', generate: '文脈を生成', projectionVersion: '投影バージョン 1' },
+    { label: 'Français', search: 'Informations utiles pour la prochaine tâche', generate: 'Générer le contexte', projectionVersion: 'Version de projection 1' },
+    { label: 'Español', search: 'Qué necesita saber la próxima tarea', generate: 'Generar contexto', projectionVersion: 'Versión de proyección 1' },
   ];
 
   for (const locale of locales) {
     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
-    await expect(page.getByRole('dialog').getByRole('textbox', { name: locale.search, exact: true })).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('textbox', { name: locale.search, exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: locale.generate, exact: true }).click();
+    await expect(dialog.locator('.memory-context-summary')).toContainText(locale.projectionVersion);
   }
 });
 

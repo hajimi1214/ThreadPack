@@ -374,7 +374,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryDeltaBaselineLoaded: 'Base de cambios cargada', memoryDeltaBaselineClear: 'Borrar base',
   memoryDeltaBaselineTooLarge: 'La base supera el límite de transferencia de 900 KiB. Reduce el estado del proyecto.',
   memoryDeltaOnly: 'Solo cambios incrementales',
-  memoryContextBudget: 'Presupuesto de caracteres', memoryContextGenerate: 'Generar contexto', memoryContextCopy: 'Copiar contexto',
+  memoryContextBudget: 'Presupuesto de caracteres', memoryContextGenerate: 'Generar contexto', memoryProjectionVersion: 'Versión de proyección {version}', memoryContextCopy: 'Copiar contexto',
   memoryContextDownload: 'Descargar contexto', memoryContextCopied: 'Contexto del proyecto copiado.', memoryContextOmissions: 'Elementos omitidos', memoryContextUncertain: 'Señales de revisión',
   memoryContextPackage: 'Exportar paquete de contexto IA',
   memoryOmittedSection: 'Sección omitida', memoryOmittedBudget: 'fuera del presupuesto', memoryOmittedIrrelevant: 'fuera de esta búsqueda',

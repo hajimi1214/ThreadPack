@@ -525,6 +525,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   async function runDiagnostics() {
     if (diagnosticsBusy) return;
     setDiagnosticsBusy(true);
+    setDiagnosticReport(null);
     setError('');
     try {
       const projectCountsResult = await getProjectLibraryCounts().then(

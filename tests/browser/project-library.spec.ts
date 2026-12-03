@@ -20,6 +20,26 @@ async function openProjects(page: Page) {
   return dialog;
 }
 
+async function expectReadableContrast(locator: Locator) {
+  const ratio = await locator.evaluate(element => {
+    const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const luminance = (color: string) => parse(color).map(channel => channel / 255)
+      .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+    let background: Element | null = element;
+    while (background) {
+      const value = getComputedStyle(background).backgroundColor;
+      if (value !== 'rgba(0, 0, 0, 0)' && value !== 'transparent') break;
+      background = background.parentElement;
+    }
+    const foregroundLuminance = luminance(getComputedStyle(element).color);
+    const backgroundLuminance = background ? luminance(getComputedStyle(background).backgroundColor) : 1;
+    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+      / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+  });
+  expect(ratio, `Expected readable contrast, got ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+}
+
 async function importBackup(page: Page, dialog: Locator, name: string, contents: Buffer) {
   const importButton = dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true });
   await expect(importButton).toBeEnabled();
@@ -66,7 +86,51 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
+test('project library metadata and guidance meet readable text contrast', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await expectReadableContrast(dialog.locator('.project-first-setup > p'));
+  await dialog.getByLabel('Project name', { exact: true }).fill('Accessible project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expectReadableContrast(dialog.locator('.project-empty-state .project-empty'));
+  await expectReadableContrast(dialog.locator('.project-empty-next-step'));
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await importConversation(page, 'contrast-session.json', 'Contrast review history.');
+  const library = await openProjects(page);
+  const projectList = library.locator('.project-list');
+  const originalProject = projectList.locator('.project-list-item').first();
+  const originalProjectId = await originalProject.getAttribute('data-project-id');
+  expect(originalProjectId).toBeTruthy();
+  await expectReadableContrast(originalProject.locator('small'));
+  await expectReadableContrast(library.locator('.project-detail-heading small'));
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  const session = library.locator('.project-session-item').first();
+  await expect(session).toBeVisible();
+  await expectReadableContrast(session.locator('.project-session-copy small').first());
+  await session.getByRole('button', { name: 'Version history', exact: true }).click();
+  await expectReadableContrast(library.locator('.project-history-item span').first());
+
+  await library.locator('.project-create-row input').fill('Second project');
+  await library.locator('.project-create-row').getByRole('button', { name: 'Create project', exact: true }).click();
+  await projectList.locator(`.project-list-item[data-project-id="${originalProjectId}"]`).click();
+  await library.getByRole('button', { name: 'Archive project', exact: true }).click();
+  await expectReadableContrast(library.locator('.project-archived-list h3'));
+  await expectReadableContrast(library.locator('.project-archived-heading small'));
+  await expectReadableContrast(library.locator('.project-archived-item strong'));
+  await expectReadableContrast(library.locator('.project-archived-item small'));
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    dialog: document.querySelector<HTMLElement>('.project-dialog')!.scrollWidth,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.dialog).toBeLessThanOrEqual(dimensions.viewport);
+});
+
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -229,6 +293,16 @@ test('support diagnostics download capability results without project content or
     await page.locator('header select').selectOption({ label: locale.label });
     await expect(page.getByText(locale.phrase, { exact: false })).toBeVisible();
   }
+  await page.locator('header select').selectOption({ label: 'English' });
+  const englishDiagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await page.evaluate(() => Object.defineProperty(navigator, 'storage', {
+    configurable: true,
+    get: () => { throw new Error('Injected diagnostics storage access failure.'); },
+  }));
+  await englishDiagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  await expect(englishDiagnostics.locator('.project-diagnostics-result')).toHaveCount(0);
+  await expect(englishDiagnostics.getByRole('button', { name: 'Download support report', exact: true })).toHaveCount(0);
+  await expect(dialog.locator('.project-error')).toContainText('Diagnostics could not be completed. Check browser storage settings and try again.');
   const stagingProjectStillExists = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('threadpack-project-library', 7);

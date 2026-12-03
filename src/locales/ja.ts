@@ -266,7 +266,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryDeltaBaselineLoaded: '差分ベースラインを読み込み済み', memoryDeltaBaselineClear: 'ベースラインをクリア',
   memoryDeltaBaselineTooLarge: 'ベースラインが転送上限 900 KiB を超えています。対象の状態を小さくしてください。',
   memoryDeltaOnly: '差分のみ',
-  memoryContextBudget: '文字数の上限', memoryContextGenerate: '文脈を生成', memoryContextCopy: '文脈をコピー',
+  memoryContextBudget: '文字数の上限', memoryContextGenerate: '文脈を生成', memoryProjectionVersion: '投影バージョン {version}', memoryContextCopy: '文脈をコピー',
   memoryContextDownload: '文脈をダウンロード', memoryContextCopied: 'プロジェクト文脈をコピーしました。', memoryContextOmissions: '省略項目', memoryContextUncertain: '確認項目',
   memoryContextPackage: 'AI 引き継ぎパックを書き出す',
   memoryOmittedSection: '省略したセクション', memoryOmittedBudget: '予算超過', memoryOmittedIrrelevant: '検索条件外',

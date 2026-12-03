@@ -264,7 +264,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryDeltaBaselineLoaded: 'Delta baseline loaded', memoryDeltaBaselineClear: 'Clear baseline',
   memoryDeltaBaselineTooLarge: 'The baseline exceeds the 900 KiB transfer limit. Clear filters or use a smaller project state.',
   memoryDeltaOnly: 'Incremental changes only',
-  memoryContextBudget: 'Character budget', memoryContextGenerate: 'Build context', memoryContextCopy: 'Copy context',
+  memoryContextBudget: 'Character budget', memoryContextGenerate: 'Build context', memoryProjectionVersion: 'Projection v{version}', memoryContextCopy: 'Copy context',
   memoryContextDownload: 'Download context', memoryContextCopied: 'Project context copied.', memoryContextOmissions: 'Omitted items', memoryContextUncertain: 'Review signals',
   memoryContextPackage: 'Export AI context pack',
   memoryOmittedSection: 'Section omitted', memoryOmittedBudget: 'over budget', memoryOmittedIrrelevant: 'outside this search',

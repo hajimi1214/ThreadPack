@@ -374,7 +374,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   memoryDeltaBaselineLoaded: 'Base différentielle chargée', memoryDeltaBaselineClear: 'Effacer la base',
   memoryDeltaBaselineTooLarge: 'La base dépasse la limite de transfert de 900 Kio. Réduisez l’état du projet.',
   memoryDeltaOnly: 'Modifications différentielles uniquement',
-  memoryContextBudget: 'Budget de caractères', memoryContextGenerate: 'Générer le contexte', memoryContextCopy: 'Copier le contexte',
+  memoryContextBudget: 'Budget de caractères', memoryContextGenerate: 'Générer le contexte', memoryProjectionVersion: 'Version de projection {version}', memoryContextCopy: 'Copier le contexte',
   memoryContextDownload: 'Télécharger le contexte', memoryContextCopied: 'Contexte du projet copié.', memoryContextOmissions: 'Éléments omis', memoryContextUncertain: 'Signaux à vérifier',
   memoryContextPackage: 'Exporter le pack de contexte IA',
   memoryOmittedSection: 'Section omise', memoryOmittedBudget: 'hors budget', memoryOmittedIrrelevant: 'hors de cette recherche',
