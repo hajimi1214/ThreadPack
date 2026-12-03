@@ -506,7 +506,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           if (percent === lastProgressPercent) return;
           lastProgressPercent = percent;
           setBackupRestoreProgress(progress);
-        });
+        }, backupPreflight.result.sourceChainHash);
       } catch (value) {
         setBackupRestoreProgress(null);
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
@@ -517,7 +517,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setBackupRestoreProgress(null);
       setBackupMemoryPreviewPage(0);
       await refreshProjects(restored.project.id);
-      notify(restored.alreadyImported ? t.projectBackupAlreadyImported : t.projectBackupRestored);
+      notify(restored.alreadyImported ? t.projectBackupAlreadyImported
+        : restored.resumed ? t.projectBackupRestoreResumed : t.projectBackupRestored);
     });
   }
 

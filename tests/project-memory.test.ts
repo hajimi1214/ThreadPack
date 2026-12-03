@@ -41,9 +41,12 @@ test('backup preflight returns the validated project name without exposing other
   const file = new Blob([`${JSON.stringify(header)}\n`]);
   const progress: number[] = [];
   const result = await preflightProjectBackup(file, value => { progress.push(value.bytesRead); });
+  const expectedSourceChainHash = await extendProjectBackupRecordChain(
+    PROJECT_BACKUP_CHAIN_SEED, await digestProjectBackupRecord(header));
 
   assert.deepEqual({ ...result, memoryPreview: { ...result.memoryPreview, evaluatedAt: 0 } }, {
-    projectName: 'Private project name', version: 1, targetVersion: 9, totalRecords: 1, recordCounts: emptyBackupRecordCounts(),
+    projectName: 'Private project name', version: 1, targetVersion: 9, totalRecords: 1, sourceChainHash: expectedSourceChainHash,
+    recordCounts: emptyBackupRecordCounts(),
     declaredAiConfirmedMemoryCount: 0,
     memoryPreview: { evaluatedAt: 0, entryCount: 0, entries: new Uint8Array() },
     manifestVerified: false,
@@ -89,6 +92,7 @@ test('backup preflight previews each memory status without exposing identity or 
   assert.equal(result.projectName, 'PRIVATE_PROJECT_NAME');
   assert.equal(result.version, 9);
   assert.equal(result.targetVersion, 9);
+  assert.equal(result.sourceChainHash, recordChain);
   assert.equal(result.declaredAiConfirmedMemoryCount, 2);
   assert.equal(result.manifestVerified, true);
   assert.equal(result.memoryPreview.evaluatedAt, 100);

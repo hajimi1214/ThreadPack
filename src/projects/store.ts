@@ -24,7 +24,9 @@ const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
-const RESTORE_LEASE_RENEW_INTERVAL = 60 * 60 * 1000;
+const RESTORE_LEASE_DURATION = 2 * 60 * 1000;
+const RESUMABLE_RESTORE_RETENTION = 30 * 24 * 60 * 60 * 1000;
+const RESTORE_LEASE_RENEW_INTERVAL = 30 * 1000;
 const UPDATE_REVIEW_STALE_AFTER = 5 * 60 * 1000;
 const encoder = new TextEncoder();
 
@@ -39,12 +41,18 @@ export interface ProjectRecord {
   restoringSince?: number;
   restoreLeaseToken?: string;
   restoreLeaseUntil?: number;
+  restoreSourceChainHash?: string;
+  restoreCheckpointRecordCount?: number;
+  restoreCheckpointChainHash?: string;
+  restoreCheckpointRecordCounts?: BackupRecordCounts;
+  restoreResumeUntil?: number;
   migrationHistory?: ProjectBackupMigrationRecord[];
 }
 
 export interface ProjectBackupRestoreResult {
   project: ProjectRecord;
   alreadyImported: boolean;
+  resumed?: boolean;
 }
 
 export interface ProjectBackupPreflightProgress {
@@ -73,6 +81,8 @@ export interface ProjectBackupPreflightResult {
   version: ProjectBackupHeader['version'];
   targetVersion: typeof PROJECT_BACKUP_VERSION;
   totalRecords: number;
+  /** Deterministic chain over the header and data records; integrity identity, not source authentication. */
+  sourceChainHash: string;
   recordCounts: BackupRecordCounts;
   declaredAiConfirmedMemoryCount: number;
   memoryPreview: ProjectBackupMemoryPreview;
@@ -202,6 +212,22 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
     transaction.onabort = () => reject(transaction.error ?? new Error('The local project database transaction was aborted.'));
     transaction.onerror = () => reject(transaction.error ?? new Error('The local project database transaction failed.'));
   });
+}
+
+function isBackupRecordCounts(value: unknown): value is BackupRecordCounts {
+  if (!isRecord(value)) return false;
+  const expected = Object.keys(emptyBackupRecordCounts());
+  return Object.keys(value).length === expected.length && expected.every(key => Number.isSafeInteger(value[key])
+    && (value[key] as number) >= 0 && (value[key] as number) <= 1_000_000);
+}
+
+function hasResumableRestoreCheckpoint(project: ProjectRecord): boolean {
+  return typeof project.restoreLeaseToken === 'string' && !!project.restoreLeaseToken
+    && typeof project.restoreSourceChainHash === 'string' && /^[a-f0-9]{64}$/i.test(project.restoreSourceChainHash)
+    && Number.isSafeInteger(project.restoreCheckpointRecordCount) && (project.restoreCheckpointRecordCount ?? 0) >= 1
+    && typeof project.restoreCheckpointChainHash === 'string' && /^[a-f0-9]{64}$/i.test(project.restoreCheckpointChainHash)
+    && isBackupRecordCounts(project.restoreCheckpointRecordCounts)
+    && Number.isSafeInteger(project.restoreResumeUntil);
 }
 
 let databasePromise: Promise<IDBDatabase> | undefined;
@@ -454,7 +480,8 @@ async function cleanAbandonedRestores(): Promise<void> {
       const hasLease = typeof project.restoreLeaseToken === 'string' && !!project.restoreLeaseToken
         && Number.isSafeInteger(project.restoreLeaseUntil);
       const leaseExpired = hasLease ? project.restoreLeaseUntil! <= now : project.restoringSince < cutoff;
-      if (leaseExpired) await removeProjectRows(transaction, project.id);
+      const resumeWindowOpen = hasResumableRestoreCheckpoint(project) && project.restoreResumeUntil! > now;
+      if (leaseExpired && !resumeWindowOpen) await removeProjectRows(transaction, project.id);
     }
   });
 }
@@ -470,9 +497,157 @@ async function renewRestoreLeaseInTransaction(
   if (!project || !project.restoringSince || project.restoreLeaseToken !== restoreLeaseToken) {
     throw new Error('Backup restore staging is no longer available. Keep the original file and retry the restore.');
   }
-  project.restoreLeaseUntil = now + RESTORE_STALE_AFTER;
+  project.restoreLeaseUntil = now + RESTORE_LEASE_DURATION;
   projects.put(project);
   return project;
+}
+
+interface RestoreCheckpoint {
+  recordCount: number;
+  chainHash: string;
+  recordCounts: BackupRecordCounts;
+}
+
+async function writeRestoreRecord(
+  projectId: string,
+  restoreLeaseToken: string,
+  checkpoint: RestoreCheckpoint,
+  stores: string[],
+  write: (transaction: IDBTransaction, project: ProjectRecord) => void,
+): Promise<ProjectRecord> {
+  return withTransaction(['projects', ...stores], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+    if (!project || !project.restoringSince || project.restoreLeaseToken !== restoreLeaseToken) {
+      throw new Error('Backup restore staging is no longer available. Keep the original file and retry the restore.');
+    }
+    const currentCount = project.restoreCheckpointRecordCount ?? 0;
+    if (checkpoint.recordCount !== currentCount + 1) throw new Error('The backup restore checkpoint is not the next record.');
+    write(transaction, project);
+    project.restoreCheckpointRecordCount = checkpoint.recordCount;
+    project.restoreCheckpointChainHash = checkpoint.chainHash;
+    project.restoreCheckpointRecordCounts = { ...checkpoint.recordCounts };
+    const now = Date.now();
+    project.restoreLeaseUntil = now + RESTORE_LEASE_DURATION;
+    project.restoreResumeUntil = now + RESUMABLE_RESTORE_RETENTION;
+    projects.put(project);
+    return project;
+  });
+}
+
+interface AcquiredRestoreStage {
+  project: ProjectRecord;
+  restoreLeaseToken: string;
+  checkpoint: RestoreCheckpoint;
+  resumed: boolean;
+  discardedCorruptCheckpoint?: boolean;
+}
+
+class RestoreCheckpointMismatchError extends Error {
+  constructor() {
+    super('The selected backup does not match the saved restore checkpoint. Select the original backup again.');
+    this.name = 'RestoreCheckpointMismatchError';
+  }
+}
+
+class RestoreAlreadyActiveError extends Error {
+  constructor() {
+    super('A restore from this backup is still active in another tab. Wait briefly, then select the original file again.');
+    this.name = 'RestoreAlreadyActiveError';
+  }
+}
+
+class RestoreSourceChangedError extends Error {
+  constructor() {
+    super('The selected backup changed after its preflight scan. Scan the original file again before restoring.');
+    this.name = 'RestoreSourceChangedError';
+  }
+}
+
+async function acquireRestoreStage(
+  header: ProjectBackupHeader,
+  sourceChainHash: string,
+  headerCheckpoint: RestoreCheckpoint,
+): Promise<AcquiredRestoreStage> {
+  const now = Date.now();
+  const token = makeId();
+  return withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust',
+    'deviceKeys', 'trustEvents', 'trustAnchors'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const allProjects = await idbRequest<ProjectRecord[]>(projects.getAll());
+    const matching = allProjects.filter(project => project.restoringSince !== undefined
+      && project.restoreSourceChainHash === sourceChainHash);
+    if (matching.length > 1) throw new Error('Multiple incomplete restores match this backup. Preserve the source and contact support.');
+    const existing = matching[0];
+    if (existing) {
+      if (!hasResumableRestoreCheckpoint(existing) || existing.restoreResumeUntil! <= now) {
+        throw new RestoreCheckpointMismatchError();
+      }
+      if ((existing.restoreLeaseUntil ?? 0) > now) throw new RestoreAlreadyActiveError();
+      const checkpoint: RestoreCheckpoint = {
+        recordCount: existing.restoreCheckpointRecordCount!,
+        chainHash: existing.restoreCheckpointChainHash!,
+        recordCounts: { ...existing.restoreCheckpointRecordCounts! },
+      };
+      const declaredCounts = declaredBackupRecordCounts(header);
+      const checkpointExceedsSource = checkpoint.recordCount > expectedBackupRecordTotal(header)
+        || Object.keys(declaredCounts).some(key => checkpoint.recordCounts[key as keyof BackupRecordCounts]
+          > declaredCounts[key as keyof BackupRecordCounts]);
+      if (checkpointExceedsSource) {
+        await removeProjectRows(transaction, existing.id);
+        return { project: existing, restoreLeaseToken: token, checkpoint, resumed: true, discardedCorruptCheckpoint: true };
+      }
+      if (checkpoint.recordCount === headerCheckpoint.recordCount
+        && (checkpoint.chainHash !== headerCheckpoint.chainHash
+          || !backupRecordCountsMatch(checkpoint.recordCounts, headerCheckpoint.recordCounts))) {
+        throw new RestoreCheckpointMismatchError();
+      }
+      existing.restoreLeaseToken = token;
+      existing.restoreLeaseUntil = now + RESTORE_LEASE_DURATION;
+      existing.restoreResumeUntil = now + RESUMABLE_RESTORE_RETENTION;
+      projects.put(existing);
+      return { project: existing, restoreLeaseToken: token, checkpoint, resumed: true };
+    }
+    const project: ProjectRecord = {
+      id: makeId(), ...header.project, updatedAt: now, restoringSince: now,
+      restoreLeaseToken: token, restoreLeaseUntil: now + RESTORE_LEASE_DURATION,
+      restoreSourceChainHash: sourceChainHash, restoreCheckpointRecordCount: headerCheckpoint.recordCount,
+      restoreCheckpointChainHash: headerCheckpoint.chainHash,
+      restoreCheckpointRecordCounts: { ...headerCheckpoint.recordCounts },
+      restoreResumeUntil: now + RESUMABLE_RESTORE_RETENTION,
+    };
+    projects.add(project);
+    return { project, restoreLeaseToken: token, checkpoint: headerCheckpoint, resumed: false };
+  });
+}
+
+async function completedImportForSourceFingerprint(sourceFingerprint: string): Promise<ProjectRecord | undefined> {
+  return withTransaction(['projects'], 'readonly', async transaction => {
+    const projects = await idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll());
+    return projects.find(project => project.restoringSince === undefined
+      && project.migrationHistory?.some(migration => migration.sourceFingerprint === sourceFingerprint));
+  });
+}
+
+function waitForRestoreProgress(delayMs: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, delayMs));
+}
+
+function isRecoverableRestoreInterruption(error: unknown): boolean {
+  return error instanceof Error && (['AbortError', 'NotReadableError', 'NotFoundError', 'NotAllowedError',
+    'QuotaExceededError', 'UnknownError', 'TransactionInactiveError'].includes(error.name)
+    || error.message === 'The local project database transaction was aborted.'
+    || error.message === 'The local project database transaction failed.');
+}
+
+async function releaseRestoreStageForResume(projectId: string, restoreLeaseToken: string): Promise<void> {
+  await withTransaction(['projects'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+    if (!project || project.restoreLeaseToken !== restoreLeaseToken || !hasResumableRestoreCheckpoint(project)) return;
+    project.restoreLeaseUntil = Date.now();
+    projects.put(project);
+  });
 }
 
 export interface ProjectTrustSummary {
@@ -3206,6 +3381,7 @@ export async function preflightProjectBackup(
       version: header.version,
       targetVersion: PROJECT_BACKUP_VERSION,
       totalRecords: sourceRecordCount + (seenManifest ? 1 : 0),
+      sourceChainHash: sourceChain,
       recordCounts,
       declaredAiConfirmedMemoryCount: aiConfirmedFactCount,
       memoryPreview: { evaluatedAt, entryCount: memoryPreviewCount, entries: memoryPreviewEntries! },
@@ -3452,9 +3628,9 @@ function validateBackupSession(value: unknown, projectId: string): ProjectSessio
   };
 }
 
-async function writeRestoredRevision(
-  projectId: string, session: ProjectSessionRecord, value: unknown, expectedVersion: number, restoreLeaseToken: string,
-): Promise<void> {
+async function validateRestoredRevision(
+  projectId: string, session: ProjectSessionRecord, value: unknown, expectedVersion: number,
+): Promise<RevisionRecord> {
   if (!isRecord(value) || value.sessionId !== session.id || value.version !== expectedVersion
     || typeof value.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(value.fingerprint)
     || typeof value.content !== 'string' || typeof value.title !== 'string' || value.title.length > 2000
@@ -3475,33 +3651,133 @@ async function writeRestoredRevision(
     && (session.fingerprint !== value.fingerprint || session.title !== value.title || session.platform !== value.platform
       || session.sourceId !== value.sourceId || session.format !== value.format || session.messageCount !== value.messageCount
       || session.sourceName !== value.sourceName)) throw new Error('The project backup current revision does not match its session.');
-  const db = await database();
-  const transaction = db.transaction(['projects', 'sessions', 'revisions'], 'readwrite');
-  const done = transactionDone(transaction);
-  try {
-    await renewRestoreLeaseInTransaction(transaction, projectId, restoreLeaseToken);
-    const revisions = transaction.objectStore('revisions');
-    revisions.add({ key: [projectId, session.id, expectedVersion], projectId, sessionId: session.id,
-      version: expectedVersion, fingerprint: value.fingerprint, content: value.content,
-      title: value.title as string, platform: value.platform as SourcePlatform,
-      ...(typeof value.sourceId === 'string' ? { sourceId: value.sourceId } : {}), format: value.format as string,
-      messageCount: value.messageCount as number, sourceName: value.sourceName, createdAt: value.createdAt });
-    await done;
-  } catch (error) {
-    try { transaction.abort(); } catch { /* The transaction may already have completed. */ }
-    await done.catch(() => {});
-    throw error;
+  return { key: [projectId, session.id, expectedVersion], projectId, sessionId: session.id,
+    version: expectedVersion, fingerprint: value.fingerprint, content: value.content,
+    title: value.title as string, platform: value.platform as SourcePlatform,
+    ...(typeof value.sourceId === 'string' ? { sourceId: value.sourceId } : {}), format: value.format as string,
+    messageCount: value.messageCount as number, sourceName: value.sourceName as string, createdAt: value.createdAt as number };
+}
+
+interface RestoreStageExpectations {
+  sessions: ProjectSessionRecord[];
+  revisions?: RevisionRecord[];
+  revisionDigests: Map<string, string>;
+  facts: ProjectMemoryFact[];
+  updates: ProjectUpdateProposal[];
+  claims: ProjectTaskClaimEvent[];
+  trustState?: ProjectTrustState;
+  trustEvents: StoredProjectTrustEvent[];
+}
+
+function sameStoredRecords<T>(actual: T[], expected: T[], key: (record: T) => string): boolean {
+  if (actual.length !== expected.length) return false;
+  const actualSorted = [...actual].sort((a, b) => key(a).localeCompare(key(b)));
+  const expectedSorted = [...expected].sort((a, b) => key(a).localeCompare(key(b)));
+  return actualSorted.every((record, index) => key(record) === key(expectedSorted[index]!)
+    && JSON.stringify(record) === JSON.stringify(expectedSorted[index]));
+}
+
+async function verifyRestoreStageRows(
+  projectId: string,
+  header: ProjectBackupHeader,
+  expected: RestoreStageExpectations,
+): Promise<RestoreStageExpectations> {
+  const [sessions, revisions, facts, updates, claims, trustState, trustEvents] = await withTransaction(
+    ['sessions', 'revisions', 'memory', 'updates', 'claims', 'projectTrust', 'trustEvents'], 'readonly', async transaction => Promise.all([
+      idbRequest<ProjectSessionRecord[]>(transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<RevisionRecord[]>(transaction.objectStore('revisions').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectUpdateProposal[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectTrustState | undefined>(transaction.objectStore('projectTrust').get(projectId)),
+      idbRequest<StoredProjectTrustEvent[]>(transaction.objectStore('trustEvents').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]));
+  if (sessions.length !== header.sessionCount || revisions.length !== header.revisionCount
+    || facts.length !== header.factCount || updates.length !== header.updateCount || claims.length !== header.claimCount
+    || trustEvents.length !== header.trustEventCount || (trustState ? 1 : 0) !== header.trustStateCount
+    || !sameStoredRecords(sessions, expected.sessions, record => record.id)
+    || !sameStoredRecords(facts, expected.facts, record => record.id)
+    || !sameStoredRecords(updates, expected.updates, record => record.id)
+    || !sameStoredRecords(claims, expected.claims, record => record.id)
+    || !sameStoredRecords(trustEvents, expected.trustEvents, record => String(record.sequence))
+    || JSON.stringify(trustState) !== JSON.stringify(expected.trustState)) {
+    throw new Error('The restored staging records do not match the validated backup. The incomplete restore was discarded.');
+  }
+  const sessionById = new Map(sessions.map(session => [session.id, session]));
+  const versionsBySession = new Map<string, Set<number>>();
+  for (const revision of revisions) {
+    const session = sessionById.get(revision.sessionId);
+    const revisionKey = JSON.stringify([revision.sessionId, revision.version]);
+    const sourceDigest = expected.revisionDigests.get(revisionKey);
+    const backupData = {
+      sessionId: revision.sessionId, version: revision.version, fingerprint: revision.fingerprint, content: revision.content,
+      title: revision.title, platform: revision.platform, ...(revision.sourceId ? { sourceId: revision.sourceId } : {}),
+      format: revision.format, messageCount: revision.messageCount, sourceName: revision.sourceName, createdAt: revision.createdAt,
+    };
+    if (!session || !sourceDigest || !/^[a-f0-9]{64}$/i.test(revision.fingerprint)
+      || await sha256Fingerprint(revision.content) !== revision.fingerprint
+      || await digestProjectBackupRecord({ type: 'revision', data: backupData }) !== sourceDigest
+      || inspectSnapshot(revision.content).messageCount !== revision.messageCount
+      || revision.version > session.currentVersion
+      || revision.version === session.currentVersion && (revision.fingerprint !== session.fingerprint
+        || revision.title !== session.title || revision.platform !== session.platform || revision.sourceId !== session.sourceId
+        || revision.format !== session.format || revision.messageCount !== session.messageCount || revision.sourceName !== session.sourceName)) {
+      throw new Error('A restored staging revision does not match its validated source record. The incomplete restore was discarded.');
+    }
+    const versions = versionsBySession.get(revision.sessionId) ?? new Set<number>();
+    versions.add(revision.version);
+    versionsBySession.set(revision.sessionId, versions);
+  }
+  for (const session of sessions) {
+    const versions = versionsBySession.get(session.id);
+    if (!versions || versions.size !== session.currentVersion
+      || Array.from({ length: session.currentVersion }, (_, index) => index + 1).some(version => !versions.has(version))) {
+      throw new Error('A restored staging conversation is missing one or more revisions. The incomplete restore was discarded.');
+    }
+  }
+  return { sessions, revisions, revisionDigests: expected.revisionDigests, facts, updates, claims, trustState, trustEvents };
+}
+
+async function assertRestoreStageSnapshotInTransaction(
+  transaction: IDBTransaction,
+  projectId: string,
+  expected: RestoreStageExpectations,
+): Promise<void> {
+  const [sessions, revisions, facts, updates, claims, trustState, trustEvents] = await Promise.all([
+    idbRequest<ProjectSessionRecord[]>(transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    idbRequest<RevisionRecord[]>(transaction.objectStore('revisions').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    idbRequest<ProjectUpdateProposal[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    idbRequest<ProjectTrustState | undefined>(transaction.objectStore('projectTrust').get(projectId)),
+    idbRequest<StoredProjectTrustEvent[]>(transaction.objectStore('trustEvents').index('projectId').getAll(IDBKeyRange.only(projectId))),
+  ]);
+  if (!sameStoredRecords(sessions, expected.sessions, record => record.id)
+    || !sameStoredRecords(revisions, expected.revisions ?? [], record => JSON.stringify([record.sessionId, record.version]))
+    || !sameStoredRecords(facts, expected.facts, record => record.id)
+    || !sameStoredRecords(updates, expected.updates, record => record.id)
+    || !sameStoredRecords(claims, expected.claims, record => record.id)
+    || !sameStoredRecords(trustEvents, expected.trustEvents, record => String(record.sequence))
+    || JSON.stringify(trustState) !== JSON.stringify(expected.trustState)) {
+    throw new Error('The restored staging changed before publication. The incomplete restore was discarded.');
   }
 }
 
 export async function restoreProjectBackup(
   file: Blob,
   onProgress?: (progress: ProjectBackupRestoreProgress) => void,
+  expectedSourceChainHash?: string,
 ): Promise<ProjectBackupRestoreResult> {
   const iterator = readBackupLines(file);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
   let restoreLeaseToken: string | undefined;
+  let resumed = false;
+  let checkpoint: RestoreCheckpoint | undefined;
+  let restoreHeartbeat: ReturnType<typeof setInterval> | undefined;
+  let restoreHeartbeatRequest: Promise<void> | undefined;
+  let restoreHeartbeatFailure: unknown;
+  let prefixVerified = false;
   let activeSession: ProjectSessionRecord | undefined;
   let expectedVersion = 1;
   let sessionCount = 0;
@@ -3515,6 +3791,8 @@ export async function restoreProjectBackup(
   let sourceChain = PROJECT_BACKUP_CHAIN_SEED;
   let sourceRecordCount = 0;
   const sourceRecordCounts = emptyBackupRecordCounts();
+  const sessions: ProjectSessionRecord[] = [];
+  const revisionDigests = new Map<string, string>();
   const trustEvents: StoredProjectTrustEvent[] = [];
   let trustState: ProjectTrustState | undefined;
   const facts: ProjectMemoryFact[] = [];
@@ -3527,6 +3805,9 @@ export async function restoreProjectBackup(
   const migrationIds = new Set<string>();
   let assess: ReturnType<typeof evidenceReader> | undefined;
   try {
+    if (typeof expectedSourceChainHash !== 'string' || !/^[a-f0-9]{64}$/i.test(expectedSourceChainHash)) {
+      throw new Error('Scan the selected project backup before restoring it.');
+    }
     const first = await iterator.next();
     if (first.done) throw new Error('The project backup is empty.');
     const headerRecord = parseBackupLine(first.value);
@@ -3534,14 +3815,42 @@ export async function restoreProjectBackup(
     sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
     sourceRecordCount = 1;
     const totalRecords = expectedBackupRecordTotal(header);
-    const restoreStartedAt = Date.now();
-    restoreLeaseToken = makeId();
-    project = { id: makeId(), ...header.project, updatedAt: restoreStartedAt, restoringSince: restoreStartedAt,
-      restoreLeaseToken, restoreLeaseUntil: restoreStartedAt + RESTORE_STALE_AFTER };
+    await cleanAbandonedRestores();
+    let acquired: AcquiredRestoreStage;
+    const restoreWaitDeadline = performance.now() + 5 * 60 * 1000;
+    let restoreWaitDelay = 100;
+    for (;;) {
+      try {
+        acquired = await acquireRestoreStage(header, expectedSourceChainHash, {
+          recordCount: sourceRecordCount, chainHash: sourceChain, recordCounts: sourceRecordCounts,
+        });
+        break;
+      } catch (error) {
+        if (!(error instanceof RestoreAlreadyActiveError)) throw error;
+        const completedImport = await completedImportForSourceFingerprint(expectedSourceChainHash);
+        if (completedImport) {
+          const openedProject = completedImport.archivedAt !== undefined
+            ? await restoreArchivedProject(completedImport.id) : completedImport;
+          return { project: openedProject, alreadyImported: true, resumed: true };
+        }
+        if (performance.now() >= restoreWaitDeadline) throw error;
+        await waitForRestoreProgress(restoreWaitDelay);
+        restoreWaitDelay = Math.min(1000, restoreWaitDelay * 2);
+      }
+    }
+    project = acquired.project;
+    restoreLeaseToken = acquired.restoreLeaseToken;
+    checkpoint = acquired.checkpoint;
+    resumed = acquired.resumed;
+    if (acquired.discardedCorruptCheckpoint) {
+      throw new Error('The saved restore checkpoint exceeded this backup and was discarded. Retry the original backup.');
+    }
+    prefixVerified = checkpoint.recordCount === 1;
+    if (prefixVerified && (checkpoint.chainHash !== sourceChain
+      || !backupRecordCountsMatch(checkpoint.recordCounts, sourceRecordCounts))) throw new RestoreCheckpointMismatchError();
     assess = evidenceReader({ projectId: project.id, sourceProjectId: header.projectId }, false);
-    await withTransaction(['projects'], 'readwrite', async transaction => { transaction.objectStore('projects').add(project!); });
     let recordsProcessed = 1;
-    let lastLeaseRenewedAt = restoreStartedAt;
+    let lastLeaseRenewedAt = Date.now();
     const renewRestoreLeaseIfDue = async (force = false) => {
       const now = Date.now();
       if (!force && now - lastLeaseRenewedAt < RESTORE_LEASE_RENEW_INTERVAL) return;
@@ -3549,6 +3858,14 @@ export async function restoreProjectBackup(
         renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!, now));
       lastLeaseRenewedAt = now;
     };
+    restoreHeartbeat = setInterval(() => {
+      if (restoreHeartbeatRequest) return;
+      restoreHeartbeatRequest = withTransaction(['projects'], 'readwrite', transaction =>
+        renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!, Date.now()))
+        .then(latest => { project = latest; lastLeaseRenewedAt = Date.now(); })
+        .catch(error => { restoreHeartbeatFailure = error; })
+        .finally(() => { restoreHeartbeatRequest = undefined; });
+    }, RESTORE_LEASE_RENEW_INTERVAL);
     onProgress?.({ recordsProcessed, totalRecords });
     for (;;) {
       const next = await iterator.next();
@@ -3571,29 +3888,32 @@ export async function restoreProjectBackup(
         await renewRestoreLeaseIfDue();
         continue;
       }
+      let stageStores: string[] = [];
+      let stageWrite: ((transaction: IDBTransaction, project: ProjectRecord) => void) | undefined;
       if (record.type === 'session') {
         if (seenMemory) throw new Error('The project backup puts session records after memory records.');
         if (activeSession && expectedVersion <= activeSession.currentVersion) throw new Error('The project backup has an incomplete conversation history.');
         if (sessionCount >= header.sessionCount) throw new Error('The project backup contains extra sessions.');
         activeSession = validateBackupSession(record.data, project.id);
+        sessions.push(activeSession);
         expectedVersion = 1;
-        project = await withTransaction(['projects', 'sessions'], 'readwrite', async transaction => {
-          const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
-          transaction.objectStore('sessions').add(activeSession!);
-          return renewedProject;
-        });
+        stageStores = ['sessions'];
+        stageWrite = transaction => { transaction.objectStore('sessions').add(activeSession!); };
         sessionCount++;
       } else if (record.type === 'revision') {
         if (seenMemory) throw new Error('The project backup puts history records after memory records.');
         if (!activeSession || expectedVersion > activeSession.currentVersion || revisionCount >= header.revisionCount) {
           throw new Error('The project backup contains unexpected history records.');
         }
-        await writeRestoredRevision(project.id, activeSession, record.data, expectedVersion, restoreLeaseToken!);
+        const revision = await validateRestoredRevision(project.id, activeSession, record.data, expectedVersion);
+        revisionDigests.set(JSON.stringify([activeSession.id, expectedVersion]), await digestProjectBackupRecord(record));
         const revisionData = record.data as Record<string, unknown>;
         if (expectedVersion === activeSession.currentVersion
           && (activeSession.fingerprint !== revisionData.fingerprint || activeSession.messageCount !== revisionData.messageCount)) {
           throw new Error('The project backup current revision does not match its session.');
         }
+        stageStores = ['revisions'];
+        stageWrite = transaction => { transaction.objectStore('revisions').add(revision); };
         expectedVersion++;
         revisionCount++;
       } else if (record.type === 'memory') {
@@ -3605,7 +3925,10 @@ export async function restoreProjectBackup(
         seenMemory = true;
         const fingerprint = await memoryBackupFingerprint(record.data as Omit<ProjectMemoryFact, 'key' | 'projectId'>);
         if (fingerprint !== record.fingerprint) throw new Error('A project memory record failed its integrity check.');
-        facts.push(await validateBackupMemory(record.data, project.id, factIds, assess));
+        const fact = await validateBackupMemory(record.data, project.id, factIds, assess);
+        facts.push(fact);
+        stageStores = ['memory'];
+        stageWrite = transaction => { transaction.objectStore('memory').add(fact); };
       } else if (record.type === 'update') {
         if (header.version < 6 || seenClaims || !isRecord(record.data) || typeof record.fingerprint !== 'string'
           || !/^[a-f0-9]{64}$/.test(record.fingerprint) || updates.length >= header.updateCount) {
@@ -3637,6 +3960,8 @@ export async function restoreProjectBackup(
           revisionFingerprint: binding.revisionFingerprint, quoteFingerprint: binding.quoteFingerprint,
           quoteByteRange: binding.quoteByteRange, sourceIdentity: binding.sourceIdentity });
         updates.push(proposal);
+        stageStores = ['updates'];
+        stageWrite = transaction => { transaction.objectStore('updates').add(proposal); };
       } else if (record.type === 'claim') {
         if (header.version < 7 || !isRecord(record.data) || typeof record.fingerprint !== 'string'
           || !/^[a-f0-9]{64}$/.test(record.fingerprint) || claims.length >= header.claimCount
@@ -3651,7 +3976,10 @@ export async function restoreProjectBackup(
         const claim = validateTaskClaimEvent(record.data, sourceProjectId);
         if (claimIds.has(claim.id)) throw new Error('The project backup contains duplicate task claim events.');
         claimIds.add(claim.id);
-        claims.push({ ...claim, key: `${project.id}\0${claim.id}`, projectId: project.id });
+        const storedClaim = { ...claim, key: `${project.id}\0${claim.id}`, projectId: project.id };
+        claims.push(storedClaim);
+        stageStores = ['claims'];
+        stageWrite = transaction => { transaction.objectStore('claims').add(storedClaim); };
       } else if (record.type === 'trust_state') {
         if (header.version < 8 || seenTrustState || trustEvents.length || !isRecord(record.data)
           || typeof record.fingerprint !== 'string' || await sha256Fingerprint(JSON.stringify(record.data)) !== record.fingerprint
@@ -3660,6 +3988,8 @@ export async function restoreProjectBackup(
         }
         trustState = await validateBackupTrustState(record.data, project.id, header.projectId);
         seenTrustState = true;
+        stageStores = ['projectTrust'];
+        stageWrite = transaction => { transaction.objectStore('projectTrust').add(trustState!); };
       } else if (record.type === 'trust_event') {
         if (header.version < 8 || !trustState || !isRecord(record.data) || typeof record.fingerprint !== 'string'
           || await sha256Fingerprint(JSON.stringify(record.data)) !== record.fingerprint
@@ -3668,8 +3998,11 @@ export async function restoreProjectBackup(
           || record.data.sequence !== trustEvents.length + 1 || record.data.event.sequence !== record.data.sequence) {
           throw new Error('The project backup contains an invalid signed trust event.');
         }
-        trustEvents.push({ key: [project.id, record.data.sequence as number], projectId: project.id,
-          sequence: record.data.sequence as number, event: record.data.event as unknown as SignedTrustEvent });
+        const trustEvent: StoredProjectTrustEvent = { key: [project.id, record.data.sequence as number], projectId: project.id,
+          sequence: record.data.sequence as number, event: record.data.event as unknown as SignedTrustEvent };
+        trustEvents.push(trustEvent);
+        stageStores = ['trustEvents'];
+        stageWrite = transaction => { transaction.objectStore('trustEvents').add(trustEvent); };
       } else if (record.type === 'migration') {
         if (header.version !== PROJECT_BACKUP_VERSION || !header.projectId || !isRecord(record.data)
           || typeof record.fingerprint !== 'string' || await sha256Fingerprint(JSON.stringify(record.data)) !== record.fingerprint
@@ -3679,12 +4012,34 @@ export async function restoreProjectBackup(
         const migration = await validateProjectBackupMigration(record.data, header.projectId);
         if (migrationIds.has(migration.id)) throw new Error('The project backup contains duplicate migration records.');
         migrationIds.add(migration.id);
-        migrationEvents.push({ ...migration, projectId: project.id, key: [project.id, migration.id] });
+        const storedMigration: ProjectBackupMigrationRecord = { ...migration, projectId: project.id, key: [project.id, migration.id] };
+        migrationEvents.push(storedMigration);
         seenMigration = true;
       } else throw new Error('The project backup contains an unknown record type.');
       sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(record));
       sourceRecordCount++;
       incrementBackupRecordCount(sourceRecordCounts, record.type);
+      if (sourceRecordCount <= checkpoint!.recordCount) {
+        if (sourceRecordCount === checkpoint!.recordCount) {
+          if (sourceChain !== checkpoint!.chainHash
+            || !backupRecordCountsMatch(sourceRecordCounts, checkpoint!.recordCounts)) throw new RestoreCheckpointMismatchError();
+          prefixVerified = true;
+        }
+      } else {
+        if (record.type === 'migration') {
+          // Migration history is committed atomically with final publication; replay it from the preceding checkpoint.
+        } else if (!prefixVerified || sourceRecordCount !== checkpoint!.recordCount + 1 || !stageWrite) {
+          throw new Error('The backup restore checkpoint cannot be advanced safely.');
+        } else {
+          const nextCheckpoint: RestoreCheckpoint = {
+            recordCount: sourceRecordCount, chainHash: sourceChain, recordCounts: { ...sourceRecordCounts },
+          };
+          project = await writeRestoreRecord(project.id, restoreLeaseToken!, nextCheckpoint, stageStores,
+            (transaction, stageProject) => stageWrite!(transaction, stageProject));
+          checkpoint = nextCheckpoint;
+        }
+      }
+      if (restoreHeartbeatFailure) throw restoreHeartbeatFailure;
       recordsProcessed++;
       onProgress?.({ recordsProcessed, totalRecords });
       await renewRestoreLeaseIfDue();
@@ -3696,6 +4051,16 @@ export async function restoreProjectBackup(
       || migrationEvents.length !== header.migrationCount || header.version === PROJECT_BACKUP_VERSION && !seenManifest) {
       throw new Error('The project backup is incomplete.');
     }
+    if (sourceChain !== expectedSourceChainHash) throw new RestoreSourceChangedError();
+    const checkpointCounts = { ...sourceRecordCounts, migration: 0 };
+    if (!checkpoint || sourceRecordCount - header.migrationCount !== checkpoint.recordCount
+      || !backupRecordCountsMatch(checkpointCounts, checkpoint.recordCounts) || !prefixVerified) {
+      throw new RestoreCheckpointMismatchError();
+    }
+    if (restoreHeartbeatFailure) throw restoreHeartbeatFailure;
+    const verifiedStage = await verifyRestoreStageRows(project.id, header, {
+      sessions, revisionDigests, facts, updates, claims, trustState, trustEvents,
+    });
     if (trustState) {
       const verification = await verifyTrustEventChain(trustEvents.map(record => record.event), trustedPublicKeySet(trustState));
       if (verification.head.sequence !== trustState.sequence || verification.head.eventHash !== trustState.headHash
@@ -3743,33 +4108,28 @@ export async function restoreProjectBackup(
       sourceRecordCounts, Date.now());
     if (migrationIds.has(migration.id)) throw new Error('The project backup migration would duplicate a prior migration event.');
     migrationEvents.push({ ...migration, key: [project.id, migration.id] });
-    project = await withTransaction(['projects', 'memory', 'updates', 'claims'], 'readwrite', async transaction => {
-      const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
-      const memory = transaction.objectStore('memory');
-      for (const fact of facts) memory.add(fact);
-      const updateStore = transaction.objectStore('updates');
-      for (const update of updates) updateStore.add(update);
-      const claimStore = transaction.objectStore('claims');
-      for (const claim of claims) claimStore.add(claim);
-      return renewedProject;
-    });
-    if (trustState) project = await withTransaction(['projects', 'projectTrust', 'trustEvents'], 'readwrite', async transaction => {
-      const renewedProject = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
-      transaction.objectStore('projectTrust').add(trustState!);
-      const trustStore = transaction.objectStore('trustEvents');
-      for (const event of trustEvents) trustStore.add(event);
-      return renewedProject;
-    });
     let completed!: ProjectRecord;
     let existingImport: ProjectRecord | undefined;
     await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
       'readwrite', async transaction => {
         const projects = transaction.objectStore('projects');
         project = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
+        if (project.restoreSourceChainHash !== expectedSourceChainHash
+          || project.restoreCheckpointRecordCount !== checkpoint!.recordCount
+          || project.restoreCheckpointChainHash !== checkpoint!.chainHash
+          || !backupRecordCountsMatch(project.restoreCheckpointRecordCounts!, checkpoint!.recordCounts)) {
+          throw new RestoreCheckpointMismatchError();
+        }
+        await assertRestoreStageSnapshotInTransaction(transaction, project.id, verifiedStage);
         completed = { ...project, migrationHistory: migrationEvents, updatedAt: Date.now() };
         delete completed.restoringSince;
         delete completed.restoreLeaseToken;
         delete completed.restoreLeaseUntil;
+        delete completed.restoreSourceChainHash;
+        delete completed.restoreCheckpointRecordCount;
+        delete completed.restoreCheckpointChainHash;
+        delete completed.restoreCheckpointRecordCounts;
+        delete completed.restoreResumeUntil;
         const existingProjects = await idbRequest<ProjectRecord[]>(projects.getAll());
         existingImport = existingProjects.find(candidate => candidate.id !== project!.id
           && !candidate.restoringSince
@@ -3786,20 +4146,28 @@ export async function restoreProjectBackup(
         projects.put(completed);
       });
     return existingImport
-      ? { project: existingImport, alreadyImported: true }
-      : { project: completed, alreadyImported: false };
+      ? { project: existingImport, alreadyImported: true, resumed }
+      : { project: completed, alreadyImported: false, resumed };
   } catch (error) {
     if (project) {
       try {
-        await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
-          'readwrite', async transaction => {
-            const current = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(project!.id));
-            if (current?.restoreLeaseToken === restoreLeaseToken) await removeProjectRows(transaction, project!.id);
-          });
+        if (error instanceof RestoreCheckpointMismatchError || isRecoverableRestoreInterruption(error)) {
+          await releaseRestoreStageForResume(project.id, restoreLeaseToken!);
+        } else {
+          await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
+            'readwrite', async transaction => {
+              const current = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(project!.id));
+              if (current?.restoreLeaseToken === restoreLeaseToken) await removeProjectRows(transaction, project!.id);
+            });
+        }
       } catch (cleanupError) {
         throw new AggregateError([error, cleanupError], 'Project restore failed and its staging data could not be fully removed.');
       }
     }
     throw error;
-  } finally { await iterator.return(undefined).catch(() => {}); }
+  } finally {
+    if (restoreHeartbeat !== undefined) clearInterval(restoreHeartbeat);
+    await restoreHeartbeatRequest?.catch(() => {});
+    await iterator.return(undefined).catch(() => {});
+  }
 }

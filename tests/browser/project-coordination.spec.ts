@@ -1,15 +1,116 @@
 import { test, expect } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { issueMcpClient } from '../../cli/mcp-client-registry';
+import {
+  PROJECT_BACKUP_CHAIN_SEED, digestProjectBackupRecord, emptyBackupRecordCounts,
+  extendProjectBackupRecordChain, incrementBackupRecordCount,
+} from '../../src/projects/backup-format';
 import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test.use({ serviceWorkers: 'block' });
 
+async function openProjectMemory(page: Page) {
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  return dialog;
+}
+
+async function confirmBackupRestore(dialog: Locator) {
+  const preview = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  const restoreButton = preview.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(restoreButton).toBeEnabled();
+  await restoreButton.click();
+}
+
+async function readRestoreStage(page: import('@playwright/test').Page, sourceChainHash: string) {
+  const project = await page.evaluate(async hash => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['projects'], 'readonly');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const request = transaction.objectStore('projects').getAll();
+      const projects = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await done;
+      return projects.find(candidate => candidate.restoreSourceChainHash === hash && typeof candidate.restoringSince === 'number');
+    } finally { db.close(); }
+  }, sourceChainHash);
+  if (!project) return undefined;
+  const counts = await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const storeNames = ['sessions', 'revisions', 'memory', 'updates', 'claims', 'projectTrust', 'trustEvents'];
+      const transaction = db.transaction(storeNames, 'readonly');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const requests = storeNames.map(name => name === 'projectTrust'
+        ? transaction.objectStore(name).getAllKeys(IDBKeyRange.only(id))
+        : transaction.objectStore(name).index('projectId').getAllKeys(IDBKeyRange.only(id)));
+      const values = await Promise.all(requests.map(item => new Promise<IDBValidKey[]>((resolve, reject) => {
+        item.onsuccess = () => resolve(item.result);
+        item.onerror = () => reject(item.error);
+      })));
+      await done;
+      return Object.fromEntries(storeNames.map((name, index) => [name, values[index]!.length]));
+    } finally { db.close(); }
+  }, project.id);
+  return { project, counts };
+}
+
+async function readProjectRowCounts(page: Page, projectId: string) {
+  return page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const names = ['projects', 'sessions', 'revisions', 'memory', 'updates', 'claims', 'projectTrust', 'trustEvents'];
+      const transaction = db.transaction(names, 'readonly');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const requests = names.map(name => name === 'projects' || name === 'projectTrust'
+        ? transaction.objectStore(name).getAll(IDBKeyRange.only(id))
+        : transaction.objectStore(name).index('projectId').getAll(IDBKeyRange.only(id)));
+      const values = await Promise.all(requests.map(item => new Promise<unknown[]>((resolve, reject) => {
+        item.onsuccess = () => resolve(item.result);
+        item.onerror = () => reject(item.error);
+      })));
+      await done;
+      const project = values[0]![0] as { migrationHistory?: unknown[] } | undefined;
+      return { ...Object.fromEntries(names.map((name, index) => [name, values[index]!.length])),
+        migrations: project?.migrationHistory?.length ?? 0 };
+    } finally { db.close(); }
+  }, projectId);
+}
+
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await page.addInitScript(() => {
     const testWindow = window as Window & {
       showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
@@ -180,4 +281,95 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(library.locator('.project-list-item')).toHaveCount(2);
   await library.locator('.project-list-item').last().click();
   await expect(library.getByLabel('AI task coordination')).toContainText('Claim released');
+
+  const fullBackupRecords = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
+    .map(line => JSON.parse(line) as Record<string, unknown>);
+  const backupHeader = fullBackupRecords[0] as { project: { summary: string } };
+  backupHeader.project.summary = 'A distinct interrupted restore candidate.';
+  const resumeManifest = fullBackupRecords.at(-1)! as Record<string, unknown>;
+  let sourceChainHash = PROJECT_BACKUP_CHAIN_SEED;
+  const resumeRecordCounts = emptyBackupRecordCounts();
+  for (const record of fullBackupRecords.slice(0, -1)) {
+    sourceChainHash = await extendProjectBackupRecordChain(sourceChainHash, await digestProjectBackupRecord(record));
+    if (record.type !== 'threadpack_project') incrementBackupRecordCount(resumeRecordCounts, String(record.type));
+  }
+  resumeManifest.recordCount = fullBackupRecords.length - 1;
+  resumeManifest.recordChainHash = sourceChainHash;
+  resumeManifest.recordCounts = resumeRecordCounts;
+  const resumableBackupContents = `${fullBackupRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
+  const lastTrustEventIndex = fullBackupRecords.reduce((last, record, index) => record.type === 'trust_event' ? index : last, -1);
+  expect(lastTrustEventIndex).toBeGreaterThan(0);
+  const pauseBeforeRecord = lastTrustEventIndex + 1;
+  const expectedCounts = {
+    sessions: resumeRecordCounts.session, revisions: resumeRecordCounts.revision, memory: resumeRecordCounts.memory,
+    updates: resumeRecordCounts.update, claims: resumeRecordCounts.claim, projectTrust: resumeRecordCounts.trust_state,
+    trustEvents: resumeRecordCounts.trust_event,
+  };
+  const publishedIds = (await library.locator('.project-list-item').evaluateAll(items => items
+    .map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id))).sort();
+  const interruptedPage = await page.context().newPage();
+  const backupFileName = backupPath!.split(/[\\/]/).at(-1)!;
+  await interruptedPage.addInitScript(({ expectedFileName, pauseBefore }: { expectedFileName: string; pauseBefore: number }) => {
+    const testWindow = window as Window & { __restoreV9Pause?: boolean };
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== expectedFileName) return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (index === pauseBefore) {
+            testWindow.__restoreV9Pause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, { expectedFileName: backupFileName, pauseBefore: pauseBeforeRecord });
+  await interruptedPage.goto('/');
+  const interruptedLibrary = await openProjectMemory(interruptedPage);
+  const interruptedChooser = interruptedPage.waitForEvent('filechooser');
+  await interruptedLibrary.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await interruptedChooser).setFiles({ name: backupFileName, mimeType: 'application/x-ndjson', buffer: Buffer.from(resumableBackupContents) });
+  const interruptedPreview = interruptedLibrary.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await interruptedPreview.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await expect.poll(() => interruptedPage.evaluate(() =>
+    (window as Window & { __restoreV9Pause?: boolean }).__restoreV9Pause === true), { timeout: 30_000 }).toBe(true);
+  const stagedV9 = await readRestoreStage(interruptedPage, sourceChainHash);
+  expect(stagedV9).toBeTruthy();
+  expect(stagedV9?.project.restoreCheckpointRecordCount).toBe(pauseBeforeRecord);
+  expect(stagedV9?.counts).toMatchObject(expectedCounts);
+  await interruptedPage.close();
+
+  const interruptedAt = await page.evaluate(() => Date.now());
+  const retryPage = await page.context().newPage();
+  await retryPage.addInitScript((now: number) => { Date.now = () => now; }, interruptedAt + 3 * 60 * 1000);
+  await retryPage.goto('/');
+  const retryLibrary = await openProjectMemory(retryPage);
+  const retryChooser = retryPage.waitForEvent('filechooser');
+  await retryLibrary.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await retryChooser).setFiles({ name: backupFileName, mimeType: 'application/x-ndjson', buffer: Buffer.from(resumableBackupContents) });
+  await confirmBackupRestore(retryLibrary);
+  await expect(retryLibrary.locator('.project-list-item')).toHaveCount(3);
+  const resumedProjectId = stagedV9!.project.id as string;
+  await expect(retryLibrary.locator(`.project-list-item[data-project-id="${resumedProjectId}"]`)).toBeVisible();
+  const publishedIdsAfterResume = (await retryLibrary.locator('.project-list-item').evaluateAll(items => items
+    .map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id))).sort();
+  expect(publishedIdsAfterResume).toEqual([...publishedIds, resumedProjectId].sort());
+  await expect(retryPage.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+  expect(await readProjectRowCounts(retryPage, resumedProjectId)).toMatchObject({
+    sessions: resumeRecordCounts.session, revisions: resumeRecordCounts.revision, memory: resumeRecordCounts.memory,
+    updates: resumeRecordCounts.update, claims: resumeRecordCounts.claim, projectTrust: 1,
+    trustEvents: resumeRecordCounts.trust_event, migrations: 1,
+  });
+  expect(await readRestoreStage(retryPage, sourceChainHash)).toBeUndefined();
+  await retryPage.close();
 });

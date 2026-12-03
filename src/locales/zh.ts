@@ -172,7 +172,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupFillAuth: '请填写有效客户端 ID、注册表路径和 THREADPACK_ 开头的环境变量名。若选择嵌入令牌，再填写有效的一次性令牌。',
   mcpSetupCopy: '复制片段', mcpSetupCopied: '已复制', mcpSetupUnverified: '此处仅提供示例。请按客户端版本核对格式，再用相同参数运行 threadpack mcp --check。本操作不会连接或测试客户端。',
   projectBackupImport: '恢复备份', projectBackupExport: '下载备份',
-  projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
+  projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupRestoreResumed: '已从中断处继续并完成恢复。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
   projectBackupRestoreTitle: '恢复前检查备份', projectBackupRestoreInstructions: '恢复时会校验备份，并将其添加为独立项目。不会替换现有项目数据。', projectBackupMigrationGuide: '仅支持 ThreadPack 项目备份 v1–v9。v1–v8 会迁移到当前格式。旧确认和导入的签名历史在本机仍未认证。中断后请重新选择原文件开始恢复，系统不会从保存的位置续传。', projectBackupRestoreFile: '所选文件', projectBackupRestoreProject: '备份中的项目', projectBackupRestoreSize: '文件大小', projectBackupRestoreBytes: '字节', projectBackupRestoreTrustNotice: '如果备份包含信任历史，在此设备重新建立信任前，这些记录仍未验证。请使用加密恢复包和匹配的指纹。', projectBackupRestoreConfirm: '恢复为独立项目', projectBackupRestoring: '正在校验并恢复…', projectBackupRestoreFailed: '无法恢复此备份。现有项目数据未被替换。请保留此文件并重试。', projectBackupRestoreTechnicalDetails: '技术详情',
   projectBackupPreflightScanning: '正在扫描备份内容…', projectBackupPreflightProgress: '已扫描 {processed}/{total} 字节。',
   projectBackupPreflightReady: '备份内容扫描完成', projectBackupPreflightSummary: '格式 v{version}，记录总数 {records}。会话 {sessions}，历史版本 {revisions}，记忆 {facts}，候选更新 {updates}，任务事件 {claims}，信任记录 {trust}，迁移记录 {migrations}。',

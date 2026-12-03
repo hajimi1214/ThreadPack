@@ -274,6 +274,33 @@ async function readProjectRecordCounts(page: Page, projectId: string) {
   }, projectId);
 }
 
+async function readRestoreStageSnapshot(page: Page, sourceChainHash: string) {
+  const project = await page.evaluate(async hash => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['projects'], 'readonly');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const projectRequest = transaction.objectStore('projects').getAll();
+      const projects = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
+        projectRequest.onsuccess = () => resolve(projectRequest.result);
+        projectRequest.onerror = () => reject(projectRequest.error);
+      });
+      await done;
+      return projects.find(candidate => candidate.restoreSourceChainHash === hash && typeof candidate.restoringSince === 'number');
+    } finally { db.close(); }
+  }, sourceChainHash);
+  if (!project) return undefined;
+  return { project, counts: await readProjectRecordCounts(page, project.id as string) };
+}
+
 async function rechainBackupManifest(records: Record<string, unknown>[]): Promise<string> {
   const manifest = records.at(-1);
   if (!manifest || manifest.type !== 'manifest') throw new Error('Expected a v9 backup manifest.');
@@ -2044,6 +2071,505 @@ test('large backup preflight and restore expose progress before publishing the p
   await expect(restoreProgress).toBeVisible();
   await expect(dialog.locator('.project-list-item')).toHaveCount(2, { timeout: 60_000 });
   await expect(preview).toHaveCount(0);
+});
+
+test('restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreNow?: number; __restorePrefixPause?: boolean };
+    testWindow.__restoreNow = startedAt;
+    Date.now = () => testWindow.__restoreNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (lines.length < 3) throw new Error('Expected a session and revision in the resume fixture.');
+          if (index === 2) {
+            testWindow.__restorePrefixPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'resumable-source.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restorePrefixPause?: boolean }).__restorePrefixPause === true), { timeout: 15_000 }).toBe(true);
+  const initialStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(initialStage).toBeTruthy();
+  expect(initialStage?.project.restoreCheckpointRecordCount).toBe(2);
+  expect(initialStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+  const stageId = initialStage!.project.id as string;
+  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toHaveCount(0);
+  const contextKeeper = await page.context().newPage();
+  await page.close();
+
+  const badResumePage = await contextKeeper.context().newPage();
+  const badNow = baseNow + 3 * 60 * 1000;
+  const changedRecords = contents.trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
+  const changedSession = changedRecords[1] as { data: { title: string } };
+  changedSession.data.title = 'Bogus! history';
+  const changedContents = `${changedRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
+  await badResumePage.addInitScript((argument: { now: number; changed: string }) => {
+    const { now, changed } = argument;
+    Date.now = () => now;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      return new Blob([changed], { type: this.type }).stream();
+    };
+  }, { now: badNow, changed: changedContents });
+  await badResumePage.goto('/');
+  dialog = await openProjectMemory(badResumePage);
+  const badPreview = await selectBackupForReview(badResumePage, dialog, 'resumable-source.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect(badResumePage.getByRole('alert')).toBeVisible();
+  await expect(badPreview).toBeVisible();
+  const afterMismatch = await readRestoreStageSnapshot(badResumePage, sourceChainHash);
+  expect(afterMismatch?.project.id).toBe(stageId);
+  expect(afterMismatch?.project.restoreCheckpointRecordCount).toBe(2);
+  expect(afterMismatch?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+  await badResumePage.close();
+
+  const resumePage = await contextKeeper.context().newPage();
+  await resumePage.addInitScript((now: number) => { Date.now = () => now; }, badNow);
+  await resumePage.goto('/');
+  dialog = await openProjectMemory(resumePage);
+  await restoreBackup(resumePage, dialog, 'resumable-source.jsonl', contents);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
+  await expect(resumePage.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  const completed = await readProjectMigrationState(resumePage, stageId);
+  expect(completed.migrations).toHaveLength(1);
+  expect(await readProjectRecordCounts(resumePage, stageId)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
+  expect(await readRestoreStageSnapshot(resumePage, sourceChainHash)).toBeUndefined();
+  await resumePage.close();
+  await contextKeeper.close();
+});
+
+test('an aborted record-checkpoint transaction rolls back both and the same backup can resume', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreAbortNow?: number; __restoreCheckpointAborted?: boolean };
+    testWindow.__restoreAbortNow = startedAt;
+    Date.now = () => testWindow.__restoreAbortNow!;
+    const prototype = IDBObjectStore.prototype;
+    const originalPut = prototype.put;
+    prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+      const record = value as { restoreSourceChainHash?: string; restoreCheckpointRecordCount?: number } | null;
+      if (this.name === 'projects' && record?.restoreSourceChainHash && record.restoreCheckpointRecordCount === 2) {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          prototype.put = originalPut;
+          testWindow.__restoreCheckpointAborted = true;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  }, baseNow);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const preview = await selectBackupForReview(page, dialog, 'aborted-checkpoint.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __restoreCheckpointAborted?: boolean }).__restoreCheckpointAborted))
+    .toBe(true);
+  const stage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(stage).toBeTruthy();
+  expect(stage?.project.restoreCheckpointRecordCount).toBe(1);
+  expect(stage?.counts).toMatchObject({ sessions: 0, revisions: 0, memory: 0 });
+  await expect(preview).toBeVisible();
+
+  await confirmBackupRestore(dialog);
+  const completedProject = dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' });
+  await expect(completedProject).toBeVisible();
+  await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+  const projectId = await completedProject.getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  expect(await readProjectRecordCounts(page, projectId!)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
+  expect(await readRestoreStageSnapshot(page, sourceChainHash)).toBeUndefined();
+});
+
+test('a damaged staged revision is rejected before publish and a clean import can retry', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreIntegrityNow?: number; __restoreIntegrityPause?: boolean };
+    testWindow.__restoreIntegrityNow = startedAt;
+    Date.now = () => testWindow.__restoreIntegrityNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'damaged-stage.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (index === 3) {
+            testWindow.__restoreIntegrityPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'damaged-stage.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restoreIntegrityPause?: boolean }).__restoreIntegrityPause === true), { timeout: 15_000 }).toBe(true);
+  const stage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(stage?.project.restoreCheckpointRecordCount).toBe(3);
+  expect(stage?.counts).toMatchObject({ sessions: 1, revisions: 1 });
+  const stageId = stage?.project.id as string;
+  await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['revisions'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const store = transaction.objectStore('revisions');
+      const request = store.get([id, 'legacy-session', 1]);
+      const revision = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      revision.content = '{}';
+      store.put(revision);
+      await done;
+    } finally { db.close(); }
+  }, stageId);
+  await page.close();
+
+  const retryPage = await page.context().newPage();
+  await retryPage.addInitScript((now: number) => { Date.now = () => now; }, baseNow + 3 * 60 * 1000);
+  await retryPage.goto('/');
+  dialog = await openProjectMemory(retryPage);
+  const preview = await selectBackupForReview(retryPage, dialog, 'damaged-stage.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect(retryPage.getByRole('alert')).toBeVisible();
+  await expect(preview).toBeVisible();
+  expect(await readRestoreStageSnapshot(retryPage, sourceChainHash)).toBeUndefined();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+
+  await confirmBackupRestore(dialog);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' })).toBeVisible();
+  await expect(retryPage.locator('.toast')).toContainText('Backup restored as a separate project.');
+  await retryPage.close();
+});
+
+test('a changed backup suffix after the checkpoint is discarded before a clean retry', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreSuffixNow?: number; __restoreSuffixPause?: boolean };
+    testWindow.__restoreSuffixNow = startedAt;
+    Date.now = () => testWindow.__restoreSuffixNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'suffix-change.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (index === 2) {
+            testWindow.__restoreSuffixPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'suffix-change.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restoreSuffixPause?: boolean }).__restoreSuffixPause === true), { timeout: 15_000 }).toBe(true);
+  const initialStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(initialStage?.project.restoreCheckpointRecordCount).toBe(2);
+  await page.close();
+
+  const resumeNow = baseNow + 3 * 60 * 1000;
+  const changedRecords = contents.trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
+  const revision = changedRecords[2] as { data: { createdAt: number } };
+  revision.data.createdAt++;
+  const changedContents = `${changedRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
+  const resumePage = await page.context().newPage();
+  await resumePage.addInitScript((argument: { now: number; changed: string }) => {
+    const { now, changed } = argument;
+    Date.now = () => now;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'suffix-change.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      return new Blob([changed], { type: this.type }).stream();
+    };
+  }, { now: resumeNow, changed: changedContents });
+  await resumePage.goto('/');
+  dialog = await openProjectMemory(resumePage);
+  const preview = await selectBackupForReview(resumePage, dialog, 'suffix-change.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect(resumePage.getByRole('alert')).toBeVisible();
+  await expect(preview).toBeVisible();
+  expect(await readRestoreStageSnapshot(resumePage, sourceChainHash)).toBeUndefined();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+
+  await confirmBackupRestore(dialog);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' })).toBeVisible();
+  await expect(resumePage.locator('.toast')).toContainText('Backup restored as a separate project.');
+  await resumePage.close();
+});
+
+test('an impossible saved checkpoint is discarded before retrying the backup', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreBadCheckpointNow?: number; __restoreBadCheckpointPause?: boolean };
+    testWindow.__restoreBadCheckpointNow = startedAt;
+    Date.now = () => testWindow.__restoreBadCheckpointNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'bad-checkpoint.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (index === 2) {
+            testWindow.__restoreBadCheckpointPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'bad-checkpoint.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restoreBadCheckpointPause?: boolean }).__restoreBadCheckpointPause === true), { timeout: 15_000 }).toBe(true);
+  const stage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(stage?.project.restoreCheckpointRecordCount).toBe(2);
+  const stageId = stage?.project.id as string;
+  await page.close();
+
+  const retryNow = baseNow + 3 * 60 * 1000;
+  const retryPage = await page.context().newPage();
+  await retryPage.addInitScript((now: number) => { Date.now = () => now; }, retryNow);
+  await retryPage.goto('/');
+  dialog = await openProjectMemory(retryPage);
+  const preview = await selectBackupForReview(retryPage, dialog, 'bad-checkpoint.jsonl', contents);
+  await retryPage.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['projects'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const store = transaction.objectStore('projects');
+      const get = store.get(id);
+      const project = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        get.onsuccess = () => resolve(get.result);
+        get.onerror = () => reject(get.error);
+      });
+      project.restoreCheckpointRecordCount = 999;
+      store.put(project);
+      await done;
+    } finally { db.close(); }
+  }, stageId);
+  await confirmBackupRestore(dialog);
+  await expect(retryPage.getByRole('alert')).toBeVisible();
+  await expect(preview).toBeVisible();
+  expect(await readRestoreStageSnapshot(retryPage, sourceChainHash)).toBeUndefined();
+
+  await confirmBackupRestore(dialog);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' })).toBeVisible();
+  await retryPage.close();
+});
+
+test('two tabs racing to resume one expired staging project publish one complete import', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreTakeoverNow?: number; __restoreTakeoverPause?: boolean };
+    testWindow.__restoreTakeoverNow = startedAt;
+    Date.now = () => testWindow.__restoreTakeoverNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'resume-race.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (index === 2) {
+            testWindow.__restoreTakeoverPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'resume-race.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restoreTakeoverPause?: boolean }).__restoreTakeoverPause === true), { timeout: 15_000 }).toBe(true);
+  const initialStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(initialStage?.project.restoreCheckpointRecordCount).toBe(2);
+  const stageId = initialStage?.project.id as string;
+  await page.close();
+
+  const takeoverNow = baseNow + 3 * 60 * 1000;
+  const resumePages = await Promise.all([page.context().newPage(), page.context().newPage()]);
+  const resumeDialogs: Locator[] = [];
+  const choosers = await Promise.all(resumePages.map(async resumePage => {
+    await resumePage.addInitScript((now: number) => { Date.now = () => now; }, takeoverNow);
+    await resumePage.goto('/');
+    const resumeDialog = await openProjectMemory(resumePage);
+    resumeDialogs.push(resumeDialog);
+    const chooser = resumePage.waitForEvent('filechooser');
+    await resumeDialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+    return chooser;
+  }));
+  const fileChoosers = await Promise.all(choosers);
+  await Promise.all(fileChoosers.map(chooser => chooser.setFiles({
+    name: 'resume-race.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(contents),
+  })));
+  try {
+    await Promise.all(resumeDialogs.map(resumeDialog => confirmBackupRestore(resumeDialog)));
+    for (const resumeDialog of resumeDialogs) {
+      await expect(resumeDialog.locator('.project-list-item')).toHaveCount(2);
+      await expect(resumeDialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
+    }
+    const resumedCounts = await Promise.all(resumePages.map(resumePage => readProjectRecordCounts(resumePage, stageId)));
+    expect(resumedCounts[0]).toEqual(resumedCounts[1]);
+    expect(resumedCounts[0]).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
+    expect(await readRestoreStageSnapshot(resumePages[0]!, sourceChainHash)).toBeUndefined();
+  } finally {
+    await Promise.all(resumePages.map(resumePage => resumePage.close()));
+  }
 });
 
 test('an active restore lease prevents another tab from deleting partial staging after the stale-time boundary', async ({ page }) => {
