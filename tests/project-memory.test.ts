@@ -341,6 +341,72 @@ test('projection baselines are project-bound and produce precise incremental sta
     index: { ...baselineIndex, facts: { ['__proto__']: { recordKey: 'bad', status: 'confirmed' } } } }), /invalid fact index/);
 });
 
+test('incremental omission counts are unique when the delta record cap is reached', () => {
+  const previous = createProjectMemoryProjectionIndex(createProjectMemoryProjection([], 100, 'project'));
+  const facts = Array.from({ length: 250 }, (_, index) => fact({ id: `added-${String(index).padStart(3, '0')}`,
+    topic: 'Delta', statement: `Changed record ${index}.`, projectId: 'project' }));
+  const projection = createProjectMemoryProjection(facts, 101, 'project');
+  const generated = generateProjectContext({ project: { name: 'Project', summary: '', importantNotes: '' }, facts,
+    sessions: [], query: '', budget: 100_000, projection, delta: createProjectMemoryDelta(previous, projection), deltaOnly: true });
+
+  assert.equal(generated.delta?.changedFacts.length, 200);
+  assert.equal(generated.delta?.addedIds.length, 200);
+  assert.equal(generated.delta?.omittedChangedCount, 50);
+  assert.equal(generated.includedFactIds.length, 200);
+  assert.match(generated.text, /changes omitted by filters, query, or budget: 50/);
+});
+
+test('incremental omission counts exclude related conflict context that was not changed', () => {
+  const original = fact({ id: 'changed-record', topic: 'Conflict', statement: 'Old decision.', conflictsWith: ['related-record'] });
+  const related = fact({ id: 'related-record', topic: 'Conflict', statement: 'Related decision.', category: 'goal' });
+  const previous = createProjectMemoryProjectionIndex(createProjectMemoryProjection([original, related], 100, 'project'));
+  const changed = { ...original, statement: 'New decision.' };
+  const facts = [changed, related];
+  const projection = createProjectMemoryProjection(facts, 101, 'project');
+  const delta = createProjectMemoryDelta(previous, projection);
+  const generated = generateProjectContext({ project: { name: 'Project', summary: '', importantNotes: '' }, facts,
+    sessions: [], query: '', budget: 100_000, projection, delta, deltaOnly: true,
+    filters: { category: 'decision' } });
+
+  assert.deepEqual(generated.delta?.updatedIds, ['changed-record']);
+  assert.deepEqual(generated.delta?.relatedConflictIds, []);
+  assert.equal(generated.delta?.omittedChangedCount, 0);
+});
+
+test('incremental budget omissions count changed records but exclude omitted related conflict context', () => {
+  const original = fact({ id: 'changed-record', topic: 'Conflict', statement: 'Old decision.', conflictsWith: ['related-record'] });
+  const related = fact({ id: 'related-record', topic: 'Conflict', statement: `Related decision. ${'x'.repeat(5000)}` });
+  const previous = createProjectMemoryProjectionIndex(createProjectMemoryProjection([original, related], 100, 'project'));
+  const changed = { ...original, statement: 'New decision.' };
+  const facts = [changed, related];
+  const projection = createProjectMemoryProjection(facts, 101, 'project');
+  const generated = generateProjectContext({ project: { name: 'Project', summary: '', importantNotes: '' }, facts,
+    sessions: [], query: 'new decision', budget: 3000, projection,
+    delta: createProjectMemoryDelta(previous, projection), deltaOnly: true });
+
+  assert.deepEqual(generated.includedFactIds, ['changed-record']);
+  assert.deepEqual(generated.delta?.changedFacts.map(item => item.id), ['changed-record']);
+  assert.deepEqual(generated.delta?.relatedConflictIds, []);
+  assert.equal(generated.delta?.omittedChangedCount, 0);
+  assert.match(generated.text, /related conflicts included: 0/);
+});
+
+test('incremental summary matches records actually emitted after the context budget is applied', () => {
+  const previous = createProjectMemoryProjectionIndex(createProjectMemoryProjection([], 100, 'project'));
+  const facts = Array.from({ length: 80 }, (_, index) => fact({ id: `budget-${String(index).padStart(3, '0')}`,
+    topic: 'Delta', statement: `Changed record ${index}.`, projectId: 'project' }));
+  const projection = createProjectMemoryProjection(facts, 101, 'project');
+  const generated = generateProjectContext({ project: { name: 'Project', summary: '', importantNotes: '' }, facts,
+    sessions: [], query: '', budget: 3000, projection, delta: createProjectMemoryDelta(previous, projection), deltaOnly: true });
+
+  const summaryCount = generated.text.match(/changes omitted by filters, query, or budget: (\d+)/)?.[1];
+  assert.ok(generated.delta);
+  assert.ok(summaryCount);
+  assert.equal(Number(summaryCount), generated.delta.omittedChangedCount);
+  assert.equal(generated.usedCharacters, generated.text.length);
+  assert.ok(generated.usedCharacters <= generated.budget);
+});
+
 test('project context search ranks exact facts, reports stale evidence and omits whole records over budget', () => {
   const old = fact({ id: 'old', topic: 'Storage', statement: 'Keep project data in IndexedDB.', conflictsWith: ['current'], status: 'needs-review',
     evidence: [{ id: 'evidence-old', kind: 'conversation', reference: 'chat', quote: 'local', sessionId: 'session',

@@ -1,0 +1,14 @@
+✔ offline worker precaches only the scoped shell and waits for an explicit update request (8.5038ms)
+✔ worker bypasses user files, API routes, query values, blob URLs, foreign origins and non-GET requests (3.4663ms)
+✔ shell navigation tries network first, then serves its cached copy when offline (5.5422ms)
+✔ activation deletes stale caches only for this application scope (2.0194ms)
+✔ Vite plugin uses the final HTML hash and package version, with deployable manifest and PNG icons (640.8896ms)
+✔ PWA helper skips file URLs and development, and only explicit acceptance reloads its requesting tab (50.7296ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2147.0911

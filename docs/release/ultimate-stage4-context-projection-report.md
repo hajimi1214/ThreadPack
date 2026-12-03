@@ -100,3 +100,20 @@ MCP 的 threadpack_project_context 和 threadpack_project_tasks 使用同一投�
 ## 后续
 
 阶段 5 继续建设多 AI 双向协作引擎。必须基于阶段 4 的候选提交继续，逐步建立客户端身份登记、项目权限、候选更新审批、幂等、冲突处理和审计能力。真实客户端验证仍需要各目标客户端及明确授权。
+
+## 2026-12-03 追补：增量输出上限与遗漏计数
+
+复核当前候选分支时发现，增量记录上限此前只约束结构化 delta 元数据，没有约束 `deltaOnly` 正文：空基线加 250 条新记录时，元数据最多列出 200 条，但正文仍可能输出超过 200 条。遗漏计数还会把超出上限的记录重复计算，并把未变化的冲突关联记录误算为变化。
+
+`src/projects/memory-context.ts` 现先按筛选、查询和 200 条上限生成投影 delta，再用该集合生成增量正文。遗漏数按新增、更新和终态化的唯一事实 ID 计算；冲突关联事实单独统计，不计入真实变化。正文受预算裁剪后，MCP/Markdown 共用的增量摘要会按最终输出重新计算，关联冲突数只包含实际进入正文的记录，并预留摘要长度以保持总字符预算。
+
+新增回归覆盖 250 条变化只输出至多 200 条、筛选排除未变化的关联冲突、预算排除关联冲突，以及最终摘要与正文预算一致。当前验证结果：
+
+- **VERIFIED**：`tests/project-memory.test.ts` 25/25 通过。
+- **VERIFIED**：Windows `npm run check` 与生产 `npm run build` 通过。
+- **VERIFIED**：受影响的 Context/增量浏览器流程在 Chromium、Firefox、WebKit 各 1/1 通过。
+- **FAILED，不能记为全量通过**：当前 Windows `npm test` 为 272 通过、4 失败、1 项 POSIX-only 跳过。失败出现在 CLI 子进程及 MCP Windows ACL 检查；日志同时包含 Node 子进程异常退出/StackOverflow 和 `secur32.dll` 页面文件错误。失败的 CLI 用例、完整 PWA 文件、MCP candidate update 与 task lease 用例分别隔离重跑，结果为 1/1、6/6、1/1、1/1 通过。全量运行稳定性仍 **NOT VERIFIED**。详细原始日志和清单见 `docs/release/evidence/ultimate-stage4/context-delta-correction-20261203/`。
+
+本追补不关闭阶段 4 的其他条件项。Browser UI、Markdown、Context Pack JSON 与 MCP Context/Tasks 的投影共享已有代码，但还缺少同一混合生命周期 fixture 对所有这些输出的直接契约断言。内置会话交接页由 `src/App.tsx` 的会话笔记/置顶消息/近期消息流程生成，不读取项目记忆投影；Context Pack 内的 `AGENT_HANDOFF.md` 才复用项目 Context。项目备份和导入则承担保留源记录与历史的恢复通道，并会在导入时安全降级信任，不能称为与 Context Pack 等同的筛选投影或字节级原样恢复。
+
+另有两个投影范围仍 **NOT VERIFIED**：MCP 返回文本在已计入 `usedCharacters` 的生成正文之外，还附加来源版本、终态历史和任务 claim，因此用户传入的字符预算尚未证明限制 MCP 完整文本；同一状态的跨输出契约尚未用单一 fixture 验收。Linux 当前源码验证与真实客户端接续也仍未完成。阶段 4 继续为 **CONDITIONAL PASS**。

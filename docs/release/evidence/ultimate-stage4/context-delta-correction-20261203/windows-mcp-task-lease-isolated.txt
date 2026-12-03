@@ -1,0 +1,9 @@
+✔ MCP task leases prevent duplicate owners and bind result proposals to an active claim (271572.3616ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271972.6249
