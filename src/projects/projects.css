@@ -92,7 +92,7 @@
 .project-diagnostics-result li strong{font-weight:600;}
 .project-diagnostics-result li strong[data-status="available"]{color:#39705b;}
 .project-diagnostics-result li strong[data-status="unavailable"]{color:#a75b46;}
-.project-diagnostics-result li strong[data-status="unsupported"]{color:#7b8798;}
+.project-diagnostics-result li strong[data-status="unsupported"]{color:#596d87;}
 .project-diagnostics-result .button{justify-self:end;}
 .project-support-field{display:grid;gap:4px;color:#53657d;font-size:9px;}
 .project-support-field textarea{width:100%;min-width:0;resize:vertical;border:1px solid #dbe3ed;border-radius:4px;padding:7px;color:#344b68;background:#fff;font:inherit;line-height:1.5;}
@@ -205,7 +205,7 @@
 .project-support-events h4,.project-support-events p{margin:0;font-size:9px;line-height:1.6;color:#71839b;}
 .project-support-events h4{font-weight:600;color:#4d627d;}
 .project-support-events ol{display:grid;gap:4px;margin:0;padding-left:20px;}
-.project-support-events li{display:flex;flex-wrap:wrap;gap:6px;font-size:8px;line-height:1.5;color:#71839b;overflow-wrap:anywhere;}
+.project-support-events li{display:flex;flex-wrap:wrap;gap:6px;font-size:9px;line-height:1.5;color:#5a6d86;overflow-wrap:anywhere;}
 .mcp-setup-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .mcp-setup-fields label,.mcp-setup-output-label{display:grid;gap:4px;min-width:0;font-size:9px;color:#6a7a91;}
 .mcp-setup-fields input,.mcp-setup-fields select,.mcp-setup-output-label textarea{width:100%;min-width:0;border:1px solid #dfe6f0;border-radius:5px;background:white;padding:7px 8px;font:inherit;color:#273d5c;}

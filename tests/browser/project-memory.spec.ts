@@ -55,14 +55,14 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
 }
 
 async function expectReadableTextContrast(locator: Locator) {
-  const failures = await locator.evaluate(element => {
+  const result = await locator.evaluate(element => {
     const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
       Array.from(candidate.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
     const luminance = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
       .map(channel => channel / 255)
       .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
       .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
-    return textElements.flatMap(candidate => {
+    const failures = textElements.flatMap(candidate => {
       const foreground = getComputedStyle(candidate).color;
       let background: Element | null = candidate;
       while (background) {
@@ -77,8 +77,16 @@ async function expectReadableTextContrast(locator: Locator) {
         / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
       return ratio < 4.5 ? [{ text: candidate.textContent?.trim(), foreground, background: backgroundColor, ratio }] : [];
     });
+    let effectiveOpacity = 1;
+    let current: Element | null = element;
+    while (current) {
+      effectiveOpacity *= Number(getComputedStyle(current).opacity);
+      current = current.parentElement;
+    }
+    return { failures, effectiveOpacity };
   });
-  expect(failures, `Expected 4.5:1 contrast, found ${JSON.stringify(failures)}`).toEqual([]);
+  expect(result.failures, `Expected 4.5:1 contrast, found ${JSON.stringify(result.failures)}`).toEqual([]);
+  expect(result.effectiveOpacity, 'Checked text must not be faded by an ancestor').toBe(1);
 }
 
 async function readProjectMemorySnapshot(page: Page, projectId: string) {

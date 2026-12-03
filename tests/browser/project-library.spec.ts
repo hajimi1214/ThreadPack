@@ -138,6 +138,8 @@ test('support diagnostics download capability results without project content or
       configurable: true,
       value: { writeText: async () => { throw new Error('WORKBENCH_CLIPBOARD_SECRET_MARKER'); } },
     });
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: undefined });
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'How it works', exact: true }).click();
@@ -212,10 +214,16 @@ test('support diagnostics download capability results without project content or
   await expect(diagnostics).toContainText('Local project database');
   await expect(diagnostics.locator('li').filter({ hasText: 'Local project database' }).locator('[data-status="available"]')).toBeVisible();
   await expect(diagnostics.locator('li').filter({ hasText: 'Web Crypto' }).locator('[data-status="available"]')).toBeVisible();
+  for (const label of ['Shared project file access', 'Update inbox file access']) {
+    const capability = diagnostics.locator('li').filter({ hasText: label });
+    await expect(capability.locator('[data-status="unsupported"]')).toBeVisible();
+    await expectReadableContrast(capability.locator('[data-status="unsupported"]'));
+  }
   const runtimeEvents = diagnostics.getByRole('region', { name: 'Recent application events', exact: true });
   await expect(runtimeEvents.getByText('workbench.operation_error', { exact: true })).toBeVisible();
   await expect(runtimeEvents.getByText('project_memory.operation_error', { exact: true })).toBeVisible();
   await expect(runtimeEvents.getByText('project_library.operation_error', { exact: true })).toBeVisible();
+  await expectReadableContrast(runtimeEvents.locator('li').first());
 
   const backupChooser = page.waitForEvent('filechooser');
   await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
