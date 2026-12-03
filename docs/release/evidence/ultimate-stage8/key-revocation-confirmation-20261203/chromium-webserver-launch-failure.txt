@@ -1,0 +1,8 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep local fact confirmations are signed, revocable, and retained as authenticated trust history
+
+Error: Process from config.webServer was not able to start. Exit code: 3221226505
+
+
+ProcessExitCode: 1

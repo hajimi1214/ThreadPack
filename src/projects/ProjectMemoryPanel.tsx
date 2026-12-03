@@ -152,6 +152,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [recoveryImport, setRecoveryImport] = useState<RecoveryBundle | null>(null);
   const [recoveryImportPassphrase, setRecoveryImportPassphrase] = useState('');
   const [recoveryFingerprintConfirmation, setRecoveryFingerprintConfirmation] = useState('');
+  const [confirmRevokeKeyId, setConfirmRevokeKeyId] = useState('');
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
@@ -304,6 +305,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setWorking('trust-revoke'); setError('');
     try {
       await revokeProjectTrustKey(project.id, keyId);
+      setConfirmRevokeKeyId('');
       setTrust(await getProjectTrustSummary(project.id));
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
@@ -652,7 +654,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         </>}
         {trust.readyForConfirmations && <button className="button secondary small" disabled={!!working} onClick={() => void rotateSigningKey()}><KeyRound size={13} />{t.memoryTrustRotate}</button>}
         {!!trust.verification?.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId).length && trust.readyForConfirmations && <div className="memory-trust-key-list">
-          {trust.verification.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId && keyId !== trust.state!.recoveryKeyId).map(keyId => <div key={keyId}><code>{keyId}</code><button className="text-button danger-text" disabled={!!working} onClick={() => void revokeSigningKey(keyId)}>{t.memoryTrustRevoke}</button></div>)}
+          {trust.verification.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId && keyId !== trust.state!.recoveryKeyId).map(keyId => <div key={keyId}><code>{keyId}</code>{confirmRevokeKeyId === keyId ? <div className="memory-trust-revoke-confirmation"><p>{t.memoryTrustRevokePrompt}</p><div><button className="text-button danger-text" disabled={!!working} onClick={() => void revokeSigningKey(keyId)}>{t.memoryTrustRevokeConfirm}</button><button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeKeyId('')}>{t.cancel}</button></div></div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeKeyId(keyId)}>{t.memoryTrustRevoke}</button>}</div>)}
         </div>}
         {(trust.state.trustStatus === 'untrusted-import' || trust.issue === 'active-local-signing-key-missing') && <div className="memory-trust-restore">
           <label><span>{t.memoryTrustRecoveryFile}</span><input type="file" accept="application/json,.json" onChange={event => void loadRecoveryFile(event.target.files?.[0])} /></label>

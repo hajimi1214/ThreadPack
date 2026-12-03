@@ -145,6 +145,9 @@
 .memory-trust-panel code{overflow-wrap:anywhere;}
 .memory-trust-key-list{display:grid;gap:5px;}
 .memory-trust-key-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:#fff;border:1px solid #e7ecf3;border-radius:4px;font-size:8px;}
+.memory-trust-revoke-confirmation{display:grid;gap:5px;flex:1 0 100%;min-width:0;}
+.memory-trust-revoke-confirmation p{margin:0;font-size:9px;}
+.memory-trust-revoke-confirmation>div{display:flex;justify-content:flex-end;gap:8px;}
 .memory-trust-restore{display:grid;gap:8px;padding-top:8px;border-top:1px solid #e5ebf3;}
 .memory-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin:13px 0;padding:12px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5;}
 .memory-form>label,.memory-ai-fields>label{display:grid;gap:5px;min-width:0;font-size:9px;line-height:1.5;color:#6b7d94;}

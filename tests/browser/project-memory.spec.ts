@@ -2939,10 +2939,31 @@ test('local fact confirmations are signed, revocable, and retained as authentica
   const trustedFact = dialog.locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' });
   await trustedFact.getByRole('button', { name: 'Needs review', exact: true }).click();
   await expect(trustedFact).toContainText('Confirmation was revoked');
-  const trustedPanel = dialog.getByLabel('Verifiable project confirmations');
+  const trustedPanel = page.locator('.project-dialog .memory-trust-panel');
   await trustedPanel.getByRole('button', { name: 'Rotate signing key', exact: true }).click();
-  await expect(trustedPanel.getByRole('button', { name: 'Revoke key', exact: true })).toBeVisible();
-  await trustedPanel.getByRole('button', { name: 'Revoke key', exact: true }).click();
+  const revokeKeyButton = trustedPanel.getByRole('button', { name: 'Revoke key', exact: true });
+  await expect(revokeKeyButton).toBeVisible();
+  const revokableKeyId = await trustedPanel.locator('.memory-trust-key-list code').textContent();
+  expect(revokableKeyId).toBeTruthy();
+  await revokeKeyButton.click();
+  const revokePromptLocales = [
+    { label: 'English', prompt: 'Revoke this signing key? Existing signed history will remain.', confirm: 'Confirm revocation' },
+    { label: '简体中文', prompt: '撤销此签名密钥？已有签名历史会保留。', confirm: '确认撤销' },
+    { label: '日本語', prompt: 'この署名キーを失効しますか？既存の署名履歴は保持されます。', confirm: '失効を確定' },
+    { label: 'Français', prompt: 'Révoquer cette clé de signature ? L’historique signé existant sera conservé.', confirm: 'Confirmer la révocation' },
+    { label: 'Español', prompt: '¿Revocar esta clave de firma? Se conservará el historial firmado existente.', confirm: 'Confirmar revocación' },
+  ];
+  for (const locale of revokePromptLocales) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+    await expect(trustedPanel.getByText(locale.prompt, { exact: true })).toBeVisible();
+    await expect(trustedPanel.getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  await trustedPanel.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(revokeKeyButton).toBeVisible();
+  await revokeKeyButton.click();
+  await trustedPanel.getByRole('button', { name: 'Confirm revocation', exact: true }).click();
+  await expect(trustedPanel.locator('.memory-trust-key-list code')).toHaveCount(0);
   const revokedDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
   const revokedPath = await (await revokedDownload).path();

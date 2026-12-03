@@ -332,6 +332,16 @@ MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享
 
 日志及逐文件 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/diagnostics-contrast-20261203/`。项目记忆的有效祖先透明度断言和最终 50/50 Chromium 回归日志见 `docs/release/evidence/ultimate-stage8/memory-contrast-review-20261203/`。
 
+## 2026-12-03：密钥撤销前显式确认
+
+密钥列表中的签名密钥撤销按钮现在先展示确认提示，说明撤销会保留已有签名历史；用户可取消，或再明确确认。提示及按钮补齐英文、简体中文、日语、法语、西班牙语文案。取消路径不会调用撤销接口，确认路径仍写入已有的 `identity.key-revoked` 签名事件并刷新本地信任摘要。
+
+- **VERIFIED**：现有签名信任生命周期浏览器回归已扩展为核对五种语言的确认提示与按钮、取消后撤销密钥仍在列表、确认后密钥从活跃列表移除，且已有已签名事件历史仍保留。Chromium、Firefox、WebKit 各通过 1/1。
+- **VERIFIED**：最终完整 Chromium 项目记忆套件 50/50；Windows 全量 Node/MCP 283 项中 282 通过、0 失败、1 项 POSIX-only 测试按平台跳过，退出码 0；`npm run check` 与生产 Web/CLI 构建通过。
+- **NOT VERIFIED**：屏幕阅读器与人工辅助技术检查、全站键盘导航、Firefox/WebKit 完整项目记忆套件和完整阶段 8/整体产品验收。
+
+Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行测试，日志保留在 `key-revocation-confirmation-20261203-chromium-localized-final2.txt`。之后单独构建当前 Web 产物并复用本机预览服务器，才执行了上述定向跨浏览器回归和完整 Chromium 回归。测试与构建日志位于 `docs/release/evidence/ultimate-stage8/key-revocation-confirmation-20261203/`。首次因随界面语言切换导致 dialog 名称失效的用例定位失败也保留在旧日志中，最终使用不依赖当前翻译的面板定位器通过。
+
 ## 2026-12-03：事实卡片与项目记忆对比度回归
 
 上一轮对比度扫描后，将同一颜色对比度测试方法扩展到项目事实生命周期卡片和记忆面板。扫描发现原始记忆状态与来源元数据使用 `#8291a5`（白底约 3.21:1），证据绑定说明使用 `#7c8ba0`（白底约 3.47:1），签名确认标签使用 `#62738b`（`#f4f6fa` 底约 4.47:1），终态卡片的 `opacity: .72` 使徽标文字落到约 3.64:1。现在这些文字使用满足 4.5:1 的前景色；终态以很浅的背景区分而不降低整体透明度。证据区和危险提示字号同步由 8px 提到 9px。
