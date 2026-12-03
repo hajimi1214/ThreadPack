@@ -1,0 +1,6 @@
+Attempt: initial post-footnote Playwright invocation
+Command: npm run test:e2e -- tests/browser/project-library.spec.ts --project=chromium --workers=1
+Configuration: THREADPACK_BROWSER was unset, so playwright.config.ts exposed no named browser project.
+Observed result: exit code 1, "Project(s) chromium not found. Available projects: \"\"".
+Classification: no browser test ran. This attempt is retained for audit and is not counted as a pass or test failure.
+Corrected run: set THREADPACK_BROWSER=chromium, then run tests/browser/project-library.spec.ts with one worker. Result: 19 passed, exit code 0.

@@ -1,0 +1,78 @@
+[WebServer] (node:48244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:31052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast (30.3s)
+(node:22220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [chromium] › tests\browser\project-library.spec.ts:129:1 › support diagnostics download capability results without project content or names (31.0s)
+(node:7820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 [chromium] › tests\browser\project-memory.spec.ts:400:1 › project memory context search has a localized accessible name (5.5s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-session-item').first().getByRole('button', { name: 'History', exact: true })
+
+
+      105 |   await expect(session).toBeVisible();
+      106 |   await expectReadableContrast(session.locator('.project-session-copy small').first());
+    > 107 |   await session.getByRole('button', { name: 'History', exact: true }).click();
+          |                                                                       ^
+      108 |   await expectReadableContrast(dialog.locator('.project-history-item span').first());
+      109 |
+      110 |   await dialog.locator('.project-create-row input').fill('Second project');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:107:71
+
+    Error Context: test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\project-library.spec.ts:129:1 › support diagnostics download capability results without project content or names
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'System diagnostics', exact: true }).getByRole('button', { name: 'Run diagnostics', exact: true })
+
+
+      294 |     get: () => { throw new Error('Injected diagnostics storage access failure.'); },
+      295 |   }));
+    > 296 |   await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+          |                                                                                   ^
+      297 |   await expect(diagnostics.locator('.project-diagnostics-result')).toHaveCount(0);
+      298 |   await expect(downloadButton).toBeDisabled();
+      299 |   await expect(dialog.locator('.project-error')).toContainText('Diagnostics could not be completed. Check browser storage settings and try again.');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:296:83
+
+    Error Context: test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast
+    [chromium] › tests\browser\project-library.spec.ts:129:1 › support diagnostics download capability results without project content or names
+  1 passed (1.7m)

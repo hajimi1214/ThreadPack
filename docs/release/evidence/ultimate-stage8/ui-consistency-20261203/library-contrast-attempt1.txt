@@ -1,0 +1,43 @@
+[WebServer] (node:20196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:47752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast (1.5m)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.evaluate: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-empty-next-step')
+
+
+      22 |
+      23 | async function expectReadableContrast(locator: Locator) {
+    > 24 |   const ratio = await locator.evaluate(element => {
+         |                               ^
+      25 |     const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      26 |     const luminance = (color: string) => parse(color).map(channel => channel / 255)
+      27 |       .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+        at expectReadableContrast (D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:24:31)
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:114:9
+
+    Error Context: test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-project-li-570cb-meet-readable-text-contrast-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast

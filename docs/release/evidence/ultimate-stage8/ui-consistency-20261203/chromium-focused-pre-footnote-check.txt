@@ -1,0 +1,14 @@
+[WebServer] (node:21900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:22116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast (3.1s)
+  ok 2 [chromium] › tests\browser\project-library.spec.ts:132:1 › support diagnostics download capability results without project content or names (6.8s)
+  ok 3 [chromium] › tests\browser\project-memory.spec.ts:400:1 › project memory context search has a localized accessible name (4.1s)
+
+  3 passed (41.3s)

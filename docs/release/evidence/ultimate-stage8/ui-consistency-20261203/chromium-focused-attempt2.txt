@@ -1,0 +1,52 @@
+[WebServer] (node:46072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:45988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-library.spec.ts:89:1 › project library metadata and guidance meet readable text contrast (3.3s)
+  x  2 [chromium] › tests\browser\project-library.spec.ts:132:1 › support diagnostics download capability results without project content or names (12.3s)
+(node:34584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 [chromium] › tests\browser\project-memory.spec.ts:400:1 › project memory context search has a localized accessible name (3.9s)
+
+
+  1) [chromium] › tests\browser\project-library.spec.ts:132:1 › support diagnostics download capability results without project content or names
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'System diagnostics', exact: true }).getByRole('button', { name: 'Download support report', exact: true })
+    Expected: disabled
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeDisabled" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'System diagnostics', exact: true }).getByRole('button', { name: 'Download support report', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('region', { name: 'System diagnostics', exact: true }).getByRole('button', { name: 'Download support report', exact: true })
+
+
+      303 |   await englishDiagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+      304 |   await expect(englishDiagnostics.locator('.project-diagnostics-result')).toHaveCount(0);
+    > 305 |   await expect(englishDownloadButton).toBeDisabled();
+          |                                       ^
+      306 |   await expect(dialog.locator('.project-error')).toContainText('Diagnostics could not be completed. Check browser storage settings and try again.');
+      307 |   const stagingProjectStillExists = await page.evaluate(async () => {
+      308 |     const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-library.spec.ts:305:39
+
+    Error Context: test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-library-support-di-7abcd-ut-project-content-or-names-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-library.spec.ts:132:1 › support diagnostics download capability results without project content or names
+  2 passed (47.6s)
