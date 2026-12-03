@@ -57,6 +57,7 @@ export type EvidenceKind = 'conversation' | 'repository' | 'test' | 'user';
 export type TaskState = 'not-started' | 'in-progress' | 'done' | 'blocked' | 'unclear';
 export type ProjectUpdateStatus = 'pending' | 'reviewing' | 'accepted' | 'rejected' | 'revoked';
 export type ProjectTaskClaimAction = 'claimed' | 'renewed' | 'released';
+export type ProjectTaskClaimState = 'active' | 'released' | 'expired' | 'superseded' | 'task-ineligible';
 
 export interface ProjectTaskClaimEvent {
   key: string;
@@ -78,6 +79,7 @@ export interface ProjectTaskClaim {
   taskId: string;
   client: string;
   action: ProjectTaskClaimAction;
+  state: ProjectTaskClaimState;
   active: boolean;
   claimedAt: number;
   leaseSeconds?: number;

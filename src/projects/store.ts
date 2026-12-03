@@ -1,7 +1,7 @@
 import type { SourcePlatform } from '../core';
 import { searchPattern } from '../preview';
 import { sha256Fingerprint } from '../handoff-draft';
-import type { EvidenceAssessment, EvidenceKind, EvidenceRelation, MemoryCategory, MemoryEvidence, MemoryEvidenceInput, MemoryOrigin, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemoryInput, ProjectTaskClaim, ProjectTaskClaimAction, ProjectTaskClaimEvent, ProjectUpdateAction, ProjectUpdateAuditEntry, ProjectUpdateProposal, ProjectUpdateStatus, ProjectUpdateStatusChange, TaskState } from './memory-types';
+import type { EvidenceAssessment, EvidenceKind, EvidenceRelation, MemoryCategory, MemoryEvidence, MemoryEvidenceInput, MemoryOrigin, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemoryInput, ProjectTaskClaim, ProjectTaskClaimAction, ProjectTaskClaimEvent, ProjectTaskClaimState, ProjectUpdateAction, ProjectUpdateAuditEntry, ProjectUpdateProposal, ProjectUpdateStatus, ProjectUpdateStatusChange, TaskState } from './memory-types';
 import {
   assessEvidenceBinding, bindNewConversationEvidence, canAttestEvidenceRelation, createEvidenceRelationEvent, invalidEvidenceBinding,
   indexEvidenceMessages, validateEvidenceRelation,
@@ -2566,6 +2566,20 @@ function latestTaskClaimEvents(events: ProjectTaskClaimEvent[]): Map<string, Pro
   return latest;
 }
 
+export function deriveProjectTaskClaimState(
+  event: ProjectTaskClaimEvent,
+  latestEventId: string | undefined,
+  task: ProjectMemoryFact | undefined,
+  now: number,
+): ProjectTaskClaimState {
+  if (latestEventId !== event.id) return 'superseded';
+  if (event.action === 'released') return 'released';
+  if ((event.expiresAt ?? 0) <= now) return 'expired';
+  if (!task || task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length > 0
+    || task.taskState === 'done' || task.taskState === 'blocked') return 'task-ineligible';
+  return 'active';
+}
+
 function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskId: string, client: string, timestamp: number): boolean {
   const event = [...events]
     .filter(candidate => candidate.claimId === claimId && candidate.createdAt <= timestamp)
@@ -2603,16 +2617,17 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
   return events
     .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
     .slice(0, 100)
-    .map(event => ({
-      projectId, claimId: event.claimId, taskId: event.taskId, client: event.client, action: event.action,
-      active: latest.get(event.claimId)?.id === event.id && event.action !== 'released' && (event.expiresAt ?? 0) > now
-        && tasks.get(event.taskId)?.status === 'confirmed' && !tasks.get(event.taskId)?.conflictsWith.length
-        && tasks.get(event.taskId)?.taskState !== 'done' && tasks.get(event.taskId)?.taskState !== 'blocked',
-      claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
-      ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
-      ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
-      ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement } : {}),
-    }));
+    .map(event => {
+      const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, tasks.get(event.taskId), now);
+      return {
+        projectId, claimId: event.claimId, taskId: event.taskId, client: event.client, action: event.action, state,
+        active: state === 'active',
+        claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
+        ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
+        ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
+        ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement } : {}),
+      };
+    });
 }
 
 function matchesAcceptedProposalFact(fact: ProjectMemoryFact,

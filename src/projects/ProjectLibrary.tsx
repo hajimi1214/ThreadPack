@@ -810,7 +810,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectTaskCoordination}</h4>
           {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
             <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
-              <small>{claim.active ? t.projectTaskClaimActive : claim.action === 'released' ? t.projectTaskClaimReleased : t.projectTaskClaimExpired}
+              <small>{claim.state === 'active' ? t.projectTaskClaimActive
+                : claim.state === 'released' ? t.projectTaskClaimReleased
+                : claim.state === 'expired' ? t.projectTaskClaimExpired
+                : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
             </div>

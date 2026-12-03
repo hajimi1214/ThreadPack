@@ -8,8 +8,8 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
-import type { ProjectMemoryFact } from '../src/projects/memory-types';
+import { deriveProjectTaskClaimState, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
+import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
   const defaults: ProjectMemoryFact = {
@@ -30,6 +30,29 @@ test('chunked UTF-8 byte counting matches encoding across surrogate boundaries',
     '🙂'.repeat(20_000),
   ];
   for (const value of values) assert.equal(utf8ByteLength(value), new TextEncoder().encode(value).byteLength);
+});
+
+test('task claim history distinguishes active, replaced, released, expired, and ineligible states', () => {
+  const event: ProjectTaskClaimEvent = {
+    key: 'project\0claim-event', id: 'claim-event', projectId: 'project', claimId: 'claim', taskId: 'task',
+    client: 'codex', idempotencyKey: 'claim', action: 'claimed', createdAt: 1, leaseSeconds: 60, expiresAt: 60_001,
+  };
+  const task = fact({ id: 'task', category: 'task', topic: 'Restore', statement: 'Restore the backup.',
+    status: 'confirmed', taskState: 'in-progress' });
+
+  assert.equal(deriveProjectTaskClaimState(event, event.id, task, 1000), 'active');
+  assert.equal(deriveProjectTaskClaimState(event, 'renewal-event', task, 1000), 'superseded');
+  assert.equal(deriveProjectTaskClaimState({ ...event, action: 'released', expiresAt: undefined, leaseSeconds: undefined },
+    event.id, task, 1000), 'released');
+  assert.equal(deriveProjectTaskClaimState(event, event.id, task, 60_001), 'expired');
+  for (const ineligibleTask of [
+    { ...task, status: 'needs-review' as const },
+    { ...task, conflictsWith: ['other-task'] },
+    { ...task, taskState: 'done' as const },
+    { ...task, taskState: 'blocked' as const },
+  ]) {
+    assert.equal(deriveProjectTaskClaimState(event, event.id, ineligibleTask, 1000), 'task-ineligible');
+  }
 });
 
 test('backup preflight returns the validated project name without exposing other project metadata', async () => {

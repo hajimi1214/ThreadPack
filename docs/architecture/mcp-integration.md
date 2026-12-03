@@ -20,6 +20,8 @@ ThreadPack 提供本地 stdio MCP 服务，入口位于 `cli/mcp-server.ts`。�
 
 MCP 候选更新通路写入单独 inbox，并由用户审核后才可能影响正式项目记录。运行中已认证的主体可提交候选，但共享 inbox 中的历史客户端标签和任务认领仍不具备离线密码学签名，默认继续作为未验证协调元数据展示。精确项目 ID 会在每次读取或写入前与备份项目 ID 比较。用户仍须通过操作系统文件权限保护共享备份、凭据注册表和 inbox。此机制不提供远程授权。
 
+任务认领是有到期时间的协作租约，不是任务进度或身份认证。项目库按事件历史、租约期限和任务当前状态分别显示 active、released、expired、superseded 或 task-ineligible。后续续租会取代较早事件的当前状态；任务目前因未确认、冲突、完成或受阻而不可认领时，保留的租约仍需原客户端释放或等待到期。浏览器 Context/MCP Tasks 只暴露当前可用于协作的 claim；共享 inbox 的释放事件在浏览器导入该 inbox 后才会进入项目备份。
+
 ## 验证状态
 
 MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能力写入授权、项目范围校验、凭据哈希存储、轮换/撤销、运行中撤销生效、客户端参数伪造拒绝和备份校验由 Node 测试覆盖，具体用例及汇总见 `tests/mcp.test.ts` 与阶段验收报告。Windows 本地测试已执行。Linux 部署及 WorkBuddy、Codex、Claude Code 的真实模型调用仍需独立验证。
