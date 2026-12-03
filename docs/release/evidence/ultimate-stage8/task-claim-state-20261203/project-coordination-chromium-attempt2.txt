@@ -1,0 +1,40 @@
+[WebServer] (node:42708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:28012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:36912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review (28.7s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      277 |   const sharedRecords = shared.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { action?: string; taskId?: string; claimId?: string; status?: string; statement?: string } });
+      278 |   expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'claimed' && record.data.taskId === taskId)).toBe(true);
+    > 279 |   expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === lease.claimId)).toBe(true);
+          |                                                                                                                                                ^
+      280 |   expect(sharedRecords.some(record => record.type === 'update' && record.data?.status === 'accepted' && record.data.statement === 'The backup restore completed successfully.')).toBe(true);
+      281 |   await expect(coordination).toContainText('Claim released');
+      282 |   const backupDownload = page.waitForEvent('download');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-coordination.spec.ts:279:144
+
+    Error Context: test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review

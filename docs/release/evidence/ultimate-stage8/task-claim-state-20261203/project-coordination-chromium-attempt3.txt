@@ -1,0 +1,42 @@
+[WebServer] (node:41952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:48872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:27356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review (28.9s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review
+
+    Error: [{"id":"claim-event-695c544b2cd452399ca328dc75a6a3f198fa0ddb","projectId":"52c87766-eb1c-420e-9a72-95399dabd23d","claimId":"claim-667bba60b96da8f37f8b62cf75809eb567fdf4a5","taskId":"c6d77368-0b0f-4455-86df-1ae828515e61","client":"codex-local","idempotencyKey":"codex-claim-backup","action":"claimed","createdAt":1796270571052,"leaseSeconds":300,"expiresAt":1796270871052},{"id":"claim-event-df890381eba55b17485354270d450020c6620a71","projectId":"52c87766-eb1c-420e-9a72-95399dabd23d","claimId":"claim-667bba60b96da8f37f8b62cf75809eb567fdf4a5","taskId":"c6d77368-0b0f-4455-86df-1ae828515e61","client":"codex-local","idempotencyKey":"codex-renew-backup","action":"renewed","createdAt":1796270574854,"leaseSeconds":300,"expiresAt":1796270874854}]
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      278 |   expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'claimed' && record.data.taskId === taskId)).toBe(true);
+      279 |   expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === lease.claimId),
+    > 280 |     JSON.stringify(sharedRecords.filter(record => record.type === 'claim').map(record => record.data))).toBe(true);
+          |                                                                                                         ^
+      281 |   expect(sharedRecords.some(record => record.type === 'update' && record.data?.status === 'accepted' && record.data.statement === 'The backup restore completed successfully.')).toBe(true);
+      282 |   await expect(coordination).toContainText('Claim released');
+      283 |   const backupDownload = page.waitForEvent('download');
+        at D:\Github项目\ThreadPack-阶段资料\发布候选\第三轮第五阶段\tests\browser\project-coordination.spec.ts:280:105
+
+    Error Context: test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:112:1 › MCP task claims and results flow through shared project review

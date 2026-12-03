@@ -1,0 +1,34 @@
+✔ chunked UTF-8 byte counting matches encoding across surrogate boundaries (5.0362ms)
+✔ task claim history distinguishes active, replaced, released, expired, and ineligible states (0.8906ms)
+✔ backup preflight returns the validated project name without exposing other project metadata (49.1305ms)
+✔ backup preflight previews each memory status without exposing identity or content (21.073ms)
+✔ backup memory preview supports each legacy memory format and rejects unverifiable records (14.3773ms)
+✔ backup preflight verifies v9 manifests and rejects count or chain mismatches (4.0926ms)
+✔ backup preflight cancellation stops the stream without accepting a partial scan (2.7445ms)
+✔ one canonical projection normalizes expiry, AI legacy claims, filters, and trust dimensions (22.6391ms)
+✔ context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly (7.8621ms)
+✔ an empty project exports its project-scoped context and rejects another project (27.4052ms)
+✔ an incremental pack exports only historical changes that fit the context budget (10.2212ms)
+✔ projection baselines are project-bound and produce precise incremental status transitions (21.397ms)
+✔ incremental omission counts are unique when the delta record cap is reached (30.4564ms)
+✔ incremental omission counts exclude related conflict context that was not changed (1.2208ms)
+✔ incremental budget omissions count changed records but exclude omitted related conflict context (2.6456ms)
+✔ incremental summary matches records actually emitted after the context budget is applied (12.7798ms)
+✔ project context search ranks exact facts, reports stale evidence and omits whole records over budget (1.3823ms)
+✔ project context never truncates a fact and reports budget omissions (0.5553ms)
+✔ terminal facts stay out of current context and remain labeled in package history (6.8694ms)
+✔ AI endpoints reject credential-bearing and insecure remote URLs (0.563ms)
+✔ AI suggestions must cite exact excerpts from the explicitly selected evidence (1.2335ms)
+✔ user preferences are a first-class fact category in extracted candidate schemas (0.2541ms)
+✔ AI extraction prompt names its limits and sends only supplied evidence (0.2569ms)
+✔ portable AI context package retains evidence and tool entry instructions without secrets (4.9575ms)
+✔ context packages mark historical material as untrusted data (4.7935ms)
+✔ continuation benchmark retrieves every labeled fact within budget without dropping its evidence status (4.2536ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 795.2847

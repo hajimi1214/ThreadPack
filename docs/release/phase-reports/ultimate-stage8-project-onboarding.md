@@ -267,6 +267,22 @@ MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享
 
 该 UI 检查点源码与测试提交：`374e86d1480a17596e0db00d7da6286c5e6e34f6`。证据索引 `docs/release/evidence/ultimate-stage8/task-progress-status-20261203/SHA256SUMS.txt` 的 11 个条目已核验。路线图、验收矩阵和本阶段报告在后续文档检查点提交中同步更新。
 
+## 2026-12-03：任务认领历史状态
+
+任务认领状态实现、五语言文案与浏览器/Node 回归提交：`edf05f949549dcc5e083ca5a2550187d797891d2`。任务协作复核发现，认领历史接口返回 claimed、renewed、released 的每条事件，但 UI 只判断 `active` 和 action `released`；因此被续租取代的旧事件以及任务当前不可认领时的最新 lease 都被错误显示为“已过期或失效”。
+
+现在 `listProjectTaskClaims` 为每条历史事件计算五种显示状态：最新的有效认领为 active，最新 released 事件为 released，已到时间为 expired，较早事件为 superseded，仍在有效期内但任务目前未确认、有冲突、已完成或受阻为 task-ineligible。对 task-ineligible 的提示明确租约仍保留到释放或到期。renew 时旧的 claimed/renewed event 仍有历史记录，但不再冒充当前所有者；浏览器 Context/Tasks 仍只列当前可参与任务的 active claims。外部客户端标签仍是未验证协调元数据。
+
+验收结果：
+
+- **VERIFIED**：状态推导 Node 回归覆盖 active、superseded、released、expired、unconfirmed/conflicted/done/blocked 的 task-ineligible 五类行为，独立用例 1/1；完整 `tests/project-memory.test.ts` 26/26。
+- **VERIFIED**：Chromium 共享文件 + MCP candidate review 浏览器流程 1/1；覆盖 claim → renew → 旧事件标 superseded → 接受冲突候选后任务标为 task-ineligible → 显式 release 导入共享快照 → 备份和恢复后保留历史。
+- **VERIFIED**：Windows TypeScript 检查和生产 Web/CLI 构建通过。
+- **FAILED，不能记为全量通过**：Windows `npm test` 283 项中 281 通过、1 失败、1 项 POSIX-only 跳过。唯一失败是 `MCP task leases prevent duplicate owners and bind result proposals to an active claim` 在 Windows MCP client registry ACL 子进程中失败；独立重跑该用例 1/1 通过。ACL/子进程宿主稳定性仍 NOT VERIFIED。
+- **NOT VERIFIED**：Firefox/WebKit 共享文件 + MCP 协作流程、lease 自然到期浏览器 UI 流程、自动因 task-ineligible 释放租约策略、真实客户端身份认证及整体阶段 8/9 验收。
+
+三次协调浏览器早期尝试发现共享快照文件要等浏览器端导入 inbox release 后才包含释放事件。第一次在候选审查前过早刷新 inbox，第二次检查 toast 后立即读取快照，均未证明持久化 release。最终用例显式检查 inbox，再等待共享快照包含对应 release event 后通过。所有尝试均保留在 `docs/release/evidence/ultimate-stage8/task-claim-state-20261203/`。本检查点不把 MCP 临时 claim 看成 authenticated client identity，也不在 task 状态改变时自动伪造 release 事件。阶段 8 仍为 **IN PROGRESS**。
+
 ## 2026-12-03：页面级恢复续传说明与跨浏览器复核
 
 恢复指引源码与五语言浏览器测试提交：`51ba1e8`。恢复指引曾说中断后必须从头开始，与阶段 3 已验证的页面级检查点实现不符。五种语言现在说明用户需重新选择原文件，ThreadPack 会从头重放并验证已保存前缀后继续；同时明确进程强杀、断电和磁盘耗尽后的恢复没有验证。本检查点只改文案和浏览器断言，不修改恢复事务。
