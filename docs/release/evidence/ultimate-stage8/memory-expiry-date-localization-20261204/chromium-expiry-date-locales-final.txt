@@ -1,0 +1,43 @@
+[WebServer] (node:38680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:43128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload (30.4s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.evaluate: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' })
+
+
+      1371 |   const currentFact = dialog.locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' });
+      1372 |   await expect(currentFact).toContainText('Signed by this project’s local trusted key');
+    > 1373 |   const expiryDate = () => currentFact.evaluate(element => {
+           |                                        ^
+      1374 |     const timeElements = element.querySelectorAll('time');
+      1375 |     const time = timeElements.item(timeElements.length - 1);
+      1376 |     if (!time) throw new Error(`The fact expiration date is missing from ${element.outerHTML}`);
+        at expiryDate (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1373:40)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1394:30
+
+    Error Context: test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload

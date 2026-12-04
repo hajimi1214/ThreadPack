@@ -1,0 +1,40 @@
+[WebServer] (node:3212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:36384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:30536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload (4.2s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Nov 27, 2026"
+    Received: "Nov 27, 2026, 8:00 PM"
+
+      1392 |     await expect(page.locator('html')).toHaveAttribute('lang', locale.htmlLang);
+      1393 |     const expiration = await expiryDate();
+    > 1394 |     expect(expiration.displayed).toBe(expiration.expected);
+           |                                  ^
+      1395 |   }
+      1396 |   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+      1397 |   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1394:34
+
+    Error Context: test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-expired-fac-9b275-signed-history-after-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:1356:1 › expired facts leave current context while preserving signed history after reload

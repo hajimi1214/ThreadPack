@@ -206,6 +206,10 @@ Task memory cards use a task-specific “Update task” action that opens the ex
 
 The task-card entry flow passes 1/1 on Chromium, Firefox and WebKit. It checks the dedicated action in all five locales, prefilled `in-progress`, and cancellation retaining both `needs-review` and `in-progress`. The confirmed-task update flow also passes 1/1 on each engine. Through the UI it changes a locally signed task from `in-progress` to `blocked`, verifies the old fact’s signed revocation and supersession link, the new fact’s signed confirmation and reverse link, preserved conversation evidence references, ordered trust events, and state/history after reload. The full Chromium project-memory suite passes 52/52. Windows `npm test` reports 287 passed, 0 failed and one POSIX-only skip. TypeScript and production Web/CLI build pass. Real cross-client continuation, Firefox’s full project-memory suite, other operating systems, manual assistive-technology review and complete Stage 8 acceptance remain NOT VERIFIED. Evidence and SHA-256 manifest: `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`.
 
+## Stage 8 memory expiration date localization — 2026-12-04
+
+Memory expiration dates use the selected interface locale and expose a semantic `<time>` value. The integrated expiration lifecycle flow passes 1/1 on Chromium, Firefox and WebKit. It checks the date against `Intl.DateTimeFormat` in English, Simplified Chinese, Japanese, French and Spanish. The full Chromium project-memory suite passes 52/52. Windows `npm test` reports 287 passed, 0 failed and one POSIX-only skip. TypeScript and production Web/CLI build pass. Full Firefox/WebKit project-memory suites, other operating systems, manual assistive-technology review and full Stage 8 acceptance remain NOT VERIFIED. Evidence and SHA-256 manifest: `docs/release/evidence/ultimate-stage8/memory-expiry-date-localization-20261204/`.
+
 ## Stage 8 task-claim expiration refresh — 2026-12-04
 
 The project library schedules a local refresh at the nearest active task lease expiry. This updates the displayed claim state even when no MCP update inbox is connected, without creating a release event.

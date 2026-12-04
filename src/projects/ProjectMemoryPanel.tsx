@@ -145,6 +145,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+  const memoryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
   const [sessionStates, setSessionStates] = useState<SessionState[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
@@ -821,7 +822,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
       </div>}
       {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {fact.reconsiders}</small>}
-      {fact.expiresAt && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}
+      {fact.expiresAt && <small>{t.memoryExpiresAt} · <time dateTime={new Date(fact.expiresAt).toISOString()}>{memoryDateFormatter.format(fact.expiresAt)}</time></small>}
     </article>;
     })}</div>
 

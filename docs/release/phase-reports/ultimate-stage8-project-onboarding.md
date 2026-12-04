@@ -436,6 +436,16 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 
 首次 Chromium 运行发现测试读取了页面上存在重复标签的区域而不是协作区，修正定位后完整协作流程通过。早期未通过日志一并保存在 `docs/release/evidence/ultimate-stage8/task-claim-action-labels-20261204/`，后续补入 SHA-256 清单。实现、测试和验收证据提交：`35db952b`。阶段 8 仍为 **IN PROGRESS**。
 
+## 2026-12-04：记忆过期日期本地化
+
+记忆卡片的可选过期日期此前使用系统默认区域设置格式。现在根据当前应用语言显示日期，并通过 `<time datetime="…">` 暴露标准化时间值。
+
+- **VERIFIED**：过期事实 UI 流程在 Chromium、Firefox、WebKit 各通过 1/1。测试在同一事实卡片切换英语、简体中文、日语、法语、西班牙语，核对 HTML `lang` 与 `Intl.DateTimeFormat` 的 medium 日期格式一致。
+- **VERIFIED**：完整 Chromium 项目记忆套件通过 52/52；Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；TypeScript 及生产 Web/CLI 构建通过。
+- **NOT VERIFIED**：完整 Firefox/WebKit 项目记忆套件、其他操作系统、辅助技术人工评审及完整阶段 8/9 验收。
+
+早期浏览器断言选中了同一卡片中的状态历史 `<time>` 元素，后改为从卡片数据读取最后一个语义日期节点，并把长期过期事实流程的超时设为 90 秒。最终三引擎均通过。执行日志和 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/memory-expiry-date-localization-20261204/`。阶段 8 仍为 **IN PROGRESS**。
+
 ## 2026-12-04：任务租约到期后的界面更新
 
 项目库此前只在加载任务列表时重新推导认领状态。未连接 MCP 更新收件箱时，打开的项目库可能在租约到期后继续显示“认领中”。现在为最近到期的 active lease 设置一次性本地刷新，到期时重读任务认领记录；此刷新只更新展示状态，不写入自动 release 事件。

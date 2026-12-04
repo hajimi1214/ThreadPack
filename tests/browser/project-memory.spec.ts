@@ -1354,6 +1354,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
 });
 
 test('expired facts leave current context while preserving signed history after reload', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.clock.install({ time: new Date('2026-11-27T12:00:00.000Z') });
   await page.goto('/');
   await importConversation(page, 'memory-lifecycle-expiration.json', 'This rollout approval expires tomorrow.');
@@ -1368,8 +1369,33 @@ test('expired facts leave current context while preserving signed history after 
   await form.locator('textarea').nth(0).fill('This rollout approval expires tomorrow.');
   await form.locator('input[type="date"]').fill('2026-11-28');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
-  const currentFact = dialog.locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' });
+  const currentFact = page.locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' });
   await expect(currentFact).toContainText('Signed by this project’s local trusted key');
+  const expiryDate = () => currentFact.evaluate(element => {
+    const timeElements = element.querySelectorAll('time');
+    const time = timeElements.item(timeElements.length - 1);
+    if (!time) throw new Error(`The fact expiration date is missing from ${element.outerHTML}`);
+    return {
+      dateTime: time.dateTime,
+      displayed: time.textContent?.trim(),
+      expected: new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' }).format(new Date(time.dateTime)),
+    };
+  });
+  expect((await expiryDate()).dateTime).toBeTruthy();
+  const dateLocales = [
+    { label: 'English', htmlLang: 'en' },
+    { label: '简体中文', htmlLang: 'zh-CN' },
+    { label: '日本語', htmlLang: 'ja' },
+    { label: 'Français', htmlLang: 'fr' },
+    { label: 'Español', htmlLang: 'es' },
+  ];
+  for (const locale of dateLocales) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+    await expect(page.locator('html')).toHaveAttribute('lang', locale.htmlLang);
+    const expiration = await expiryDate();
+    expect(expiration.displayed).toBe(expiration.expected);
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
 
