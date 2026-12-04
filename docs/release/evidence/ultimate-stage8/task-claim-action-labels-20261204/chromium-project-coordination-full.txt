@@ -1,0 +1,84 @@
+[WebServer] (node:27888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:38428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:113:1 › an open project library refreshes a task claim when its lease expires without inbox polling (20.0s)
+(node:10248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [chromium] › tests\browser\project-coordination.spec.ts:246:1 › MCP task claims and results flow through shared project review (34.2s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:113:1 › an open project library refreshes a task claim when its lease expires without inbox polling
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+    Expected substring: "已发起认领"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+
+
+      235 |   for (const locale of actionLocales) {
+      236 |     await languagePicker.selectOption({ label: locale.label });
+    > 237 |     await expect(coordination).toContainText(locale.claimed);
+          |                                ^
+      238 |   }
+      239 |   await languagePicker.selectOption({ label: 'English' });
+      240 |   await page.clock.fastForward(2_000);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-coordination.spec.ts:237:32
+
+    Error Context: test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\project-coordination.spec.ts:246:1 › MCP task claims and results flow through shared project review
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+    Expected substring: "已发起认领"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+
+
+      420 |   for (const locale of actionLocales) {
+      421 |     await languagePicker.selectOption({ label: locale.label });
+    > 422 |     await expect(coordination).toContainText(locale.claimed);
+          |                                ^
+      423 |     await expect(coordination).toContainText(locale.renewed);
+      424 |     await expect(coordination).toContainText(locale.released);
+      425 |   }
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-coordination.spec.ts:422:32
+
+    Error Context: test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-MCP-t-8223b-rough-shared-project-review-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:113:1 › an open project library refreshes a task claim when its lease expires without inbox polling
+    [chromium] › tests\browser\project-coordination.spec.ts:246:1 › MCP task claims and results flow through shared project review

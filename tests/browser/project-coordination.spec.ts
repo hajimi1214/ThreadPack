@@ -163,7 +163,7 @@ test('an open project library refreshes a task claim when its lease expires with
   const script = `import { runMcpServer } from ${JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href)}; await runMcpServer(process.argv.slice(1), 'test');`;
   const claimInput = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
     name: 'threadpack_project_claim_task', arguments: {
-      idempotencyKey: 'lease-expiry-claim', action: 'claim', taskId, leaseSeconds: 60,
+      idempotencyKey: 'lease-expiry-claim', action: 'claim', taskId, leaseSeconds: 300,
     },
   } }) + '\n';
   const claimResult = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script, '--',
@@ -217,13 +217,27 @@ test('an open project library refreshes a task claim when its lease expires with
     items.map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id));
   const restoredProjectId = projectIds.find(id => id !== projectId);
   expect(restoredProjectId).toBeTruthy();
+  const coordination = page.locator('.project-library .project-update-list').first();
+  await expect(coordination).toContainText('Claim active');
+  const actionLocales = [
+    { label: 'English', claimed: 'Claim created', renewed: 'Lease renewed', released: 'Release recorded' },
+    { label: '简体中文', claimed: '已发起认领', renewed: '租约已续期', released: '已记录释放' },
+    { label: '日本語', claimed: '担当を開始', renewed: 'リースを更新', released: '解除を記録' },
+    { label: 'Français', claimed: 'Réclamation créée', renewed: 'Bail renouvelé', released: 'Libération enregistrée' },
+    { label: 'Español', claimed: 'Reclamación creada', renewed: 'Arrendamiento renovado', released: 'Liberación registrada' },
+  ];
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  for (const locale of actionLocales) {
+    await languagePicker.selectOption({ label: locale.label });
+    await expect(coordination).toContainText(locale.claimed);
+  }
+  await languagePicker.selectOption({ label: 'English' });
+
   await library.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
   await page.clock.install({ time: new Date(claimEvent.expiresAt - 1000) });
   const timeOrigin = await page.evaluate(() => performance.timeOrigin);
   await library.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`).click();
-
-  const coordination = library.getByLabel('AI task coordination');
-  await expect(coordination).toContainText('Claim active');
+  await expect(library.locator('.project-update-list').first()).toContainText('Claim active');
   await page.clock.fastForward(2_000);
   await expect(coordination).toContainText('Claim expired');
   await expect(coordination).not.toContainText('Claim active');
@@ -347,15 +361,17 @@ test('MCP task claims and results flow through shared project review', async ({ 
   });
   expect(lease.status).toBe('recorded');
   expect(lease.clientIdentityVerified).toBe(false);
-  const coordination = library.getByLabel('AI task coordination');
+  const coordination = page.locator('.project-library .project-update-list').first();
   await expect(coordination).toContainText('codex-local', { timeout: 30_000 });
   await expect(coordination).toContainText('Claim active');
+  await expect(coordination).toContainText('Claim created');
   const renewal = await callTool('threadpack_project_claim_task', {
     idempotencyKey: 'codex-renew-backup', action: 'renew', claimId: lease.claimId,
   });
   expect(renewal.status).toBe('recorded');
   await expect(coordination).toContainText('Earlier claim event superseded');
   await expect(coordination).toContainText('Claim active');
+  await expect(coordination).toContainText('Lease renewed');
   await expect(coordination).not.toContainText('Claim expired');
 
   const records = (await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile()))
@@ -393,6 +409,22 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
   await library.getByRole('button', { name: 'Check inbox', exact: true }).click();
   await expect(coordination).toContainText('Claim released');
+  await expect(coordination).toContainText('Release recorded');
+  const actionLocales = [
+    { label: 'English', claimed: 'Claim created', renewed: 'Lease renewed', released: 'Release recorded' },
+    { label: '简体中文', claimed: '已发起认领', renewed: '租约已续期', released: '已记录释放' },
+    { label: '日本語', claimed: '担当を開始', renewed: 'リースを更新', released: '解除を記録' },
+    { label: 'Français', claimed: 'Réclamation créée', renewed: 'Bail renouvelé', released: 'Libération enregistrée' },
+    { label: 'Español', claimed: 'Reclamación creada', renewed: 'Arrendamiento renovado', released: 'Liberación registrada' },
+  ];
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  for (const locale of actionLocales) {
+    await languagePicker.selectOption({ label: locale.label });
+    await expect(coordination).toContainText(locale.claimed);
+    await expect(coordination).toContainText(locale.renewed);
+    await expect(coordination).toContainText(locale.released);
+  }
+  await languagePicker.selectOption({ label: 'English' });
   await expect.poll(async () => {
     const snapshot = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
     return snapshot.split(/\r?\n/).filter(Boolean).some(line => {

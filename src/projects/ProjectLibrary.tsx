@@ -45,6 +45,9 @@ interface BackupCompletionSummary {
   manifestVerified: boolean;
 }
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
+const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
+  claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
+};
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -869,7 +872,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'released' ? t.projectTaskClaimReleased
                 : claim.state === 'expired' ? t.projectTaskClaimExpired
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
-                {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
+                {' · '}{t[taskClaimActionLabelKeys[claim.action]]} · {t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
             </div>
           </article>)}
