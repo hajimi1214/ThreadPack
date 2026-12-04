@@ -1,0 +1,39 @@
+[WebServer] (node:43456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:42312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:29464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires without inbox polling (12.0s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires without inbox polling
+
+    Error: expect(received).toBeTruthy()
+
+    Received: undefined
+
+      182 |     type: string; data?: { action?: string; expiresAt?: number };
+      183 |   }).find(record => record.type === 'claim' && record.data?.action === 'claimed')?.data;
+    > 184 |   expect(claimEvent?.expiresAt).toBeTruthy();
+          |                                 ^
+      185 |
+      186 |   const restoreChooser = page.waitForEvent('filechooser');
+      187 |   await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-coordination.spec.ts:184:33
+
+    Error Context: test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-an-op-f5ed5-pires-without-inbox-polling-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires without inbox polling

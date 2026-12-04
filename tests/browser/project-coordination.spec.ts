@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -108,6 +109,126 @@ async function readProjectRowCounts(page: Page, projectId: string) {
     } finally { db.close(); }
   }, projectId);
 }
+
+test('an open project library refreshes a task claim when its lease expires without inbox polling', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'lease-expiry.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'lease-expiry-session', title: 'Lease expiry',
+      messages: [{ id: 'lease-expiry-message', role: 'user', content: 'Track the backup verification task.' }],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  const library = await openProjectMemory(page);
+  await library.getByLabel('Project name', { exact: true }).fill('Lease expiry project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(library.locator('.project-session-item')).toContainText('Lease expiry');
+  await setupLocalProjectTrust(page, library);
+
+  await library.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const memoryForm = library.locator('.memory-form');
+  await memoryForm.locator('select').nth(0).selectOption('task');
+  await memoryForm.locator('select').nth(1).selectOption('in-progress');
+  await memoryForm.locator('input').nth(0).fill('Backup verification');
+  await memoryForm.locator('textarea').nth(0).fill('Track the backup verification task.');
+  await memoryForm.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(library.locator('.memory-fact.confirmed').filter({ hasText: 'Track the backup verification task.' }))
+    .toContainText('Signed by this project’s local trusted key');
+
+  const backupDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const originalBackupPath = await (await backupDownload).path();
+  expect(originalBackupPath).toBeTruthy();
+  const originalBackup = await readFile(originalBackupPath!, 'utf8');
+  const originalRecords = originalBackup.trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
+  const header = originalRecords[0] as { projectId?: string; claimCount?: number };
+  const projectId = header.projectId;
+  const taskRecord = originalRecords.find(record => record.type === 'memory'
+    && (record.data as { statement?: string } | undefined)?.statement === 'Track the backup verification task.');
+  const taskId = (taskRecord?.data as { id?: string } | undefined)?.id;
+  expect(projectId).toBeTruthy();
+  expect(taskId).toBeTruthy();
+
+  const backupPath = testInfo.outputPath('lease-expiry-mcp-backup.jsonl');
+  const inboxPath = testInfo.outputPath('lease-expiry-mcp-inbox.jsonl');
+  const registryPath = await createTestMcpRegistryPath(testInfo, 'lease-expiry-client-registry.json');
+  await writeFile(backupPath, originalBackup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const registration = await issueMcpClient({
+    registryPath, id: 'lease-expiry-client', projectId: projectId!,
+    allowCandidateUpdates: false, allowTaskCoordination: true,
+  });
+  const script = `import { runMcpServer } from ${JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href)}; await runMcpServer(process.argv.slice(1), 'test');`;
+  const claimInput = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_claim_task', arguments: {
+      idempotencyKey: 'lease-expiry-claim', action: 'claim', taskId, leaseSeconds: 60,
+    },
+  } }) + '\n';
+  const claimResult = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script, '--',
+    '--backup', backupPath, '--inbox', inboxPath, '--client-id', 'lease-expiry-client',
+    '--project-id', projectId!, '--client-registry', registryPath,
+    '--client-token-env', 'THREADPACK_LEASE_EXPIRY_TOKEN', '--allow-task-coordination'], {
+    cwd: resolve('.'), encoding: 'utf8', input: claimInput,
+    env: { ...process.env, THREADPACK_LEASE_EXPIRY_TOKEN: registration.token },
+  });
+  expect(claimResult.status, claimResult.stderr).toBe(0);
+  const claimResponse = JSON.parse(claimResult.stdout.trim()) as {
+    result?: { structuredContent?: { status?: string } };
+  };
+  expect(claimResponse.result?.structuredContent?.status).toBe('recorded');
+  const claimInboxRecord = JSON.parse((await readFile(inboxPath, 'utf8')).trim()) as {
+    event: { id: string; projectId: string; claimId: string; taskId: string; client: string; idempotencyKey: string;
+      action: string; createdAt: number; leaseSeconds: number; expiresAt: number };
+  };
+  const claimEvent = claimInboxRecord.event;
+  expect(claimEvent.action).toBe('claimed');
+  expect(claimEvent.expiresAt).toBeGreaterThan(claimEvent.createdAt);
+
+  const claimRecordData = { ...claimEvent };
+  const claimRecord = {
+    type: 'claim', fingerprint: createHash('sha256').update(JSON.stringify(claimRecordData)).digest('hex'),
+    data: claimRecordData,
+  };
+  header.claimCount = 1;
+  const recordsBeforeManifest = originalRecords.slice(0, -1);
+  recordsBeforeManifest.push(claimRecord);
+  let recordChain = PROJECT_BACKUP_CHAIN_SEED;
+  const recordCounts = emptyBackupRecordCounts();
+  for (const record of recordsBeforeManifest) {
+    recordChain = await extendProjectBackupRecordChain(recordChain, await digestProjectBackupRecord(record));
+    if (record.type !== 'threadpack_project') incrementBackupRecordCount(recordCounts, String(record.type));
+  }
+  const manifest = originalRecords.at(-1) as { recordCount?: number; recordChainHash?: string; recordCounts?: typeof recordCounts };
+  manifest.recordCount = recordsBeforeManifest.length;
+  manifest.recordChainHash = recordChain;
+  manifest.recordCounts = recordCounts;
+  const backupWithClaim = `${[...recordsBeforeManifest, manifest].map(record => JSON.stringify(record)).join('\n')}\n`;
+
+  const restoreChooser = page.waitForEvent('filechooser');
+  await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await restoreChooser).setFiles({
+    name: 'lease-expiry-mcp-backup.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(backupWithClaim),
+  });
+  await confirmBackupRestore(library);
+  await expect(library.locator('.project-list-item')).toHaveCount(2);
+  const projectIds = await library.locator('.project-list-item').evaluateAll(items =>
+    items.map(item => item.getAttribute('data-project-id')).filter((id): id is string => !!id));
+  const restoredProjectId = projectIds.find(id => id !== projectId);
+  expect(restoredProjectId).toBeTruthy();
+  await library.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  await page.clock.install({ time: new Date(claimEvent.expiresAt - 1000) });
+  const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+  await library.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`).click();
+
+  const coordination = library.getByLabel('AI task coordination');
+  await expect(coordination).toContainText('Claim active');
+  await page.clock.fastForward(2_000);
+  await expect(coordination).toContainText('Claim expired');
+  await expect(coordination).not.toContainText('Claim active');
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
+});
 
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
   test.setTimeout(180_000);

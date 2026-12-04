@@ -1,0 +1,49 @@
+[WebServer] (node:4840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:40212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires (44.5s)
+
+
+  1) [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+    Expected substring: "Claim expired"
+    Received string:    "AI task coordinationBackup verificationTrack the backup verification task.Claim active · Client label (unverified) · lease-expiry-client · Dec 4, 2026, 9:33 PM · Expires Dec 4, 2026, 9:34 PM"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination') with timeout 30000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('AI task coordination')
+        62 × locator resolved to <section class="project-update-list" aria-label="AI task coordination">…</section>
+           - unexpected value "AI task coordinationBackup verificationTrack the backup verification task.Claim active · Client label (unverified) · lease-expiry-client · Dec 4, 2026, 9:33 PM · Expires Dec 4, 2026, 9:34 PM"
+
+
+      247 |
+      248 |   await page.clock.fastForward(61_000);
+    > 249 |   await expect(coordination).toContainText('Claim expired', { timeout: 30_000 });
+          |                              ^
+      250 |   await expect(coordination).not.toContainText('Claim active');
+      251 |   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
+      252 | });
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-coordination.spec.ts:249:30
+
+    Error Context: test-results\project-coordination-an-op-94f07-laim-when-its-lease-expires-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-coordination-an-op-94f07-laim-when-its-lease-expires-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-coordination-an-op-94f07-laim-when-its-lease-expires-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-coordination.spec.ts:112:1 › an open project library refreshes a task claim when its lease expires

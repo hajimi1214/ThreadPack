@@ -250,6 +250,26 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId, sharedStatus.inboxConnected, projectReload, t.projectStorageError]);
 
   useEffect(() => {
+    if (!selectedProjectId) return;
+    const nextExpiry = taskClaims
+      .filter((claim): claim is ProjectTaskClaim & { expiresAt: number } =>
+        claim.projectId === selectedProjectId && claim.state === 'active' && typeof claim.expiresAt === 'number')
+      .reduce((soonest, claim) => Math.min(soonest, claim.expiresAt), Number.POSITIVE_INFINITY);
+    if (!Number.isFinite(nextExpiry)) return;
+
+    let active = true;
+    const delay = Math.max(0, nextExpiry - Date.now() + 1);
+    const timer = window.setTimeout(() => {
+      void listProjectTaskClaims(selectedProjectId).then(next => {
+        if (active) setTaskClaims(next);
+      }).catch(value => {
+        if (active) setError(value instanceof Error ? value.message : t.projectStorageError);
+      });
+    }, Math.min(delay, 2_147_483_647));
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [selectedProjectId, taskClaims, t.projectStorageError]);
+
+  useEffect(() => {
     if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
     setProjectName(selectedProject.name);
     setSummary(selectedProject.summary);

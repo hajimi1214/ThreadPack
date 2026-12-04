@@ -279,7 +279,7 @@ MCP 设置引导现在提供本地化分步说明，按安装 CLI、选择共享
 - **VERIFIED**：Chromium 共享文件 + MCP candidate review 浏览器流程 1/1；覆盖 claim → renew → 旧事件标 superseded → 接受冲突候选后任务标为 task-ineligible → 显式 release 导入共享快照 → 备份和恢复后保留历史。
 - **VERIFIED**：Windows TypeScript 检查和生产 Web/CLI 构建通过。
 - **FAILED，不能记为全量通过**：Windows `npm test` 283 项中 281 通过、1 失败、1 项 POSIX-only 跳过。唯一失败是 `MCP task leases prevent duplicate owners and bind result proposals to an active claim` 在 Windows MCP client registry ACL 子进程中失败；独立重跑该用例 1/1 通过。ACL/子进程宿主稳定性仍 NOT VERIFIED。
-- **NOT VERIFIED**：Firefox/WebKit 共享文件 + MCP 协作流程、lease 自然到期浏览器 UI 流程、自动因 task-ineligible 释放租约策略、真实客户端身份认证及整体阶段 8/9 验收。
+- **NOT VERIFIED**：Firefox/WebKit 完整共享文件 + MCP 协作流程、自动因 task-ineligible 释放租约策略、真实客户端身份认证及整体阶段 8/9 验收。
 
 三次协调浏览器早期尝试发现共享快照文件要等浏览器端导入 inbox release 后才包含释放事件。第一次在候选审查前过早刷新 inbox，第二次检查 toast 后立即读取快照，均未证明持久化 release。最终用例显式检查 inbox，再等待共享快照包含对应 release event 后通过。所有尝试均保留在 `docs/release/evidence/ultimate-stage8/task-claim-state-20261203/`。本检查点不把 MCP 临时 claim 看成 authenticated client identity，也不在 task 状态改变时自动伪造 release 事件。阶段 8 仍为 **IN PROGRESS**。
 
@@ -424,3 +424,14 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED**：真实用户跨客户端接续、屏幕阅读器和人工辅助技术评审，以及阶段 8/6/9 完整验收。Firefox 的完整项目记忆套件和其他操作系统仍未验证。
 
 初次 Chromium 尝试把应用生成的会话 ID 当作固定值，已改为比较初始与更新后的真实证据引用。WebKit 首次尝试的卡片定位只命中旧状态；诊断确认签名替换仍在进行时需使用更长的等待窗口。最终三引擎专项均通过。失败与最终日志均保留在 `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`，SHA-256 清单在该目录内。代码、测试和验收证据提交：`02b1ec8d4d65e08350d44e1a99d346ecdda88918`。记忆及任务整体易用性审查仍未完成，阶段 8 仍为 **IN PROGRESS**。
+
+## 2026-12-04：任务租约到期后的界面更新
+
+项目库此前只在加载任务列表时重新推导认领状态。未连接 MCP 更新收件箱时，打开的项目库可能在租约到期后继续显示“认领中”。现在为最近到期的 active lease 设置一次性本地刷新，到期时重读任务认领记录；此刷新只更新展示状态，不写入自动 release 事件。
+
+- **VERIFIED**：通过 MCP 创建带 60 秒期限的任务认领事件，纳入合法项目备份并恢复为独立项目副本。未连接更新收件箱时，Chromium、Firefox、WebKit 的打开页面各通过 1/1，浏览器时钟越过租期后显示 expired，页面未重载。
+- **VERIFIED**：完整 Chromium 任务协作浏览器文件通过 2/2，覆盖自然到期及既有 claim、renew、release、候选审核、备份恢复流程。
+- **VERIFIED**：Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；`npm run check` 及 `npm run build` 的 TypeScript、生产 Web 和 CLI 构建通过。
+- **NOT VERIFIED**：实际外部客户端部署和真实身份认证、task-ineligible 状态自动释放策略、Firefox/WebKit 完整共享文件 + MCP 流程、辅助技术人工验收及完整阶段 8/9。
+
+早期尝试发现固定时钟 API 不推进 `Date.now()`。一次通过的早期用例仍连接着 inbox，因此没有证明断开 inbox 时的自动刷新，未计入验收。后续改为从 MCP inbox 取真实 lease 事件，更新备份记录链并恢复隔离副本，再断开 inbox 验证页面计时器。相关失败、未计入验收的早期通过日志和最终日志均保存在 `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`，最终 SHA-256 清单按提交后的 Git 对象字节生成。阶段 8 仍为 **IN PROGRESS**。
