@@ -38,6 +38,8 @@ const MAX_AI_SESSIONS = 4;
 const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
+const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
+const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
 function diagnosticMessage(value: unknown, fallback: string): string {
   if (value instanceof Error) return value.message;
@@ -181,6 +183,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
   const [working, setWorking] = useState('');
+  const [browseQuery, setBrowseQuery] = useState('');
+  const [browseCategory, setBrowseCategory] = useState<MemoryCategory | 'all'>('all');
+  const [browseStatus, setBrowseStatus] = useState<MemoryStatus | 'all'>('all');
+  const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(12000);
   const [filterCategory, setFilterCategory] = useState<MemoryCategory | 'all'>('all');
@@ -216,6 +222,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const visibleMemoryFacts = useMemo(() => {
+    const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
+    return projectedFacts.filter(fact => {
+      if (browseCategory !== 'all' && fact.category !== browseCategory) return false;
+      if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
+      if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
+      if (!normalizedQuery) return true;
+      const searchableText = `${fact.topic}\n${fact.statement}`.normalize('NFKC').toLocaleLowerCase(lang);
+      return searchableText.includes(normalizedQuery);
+    });
+  }, [browseCategory, browseQuery, browseStatus, browseTaskState, lang, projectedFacts]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -707,7 +724,23 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
-    <div className="memory-fact-list">{projectedFacts.map(fact => {
+    {!!facts.length && <section className="memory-browse" aria-label={t.memoryBrowseTitle}>
+      <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
+      <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
+        <option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>)}
+      </select></label>
+      <label><span>{t.memoryBrowseStatus}</span><select value={browseStatus} onChange={event => setBrowseStatus(event.target.value as MemoryStatus | 'all')}>
+        <option value="all">{t.memoryFilterAll}</option>{memoryStatuses.map(value => <option key={value} value={value}>{memoryStatusLabel(value, t)}</option>)}
+      </select></label>
+      <label><span>{t.memoryBrowseTaskProgress}</span><select value={browseTaskState} onChange={event => setBrowseTaskState(event.target.value as TaskState | 'all')}>
+        <option value="all">{t.memoryFilterAll}</option>{taskStates.map(value => <option key={value} value={value}>{taskStateLabel(value, t)}</option>)}
+      </select></label>
+      <p className="memory-browse-count" role="status" aria-live="polite">{t.memoryBrowseCount
+        .replace('{shown}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))
+        .replace('{total}', new Intl.NumberFormat(lang).format(projectedFacts.length))}</p>
+    </section>}
+    {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty">{t.memoryBrowseEmpty}</p>}
+    <div className="memory-fact-list">{visibleMemoryFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);

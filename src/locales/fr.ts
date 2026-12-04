@@ -335,6 +335,7 @@ const fr: Record<TranslationKey, string> = {
   memoryCommit: 'SHA du commit', memoryCommand: 'Commande de test', memoryEvidenceExcerpt: 'Texte observé ou sortie du test',
   memoryUserRecordedDisclaimer: 'ThreadPack enregistre cette preuve de dépôt ou de test sans inspecter le dépôt ni relancer le test.',
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',
+  memoryBrowseTitle: 'Parcourir la mémoire du projet', memoryBrowseSearch: 'Rechercher dans la mémoire', memoryBrowseSearchPlaceholder: 'Rechercher des sujets et des énoncés', memoryBrowseCategory: 'Type de mémoire', memoryBrowseStatus: 'État du cycle de vie', memoryBrowseTaskProgress: 'Avancement des tâches', memoryBrowseCount: '{shown} sur {total} entrées affichées.', memoryBrowseEmpty: 'Aucune entrée ne correspond à ces filtres.',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',
   memorySaveConfirmed: 'Confirmer et enregistrer', memorySaveReview: 'Enregistrer à vérifier', memorySavedConfirmed: 'Fait confirmé enregistré.',

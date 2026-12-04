@@ -913,6 +913,7 @@ test('task cards expose task progress separately from review status in all langu
     await form.locator('textarea').nth(0).fill(statement);
     let evidenceIndex = 1;
     if (category === 'task') {
+      await expect(selects.nth(1)).toBeVisible();
       await selects.nth(1).selectOption(state!);
       evidenceIndex++;
     }
@@ -922,6 +923,7 @@ test('task cards expose task progress separately from review status in all langu
     await selects.nth(evidenceIndex + 3).selectOption({ index: 0 });
     await form.locator('textarea').nth(1).fill(statement);
     await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
   };
 
   await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
@@ -950,6 +952,104 @@ test('task cards expose task progress separately from review status in all langu
     await expect(blocked.locator('.memory-task-progress')).toContainText(language.progress);
     await expect(blocked.locator('.memory-task-progress')).toContainText(language.blocked);
     await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
+  }
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test('project memory browse filters combine task progress, lifecycle, category and text in all languages', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await importConversation(page, 'memory-browse-filters.json',
+    'Review the deployment checklist before release. Resolve the blocked migration test before deployment. Keep replies concise.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  const addFact = async (category: 'task' | 'preference', topic: string, statement: string, state?: 'in-progress' | 'blocked') => {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    const selects = form.locator('select');
+    await selects.nth(0).selectOption(category);
+    await form.locator('input').nth(0).fill(topic);
+    await form.locator('textarea').nth(0).fill(statement);
+    let evidenceIndex = 1;
+    if (category === 'task') {
+      await expect(selects.nth(1)).toBeVisible();
+      await selects.nth(1).selectOption(state!);
+      evidenceIndex++;
+    }
+    await selects.nth(evidenceIndex).selectOption('conversation');
+    await selects.nth(evidenceIndex + 1).selectOption({ label: 'Runtime decisions' });
+    await selects.nth(evidenceIndex + 2).selectOption('1');
+    await selects.nth(evidenceIndex + 3).selectOption({ index: 0 });
+    await form.locator('textarea').nth(1).fill(statement);
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+  };
+
+  await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
+  await addFact('task', 'Migration test', 'Resolve the blocked migration test before deployment.', 'blocked');
+  await addFact('preference', 'Reply style', 'Keep replies concise.');
+
+  const browse = dialog.getByRole('region', { name: 'Browse project memory', exact: true });
+  const search = browse.locator('input[type="search"]');
+  const category = browse.locator('select').nth(0);
+  const status = browse.locator('select').nth(1);
+  const progress = browse.locator('select').nth(2);
+  await expect(search).toHaveAccessibleName('Search memories');
+  await expect(category).toHaveAccessibleName('Memory type');
+  await expect(status).toHaveAccessibleName('Lifecycle status');
+  await expect(progress).toHaveAccessibleName('Task progress');
+  await expect(browse.getByRole('status')).toHaveText('Showing 3 of 3 entries.');
+
+  await category.selectOption('task');
+  await expect(browse.getByRole('status')).toHaveText('Showing 2 of 3 entries.');
+  await expect(dialog.locator('.memory-fact-list .memory-fact')).toHaveCount(2);
+  await progress.selectOption('in-progress');
+  await expect(browse.getByRole('status')).toHaveText('Showing 1 of 3 entries.');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Deployment checklist');
+  await expect(dialog.locator('.memory-fact-list')).not.toContainText('Migration test');
+  await progress.selectOption('blocked');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Migration test');
+  await expect(dialog.locator('.memory-fact-list')).not.toContainText('Deployment checklist');
+
+  await progress.selectOption('all');
+  await status.selectOption('confirmed');
+  await expect(browse.getByRole('status')).toHaveText('Showing 0 of 3 entries.');
+  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No entries match these filters.');
+
+  await status.selectOption('all');
+  await category.selectOption('all');
+  await search.fill('blocked migration');
+  await expect(browse.getByRole('status')).toHaveText('Showing 1 of 3 entries.');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Migration test');
+  await expect(dialog.locator('.memory-fact-list')).not.toContainText('Reply style');
+  await search.fill('concise');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Reply style');
+
+  const locales = [
+    { label: 'English', dialog: 'Local project library', title: 'Browse project memory', search: 'Search memories', category: 'Memory type', status: 'Lifecycle status', progress: 'Task progress' },
+    { label: '简体中文', dialog: '本地项目库', title: '浏览项目记忆', search: '搜索记忆', category: '记忆类别', status: '生命周期状态', progress: '任务进度' },
+    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'プロジェクトメモリを閲覧', search: 'メモリを検索', category: 'メモリの種類', status: 'ライフサイクル状態', progress: 'タスクの進捗' },
+    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Parcourir la mémoire du projet', search: 'Rechercher dans la mémoire', category: 'Type de mémoire', status: 'État du cycle de vie', progress: 'Avancement des tâches' },
+    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Explorar la memoria del proyecto', search: 'Buscar en la memoria', category: 'Tipo de memoria', status: 'Estado del ciclo de vida', progress: 'Progreso de tarea' },
+  ];
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  for (const locale of locales) {
+    await languagePicker.selectOption({ label: locale.label });
+    const localizedDialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
+    const localizedBrowse = localizedDialog.getByRole('region', { name: locale.title, exact: true });
+    const localizedSearch = localizedBrowse.locator('input[type="search"]');
+    const localizedFilters = localizedBrowse.locator('select');
+    await expect(localizedSearch).toBeVisible();
+    await expect(localizedSearch).toHaveAccessibleName(locale.search);
+    await expect(localizedFilters.nth(0)).toHaveAccessibleName(locale.category);
+    await expect(localizedFilters.nth(1)).toHaveAccessibleName(locale.status);
+    await expect(localizedFilters.nth(2)).toHaveAccessibleName(locale.progress);
+    await expectReadableTextContrast(localizedSearch);
   }
 
   await page.setViewportSize({ width: 360, height: 780 });

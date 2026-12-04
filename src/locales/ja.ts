@@ -227,6 +227,7 @@ const ja: Record<TranslationKey, string> = {
   memoryCommit: 'コミット SHA', memoryCommand: 'テストコマンド', memoryEvidenceExcerpt: '確認した内容またはテスト出力',
   memoryUserRecordedDisclaimer: 'ThreadPack はコードやテストの証拠を記録しますが、リポジトリの検査やテストの再実行は行いません。',
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',
+  memoryBrowseTitle: 'プロジェクトメモリを閲覧', memoryBrowseSearch: 'メモリを検索', memoryBrowseSearchPlaceholder: 'トピックと記述を検索', memoryBrowseCategory: 'メモリの種類', memoryBrowseStatus: 'ライフサイクル状態', memoryBrowseTaskProgress: 'タスクの進捗', memoryBrowseCount: '{total} 件中 {shown} 件を表示', memoryBrowseEmpty: '条件に一致するメモリはありません。',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',
   memorySaveConfirmed: '確認して保存', memorySaveReview: '確認待ちで保存', memorySavedConfirmed: '確認済みの事実を保存しました。',

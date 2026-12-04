@@ -225,6 +225,7 @@ const en = {
   memoryCommit: 'Commit SHA', memoryCommand: 'Test command', memoryEvidenceExcerpt: 'Observed text or test output',
   memoryUserRecordedDisclaimer: 'ThreadPack records this repository or test evidence but does not inspect the repository or rerun the test.',
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',
+  memoryBrowseTitle: 'Browse project memory', memoryBrowseSearch: 'Search memories', memoryBrowseSearchPlaceholder: 'Search topics and statements', memoryBrowseCategory: 'Memory type', memoryBrowseStatus: 'Lifecycle status', memoryBrowseTaskProgress: 'Task progress', memoryBrowseCount: 'Showing {shown} of {total} entries.', memoryBrowseEmpty: 'No entries match these filters.',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',
   memorySaveConfirmed: 'Confirm and save', memorySaveReview: 'Save for review', memorySavedConfirmed: 'Confirmed fact saved.',
