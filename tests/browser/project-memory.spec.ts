@@ -1960,6 +1960,9 @@ test('restoring the same backup twice opens its existing project without replaci
   await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
   await expect(dialog.locator(`.project-archived-item[data-project-id="${importedId}"]`)).toBeVisible();
   await restoreBackup(page, dialog, 'repeated-source-backup-again.jsonl', backup);
+  const completion = dialog.locator('.project-backup-completion');
+  await expect(completion.getByRole('status')).toHaveText('This backup was already imported. The existing project was opened without replacing its current data.');
+  await expect(completion.locator('dl > div').nth(1).locator('dd')).toHaveText('v2 → v9');
   await expect(dialog.locator('.project-list-item')).toHaveCount(projectIdsBeforeRepeat.length);
   const projectIds = await dialog.locator('.project-list-item').evaluateAll(items => items.map(item => item.getAttribute('data-project-id')));
   const afterImportStates = await Promise.all(projectIds.filter((id): id is string => !!id)
@@ -2056,6 +2059,10 @@ test('a legacy AI record claiming confirmed is read as a proposal and requires e
   await expect(perMemoryPreview.getByRole('listitem')).toContainText('Confirmed (source status) → Needs review');
   await expect(perMemoryPreview).not.toContainText('Keep the release process controlled.');
   await confirmBackupRestore(dialog);
+  const completion = dialog.locator('.project-backup-completion');
+  await expect(completion.getByRole('status')).toHaveText('The backup was restored and validated as a separate project.');
+  await expect(completion.locator('dl')).toContainText('v2 → v9');
+  await expect(completion).toContainText('All records passed validation during import. This legacy version has no v9 manifest.');
   await expect(dialog.locator('.project-list-item[aria-pressed="true"]')).toContainText('Legacy v2');
   const record = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Keep the release process controlled.' });
   await expect(record).toContainText('Legacy AI record claimed confirmation');
@@ -2297,6 +2304,9 @@ test('restore replays a verified prefix, rejects a changed prefix, then resumes 
   await resumePage.goto('/');
   dialog = await openProjectMemory(resumePage);
   await restoreBackup(resumePage, dialog, 'resumable-source.jsonl', contents);
+  const completion = dialog.locator('.project-backup-completion');
+  await expect(completion.getByRole('status')).toHaveText('The interrupted restore resumed and completed.');
+  await expect(completion.locator('dl > div').nth(1).locator('dd')).toHaveText('v1 → v9');
   await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
   await expect(resumePage.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
   await expect(dialog.locator('.project-list-item')).toHaveCount(2);

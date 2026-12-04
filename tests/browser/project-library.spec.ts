@@ -86,6 +86,51 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
+test('backup restore shows a localized migration result with verified source and target counts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await importConversation(page, 'migration-summary.json', 'The release checklist must stay local.');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Migration summary source');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(dialog.locator('.project-session-item')).toContainText('Version 1');
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  expect(backupPath).toBeTruthy();
+  const backup = await readFile(backupPath!, 'utf8');
+  await importBackup(page, dialog, 'migration-summary-copy.jsonl', Buffer.from(backup));
+
+  const completion = page.locator('.project-dialog .project-backup-completion');
+  await expect(completion).toBeVisible();
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  const locales = [
+    { label: 'English', dialog: 'Local project library', title: 'Backup import result', outcome: 'The backup was restored and validated as a separate project.', project: 'Migration summary source', versionLabel: 'Migration path', records: 'Version 9, total records: 4. Sessions: 1, history entries: 1, memory entries: 0, candidate updates: 0, task events: 0, trust records: 0, migrations: 0.', integrity: 'All records and the v9 manifest passed verification.', trust: 'Imported confirmations and lifecycle signatures remain untrusted on this device.', dismiss: 'Dismiss result' },
+    { label: '简体中文', dialog: '本地项目库', title: '备份导入结果', outcome: '备份已完成校验，并恢复为独立项目。', project: 'Migration summary source', versionLabel: '迁移路径', records: '格式 v9，记录总数 4。会话 1，历史版本 1，记忆 0，候选更新 0，任务事件 0，信任记录 0，迁移记录 0。', integrity: '所有记录和 v9 清单均已通过验证。', trust: '导入的确认和生命周期签名在此设备上仍未建立信任。', dismiss: '关闭结果' },
+    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'バックアップの取り込み結果', outcome: 'バックアップの検証が完了し、別のプロジェクトとして復元されました。', project: 'Migration summary source', versionLabel: '移行経路', records: '形式 v9、レコード総数 4。会話 1、履歴 1、メモリ 0、候補更新 0、タスクイベント 0、信頼記録 0、移行記録 0。', integrity: 'すべてのレコードと v9 マニフェストを検証しました。', trust: '取り込まれた確認とライフサイクル署名は、この端末では未信頼のままです。', dismiss: '結果を閉じる' },
+    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Résultat de l’importation', outcome: 'La sauvegarde a été validée et restaurée dans un projet distinct.', project: 'Migration summary source', versionLabel: 'Parcours de migration', records: 'Format v9, nombre total d’enregistrements : 4. Sessions : 1, éléments d’historique : 1, faits mémoire : 0, mises à jour candidates : 0, événements de tâche : 0, éléments de confiance : 0, migrations : 0.', integrity: 'Tous les enregistrements et le manifeste v9 ont été vérifiés.', trust: 'Les confirmations importées et les signatures du cycle de vie restent non fiables sur cet appareil.', dismiss: 'Fermer le résultat' },
+    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Resultado de la importación', outcome: 'La copia se validó y se restauró como proyecto independiente.', project: 'Migration summary source', versionLabel: 'Ruta de migración', records: 'Formato v9, total de registros: 4. Sesiones: 1, elementos de historial: 1, datos de memoria: 0, actualizaciones candidatas: 0, eventos de tarea: 0, registros de confianza: 0, migraciones: 0.', integrity: 'Se verificaron todos los registros y el manifiesto v9.', trust: 'Las confirmaciones importadas y las firmas del ciclo de vida siguen sin confianza en este dispositivo.', dismiss: 'Cerrar resultado' },
+  ];
+  for (const locale of locales) {
+    await languagePicker.selectOption({ label: locale.label });
+    const localizedDialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
+    await expect(localizedDialog.locator('.project-backup-completion')).toBeVisible();
+    await expect(completion.getByRole('heading', { name: locale.title, exact: true })).toBeVisible();
+    await expect(completion.getByRole('status')).toHaveText(locale.outcome);
+    await expect(completion.locator('dl')).toContainText(locale.project);
+    await expect(completion.locator('dl > div').nth(1).locator('dt')).toHaveText(locale.versionLabel);
+    await expect(completion.locator('dl > div').nth(1).locator('dd')).toHaveText('v9 → v9');
+    await expect(completion).toContainText(locale.records);
+    await expect(completion).toContainText(locale.integrity);
+    await expect(completion).toContainText(locale.trust);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await completion.getByRole('button', { name: locales.at(-1)!.dismiss, exact: true }).click();
+  await expect(completion).toHaveCount(0);
+});
+
 test('project library metadata and guidance meet readable text contrast', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 800 });

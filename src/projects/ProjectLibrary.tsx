@@ -35,6 +35,15 @@ type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
   | { phase: 'failed'; error: string };
+interface BackupCompletionSummary {
+  outcome: 'restored' | 'resumed' | 'already-imported';
+  projectName: string;
+  sourceVersion: ProjectBackupPreflightResult['version'];
+  targetVersion: ProjectBackupPreflightResult['targetVersion'];
+  totalRecords: number;
+  recordCounts: ProjectBackupPreflightResult['recordCounts'];
+  manifestVerified: boolean;
+}
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 interface Props {
   activeSession: ActiveSession | null;
@@ -73,6 +82,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupRestoreError, setBackupRestoreError] = useState('');
   const [backupPreflight, setBackupPreflight] = useState<BackupPreflightState | null>(null);
+  const [backupCompletion, setBackupCompletion] = useState<BackupCompletionSummary | null>(null);
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
@@ -133,6 +143,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectBackupFile(file: File | null) {
     if (!file) return;
+    setBackupCompletion(null);
     setBackupFile(file);
     setBackupRestoreError('');
     setBackupRestoreProgress(null);
@@ -512,6 +523,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
         throw new Error(t.projectBackupRestoreFailed);
       }
+      setBackupCompletion({
+        outcome: restored.alreadyImported ? 'already-imported' : restored.resumed ? 'resumed' : 'restored',
+        projectName: restored.project.name,
+        sourceVersion: backupPreflight.result.version,
+        targetVersion: backupPreflight.result.targetVersion,
+        totalRecords: backupPreflight.result.totalRecords,
+        recordCounts: { ...backupPreflight.result.recordCounts },
+        manifestVerified: backupPreflight.result.manifestVerified,
+      });
       setBackupFile(null);
       setBackupPreflight(null);
       setBackupRestoreProgress(null);
@@ -617,7 +637,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return value === null ? t.projectDiagnosticUnknown : `${new Intl.NumberFormat(lang).format(value)} ${t.projectBackupRestoreBytes}`;
   }
 
-  function formatBackupPreflightSummary(result: ProjectBackupPreflightResult) {
+  function formatBackupPreflightSummary(result: Pick<ProjectBackupPreflightResult, 'recordCounts' | 'version' | 'totalRecords'>) {
     const counts = result.recordCounts;
     const values = {
       version: result.version,
@@ -668,6 +688,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   return <div className="project-library">
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
     <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
+    {backupCompletion && <section className="project-backup-completion" aria-labelledby="project-backup-completion-heading">
+      <div><h3 id="project-backup-completion-heading">{t.projectBackupCompletionTitle}</h3><p role="status">{backupCompletion.outcome === 'already-imported' ? t.projectBackupCompletionAlreadyImported
+        : backupCompletion.outcome === 'resumed' ? t.projectBackupCompletionResumed : t.projectBackupCompletionRestored}</p></div>
+      <dl>
+        <div><dt>{t.projectBackupRestoreProject}</dt><dd>{backupCompletion.projectName}</dd></div>
+        <div><dt>{t.projectBackupCompletionVersion}</dt><dd>{t.projectBackupCompletionVersionPath
+          .replace('{source}', new Intl.NumberFormat(lang).format(backupCompletion.sourceVersion))
+          .replace('{target}', new Intl.NumberFormat(lang).format(backupCompletion.targetVersion))}</dd></div>
+      </dl>
+      <p>{formatBackupPreflightSummary({ version: backupCompletion.sourceVersion, totalRecords: backupCompletion.totalRecords, recordCounts: backupCompletion.recordCounts })}</p>
+      <p>{backupCompletion.manifestVerified ? t.projectBackupCompletionManifestVerified : t.projectBackupCompletionLegacyValidated}</p>
+      <p>{t.projectBackupCompletionTrust}</p>
+      <button className="button secondary small" onClick={() => setBackupCompletion(null)}>{t.projectBackupCompletionDismiss}</button>
+    </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>

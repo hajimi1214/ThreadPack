@@ -66,6 +66,13 @@
 .project-backup-restore dl>div{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:8px;}
 .project-backup-restore dt{color:#5a6d86;}
 .project-backup-restore dd{margin:0;color:#304968;overflow-wrap:anywhere;}
+.project-backup-completion{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #d6e7df;border-left:3px solid #3f7a72;border-radius:5px;background:#f5faf7;color:#455f57;font-size:10px;line-height:1.6;}
+.project-backup-completion h3{margin:0;color:#2d5c51;font-size:12px;}
+.project-backup-completion p{margin:0;overflow-wrap:anywhere;}
+.project-backup-completion dl{display:grid;gap:4px;margin:0;}
+.project-backup-completion dl>div{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:8px;}
+.project-backup-completion dt{color:#526b62;}
+.project-backup-completion dd{margin:0;color:#294d43;overflow-wrap:anywhere;}
 .project-backup-preflight{display:grid;gap:4px;padding:9px 10px;border:1px solid #d7e3ef;border-radius:6px;background:#fff;color:#52657e;}
 .project-backup-preflight strong{color:#304968;font-size:11px;}
 .project-backup-preflight p,.project-backup-preflight small,.project-backup-preflight-error p{margin:0;overflow-wrap:anywhere;}

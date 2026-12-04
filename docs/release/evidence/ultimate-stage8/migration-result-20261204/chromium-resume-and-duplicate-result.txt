@@ -1,0 +1,13 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep restoring the same backup twice|restore replays a verified prefix
+
+
+Running 2 tests using 1 worker
+
+(node:34456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-memory.spec.ts:1936:1 › restoring the same backup twice opens its existing project without replacing newer local history (5.1s)
+  ok 2 [chromium] › tests\browser\project-memory.spec.ts:2217:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (8.1s)
+
+  2 passed (15.1s)
