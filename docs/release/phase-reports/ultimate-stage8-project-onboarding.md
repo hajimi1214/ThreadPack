@@ -418,8 +418,9 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 
 项目记忆卡片此前把任务和普通事实都显示相同的“更正或替换”操作。任务卡片现在使用明确的“更新任务”动词，打开现有候选更正表单并预填当前 taskState。用户取消时保留原记忆和进度；确认修改仍沿用已验证事实的替换/确认工作流，不直接覆盖已签名事实。
 
-- **VERIFIED**：任务卡片回归在 Chromium、Firefox、WebKit 各通过 1/1，五语言核验专用操作标签。打开任务更新表单会预填 in-progress，取消后事实仍为 needs-review，taskState 仍为 in-progress。
-- **VERIFIED**：完整 Chromium 项目记忆套件通过 51/51；全量 Windows `npm test` 为 288 项中 287 通过、0 失败、1 项 POSIX-only ACL 跳过；TypeScript 与生产 Web/CLI 构建通过。
-- **NOT VERIFIED**：确认新进度后的真实用户跨客户端接续、辅助技术人工评审，以及阶段 8/6/9 完整验收。此切片验证操作入口、预填和取消行为，不声称用户已实际提交或确认一次任务进度更新。
+- **VERIFIED**：任务卡片入口流程在 Chromium、Firefox、WebKit 各通过 1/1，五语言核验专用操作标签，预填 in-progress，取消后原事实仍为 needs-review 且进度仍为 in-progress。
+- **VERIFIED**：独立任务进度更新流程在 Chromium、Firefox、WebKit 各通过 1/1。通过 UI 把已签名任务从 in-progress 更新为 blocked，检查旧事实被撤销并标为 superseded，新事实通过 supersedes 互链并得到新的已认证签名，原会话证据引用保持一致，信任事件顺序和序号正确。页面重载后旧状态、历史和新进度仍正确。
+- **VERIFIED**：完整 Chromium 项目记忆套件通过 52/52；Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；`npm run build` 中 TypeScript 检查、生产 Web 构建及 CLI 构建通过。
+- **NOT VERIFIED**：真实用户跨客户端接续、屏幕阅读器和人工辅助技术评审，以及阶段 8/6/9 完整验收。Firefox 的完整项目记忆套件和其他操作系统仍未验证。
 
-证据和哈希清单：`docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`。测试只在编辑表单后取消，避免改变信任状态或伪造一次已确认更新。记忆及任务整体易用性审查仍未完成。
+初次 Chromium 尝试把应用生成的会话 ID 当作固定值，已改为比较初始与更新后的真实证据引用。WebKit 首次尝试的卡片定位只命中旧状态；诊断确认签名替换仍在进行时需使用更长的等待窗口。最终三引擎专项均通过。失败与最终日志均保留在 `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`，SHA-256 清单在该目录内。记忆及任务整体易用性审查仍未完成，阶段 8 仍为 **IN PROGRESS**。

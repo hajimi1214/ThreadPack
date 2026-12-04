@@ -1,0 +1,49 @@
+[WebServer] (node:40580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:27588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact (26.8s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' }).locator('.memory-task-progress')
+    Expected substring: "Blocked"
+    Received string:    "Task progress: In progress"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' }).locator('.memory-task-progress') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' }).locator('.memory-task-progress')
+        13 × locator resolved to <span class="memory-task-progress">Task progress: In progress</span>
+           - unexpected value "Task progress: In progress"
+
+
+      1010 |   const updated = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' });
+      1011 |   await expect(updated).toContainText('Signed by this project’s local trusted key');
+    > 1012 |   await expect(updated.locator('.memory-task-progress')).toContainText('Blocked');
+           |                                                          ^
+      1013 |   await expect(dialog.locator('.memory-fact.superseded').filter({ hasText: 'Review the deployment checklist before release.' }))
+      1014 |     .toContainText('Superseded');
+      1015 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1012:58
+
+    Error Context: test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact

@@ -967,6 +967,98 @@ test('task cards expose task progress separately from review status in all langu
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
 });
 
+test('updating a confirmed task signs its changed progress and links the replaced fact', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await importConversation(page, 'confirmed-task-progress-update.json',
+    'Review the deployment checklist before release.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await setupLocalProjectTrust(page, dialog);
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('input').nth(0).fill('Deployment checklist');
+  await form.locator('textarea').nth(0).fill('Review the deployment checklist before release.');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('select').nth(2).selectOption('conversation');
+  await form.locator('select').nth(3).selectOption({ label: 'Runtime decisions' });
+  await form.locator('select').nth(4).selectOption('1');
+  await form.locator('select').nth(5).selectOption({ index: 0 });
+  await form.locator('textarea').nth(1).fill('Review the deployment checklist before release.');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' });
+  await expect(original).toContainText('Signed by this project’s local trusted key');
+  await expect(original.locator('.memory-task-progress')).toContainText('In progress');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  expect(before.events.map(event => event.eventType)).toEqual(['claim.confirmed']);
+  const initialFact = before.facts.find(item => item.taskState === 'in-progress') as
+    { evidence?: { sessionId?: string; messageId?: string }[] } | undefined;
+  expect(initialFact?.evidence?.[0]?.sessionId).toBeTruthy();
+  expect(initialFact?.evidence?.[0]?.messageId).toBeTruthy();
+
+  await original.getByRole('button', { name: 'Update task', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await expect(form.locator('select').nth(1)).toHaveValue('in-progress');
+  await form.locator('select').nth(1).selectOption('blocked');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  const updated = dialog.locator('.memory-task-progress').filter({ hasText: 'Blocked' })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  await expect(updated).toHaveClass(/memory-fact confirmed/);
+  await expect(updated).toContainText('Review the deployment checklist before release.');
+  await expect(updated).toContainText('Signed by this project’s local trusted key');
+  await expect(dialog.locator('.memory-fact.superseded').filter({ hasText: 'Review the deployment checklist before release.' }))
+    .toContainText('Superseded');
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const originalFact = after.facts.find(item => item.taskState === 'in-progress') as
+    { id: string; status?: string; supersededBy?: string; confirmationEventId?: string; confirmationRevocationEventId?: string; confirmationTrust?: string; evidence?: { sessionId?: string; messageId?: string }[] } | undefined;
+  const updatedFact = after.facts.find(item => item.taskState === 'blocked') as
+    { id: string; status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string; evidence?: { sessionId?: string; messageId?: string }[] } | undefined;
+  expect(originalFact?.status).toBe('superseded');
+  expect(originalFact?.confirmationTrust).toBe('revoked');
+  expect(updatedFact?.status).toBe('confirmed');
+  expect(updatedFact?.confirmationTrust).toBe('authenticated');
+  expect(updatedFact?.confirmationEventId).toBeTruthy();
+  expect(updatedFact?.supersedes).toBe(originalFact?.id);
+  expect(originalFact?.supersededBy).toBe(updatedFact?.id);
+  expect(originalFact?.confirmationRevocationEventId).toBeTruthy();
+  expect(originalFact?.evidence?.[0]).toMatchObject({
+    sessionId: initialFact!.evidence![0]!.sessionId, messageId: initialFact!.evidence![0]!.messageId,
+  });
+  expect(updatedFact?.evidence?.[0]).toMatchObject({
+    sessionId: initialFact!.evidence![0]!.sessionId, messageId: initialFact!.evidence![0]!.messageId,
+  });
+  expect(after.trustSequence).toBe(before.trustSequence + 2);
+  expect(after.events.slice(-2).map(event => event.eventType)).toEqual([
+    'claim.confirmation-revoked', 'claim.confirmed',
+  ]);
+  expect(after.events.at(-2)?.details).toMatchObject({ reason: 'superseded', toStatus: 'superseded' });
+  expect(after.events.at(-2)?.details?.confirmationEventId).toBe(originalFact?.confirmationEventId);
+  expect(after.events.at(-2)?.subjectId).toBe(originalFact?.id);
+  expect(after.events.at(-1)?.subjectId).toBe(updatedFact?.id);
+
+  await page.reload();
+  const restoredDialog = await openProjectMemory(page);
+  await restoredDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  const restoredOriginal = restoredDialog.locator('.memory-fact.superseded')
+    .filter({ hasText: 'Review the deployment checklist before release.' });
+  await expect(restoredOriginal.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(restoredOriginal.locator('.memory-status-history')).toContainText('Superseded');
+  const restoredUpdate = restoredDialog.locator('.memory-task-progress').filter({ hasText: 'Blocked' })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  await expect(restoredUpdate).toHaveClass(/memory-fact confirmed/);
+  await expect(restoredUpdate).toContainText('Review the deployment checklist before release.');
+  await expect(restoredUpdate).toContainText('Signed by this project’s local trusted key');
+});
+
 test('project memory browse filters combine task progress, lifecycle, category and text in all languages', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });

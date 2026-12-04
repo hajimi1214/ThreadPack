@@ -1,0 +1,47 @@
+[WebServer] (node:31184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:44920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:15252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact (4.2s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "messageId": "user-evidence",
+    -   "sessionId": "memory-session",
+    +   "messageId": "message-1",
+    +   "sessionId": "047daaf7-bebd-4592-b7e1-c75045e0c9dc",
+      }
+
+      1023 |   expect(originalFact?.supersededBy).toBe(updatedFact?.id);
+      1024 |   expect(originalFact?.confirmationRevocationEventId).toBeTruthy();
+    > 1025 |   expect(originalFact?.evidence?.[0]).toMatchObject({ sessionId: 'memory-session', messageId: 'user-evidence' });
+           |                                       ^
+      1026 |   expect(updatedFact?.evidence?.[0]).toMatchObject({ sessionId: 'memory-session', messageId: 'user-evidence' });
+      1027 |   expect(after.trustSequence).toBe(before.trustSequence + 2);
+      1028 |   expect(after.events.slice(-2).map(event => event.eventType)).toEqual([
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1025:39
+
+    Error Context: test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact
