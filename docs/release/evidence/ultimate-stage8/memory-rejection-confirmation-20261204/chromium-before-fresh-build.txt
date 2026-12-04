@@ -1,0 +1,49 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+
+Running 1 test using 1 worker
+
+(node:37960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (15.5s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }).getByText('Reject this fact? It will remain in project history.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }).getByText('Reject this fact? It will remain in project history.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }).getByText('Reject this fact? It will remain in project history.', { exact: true })
+
+
+      427 |     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+      428 |     const localizedPanel = page.locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' });
+    > 429 |     await expect(localizedPanel.getByText(locale.prompt, { exact: true })).toBeVisible();
+          |                                                                            ^
+      430 |     await expect(localizedPanel.getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+      431 |   }
+      432 |   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:429:76
+
+    Error Context: test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+ProcessExitCode: 1

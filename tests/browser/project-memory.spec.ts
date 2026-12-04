@@ -54,6 +54,12 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   return fact;
 }
 
+async function rejectFact(fact: Locator) {
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(fact).toContainText('Reject this fact? It will remain in project history.');
+  await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+}
+
 async function expectReadableTextContrast(locator: Locator) {
   const result = await locator.evaluate(element => {
     const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
@@ -409,7 +415,32 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   const conflict = dialog.locator('.memory-fact > p').getByText('The runtime requires a cloud connection.', { exact: true })
     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(conflict).toContainText('Needs review');
-  await conflict.getByRole('button', { name: 'Reject', exact: true }).click();
+  const rejectionPromptLocales = [
+    { label: 'English', reject: 'Reject', prompt: 'Reject this fact? It will remain in project history.', confirm: 'Confirm rejection', cancel: 'Cancel', status: 'Needs review' },
+    { label: '简体中文', reject: '拒绝', prompt: '拒绝这条事实？它仍会保留在项目历史中。', confirm: '确认拒绝', cancel: '取消', status: '需要审查' },
+    { label: '日本語', reject: '却下', prompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', confirm: '却下を確定', cancel: 'キャンセル', status: '確認が必要' },
+    { label: 'Français', reject: 'Rejeter', prompt: 'Rejeter ce fait ? Il restera dans l’historique du projet.', confirm: 'Confirmer le rejet', cancel: 'Annuler', status: 'À vérifier' },
+    { label: 'Español', reject: 'Rechazar', prompt: '¿Rechazar este hecho? Permanecerá en el historial del proyecto.', confirm: 'Confirmar rechazo', cancel: 'Cancelar', status: 'Requiere revisión' },
+  ];
+  for (const locale of rejectionPromptLocales) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+    const localizedPanel = page.locator('.project-dialog .memory-fact.needs-review > p')
+      .getByText('The runtime requires a cloud connection.', { exact: true })
+      .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+    await localizedPanel.locator('.memory-fact-actions').getByRole('button', { name: locale.reject, exact: true }).click();
+    await expect(localizedPanel.getByText(locale.prompt, { exact: true })).toBeVisible();
+    await expect(localizedPanel.locator('.memory-fact-reject-confirmation').getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+    await localizedPanel.locator('.memory-fact-reject-confirmation').getByRole('button', { name: locale.cancel, exact: true }).click();
+    await expect(localizedPanel).toContainText(locale.status);
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  const localizedConflict = page.locator('.project-dialog .memory-fact > p')
+    .getByText('The runtime requires a cloud connection.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  await expect(localizedConflict).toContainText('Needs review');
+  await expect(conflict).toContainText('Needs review');
+  await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
+  await rejectFact(conflict);
   const rejectedConflict = dialog.locator('.memory-fact.rejected > p').getByText('The runtime requires a cloud connection.', { exact: true })
     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(rejectedConflict).toContainText('Rejected', { timeout: 30_000 });
@@ -584,7 +615,7 @@ test('rejecting a fact invalidates generated Markdown and JSON context together'
   const context = dialog.getByRole('textbox', { name: 'Generate project context', exact: true });
   await expect(context).toHaveValue(/The runtime must remain offline\./);
   const rejected = dialog.locator('.memory-fact').filter({ hasText: 'The runtime must remain offline.' });
-  await rejected.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(rejected);
   await expect(context).toHaveCount(0);
   const backupDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -652,7 +683,7 @@ test('memory can be rejected after local signing-key loss without claiming the r
   await restoredDialog.locator('.project-list-item[data-project-id="' + activeProjectId + '"]').click();
   await expect(restoredDialog.getByLabel('Verifiable project confirmations')).toContainText('The active signing key is missing');
   const missingKeyFact = restoredDialog.locator('.memory-fact.confirmed').filter({ hasText: 'The cache must remain local.' });
-  await missingKeyFact.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(missingKeyFact);
   const rejected = restoredDialog.locator('.memory-fact.rejected').filter({ hasText: 'The cache must remain local.' });
   await expect(rejected).toContainText('Rejected');
   await expect(rejected).toContainText('Lifecycle status not authenticated');
@@ -912,7 +943,7 @@ test('rejected-claim duplicate protection is scoped to its project', async ({ pa
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const rejected = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
   await expect(rejected).toBeVisible();
-  await rejected.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(rejected);
   await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: statement })).toBeVisible();
 
   await dialog.locator('.project-create-row').getByLabel('Project name', { exact: true }).fill('Second isolated project');
@@ -959,7 +990,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const original = dialog.locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' });
   await expect(original).toContainText('Needs review');
-  await original.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(original);
   await expect(original).toContainText('Rejected');
   await expect(original).toContainText('Lifecycle event signed by this project’s local trusted key');
   await expect(original.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
@@ -1263,7 +1294,7 @@ test('an aborted rejection transaction leaves the candidate and trust chain unch
   const before = await readProjectMemorySnapshot(page, projectId!);
 
   await abortNextLifecycleTransaction(page, 'claim.rejected');
-  await candidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(candidate);
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
     .toBe('claim.rejected');
@@ -1277,7 +1308,7 @@ test('an aborted rejection transaction leaves the candidate and trust chain unch
   expect(afterAbort.trustHead).toBe(before.trustHead);
   expect(afterAbort.events).toEqual(before.events);
 
-  await candidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(candidate);
   await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: statement }))
     .toContainText('Lifecycle event signed by this project’s local trusted key');
   const completed = await readProjectMemorySnapshot(page, projectId!);
@@ -1352,7 +1383,7 @@ test('later rejection preserves the validity of an earlier signed confirmation r
 
   const original = dialog.locator('.memory-fact.needs-review:has(> p:text-is("The retention window is 30 days."))');
   await expect(original).toContainText('Confirmation was revoked');
-  await original.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(original);
   const rejected = dialog.locator('.memory-fact.rejected:has(> p:text-is("The retention window is 30 days."))');
   await expect(rejected).toContainText('Confirmation was revoked');
   await expect(rejected).toContainText('Lifecycle event signed by this project’s local trusted key');
@@ -2026,7 +2057,7 @@ test('v9 backup manifests reject corruption and rollback staging before a clean 
   await form.locator('textarea').nth(1).fill('The deprecated transport was HTTP.');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const rejected = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The deprecated transport was HTTP.' });
-  await rejected.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectFact(rejected);
 
   const originalProjectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(originalProjectId).toBeTruthy();

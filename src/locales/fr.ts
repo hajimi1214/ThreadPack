@@ -340,7 +340,7 @@ const fr: Record<TranslationKey, string> = {
   memoryReconsideredFrom: 'Réexamine un élément historique terminal',
   memoryLifecycleSigned: 'Événement de cycle de vie signé par la clé locale de confiance',
   memoryLifecycleUnverified: 'État du cycle de vie non authentifié', memoryLifecycleInvalid: 'Signature du cycle de vie invalide',
-  memoryOriginAI: 'Extrait par IA', memoryOriginUser: 'Saisi par l’utilisateur', memoryConfirmFact: 'Confirmer', memoryRejectFact: 'Rejeter',
+  memoryOriginAI: 'Extrait par IA', memoryOriginUser: 'Saisi par l’utilisateur', memoryConfirmFact: 'Confirmer', memoryRejectFact: 'Rejeter', memoryRejectConfirmPrompt: 'Rejeter ce fait ? Il restera dans l’historique du projet.', memoryRejectConfirm: 'Confirmer le rejet',
   memoryMarkReview: 'À vérifier', memoryCorrectFact: 'Corriger ou remplacer', memoryFactConfirmed: 'Fait confirmé.',
   memoryFactRejected: 'Proposition de mémoire rejetée.', memoryFactNeedsReview: 'Fait marqué à vérifier.',
   memoryConflictAlert: 'Des faits ont le même sujet mais diffèrent. Vérifiez-les ou remplacez explicitement l’ancien.',

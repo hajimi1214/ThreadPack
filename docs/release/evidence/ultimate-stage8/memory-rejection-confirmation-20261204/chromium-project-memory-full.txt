@@ -1,0 +1,65 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1
+
+
+Running 50 tests using 1 worker
+
+(node:31880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (7.7s)
+  ok  2 [chromium] › tests\browser\project-memory.spec.ts:466:1 › project fact metadata and evidence meet readable contrast (4.3s)
+  ok  3 [chromium] › tests\browser\project-memory.spec.ts:497:1 › project memory context search has a localized accessible name (4.1s)
+  ok  4 [chromium] › tests\browser\project-memory.spec.ts:517:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (5.3s)
+  ok  5 [chromium] › tests\browser\project-memory.spec.ts:583:1 › a project without facts can export its project-scoped context pack (2.0s)
+  ok  6 [chromium] › tests\browser\project-memory.spec.ts:599:1 › rejecting a fact invalidates generated Markdown and JSON context together (4.7s)
+  ok  7 [chromium] › tests\browser\project-memory.spec.ts:640:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (4.4s)
+  ok  8 [chromium] › tests\browser\project-memory.spec.ts:695:1 › production CSP uses browser-valid localhost and IPv4 loopback sources (664ms)
+  ok  9 [chromium] › tests\browser\project-memory.spec.ts:712:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (6.3s)
+  ok 10 [chromium] › tests\browser\project-memory.spec.ts:835:1 › user preferences are categorized, reviewed, and included with their lifecycle status (4.1s)
+  ok 11 [chromium] › tests\browser\project-memory.spec.ts:869:1 › task cards expose task progress separately from review status in all languages (5.1s)
+  ok 12 [chromium] › tests\browser\project-memory.spec.ts:929:1 › rejected-claim duplicate protection is scoped to its project (4.9s)
+  ok 13 [chromium] › tests\browser\project-memory.spec.ts:977:1 › rejected claims stay terminal until the user creates a linked review candidate (9.8s)
+  ok 14 [chromium] › tests\browser\project-memory.spec.ts:1125:1 › expired facts leave current context while preserving signed history after reload (5.4s)
+  ok 15 [chromium] › tests\browser\project-memory.spec.ts:1185:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (5.0s)
+  ok 16 [chromium] › tests\browser\project-memory.spec.ts:1244:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (3.8s)
+  ok 17 [chromium] › tests\browser\project-memory.spec.ts:1276:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (4.6s)
+  ok 18 [chromium] › tests\browser\project-memory.spec.ts:1323:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (4.7s)
+  ok 19 [chromium] › tests\browser\project-memory.spec.ts:1365:1 › later rejection preserves the validity of an earlier signed confirmation revocation (4.9s)
+  ok 20 [chromium] › tests\browser\project-memory.spec.ts:1403:1 › an aborted expiration transaction rolls back and the next read signs the due fact (6.0s)
+  ok 21 [chromium] › tests\browser\project-memory.spec.ts:1458:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry (6.7s)
+  ok 22 [chromium] › tests\browser\project-memory.spec.ts:1514:1 › a project-memory read retries two stale expiration snapshots without duplicate events (6.6s)
+  ok 23 [chromium] › tests\browser\project-memory.spec.ts:1605:1 › concurrent project-memory reads expire one fact once without failing either reader (6.2s)
+  ok 24 [chromium] › tests\browser\project-memory.spec.ts:1659:1 › an aborted supersession transaction preserves the original fact and trust head (4.6s)
+  ok 25 [chromium] › tests\browser\project-memory.spec.ts:1698:1 › an aborted replacement confirmation resumes from a signed supersession review state (5.2s)
+  ok 26 [chromium] › tests\browser\project-memory.spec.ts:1758:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (4.2s)
+  ok 27 [chromium] › tests\browser\project-memory.spec.ts:1829:1 › version-one project backups restore after the IndexedDB schema migration (3.3s)
+  ok 28 [chromium] › tests\browser\project-memory.spec.ts:1849:1 › project backup versions one through eight migrate with a deterministic untrusted history record (7.8s)
+  ok 29 [chromium] › tests\browser\project-memory.spec.ts:1902:1 › restoring the same backup twice opens its existing project without replacing newer local history (4.9s)
+  ok 30 [chromium] › tests\browser\project-memory.spec.ts:1942:1 › concurrent imports of the same backup publish only one restored project (5.2s)
+  ok 31 [chromium] › tests\browser\project-memory.spec.ts:1980:1 › restoring a v9 backup twice preserves its existing migration history (4.3s)
+  ok 32 [chromium] › tests\browser\project-memory.spec.ts:2006:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (3.2s)
+  ok 33 [chromium] › tests\browser\project-memory.spec.ts:2034:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (6.3s)
+  ok 34 [chromium] › tests\browser\project-memory.spec.ts:2121:1 › large backup preflight and restore expose progress before publishing the project (22.2s)
+  ok 35 [chromium] › tests\browser\project-memory.spec.ts:2176:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (8.1s)
+  ok 36 [chromium] › tests\browser\project-memory.spec.ts:2277:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (3.3s)
+  ok 37 [chromium] › tests\browser\project-memory.spec.ts:2331:1 › a damaged staged revision is rejected before publish and a clean import can retry (5.5s)
+  ok 38 [chromium] › tests\browser\project-memory.spec.ts:2423:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (5.6s)
+  ok 39 [chromium] › tests\browser\project-memory.spec.ts:2505:1 › an impossible saved checkpoint is discarded before retrying the backup (5.5s)
+  ok 40 [chromium] › tests\browser\project-memory.spec.ts:2595:1 › two tabs racing to resume one expired staging project publish one complete import (6.5s)
+  ok 41 [chromium] › tests\browser\project-memory.spec.ts:2675:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (11.5s)
+  ok 42 [chromium] › tests\browser\project-memory.spec.ts:2789:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (7.6s)
+  ok 43 [chromium] › tests\browser\project-memory.spec.ts:2845:1 › indexed database version one projects survive the schema upgrade and accept memory facts (5.6s)
+  ok 44 [chromium] › tests\browser\project-memory.spec.ts:2911:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (14.9s)
+  ok 45 [chromium] › tests\browser\project-memory.spec.ts:3124:1 › deleting an imported trust copy leaves the source project anchor intact (5.3s)
+  ok 46 [chromium] › tests\browser\project-memory.spec.ts:3195:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit (10.3s)
+  ok 47 [chromium] › tests\browser\project-memory.spec.ts:3271:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (7.0s)
+  ok 48 [chromium] › tests\browser\project-memory.spec.ts:3394:1 › changing evidence relationships revokes the prior signed fact confirmation (3.7s)
+  ok 49 [chromium] › tests\browser\project-memory.spec.ts:3423:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (5.5s)
+  ok 50 [chromium] › tests\browser\project-memory.spec.ts:3512:1 › missing source revisions remain visible as unverified without breaking project memory reads (11.0s)
+
+  Slow test file: [chromium] › tests\browser\project-memory.spec.ts (5.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  50 passed (5.2m)
+
+ProcessExitCode: 0

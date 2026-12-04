@@ -232,7 +232,7 @@ const ja: Record<TranslationKey, string> = {
   memoryReconsideredFrom: '終了した履歴項目を再検討',
   memoryLifecycleSigned: 'このプロジェクトのローカル信頼鍵で署名された履歴イベント',
   memoryLifecycleUnverified: '履歴状態は未認証', memoryLifecycleInvalid: '履歴署名が無効',
-  memoryOriginAI: 'AI が抽出', memoryOriginUser: 'ユーザーが入力', memoryConfirmFact: '確認', memoryRejectFact: '却下',
+  memoryOriginAI: 'AI が抽出', memoryOriginUser: 'ユーザーが入力', memoryConfirmFact: '確認', memoryRejectFact: '却下', memoryRejectConfirmPrompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', memoryRejectConfirm: '却下を確定',
   memoryMarkReview: '確認待ちにする', memoryCorrectFact: '修正または置き換え', memoryFactConfirmed: '事実を確認しました。',
   memoryFactRejected: 'メモリーの提案を却下しました。', memoryFactNeedsReview: '事実を確認待ちにしました。',
   memoryConflictAlert: '同じトピックで内容が異なる事実があります。確認するか、以前の事実を明示的に置き換えてください。',

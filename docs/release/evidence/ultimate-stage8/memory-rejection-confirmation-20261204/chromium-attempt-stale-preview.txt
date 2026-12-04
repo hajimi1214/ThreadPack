@@ -1,0 +1,50 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+
+Running 1 test using 1 worker
+
+(node:22864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (6.3s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' })
+    Expected substring: "Needs review"
+    Error: strict mode violation: locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }) resolved to 2 elements:
+        1) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewConfirmation was revokedConstraintsUser enteredRuntime')
+        2) <article class="memory-fact needs-review">…</article> aka getByText('Needs reviewConstraintsUser enteredRuntime availabilityThe runtime requires a').nth(1)
+
+    Call log:
+      - Expect "toContainText" locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }) with timeout 5000ms
+      - waiting for locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' })
+
+
+      436 |   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+      437 |   const localizedConflict = page.locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' });
+    > 438 |   await expect(localizedConflict).toContainText('Needs review');
+          |                                   ^
+      439 |   await expect(conflict).toContainText('Needs review');
+      440 |   await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
+      441 |   await rejectFact(conflict);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:438:35
+
+    Error Context: test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+ProcessExitCode: 1

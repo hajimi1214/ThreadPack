@@ -230,7 +230,7 @@ const en = {
   memoryReconsideredFrom: 'Reconsiders a terminal historical record',
   memoryLifecycleSigned: 'Lifecycle event signed by this project’s local trusted key',
   memoryLifecycleUnverified: 'Lifecycle status not authenticated', memoryLifecycleInvalid: 'Lifecycle signature invalid',
-  memoryOriginAI: 'AI suggested', memoryOriginUser: 'User entered', memoryConfirmFact: 'Confirm', memoryRejectFact: 'Reject',
+  memoryOriginAI: 'AI suggested', memoryOriginUser: 'User entered', memoryConfirmFact: 'Confirm', memoryRejectFact: 'Reject', memoryRejectConfirmPrompt: 'Reject this fact? It will remain in project history.', memoryRejectConfirm: 'Confirm rejection',
   memoryMarkReview: 'Needs review', memoryCorrectFact: 'Correct or replace', memoryFactConfirmed: 'Memory fact confirmed.',
   memoryFactRejected: 'Memory proposal rejected.', memoryFactNeedsReview: 'Memory fact marked for review.',
   memoryConflictAlert: 'Some facts share a topic and differ. Review or explicitly replace the earlier entry.',

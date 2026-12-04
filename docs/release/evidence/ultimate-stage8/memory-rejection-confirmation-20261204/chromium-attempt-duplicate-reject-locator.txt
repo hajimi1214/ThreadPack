@@ -1,0 +1,45 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+
+Running 1 test using 1 worker
+
+(node:16816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (4.5s)
+
+
+  1) [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+    Error: locator.click: Error: strict mode violation: locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }).getByRole('button', { name: 'Reject', exact: true }) resolved to 2 elements:
+        1) <button class="text-button danger-text">Reject</button> aka getByRole('button', { name: 'Reject' }).first()
+        2) <button class="text-button danger-text">Reject</button> aka getByRole('button', { name: 'Reject' }).nth(1)
+
+    Call log:
+      - waiting for locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' }).getByRole('button', { name: 'Reject', exact: true })
+
+
+      426 |     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+      427 |     const localizedPanel = page.locator('.project-dialog .memory-fact.needs-review').filter({ hasText: 'The runtime requires a cloud connection.' });
+    > 428 |     await localizedPanel.getByRole('button', { name: locale.reject, exact: true }).click();
+          |                                                                                    ^
+      429 |     await expect(localizedPanel.getByText(locale.prompt, { exact: true })).toBeVisible();
+      430 |     await expect(localizedPanel.getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+      431 |     await localizedPanel.getByRole('button', { name: locale.cancel, exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:428:84
+
+    Error Context: test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-memory.spec.ts:384:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff
+
+ProcessExitCode: 1
