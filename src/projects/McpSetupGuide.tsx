@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Copy, ExternalLink } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
+import type { Lang } from '../i18n';
+import McpConnectionLogPanel from './McpConnectionLogPanel';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
 interface Props {
   projectId: string;
   t: Record<TranslationKey, string>;
+  lang: Lang;
 }
 
 function jsonConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
@@ -33,7 +36,7 @@ function codexConfiguration(command: string, args: string[], tokenEnvironment?: 
     : configuration;
 }
 
-export default function McpSetupGuide({ projectId, t }: Props) {
+export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [target, setTarget] = useState<ClientTarget>('codex');
   const [command, setCommand] = useState('threadpack');
   const [backupPath, setBackupPath] = useState('');
@@ -130,6 +133,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" disabled={!ready} onClick={() => void copyConfiguration()}><Copy size={13} />{copied ? t.mcpSetupCopied : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
+      <McpConnectionLogPanel t={t} lang={lang} />
     </div>
   </details>;
 }

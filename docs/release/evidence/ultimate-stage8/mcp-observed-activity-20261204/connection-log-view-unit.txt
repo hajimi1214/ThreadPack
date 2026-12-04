@@ -1,0 +1,13 @@
+✔ MCP connection log summary exposes only the last client event and timestamp (4.2376ms)
+✔ MCP connection log summary distinguishes an empty file from server-only history (0.3416ms)
+✔ MCP connection log summary accepts old event timestamps without claiming a live connection (0.3311ms)
+✔ MCP connection log summary rejects malformed, unsupported and truncated records (0.8174ms)
+✔ MCP connection log summary enforces its byte limit before parsing (0.2288ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 293.2339

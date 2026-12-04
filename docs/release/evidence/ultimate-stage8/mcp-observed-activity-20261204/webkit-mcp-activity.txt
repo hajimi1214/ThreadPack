@@ -1,0 +1,12 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-library.spec.ts --workers=1 --grep MCP activity panel localizes
+
+
+Running 1 test using 1 worker
+
+(node:40388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\project-library.spec.ts:938:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (9.5s)
+
+  1 passed (11.1s)

@@ -1,0 +1,69 @@
+import { useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import type { TranslationKey } from '../i18n';
+import type { Lang } from '../i18n';
+import { parseMcpConnectionLogSummary, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
+import type { McpObservedActivity } from './mcp-connection-log-view';
+
+interface Props {
+  t: Record<TranslationKey, string>;
+  lang: Lang;
+}
+
+type ViewState =
+  | { state: 'idle' | 'reading' | 'invalid' }
+  | McpObservedActivity;
+
+const activityLabels: Record<Extract<McpObservedActivity, { state: 'activity' }>['event'], TranslationKey> = {
+  client_initialize_received: 'mcpActivityInitializeReceived',
+  client_initialized: 'mcpActivityClientInitialized',
+  rpc_request: 'mcpActivityRequest',
+  tool_call: 'mcpActivityToolCall',
+};
+
+export default function McpConnectionLogPanel({ t, lang }: Props) {
+  const [view, setView] = useState<ViewState>({ state: 'idle' });
+  const selectionVersion = useRef(0);
+  const dateFormatter = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function readLog(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    const currentVersion = ++selectionVersion.current;
+    if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {
+      setView({ state: 'invalid' });
+      return;
+    }
+
+    setView({ state: 'reading' });
+    try {
+      const result = parseMcpConnectionLogSummary(new Uint8Array(await file.arrayBuffer()));
+      if (selectionVersion.current === currentVersion) setView(result);
+    } catch {
+      if (selectionVersion.current === currentVersion) setView({ state: 'invalid' });
+    }
+  }
+
+  return <section className="mcp-observed-activity" aria-labelledby="mcp-observed-activity-heading">
+    <div>
+      <h3 id="mcp-observed-activity-heading">{t.mcpActivityTitle}</h3>
+      <p>{t.mcpActivityIntro}</p>
+    </div>
+    <label className="mcp-activity-file">
+      <span>{t.mcpActivitySelectLog}</span>
+      <input type="file" accept=".jsonl,.ndjson,application/x-ndjson" onChange={event => void readLog(event)} />
+    </label>
+    {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
+      {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
+      {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
+      {view.state === 'empty' && <p>{t.mcpActivityEmpty}</p>}
+      {view.state === 'no-client-activity' && <p>{t.mcpActivityNone}</p>}
+      {view.state === 'activity' && <div>
+        <strong>{t[activityLabels[view.event]]}</strong>
+        <time dateTime={view.timestamp}>{dateFormatter.format(new Date(view.timestamp))}</time>
+      </div>}
+    </div>}
+  </section>;
+}
