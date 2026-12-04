@@ -1,0 +1,19 @@
+
+> threadpack@1.7.1 build
+> tsc --noEmit && vite build && npm run build:cli
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2092 modules transformed.
+rendering chunks...
+[plugin vite:singlefile]
+
+[plugin vite:singlefile] Inlining: index-CfpO6VM0.js
+[plugin vite:singlefile] Inlining: style-scR0Ca0g.css
+computing gzip size...
+dist/sw.js           2.84 kB
+dist/index.html  1,428.64 kB │ gzip: 430.25 kB
+✓ built in 8.47s
+
+> threadpack@1.7.1 build:cli
+> node scripts/build-cli.mjs

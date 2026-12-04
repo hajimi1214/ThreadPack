@@ -226,7 +226,7 @@ const zh: Record<TranslationKey, string> = {
   memoryTaskProgress: '任务进度', memoryTaskNotStarted: '尚未开始', memoryTaskInProgress: '进行中',
   memoryBrowseTitle: '浏览项目记忆', memoryBrowseSearch: '搜索记忆', memoryBrowseSearchPlaceholder: '搜索主题和陈述', memoryBrowseCategory: '记忆类别', memoryBrowseStatus: '生命周期状态', memoryBrowseTaskProgress: '任务进度', memoryBrowseCount: '显示 {shown}/{total} 条记忆。', memoryBrowseEmpty: '没有符合筛选条件的记忆。',
   memoryTaskDone: '已完成', memoryTaskBlocked: '受阻', memoryTaskUnclear: '未明确',
-  memoryReplaces: '替代旧事实', memoryNoReplacement: '不替代旧事实',
+  memoryReplaces: '替代旧事实', memoryNoReplacement: '不替代旧事实', memoryUpdateTask: '修改任务',
   memorySaveConfirmed: '确认并保存', memorySaveReview: '保存并待审', memorySavedConfirmed: '已保存为确认事实。',
   memorySavedReview: '事实已保存，等待审查。', memoryStatusConfirmed: '用户已确认', memoryStatusProposed: 'AI 建议 · 尚未确认',
   memoryStatusNeedsReview: '需要审查', memoryStatusRejected: '已拒绝', memoryStatusSuperseded: '已被替代',

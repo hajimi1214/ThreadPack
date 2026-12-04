@@ -937,12 +937,19 @@ test('task cards expose task progress separately from review status in all langu
   await expect(blocked.locator('.memory-status')).toContainText('Needs review');
   await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
 
+  await inProgress.getByRole('button', { name: 'Update task', exact: true }).click();
+  const taskEditor = dialog.locator('.memory-form');
+  await expect(taskEditor.locator('select').nth(1)).toHaveValue('in-progress');
+  await taskEditor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(inProgress.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(inProgress.locator('.memory-status')).toContainText('Needs review');
+
   const languages = [
-    { label: 'English', progress: 'Task progress', inProgress: 'In progress', blocked: 'Blocked' },
-    { label: '简体中文', progress: '任务进度', inProgress: '进行中', blocked: '受阻' },
-    { label: '日本語', progress: 'タスクの進捗', inProgress: '進行中', blocked: 'ブロック中' },
-    { label: 'Français', progress: 'Avancement', inProgress: 'En cours', blocked: 'Bloqué' },
-    { label: 'Español', progress: 'Progreso de tarea', inProgress: 'En curso', blocked: 'Bloqueada' },
+    { label: 'English', progress: 'Task progress', inProgress: 'In progress', blocked: 'Blocked', update: 'Update task' },
+    { label: '简体中文', progress: '任务进度', inProgress: '进行中', blocked: '受阻', update: '修改任务' },
+    { label: '日本語', progress: 'タスクの進捗', inProgress: '進行中', blocked: 'ブロック中', update: 'タスクを更新' },
+    { label: 'Français', progress: 'Avancement', inProgress: 'En cours', blocked: 'Bloqué', update: 'Mettre à jour la tâche' },
+    { label: 'Español', progress: 'Progreso de tarea', inProgress: 'En curso', blocked: 'Bloqueada', update: 'Actualizar tarea' },
   ];
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   for (const language of languages) {
@@ -951,6 +958,7 @@ test('task cards expose task progress separately from review status in all langu
     await expect(inProgress.locator('.memory-task-progress')).toContainText(language.inProgress);
     await expect(blocked.locator('.memory-task-progress')).toContainText(language.progress);
     await expect(blocked.locator('.memory-task-progress')).toContainText(language.blocked);
+    await expect(inProgress.getByRole('button', { name: language.update, exact: true })).toBeVisible();
     await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
   }
 

@@ -1,0 +1,12 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep task cards expose task progress
+
+
+Running 1 test using 1 worker
+
+(node:9168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages (20.2s)
+
+  1 passed (25.2s)

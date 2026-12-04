@@ -337,7 +337,7 @@ const fr: Record<TranslationKey, string> = {
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',
   memoryBrowseTitle: 'Parcourir la mémoire du projet', memoryBrowseSearch: 'Rechercher dans la mémoire', memoryBrowseSearchPlaceholder: 'Rechercher des sujets et des énoncés', memoryBrowseCategory: 'Type de mémoire', memoryBrowseStatus: 'État du cycle de vie', memoryBrowseTaskProgress: 'Avancement des tâches', memoryBrowseCount: '{shown} sur {total} entrées affichées.', memoryBrowseEmpty: 'Aucune entrée ne correspond à ces filtres.',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
-  memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',
+  memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement', memoryUpdateTask: 'Mettre à jour la tâche',
   memorySaveConfirmed: 'Confirmer et enregistrer', memorySaveReview: 'Enregistrer à vérifier', memorySavedConfirmed: 'Fait confirmé enregistré.',
   memorySavedReview: 'Fait enregistré pour vérification.', memoryStatusConfirmed: 'Confirmé par l’utilisateur', memoryStatusProposed: 'Proposition IA · non confirmée',
   memoryStatusNeedsReview: 'À vérifier', memoryStatusRejected: 'Rejeté', memoryStatusSuperseded: 'Remplacé',

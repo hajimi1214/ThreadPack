@@ -229,7 +229,7 @@ const ja: Record<TranslationKey, string> = {
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',
   memoryBrowseTitle: 'プロジェクトメモリを閲覧', memoryBrowseSearch: 'メモリを検索', memoryBrowseSearchPlaceholder: 'トピックと記述を検索', memoryBrowseCategory: 'メモリの種類', memoryBrowseStatus: 'ライフサイクル状態', memoryBrowseTaskProgress: 'タスクの進捗', memoryBrowseCount: '{total} 件中 {shown} 件を表示', memoryBrowseEmpty: '条件に一致するメモリはありません。',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
-  memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',
+  memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし', memoryUpdateTask: 'タスクを更新',
   memorySaveConfirmed: '確認して保存', memorySaveReview: '確認待ちで保存', memorySavedConfirmed: '確認済みの事実を保存しました。',
   memorySavedReview: '事実を確認待ちで保存しました。', memoryStatusConfirmed: 'ユーザーが確認済み', memoryStatusProposed: 'AI の提案 · 未確認',
   memoryStatusNeedsReview: '確認が必要', memoryStatusRejected: '却下', memoryStatusSuperseded: '置き換え済み',

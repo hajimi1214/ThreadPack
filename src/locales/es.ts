@@ -337,7 +337,7 @@ const es: Record<TranslationKey, string> = {
   memoryTaskProgress: 'Progreso de tarea', memoryTaskNotStarted: 'Sin empezar', memoryTaskInProgress: 'En curso',
   memoryBrowseTitle: 'Explorar la memoria del proyecto', memoryBrowseSearch: 'Buscar en la memoria', memoryBrowseSearchPlaceholder: 'Buscar temas y enunciados', memoryBrowseCategory: 'Tipo de memoria', memoryBrowseStatus: 'Estado del ciclo de vida', memoryBrowseTaskProgress: 'Progreso de tarea', memoryBrowseCount: 'Se muestran {shown} de {total} entradas.', memoryBrowseEmpty: 'Ninguna entrada coincide con estos filtros.',
   memoryTaskDone: 'Terminada', memoryTaskBlocked: 'Bloqueada', memoryTaskUnclear: 'Sin aclarar',
-  memoryReplaces: 'Reemplaza un hecho anterior', memoryNoReplacement: 'No reemplaza otro hecho',
+  memoryReplaces: 'Reemplaza un hecho anterior', memoryNoReplacement: 'No reemplaza otro hecho', memoryUpdateTask: 'Actualizar tarea',
   memorySaveConfirmed: 'Confirmar y guardar', memorySaveReview: 'Guardar para revisar', memorySavedConfirmed: 'Hecho confirmado guardado.',
   memorySavedReview: 'Hecho guardado para revisión.', memoryStatusConfirmed: 'Confirmado por el usuario', memoryStatusProposed: 'Propuesta de IA · sin confirmar',
   memoryStatusNeedsReview: 'Requiere revisión', memoryStatusRejected: 'Rechazado', memoryStatusSuperseded: 'Reemplazado',

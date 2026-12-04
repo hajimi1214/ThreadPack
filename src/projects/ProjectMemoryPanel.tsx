@@ -807,7 +807,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
             <button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeFactId('')}>{t.cancel}</button>
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeFactId(fact.id)}>{t.memoryRevokeFact}</button>)}
-        <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
+        <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{fact.category === 'task' ? t.memoryUpdateTask : t.memoryCorrectFact}</button>
         {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>

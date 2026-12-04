@@ -227,7 +227,7 @@ const en = {
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',
   memoryBrowseTitle: 'Browse project memory', memoryBrowseSearch: 'Search memories', memoryBrowseSearchPlaceholder: 'Search topics and statements', memoryBrowseCategory: 'Memory type', memoryBrowseStatus: 'Lifecycle status', memoryBrowseTaskProgress: 'Task progress', memoryBrowseCount: 'Showing {shown} of {total} entries.', memoryBrowseEmpty: 'No entries match these filters.',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
-  memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',
+  memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact', memoryUpdateTask: 'Update task',
   memorySaveConfirmed: 'Confirm and save', memorySaveReview: 'Save for review', memorySavedConfirmed: 'Confirmed fact saved.',
   memorySavedReview: 'Fact saved for review.', memoryStatusConfirmed: 'Confirmed by user', memoryStatusProposed: 'AI proposal · not confirmed',
   memoryStatusNeedsReview: 'Needs review', memoryStatusRejected: 'Rejected', memoryStatusSuperseded: 'Superseded',
