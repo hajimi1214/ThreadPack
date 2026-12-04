@@ -1,0 +1,16 @@
+
+> threadpack@1.7.1 test:e2e
+> playwright test tests/browser/project-memory.spec.ts --workers=1 --grep project fact metadata and evidence meet readable contrast|local fact confirmations are signed, revocable, and retained as authenticated trust history|an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged
+
+
+Running 3 tests using 1 worker
+
+(node:31848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-memory.spec.ts:473:1 › project fact metadata and evidence meet readable contrast (6.1s)
+  ok 2 [chromium] › tests\browser\project-memory.spec.ts:1354:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (4.9s)
+  ok 3 [chromium] › tests\browser\project-memory.spec.ts:2943:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (13.6s)
+
+  3 passed (26.6s)
+
+ProcessExitCode: 0

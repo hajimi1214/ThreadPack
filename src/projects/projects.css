@@ -177,9 +177,9 @@
 .memory-evidence-list blockquote{margin:3px 0;padding-left:7px;border-left:2px solid #d7e0ed;font-size:9px;line-height:1.55;color:#596a80;white-space:pre-wrap;overflow-wrap:anywhere;}
 .memory-fact-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:6px;border-top:1px solid #eef1f5;}
 .memory-fact-actions .text-button{min-height:28px;padding:4px 2px;font-size:8px;}
-.memory-fact-reject-confirmation{display:grid;gap:5px;flex:1 0 100%;min-width:0;padding:7px;border:1px solid #e9caca;border-radius:4px;background:#fff8f7;}
-.memory-fact-reject-confirmation p{margin:0;color:#7a4d4d;font-size:9px;line-height:1.5;}
-.memory-fact-reject-confirmation>div{display:flex;justify-content:flex-end;gap:8px;}
+.memory-fact-reject-confirmation,.memory-fact-revoke-confirmation{display:grid;gap:5px;flex:1 0 100%;min-width:0;padding:7px;border:1px solid #e9caca;border-radius:4px;background:#fff8f7;}
+.memory-fact-reject-confirmation p,.memory-fact-revoke-confirmation p{margin:0;color:#7a4d4d;font-size:9px;line-height:1.5;}
+.memory-fact-reject-confirmation>div,.memory-fact-revoke-confirmation>div{display:flex;justify-content:flex-end;gap:8px;}
 .danger-text{color:#a64e4e;}
 .memory-ai-panel{margin-top:12px;border-top:1px solid #e7ecf4;padding-top:10px;}
 .memory-ai-panel>summary{display:flex;align-items:center;gap:7px;min-height:32px;cursor:pointer;list-style:none;font-size:10px;font-weight:600;color:#566b86;}

@@ -223,7 +223,7 @@ const zh: Record<TranslationKey, string> = {
   memorySaveConfirmed: '确认并保存', memorySaveReview: '保存并待审', memorySavedConfirmed: '已保存为确认事实。',
   memorySavedReview: '事实已保存，等待审查。', memoryStatusConfirmed: '用户已确认', memoryStatusProposed: 'AI 建议 · 尚未确认',
   memoryStatusNeedsReview: '需要审查', memoryStatusRejected: '已拒绝', memoryStatusSuperseded: '已被替代',
-  memoryStatusExpired: '已过期', memoryStatusRevoked: '已撤销', memoryRevokeFact: '撤销事实',
+  memoryStatusExpired: '已过期', memoryStatusRevoked: '已撤销', memoryRevokeFact: '撤销事实', memoryRevokeFactConfirmPrompt: '撤销这条确认？事实仍会保留在项目历史中。', memoryRevokeFactConfirm: '确认撤销',
   memoryStatusHistory: '状态历史（{count}）', memoryStatusHistoryHint: '此处显示记录的状态变化。状态变化本身不代表事实经过独立验证。', memoryStatusHistoryTimeUnavailable: '时间不可用', memoryStatusHistoryProjectedExpiry: '根据有效期推导的状态', memoryStatusHistorySignedEvent: '状态事件已由此项目的本地密钥认证', memoryStatusHistoryUnverifiedEvent: '此设备未认证该状态事件',
   memoryReconsiderFact: '作为新审查项重新考虑', memoryExpiresAt: '有效期至（可选）',
   memoryReconsideredFrom: '重新考虑一条已终结的历史记录',

@@ -60,6 +60,13 @@ async function rejectFact(fact: Locator) {
   await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
 }
 
+async function confirmFactRevocation(fact: Locator) {
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Revoke', exact: true }).click();
+  const confirmation = fact.locator('.memory-fact-revoke-confirmation');
+  await expect(confirmation).toContainText('Revoke this confirmation? The fact will remain in project history.');
+  await confirmation.getByRole('button', { name: 'Confirm revocation', exact: true }).click();
+}
+
 async function expectReadableTextContrast(locator: Locator) {
   const result = await locator.evaluate(element => {
     const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
@@ -481,7 +488,31 @@ test('project fact metadata and evidence meet readable contrast', async ({ page 
   await expectFactContrast(fact);
   await expectReadableTextContrast(dialog.getByLabel('Verifiable project confirmations'));
 
-  await fact.getByRole('button', { name: 'Revoke', exact: true }).click();
+  const revokeLocales = [
+    { label: 'English', action: 'Revoke', prompt: 'Revoke this confirmation? The fact will remain in project history.', confirm: 'Confirm revocation', cancel: 'Cancel' },
+    { label: '简体中文', action: '撤销事实', prompt: '撤销这条确认？事实仍会保留在项目历史中。', confirm: '确认撤销', cancel: '取消' },
+    { label: '日本語', action: '撤回', prompt: 'この確認を取り消しますか？事実はプロジェクト履歴に残ります。', confirm: '確認を取り消す', cancel: 'キャンセル' },
+    { label: 'Français', action: 'Révoquer', prompt: 'Révoquer cette confirmation ? Le fait restera dans l’historique du projet.', confirm: 'Confirmer la révocation', cancel: 'Annuler' },
+    { label: 'Español', action: 'Revocar', prompt: '¿Revocar esta confirmación? El hecho permanecerá en el historial del proyecto.', confirm: 'Confirmar revocación', cancel: 'Cancelar' },
+  ];
+  const memoryDialog = page.locator('.project-dialog');
+  const confirmedFact = memoryDialog.locator('.memory-fact.confirmed > p')
+    .getByText('Conversation text stays on-device.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+  for (const locale of revokeLocales) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+    if (!await confirmedFact.locator('.memory-fact-revoke-confirmation').count()) {
+      await confirmedFact.locator('.memory-fact-actions').getByRole('button', { name: locale.action, exact: true }).click();
+    }
+    const confirmation = confirmedFact.locator('.memory-fact-revoke-confirmation');
+    await expect(confirmation.getByText(locale.prompt, { exact: true })).toBeVisible();
+    await expect(confirmation.getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+    await confirmation.getByRole('button', { name: locale.cancel, exact: true }).click();
+    await expect(confirmedFact).toBeVisible();
+    await expect(confirmedFact).toHaveClass(/confirmed/);
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  await confirmFactRevocation(confirmedFact);
   const revoked = dialog.locator('.memory-fact.revoked').filter({ hasText: 'Conversation text stays on-device.' });
   await expect(revoked).toBeVisible();
   await revoked.locator('.memory-status-history summary').click();
@@ -1332,8 +1363,12 @@ test('an aborted confirmation revocation leaves a confirmed fact and trust chain
   const before = await readProjectMemorySnapshot(page, projectId!);
 
   await abortNextLifecycleTransaction(page, 'claim.confirmation-revoked');
-  await dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })
-    .getByRole('button', { name: 'Revoke', exact: true }).click();
+  const revocationCandidate = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await revocationCandidate.locator('.memory-fact-actions').getByRole('button', { name: 'Revoke', exact: true }).click();
+  const revocationPrompt = revocationCandidate.locator('.memory-fact-revoke-confirmation');
+  await expect(revocationPrompt).toContainText('Revoke this confirmation? The fact will remain in project history.');
+  await revocationPrompt
+    .getByRole('button', { name: 'Confirm revocation', exact: true }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
     .toBe('claim.confirmation-revoked');
@@ -1348,8 +1383,7 @@ test('an aborted confirmation revocation leaves a confirmed fact and trust chain
   expect(afterAbort.trustHead).toBe(before.trustHead);
   expect(afterAbort.events).toEqual(before.events);
 
-  await dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })
-    .getByRole('button', { name: 'Revoke', exact: true }).click();
+  await confirmFactRevocation(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement }));
   const revoked = dialog.locator('.memory-fact.revoked').filter({ hasText: statement });
   await expect(revoked).toContainText('Confirmation was revoked');
   await expect(revoked).toContainText('Lifecycle event signed by this project’s local trusted key');
