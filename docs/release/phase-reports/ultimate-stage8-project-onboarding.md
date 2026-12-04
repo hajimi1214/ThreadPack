@@ -362,9 +362,11 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **VERIFIED**：事实卡片与证据对比度、签名撤销本地化流程、撤销事务中断原子性三项定向浏览器回归在 Chromium 通过 3/3。
 - **VERIFIED**：密钥撤销确认的集成生命周期用例在 Chromium、Firefox、WebKit 各通过 1/1，五语言密钥提示已逐条检查。
 - **VERIFIED**：完整 Chromium 项目记忆套件通过 50/50；全量 Windows `npm test` 283 项中 282 通过、0 失败、1 项 POSIX-only ACL 测试按平台跳过；TypeScript 与完整 Web/CLI 生产构建通过。
-- **NOT VERIFIED**：事实撤销确认自身的 Firefox/WebKit 定向流程、屏幕阅读器、人工辅助技术检查、全站键盘验收及完整阶段 8/整体产品验收。
+- **NOT VERIFIED**：屏幕阅读器、人工辅助技术检查、全站键盘验收及完整阶段 8/整体产品验收。
 
 证据目录为 `docs/release/evidence/ultimate-stage8/memory-revoke-confirmation-20261204/`。期间 webServer 早期崩溃、过期预览和不唯一 locator 失败尝试均保留。最终完整 Chromium 结果使用从最终源码重建的预览服务器复跑，不将未启动或失败尝试计入通过。
+
+后续复核发现，同一个事实卡片对比度浏览器测试也覆盖确认撤销提示：Firefox 和 WebKit 各通过 1/1。该流程在五种语言中逐一检查撤销提示及确认/取消按钮文案，每种语言均执行取消并确认事实仍处于 confirmed，随后切回英语执行撤销并检查历史记录。该测试没有在每种语言下执行最终确认按钮。两份运行日志及其哈希已纳入 `docs/release/evidence/ultimate-stage8/memory-revoke-confirmation-20261204/`，见该目录 `SHA256SUMS.txt`。此结果更新本报告先前关于 Firefox/WebKit 事实撤销确认尚未验证的状态。人工辅助技术和完整阶段 8/整体产品验收仍为 **NOT VERIFIED**。代码及 Chromium、Node/MCP、类型检查和生产构建证据提交：`ac15da4b79e59776bfa3695250fc684c6a45f79a`。
 
 ## 2026-12-03：事实卡片与项目记忆对比度回归
 
