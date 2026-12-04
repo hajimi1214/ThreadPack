@@ -423,4 +423,4 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **VERIFIED**：完整 Chromium 项目记忆套件通过 52/52；Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；`npm run build` 中 TypeScript 检查、生产 Web 构建及 CLI 构建通过。
 - **NOT VERIFIED**：真实用户跨客户端接续、屏幕阅读器和人工辅助技术评审，以及阶段 8/6/9 完整验收。Firefox 的完整项目记忆套件和其他操作系统仍未验证。
 
-初次 Chromium 尝试把应用生成的会话 ID 当作固定值，已改为比较初始与更新后的真实证据引用。WebKit 首次尝试的卡片定位只命中旧状态；诊断确认签名替换仍在进行时需使用更长的等待窗口。最终三引擎专项均通过。失败与最终日志均保留在 `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`，SHA-256 清单在该目录内。记忆及任务整体易用性审查仍未完成，阶段 8 仍为 **IN PROGRESS**。
+初次 Chromium 尝试把应用生成的会话 ID 当作固定值，已改为比较初始与更新后的真实证据引用。WebKit 首次尝试的卡片定位只命中旧状态；诊断确认签名替换仍在进行时需使用更长的等待窗口。最终三引擎专项均通过。失败与最终日志均保留在 `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`，SHA-256 清单在该目录内。代码、测试和验收证据提交：`02b1ec8d4d65e08350d44e1a99d346ecdda88918`。记忆及任务整体易用性审查仍未完成，阶段 8 仍为 **IN PROGRESS**。
