@@ -434,7 +434,7 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **VERIFIED**：Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；TypeScript、生产 Web 和 CLI 构建通过。
 - **NOT VERIFIED**：Firefox/WebKit 完整 MCP 协作流程、真实客户端身份认证、辅助技术人工评审及完整阶段 8/9 验收。
 
-首次 Chromium 运行发现测试读取了页面上存在重复标签的区域而不是协作区，修正定位后完整协作流程通过。早期未通过日志一并保存在 `docs/release/evidence/ultimate-stage8/task-claim-action-labels-20261204/`，后续补入 SHA-256 清单。阶段 8 仍为 **IN PROGRESS**。
+首次 Chromium 运行发现测试读取了页面上存在重复标签的区域而不是协作区，修正定位后完整协作流程通过。早期未通过日志一并保存在 `docs/release/evidence/ultimate-stage8/task-claim-action-labels-20261204/`，后续补入 SHA-256 清单。实现、测试和验收证据提交：`35db952b`。阶段 8 仍为 **IN PROGRESS**。
 
 ## 2026-12-04：任务租约到期后的界面更新
 
