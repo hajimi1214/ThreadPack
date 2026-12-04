@@ -434,4 +434,4 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **VERIFIED**：Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；`npm run check` 及 `npm run build` 的 TypeScript、生产 Web 和 CLI 构建通过。
 - **NOT VERIFIED**：实际外部客户端部署和真实身份认证、task-ineligible 状态自动释放策略、Firefox/WebKit 完整共享文件 + MCP 流程、辅助技术人工验收及完整阶段 8/9。
 
-早期尝试发现固定时钟 API 不推进 `Date.now()`。一次通过的早期用例仍连接着 inbox，因此没有证明断开 inbox 时的自动刷新，未计入验收。后续改为从 MCP inbox 取真实 lease 事件，更新备份记录链并恢复隔离副本，再断开 inbox 验证页面计时器。相关失败、未计入验收的早期通过日志和最终日志均保存在 `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`，最终 SHA-256 清单按提交后的 Git 对象字节生成。阶段 8 仍为 **IN PROGRESS**。
+早期尝试发现固定时钟 API 不推进 `Date.now()`。一次通过的早期用例仍连接着 inbox，因此没有证明断开 inbox 时的自动刷新，未计入验收。后续改为从 MCP inbox 取真实 lease 事件，更新备份记录链并恢复隔离副本，再断开 inbox 验证页面计时器。相关失败、未计入验收的早期通过日志和最终日志均保存在 `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`，最终 SHA-256 清单按提交后的 Git 对象字节生成。代码、测试与报告提交：`ddb55e85ed521080d76a8b5a696c0e591eabdb3c`。阶段 8 仍为 **IN PROGRESS**。

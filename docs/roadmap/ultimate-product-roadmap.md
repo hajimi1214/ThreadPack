@@ -19,7 +19,7 @@ Windows registry ACL implementation checkpoint: `0fa3cb36612bbec20fef8bb8286545d
 
 Stage 8 signed task-progress update verification commit: `02b1ec8d4d65e08350d44e1a99d346ecdda88918` on `release-candidate/stage8-ui-followup-2026-12-03`. Browser, full Node/MCP, build and evidence-manifest results are recorded in the Stage 8 report and `docs/release/evidence/ultimate-stage8/task-update-guidance-20261204/`.
 
-Stage 8 task-claim expiry refresh and cross-browser verification are recorded in the Stage 8 report and `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`. The focused flow passes on Chromium, Firefox and WebKit; the full Chromium coordination spec passes 2/2.
+Stage 8 task-claim expiry refresh and cross-browser verification commit: `ddb55e85ed521080d76a8b5a696c0e591eabdb3c`. The focused flow passes on Chromium, Firefox and WebKit; the full Chromium coordination spec passes 2/2. Evidence hashes and execution logs are in `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`.
 
 Stage 2 adds explicit rejected, superseded, expired and revoked fact states, signed lifecycle events when the local trust identity is available, exact duplicate rejection, user-linked reconsideration, optional expiration, terminal-history projections and a first-class user-preference category. Static backup import remains untrusted until locally re-trusted.
 
