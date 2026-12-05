@@ -466,3 +466,14 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED**：实际外部客户端部署和真实身份认证、task-ineligible 状态自动释放策略、Firefox/WebKit 完整共享文件 + MCP 流程、辅助技术人工验收及完整阶段 8/9。
 
 早期尝试发现固定时钟 API 不推进 `Date.now()`。一次通过的早期用例仍连接着 inbox，因此没有证明断开 inbox 时的自动刷新，未计入验收。后续改为从 MCP inbox 取真实 lease 事件，更新备份记录链并恢复隔离副本，再断开 inbox 验证页面计时器。相关失败、未计入验收的早期通过日志和最终日志均保存在 `docs/release/evidence/ultimate-stage8/task-claim-expiry-20261204/`，最终 SHA-256 清单按提交后的 Git 对象字节生成。代码、测试与报告提交：`ddb55e85ed521080d76a8b5a696c0e591eabdb3c`。阶段 8 仍为 **IN PROGRESS**。
+
+## 2026-12-05：事实生命周期关联摘要
+
+记忆事实卡片现在显示替代关系两端各自的类别、主题和当前状态。重新考虑记录也显示其终结历史对象。五种语言均提供对应说明，无法读取关联事实时显示固定的不可用标签。此信息由项目当前记忆投影读取，不会更改事实状态或信任记录。
+
+- **VERIFIED**：Chromium 与 Firefox 的两项受影响浏览器流程各通过 2/2。覆盖双向替代摘要、终结记录重新考虑摘要、五种界面语言，以及拒绝事实备份导入后的关系摘要。
+- **VERIFIED**：Windows 全量 `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试按平台跳过；TypeScript 检查和生产 Web/CLI 构建通过。
+- **FAILED**：Firefox 完整项目记忆套件使用 Playwright 默认 8 workers 运行，53 项中 17 通过、35 失败、1 项因 Firefox 不支持所需 OPFS 能力而跳过，退出码为 1。失败日志包含确认后记忆卡片缺失和交互超时。本结果未确定失败根因，也不证明 Firefox 全套兼容。
+- **NOT VERIFIED**：当前提交上的完整 Chromium 和 WebKit 项目记忆套件、Firefox 单 worker 完整套件、Chromium 并行稳定性、辅助技术人工评审及完整阶段 8/9 验收。
+
+通过日志、完整 Firefox 失败日志及其 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/memory-linked-lifecycle-summary-20261205/`。实现与受影响测试提交为 `9255feb20eeab3330a689862962689f8a80fe0c3`。阶段 8 仍为 **IN PROGRESS**。

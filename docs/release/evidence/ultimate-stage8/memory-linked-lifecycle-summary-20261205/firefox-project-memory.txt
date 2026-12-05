@@ -1,0 +1,1298 @@
+[WebServer] (node:4104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:43448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 53 tests using 8 workers
+
+(node:27512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [firefox] › tests\browser\project-memory.spec.ts:726:1 › production CSP uses browser-valid localhost and IPv4 loopback sources (4.3s)
+  ok  4 [firefox] › tests\browser\project-memory.spec.ts:614:1 › a project without facts can export its project-scoped context pack (16.6s)
+  x   1 [firefox] › tests\browser\project-memory.spec.ts:528:1 › project memory context search has a localized accessible name (49.7s)
+  x   9 [firefox] › tests\browser\project-memory.spec.ts:743:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (50.1s)
+  x   6 [firefox] › tests\browser\project-memory.spec.ts:671:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (53.9s)
+  x   8 [firefox] › tests\browser\project-memory.spec.ts:630:1 › rejecting a fact invalidates generated Markdown and JSON context together (55.7s)
+(node:45328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:47548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:48076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   5 [firefox] › tests\browser\project-memory.spec.ts:391:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (52.9s)
+  x   3 [firefox] › tests\browser\project-memory.spec.ts:548:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (53.4s)
+  x   2 [firefox] › tests\browser\project-memory.spec.ts:473:1 › project fact metadata and evidence meet readable contrast (53.4s)
+  x  10 [firefox] › tests\browser\project-memory.spec.ts:866:1 › user preferences are categorized, reviewed, and included with their lifecycle status (44.2s)
+(node:42204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  11 [firefox] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages (49.1s)
+  x  14 [firefox] › tests\browser\project-memory.spec.ts:1160:1 › rejected-claim duplicate protection is scoped to its project (48.1s)
+  x  13 [firefox] › tests\browser\project-memory.spec.ts:1062:1 › project memory browse filters combine task progress, lifecycle, category and text in all languages (44.5s)
+  x  16 [firefox] › tests\browser\project-memory.spec.ts:1359:1 › expired facts leave current context while preserving signed history after reload (45.4s)
+(node:34960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  18 [firefox] › tests\browser\project-memory.spec.ts:1498:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (46.9s)
+(node:27412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  12 [firefox] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact (48.3s)
+  x  15 [firefox] › tests\browser\project-memory.spec.ts:1208:1 › rejected claims stay terminal until the user creates a linked review candidate (43.7s)
+(node:46012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  17 [firefox] › tests\browser\project-memory.spec.ts:1448:3 › memory expiration dates use local calendar days › correcting a confirmed fact keeps its local expiration date (43.3s)
+(node:47136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:44580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:45908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  25 [firefox] › tests\browser\project-memory.spec.ts:1854:1 › a project-memory read retries two stale expiration snapshots without duplicate events (1.0m)
+  x  23 [firefox] › tests\browser\project-memory.spec.ts:1743:1 › an aborted expiration transaction rolls back and the next read signs the due fact (1.0m)
+  x  24 [firefox] › tests\browser\project-memory.spec.ts:1798:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry (1.0m)
+  x  21 [firefox] › tests\browser\project-memory.spec.ts:1660:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (1.1m)
+  x  20 [firefox] › tests\browser\project-memory.spec.ts:1613:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (1.2m)
+  x  26 [firefox] › tests\browser\project-memory.spec.ts:1945:1 › concurrent project-memory reads expire one fact once without failing either reader (1.2m)
+  x  19 [firefox] › tests\browser\project-memory.spec.ts:1581:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (1.2m)
+  x  22 [firefox] › tests\browser\project-memory.spec.ts:1705:1 › later rejection preserves the validity of an earlier signed confirmation revocation (1.1m)
+(node:16644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  32 [firefox] › tests\browser\project-memory.spec.ts:2242:1 › restoring the same backup twice opens its existing project without replacing newer local history (39.9s)
+  ok 33 [firefox] › tests\browser\project-memory.spec.ts:2285:1 › concurrent imports of the same backup publish only one restored project (50.0s)
+(node:29284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  30 [firefox] › tests\browser\project-memory.spec.ts:2169:1 › version-one project backups restore after the IndexedDB schema migration (49.5s)
+  x  34 [firefox] › tests\browser\project-memory.spec.ts:2323:1 › restoring a v9 backup twice preserves its existing migration history (52.0s)
+(node:42544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  29 [firefox] › tests\browser\project-memory.spec.ts:2098:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (58.7s)
+(node:34704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  31 [firefox] › tests\browser\project-memory.spec.ts:2189:1 › project backup versions one through eight migrate with a deterministic untrusted history record (58.2s)
+  x  28 [firefox] › tests\browser\project-memory.spec.ts:1999:1 › an aborted supersession transaction preserves the original fact and trust head (58.0s)
+(node:41396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17360) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 27 [firefox] › tests\browser\project-memory.spec.ts:2038:1 › an aborted replacement confirmation resumes from a signed supersession review state (1.1m)
+(node:43916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 35 [firefox] › tests\browser\project-memory.spec.ts:2381:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (29.2s)
+  ok 36 [firefox] › tests\browser\project-memory.spec.ts:2349:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (27.7s)
+  ok 40 [firefox] › tests\browser\project-memory.spec.ts:2855:1 › an impossible saved checkpoint is discarded before retrying the backup (24.1s)
+  ok 41 [firefox] › tests\browser\project-memory.spec.ts:2773:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (47.8s)
+  ok 42 [firefox] › tests\browser\project-memory.spec.ts:2681:1 › a damaged staged revision is rejected before publish and a clean import can retry (52.5s)
+  ok 38 [firefox] › tests\browser\project-memory.spec.ts:2523:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (1.1m)
+  ok 43 [firefox] › tests\browser\project-memory.spec.ts:2945:1 › two tabs racing to resume one expired staging project publish one complete import (57.8s)
+  -  49 [firefox] › tests\browser\project-memory.spec.ts:3545:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit
+  ok 37 [firefox] › tests\browser\project-memory.spec.ts:2468:1 › large backup preflight and restore expose progress before publishing the project (1.3m)
+  ok 48 [firefox] › tests\browser\project-memory.spec.ts:3474:1 › deleting an imported trust copy leaves the source project anchor intact (20.3s)
+  x  44 [firefox] › tests\browser\project-memory.spec.ts:3025:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (46.4s)
+  x  45 [firefox] › tests\browser\project-memory.spec.ts:3139:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (46.2s)
+(node:7928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  39 [firefox] › tests\browser\project-memory.spec.ts:2627:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (1.0m)
+  ok 51 [firefox] › tests\browser\project-memory.spec.ts:3744:1 › changing evidence relationships revokes the prior signed fact confirmation (18.9s)
+  x  46 [firefox] › tests\browser\project-memory.spec.ts:3195:1 › indexed database version one projects survive the schema upgrade and accept memory facts (33.5s)
+  x  47 [firefox] › tests\browser\project-memory.spec.ts:3261:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (25.7s)
+  ok 50 [firefox] › tests\browser\project-memory.spec.ts:3621:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (28.8s)
+  ok 52 [firefox] › tests\browser\project-memory.spec.ts:3773:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (19.8s)
+  ok 53 [firefox] › tests\browser\project-memory.spec.ts:3862:1 › missing source revisions remain visible as unverified without breaking project memory reads (18.1s)
+
+
+  1) [firefox] › tests\browser\project-memory.spec.ts:391:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+    Expected substring: "Confirmed by user"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+
+
+      405 |   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+      406 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 407 |   await expect(dialog.locator('.memory-fact')).toContainText('Confirmed by user');
+          |                                                ^
+      408 |   await expect(dialog.locator('.memory-fact')).toContainText('Excerpt matched to the saved message');
+      409 |   await expect(dialog.locator('.memory-fact')).toContainText('The runtime must stay offline.');
+      410 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:407:48
+
+    Error Context: test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-3870c-generate-a-budgeted-handoff-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [firefox] › tests\browser\project-memory.spec.ts:473:1 › project fact metadata and evidence meet readable contrast 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Conversation text stays on-device.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Conversation text stays on-device.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Conversation text stays on-device.' })
+
+
+      51 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      52 |   const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    > 53 |   await expect(fact).toContainText('Signed by this project’s local trusted key');
+         |                      ^
+      54 |   return fact;
+      55 | }
+      56 |
+        at addConfirmedUserFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:53:22)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:480:16
+
+    Error Context: test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-fac-64f65-ence-meet-readable-contrast-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [firefox] › tests\browser\project-memory.spec.ts:528:1 › project memory context search has a localized accessible name 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Language / 语言', { exact: true })
+        - locator resolved to <select aria-label="Language / 语言">…</select>
+      - attempting select option action
+        - waiting for element to be visible and enabled
+
+
+      538 |
+      539 |   for (const locale of locales) {
+    > 540 |     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
+          |                                                             ^
+      541 |     const dialog = page.getByRole('dialog');
+      542 |     await expect(dialog.getByRole('textbox', { name: locale.search, exact: true })).toBeVisible();
+      543 |     await dialog.getByRole('button', { name: locale.generate, exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:540:61
+
+    Error Context: test-results\project-memory-project-mem-291fa-a-localized-accessible-name-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-mem-291fa-a-localized-accessible-name-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-mem-291fa-a-localized-accessible-name-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [firefox] › tests\browser\project-memory.spec.ts:548:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed')
+    Expected substring: "The runtime stays local."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed')
+
+
+      562 |   await form.locator('textarea').nth(1).fill('The runtime stays local.');
+      563 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 564 |   await expect(dialog.locator('.memory-fact.confirmed')).toContainText('The runtime stays local.');
+          |                                                          ^
+      565 |   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+      566 |   expect(projectId).toBeTruthy();
+      567 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:564:58
+
+    Error Context: test-results\project-memory-the-context-a0909-lta-from-a-project-baseline-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-the-context-a0909-lta-from-a-project-baseline-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-the-context-a0909-lta-from-a-project-baseline-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [firefox] › tests\browser\project-memory.spec.ts:630:1 › rejecting a fact invalidates generated Markdown and JSON context together 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+    Expected substring: "Confirmed by user"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+
+
+      641 |   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+      642 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 643 |   await expect(dialog.locator('.memory-fact')).toContainText('Confirmed by user');
+          |                                                ^
+      644 |
+      645 |   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+      646 |   const context = dialog.getByRole('textbox', { name: 'Generate project context', exact: true });
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:643:48
+
+    Error Context: test-results\project-memory-rejecting-a-68ef9-n-and-JSON-context-together-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-rejecting-a-68ef9-n-and-JSON-context-together-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-rejecting-a-68ef9-n-and-JSON-context-together-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [firefox] › tests\browser\project-memory.spec.ts:671:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The cache must remain local.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The cache must remain local.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The cache must remain local.' })
+
+
+      683 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      684 |   const confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'The cache must remain local.' });
+    > 685 |   await expect(confirmed).toContainText('Signed by this project’s local trusted key');
+          |                           ^
+      686 |   const activeProjectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+      687 |   expect(activeProjectId).toBeTruthy();
+      688 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:685:27
+
+    Error Context: test-results\project-memory-memory-can--17061-ng-the-rejection-was-signed-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-memory-can--17061-ng-the-rejection-was-signed-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-memory-can--17061-ng-the-rejection-was-signed-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [firefox] › tests\browser\project-memory.spec.ts:743:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' })
+    Expected substring: "AI proposal · not confirmed"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' })
+
+
+      816 |
+      817 |   const proposal = dialog.locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' });
+    > 818 |   await expect(proposal).toContainText('AI proposal · not confirmed');
+          |                          ^
+      819 |   await expect(proposal).toContainText('Excerpt matched to the saved message');
+      820 |   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+      821 |   await expect(userFact).toContainText('Signed by this project’s local trusted key');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:818:26
+
+    Error Context: test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [firefox] › tests\browser\project-memory.spec.ts:866:1 › user preferences are categorized, reviewed, and included with their lifecycle status 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep responses concise.' })
+    Expected substring: "User preference"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep responses concise.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep responses concise.' })
+
+
+      881 |
+      882 |   const preference = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Keep responses concise.' });
+    > 883 |   await expect(preference).toContainText('User preference');
+          |                            ^
+      884 |   await expect(preference).toContainText('Needs review');
+      885 |   await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill('response style');
+      886 |   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:883:28
+
+    Error Context: test-results\project-memory-user-prefer-379f8-with-their-lifecycle-status-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-user-prefer-379f8-with-their-lifecycle-status-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-user-prefer-379f8-with-their-lifecycle-status-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [firefox] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep replies concise.' })
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep replies concise.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Keep replies concise.' })
+      - Test timeout of 30000ms exceeded.
+
+
+      924 |     await form.locator('textarea').nth(1).fill(statement);
+      925 |     await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    > 926 |     await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+          |                                                                                              ^
+      927 |   };
+      928 |
+      929 |   await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
+        at addFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:926:94)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:931:3
+
+    Error Context: test-results\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [firefox] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' })
+
+
+      991 |
+      992 |   const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Review the deployment checklist before release.' });
+    > 993 |   await expect(original).toContainText('Signed by this project’s local trusted key');
+          |                          ^
+      994 |   await expect(original.locator('.memory-task-progress')).toContainText('In progress');
+      995 |   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+      996 |   expect(projectId).toBeTruthy();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:993:26
+
+    Error Context: test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-updating-a--af0c7-and-links-the-replaced-fact-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [firefox] › tests\browser\project-memory.spec.ts:1062:1 › project memory browse filters combine task progress, lifecycle, category and text in all languages 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' })
+
+
+      1088 |     await form.locator('textarea').nth(1).fill(statement);
+      1089 |     await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    > 1090 |     await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+           |                                                                                              ^
+      1091 |   };
+      1092 |
+      1093 |   await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
+        at addFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1090:94)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1094:3
+
+    Error Context: test-results\project-memory-project-mem-1300f-y-and-text-in-all-languages-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-mem-1300f-y-and-text-in-all-languages-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-mem-1300f-y-and-text-in-all-languages-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [firefox] › tests\browser\project-memory.spec.ts:1160:1 › rejected-claim duplicate protection is scoped to its project 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results\project-memory-rejected-cl-be5fc-on-is-scoped-to-its-project-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-rejected-cl-be5fc-on-is-scoped-to-its-project-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-rejected-cl-be5fc-on-is-scoped-to-its-project-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  13) [firefox] › tests\browser\project-memory.spec.ts:1208:1 › rejected claims stay terminal until the user creates a linked review candidate 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' })
+    Expected substring: "Needs review"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' })
+
+
+      1221 |   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+      1222 |   const original = dialog.locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' });
+    > 1223 |   await expect(original).toContainText('Needs review');
+           |                          ^
+      1224 |   await rejectFact(original);
+      1225 |   await expect(original).toContainText('Rejected');
+      1226 |   await expect(original).toContainText('Lifecycle event signed by this project’s local trusted key');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1223:26
+
+    Error Context: test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-rejected-cl-ae209-s-a-linked-review-candidate-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  14) [firefox] › tests\browser\project-memory.spec.ts:1359:1 › expired facts leave current context while preserving signed history after reload 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' }) with timeout 5000ms
+      - waiting for locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' })
+
+
+      1374 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      1375 |   const currentFact = page.locator('.memory-fact').filter({ hasText: 'This rollout approval expires tomorrow.' });
+    > 1376 |   await expect(currentFact).toContainText('Signed by this project’s local trusted key');
+           |                             ^
+      1377 |   const expiryDate = () => currentFact.evaluate(element => {
+      1378 |     const timeElements = element.querySelectorAll('time');
+      1379 |     const time = timeElements.item(timeElements.length - 1);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1376:29
+
+    Error Context: test-results\project-memory-expired-fac-9b275-signed-history-after-reload-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-expired-fac-9b275-signed-history-after-reload-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-expired-fac-9b275-signed-history-after-reload-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  15) [firefox] › tests\browser\project-memory.spec.ts:1448:3 › memory expiration dates use local calendar days › correcting a confirmed fact keeps its local expiration date 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the temporary rollout approval.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the temporary rollout approval.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Review the temporary rollout approval.' })
+
+
+      1467 |     const original = dialog.locator('.memory-fact.confirmed')
+      1468 |       .filter({ hasText: 'Review the temporary rollout approval.' });
+    > 1469 |     await expect(original).toContainText('Signed by this project’s local trusted key');
+           |                            ^
+      1470 |     const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+      1471 |     expect(projectId).toBeTruthy();
+      1472 |     const before = await readProjectMemorySnapshot(page, projectId!);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1469:28
+
+    Error Context: test-results\project-memory-memory-expi-fe07e-s-its-local-expiration-date-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-memory-expi-fe07e-s-its-local-expiration-date-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-memory-expi-fe07e-s-its-local-expiration-date-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  16) [firefox] › tests\browser\project-memory.spec.ts:1498:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The deployment stays on the internal network.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The deployment stays on the internal network.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The deployment stays on the internal network.' })
+
+
+      1512 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      1513 |   const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'The deployment stays on the internal network.' });
+    > 1514 |   await expect(original).toContainText('Signed by this project’s local trusted key');
+           |                          ^
+      1515 |
+      1516 |   await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+      1517 |   form = dialog.locator('.memory-form');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1514:26
+
+    Error Context: test-results\project-memory-superseded--784f4-plicit-reconsideration-link-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-superseded--784f4-plicit-reconsideration-link-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-superseded--784f4-plicit-reconsideration-link-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  17) [firefox] › tests\browser\project-memory.spec.ts:1581:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('alert')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByRole('alert')
+
+
+      1596 |   await abortNextLifecycleTransaction(page, 'confirmation-event');
+      1597 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 1598 |   await expect(dialog.getByRole('alert')).toBeVisible();
+           |                                           ^
+      1599 |   expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+      1600 |     .toBe('confirmation-event');
+      1601 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1598:43
+
+    Error Context: test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--c690c-t-advancing-the-trust-chain-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  18) [firefox] › tests\browser\project-memory.spec.ts:1613:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'A rejected fact changes only with its signed lifecycle event.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'A rejected fact changes only with its signed lifecycle event.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'A rejected fact changes only with its signed lifecycle event.' })
+
+
+      1628 |   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+      1629 |   const candidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+    > 1630 |   await expect(candidate).toBeVisible();
+           |                           ^
+      1631 |   const before = await readProjectMemorySnapshot(page, projectId!);
+      1632 |
+      1633 |   await abortNextLifecycleTransaction(page, 'claim.rejected');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1630:27
+
+    Error Context: test-results\project-memory-an-aborted--9d0a7-e-and-trust-chain-unchanged-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--9d0a7-e-and-trust-chain-unchanged-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--9d0a7-e-and-trust-chain-unchanged-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  19) [firefox] › tests\browser\project-memory.spec.ts:1660:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+
+
+       at helpers\project-trust.ts:17
+
+      15 |     await panel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+      16 |   }
+    > 17 |   await expect(panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+         |                                                                                                     ^
+      18 |   const downloadReady = page.waitForEvent('download');
+      19 |   await panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+      20 |   const download = await downloadReady;
+        at setupLocalProjectTrust (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\helpers\project-trust.ts:17:101)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1666:3
+
+    Error Context: test-results\project-memory-an-aborted--847a6-t-and-trust-chain-unchanged-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--847a6-t-and-trust-chain-unchanged-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--847a6-t-and-trust-chain-unchanged-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  20) [firefox] › tests\browser\project-memory.spec.ts:1705:1 › later rejection preserves the validity of an earlier signed confirmation revocation 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The retention window is 30 days.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The retention window is 30 days.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The retention window is 30 days.' })
+
+
+      51 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      52 |   const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    > 53 |   await expect(fact).toContainText('Signed by this project’s local trusted key');
+         |                      ^
+      54 |   return fact;
+      55 | }
+      56 |
+        at addConfirmedUserFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:53:22)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1713:3
+
+    Error Context: test-results\project-memory-later-rejec-97d52-ned-confirmation-revocation-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-later-rejec-97d52-ned-confirmation-revocation-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-later-rejec-97d52-ned-confirmation-revocation-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  21) [firefox] › tests\browser\project-memory.spec.ts:1743:1 › an aborted expiration transaction rolls back and the next read signs the due fact 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+
+
+       at helpers\project-trust.ts:17
+
+      15 |     await panel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+      16 |   }
+    > 17 |   await expect(panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+         |                                                                                                     ^
+      18 |   const downloadReady = page.waitForEvent('download');
+      19 |   await panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+      20 |   const download = await downloadReady;
+        at setupLocalProjectTrust (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\helpers\project-trust.ts:17:101)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1750:3
+
+    Error Context: test-results\project-memory-an-aborted--bc4b8-ext-read-signs-the-due-fact-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--bc4b8-ext-read-signs-the-due-fact-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--bc4b8-ext-read-signs-the-due-fact-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  22) [firefox] › tests\browser\project-memory.spec.ts:1798:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+
+
+       at helpers\project-trust.ts:17
+
+      15 |     await panel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+      16 |   }
+    > 17 |   await expect(panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+         |                                                                                                     ^
+      18 |   const downloadReady = page.waitForEvent('download');
+      19 |   await panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+      20 |   const download = await downloadReady;
+        at setupLocalProjectTrust (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\helpers\project-trust.ts:17:101)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1805:3
+
+    Error Context: test-results\project-memory-an-aborted--66c16--state-until-a-signed-retry-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--66c16--state-until-a-signed-retry-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--66c16--state-until-a-signed-retry-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  23) [firefox] › tests\browser\project-memory.spec.ts:1854:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).getByLabel('Verifiable project confirmations').getByRole('button', { name: 'Download encrypted recovery kit', exact: true })
+
+
+       at helpers\project-trust.ts:17
+
+      15 |     await panel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+      16 |   }
+    > 17 |   await expect(panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+         |                                                                                                     ^
+      18 |   const downloadReady = page.waitForEvent('download');
+      19 |   await panel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+      20 |   const download = await downloadReady;
+        at setupLocalProjectTrust (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\helpers\project-trust.ts:17:101)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1863:3
+
+    Error Context: test-results\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  24) [firefox] › tests\browser\project-memory.spec.ts:1945:1 › concurrent project-memory reads expire one fact once without failing either reader 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Concurrent readers must persist a single expiration event.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Concurrent readers must persist a single expiration event.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Concurrent readers must persist a single expiration event.' })
+
+
+      1962 |   await form.locator('input[type="date"]').fill('2026-11-28');
+      1963 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 1964 |   await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+           |                                                                                         ^
+      1965 |   const before = await readProjectMemorySnapshot(page, projectId!);
+      1966 |   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      1967 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1964:89
+
+    Error Context: test-results\project-memory-concurrent--9f8fc-thout-failing-either-reader-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-concurrent--9f8fc-thout-failing-either-reader-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-concurrent--9f8fc-thout-failing-either-reader-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  25) [firefox] › tests\browser\project-memory.spec.ts:1999:1 › an aborted supersession transaction preserves the original fact and trust head 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service stays on the internal network.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service stays on the internal network.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service stays on the internal network.' })
+
+
+      51 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      52 |   const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    > 53 |   await expect(fact).toContainText('Signed by this project’s local trusted key');
+         |                      ^
+      54 |   return fact;
+      55 | }
+      56 |
+        at addConfirmedUserFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:53:22)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2008:20
+
+    Error Context: test-results\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  26) [firefox] › tests\browser\project-memory.spec.ts:2098:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service must use the internal network.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service must use the internal network.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'The service must use the internal network.' })
+
+
+      2111 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+      2112 |   const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'The service must use the internal network.' });
+    > 2113 |   await expect(original).toContainText('Signed by this project’s local trusted key');
+           |                          ^
+      2114 |
+      2115 |   await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+      2116 |   form = dialog.locator('.memory-form');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2113:26
+
+    Error Context: test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-saving-a-re-6e845-nonterminal-conflict-review-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  27) [firefox] › tests\browser\project-memory.spec.ts:2169:1 › version-one project backups restore after the IndexedDB schema migration 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results\project-memory-version-one-bc984--IndexedDB-schema-migration-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-version-one-bc984--IndexedDB-schema-migration-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-version-one-bc984--IndexedDB-schema-migration-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  28) [firefox] › tests\browser\project-memory.spec.ts:2189:1 › project backup versions one through eight migrate with a deterministic untrusted history record 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' }).first() with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' }).first()
+
+
+      2196 |     await restoreBackup(page, dialog, `legacy-v${version}.jsonl`, legacyBackup(version));
+      2197 |     const importedProject = dialog.locator('.project-list-item').filter({ hasText: `Legacy v${version}` }).first();
+    > 2198 |     await expect(importedProject).toBeVisible();
+           |                                   ^
+      2199 |     const projectId = await importedProject.getAttribute('data-project-id');
+      2200 |     expect(projectId).toBeTruthy();
+      2201 |     const state = await readProjectMigrationState(page, projectId!);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2198:35
+
+    Error Context: test-results\project-memory-project-bac-7ed19-ic-untrusted-history-record-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-project-bac-7ed19-ic-untrusted-history-record-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-project-bac-7ed19-ic-untrusted-history-record-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  29) [firefox] › tests\browser\project-memory.spec.ts:2242:1 › restoring the same backup twice opens its existing project without replacing newer local history 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+    Expected: "false"
+    Received: "true"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+        3 × locator resolved to <section aria-busy="true" class="project-list" aria-label="Projects">…</section>
+          - unexpected value "true"
+
+
+      27 |   await page.getByRole('button', { name: 'Projects', exact: true }).click();
+      28 |   const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    > 29 |   await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+         |                                                 ^
+      30 |   if (!await dialog.locator('.project-list-item').count()) {
+      31 |     await dialog.getByLabel('Project name', { exact: true }).first().fill('Memory project');
+      32 |     await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+        at openProjectMemory (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:29:49)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2244:18
+
+    Error Context: test-results\project-memory-restoring-t-1bd4e-placing-newer-local-history-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-restoring-t-1bd4e-placing-newer-local-history-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-restoring-t-1bd4e-placing-newer-local-history-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  30) [firefox] › tests\browser\project-memory.spec.ts:2323:1 › restoring a v9 backup twice preserves its existing migration history 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results\project-memory-restoring-a-a6ced--existing-migration-history-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-restoring-a-a6ced--existing-migration-history-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-restoring-a-a6ced--existing-migration-history-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  31) [firefox] › tests\browser\project-memory.spec.ts:2627:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v1' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v1' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v1' })
+
+
+      2671 |   await confirmBackupRestore(dialog);
+      2672 |   const completedProject = dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' });
+    > 2673 |   await expect(completedProject).toBeVisible();
+           |                                  ^
+      2674 |   await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+      2675 |   const projectId = await completedProject.getAttribute('data-project-id');
+      2676 |   expect(projectId).toBeTruthy();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2673:34
+
+    Error Context: test-results\project-memory-an-aborted--7d60a--the-same-backup-can-resume-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-aborted--7d60a--the-same-backup-can-resume-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-aborted--7d60a--the-same-backup-can-resume-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  32) [firefox] › tests\browser\project-memory.spec.ts:3025:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary 
+
+    Error: expect(received).toMatchObject(expected)
+
+    Matcher error: received value must be a non-null object
+
+    Received has value: undefined
+
+      3116 |     } finally { db.close(); }
+      3117 |   });
+    > 3118 |   expect(staging).toMatchObject({ hasLeaseToken: true, sessionCount: 1 });
+           |                   ^
+      3119 |   expect(staging!.leaseUntil as number).toBeGreaterThan(baseNow + 25 * 60 * 60 * 1000);
+      3120 |   await expect(otherLibrary.locator('.project-list-item')).toHaveCount(1);
+      3121 |   await expect(otherLibrary.locator(`.project-list-item[data-project-id="${staging!.id}"]`)).toHaveCount(0);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:3118:19
+
+    Error Context: test-results\project-memory-an-active-r-958ae-ter-the-stale-time-boundary-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-an-active-r-958ae-ter-the-stale-time-boundary-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-an-active-r-958ae-ter-the-stale-time-boundary-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  33) [firefox] › tests\browser\project-memory.spec.ts:3139:1 › abandoned restore staging is reclaimed before retrying the preserved source backup 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list-item').filter({ hasText: 'Legacy v2' })
+
+
+      3190 |
+      3191 |   await restoreBackup(page, dialog, 'retry-preserved-source.jsonl', legacyBackup(2));
+    > 3192 |   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Legacy v2' })).toBeVisible();
+           |                                                                                       ^
+      3193 | });
+      3194 |
+      3195 | test('indexed database version one projects survive the schema upgrade and accept memory facts', async ({ page }) => {
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:3192:87
+
+    Error Context: test-results\project-memory-abandoned-r-1c460-the-preserved-source-backup-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-abandoned-r-1c460-the-preserved-source-backup-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-abandoned-r-1c460-the-preserved-source-backup-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  34) [firefox] › tests\browser\project-memory.spec.ts:3195:1 › indexed database version one projects survive the schema upgrade and accept memory facts 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+    Expected substring: "The previous project remains available after migration."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact')
+
+
+      3256 |   await form.locator('select').nth(1).selectOption('user');
+      3257 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 3258 |   await expect(migratedDialog.locator('.memory-fact')).toContainText('The previous project remains available after migration.');
+           |                                                        ^
+      3259 | });
+      3260 |
+      3261 | test('local fact confirmations are signed, revocable, and retained as authenticated trust history', async ({ page }) => {
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:3258:56
+
+    Error Context: test-results\project-memory-indexed-dat-bec57-ade-and-accept-memory-facts-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-indexed-dat-bec57-ade-and-accept-memory-facts-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-indexed-dat-bec57-ade-and-accept-memory-facts-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  35) [firefox] › tests\browser\project-memory.spec.ts:3261:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' })
+    Expected substring: "Signed by this project’s local trusted key"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' })
+
+
+      3280 |
+      3281 |   const fact = dialog.locator('.memory-fact').filter({ hasText: 'The recovery record stays on this device.' });
+    > 3282 |   await expect(fact).toContainText('Signed by this project’s local trusted key');
+           |                      ^
+      3283 |   const backupDownload = page.waitForEvent('download');
+      3284 |   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+      3285 |   const backupPath = await (await backupDownload).path();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:3282:22
+
+    Error Context: test-results\project-memory-local-fact--26166-authenticated-trust-history-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\project-memory-local-fact--26166-authenticated-trust-history-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\project-memory-local-fact--26166-authenticated-trust-history-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  35 failed
+    [firefox] › tests\browser\project-memory.spec.ts:391:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff 
+    [firefox] › tests\browser\project-memory.spec.ts:473:1 › project fact metadata and evidence meet readable contrast 
+    [firefox] › tests\browser\project-memory.spec.ts:528:1 › project memory context search has a localized accessible name 
+    [firefox] › tests\browser\project-memory.spec.ts:548:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline 
+    [firefox] › tests\browser\project-memory.spec.ts:630:1 › rejecting a fact invalidates generated Markdown and JSON context together 
+    [firefox] › tests\browser\project-memory.spec.ts:671:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed 
+    [firefox] › tests\browser\project-memory.spec.ts:743:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+    [firefox] › tests\browser\project-memory.spec.ts:866:1 › user preferences are categorized, reviewed, and included with their lifecycle status 
+    [firefox] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages 
+    [firefox] › tests\browser\project-memory.spec.ts:970:1 › updating a confirmed task signs its changed progress and links the replaced fact 
+    [firefox] › tests\browser\project-memory.spec.ts:1062:1 › project memory browse filters combine task progress, lifecycle, category and text in all languages 
+    [firefox] › tests\browser\project-memory.spec.ts:1160:1 › rejected-claim duplicate protection is scoped to its project 
+    [firefox] › tests\browser\project-memory.spec.ts:1208:1 › rejected claims stay terminal until the user creates a linked review candidate 
+    [firefox] › tests\browser\project-memory.spec.ts:1359:1 › expired facts leave current context while preserving signed history after reload 
+    [firefox] › tests\browser\project-memory.spec.ts:1448:3 › memory expiration dates use local calendar days › correcting a confirmed fact keeps its local expiration date 
+    [firefox] › tests\browser\project-memory.spec.ts:1498:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+    [firefox] › tests\browser\project-memory.spec.ts:1581:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain 
+    [firefox] › tests\browser\project-memory.spec.ts:1613:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged 
+    [firefox] › tests\browser\project-memory.spec.ts:1660:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged 
+    [firefox] › tests\browser\project-memory.spec.ts:1705:1 › later rejection preserves the validity of an earlier signed confirmation revocation 
+    [firefox] › tests\browser\project-memory.spec.ts:1743:1 › an aborted expiration transaction rolls back and the next read signs the due fact 
+    [firefox] › tests\browser\project-memory.spec.ts:1798:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry 
+    [firefox] › tests\browser\project-memory.spec.ts:1854:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+    [firefox] › tests\browser\project-memory.spec.ts:1945:1 › concurrent project-memory reads expire one fact once without failing either reader 
+    [firefox] › tests\browser\project-memory.spec.ts:1999:1 › an aborted supersession transaction preserves the original fact and trust head 
+    [firefox] › tests\browser\project-memory.spec.ts:2098:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review 
+    [firefox] › tests\browser\project-memory.spec.ts:2169:1 › version-one project backups restore after the IndexedDB schema migration 
+    [firefox] › tests\browser\project-memory.spec.ts:2189:1 › project backup versions one through eight migrate with a deterministic untrusted history record 
+    [firefox] › tests\browser\project-memory.spec.ts:2242:1 › restoring the same backup twice opens its existing project without replacing newer local history 
+    [firefox] › tests\browser\project-memory.spec.ts:2323:1 › restoring a v9 backup twice preserves its existing migration history 
+    [firefox] › tests\browser\project-memory.spec.ts:2627:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume 
+    [firefox] › tests\browser\project-memory.spec.ts:3025:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary 
+    [firefox] › tests\browser\project-memory.spec.ts:3139:1 › abandoned restore staging is reclaimed before retrying the preserved source backup 
+    [firefox] › tests\browser\project-memory.spec.ts:3195:1 › indexed database version one projects survive the schema upgrade and accept memory facts 
+    [firefox] › tests\browser\project-memory.spec.ts:3261:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history 
+  1 skipped
+  17 passed (6.9m)
