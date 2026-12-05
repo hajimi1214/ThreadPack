@@ -1325,8 +1325,11 @@ test('rejected claims stay terminal until the user creates a linked review candi
       .toContainText('Status event authenticated by this local project key');
     await expect(importedRejected.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
     await expect(importedRejected.locator('details.memory-status-history ol > li')).toHaveCount(2);
-    await expect(restoredDialog.locator('.memory-fact.needs-review')
-      .filter({ hasText: 'Reconsiders a terminal historical record' })).toContainText('Needs review');
+    const importedReconsidered = restoredDialog.locator('.memory-fact.needs-review')
+      .filter({ hasText: 'Reconsiders a terminal historical record' });
+    await expect(importedReconsidered).toContainText('Needs review');
+    await expect(importedReconsidered).toContainText(
+      'Reconsiders a terminal historical record · Constraints · Release transport · Rejected');
     await page.setViewportSize({ width: 360, height: 800 });
     const timelineBounds = await importedRejected.locator('details.memory-status-history').evaluate(element => {
       const bounds = element.getBoundingClientRect();
@@ -1525,8 +1528,32 @@ test('superseded facts retain signed history and can only return through an expl
   await expect(reconsiderForm).toContainText('Reconsiders a terminal historical record');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' });
+  const replacement = dialog.locator('.memory-fact.needs-review > p')
+    .getByText('The deployment stays on the isolated internal network.', { exact: true })
+    .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(reconsidered).toContainText('Needs review');
   await expect(superseded).toContainText('Superseded');
+  await expect(superseded).toContainText('Superseded by · Constraints · Deployment boundary · Needs review');
+  await expect(replacement).toContainText('Supersedes · Constraints · Deployment boundary · Superseded');
+  await expect(reconsidered).toContainText(
+    'Reconsiders a terminal historical record · Constraints · Deployment boundary · Superseded');
+  const relationLocales = [
+    { label: 'English', supersededBy: 'Superseded by', supersedes: 'Supersedes', reconsiders: 'Reconsiders a terminal historical record' },
+    { label: '简体中文', supersededBy: '已由以下事实替代', supersedes: '替代', reconsiders: '重新考虑一条已终结的历史记录' },
+    { label: '日本語', supersededBy: '置き換え先', supersedes: '置き換えた事実', reconsiders: '終了した履歴項目を再検討' },
+    { label: 'Français', supersededBy: 'Remplacé par', supersedes: 'Remplace', reconsiders: 'Réexamine un élément historique terminal' },
+    { label: 'Español', supersededBy: 'Sustituido por', supersedes: 'Reemplaza a', reconsiders: 'Reconsidera un registro histórico terminal' },
+  ];
+  const languagePicker = page.getByLabel('Language / 语言', { exact: true });
+  const factList = page.locator('.memory-fact-list');
+  for (const locale of relationLocales) {
+    await languagePicker.selectOption({ label: locale.label });
+    await expect(factList).toContainText(locale.supersededBy);
+    await expect(factList).toContainText(locale.supersedes);
+    await expect(factList).toContainText(locale.reconsiders);
+    await expect(factList).toContainText('Deployment boundary');
+  }
+  await languagePicker.selectOption({ label: 'English' });
 
   const backupDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();

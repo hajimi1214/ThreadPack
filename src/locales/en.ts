@@ -241,7 +241,7 @@ const en = {
   memoryMarkReview: 'Needs review', memoryCorrectFact: 'Correct or replace', memoryFactConfirmed: 'Memory fact confirmed.',
   memoryFactRejected: 'Memory proposal rejected.', memoryFactNeedsReview: 'Memory fact marked for review.',
   memoryConflictAlert: 'Some facts share a topic and differ. Review or explicitly replace the earlier entry.',
-  memoryPotentialConflict: 'Potential conflict', memoryConflictDetails: 'Compare linked facts ({count})', memoryConflictMissing: '{count} linked conflict record(s) could not be loaded.', memorySupersedes: 'Supersedes', memoryStaleEvidence: 'Evidence from an older session version',
+  memoryPotentialConflict: 'Potential conflict', memoryConflictDetails: 'Compare linked facts ({count})', memoryConflictMissing: '{count} linked conflict record(s) could not be loaded.', memoryLinkedFactUnavailable: 'Linked fact unavailable', memorySupersedes: 'Supersedes', memorySupersededBy: 'Superseded by', memoryStaleEvidence: 'Evidence from an older session version',
   memoryEvidenceMatched: 'Excerpt matched to the saved message', memoryEvidenceUserRecorded: 'User-recorded · not independently verified',
   memoryEvidenceUnattached: 'No external source attached', memoryAIAssistant: 'AI suggestions', memoryAIEnhancement: 'Optional AI extraction',
   memoryEvidenceBinding: 'Source binding', memoryEvidenceRelation: 'Evidence relationship', memoryEvidenceRelationHint: 'A source match only locates text. Selecting a relationship records your review, not independent verification.',

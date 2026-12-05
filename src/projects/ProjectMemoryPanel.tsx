@@ -763,6 +763,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
       const missingConflictCount = fact.conflictsWith.length - linkedConflictFacts.length;
+      const supersededFact = fact.supersedes ? projectedFacts.find(candidate => candidate.id === fact.supersedes) : undefined;
+      const supersedingFact = fact.supersededBy ? projectedFacts.find(candidate => candidate.id === fact.supersededBy) : undefined;
+      const reconsideredFact = fact.reconsiders ? projectedFacts.find(candidate => candidate.id === fact.reconsiders) : undefined;
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -800,7 +803,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           {missingConflictCount > 0 && <p className="memory-conflict-missing">{t.memoryConflictMissing.replace('{count}', String(missingConflictCount))}</p>}
         </div>
       </details>}
-      {fact.supersedes && <small>{t.memorySupersedes} · {fact.supersedes}</small>}
+      {fact.supersedes && <small>{t.memorySupersedes} · {supersededFact
+        ? `${memoryCategoryLabel(supersededFact.category, t)} · ${supersededFact.topic} · ${memoryStatusLabel(supersededFact.status, t)}`
+        : t.memoryLinkedFactUnavailable}</small>}
+      {fact.supersededBy && <small>{t.memorySupersededBy} · {supersedingFact
+        ? `${memoryCategoryLabel(supersedingFact.category, t)} · ${supersedingFact.topic} · ${memoryStatusLabel(supersedingFact.status, t)}`
+        : t.memoryLinkedFactUnavailable}</small>}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
         {evidence.quote && <blockquote>{evidence.quote}</blockquote>}
@@ -838,7 +846,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
       </div>}
-      {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {fact.reconsiders}</small>}
+      {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {reconsideredFact
+        ? `${memoryCategoryLabel(reconsideredFact.category, t)} · ${reconsideredFact.topic} · ${memoryStatusLabel(reconsideredFact.status, t)}`
+        : t.memoryLinkedFactUnavailable}</small>}
       {fact.expiresAt && <small>{t.memoryExpiresAt} · <time dateTime={new Date(fact.expiresAt).toISOString()}>{memoryDateFormatter.format(fact.expiresAt)}</time></small>}
     </article>;
     })}</div>
