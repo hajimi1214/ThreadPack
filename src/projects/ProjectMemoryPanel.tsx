@@ -100,6 +100,23 @@ function memoryStatusChangeTime(changedAt: number, formatter: Intl.DateTimeForma
     : { dateTime: date.toISOString(), label: formatter.format(date) };
 }
 
+function localDateInputValue(timestamp: number): string {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function minimumExpirationDateInputValue(now: number): string {
+  const today = new Date(now);
+  const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59).getTime();
+  const firstAvailableDay = endOfToday <= now
+    ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
+    : today;
+  return localDateInputValue(firstAvailableDay.getTime());
+}
+
 function memoryStatusEventTrust(change: MemoryStatusChange,
   factId: string, trust: ProjectTrustSummary, t: Record<TranslationKey, string>): string | null {
   if (!change.trustEventId) return null;
@@ -486,7 +503,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
-    setExpiresAtDate(fact.expiresAt ? new Date(fact.expiresAt).toISOString().slice(0, 10) : '');
+    setExpiresAtDate(fact.expiresAt ? localDateInputValue(fact.expiresAt) : '');
     setReconsidersId(''); setCreateOpen(true);
   }
 
@@ -718,7 +735,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <label className="memory-wide"><span>{t.memoryEvidenceExcerpt}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} onChange={event => setEvidenceQuote(event.target.value)} /></label>
         <p className="memory-unverified-note memory-wide"><ShieldAlert size={13} />{t.memoryUserRecordedDisclaimer}</p>
       </>}
-      <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={new Date().toISOString().slice(0, 10)} onChange={event => setExpiresAtDate(event.target.value)} /></label>
+      <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
       <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={!!working || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={!!working || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>

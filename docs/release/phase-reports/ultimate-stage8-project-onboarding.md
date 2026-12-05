@@ -446,6 +446,16 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 
 早期浏览器断言选中了同一卡片中的状态历史 `<time>` 元素，后改为从卡片数据读取最后一个语义日期节点，并把长期过期事实流程的超时设为 90 秒。最终三引擎均通过。执行日志和 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/memory-expiry-date-localization-20261204/`。阶段 8 仍为 **IN PROGRESS**。
 
+## 2026-12-05：本地日历过期日期修正
+
+在 UTC 西侧时区，用户按本地日期选择的 `23:59:59` 保存为 UTC 后可能属于次日。重新编辑时用 UTC 日期预填会偏晚一天，日期控件的最早日期也可能在本地当天最后一秒错误地跳到将来的 UTC 日。现在输入值和最早可选日都按浏览器本地日历计算；当本地当天的有效期时间已过去，最早日期会移到下一本地日。
+
+- **VERIFIED**：`America/Los_Angeles` 浏览器时区下，任务创建及签名替换流程验证创建日期、日终 UTC 跨日后的预填、临近日终的最早可选日期，以及替换后 `expiresAt` 时间戳与原始事实相同。Chromium、Firefox、WebKit 专项各通过 1/1。
+- **VERIFIED**：完整 Chromium 项目记忆套件通过 53/53；Windows `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试跳过；TypeScript 检查及生产 Web/CLI 构建通过。
+- **NOT VERIFIED**：所有 IANA 时区及历史时区数据库边界的穷举、完整 Firefox/WebKit 项目记忆套件、其他操作系统、辅助技术人工评审及完整阶段 8/9 验收。
+
+只读审查指出本地日终之后日期控件仍可能允许当天，已一并修正并覆盖 `23:59:59.001` 边界。跨 UTC 日期回归和该日终边界均在洛杉矶时区验证。最终日志及 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/memory-expiry-local-calendar-20261205/`。阶段 8 仍为 **IN PROGRESS**。
+
 ## 2026-12-04：任务租约到期后的界面更新
 
 项目库此前只在加载任务列表时重新推导认领状态。未连接 MCP 更新收件箱时，打开的项目库可能在租约到期后继续显示“认领中”。现在为最近到期的 active lease 设置一次性本地刷新，到期时重读任务认领记录；此刷新只更新展示状态，不写入自动 release 事件。

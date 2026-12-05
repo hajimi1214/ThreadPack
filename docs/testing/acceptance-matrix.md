@@ -210,6 +210,10 @@ The task-card entry flow passes 1/1 on Chromium, Firefox and WebKit. It checks t
 
 Memory expiration dates use the selected interface locale and expose a semantic `<time>` value. The integrated expiration lifecycle flow passes 1/1 on Chromium, Firefox and WebKit. It checks the date against `Intl.DateTimeFormat` in English, Simplified Chinese, Japanese, French and Spanish. The full Chromium project-memory suite passes 52/52. Windows `npm test` reports 287 passed, 0 failed and one POSIX-only skip. TypeScript and production Web/CLI build pass. Full Firefox/WebKit project-memory suites, other operating systems, manual assistive-technology review and full Stage 8 acceptance remain NOT VERIFIED. Evidence and SHA-256 manifest: `docs/release/evidence/ultimate-stage8/memory-expiry-date-localization-20261204/`.
 
+## Stage 8 local-calendar memory expiry dates — 2026-12-05
+
+Memory expiry date input values and the minimum selectable date follow the browser’s local calendar. In an `America/Los_Angeles` context, the regression checks UTC date rollover, preserving the selected date when correcting a signed fact, and advancing the minimum date after local 23:59:59. The focused flow passes 1/1 on Chromium, Firefox and WebKit. Full Chromium project-memory suite passes 53/53. Windows `npm test` reports 287 passed, 0 failed and one POSIX-only skip; TypeScript and production Web/CLI build pass. Other IANA zones, full Firefox/WebKit project-memory suites, other operating systems, manual assistive-technology review and full Stage 8 acceptance remain NOT VERIFIED. Evidence and SHA-256 manifest: `docs/release/evidence/ultimate-stage8/memory-expiry-local-calendar-20261205/`.
+
 ## Stage 8 task-claim expiration refresh — 2026-12-04
 
 The project library schedules a local refresh at the nearest active task lease expiry. This updates the displayed claim state even when no MCP update inbox is connected, without creating a release event.

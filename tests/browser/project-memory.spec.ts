@@ -1439,6 +1439,59 @@ test('expired facts leave current context while preserving signed history after 
   expect(memoryPack.budget.omittedFacts).toContainEqual(expect.objectContaining({ reason: 'terminal-status' }));
 });
 
+test.describe('memory expiration dates use local calendar days', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('correcting a confirmed fact keeps its local expiration date', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.clock.install({ time: new Date('2026-11-29T07:30:00.000Z') });
+    await page.goto('/');
+    await importConversation(page, 'memory-expiry-local-date.json', 'Review the temporary rollout approval.');
+    const dialog = await openProjectMemory(page);
+    await saveCurrentSession(dialog);
+    await setupLocalProjectTrust(page, dialog);
+
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    let form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('decision');
+    await form.locator('input').nth(0).fill('Temporary rollout approval');
+    await form.locator('textarea').nth(0).fill('Review the temporary rollout approval.');
+    const expiryInput = form.locator('input[type="date"]');
+    await expect(expiryInput).toHaveAttribute('min', '2026-11-28');
+    await expiryInput.fill('2026-11-29');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+    const original = dialog.locator('.memory-fact.confirmed')
+      .filter({ hasText: 'Review the temporary rollout approval.' });
+    await expect(original).toContainText('Signed by this project’s local trusted key');
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    const before = await readProjectMemorySnapshot(page, projectId!);
+    const originalFact = before.facts.find(item => item.statement === 'Review the temporary rollout approval.') as
+      { id: string; expiresAt?: number } | undefined;
+    expect(originalFact?.expiresAt).toBeTruthy();
+
+    await page.clock.setFixedTime(new Date('2026-11-29T07:59:59.001Z'));
+    await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+    form = dialog.locator('.memory-form');
+    const correctionExpiryInput = form.locator('input[type="date"]');
+    await expect(correctionExpiryInput).toHaveAttribute('min', '2026-11-29');
+    await expect(correctionExpiryInput).toHaveValue('2026-11-29');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    await expect(form).toHaveCount(0, { timeout: 30_000 });
+
+    const after = await readProjectMemorySnapshot(page, projectId!);
+    const superseded = after.facts.find(item => item.id === originalFact!.id) as
+      { status?: string; expiresAt?: number; supersededBy?: string } | undefined;
+    const replacement = after.facts.find(item => item.supersedes === originalFact!.id) as
+      { status?: string; expiresAt?: number } | undefined;
+    expect(superseded?.status).toBe('superseded');
+    expect(replacement?.status).toBe('confirmed');
+    expect(replacement?.expiresAt).toBe(originalFact?.expiresAt);
+    expect(superseded?.supersededBy).toBeTruthy();
+  });
+});
+
 test('superseded facts retain signed history and can only return through an explicit reconsideration link', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
