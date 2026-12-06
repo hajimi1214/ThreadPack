@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list[aria-busy="false"]') to be visible
+    62 × locator resolved to hidden <section aria-busy="false" class="project-list" aria-label="Projects"></section>
+
+    at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\[eval1]:10:60 {
+  log: [
+    `  - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list[aria-busy="false"]') to be visible`,
+    '    62 × locator resolved to hidden <section aria-busy="false" class="project-list" aria-label="Projects"></section>'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.1

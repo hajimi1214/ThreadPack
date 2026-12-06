@@ -1,0 +1,6 @@
+HEAD: fa24facc2778568277994f1658475fa9310e4177
+Branch: release-candidate/stage8-ui-followup-2026-12-03
+Production bytes unchanged from build-key-fix. Only the browser test clock, cleanup observation and case-specific test budget changed.
+src/projects/McpSetupGuide.tsx git-blob=1360cc398d115b2b8a915c0f8a6ebb28ce217411 sha256=155C32EB61079522DC7D428E27538AC5F35777793218AAA1E45A053B7DCEAFFB
+src/projects/ProjectLibrary.tsx git-blob=5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7 sha256=B114B66EADF95D393844789961E490FB9280903FC7691856454CF7769AD2ED0D
+tests/browser/mcp-setup-isolation.spec.ts git-blob=f470b614acaeb6d8b8820d925f949d19b17f3036 sha256=6B1083F515BF72DE02ECBDF0ACC1DAB699329BBCAB2A733BC9FFE35ED7DE62EC

@@ -1,0 +1,27 @@
+MCP setup isolation Firefox final fixture regression
+Started UTC 2026-12-06T10:51:43.5522980Z
+CI unset, THREADPACK_BROWSER=firefox, THREADPACK_TEST_PORT=4341, workers=1
+McpSetupGuide.tsx blob 1360cc398d115b2b8a915c0f8a6ebb28ce217411
+ProjectLibrary.tsx blob 5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7
+mcp-setup-isolation.spec.ts blob f470b614acaeb6d8b8820d925f949d19b17f3036
+project-library.spec.ts blob cd0ff0550a72554caa7bacd136930e90741f39a9
+dist/index.html SHA256 fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3
+Frozen production unchanged after key fix. The two timer tests now pause the clock after initial loading. The closing test retains its exact timer cancellation assertion with polling and a 90 second overall timeout.
+Command node node_modules/@playwright/test/cli.js test tests/browser/mcp-setup-isolation.spec.ts tests/browser/project-library.spec.ts --project=firefox --workers=1 --grep "MCP setup|MCP copy|MCP activity panel" --output=test-results/mcp-setup-isolation-firefox-fixture-final-20261206
+
+Running 8 tests using 1 worker
+
+(node:32908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (23.4s)
+  ok 2 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (11.3s)
+  ok 3 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (7.4s)
+  ok 4 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (7.0s)
+  ok 5 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:244:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (28.6s)
+  ok 6 [firefox] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (8.4s)
+  ok 7 [firefox] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (6.2s)
+  ok 8 [firefox] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (5.7s)
+
+  8 passed (1.7m)
+Finished UTC 2026-12-06T10:53:28.1686532Z
+PLAYWRIGHT_EXIT_CODE=0

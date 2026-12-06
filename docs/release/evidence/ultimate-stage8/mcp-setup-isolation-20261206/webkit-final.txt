@@ -1,0 +1,85 @@
+
+Running 8 tests using 1 worker
+
+(node:2960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (23.2s)
+(node:4080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (20.8s)
+(node:28544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:181:1 › MCP copy reports clipboard rejection and missing API with a usable retry (10.3s)
+  ok 4 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:215:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (9.3s)
+  ok 5 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:242:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (26.3s)
+  ok 6 [webkit] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (11.4s)
+  ok 7 [webkit] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (9.5s)
+  ok 8 [webkit] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (10.1s)
+
+
+  1) [webkit] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:127:17
+
+    Error Context: test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches › project change ignores the older resolve 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:158:25
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:147:7
+
+    Error Context: test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-webkit-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [webkit] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+    [webkit] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches 
+  6 passed (2.1m)
+PLAYWRIGHT_EXIT_CODE=1

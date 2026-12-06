@@ -268,3 +268,26 @@ The ten-case spec covers historical non-first-message excerpts, complete reposit
 One separate anchored-grep invocation returned No tests found with exit code 1 and executed no product test. It is preserved as a command-discovery failure. WebKit production acceptance remains FAILED. The candidate outer-dialog CSS intervention requires implementation and regression in a later batch. Full final-source project-memory suites, full final-presentation Node/MCP rerun, cross-browser parallel stability, manual assistive-technology review, full-site keyboard acceptance and complete Stage 8 acceptance remain NOT VERIFIED. Stage 8 remains IN PROGRESS.
 
 Direct rejection regressions for malformed, cross-project, duplicate-ID and AI-origin `evidenceSource` inputs remain open. Repeated read/hash/parse costs for multiple citations from one saved revision also remain unmeasured. Independent review reported no new blocking defect in this batch.
+
+## Stage 8 MCP guide isolation and copy lifecycle — 2026-12-06
+
+The final eight-case selection covers project A→B→A defaults, stale resolve/reject across configuration edits and project switches, clipboard rejection and unavailable API with retry, feedback invalidation and overlapping timers, library-close callbacks and timer cancellation, default project-scoped read-only configuration, five-language keyboard operation and metadata-log privacy.
+
+| Execution | Recorded result | Scope |
+| --- | --- | --- |
+| Corrected pre-fix Chromium isolation case | FAILED, 1 failed, exit 1 | Project B retained project A's shared backup path |
+| Initial repaired Chromium / Firefox / WebKit | FAILED, 6 passed and 2 failed each, exit 1 | Duplicate sibling React keys retained an old Guide |
+| Key-prefix repair Chromium | VERIFIED, 8/8, exit 0 | Guide count-one assertion and spec `67615ef4143369a24b8ed1184e7c06f1fdb8d92a` |
+| Key-prefix repair Firefox | FAILED, 7 passed and 1 failed, exit 1 | Timer-cancellation observation failed, precise original cause unresolved |
+| Key-prefix repair WebKit | FAILED, 7 passed and 1 failed, exit 1 | Closing-library case exhausted its 30-second whole-test budget |
+| Independent Firefox timer diagnostic | DIAGNOSTIC, 2/2, exit 0 | Natural and paused variants observed actual cancellation |
+| Final Chromium | VERIFIED, 8/8, exit 0, 54.9 seconds | Final spec `f470b614acaeb6d8b8820d925f949d19b17f3036` |
+| Final Firefox | VERIFIED, 8/8, exit 0, 1.7 minutes | Same final spec |
+| Final WebKit | VERIFIED, 8/8, exit 0, 2.0 minutes | Same final spec |
+| Final TypeScript | VERIFIED, exit 0 | Final clock, polling and 90-second closing-case budget |
+| Key-fix production Web/CLI build | VERIFIED, exit 0 | Guide `1360cc398d115b2b8a915c0f8a6ebb28ce217411`, Library `5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7` |
+| Preview/build index comparison | VERIFIED, byte hashes equal | SHA-256 `fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3` |
+
+Final clipboard regressions inject synthetic deferred `navigator.clipboard.writeText` calls and control resolve/reject outcomes. The closing-library case pauses the clock to establish an unexpired timer and polls for cleanup. The production success timer is 1800 milliseconds. The independent diagnostic does not establish natural expiry or delayed cleanup as the cause of the earlier Firefox failure. Original pre-fix discovery/locator attempts, the hidden-empty-list diagnostic timeout and the initial timer-spy TypeScript failure with exit 2 are retained alongside passing reruns.
+
+Real operating-system clipboard permissions/writes, external MCP clients, full Node/MCP rerun, manual screen-reader/live-announcement behavior, StrictMode development double mounting, independent transient render/effect coverage, full browser suites, full-site accessibility and complete Stage 8/9 acceptance remain NOT VERIFIED. Evidence, canonical source hashes and retained source iterations are in `docs/release/evidence/ultimate-stage8/mcp-setup-isolation-20261206/`. Stage 8 remains IN PROGRESS.

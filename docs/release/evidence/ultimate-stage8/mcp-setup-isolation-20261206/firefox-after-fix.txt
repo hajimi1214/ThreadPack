@@ -1,0 +1,95 @@
+MCP setup isolation Firefox production regression
+Started UTC 2026-12-06T10:00:08.7468868Z
+CI unset, THREADPACK_BROWSER=firefox, THREADPACK_TEST_PORT=4341, workers=1
+McpSetupGuide.tsx blob 1360cc398d115b2b8a915c0f8a6ebb28ce217411
+ProjectLibrary.tsx blob e44d2a8694bc425b2b4ef87a98169e59e24af238
+mcp-setup-isolation.spec.ts blob f0d9a79c7fa9fcf23af9ce52d8ea47953390f9a8
+project-library.spec.ts blob cd0ff0550a72554caa7bacd136930e90741f39a9
+dist/index.html SHA256 cd22592fc4d75eb4ec0aca9b992a5f631914458fea37e25ed770cb9229c4053a
+Command node node_modules/@playwright/test/cli.js test tests/browser/mcp-setup-isolation.spec.ts tests/browser/project-library.spec.ts --project=firefox --workers=1 --grep "MCP setup|MCP copy|MCP activity panel" --output=test-results/mcp-setup-isolation-firefox-20261206
+
+Running 8 tests using 1 worker
+
+(node:26748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (15.6s)
+(node:19140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (9.5s)
+(node:21872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:181:1 › MCP copy reports clipboard rejection and missing API with a usable retry (7.1s)
+  ok 4 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:215:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (5.1s)
+  ok 5 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:242:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (24.8s)
+  ok 6 [firefox] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (8.1s)
+  ok 7 [firefox] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (5.0s)
+  ok 8 [firefox] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (5.1s)
+
+
+  1) [firefox] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:127:17
+
+    Error Context: test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [firefox] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches › project change ignores the older resolve 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:158:25
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:147:7
+
+    Error Context: test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-firefox-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [firefox] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+    [firefox] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches 
+  6 passed (1.5m)
+Finished UTC 2026-12-06T10:01:42.8352441Z
+PLAYWRIGHT_EXIT_CODE=1

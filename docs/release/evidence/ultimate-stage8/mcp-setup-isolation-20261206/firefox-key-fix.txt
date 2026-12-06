@@ -1,0 +1,59 @@
+MCP setup isolation Firefox sibling key fix regression
+Started UTC 2026-12-06T10:18:24.2318743Z
+CI unset, THREADPACK_BROWSER=firefox, THREADPACK_TEST_PORT=4341, workers=1
+McpSetupGuide.tsx blob 1360cc398d115b2b8a915c0f8a6ebb28ce217411
+ProjectLibrary.tsx blob 5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7
+mcp-setup-isolation.spec.ts blob 67615ef4143369a24b8ed1184e7c06f1fdb8d92a
+project-library.spec.ts blob cd0ff0550a72554caa7bacd136930e90741f39a9
+dist/index.html SHA256 fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3
+Independent TypeScript AST audit found exactly two direct keyed project-detail children, with mcp-setup prefix distinct from the memory panel project ID key.
+Command node node_modules/@playwright/test/cli.js test tests/browser/mcp-setup-isolation.spec.ts tests/browser/project-library.spec.ts --project=firefox --workers=1 --grep "MCP setup|MCP copy|MCP activity panel" --output=test-results/mcp-setup-isolation-firefox-key-fix-20261206
+
+Running 8 tests using 1 worker
+
+(node:39976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (28.8s)
+  ok 2 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (14.6s)
+  ok 3 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (6.2s)
+  ok 4 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (4.7s)
+  x  5 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (13.8s)
+(node:12040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 6 [firefox] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (14.0s)
+  ok 7 [firefox] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (4.4s)
+  ok 8 [firefox] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (5.0s)
+
+
+  1) [firefox] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer › closing the library invalidates an older resolve and clears the timer 
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected value: 1000000000006
+    Received array: []
+
+      290 |       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      291 |       await expect(dialog).toHaveCount(0);
+    > 292 |       expect(await page.evaluate(() => (window as unknown as { mcpCopyTimers: { cancelled: number[] } }).mcpCopyTimers.cancelled)).toContain(timer);
+          |                                                                                                                                    ^
+      293 |
+      294 |       dialog = await openProjects(page, false);
+      295 |       guide = await openGuide(dialog);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:292:132
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:266:5
+
+    Error Context: test-results\mcp-setup-isolation-firefox-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-firefox-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-firefox-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer 
+  7 passed (1.8m)
+Finished UTC 2026-12-06T10:20:12.7377998Z
+PLAYWRIGHT_EXIT_CODE=1

@@ -1,0 +1,16 @@
+
+Running 8 tests using 1 worker
+
+(node:29256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (16.9s)
+  ok 2 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (16.0s)
+  ok 3 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (12.2s)
+  ok 4 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (11.5s)
+  ok 5 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:244:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (27.8s)
+  ok 6 [webkit] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (12.4s)
+  ok 7 [webkit] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (9.7s)
+  ok 8 [webkit] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (10.5s)
+
+  8 passed (2.0m)
+PLAYWRIGHT_EXIT_CODE=0

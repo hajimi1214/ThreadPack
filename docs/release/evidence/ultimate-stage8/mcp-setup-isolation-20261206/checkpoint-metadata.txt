@@ -1,0 +1,42 @@
+ThreadPack MCP setup isolation checkpoint — 2026-12-06
+
+Environment
+Candidate branch release-candidate/stage8-ui-followup-2026-12-03
+Candidate parent fa24facc2778568277994f1658475fa9310e4177
+Windows, Node.js v24.14.1, npm 11.11.0, Playwright 1.65.1
+Production preview http://127.0.0.1:4341/
+Browser regressions use one worker per engine and reuse the production preview.
+
+Final source boundaries
+McpSetupGuide.tsx Git blob 1360cc398d115b2b8a915c0f8a6ebb28ce217411
+ProjectLibrary.tsx Git blob 5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7
+mcp-setup-isolation.spec.ts Git blob f470b614acaeb6d8b8820d925f949d19b17f3036
+source-blobs.tsv records canonical Git blob identities and SHA-256 for these files and the existing project-library spec used in the eight-case runs.
+source-frozen.txt preserves the initial implementation with Library blob e44d2a8694bc425b2b4ef87a98169e59e24af238 and spec f0d9a79c7fa9fcf23af9ce52d8ea47953390f9a8.
+source-key-fix.txt preserves the unique-key implementation with spec 67615ef4143369a24b8ed1184e7c06f1fdb8d92a.
+source-final.txt records the final clock/polling/budget test iteration.
+
+Implementation
+The project library mounts the MCP setup guide under a project-specific mcp-setup-prefixed key. Selecting another project starts a new guide with default paths, client format, identity, registry, token settings, permissions, copy state and metadata-log presentation. Copy operations are tied to their configuration context and generation. Pending operations suppress repeated copy requests. Configuration changes and unmount invalidate old resolve/reject callbacks and clear the success-feedback timer. Clipboard rejection or an unavailable API produces visible failure feedback with retry. The production success-feedback timer is 1800 milliseconds.
+
+Retained execution history
+1. chromium-before-fix.txt contains command-discovery and fixture attempts followed by the corrected pre-fix product regression. The initial No tests found command ran no test. A combobox locator timeout and an ambiguous copy-button locator are fixture failures. The final corrected run executed one test and failed with exit 1 in 9.5 seconds because project B retained project A's shared backup path.
+2. typecheck.txt retains the initial timer-spy TypeScript overload failure with exit 2 and the corrected second attempt with exit 0. build.txt records the initial complete production Web/CLI build with exit 0. preview-match.txt records the served index matching that initial build with SHA-256 cd22592fc4d75eb4ec0aca9b992a5f631914458fea37e25ed770cb9229c4053a.
+3. chromium-after-fix.txt, firefox-after-fix.txt and webkit-final.txt each record six passed, two failed and exit 1 on the initial repair. The new Guide key duplicated the sibling MemoryPanel key and left an old Guide in the DOM. The resulting two-element strict-mode errors exposed a production regression. These three runs remain FAILED. The initial review did not identify that key collision before the browser failures.
+4. duplicate-key-diagnostic.txt records a separate diagnostic attempt that timed out while waiting for a hidden empty project list to become visible. That fixture timeout supplies no successful product validation. The file contains no explicit process-exit marker.
+5. The Library key was corrected to the project-specific mcp-setup prefix and openGuide gained an exact count-one assertion. typecheck-key-fix.txt and build-key-fix.txt record exit 0. preview-match-final.txt records the served index matching the key-fix build with SHA-256 fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3.
+6. chromium-key-fix.txt records eight passed, exit 0, in 1.1 minutes. firefox-key-fix.txt records seven passed, one failed and exit 1 at the closing-library timer-cancellation observation. webkit-key-fix.txt records seven passed, one failed and exit 1 after the closing-library case exhausted its whole-test 30-second budget in the second reject loop. These failed runs remain part of the record.
+7. firefox-timer-independent-diagnostic.txt records two passing local diagnostic variants and DIAGNOSTIC_EXIT_CODE=0. Both natural-clock and paused-clock variants observed actual timer cancellation on library close. The original failing run had no timer-fire/cleanup event instrumentation. The exact cause of its missing cancellation observation remains unresolved. Natural expiry or delayed cleanup has not been established as that run's cause.
+8. The final test-only revision pauses the clock to establish the unexpired-timer precondition, polls for observed cleanup, and gives the closing-library case a 90-second whole-test budget. typecheck-fixture-final.txt records exit 0. This revision uses the key-fix production build. preview-match-fixture-final.txt records the served index and that build matching at fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3.
+9. chromium-fixture-final.txt records the final complete eight-case selection with eight passed, exit 0, in 54.9 seconds. firefox-fixture-final.txt records eight passed, exit 0, in 1.7 minutes. webkit-clock-recheck.txt records eight passed, exit 0, in 2.0 minutes. Final spec blob f470b614acaeb6d8b8820d925f949d19b17f3036 applies to all three runs.
+
+The discovery logs list five new isolation/copy regressions and three existing project-library MCP flows. They cover A to B to A defaults, stale resolve/reject after configuration and project changes, clipboard error/unavailable API and retry, success-feedback invalidation and overlapping timers, library-close callbacks and timer cleanup, default project-scoped read-only configuration, five-locale keyboard operation and metadata-log privacy. Discovery output is a test inventory. diff-check.txt records scoped whitespace checks.
+
+Clipboard and clock test boundaries
+The browser tests replace navigator.clipboard.writeText with synthetic deferred Promises and inspect the submitted configuration text. They resolve/reject those calls explicitly, inject a missing API, and use Playwright clock control and a timer spy. This verifies application behavior under those controlled inputs. Real operating-system clipboard permissions, clipboard writes and external MCP client installation/connection remain NOT VERIFIED.
+
+Additional acceptance boundaries
+Final TypeScript and the final eight-case selection on Chromium, Firefox and WebKit are VERIFIED within the recorded source boundaries. Full Node/MCP tests were not rerun for this UI batch. Manual screen-reader review, live-announcement behavior, React StrictMode development double mounting, independent coverage of the transient render/effect window, full-site keyboard/accessibility, other operating systems, full browser suites and complete Stage 8/9 acceptance remain NOT VERIFIED. Stage 8 remains IN PROGRESS. The memory-panel scroll-anchoring follow-up belongs to a later checkpoint.
+
+Evidence integrity and staging scope
+All original failure logs and raw diagnostic whitespace are retained. The two SHA256SUMS.txt files use SHA-256 over Git canonical LF blob bytes. Original source records may also contain owner-recorded working-tree hashes. source-blobs.tsv supplies the canonical source hashes for this checkpoint. Local test-results, traces, dist, caches and user data are outside this commit. The production scope comprises McpSetupGuide.tsx and ProjectLibrary.tsx.

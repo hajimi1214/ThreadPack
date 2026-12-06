@@ -512,3 +512,16 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 证据位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。`source-final.txt` 和 `source-blobs.tsv` 记录最终源码、各轮 spec 和验证范围，两级清单使用 Git canonical LF blob SHA-256。全部早期失败和一次 No tests found 命令发现失败均保留。Playwright trace 和临时诊断脚本留在本地 `test-results`，本检查点只纳入文本日志和数值记录。WebKit 验收维持 **FAILED**，阶段 8 维持 **IN PROGRESS**。
 
 独立代码审查未发现本批新增阻断。后续还需评估同一 revision 的多条引用造成的重复读取、哈希和解析成本，并补充 `evidenceSource` 畸形参数、跨项目来源、重复 ID 和 AI 来源参数的直接拒绝回归。这两项保留为后续工作。
+
+## 2026-12-06 MCP 配置指南项目隔离与复制状态
+
+项目库按带 `mcp-setup` 前缀的项目 key 挂载配置指南。切换 A→B→A 时，路径、客户端格式、身份、registry、token 设置、权限、复制反馈和已选元数据日志恢复默认。复制操作绑定当前配置与操作代次，等待期间禁止重复请求，配置变化或指南卸载后使旧回调失效并清理成功提示计时器。剪贴板拒绝或 API 缺失时显示失败提示，用户可重试。生产成功提示持续 1800 毫秒。
+
+- **VERIFIED** — 最终八项专项在 Chromium、Firefox、WebKit 均为 8/8，实际退出码均为 0，分别耗时 54.9 秒、1.7 分钟和 2.0 分钟。包含五项新隔离/复制回归与三项既有指南、五语言键盘和元数据日志隐私流程。
+- **FAILED** — 初始修复在三引擎均为 6 通过、2 失败，退出码 1。Guide 新增 key 与同父 MemoryPanel key 重复，导致旧指南残留和两元素严格匹配错误。此问题属于生产缺陷，已以专用 key 前缀修正，并增加指南数量为 1 的断言。
+- **FAILED** — key 修正轮 Chromium 为 8/8、退出码 0，Firefox 和 WebKit 均为 7 通过、1 失败、退出码 1。Firefox 的关闭指南用例未观察到预期 timer cancel，原始失败的精确根因仍未确证。WebKit 同用例在第二轮 reject 流程耗尽整项 30 秒预算。随后测试以暂停时钟固定计时器尚未到期的前提、轮询观察 cleanup，并将该项整项预算设为 90 秒，最终三引擎复跑通过。
+- **DIAGNOSTIC** — Firefox 独立 timer 诊断的自然时钟和暂停时钟两项均通过，退出码 0，并观察到实际取消事件。原失败 trace 缺少 fire/cleanup 事件，尚不能确认自然到期或 cleanup 延迟是原失败原因。另一次隐藏空列表可见性诊断超时作为 fixture 失败保留。
+- **VERIFIED** — 最终 TypeScript 检查退出码 0，key 修正后的完整生产 Web/CLI 构建退出码 0。最终测试使用 Guide blob `1360cc398d115b2b8a915c0f8a6ebb28ce217411`、Library blob `5dd680a7ae9deb1f2a9b3f0c5a18afc9c07600e7` 和 spec blob `f470b614acaeb6d8b8820d925f949d19b17f3036`。预览返回的 index 与最终生产产物 SHA-256 均为 `fa56d67cc742d0c71b8d4e5d5f56d3c9e1f43222d6cfd4f70ad92bf57f02a2d3`。
+- **NOT VERIFIED** — 真实系统剪贴板权限与写入、真实外部客户端安装和连接、完整 Node/MCP 重跑、人工屏幕阅读器和 live announcement、StrictMode 开发双挂载、render/effect 瞬时窗口独立覆盖、完整浏览器套件、全站可访问性和完整阶段 8/9 验收。
+
+剪贴板用例使用合成 deferred API 注入并显式 resolve/reject，配合 Playwright 时钟和 timer spy 验证应用状态。证据位于 `docs/release/evidence/ultimate-stage8/mcp-setup-isolation-20261206/`。原始 pre-fix 日志保留命令发现、两个 locator fixture 尝试以及最后真实 A→B 路径串用失败，初次 timer-spy 类型检查退出码 2 也一并保留。`source-frozen.txt`、`source-key-fix.txt`、`source-final.txt` 和 `checkpoint-metadata.txt` 记录各轮范围，`source-blobs.tsv` 与两级清单使用 Git canonical LF blob SHA-256。阶段 8 维持 **IN PROGRESS**。

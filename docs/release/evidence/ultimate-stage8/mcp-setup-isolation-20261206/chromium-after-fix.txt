@@ -1,0 +1,86 @@
+Command: node node_modules/@playwright/test/cli.js test tests/browser/mcp-setup-isolation.spec.ts tests/browser/project-library.spec.ts --project=chromium --workers=1 --grep "MCP setup|MCP copy|MCP activity panel" --output=test-results/mcp-setup-isolation-chromium-20261206
+
+Running 8 tests using 1 worker
+
+(node:27384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (7.6s)
+(node:46920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (6.0s)
+(node:10700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:181:1 › MCP copy reports clipboard rejection and missing API with a usable retry (3.8s)
+  ok 4 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:215:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (3.3s)
+  ok 5 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:242:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (12.6s)
+  ok 6 [chromium] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (4.2s)
+  ok 7 [chromium] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (4.1s)
+  ok 8 [chromium] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (5.1s)
+
+
+  1) [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:127:17
+
+    Error Context: test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches › project change ignores the older resolve 
+
+    Error: locator.evaluate: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide') resolved to 2 elements:
+        1) <details open="" class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').first()
+        2) <details class="mcp-setup-guide">…</details> aka getByText('MCP client setup guideCreate').nth(1)
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide')
+
+
+      45 | async function openGuide(dialog: Locator): Promise<Locator> {
+      46 |   const guide = dialog.locator('.mcp-setup-guide');
+    > 47 |   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+         |                    ^
+      48 |     await guide.locator('summary').click();
+      49 |   }
+      50 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+        at openGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:47:20)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:158:25
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:147:7
+
+    Error Context: test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-chromium-20261206\mcp-setup-isolation-MCP-co-faa9f-hanges-and-project-switches-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+    [chromium] › tests\browser\mcp-setup-isolation.spec.ts:139:1 › MCP copy ignores old resolve and reject after configuration changes and project switches 
+  6 passed (54.5s)
+Exit: 1

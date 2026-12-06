@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, ExternalLink } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
@@ -50,7 +50,11 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [authenticateClient, setAuthenticateClient] = useState(false);
   const [allowCandidates, setAllowCandidates] = useState(false);
   const [allowTaskCoordination, setAllowTaskCoordination] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const mounted = useRef(false);
+  const copyPending = useRef(false);
+  const copyGeneration = useRef(0);
+  const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
   const args = useMemo(() => {
@@ -74,15 +78,50 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim())
       && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
   const ready = !!command.trim() && !!backupPath.trim() && authReady;
+  const copyContext = JSON.stringify([projectId, ready, configuration]);
+  const copyContextRef = useRef(copyContext);
+  copyContextRef.current = copyContext;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      copyPending.current = false;
+      ++copyGeneration.current;
+      if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
+    };
+  }, []);
+  useEffect(() => {
+    ++copyGeneration.current;
+    copyPending.current = false;
+    if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
+    resetCopyTimer.current = null;
+    setCopyState('idle');
+  }, [copyContext]);
 
   async function copyConfiguration() {
-    if (!ready) return;
+    if (!ready || copyPending.current) return;
+    if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
+    resetCopyTimer.current = null;
+    const operation = ++copyGeneration.current;
+    const context = copyContext;
+    const isCurrent = () => mounted.current && operation === copyGeneration.current && context === copyContextRef.current;
+    copyPending.current = true;
+    setCopyState('pending');
     try {
+      if (!navigator.clipboard) throw new Error();
       await navigator.clipboard.writeText(configuration);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (!isCurrent()) return;
+      setCopyState('success');
+      resetCopyTimer.current = setTimeout(() => {
+        if (!isCurrent()) return;
+        resetCopyTimer.current = null;
+        setCopyState('idle');
+      }, 1800);
     } catch {
-      setCopied(false);
+      if (isCurrent()) setCopyState('error');
+    } finally {
+      if (isCurrent()) copyPending.current = false;
     }
   }
 
@@ -131,7 +170,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
-      <button className="button secondary small" disabled={!ready} onClick={() => void copyConfiguration()}><Copy size={13} />{copied ? t.mcpSetupCopied : t.mcpSetupCopy}</button>
+      <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
       <McpConnectionLogPanel t={t} lang={lang} />
     </div>

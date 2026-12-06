@@ -1,0 +1,141 @@
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+
+Retry with the unique unanchored test-title fragment. Existing preview http://127.0.0.1:4341 returned 200. CI cleared, Chromium, one worker, no build command run.
+
+
+Running 1 test using 1 worker
+
+(node:3196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (30.7s)
+
+
+  1) [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByLabel('Client format', { exact: true })
+
+
+       99 |   const projectA = await createProject(dialog, 'MCP isolation project A');
+      100 |   let guide = await openGuide(dialog);
+    > 101 |   await guide.getByLabel('Client format', { exact: true }).selectOption('workbuddy');
+          |                                                            ^
+      102 |   await guide.getByLabel('ThreadPack CLI command', { exact: true }).fill('C:\\Synthetic MCP A\\threadpack.cmd');
+      103 |   await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP A\\backup.jsonl');
+      104 |   await guide.getByLabel('Optional update inbox path', { exact: true }).fill('C:\\Synthetic MCP A\\inbox.jsonl');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:101:60
+
+    Error Context: test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+Corrected the fixture to select the client combobox and snippet textbox by their accessible roles. The previous timeout was a selector failure. Existing preview returned 200. No production files changed and no build command run.
+
+
+Running 1 test using 1 worker
+
+(node:41236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (5.4s)
+
+
+  1) [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Error: locator.click: Error: strict mode violation: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByRole('button') resolved to 2 elements:
+        1) <button class="button secondary small">…</button> aka getByRole('button', { name: 'Copy snippet' })
+        2) <input type="file" accept=".jsonl,.ndjson,application/x-ndjson"/> aka getByRole('button', { name: 'Select a metadata log file' })
+
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByRole('button')
+
+
+      120 |   const configurationA = await guide.getByRole('textbox', { name: 'Configuration snippet', exact: true }).inputValue();
+      121 |   expect(JSON.parse(configurationA).mcpServers.threadpack.args).toContain(projectA);
+    > 122 |   await copyButton(guide).click();
+          |                           ^
+      123 |   await expect(copyButton(guide)).toHaveText('Copied');
+      124 |   expect(await page.evaluate(() => (window as unknown as ClipboardWindow).mcpClipboardCalls[0]!.text)).toBe(configurationA);
+      125 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:122:27
+
+    Error Context: test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+Scoped the copy locator to the direct native button. The metadata file input also exposes button role, which caused the preceding fixture ambiguity. Existing preview returned 200. No production files changed and no build command run.
+
+
+Running 1 test using 1 worker
+
+(node:43780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (9.5s)
+
+
+  1) [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByLabel('Full shared backup path', { exact: true })
+    Expected: ""
+    Received: "C:\\Synthetic MCP A\\backup.jsonl"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveValue" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByLabel('Full shared backup path', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByLabel('Full shared backup path', { exact: true })
+        14 × locator resolved to <input autocomplete="off" value="C:\Synthetic MCP A\backup.jsonl" placeholder="For example, C:\Users\you\threadpack-project.jsonl"/>
+           - unexpected value "C:\Synthetic MCP A\backup.jsonl"
+
+
+      69 |
+      70 | async function expectDefaultGuide(guide: Locator) {
+    > 71 |   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toHaveValue('');
+         |                                                                              ^
+      72 |   await expect(guide.getByLabel('Optional update inbox path', { exact: true })).toHaveValue('');
+      73 |   await expect(guide.getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue('');
+      74 |   await expect(guide.getByLabel('ThreadPack CLI command', { exact: true })).toHaveValue('threadpack');
+        at expectDefaultGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:71:78)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:128:9
+
+    Error Context: test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-before-20261206\mcp-setup-isolation-MCP-se-1d15f--across-project-A-to-B-to-A-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\mcp-setup-isolation.spec.ts:96:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A 
+
+FINAL PRE-FIX RESULT
+The final corrected run executed one Chromium test with one worker against the existing port 4341 preview. One test failed, exit 1, duration 9.5s. The selected project B retained project A's shared backup path. Expected an empty value, received C:\Synthetic MCP A\backup.jsonl at expectDefaultGuide line 71. Earlier no-tests and locator failures above are fixture setup history and are excluded from this product regression result.
+The other three new browser cases are implemented but have not been executed. Final npm run check and git diff --check each returned exit 0. No production or locale files were changed for this subtask and no build command was run.
+

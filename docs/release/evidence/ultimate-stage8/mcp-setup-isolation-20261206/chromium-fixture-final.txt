@@ -1,0 +1,17 @@
+Final fixture validation. Command: node node_modules/@playwright/test/cli.js test tests/browser/mcp-setup-isolation.spec.ts tests/browser/project-library.spec.ts --project=chromium --workers=1 --grep "MCP setup|MCP copy|MCP activity panel" --output=test-results/mcp-setup-isolation-chromium-fixture-final-20261206
+
+Running 8 tests using 1 worker
+
+(node:43848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (8.7s)
+  ok 2 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (5.9s)
+  ok 3 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (3.6s)
+  ok 4 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (3.7s)
+  ok 5 [chromium] › tests\browser\mcp-setup-isolation.spec.ts:244:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (14.8s)
+  ok 6 [chromium] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (5.7s)
+  ok 7 [chromium] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (4.7s)
+  ok 8 [chromium] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (4.8s)
+
+  8 passed (54.9s)
+Exit: 0

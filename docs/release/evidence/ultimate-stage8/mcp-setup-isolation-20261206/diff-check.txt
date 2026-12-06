@@ -1,0 +1,11 @@
+Command: git diff --check
+Exit: 0
+Final command: git diff --check
+Exit: 0
+Untracked spec trailing whitespace matches: 0
+Final key-fix command: git diff --check
+Exit: 0
+Final untracked spec trailing whitespace matches: 0
+Final fixture command: git diff --check
+Exit: 0
+Final fixture spec trailing whitespace matches: 0

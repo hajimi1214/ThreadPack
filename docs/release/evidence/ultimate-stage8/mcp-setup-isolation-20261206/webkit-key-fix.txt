@@ -1,0 +1,54 @@
+
+Running 8 tests using 1 worker
+
+(node:41776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (19.4s)
+  ok 2 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (18.1s)
+  ok 3 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (12.1s)
+  ok 4 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (16.5s)
+  x  5 [webkit] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (30.7s)
+(node:33004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 6 [webkit] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (13.5s)
+  ok 7 [webkit] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (9.3s)
+  ok 8 [webkit] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (12.2s)
+
+
+  1) [webkit] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer › closing the library invalidates an older reject and clears the timer 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.uncheck: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.mcp-setup-guide').getByLabel('Embed the token in the generated client configuration', { exact: true })
+        - locator resolved to <input type="checkbox"/>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+      91 |   await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).check();
+      92 |   await expect(guide.getByLabel('One-time client token', { exact: true })).toHaveValue('');
+    > 93 |   await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).uncheck();
+         |                                                                                                    ^
+      94 |   await guide.getByLabel('Authenticate this local MCP client', { exact: true }).uncheck();
+      95 | }
+      96 |
+        at expectDefaultGuide (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:93:100)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:280:7
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\mcp-setup-isolation.spec.ts:266:5
+
+    Error Context: test-results\mcp-setup-isolation-webkit-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\mcp-setup-isolation-webkit-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\mcp-setup-isolation-webkit-key-fix-20261206\mcp-setup-isolation-MCP-co-1b14a-d-cancels-its-success-timer-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\mcp-setup-isolation.spec.ts:243:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer 
+  7 passed (2.3m)
+PLAYWRIGHT_EXIT_CODE=1

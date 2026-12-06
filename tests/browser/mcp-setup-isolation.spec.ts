@@ -1,0 +1,313 @@
+import { test, expect } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+test.use({ locale: 'en-US', serviceWorkers: 'block' });
+
+interface ClipboardCall {
+  text: string;
+  resolve: () => void;
+  reject: () => void;
+}
+
+type ClipboardWindow = Window & { mcpClipboardCalls: ClipboardCall[] };
+
+async function installClipboard(page: Page, automatic = false) {
+  await page.addInitScript((completeAutomatically: boolean) => {
+    const state = window as unknown as ClipboardWindow;
+    state.mcpClipboardCalls = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (text: string) => new Promise<void>((resolve, reject) => {
+        state.mcpClipboardCalls.push({ text, resolve,
+          reject: () => reject(new Error('SYNTHETIC_MCP_CLIPBOARD_ERROR')) });
+        if (completeAutomatically) resolve();
+      }),
+    } });
+  }, automatic);
+}
+
+async function openProjects(page: Page, navigate = true): Promise<Locator> {
+  if (navigate) await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  return dialog;
+}
+
+async function createProject(dialog: Locator, name: string): Promise<string> {
+  await dialog.getByLabel('Project name', { exact: true }).first().fill(name);
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText(name);
+  const id = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(id).toBeTruthy();
+  return id!;
+}
+
+async function openGuide(dialog: Locator): Promise<Locator> {
+  const guide = dialog.locator('.mcp-setup-guide');
+  await expect(guide).toHaveCount(1);
+  if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
+    await guide.locator('summary').click();
+  }
+  await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
+  return guide;
+}
+
+function copyButton(guide: Locator): Locator {
+  return guide.locator('.mcp-setup-content > button');
+}
+
+async function settleCopy(page: Page, index: number, outcome: 'resolve' | 'reject') {
+  await page.evaluate(({ selectedIndex, selectedOutcome }) => {
+    const call = (window as unknown as ClipboardWindow).mcpClipboardCalls[selectedIndex];
+    if (!call) throw new Error('The expected synthetic clipboard call was not recorded.');
+    call[selectedOutcome]();
+  }, { selectedIndex: index, selectedOutcome: outcome });
+}
+
+async function expectCopyCount(page: Page, count: number) {
+  await expect.poll(() => page.evaluate(() => (window as unknown as ClipboardWindow).mcpClipboardCalls.length)).toBe(count);
+}
+
+async function expectDefaultGuide(guide: Locator) {
+  await expect(guide.getByLabel('Full shared backup path', { exact: true })).toHaveValue('');
+  await expect(guide.getByLabel('Optional update inbox path', { exact: true })).toHaveValue('');
+  await expect(guide.getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue('');
+  await expect(guide.getByLabel('ThreadPack CLI command', { exact: true })).toHaveValue('threadpack');
+  await expect(guide.getByRole('combobox', { name: 'Client format', exact: true })).toHaveValue('codex');
+  await expect(guide.getByLabel('Authenticate this local MCP client', { exact: true })).not.toBeChecked();
+  await expect(guide.getByLabel('Allow candidate updates', { exact: true })).not.toBeChecked();
+  await expect(guide.getByLabel('Allow task coordination', { exact: true })).not.toBeChecked();
+  await expect(guide.getByRole('textbox', { name: 'Configuration snippet', exact: true })).toHaveValue('Enter the CLI command and full backup path to generate a snippet.');
+  await expect(copyButton(guide)).toHaveText('Copy snippet');
+  await expect(copyButton(guide)).toBeDisabled();
+  await expect(guide.locator('.mcp-activity-result')).toHaveCount(0);
+  await expect(guide.getByLabel('One-time client token', { exact: true })).toHaveCount(0);
+
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await expect(guide.getByLabel('Registered client ID', { exact: true })).toHaveValue('');
+  await expect(guide.getByLabel('Client registry path', { exact: true })).toHaveValue('');
+  await expect(guide.getByLabel('Token environment variable', { exact: true })).toHaveValue('THREADPACK_CLIENT_TOKEN');
+  await expect(guide.getByLabel('Embed the token in the generated client configuration', { exact: true })).not.toBeChecked();
+  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).check();
+  await expect(guide.getByLabel('One-time client token', { exact: true })).toHaveValue('');
+  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).uncheck();
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).uncheck();
+}
+
+test('MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A', async ({ page }) => {
+  await installClipboard(page, true);
+  const dialog = await openProjects(page);
+  const projectA = await createProject(dialog, 'MCP isolation project A');
+  let guide = await openGuide(dialog);
+  await guide.getByRole('combobox', { name: 'Client format', exact: true }).selectOption('workbuddy');
+  await guide.getByLabel('ThreadPack CLI command', { exact: true }).fill('C:\\Synthetic MCP A\\threadpack.cmd');
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP A\\backup.jsonl');
+  await guide.getByLabel('Optional update inbox path', { exact: true }).fill('C:\\Synthetic MCP A\\inbox.jsonl');
+  await guide.getByLabel('Optional metadata-only connection log', { exact: true }).fill('C:\\Synthetic MCP A\\connection.jsonl');
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await guide.getByLabel('Registered client ID', { exact: true }).fill('synthetic-client-a');
+  await guide.getByLabel('Client registry path', { exact: true }).fill('C:\\Synthetic MCP A\\registry.json');
+  await guide.getByLabel('Token environment variable', { exact: true }).fill('THREADPACK_SYNTHETIC_A');
+  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).check();
+  await guide.getByLabel('One-time client token', { exact: true }).fill('A'.repeat(43));
+  await guide.getByLabel('Allow candidate updates', { exact: true }).check();
+  await guide.getByLabel('Allow task coordination', { exact: true }).check();
+  const log = JSON.stringify({ format: 'threadpack_mcp_connection_log', version: 1,
+    event: 'tool_call', timestamp: '2001-01-01T00:00:02.000Z' }) + '\n';
+  await guide.getByLabel('Select a metadata log file', { exact: true }).setInputFiles({
+    name: 'synthetic-project-a-log.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log),
+  });
+  await expect(guide.locator('.mcp-activity-result')).toContainText('Tool call observed');
+  const configurationA = await guide.getByRole('textbox', { name: 'Configuration snippet', exact: true }).inputValue();
+  expect(JSON.parse(configurationA).mcpServers.threadpack.args).toContain(projectA);
+  await copyButton(guide).click();
+  await expect(copyButton(guide)).toHaveText('Copied');
+  expect(await page.evaluate(() => (window as unknown as ClipboardWindow).mcpClipboardCalls[0]!.text)).toBe(configurationA);
+
+  await createProject(dialog, 'MCP isolation project B');
+  guide = await openGuide(dialog);
+  await expectDefaultGuide(guide);
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP B\\backup.jsonl');
+  await copyButton(guide).click();
+  await expect(copyButton(guide)).toHaveText('Copied');
+
+  await dialog.locator(`.project-list-item[data-project-id="${projectA}"]`).click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('MCP isolation project A');
+  guide = await openGuide(dialog);
+  await expectDefaultGuide(guide);
+});
+
+test('MCP copy ignores old resolve and reject after configuration changes and project switches', async ({ page }) => {
+  await installClipboard(page);
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP copy starting project');
+  let guide = await openGuide(dialog);
+  let callCount = 0;
+  for (const context of ['configuration', 'project'] as const) {
+    for (const outcome of ['resolve', 'reject'] as const) {
+      await test.step(`${context} change ignores the older ${outcome}`, async () => {
+        await guide.getByLabel('Full shared backup path', { exact: true }).fill(`C:\\Synthetic MCP\\old-${callCount}.jsonl`);
+        const oldIndex = callCount++;
+        await copyButton(guide).evaluate(element => { (element as HTMLButtonElement).click(); (element as HTMLButtonElement).click(); });
+        await expectCopyCount(page, callCount);
+        await expect(copyButton(guide)).toHaveAttribute('data-state', 'pending');
+        await expect(copyButton(guide)).toHaveAttribute('aria-busy', 'true');
+        await expect(copyButton(guide)).toBeDisabled();
+
+        if (context === 'project') {
+          await createProject(dialog, `MCP copy replacement ${outcome}`);
+          guide = await openGuide(dialog);
+        }
+        const nextPath = `C:\\Synthetic MCP\\current-${callCount}.jsonl`;
+        await guide.getByLabel('Full shared backup path', { exact: true }).fill(nextPath);
+        await expect(copyButton(guide)).toHaveAttribute('data-state', 'idle');
+        await expect(copyButton(guide)).toBeEnabled();
+        const nextConfiguration = await guide.getByRole('textbox', { name: 'Configuration snippet', exact: true }).inputValue();
+        const nextIndex = callCount++;
+        await copyButton(guide).click();
+        await expectCopyCount(page, callCount);
+        await settleCopy(page, oldIndex, outcome);
+        await expect(copyButton(guide)).toHaveAttribute('data-state', 'pending');
+        await expect(copyButton(guide)).toBeDisabled();
+        await expect(guide).not.toContainText('SYNTHETIC_MCP_CLIPBOARD_ERROR');
+        await settleCopy(page, nextIndex, 'resolve');
+        await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+        await expect(copyButton(guide)).toHaveText('Copied');
+        expect(await page.evaluate(index => (window as unknown as ClipboardWindow).mcpClipboardCalls[index]!.text, nextIndex)).toBe(nextConfiguration);
+      });
+    }
+  }
+});
+
+test('MCP copy reports clipboard rejection and missing API with a usable retry', async ({ page }) => {
+  await installClipboard(page);
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP clipboard failure project');
+  const guide = await openGuide(dialog);
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP\\failure.jsonl');
+  await copyButton(guide).click();
+  await expectCopyCount(page, 1);
+  await settleCopy(page, 0, 'reject');
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'error');
+  await expect(guide).toContainText('Could not copy. Try again.');
+  await expect(guide).not.toContainText('SYNTHETIC_MCP_CLIPBOARD_ERROR');
+  await expect(copyButton(guide)).toBeEnabled();
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+  await copyButton(guide).click();
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'error');
+  await expect(guide).toContainText('Could not copy. Try again.');
+  await expectCopyCount(page, 1);
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    writeText: (text: string) => new Promise<void>((resolve, reject) => {
+      (window as unknown as ClipboardWindow).mcpClipboardCalls.push({ text, resolve,
+        reject: () => reject(new Error('SYNTHETIC_MCP_CLIPBOARD_ERROR')) });
+    }),
+  } }));
+  await copyButton(guide).click();
+  await expectCopyCount(page, 2);
+  await settleCopy(page, 1, 'resolve');
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+  await expect(copyButton(guide)).toHaveText('Copied');
+  await expect(guide).not.toContainText('Could not copy. Try again.');
+});
+
+test('MCP copy clears feedback on configuration edits and keeps a newer success past an older timer', async ({ page }) => {
+  await installClipboard(page);
+  await page.clock.install({ time: new Date('2026-12-06T07:00:00.000Z') });
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP clipboard timer project');
+  const guide = await openGuide(dialog);
+  await page.clock.pauseAt(new Date('2026-12-06T08:00:00.000Z'));
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP\\timer-a.jsonl');
+  await copyButton(guide).click();
+  await expectCopyCount(page, 1);
+  await settleCopy(page, 0, 'resolve');
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+  await page.clock.fastForward(1_000);
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:\\Synthetic MCP\\timer-b.jsonl');
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'idle');
+  await expect(copyButton(guide)).toHaveText('Copy snippet');
+  await copyButton(guide).click();
+  await expectCopyCount(page, 2);
+  await settleCopy(page, 1, 'resolve');
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+  await page.clock.fastForward(801);
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+  await expect(copyButton(guide)).toHaveText('Copied');
+  await page.clock.fastForward(1_500);
+  await expect(copyButton(guide)).toHaveAttribute('data-state', 'idle');
+  await expect(copyButton(guide)).toHaveText('Copy snippet');
+});
+
+test('MCP copy ignores callbacks after the project library closes and cancels its success timer', async ({ page }) => {
+  test.setTimeout(90_000);
+  await installClipboard(page);
+  await page.clock.install({ time: new Date('2026-12-06T07:00:00.000Z') });
+  let dialog = await openProjects(page);
+  await createProject(dialog, 'MCP clipboard unmount project');
+  let guide = await openGuide(dialog);
+  await page.clock.pauseAt(new Date('2026-12-06T08:00:00.000Z'));
+  await page.evaluate(() => {
+    const state = window as unknown as { mcpCopyTimers: { scheduled: number[]; cancelled: number[] } };
+    state.mcpCopyTimers = { scheduled: [], cancelled: [] };
+    const schedule = window.setTimeout.bind(window);
+    const cancel = window.clearTimeout.bind(window);
+    window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+      const timer = schedule(handler, timeout, ...args);
+      if (timeout === 1800) state.mcpCopyTimers.scheduled.push(timer);
+      return timer;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((timer?: number) => {
+      if (timer !== undefined && state.mcpCopyTimers.scheduled.includes(timer)) state.mcpCopyTimers.cancelled.push(timer);
+      cancel(timer);
+    }) as typeof window.clearTimeout;
+  });
+  let callCount = 0;
+  for (const outcome of ['resolve', 'reject'] as const) {
+    await test.step(`closing the library invalidates an older ${outcome} and clears the timer`, async () => {
+      await guide.getByLabel('Full shared backup path', { exact: true }).fill(`C:\\Synthetic MCP\\closing-${outcome}.jsonl`);
+      const oldIndex = callCount++;
+      await copyButton(guide).click();
+      await expectCopyCount(page, callCount);
+      await expect(copyButton(guide)).toHaveAttribute('data-state', 'pending');
+      const scheduledBefore = await page.evaluate(() => (window as unknown as { mcpCopyTimers: { scheduled: number[] } }).mcpCopyTimers.scheduled.length);
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await settleCopy(page, oldIndex, outcome);
+      expect(await page.evaluate(() => (window as unknown as { mcpCopyTimers: { scheduled: number[] } }).mcpCopyTimers.scheduled.length)).toBe(scheduledBefore);
+
+      dialog = await openProjects(page, false);
+      guide = await openGuide(dialog);
+      await expectDefaultGuide(guide);
+      await guide.getByLabel('Full shared backup path', { exact: true }).fill(`C:\\Synthetic MCP\\timer-before-close-${outcome}.jsonl`);
+      const timerIndex = callCount++;
+      await copyButton(guide).click();
+      await expectCopyCount(page, callCount);
+      await settleCopy(page, timerIndex, 'resolve');
+      await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+      const timer = await page.evaluate(() => (window as unknown as { mcpCopyTimers: { scheduled: number[] } }).mcpCopyTimers.scheduled.at(-1));
+      expect(timer).toBeDefined();
+      await page.clock.fastForward(1_000);
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => (window as unknown as { mcpCopyTimers: { cancelled: number[] } }).mcpCopyTimers.cancelled)).toContain(timer);
+
+      dialog = await openProjects(page, false);
+      guide = await openGuide(dialog);
+      await expectDefaultGuide(guide);
+      await guide.getByLabel('Full shared backup path', { exact: true }).fill(`C:\\Synthetic MCP\\timer-after-close-${outcome}.jsonl`);
+      const nextIndex = callCount++;
+      await copyButton(guide).click();
+      await expectCopyCount(page, callCount);
+      await settleCopy(page, nextIndex, 'resolve');
+      await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+      await page.clock.fastForward(801);
+      await expect(copyButton(guide)).toHaveAttribute('data-state', 'success');
+      await expect(copyButton(guide)).toHaveText('Copied');
+      await page.clock.fastForward(1_000);
+      await expect(copyButton(guide)).toHaveAttribute('data-state', 'idle');
+    });
+  }
+});

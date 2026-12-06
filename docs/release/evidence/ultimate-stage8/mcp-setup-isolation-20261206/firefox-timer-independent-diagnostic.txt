@@ -1,0 +1,15 @@
+Modified local ignored copy of the single closing-library test. Natural clock and pauseAt plus cleanup polling are sequential diagnostic variants. Frozen production and source specs are not modified. This run cannot establish the precise timer firing time in the earlier uninstrumented failure.
+
+Running 2 tests using 1 worker
+
+(node:31020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TIMER_DIAGNOSTIC {"project":"firefox-natural","events":[{"kind":"close-click","now":1796540405436},{"kind":"scheduled","timer":1000000000006,"now":1796540410171},{"kind":"close-click","now":1796540411729},{"kind":"cancelled","timer":1000000000006,"now":1796540411737},{"kind":"scheduled","timer":1000000000010,"now":1796540417575},{"kind":"fired","timer":1000000000010,"now":1796540419513},{"kind":"close-click","now":1796540420807},{"kind":"scheduled","timer":1000000000014,"now":1796540425498},{"kind":"close-click","now":1796540427060},{"kind":"cancelled","timer":1000000000014,"now":1796540427065},{"kind":"scheduled","timer":1000000000018,"now":1796540431687},{"kind":"fired","timer":1000000000018,"now":1796540433561}]}
+  ok 1 [firefox-natural] › test-results\mcp-timer-independent-diagnostic-20261206\timer-diagnostic.spec.ts:97:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (30.1s)
+(node:41472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TIMER_DIAGNOSTIC {"project":"firefox-paused","events":[{"kind":"close-click","now":1796544000000},{"kind":"scheduled","timer":1000000000006,"now":1796544000000},{"kind":"close-click","now":1796544001000},{"kind":"cancelled","timer":1000000000006,"now":1796544001000},{"kind":"scheduled","timer":1000000000010,"now":1796544001000},{"kind":"fired","timer":1000000000010,"now":1796544002801},{"kind":"close-click","now":1796544002801},{"kind":"scheduled","timer":1000000000014,"now":1796544002801},{"kind":"close-click","now":1796544003801},{"kind":"cancelled","timer":1000000000014,"now":1796544003801},{"kind":"scheduled","timer":1000000000018,"now":1796544003801},{"kind":"fired","timer":1000000000018,"now":1796544005602}]}
+  ok 2 [firefox-paused] › test-results\mcp-timer-independent-diagnostic-20261206\timer-diagnostic.spec.ts:97:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (30.1s)
+
+  2 passed (1.1m)
+DIAGNOSTIC_EXIT_CODE=0

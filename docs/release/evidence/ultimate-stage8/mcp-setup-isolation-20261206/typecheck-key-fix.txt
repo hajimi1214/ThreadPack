@@ -1,0 +1,6 @@
+Key correction validation. Command: npm run check
+
+> threadpack@1.7.1 check
+> tsc --noEmit
+
+Exit: 0

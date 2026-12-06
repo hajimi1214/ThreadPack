@@ -1,0 +1,10 @@
+Listing tests:
+  [chromium] › mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A
+  [chromium] › mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches
+  [chromium] › mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry
+  [chromium] › mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer
+  [chromium] › mcp-setup-isolation.spec.ts:244:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer
+  [chromium] › project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default
+  [chromium] › project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable
+  [chromium] › project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content
+Total: 8 tests in 2 files

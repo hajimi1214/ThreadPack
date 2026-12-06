@@ -863,7 +863,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           </button>}
           <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
         </div>
-        <McpSetupGuide projectId={selectedProject.id} t={t} lang={lang} />
+        <McpSetupGuide key={`mcp-setup-${selectedProject.id}`} projectId={selectedProject.id} t={t} lang={lang} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>

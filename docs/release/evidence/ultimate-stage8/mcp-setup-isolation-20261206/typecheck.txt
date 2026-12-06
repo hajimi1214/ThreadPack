@@ -1,0 +1,17 @@
+Command: npm run check
+
+> threadpack@1.7.1 check
+> tsc --noEmit
+
+tests/browser/mcp-setup-isolation.spec.ts(258,5): error TS2322: Type '(timer?: number) => void' is not assignable to type '{ (id: number | undefined): void; (id: number | undefined): void; } & { (id: number | undefined): void; (id: number | undefined): void; (timeout: string | number | Timeout | undefined): void; }'.
+  Type '(timer?: number) => void' is not assignable to type '{ (id: number | undefined): void; (id: number | undefined): void; (timeout: string | number | Timeout | undefined): void; }'.
+    Types of parameters 'timer' and 'timeout' are incompatible.
+      Type 'string | number | Timeout | undefined' is not assignable to type 'number | undefined'.
+        Type 'string' is not assignable to type 'number'.
+Exit: 2
+Attempt 2 after timer-spy DOM/Node overload correction. Command: npm run check
+
+> threadpack@1.7.1 check
+> tsc --noEmit
+
+Exit: 0
