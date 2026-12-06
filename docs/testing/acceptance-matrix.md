@@ -231,3 +231,20 @@ The complete single-worker Firefox project-memory log from 2026-12-05 reports 52
 The 2026-12-06 single-worker Chromium project-memory run passes 53/53 in 5.6 minutes with process exit code 0. Its preview was built and loaded from parent commit `04115399036fa6c432ef10a5fd324a8b851a354f`, before subsequent focus and asynchronous test-wait edits. Those later changes require their own regression.
 
 The earlier default-eight-worker Firefox run remains **FAILED** with 17 passed, 35 failed and one capability skip. Its root cause is unresolved. Full WebKit project-memory coverage on the linked-lifecycle implementation, cross-browser parallel stability, manual assistive-technology review and complete Stage 8 acceptance remain **NOT VERIFIED**. Both new serial logs are normalized to LF, and both evidence manifests include their SHA-256 over Git canonical blob bytes. The same check corrected six existing manifest entries that had used working-tree CRLF hashes for three logs committed with LF. Evidence is stored in `docs/release/evidence/ultimate-stage8/memory-linked-lifecycle-summary-20261205/`.
+
+## Stage 8 memory-form focus and completion waits — 2026-12-06
+
+The focused browser checks cover keyboard activation and topic focus for Add fact, task update, correction and reconsideration, cancellation focus return, fallback focus after signed replacement, five-locale task presentation, rejection rollback/retry, linked lifecycle state, expiration retries, backup-integrity rejection and active restore-lease protection. Final Panel and spec blobs are recorded in `source-final.txt` under `docs/release/evidence/ultimate-stage8/memory-form-keyboard-20261206/`.
+
+| Execution | Recorded result | Source scope |
+| --- | --- | --- |
+| Initial focused Chromium / Firefox / WebKit | VERIFIED, 4/4 each, exit 0 | Initial passive-focus snapshot in preserved `tested-source.txt` |
+| Full serial WebKit | FAILED, 47 passed, 5 failed, 1 OPFS-dependent skip, exit 1 | Early passive-focus iteration |
+| Layout-focus WebKit repeat | FAILED, 4 passed, 6 failed, exit 1 | Before final helper completion waits and precise input assertions |
+| Final selected Chromium / Firefox | VERIFIED, 10/10 each, exit 0 | Layout focus, data-fact-id and completion waits before timeout-only task-card edit |
+| Final selected WebKit | FAILED, 9 passed, 1 whole-test-budget failure, exit 1 | Same selected iteration with original 30-second task-card budget |
+| Task-card WebKit repeat after budget adjustment | VERIFIED, 2/2, exit 0 | Task-card budget 90 seconds, all assertions retained |
+| Windows full Node/MCP | VERIFIED, 287 passed, 0 failed, 1 POSIX-only skip | Earlier focus implementation |
+| Final Windows typecheck and production Web/CLI build | VERIFIED, exit 0 each | Final source blobs recorded in `source-final.txt` |
+
+The three failed runs remain part of the acceptance record. The final full browser suites and full Node/MCP suite have not all been rerun on the final source bytes. Parallel stability, manual assistive-technology review, full-site keyboard acceptance and complete Stage 8 acceptance remain NOT VERIFIED. Evidence-field inheritance in correction and reconsideration remains open for the next checkpoint.

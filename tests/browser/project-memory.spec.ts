@@ -46,6 +46,7 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   const form = dialog.locator('.memory-form');
   await form.locator('select').nth(0).selectOption('constraint');
   await form.locator('input').nth(0).fill(topic);
+  await expect(form.locator('input').nth(0)).toHaveValue(topic);
   await form.locator('textarea').nth(0).fill(statement);
   await form.locator('select').nth(1).selectOption('user');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
@@ -54,10 +55,15 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   return fact;
 }
 
-async function rejectFact(fact: Locator) {
+async function rejectFact(fact: Locator, waitForCompletion = true) {
+  const factId = await fact.getAttribute('data-fact-id');
+  expect(factId).toBeTruthy();
   await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(fact).toContainText('Reject this fact? It will remain in project history.');
   await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  if (waitForCompletion) {
+    await expect(fact.page().locator(`.memory-fact.rejected[data-fact-id="${factId}"]`)).toBeVisible({ timeout: 30_000 });
+  }
 }
 
 async function confirmFactRevocation(fact: Locator) {
@@ -898,6 +904,7 @@ test('user preferences are categorized, reviewed, and included with their lifecy
 });
 
 test('task cards expose task progress separately from review status in all languages', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('/');
   await importConversation(page, 'task-progress.json',
     'Review the deployment checklist before release. Resolve the blocked migration test before deployment. Keep replies concise.');
@@ -905,8 +912,14 @@ test('task cards expose task progress separately from review status in all langu
   await saveCurrentSession(dialog);
 
   const addFact = async (category: 'task' | 'preference', topic: string, statement: string, state?: 'in-progress' | 'blocked') => {
-    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const addButton = dialog.getByRole('button', { name: 'Add fact', exact: true });
+    await expect(addButton).toHaveAttribute('aria-expanded', 'false');
+    await addButton.focus();
+    await addButton.press('Enter');
     const form = dialog.locator('.memory-form');
+    await expect(addButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(form).toHaveAttribute('id', (await addButton.getAttribute('aria-controls'))!);
+    await expect(form.locator('input').nth(0)).toBeFocused();
     const selects = form.locator('select');
     await selects.nth(0).selectOption(category);
     await form.locator('input').nth(0).fill(topic);
@@ -924,6 +937,7 @@ test('task cards expose task progress separately from review status in all langu
     await form.locator('textarea').nth(1).fill(statement);
     await form.getByRole('button', { name: 'Save for review', exact: true }).click();
     await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+    await expect(addButton).toBeFocused();
   };
 
   await addFact('task', 'Deployment checklist', 'Review the deployment checklist before release.', 'in-progress');
@@ -937,12 +951,40 @@ test('task cards expose task progress separately from review status in all langu
   await expect(blocked.locator('.memory-status')).toContainText('Needs review');
   await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
 
-  await inProgress.getByRole('button', { name: 'Update task', exact: true }).click();
+  const updateTask = inProgress.getByRole('button', { name: 'Update task', exact: true });
+  await updateTask.focus();
+  await updateTask.press('Enter');
   const taskEditor = dialog.locator('.memory-form');
+  const topicInput = taskEditor.locator('input').nth(0);
+  await expect(topicInput).toBeFocused();
+  await topicInput.press('Shift+Tab');
+  await expect(taskEditor.locator('select').nth(0)).toBeFocused();
+  await taskEditor.locator('select').nth(0).press('Tab');
+  await expect(topicInput).toBeFocused();
   await expect(taskEditor.locator('select').nth(1)).toHaveValue('in-progress');
-  await taskEditor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const cancelEdit = taskEditor.getByRole('button', { name: 'Cancel', exact: true });
+  await cancelEdit.focus();
+  await cancelEdit.press('Enter');
+  await expect(updateTask).toBeFocused();
   await expect(inProgress.locator('.memory-task-progress')).toContainText('In progress');
   await expect(inProgress.locator('.memory-status')).toContainText('Needs review');
+
+  const correctPreference = preference.getByRole('button', { name: 'Correct or replace', exact: true });
+  await correctPreference.focus();
+  await correctPreference.press('Enter');
+  await expect(topicInput).toBeFocused();
+  await cancelEdit.focus();
+  await cancelEdit.press('Enter');
+  await expect(correctPreference).toBeFocused();
+
+  const addButton = dialog.getByRole('button', { name: 'Add fact', exact: true });
+  await addButton.focus();
+  await addButton.press('Enter');
+  await expect(topicInput).toBeFocused();
+  await cancelEdit.focus();
+  await cancelEdit.press('Enter');
+  await expect(addButton).toBeFocused();
+  await expect(addButton).toHaveAttribute('aria-expanded', 'false');
 
   const languages = [
     { label: 'English', progress: 'Task progress', inProgress: 'In progress', blocked: 'Blocked', update: 'Update task' },
@@ -1008,6 +1050,7 @@ test('updating a confirmed task signs its changed progress and links the replace
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   await expect(form).toHaveCount(0, { timeout: 30_000 });
   await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Add fact', exact: true })).toBeFocused();
 
   const updated = dialog.locator('.memory-task-progress').filter({ hasText: 'Blocked' })
     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
@@ -1270,8 +1313,17 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await expect(dialog.getByRole('alert')).toContainText('rejected or inactive terminal record');
   await expect(dialog.locator('.memory-fact')).toHaveCount(1);
 
-  await original.getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
+  const reconsiderButton = original.getByRole('button', { name: 'Reconsider as a new review item', exact: true });
+  await reconsiderButton.focus();
+  await reconsiderButton.press('Enter');
   const reconsiderForm = dialog.locator('.memory-form');
+  await expect(reconsiderForm.locator('input').nth(0)).toBeFocused();
+  const cancelReconsideration = reconsiderForm.getByRole('button', { name: 'Cancel', exact: true });
+  await cancelReconsideration.focus();
+  await cancelReconsideration.press('Enter');
+  await expect(reconsiderButton).toBeFocused();
+  await reconsiderButton.press('Enter');
+  await expect(reconsiderForm.locator('input').nth(0)).toBeFocused();
   await expect(reconsiderForm).toContainText('Reconsiders a terminal historical record');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
@@ -1517,7 +1569,9 @@ test('superseded facts retain signed history and can only return through an expl
   form = dialog.locator('.memory-form');
   await expect(form.locator('select').last()).not.toHaveValue('');
   await form.locator('textarea').nth(0).fill('The deployment stays on the isolated internal network.');
+  await expect(form.locator('textarea').nth(0)).toHaveValue('The deployment stays on the isolated internal network.');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
   const superseded = dialog.locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' });
   await expect(superseded).toContainText('Superseded', { timeout: 30_000 });
   await expect(superseded).toContainText('Confirmation was revoked');
@@ -1527,6 +1581,7 @@ test('superseded facts retain signed history and can only return through an expl
   const reconsiderForm = dialog.locator('.memory-form');
   await expect(reconsiderForm).toContainText('Reconsiders a terminal historical record');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(reconsiderForm).toHaveCount(0, { timeout: 30_000 });
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' });
   const replacement = dialog.locator('.memory-fact.needs-review > p')
     .getByText('The deployment stays on the isolated internal network.', { exact: true })
@@ -1631,7 +1686,7 @@ test('an aborted rejection transaction leaves the candidate and trust chain unch
   const before = await readProjectMemorySnapshot(page, projectId!);
 
   await abortNextLifecycleTransaction(page, 'claim.rejected');
-  await rejectFact(candidate);
+  await rejectFact(candidate, false);
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
     .toBe('claim.rejected');
@@ -1875,7 +1930,7 @@ test('a project-memory read retries two stale expiration snapshots without dupli
     await form.locator('select').nth(1).selectOption('user');
     await form.locator('input[type="date"]').fill('2026-11-28');
     await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
-    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
   }
   const before = await readProjectMemorySnapshot(page, projectId!);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -3025,7 +3080,11 @@ test('two tabs racing to resume one expired staging project publish one complete
 test('an active restore lease prevents another tab from deleting partial staging after the stale-time boundary', async ({ page }) => {
   const baseNow = Date.now();
   await page.addInitScript((startedAt: number) => {
-    const testWindow = window as Window & { __restoreLeaseTestNow?: number; __restoreLeaseSlowReadEntered?: boolean };
+    const testWindow = window as Window & {
+      __restoreLeaseTestNow?: number;
+      __restoreLeaseSlowReadEntered?: boolean;
+      __releaseRestoreLeaseRead?: () => void;
+    };
     testWindow.__restoreLeaseTestNow = startedAt;
     Date.now = () => testWindow.__restoreLeaseTestNow!;
 
@@ -3043,7 +3102,7 @@ test('an active restore lease prevents another tab from deleting partial staging
               for (let index = 0; index < lines.length; index++) {
                 if (index === 2) {
                   testWindow.__restoreLeaseSlowReadEntered = true;
-                  await new Promise(resolve => setTimeout(resolve, 8000));
+                  await new Promise<void>(resolve => { testWindow.__releaseRestoreLeaseRead = resolve; });
                 }
                 controller.enqueue(new TextEncoder().encode(lines[index]!));
               }
@@ -3080,46 +3139,50 @@ test('an active restore lease prevents another tab from deleting partial staging
     (window as Window & { __restoreLeaseSlowReadEntered?: boolean }).__restoreLeaseSlowReadEntered === true), { timeout: 10_000 }).toBe(true);
 
   const secondTab = await page.context().newPage();
-  await secondTab.addInitScript((now: number) => { Date.now = () => now; }, baseNow + 25 * 60 * 60 * 1000);
-  await secondTab.goto('/');
-  await secondTab.getByRole('button', { name: 'Projects', exact: true }).click();
-  const otherLibrary = secondTab.getByRole('dialog', { name: 'Local project library', exact: true });
-  await expect(otherLibrary.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
-  const staging = await secondTab.evaluate(async () => {
-    const request = indexedDB.open('threadpack-project-library');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+  try {
+    await secondTab.addInitScript((now: number) => { Date.now = () => now; }, baseNow + 25 * 60 * 60 * 1000);
+    await secondTab.goto('/');
+    await secondTab.getByRole('button', { name: 'Projects', exact: true }).click();
+    const otherLibrary = secondTab.getByRole('dialog', { name: 'Local project library', exact: true });
+    await expect(otherLibrary.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+    const staging = await secondTab.evaluate(async () => {
+      const request = indexedDB.open('threadpack-project-library');
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        const transaction = db.transaction(['projects', 'sessions'], 'readonly');
+        const done = new Promise<void>((resolve, reject) => {
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+        const projectRequest = transaction.objectStore('projects').getAll();
+        const projects = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+          projectRequest.onsuccess = () => resolve(projectRequest.result);
+          projectRequest.onerror = () => reject(projectRequest.error);
+        });
+        const project = projects.find(candidate => typeof candidate.restoringSince === 'number');
+        if (!project) { await done; return undefined; }
+        const sessionRequest = transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(project.id));
+        const sessions = await new Promise<unknown[]>((resolve, reject) => {
+          sessionRequest.onsuccess = () => resolve(sessionRequest.result);
+          sessionRequest.onerror = () => reject(sessionRequest.error);
+        });
+        await done;
+        return { id: project.id, restoringSince: project.restoringSince, leaseUntil: project.restoreLeaseUntil,
+          hasLeaseToken: typeof project.restoreLeaseToken === 'string', sessionCount: sessions.length };
+      } finally { db.close(); }
     });
-    try {
-      const transaction = db.transaction(['projects', 'sessions'], 'readonly');
-      const done = new Promise<void>((resolve, reject) => {
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
-      });
-      const projectRequest = transaction.objectStore('projects').getAll();
-      const projects = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
-        projectRequest.onsuccess = () => resolve(projectRequest.result);
-        projectRequest.onerror = () => reject(projectRequest.error);
-      });
-      const project = projects.find(candidate => typeof candidate.restoringSince === 'number');
-      if (!project) { await done; return undefined; }
-      const sessionRequest = transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(project.id));
-      const sessions = await new Promise<unknown[]>((resolve, reject) => {
-        sessionRequest.onsuccess = () => resolve(sessionRequest.result);
-        sessionRequest.onerror = () => reject(sessionRequest.error);
-      });
-      await done;
-      return { id: project.id, restoringSince: project.restoringSince, leaseUntil: project.restoreLeaseUntil,
-        hasLeaseToken: typeof project.restoreLeaseToken === 'string', sessionCount: sessions.length };
-    } finally { db.close(); }
-  });
-  expect(staging).toMatchObject({ hasLeaseToken: true, sessionCount: 1 });
-  expect(staging!.leaseUntil as number).toBeGreaterThan(baseNow + 25 * 60 * 60 * 1000);
-  await expect(otherLibrary.locator('.project-list-item')).toHaveCount(1);
-  await expect(otherLibrary.locator(`.project-list-item[data-project-id="${staging!.id}"]`)).toHaveCount(0);
-  await secondTab.close();
+    expect(staging).toMatchObject({ hasLeaseToken: true, sessionCount: 1 });
+    expect(staging!.leaseUntil as number).toBeGreaterThan(baseNow + 25 * 60 * 60 * 1000);
+    await expect(otherLibrary.locator('.project-list-item')).toHaveCount(1);
+    await expect(otherLibrary.locator(`.project-list-item[data-project-id="${staging!.id}"]`)).toHaveCount(0);
+  } finally {
+    await page.evaluate(() => (window as Window & { __releaseRestoreLeaseRead?: () => void }).__releaseRestoreLeaseRead?.());
+    await secondTab.close();
+  }
 
   await expect(sourceTab.locator('.project-list-item')).toHaveCount(2, { timeout: 20_000 });
   const importedProject = sourceTab.locator('.project-list-item').filter({ hasText: 'Legacy v1' });
@@ -3871,6 +3934,7 @@ test('missing source revisions remain visible as unverified without breaking pro
   const form = dialog.locator('.memory-form');
   await form.locator('select').nth(0).selectOption('decision');
   await form.locator('input').nth(0).fill('Release source');
+  await expect(form.locator('input').nth(0)).toHaveValue('Release source');
   await form.locator('textarea').nth(0).fill('Keep a citation when its source is removed.');
   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
   await form.locator('textarea').nth(1).fill('A saved source for a project decision.');

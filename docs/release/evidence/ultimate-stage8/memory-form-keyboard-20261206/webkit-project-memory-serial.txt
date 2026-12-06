@@ -1,0 +1,268 @@
+[WebServer] (node:24212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:33940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 53 tests using 1 worker
+
+(node:31748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [webkit] › tests\browser\project-memory.spec.ts:391:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (32.8s)
+  ok  2 [webkit] › tests\browser\project-memory.spec.ts:473:1 › project fact metadata and evidence meet readable contrast (19.4s)
+  ok  3 [webkit] › tests\browser\project-memory.spec.ts:528:1 › project memory context search has a localized accessible name (9.9s)
+  ok  4 [webkit] › tests\browser\project-memory.spec.ts:548:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (18.4s)
+  ok  5 [webkit] › tests\browser\project-memory.spec.ts:614:1 › a project without facts can export its project-scoped context pack (7.3s)
+  ok  6 [webkit] › tests\browser\project-memory.spec.ts:630:1 › rejecting a fact invalidates generated Markdown and JSON context together (17.5s)
+  ok  7 [webkit] › tests\browser\project-memory.spec.ts:671:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (18.5s)
+  ok  8 [webkit] › tests\browser\project-memory.spec.ts:726:1 › production CSP uses browser-valid localhost and IPv4 loopback sources (819ms)
+  ok  9 [webkit] › tests\browser\project-memory.spec.ts:743:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (28.2s)
+  ok 10 [webkit] › tests\browser\project-memory.spec.ts:866:1 › user preferences are categorized, reviewed, and included with their lifecycle status (13.2s)
+  ok 11 [webkit] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages (17.6s)
+  ok 12 [webkit] › tests\browser\project-memory.spec.ts:1005:1 › updating a confirmed task signs its changed progress and links the replaced fact (24.2s)
+  ok 13 [webkit] › tests\browser\project-memory.spec.ts:1098:1 › project memory browse filters combine task progress, lifecycle, category and text in all languages (15.1s)
+  ok 14 [webkit] › tests\browser\project-memory.spec.ts:1196:1 › rejected-claim duplicate protection is scoped to its project (15.1s)
+  ok 15 [webkit] › tests\browser\project-memory.spec.ts:1244:1 › rejected claims stay terminal until the user creates a linked review candidate (37.5s)
+  ok 16 [webkit] › tests\browser\project-memory.spec.ts:1404:1 › expired facts leave current context while preserving signed history after reload (19.5s)
+  ok 17 [webkit] › tests\browser\project-memory.spec.ts:1493:3 › memory expiration dates use local calendar days › correcting a confirmed fact keeps its local expiration date (19.9s)
+  x  18 [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (31.0s)
+(node:26480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 19 [webkit] › tests\browser\project-memory.spec.ts:1626:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (12.7s)
+  ok 20 [webkit] › tests\browser\project-memory.spec.ts:1658:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (16.6s)
+  ok 21 [webkit] › tests\browser\project-memory.spec.ts:1705:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (18.8s)
+  ok 22 [webkit] › tests\browser\project-memory.spec.ts:1750:1 › later rejection preserves the validity of an earlier signed confirmation revocation (21.6s)
+  ok 23 [webkit] › tests\browser\project-memory.spec.ts:1788:1 › an aborted expiration transaction rolls back and the next read signs the due fact (19.1s)
+  ok 24 [webkit] › tests\browser\project-memory.spec.ts:1843:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry (16.3s)
+  x  25 [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events (24.7s)
+(node:36144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 26 [webkit] › tests\browser\project-memory.spec.ts:1990:1 › concurrent project-memory reads expire one fact once without failing either reader (16.8s)
+  x  27 [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head (2.0m)
+(node:24328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 28 [webkit] › tests\browser\project-memory.spec.ts:2083:1 › an aborted replacement confirmation resumes from a signed supersession review state (24.3s)
+  ok 29 [webkit] › tests\browser\project-memory.spec.ts:2143:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (20.7s)
+  ok 30 [webkit] › tests\browser\project-memory.spec.ts:2214:1 › version-one project backups restore after the IndexedDB schema migration (9.9s)
+  ok 31 [webkit] › tests\browser\project-memory.spec.ts:2234:1 › project backup versions one through eight migrate with a deterministic untrusted history record (24.3s)
+  ok 32 [webkit] › tests\browser\project-memory.spec.ts:2287:1 › restoring the same backup twice opens its existing project without replacing newer local history (14.2s)
+  ok 33 [webkit] › tests\browser\project-memory.spec.ts:2330:1 › concurrent imports of the same backup publish only one restored project (18.1s)
+  ok 34 [webkit] › tests\browser\project-memory.spec.ts:2368:1 › restoring a v9 backup twice preserves its existing migration history (14.1s)
+  ok 35 [webkit] › tests\browser\project-memory.spec.ts:2394:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (11.0s)
+  x  36 [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (23.0s)
+(node:25984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 37 [webkit] › tests\browser\project-memory.spec.ts:2513:1 › large backup preflight and restore expose progress before publishing the project (40.1s)
+  ok 38 [webkit] › tests\browser\project-memory.spec.ts:2568:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (26.8s)
+  ok 39 [webkit] › tests\browser\project-memory.spec.ts:2672:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (10.5s)
+  ok 40 [webkit] › tests\browser\project-memory.spec.ts:2726:1 › a damaged staged revision is rejected before publish and a clean import can retry (18.6s)
+  ok 41 [webkit] › tests\browser\project-memory.spec.ts:2818:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (18.5s)
+  ok 42 [webkit] › tests\browser\project-memory.spec.ts:2900:1 › an impossible saved checkpoint is discarded before retrying the backup (17.8s)
+  ok 43 [webkit] › tests\browser\project-memory.spec.ts:2990:1 › two tabs racing to resume one expired staging project publish one complete import (18.3s)
+  ok 44 [webkit] › tests\browser\project-memory.spec.ts:3070:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (16.5s)
+  ok 45 [webkit] › tests\browser\project-memory.spec.ts:3192:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (12.0s)
+  ok 46 [webkit] › tests\browser\project-memory.spec.ts:3248:1 › indexed database version one projects survive the schema upgrade and accept memory facts (13.6s)
+  ok 47 [webkit] › tests\browser\project-memory.spec.ts:3314:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (1.4m)
+  ok 48 [webkit] › tests\browser\project-memory.spec.ts:3527:1 › deleting an imported trust copy leaves the source project anchor intact (12.9s)
+  -  49 [webkit] › tests\browser\project-memory.spec.ts:3598:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit
+  ok 50 [webkit] › tests\browser\project-memory.spec.ts:3674:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (24.7s)
+  ok 51 [webkit] › tests\browser\project-memory.spec.ts:3797:1 › changing evidence relationships revokes the prior signed fact confirmation (20.4s)
+  ok 52 [webkit] › tests\browser\project-memory.spec.ts:3826:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (22.9s)
+  x  53 [webkit] › tests\browser\project-memory.spec.ts:3915:1 › missing source revisions remain visible as unverified without breaking project memory reads (30.5s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' })
+    Expected substring: "Superseded by · Constraints · Deployment boundary · Needs review"
+    Received string:    "SupersededConfirmation was revokedLifecycle event signed by this project’s local trusted keyConstraintsUser enteredDeployment boundaryThe deployment stays on the internal network.Status history (3)This history shows recorded status changes. Status changes do not independently verify the claim.Needs reviewDec 6, 2026, 12:24 PMConfirmed by userStatus event authenticated by this local project keyDec 6, 2026, 12:24 PMSupersededStatus event authenticated by this local project keyDec 6, 2026, 12:24 PMSuperseded by · Constraints · Deployment boundary · Confirmed by userRuntime decisions · v1 · message-1The deployment stays on the internal network.Excerpt matched to the saved messageSource binding: Exact source matchEvidence relationshipNot assessedSupports this statementContradicts this statementContext onlyInsufficient evidenceA source match only locates text. Selecting a relationship records your review, not independent verification.Reconsider as a new review item"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' })
+        13 × locator resolved to <article class="memory-fact superseded">…</article>
+           - unexpected value "SupersededConfirmation was revokedLifecycle event signed by this project’s local trusted keyConstraintsUser enteredDeployment boundaryThe deployment stays on the internal network.Status history (3)This history shows recorded status changes. Status changes do not independently verify the claim.Needs reviewDec 6, 2026, 12:24 PMConfirmed by userStatus event authenticated by this local project keyDec 6, 2026, 12:24 PMSupersededStatus event authenticated by this local project keyDec 6, 2026, 12:24 PMSuperseded by · Constraints · Deployment boundary · Confirmed by userRuntime decisions · v1 · message-1The deployment stays on the internal network.Excerpt matched to the saved messageSource binding: Exact source matchEvidence relationshipNot assessedSupports this statementContradicts this statementContext onlyInsufficient evidenceA source match only locates text. Selecting a relationship records your review, not independent verification.Reconsider as a new review item"
+
+
+      1579 |   await expect(reconsidered).toContainText('Needs review');
+      1580 |   await expect(superseded).toContainText('Superseded');
+    > 1581 |   await expect(superseded).toContainText('Superseded by · Constraints · Deployment boundary · Needs review');
+           |                            ^
+      1582 |   await expect(replacement).toContainText('Supersedes · Constraints · Deployment boundary · Superseded');
+      1583 |   await expect(reconsidered).toContainText(
+      1584 |     'Reconsiders a terminal historical record · Constraints · Deployment boundary · Superseded');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1581:28
+
+    Error Context: test-results\memory-form-keyboard-webkit-full-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-keyboard-webkit-full-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-keyboard-webkit-full-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' })
+
+
+      1921 |     await form.locator('input[type="date"]').fill('2026-11-28');
+      1922 |     await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 1923 |     await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+           |                                                                                           ^
+      1924 |   }
+      1925 |   const before = await readProjectMemorySnapshot(page, projectId!);
+      1926 |   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1923:91
+
+    Error Context: test-results\memory-form-keyboard-webkit-full-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-keyboard-webkit-full-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-keyboard-webkit-full-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByRole('button', { name: 'Confirm and save', exact: true })
+        - locator resolved to <button disabled class="button primary small">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        154 × waiting for element to be visible, enabled and stable
+            - element is not enabled
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      49 |   await form.locator('textarea').nth(0).fill(statement);
+      50 |   await form.locator('select').nth(1).selectOption('user');
+    > 51 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+         |                                                                             ^
+      52 |   const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+      53 |   await expect(fact).toContainText('Signed by this project’s local trusted key');
+      54 |   return fact;
+        at addConfirmedUserFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:51:77)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2053:20
+
+    Error Context: test-results\memory-form-keyboard-webkit-full-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-keyboard-webkit-full-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-keyboard-webkit-full-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "confirmed",
+    -   "rejected",
+    +   "needs-review",
+      ]
+
+      2487 |     recordCounts: { session: 1, revision: 1, memory: 2, trust_state: 1 },
+      2488 |   });
+    > 2489 |   expect(restored.facts.map(fact => fact.status).sort()).toEqual(['confirmed', 'rejected']);
+           |                                                          ^
+      2490 |   expect(restored.facts.find(fact => fact.status === 'confirmed')?.confirmationTrust).toBe('legacy-unverified');
+      2491 |   expect(restored.facts.find(fact => fact.status === 'rejected')?.lifecycleTrust).toBe('legacy-unverified');
+      2492 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2489:58
+
+    Error Context: test-results\memory-form-keyboard-webkit-full-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-keyboard-webkit-full-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-keyboard-webkit-full-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit] › tests\browser\project-memory.spec.ts:3915:1 › missing source revisions remain visible as unverified without breaking project memory reads 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByRole('button', { name: 'Confirm and save', exact: true })
+        - locator resolved to <button disabled class="button primary small">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        36 × waiting for element to be visible, enabled and stable
+           - element is not enabled
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      3928 |   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+      3929 |   await form.locator('textarea').nth(1).fill('A saved source for a project decision.');
+    > 3930 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+           |                                                                             ^
+      3931 |   await expect(dialog.locator('.memory-fact').filter({ hasText: 'Keep a citation when its source is removed.' }))
+      3932 |     .toContainText('Keep a citation when its source is removed.');
+      3933 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:3930:77
+
+    Error Context: test-results\memory-form-keyboard-webkit-full-20261206\project-memory-missing-sou-9191c-eaking-project-memory-reads-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-keyboard-webkit-full-20261206\project-memory-missing-sou-9191c-eaking-project-memory-reads-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-keyboard-webkit-full-20261206\project-memory-missing-sou-9191c-eaking-project-memory-reads-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 failed
+    [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+    [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+    [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head 
+    [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+    [webkit] › tests\browser\project-memory.spec.ts:3915:1 › missing source revisions remain visible as unverified without breaking project memory reads 
+  1 skipped
+  47 passed (20.0m)
+PLAYWRIGHT_EXIT_CODE=1

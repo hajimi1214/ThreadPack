@@ -1,0 +1,62 @@
+[WebServer] (node:41908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:33460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 [webkit] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (30.7s)
+(node:29848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [webkit] › tests\browser\project-memory.spec.ts:1011:1 › updating a confirmed task signs its changed progress and links the replaced fact (24.0s)
+  ok  3 [webkit] › tests\browser\project-memory.spec.ts:1250:1 › rejected claims stay terminal until the user creates a linked review candidate (39.8s)
+  ok  4 [webkit] › tests\browser\project-memory.spec.ts:1549:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (33.3s)
+  ok  5 [webkit] › tests\browser\project-memory.spec.ts:1667:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (16.3s)
+  ok  6 [webkit] › tests\browser\project-memory.spec.ts:1908:1 › a project-memory read retries two stale expiration snapshots without duplicate events (32.1s)
+  ok  7 [webkit] › tests\browser\project-memory.spec.ts:2053:1 › an aborted supersession transaction preserves the original fact and trust head (19.8s)
+  ok  8 [webkit] › tests\browser\project-memory.spec.ts:2435:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (28.5s)
+  ok  9 [webkit] › tests\browser\project-memory.spec.ts:3079:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (16.0s)
+  ok 10 [webkit] › tests\browser\project-memory.spec.ts:3924:1 › missing source revisions remain visible as unverified without breaking project memory reads (20.2s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' }).locator('.memory-task-progress')
+    Expected substring: "任务进度"
+    Error: Test timeout of 30000ms exceeded.
+
+    Call log:
+      - Expect "toContainText" locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' }).locator('.memory-task-progress') with timeout 5000ms
+      - waiting for locator('.memory-fact.needs-review').filter({ hasText: 'Resolve the blocked migration test before deployment.' }).locator('.memory-task-progress')
+      - Test timeout of 30000ms exceeded.
+
+
+       998 |     await expect(inProgress.locator('.memory-task-progress')).toContainText(language.progress);
+       999 |     await expect(inProgress.locator('.memory-task-progress')).toContainText(language.inProgress);
+    > 1000 |     await expect(blocked.locator('.memory-task-progress')).toContainText(language.progress);
+           |                                                            ^
+      1001 |     await expect(blocked.locator('.memory-task-progress')).toContainText(language.blocked);
+      1002 |     await expect(inProgress.getByRole('button', { name: language.update, exact: true })).toBeVisible();
+      1003 |     await expect(preference.locator('.memory-task-progress')).toHaveCount(0);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1000:60
+
+    Error Context: test-results\memory-form-final-webkit-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-final-webkit-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-final-webkit-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages 
+  9 passed (4.8m)
+PLAYWRIGHT_EXIT_CODE=1

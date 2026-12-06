@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownToLine, Check, Clipboard, Download, KeyRound, LoaderCircle, Plus, Search, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { parseInput } from '../core';
 import type { Message } from '../core';
@@ -182,6 +182,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, []);
   const memoryReadSequence = useRef(0);
   const [createOpen, setCreateOpen] = useState(false);
+  const factFormId = useId();
+  const addFactButton = useRef<HTMLButtonElement>(null);
+  const topicInput = useRef<HTMLInputElement>(null);
+  const factFormTrigger = useRef<HTMLButtonElement | null>(null);
+  const restoreFactFormFocus = useRef(false);
   const [category, setCategory] = useState<MemoryCategory>('decision');
   const [topic, setTopic] = useState('');
   const [statement, setStatement] = useState('');
@@ -428,16 +433,41 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   useEffect(() => { setGenerated(null); }, [query, budget, contextFilters]);
 
+  useLayoutEffect(() => {
+    if (createOpen) topicInput.current?.focus();
+  }, [createOpen]);
+
+  useEffect(() => {
+    if (createOpen || working || refreshing || !restoreFactFormFocus.current) return;
+    restoreFactFormFocus.current = false;
+    const trigger = factFormTrigger.current;
+    factFormTrigger.current = null;
+    const target = trigger?.isConnected && !trigger.disabled ? trigger : addFactButton.current;
+    target?.focus();
+  }, [createOpen, working, refreshing]);
+
   const evidenceMessage = evidenceMessages.find(message => message.id === evidenceMessageId);
   const matchingMessages = evidenceMessages.filter(message => !messageSearch
     || `${message.role} ${message.content}`.toLocaleLowerCase().includes(messageSearch.toLocaleLowerCase())).slice(0, 100);
   const selectableReplacements = projection.currentFacts.filter(fact => fact.status === 'confirmed'
     && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && !fact.conflictsWith.length);
 
+  function openFactForm(trigger: HTMLButtonElement) {
+    factFormTrigger.current = trigger;
+    restoreFactFormFocus.current = false;
+    setCreateOpen(true);
+    topicInput.current?.focus();
+  }
+
+  function closeFactForm() {
+    restoreFactFormFocus.current = true;
+    setCreateOpen(false);
+  }
+
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
-    setReconsidersId(''); setMessageSearch(''); setCreateOpen(false);
+    setReconsidersId(''); setMessageSearch(''); closeFactForm();
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
@@ -496,7 +526,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
-  async function startCorrection(fact: ProjectMemoryFact) {
+  async function startCorrection(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
@@ -504,16 +534,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
     setExpiresAtDate(fact.expiresAt ? localDateInputValue(fact.expiresAt) : '');
-    setReconsidersId(''); setCreateOpen(true);
+    setReconsidersId(''); openFactForm(trigger);
   }
 
-  function startReconsideration(fact: ProjectMemoryFact) {
+  function startReconsideration(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
     setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
     setReplacesId(''); setExpiresAtDate('');
-    setReconsidersId(fact.id); setCreateOpen(true);
+    setReconsidersId(fact.id); openFactForm(trigger);
   }
 
   function generateContext() {
@@ -679,7 +709,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   });
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
-    <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
+    <div className="project-memory-heading">
+      <div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div>
+      <button ref={addFactButton} className="button secondary small" aria-expanded={createOpen} aria-controls={factFormId}
+        disabled={!!working || refreshing} onClick={event => {
+          if (createOpen) {
+            factFormTrigger.current = event.currentTarget;
+            closeFactForm();
+          } else openFactForm(event.currentTarget);
+          setError('');
+        }}><Plus size={14} />{t.projectMemoryAdd}</button>
+    </div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
     {projection.currentFacts.some(fact => fact.conflictsWith.length > 0) && <p className="memory-conflict-banner"><ShieldAlert size={14} />{t.memoryConflictAlert}</p>}
@@ -711,9 +751,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         </div>}
       </>}
     </section>
-    {createOpen && <div className="memory-form">
+    {createOpen && <div id={factFormId} className="memory-form">
       <label><span>{t.memoryCategory}</span><select value={category} onChange={event => setCategory(event.target.value as MemoryCategory)}>{categoryChoices}</select></label>
-      <label><span>{t.memoryTopic}</span><input maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
+      <label><span>{t.memoryTopic}</span><input ref={topicInput} maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
@@ -769,7 +809,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
-      return <article className={`memory-fact ${fact.status}`} key={fact.id}>
+      return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
@@ -833,7 +873,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
             <button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeFactId('')}>{t.cancel}</button>
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeFactId(fact.id)}>{t.memoryRevokeFact}</button>)}
-        <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{fact.category === 'task' ? t.memoryUpdateTask : t.memoryCorrectFact}</button>
+        <button className="text-button" disabled={!!working} onClick={event => void startCorrection(fact, event.currentTarget)}>{fact.category === 'task' ? t.memoryUpdateTask : t.memoryCorrectFact}</button>
         {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>
@@ -844,7 +884,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRejectFactId(fact.id)}>{t.memoryRejectFact}</button>}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
-        <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
+        <button className="text-button" disabled={!!working} onClick={event => startReconsideration(fact, event.currentTarget)}>{t.memoryReconsiderFact}</button>
       </div>}
       {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {reconsideredFact
         ? `${memoryCategoryLabel(reconsideredFact.category, t)} · ${reconsideredFact.topic} · ${memoryStatusLabel(reconsideredFact.status, t)}`

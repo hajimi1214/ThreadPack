@@ -1,0 +1,22 @@
+[WebServer] (node:34140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:39056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (7.4s)
+  ok  2 [chromium] › tests\browser\project-memory.spec.ts:1011:1 › updating a confirmed task signs its changed progress and links the replaced fact (5.8s)
+  ok  3 [chromium] › tests\browser\project-memory.spec.ts:1250:1 › rejected claims stay terminal until the user creates a linked review candidate (12.6s)
+  ok  4 [chromium] › tests\browser\project-memory.spec.ts:1549:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (6.1s)
+  ok  5 [chromium] › tests\browser\project-memory.spec.ts:1667:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (4.6s)
+  ok  6 [chromium] › tests\browser\project-memory.spec.ts:1908:1 › a project-memory read retries two stale expiration snapshots without duplicate events (5.7s)
+  ok  7 [chromium] › tests\browser\project-memory.spec.ts:2053:1 › an aborted supersession transaction preserves the original fact and trust head (4.8s)
+  ok  8 [chromium] › tests\browser\project-memory.spec.ts:2435:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (6.3s)
+  ok  9 [chromium] › tests\browser\project-memory.spec.ts:3079:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (4.8s)
+  ok 10 [chromium] › tests\browser\project-memory.spec.ts:3924:1 › missing source revisions remain visible as unverified without breaking project memory reads (5.4s)
+
+  10 passed (1.5m)
+PLAYWRIGHT_EXIT_CODE=0

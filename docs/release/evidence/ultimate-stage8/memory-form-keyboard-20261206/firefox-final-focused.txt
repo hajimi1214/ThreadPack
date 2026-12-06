@@ -1,0 +1,22 @@
+[WebServer] (node:39176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:31008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (11.9s)
+  ok  2 [firefox] › tests\browser\project-memory.spec.ts:1011:1 › updating a confirmed task signs its changed progress and links the replaced fact (8.1s)
+  ok  3 [firefox] › tests\browser\project-memory.spec.ts:1250:1 › rejected claims stay terminal until the user creates a linked review candidate (16.2s)
+  ok  4 [firefox] › tests\browser\project-memory.spec.ts:1549:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (8.0s)
+  ok  5 [firefox] › tests\browser\project-memory.spec.ts:1667:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (9.4s)
+  ok  6 [firefox] › tests\browser\project-memory.spec.ts:1908:1 › a project-memory read retries two stale expiration snapshots without duplicate events (13.2s)
+  ok  7 [firefox] › tests\browser\project-memory.spec.ts:2053:1 › an aborted supersession transaction preserves the original fact and trust head (7.9s)
+  ok  8 [firefox] › tests\browser\project-memory.spec.ts:2435:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (9.5s)
+  ok  9 [firefox] › tests\browser\project-memory.spec.ts:3079:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (7.4s)
+  ok 10 [firefox] › tests\browser\project-memory.spec.ts:3924:1 › missing source revisions remain visible as unverified without breaking project memory reads (9.1s)
+
+  10 passed (2.2m)
+PLAYWRIGHT_EXIT_CODE=0

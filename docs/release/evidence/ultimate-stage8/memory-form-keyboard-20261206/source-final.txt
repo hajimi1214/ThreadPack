@@ -1,0 +1,23 @@
+ThreadPack memory-form keyboard focus checkpoint, 2026-12-06
+Candidate parent commit 438f5e8cf8f49173bb6f224dccd7bdb0fd2bd8e2
+Final ProjectMemoryPanel Git blob 807dc7bb76f3ef9adf0fda8b39622f6415c4c653
+Final project-memory spec Git blob da0860282062da38635e6ef5cd0e1d1360701bfa
+
+The existing tested-source.txt is preserved. It records the initial passive-focus implementation snapshot with Panel blob 819dcb67c28addb5125cff5456a2086b537ee363 and spec blob ceef77361e5ed0115838111f8a05affb1e0383f4.
+
+Source and validation iterations
+- chromium-focused.txt, firefox-focused.txt and webkit-focused.txt each report four passing focused tests on the initial passive-focus iteration. Each recorded PLAYWRIGHT_EXIT_CODE is 0.
+- webkit-project-memory-serial.txt records the early passive-focus full suite. It reports 47 passed, five failed and one OPFS-dependent skip, with PLAYWRIGHT_EXIT_CODE=1. This remains FAILED.
+- windows-check.txt, windows-unit-mcp.txt and windows-build.txt passed on the early focus iteration. The full Windows Node/MCP suite reports 287 passed, zero failed and one POSIX-only skip. That full unit suite was not rerun on the final Panel/spec blobs recorded above.
+- webkit-failures-layoutfocus-recheck.txt runs five prior failure cases twice after moving initial focus to useLayoutEffect, before the final completion-wait helper and precise-input assertions. It reports four passed and six failed, with PLAYWRIGHT_EXIT_CODE=1. This remains FAILED.
+- chromium-final-focused.txt and firefox-final-focused.txt each report ten passing tests, with PLAYWRIGHT_EXIT_CODE=0, on the layout-focus, data-fact-id and completion-wait iteration before the task-card test timeout-only change.
+- webkit-final-focused.txt records the same ten selected cases and reports nine passed and one failed, with PLAYWRIGHT_EXIT_CODE=1. Its task-card test exhausted its original 30-second whole-test budget during the Chinese locale assertions, after the focus assertions. This remains FAILED.
+- webkit-task-keyboard-budget-recheck.txt reruns the task-card case twice after changing only that whole-test budget to 90 seconds. Both executions pass all assertions in 20.5 and 18.3 seconds, with PLAYWRIGHT_EXIT_CODE=0. This is a separate two-test result.
+- windows-check-final.txt and windows-build-final.txt passed with process exit code 0 on the final Panel/spec blobs recorded above. The final build includes TypeScript, production Web and CLI output.
+
+Per-run intermediate source blobs were not all captured. The final source bytes and the initial recorded source snapshot are identified above. The final ten-case runs preceded the timeout-only spec edit.
+
+Acceptance boundaries
+The full 53-case WebKit suite has not been rerun on the final implementation. The earlier full-suite failure and both subsequent failed runs remain part of the record. Full final-source Chromium/Firefox project-memory suites, parallel stability, manual assistive-technology review and complete Stage 8 acceptance remain NOT VERIFIED. Correction/reconsideration evidence-field inheritance remains the next implementation item. The untracked memory-evidence-editing.spec.ts and future store/type edits are outside this checkpoint.
+
+Raw diagnostic log trailing spaces are preserved. The full staged whitespace check reports 26 locations across the three WebKit failure logs and the two build logs. Source, tests, documentation, source metadata and both manifests pass their scoped whitespace check.

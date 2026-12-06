@@ -1,0 +1,243 @@
+[WebServer] (node:36048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:36252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:36228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (34.2s)
+(node:30180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   2 [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events (26.6s)
+(node:22912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   3 [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head (12.1s)
+(node:33616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   4 [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (24.1s)
+(node:20456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 [webkit] › tests\browser\project-memory.spec.ts:3915:1 › missing source revisions remain visible as unverified without breaking project memory reads (17.7s)
+(node:35720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   6 [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (26.7s)
+(node:33064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events (29.6s)
+  ok  8 [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head (17.2s)
+  x   9 [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (23.9s)
+(node:780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 10 [webkit] › tests\browser\project-memory.spec.ts:3915:1 › missing source revisions remain visible as unverified without breaking project memory reads (18.7s)
+
+
+  1) [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' })
+    Expected substring: "Needs review"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' })
+
+
+      1577 |     .getByText('The deployment stays on the isolated internal network.', { exact: true })
+      1578 |     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+    > 1579 |   await expect(reconsidered).toContainText('Needs review');
+           |                              ^
+      1580 |   await expect(superseded).toContainText('Superseded');
+      1581 |   await expect(superseded).toContainText('Superseded by · Constraints · Deployment boundary · Needs review');
+      1582 |   await expect(replacement).toContainText('Supersedes · Constraints · Deployment boundary · Superseded');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1579:30
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.confirmed').filter({ hasText: 'Every due fact must remain signed under concurrent reads.' })
+
+
+      1921 |     await form.locator('input[type="date"]').fill('2026-11-28');
+      1922 |     await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 1923 |     await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+           |                                                                                           ^
+      1924 |   }
+      1925 |   const before = await readProjectMemorySnapshot(page, projectId!);
+      1926 |   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1923:91
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-a-project-m-d6fb0-ts-without-duplicate-events-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+    Expected: "false"
+    Received: "true"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.project-list')
+        2 × locator resolved to <section aria-busy="true" class="project-list" aria-label="Projects">…</section>
+          - unexpected value "true"
+
+
+      27 |   await page.getByRole('button', { name: 'Projects', exact: true }).click();
+      28 |   const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    > 29 |   await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+         |                                                 ^
+      30 |   if (!await dialog.locator('.project-list-item').count()) {
+      31 |     await dialog.getByLabel('Project name', { exact: true }).first().fill('Memory project');
+      32 |     await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+        at openProjectMemory (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:29:49)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2047:18
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-an-aborted--dc022-riginal-fact-and-trust-head-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "confirmed",
+    -   "rejected",
+    +   "needs-review",
+      ]
+
+      2487 |     recordCounts: { session: 1, revision: 1, memory: 2, trust_state: 1 },
+      2488 |   });
+    > 2489 |   expect(restored.facts.map(fact => fact.status).sort()).toEqual(['confirmed', 'rejected']);
+           |                                                          ^
+      2490 |   expect(restored.facts.find(fact => fact.status === 'confirmed')?.confirmationTrust).toBe('legacy-unverified');
+      2491 |   expect(restored.facts.find(fact => fact.status === 'rejected')?.lifecycleTrust).toBe('legacy-unverified');
+      2492 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2489:58
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' })
+    Expected substring: "Needs review"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Reconsiders a terminal historical record' })
+
+
+      1577 |     .getByText('The deployment stays on the isolated internal network.', { exact: true })
+      1578 |     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+    > 1579 |   await expect(reconsidered).toContainText('Needs review');
+           |                              ^
+      1580 |   await expect(superseded).toContainText('Superseded');
+      1581 |   await expect(superseded).toContainText('Superseded by · Constraints · Deployment boundary · Needs review');
+      1582 |   await expect(replacement).toContainText('Supersedes · Constraints · Deployment boundary · Superseded');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:1579:30
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit-repeat1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit-repeat1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-superseded--784f4-plicit-reconsideration-link-webkit-repeat1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "confirmed",
+    -   "rejected",
+    +   "needs-review",
+      ]
+
+      2487 |   expect(restored.migrations[0]).toMatchObject({
+      2488 |     sourceFormatVersion: 9,
+    > 2489 |     targetFormatVersion: 9,
+           |                            ^
+      2490 |     sourceIntegrity: 'manifest-verified',
+      2491 |     trustDisposition: 'untrusted-import',
+      2492 |     recordCounts: { session: 1, revision: 1, memory: 2, trust_state: 1 },
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2489:58
+
+    Error Context: test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit-repeat1\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit-repeat1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-form-layoutfocus-webkit-recheck-20261206\project-memory-v9-backup-m-cf7ae-taging-before-a-clean-retry-webkit-repeat1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+    [webkit] › tests\browser\project-memory.spec.ts:1899:1 › a project-memory read retries two stale expiration snapshots without duplicate events 
+    [webkit] › tests\browser\project-memory.spec.ts:2044:1 › an aborted supersession transaction preserves the original fact and trust head 
+    [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+    [webkit] › tests\browser\project-memory.spec.ts:1543:1 › superseded facts retain signed history and can only return through an explicit reconsideration link 
+    [webkit] › tests\browser\project-memory.spec.ts:2426:1 › v9 backup manifests reject corruption and rollback staging before a clean retry 
+  4 passed (4.5m)
+PLAYWRIGHT_EXIT_CODE=1

@@ -1,0 +1,16 @@
+[WebServer] (node:35468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:7292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:37232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-memory.spec.ts:900:1 › task cards expose task progress separately from review status in all languages (6.9s)
+  ok 2 [chromium] › tests\browser\project-memory.spec.ts:1005:1 › updating a confirmed task signs its changed progress and links the replaced fact (6.7s)
+  ok 3 [chromium] › tests\browser\project-memory.spec.ts:1244:1 › rejected claims stay terminal until the user creates a linked review candidate (11.1s)
+  ok 4 [chromium] › tests\browser\project-memory.spec.ts:3070:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (4.7s)
+
+  4 passed (56.1s)
+PLAYWRIGHT_EXIT_CODE=0
