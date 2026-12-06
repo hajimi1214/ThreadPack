@@ -474,6 +474,10 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **VERIFIED**：Chromium 与 Firefox 的两项受影响浏览器流程各通过 2/2。覆盖双向替代摘要、终结记录重新考虑摘要、五种界面语言，以及拒绝事实备份导入后的关系摘要。
 - **VERIFIED**：Windows 全量 `npm test` 共 288 项，287 通过、0 失败、1 项 POSIX-only ACL 测试按平台跳过；TypeScript 检查和生产 Web/CLI 构建通过。
 - **FAILED**：Firefox 完整项目记忆套件使用 Playwright 默认 8 workers 运行，53 项中 17 通过、35 失败、1 项因 Firefox 不支持所需 OPFS 能力而跳过，退出码为 1。失败日志包含确认后记忆卡片缺失和交互超时。本结果未确定失败根因，也不证明 Firefox 全套兼容。
-- **NOT VERIFIED**：当前提交上的完整 Chromium 和 WebKit 项目记忆套件、Firefox 单 worker 完整套件、Chromium 并行稳定性、辅助技术人工评审及完整阶段 8/9 验收。
+- **VERIFIED** — 已恢复 2026-12-05 的 Firefox 单 worker 完整项目记忆日志。53 项中 52 通过、1 项因所需 OPFS 能力而跳过，总耗时 8.4 分钟。`test-results/.last-run.json` 与日志的最后修改时间同为 2026-12-05 17:03:14，保存的状态为 `passed`、`failedTests=[]`。该记录对应实现提交 `9255feb20eeab3330a689862962689f8a80fe0c3`，证据检查点的父提交为 `04115399036fa6c432ef10a5fd324a8b851a354f`。原执行会话已无法恢复，原始进程退出码尚未追回。
+- **VERIFIED** — 2026-12-06 的单 worker Chromium 完整项目记忆套件通过 53/53，耗时 5.6 分钟，进程退出码为 0。该运行从父提交 `04115399036fa6c432ef10a5fd324a8b851a354f` 的源码构建并加载预览产物，对应关联摘要实现 `9255feb20eeab3330a689862962689f8a80fe0c3`。随后进行的焦点与异步测试等待改动尚未包含在此运行中。
+- **NOT VERIFIED** — 关联摘要实现上的完整 WebKit 项目记忆套件、后续焦点与异步测试等待改动的完整回归、三浏览器并行稳定性、辅助技术人工评审及完整阶段 8/9 验收。
+
+本次证据完整性复核发现，原有两级清单中三份关联摘要日志的旧哈希使用工作区 CRLF 字节，而 Git 提交对象使用 LF。已将对应六处清单条目修正为 Git canonical blob 的 SHA-256。三份原日志内容保留，新补入的 Firefox 和 Chromium 串行日志规范为 LF。
 
 通过日志、完整 Firefox 失败日志及其 SHA-256 清单见 `docs/release/evidence/ultimate-stage8/memory-linked-lifecycle-summary-20261205/`。实现与受影响测试提交为 `9255feb20eeab3330a689862962689f8a80fe0c3`。阶段 8 仍为 **IN PROGRESS**。
