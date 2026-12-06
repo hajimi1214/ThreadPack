@@ -248,3 +248,23 @@ The focused browser checks cover keyboard activation and topic focus for Add fac
 | Final Windows typecheck and production Web/CLI build | VERIFIED, exit 0 each | Final source blobs recorded in `source-final.txt` |
 
 The three failed runs remain part of the acceptance record. The final full browser suites and full Node/MCP suite have not all been rerun on the final source bytes. Parallel stability, manual assistive-technology review, full-site keyboard acceptance and complete Stage 8 acceptance remain NOT VERIFIED. Evidence-field inheritance in correction and reconsideration remains open for the next checkpoint.
+
+## Stage 8 correction and reconsideration evidence — 2026-12-06
+
+The ten-case spec covers historical non-first-message excerpts, complete repository/test/user evidence fields, ordered 2/5/6/20-source retention, edited primary evidence with retained secondary citations, source-free transitions, draft cancellation/collapse, reconsideration, missing/source-fact races, saved-revision races and delayed reads with citations after message one hundred. Final source blobs and run boundaries are in `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/source-final.txt`.
+
+| Execution | Recorded result | Scope |
+| --- | --- | --- |
+| Earlier Chromium implementation/selector attempts | FAILED, one test each, exit 1 | Both logs retained |
+| Initial complete Chromium / Firefox evidence spec | FAILED, 9 passed and 1 failed each, exit 1 | Existing textarea locator mismatch |
+| Initial complete WebKit evidence spec | FAILED, 7 passed and 3 failed, exit 1 | Textarea locator and two later unstable clicks |
+| Final-selector complete Chromium / Firefox evidence spec | VERIFIED, 10/10 each, exit 0 | Final spec blob `57107e717da6f060a9f4324741a8f2b960e922ff` |
+| Final-selector WebKit repository/test/user case | FAILED, 0 passed and 1 failed, exit 1 | Original textarea assertion passed, later test-progress Update task click timed out at 180 seconds |
+| WebKit five-variant temporary experiment | DIAGNOSTIC, 5 completed, exit 0 | Baseline, gutter and fixed height still showed one-pixel outer scroll alternation |
+| WebKit six-case anchor isolation | DIAGNOSTIC, 4 passed and 2 failed, exit 1 | Outer-only intervention stable twice, baseline and inner-only retained alternation |
+| Windows full Node/MCP | VERIFIED, 287 passed, 0 failed, 1 POSIX-only skip, exit 0 | Panel blob `7212f6cfea79b76244bb11eec5113359e0191b99`, before final presentation-only class/CSS addition |
+| Final Windows TypeScript and production Web/CLI build | VERIFIED, exit 0 each | Final production blobs recorded in `source-blobs.tsv` |
+
+One separate anchored-grep invocation returned No tests found with exit code 1 and executed no product test. It is preserved as a command-discovery failure. WebKit production acceptance remains FAILED. The candidate outer-dialog CSS intervention requires implementation and regression in a later batch. Full final-source project-memory suites, full final-presentation Node/MCP rerun, cross-browser parallel stability, manual assistive-technology review, full-site keyboard acceptance and complete Stage 8 acceptance remain NOT VERIFIED. Stage 8 remains IN PROGRESS.
+
+Direct rejection regressions for malformed, cross-project, duplicate-ID and AI-origin `evidenceSource` inputs remain open. Repeated read/hash/parse costs for multiple citations from one saved revision also remain unmeasured. Independent review reported no new blocking defect in this batch.

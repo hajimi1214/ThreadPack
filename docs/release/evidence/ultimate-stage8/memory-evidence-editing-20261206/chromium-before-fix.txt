@@ -1,0 +1,49 @@
+[WebServer] (node:41108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:8284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\memory-evidence-editing.spec.ts:266:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes (12.4s)
+
+
+  1) [chromium] › tests\browser\memory-evidence-editing.spec.ts:266:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Evidence type', { exact: true })
+    Expected: "conversation"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Evidence type', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Evidence type', { exact: true })
+
+
+      255 |   form: Locator, sessionId: string, version: number, messageId: string, quote: string,
+      256 | ): Promise<void> {
+    > 257 |   await expect(form.getByLabel('Evidence type', { exact: true })).toHaveValue('conversation');
+          |                                                                   ^
+      258 |   await expect(form.getByLabel('Conversation', { exact: true })).toHaveValue(sessionId);
+      259 |   await expect(form.getByLabel('Evidence version', { exact: true })).toHaveValue(String(version));
+      260 |   const message = form.getByLabel('Cited message', { exact: true });
+        at expectConversationSelection (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\memory-evidence-editing.spec.ts:257:67)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\memory-evidence-editing.spec.ts:287:9
+
+    Error Context: test-results\memory-evidence-prefill-before-20261206\memory-evidence-editing-a--6e07b-efault-conversation-changes-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-evidence-prefill-before-20261206\memory-evidence-editing-a--6e07b-efault-conversation-changes-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-evidence-prefill-before-20261206\memory-evidence-editing-a--6e07b-efault-conversation-changes-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-evidence-editing.spec.ts:266:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes 
+PLAYWRIGHT_EXIT_CODE=1

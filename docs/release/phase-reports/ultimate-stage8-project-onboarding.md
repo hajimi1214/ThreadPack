@@ -498,3 +498,17 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED** — 最终实现上的完整三浏览器项目记忆套件、并行稳定性、人工屏幕阅读器与辅助技术、全站键盘和完整阶段 8/9 验收。
 
 证据位于 `docs/release/evidence/ultimate-stage8/memory-form-keyboard-20261206/`。原 `tested-source.txt` 保留初始被动焦点版本标识，`source-final.txt` 记录最终 blob 和各轮日志的源版本边界。所有失败日志保留，串行专项复核分别记录。两级 SHA-256 清单按 Git canonical LF blob 字节计算。三份 WebKit 失败日志和两份构建日志中的 26 处原始诊断行尾空格保留，源码、测试、文档和清单的限定空白检查通过。更正和重新考虑流程的原证据字段继承缺陷仍待下一检查点修复与验证。阶段 8 维持 **IN PROGRESS**。
+
+## 2026-12-06 更正与重新考虑时保留来源证据
+
+任务更新、更正和重新考虑现在从原事实初始化主证据，保留历史会话版本、原消息和精确摘录，以及仓库路径、提交号、测试命令和观察内容。辅助证据按原顺序保留，沿用最多 20 项的上限。保存前重新核对已保存来源，产生新的证据身份并清除旧关系判断和提案权限。事实和会话 revision 的存储快照会在最终写入事务内再次比较，来源缺失、变化或绑定不符时拒绝发布。切换证据类型会清空隐藏主字段，取消或折叠会重置草稿。超过第 100 条的原选中消息仍可选择，旧异步读取不会覆盖另一任务编辑器。
+
+- **VERIFIED** — 最终证据编辑专项在 Chromium、Firefox 各通过完整 10/10，退出码均为 0。覆盖历史非首条消息、仓库/测试/无来源字段、2/5/6/20 项有序引用、修改主证据保留辅助来源、重新考虑、来源竞争、保存 revision 竞争、草稿清理和延迟读取。
+- **FAILED** — 首轮 Chromium、Firefox 各 9 通过、1 失败，WebKit 为 7 通过、3 失败，退出码均为 1。原 textarea locator 修正为 role-based textbox 后，Chromium 和 Firefox 完整复跑通过。WebKit 单独复跑该用例仍失败，退出码为 1。原 textarea 断言已通过，后续 `test-progress` 卡片的“更新任务”点击持续报告元素不稳定，180 秒后超时。原有 WebKit 另两项点击失败一并保留。
+- **DIAGNOSTIC** — WebKit 数值采样记录到外层对话框 scrollTop 在 1305 与 1306 之间交替。临时 gutter 和整数高度均仍出现交替。第二轮对照中，仅对外层对话框临时禁用 overflow anchoring 的两次试验保持 scrollTop 为 1264 并完成点击，两个基线和两个仅改内层列表的试验仍出现交替，其中两个超时。第二轮为 4 通过、2 失败，退出码 1。本检查点保留实验记录，生产 CSS 尚未应用该候选改动。
+- **VERIFIED** — Windows 全量 Node/MCP 为 287 通过、0 失败、1 项 POSIX-only 跳过，退出码 0，运行于 Panel blob `7212f6cfea79b76244bb11eec5113359e0191b99`。此后生产变更为一个 retained-evidence class 和三行 CSS。最终 Panel blob `aa087f2a36cf8b879b02e69dbe91c043f962bc58` 的 TypeScript 与完整 Web/CLI 生产构建均通过，退出码 0。
+- **NOT VERIFIED** — 最终展示字节上的全量 Node/MCP 重跑、完整三浏览器项目记忆套件、生产 WebKit 抖动修复、并行稳定性、人工辅助技术、全站键盘及完整阶段 8/9 验收。
+
+证据位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。`source-final.txt` 和 `source-blobs.tsv` 记录最终源码、各轮 spec 和验证范围，两级清单使用 Git canonical LF blob SHA-256。全部早期失败和一次 No tests found 命令发现失败均保留。Playwright trace 和临时诊断脚本留在本地 `test-results`，本检查点只纳入文本日志和数值记录。WebKit 验收维持 **FAILED**，阶段 8 维持 **IN PROGRESS**。
+
+独立代码审查未发现本批新增阻断。后续还需评估同一 revision 的多条引用造成的重复读取、哈希和解析成本，并补充 `evidenceSource` 畸形参数、跨项目来源、重复 ID 和 AI 来源参数的直接拒绝回归。这两项保留为后续工作。

@@ -232,6 +232,12 @@ export interface ProjectMemoryInput {
   origin: MemoryOrigin;
   status: MemoryStatus;
   evidence: MemoryEvidenceInput[];
+  evidenceSource?: {
+    factId: string;
+    expectedRevision: number;
+    expectedUpdatedAt: number;
+    retainedEvidenceIds: string[];
+  };
   supersedes?: string;
   expiresAt?: number;
   reconsiders?: string;

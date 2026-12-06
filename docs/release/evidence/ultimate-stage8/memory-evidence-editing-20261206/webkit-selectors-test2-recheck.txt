@@ -1,0 +1,57 @@
+SPEC_GIT_BLOB=57107e717da6f060a9f4324741a8f2b960e922ff
+PREVIEW_HTTP_STATUS=200
+
+Running 1 test using 1 worker
+
+(node:14552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (3.0m)
+
+
+  1) [webkit] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields 
+
+    Test timeout of 180000ms exceeded.
+
+    Error: locator.click: Test timeout of 180000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact[data-fact-id="test-progress"]').getByRole('button', { name: 'Update task', exact: true })
+        - locator resolved to <button class="text-button">Update task</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+          - waiting 100ms
+        244 × waiting for element to be visible, enabled and stable
+            - element is not stable
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      205 |
+      206 | async function openTaskEditor(dialog: Locator, factId: string): Promise<Locator> {
+    > 207 |   await factCard(dialog, factId).getByRole('button', { name: 'Update task', exact: true }).click();
+          |                                                                                            ^
+      208 |   const form = dialog.locator('.memory-form');
+      209 |   await expect(form.getByRole('textbox', { name: 'Topic', exact: true })).toHaveValue(`Task ${factId}`, { timeout: 30_000 });
+      210 |   await expect(form.getByRole('textbox', { name: 'Fact or current state', exact: true }))
+        at openTaskEditor (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\memory-evidence-editing.spec.ts:207:92)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\memory-evidence-editing.spec.ts:326:24
+
+    Error Context: test-results\memory-evidence-editing-webkit-test2-recheck-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-evidence-editing-webkit-test2-recheck-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-evidence-editing-webkit-test2-recheck-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields 
+PLAYWRIGHT_EXIT_CODE=1

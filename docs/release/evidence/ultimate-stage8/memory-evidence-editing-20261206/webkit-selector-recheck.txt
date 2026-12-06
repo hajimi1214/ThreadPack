@@ -1,0 +1,7 @@
+SPEC_GIT_BLOB=57107e717da6f060a9f4324741a8f2b960e922ff
+PREVIEW_HTTP_STATUS=200
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+PLAYWRIGHT_EXIT_CODE=1

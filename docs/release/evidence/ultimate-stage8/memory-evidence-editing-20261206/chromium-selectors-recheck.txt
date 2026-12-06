@@ -1,0 +1,18 @@
+
+Running 10 tests using 1 worker
+
+(node:45812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\browser\memory-evidence-editing.spec.ts:278:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes (8.6s)
+  ok  2 [chromium] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (5.5s)
+  ok  3 [chromium] › tests\browser\memory-evidence-editing.spec.ts:346:1 › task edits preserve two, five, six and twenty ordered sources while clearing inherited relationship and proposal authority (14.9s)
+  ok  4 [chromium] › tests\browser\memory-evidence-editing.spec.ts:393:1 › editing a primary citation retains the remaining ordered sources (4.4s)
+  ok  5 [chromium] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (6.0s)
+  ok  6 [chromium] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (10.7s)
+  ok  7 [chromium] › tests\browser\memory-evidence-editing.spec.ts:486:1 › reconsidering a rejected historical task keeps its citations and creates a pending review item (4.6s)
+  ok  8 [chromium] › tests\browser\memory-evidence-editing.spec.ts:508:1 › missing citations and source races fail before publishing another fact (8.3s)
+  ok  9 [chromium] › tests\browser\memory-evidence-editing.spec.ts:723:1 › a saved revision changing after its real read prevents an evidence edit from publishing (5.0s)
+  ok 10 [chromium] › tests\browser\memory-evidence-editing.spec.ts:830:1 › a citation after message one hundred stays selectable and late reads cannot overwrite another task editor (9.0s)
+
+  10 passed (1.3m)
+PLAYWRIGHT_EXIT_CODE=0

@@ -196,12 +196,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [evidenceVersion, setEvidenceVersion] = useState(1);
   const [evidenceRevisions, setEvidenceRevisions] = useState<RevisionChoice[]>([]);
   const [evidenceMessages, setEvidenceMessages] = useState<Message[]>([]);
+  const [evidenceRevisionsLoaded, setEvidenceRevisionsLoaded] = useState(false);
+  const [evidenceMessagesLoaded, setEvidenceMessagesLoaded] = useState(false);
   const [evidenceMessageId, setEvidenceMessageId] = useState('');
   const [messageSearch, setMessageSearch] = useState('');
   const [evidenceQuote, setEvidenceQuote] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
   const [evidenceCommit, setEvidenceCommit] = useState('');
   const [evidenceCommand, setEvidenceCommand] = useState('');
+  const [evidenceSourceFact, setEvidenceSourceFact] = useState<ProjectMemoryFact | null>(null);
+  const [evidenceDraftSequence, setEvidenceDraftSequence] = useState(0);
   const [replacesId, setReplacesId] = useState('');
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
@@ -403,33 +407,40 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, [project.id, reloadKey, t.memoryLoadFailed]);
 
   useEffect(() => {
-    if (!evidenceSessionId) { setEvidenceRevisions([]); setEvidenceMessages([]); setEvidenceMessageId(''); return; }
+    if (!createOpen || evidenceKind !== 'conversation' || !evidenceSessionId) return;
     let active = true;
+    setEvidenceRevisionsLoaded(false);
     void listProjectRevisions(project.id, evidenceSessionId).then(revisions => {
       if (!active) return;
       setEvidenceRevisions(revisions.map(revision => ({ version: revision.version, current: revision.current })));
-      const current = revisions.find(revision => revision.current)?.version ?? 1;
-      setEvidenceVersion(current);
-    }).catch(value => { if (active) setError(diagnosticMessage(value, t.memoryEvidenceFailed)); });
+    }).catch(value => {
+      if (active) setError(`${diagnosticMessage(value, t.memoryEvidenceFailed)} ${t.memoryEvidenceUnavailableHint}`);
+    }).finally(() => { if (active) setEvidenceRevisionsLoaded(true); });
     return () => { active = false; };
-  }, [project.id, evidenceSessionId, t.memoryEvidenceFailed]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceDraftSequence, t.memoryEvidenceFailed]);
 
   useEffect(() => {
-    if (!evidenceSessionId || !evidenceVersion) { setEvidenceMessages([]); return; }
+    if (!createOpen || evidenceKind !== 'conversation' || !evidenceSessionId || !evidenceVersion) return;
     let active = true;
+    setEvidenceMessagesLoaded(false);
     void getProjectSession(project.id, evidenceSessionId, evidenceVersion).then(saved => {
       if (active) {
         const messages = safeEvidenceMessages(saved.content);
         setEvidenceMessages(messages);
-        setEvidenceMessageId(current => messages.some(message => message.id === current) ? current : messages[0]?.id ?? '');
+        setEvidenceMessageId(current => current || messages[0]?.id || '');
       }
-    }).catch(value => { if (active) setError(diagnosticMessage(value, t.memoryEvidenceFailed)); });
+    }).catch(value => {
+      if (active) setError(`${diagnosticMessage(value, t.memoryEvidenceFailed)} ${t.memoryEvidenceUnavailableHint}`);
+    }).finally(() => { if (active) setEvidenceMessagesLoaded(true); });
     return () => { active = false; };
-  }, [project.id, evidenceSessionId, evidenceVersion, t.memoryEvidenceFailed]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceDraftSequence, t.memoryEvidenceFailed]);
 
   useEffect(() => {
-    if (evidenceKind === 'conversation' && !evidenceSessionId && sessionChoices[0]) setEvidenceSessionId(sessionChoices[0].id);
-  }, [evidenceKind, evidenceSessionId, sessionChoices]);
+    if (createOpen && !evidenceSourceFact && evidenceKind === 'conversation' && !evidenceSessionId && sessionChoices[0]) {
+      setEvidenceSessionId(sessionChoices[0].id);
+      setEvidenceVersion(sessionChoices[0].currentVersion);
+    }
+  }, [createOpen, evidenceSourceFact, evidenceKind, evidenceSessionId, sessionChoices]);
 
   useEffect(() => { setGenerated(null); }, [query, budget, contextFilters]);
 
@@ -447,8 +458,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, [createOpen, working, refreshing]);
 
   const evidenceMessage = evidenceMessages.find(message => message.id === evidenceMessageId);
-  const matchingMessages = evidenceMessages.filter(message => !messageSearch
+  const filteredMessages = evidenceMessages.filter(message => !messageSearch
     || `${message.role} ${message.content}`.toLocaleLowerCase().includes(messageSearch.toLocaleLowerCase())).slice(0, 100);
+  const matchingMessages = evidenceMessage && !filteredMessages.some(message => message.id === evidenceMessage.id)
+    ? [...filteredMessages, evidenceMessage] : filteredMessages;
+  const primaryEvidence = evidenceSourceFact?.evidence[0];
+  const primaryEvidenceUnchanged = !!primaryEvidence && evidenceKind === primaryEvidence.kind
+    && evidenceQuote === primaryEvidence.quote
+    && (evidenceKind === 'conversation'
+      ? evidenceSessionId === (primaryEvidence.sessionId ?? '') && evidenceVersion === (primaryEvidence.version ?? 1)
+        && evidenceMessageId === (primaryEvidence.messageId ?? '')
+      : evidenceReference === primaryEvidence.reference && evidenceCommit === (primaryEvidence.commit ?? '')
+        && evidenceCommand === (primaryEvidence.command ?? ''));
+  const retainedEvidence = evidenceSourceFact?.evidence.slice(primaryEvidenceUnchanged ? 0 : 1) ?? [];
   const selectableReplacements = projection.currentFacts.filter(fact => fact.status === 'confirmed'
     && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && !fact.conflictsWith.length);
 
@@ -467,7 +489,34 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
-    setReconsidersId(''); setMessageSearch(''); closeFactForm();
+    setReconsidersId(''); setMessageSearch(''); setEvidenceSourceFact(null);
+    setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceVersion(1); setEvidenceMessageId('');
+    setEvidenceRevisions([]); setEvidenceMessages([]); setEvidenceDraftSequence(sequence => sequence + 1);
+    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+    closeFactForm();
+  }
+
+  function initializeFactEvidence(fact: ProjectMemoryFact) {
+    const primary = fact.evidence[0];
+    setEvidenceSourceFact(fact); setEvidenceDraftSequence(sequence => sequence + 1);
+    setEvidenceKind(primary?.kind ?? 'user'); setEvidenceSessionId(primary?.sessionId ?? '');
+    setEvidenceVersion(primary?.version ?? 1); setEvidenceMessageId(primary?.messageId ?? '');
+    setEvidenceQuote(primary?.quote ?? ''); setEvidenceReference(primary?.reference ?? '');
+    setEvidenceCommit(primary?.commit ?? ''); setEvidenceCommand(primary?.command ?? '');
+    setMessageSearch(''); setEvidenceRevisions([]); setEvidenceMessages([]); setError('');
+    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+  }
+
+  function selectEvidenceSession(sessionId: string) {
+    setEvidenceSessionId(sessionId); setEvidenceVersion(currentProjectSession.get(sessionId)?.currentVersion ?? 1);
+    setEvidenceMessageId(''); setEvidenceQuote(''); setEvidenceRevisions([]); setEvidenceMessages([]);
+    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+    setEvidenceDraftSequence(sequence => sequence + 1); setMessageSearch(''); setError('');
+  }
+
+  function selectEvidenceKind(kind: MemoryEvidenceInput['kind']) {
+    setEvidenceKind(kind); setEvidenceReference(''); setEvidenceCommit(''); setEvidenceCommand('');
+    setEvidenceQuote(''); setMessageSearch(''); setError('');
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
@@ -475,19 +524,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setWorking('save'); setError('');
     try {
       let evidence: MemoryEvidenceInput[] = [];
-      if (evidenceKind === 'conversation') {
+      if (primaryEvidenceUnchanged) {
+        evidence = [];
+      } else if (evidenceKind === 'conversation') {
         if (!evidenceSessionId || !evidenceMessageId) throw new Error(t.memorySelectCitation);
         evidence = [{ kind: 'conversation', reference: '', sessionId: evidenceSessionId,
           version: evidenceVersion, messageId: evidenceMessageId, quote: evidenceQuote || undefined }];
       } else if (evidenceKind === 'repository' || evidenceKind === 'test') {
         evidence = [{ kind: evidenceKind, reference: evidenceReference, commit: evidenceCommit,
           command: evidenceKind === 'test' ? evidenceCommand : undefined, quote: evidenceQuote }];
+      } else {
+        evidence = [{ kind: 'user', reference: evidenceReference, quote: evidenceQuote }];
       }
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
       await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status,
         ...(category === 'task' ? { taskState } : {}), evidence,
+        ...(evidenceSourceFact ? { evidenceSource: {
+          factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
+          expectedUpdatedAt: evidenceSourceFact.updatedAt, retainedEvidenceIds: retainedEvidence.map(item => item.id),
+        } } : {}),
         ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(reconsidersId ? { reconsiders: reconsidersId } : {}),
@@ -529,8 +586,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   async function startCorrection(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
-    setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
+    initializeFactEvidence(fact);
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
     setExpiresAtDate(fact.expiresAt ? localDateInputValue(fact.expiresAt) : '');
@@ -540,8 +596,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   function startReconsideration(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
-    setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
+    initializeFactEvidence(fact);
     setReplacesId(''); setExpiresAtDate('');
     setReconsidersId(fact.id); openFactForm(trigger);
   }
@@ -715,7 +770,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         disabled={!!working || refreshing} onClick={event => {
           if (createOpen) {
             factFormTrigger.current = event.currentTarget;
-            closeFactForm();
+            resetFactForm();
           } else openFactForm(event.currentTarget);
           setError('');
         }}><Plus size={14} />{t.projectMemoryAdd}</button>
@@ -756,17 +811,29 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryTopic}</span><input ref={topicInput} maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
-      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
+      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => selectEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
       {evidenceKind === 'conversation' && <>
-        <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => setEvidenceSessionId(event.target.value)}>
-          <option value="">{t.memoryChooseSession}</option>{sessionStates.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
+        <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => selectEvidenceSession(event.target.value)}>
+          <option value="">{t.memoryChooseSession}</option>{sessionChoices.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
+          {evidenceSessionId && !currentProjectSession.has(evidenceSessionId) && <option value={evidenceSessionId}>{evidenceSessionId} · {t.memoryEvidenceUnavailable}</option>}
         </select></label>
-        <label><span>{t.memoryVersion}</span><select value={evidenceVersion} onChange={event => setEvidenceVersion(Number(event.target.value))}>{evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}</select></label>
+        <label><span>{t.memoryVersion}</span><select value={evidenceVersion} onChange={event => {
+          setEvidenceVersion(Number(event.target.value)); setEvidenceMessageId(''); setEvidenceQuote('');
+          setEvidenceMessages([]); setEvidenceMessagesLoaded(false); setEvidenceDraftSequence(sequence => sequence + 1);
+          setMessageSearch(''); setError('');
+        }}>{evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}
+          {!evidenceRevisions.some(revision => revision.version === evidenceVersion) && <option value={evidenceVersion}>{t.projectVersion} {evidenceVersion} · {evidenceRevisionsLoaded ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
+        </select></label>
         <label className="memory-wide"><span>{t.memoryFindMessage}</span><input value={messageSearch} maxLength={300} onChange={event => setMessageSearch(event.target.value)} /></label>
-        <label className="memory-wide"><span>{t.memoryMessage}</span><select value={evidenceMessageId} onChange={event => setEvidenceMessageId(event.target.value)}>{matchingMessages.map((message, index) => <option key={message.id} value={message.id}>{index + 1}. {roleLabel(message.role, t)} · {message.content.replace(/\s+/g, ' ').slice(0, 90)}</option>)}</select></label>
+        <label className="memory-wide"><span>{t.memoryMessage}</span><select value={evidenceMessageId} onChange={event => {
+          setEvidenceMessageId(event.target.value); setEvidenceQuote('');
+        }}>{matchingMessages.map(message => <option key={message.id} value={message.id}>{evidenceMessages.indexOf(message) + 1}. {roleLabel(message.role, t)} · {message.content.replace(/\s+/g, ' ').slice(0, 90)}</option>)}
+          {evidenceMessageId && !evidenceMessage && <option value={evidenceMessageId}>{evidenceMessageId} · {evidenceMessagesLoaded ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
+        </select></label>
         <label className="memory-wide"><span>{t.memoryQuote}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} placeholder={evidenceMessage?.content.slice(0, 300) ?? ''} onChange={event => setEvidenceQuote(event.target.value)} /></label>
+        {evidenceMessagesLoaded && evidenceMessageId && !evidenceMessage && <p className="memory-unverified-note memory-wide">{t.memoryEvidenceUnavailableHint}</p>}
       </>}
       {(evidenceKind === 'repository' || evidenceKind === 'test') && <>
         <label><span>{t.memoryReference}</span><input maxLength={1000} value={evidenceReference} placeholder={evidenceKind === 'repository' ? 'src/App.tsx:120' : 'npm test'} onChange={event => setEvidenceReference(event.target.value)} /></label>
@@ -775,6 +842,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <label className="memory-wide"><span>{t.memoryEvidenceExcerpt}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} onChange={event => setEvidenceQuote(event.target.value)} /></label>
         <p className="memory-unverified-note memory-wide"><ShieldAlert size={13} />{t.memoryUserRecordedDisclaimer}</p>
       </>}
+      {!!retainedEvidence.length && <div className="memory-wide memory-unverified-note memory-retained-evidence">
+        <p>{t.memoryEvidenceRetained.replace('{count}', String(retainedEvidence.length))}</p>
+        <ul>{retainedEvidence.map(item => <li key={item.id}>{item.reference || t.memoryNoCitation}
+          {item.kind === 'conversation' && ` · ${t.projectVersion} ${item.version ?? '?'} · ${item.messageId ?? t.memoryEvidenceUnavailable}`}
+        </li>)}</ul>
+        <p>{t.memoryEvidenceRetainedHint}</p>
+      </div>}
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}

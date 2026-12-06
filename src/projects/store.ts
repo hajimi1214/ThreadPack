@@ -1360,7 +1360,18 @@ class InvalidEvidenceRevisionError extends Error {
   }
 }
 
-async function readEvidenceRevision(projectId: string, sessionId: string, version: number) {
+interface EvidenceRevisionSnapshot {
+  projectId: string;
+  sessionId: string;
+  version: number;
+  session: string;
+  revision: string;
+}
+
+async function readEvidenceRevision(
+  projectId: string, sessionId: string, version: number,
+  snapshots?: Map<string, EvidenceRevisionSnapshot>,
+) {
   const { session, revision } = await withTransaction(['sessions', 'revisions'], 'readonly', async transaction => {
     const [session, revision] = await Promise.all([
       idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${projectId}\0${sessionId}`)),
@@ -1369,6 +1380,9 @@ async function readEvidenceRevision(projectId: string, sessionId: string, versio
     return { session, revision };
   });
   if (!session || session.projectId !== projectId || !revision) return undefined;
+  const storageSnapshot = snapshots ? {
+    projectId, sessionId, version, session: JSON.stringify(session), revision: JSON.stringify(revision),
+  } : undefined;
   if (typeof revision.content !== 'string' || !/^[a-f0-9]{64}$/.test(revision.fingerprint)
     || revision.fingerprint !== await sha256Fingerprint(revision.content)) {
     throw new InvalidEvidenceRevisionError('revision_integrity');
@@ -1384,13 +1398,19 @@ async function readEvidenceRevision(projectId: string, sessionId: string, versio
       || revision.sourceName !== undefined && revision.sourceName !== session.sourceName)) {
     throw new InvalidEvidenceRevisionError('revision_structure');
   }
-  try {
-    return { projectId, sessionId, version, fingerprint: revision.fingerprint, content: revision.content,
-      sourceIdentity: { platform: revision.platform, sourceName: revision.sourceName, sourceId: revision.sourceId },
-      messages: indexEvidenceMessages(revision.content) };
-  } catch {
-    throw new InvalidEvidenceRevisionError('revision_content_invalid');
+  let messages: ReturnType<typeof indexEvidenceMessages>;
+  try { messages = indexEvidenceMessages(revision.content); }
+  catch { throw new InvalidEvidenceRevisionError('revision_content_invalid'); }
+  if (snapshots && storageSnapshot) {
+    const key = JSON.stringify([projectId, sessionId, version]);
+    const previous = snapshots.get(key);
+    if (previous && (previous.session !== storageSnapshot.session || previous.revision !== storageSnapshot.revision)) {
+      throw new Error('The evidence source changed while preparing this fact. Reopen it and try again.');
+    }
+    snapshots.set(key, storageSnapshot);
   }
+  return { projectId, sessionId, version, fingerprint: revision.fingerprint, content: revision.content,
+    sourceIdentity: { platform: revision.platform, sourceName: revision.sourceName, sourceId: revision.sourceId }, messages };
 }
 
 function evidenceReader(scope: EvidenceScope, allowLocalAttestation = true): (evidence: MemoryEvidence, fact: ProjectMemoryFact) => Promise<MemoryEvidence & EvidenceAssessment> {
@@ -1430,7 +1450,9 @@ function evidenceReader(scope: EvidenceScope, allowLocalAttestation = true): (ev
   };
 }
 
-async function prepareMemoryEvidence(projectId: string, input: MemoryEvidenceInput): Promise<MemoryEvidence> {
+async function prepareMemoryEvidence(
+  projectId: string, input: MemoryEvidenceInput, snapshots?: Map<string, EvidenceRevisionSnapshot>,
+): Promise<MemoryEvidence> {
   if (!input || !EVIDENCE_KINDS.includes(input.kind) || typeof input.reference !== 'string' || input.reference.length > 1000
     || typeof input.quote !== 'undefined' && (typeof input.quote !== 'string' || input.quote.length > 1000)
     || input.proposalId !== undefined && (input.kind !== 'conversation' || typeof input.proposalId !== 'string' || !input.proposalId || input.proposalId.length > 200)) {
@@ -1440,7 +1462,7 @@ async function prepareMemoryEvidence(projectId: string, input: MemoryEvidenceInp
   if (input.kind === 'conversation') {
     if (typeof input.sessionId !== 'string' || typeof input.messageId !== 'string'
       || !Number.isSafeInteger(input.version) || (input.version as number) < 1) throw new Error('Select a saved conversation message as evidence.');
-    const revision = await readEvidenceRevision(projectId, input.sessionId, input.version!);
+    const revision = await readEvidenceRevision(projectId, input.sessionId, input.version!, snapshots);
     if (!revision) throw new Error('The selected evidence message is unavailable in that saved version.');
     const session = await withTransaction(['sessions'], 'readonly', transaction =>
       idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${projectId}\0${input.sessionId}`)));
@@ -1466,6 +1488,117 @@ async function prepareMemoryEvidence(projectId: string, input: MemoryEvidenceInp
     id: makeId(), kind: input.kind, reference: input.reference, quote: input.quote.trim(), commit,
     ...(input.command ? { command: input.command.trim().slice(0, 500) } : {}), recordedAt,
     verification: 'user-recorded', bindingStatus: 'unverified', relation: 'unverified', relationBasis: 'none',
+  };
+}
+
+async function readMemoryEvidenceSource(projectId: string, input: ProjectMemoryInput): Promise<{
+  factId: string;
+  snapshot: string;
+  retained: MemoryEvidence[];
+} | undefined> {
+  const source = input.evidenceSource;
+  if (source === undefined) return undefined;
+  if (input.origin !== 'user' || !isRecord(source)
+    || typeof source.factId !== 'string' || !source.factId.trim() || source.factId.length > 200
+    || !Number.isSafeInteger(source.expectedRevision) || source.expectedRevision < 1
+    || !Number.isSafeInteger(source.expectedUpdatedAt) || source.expectedUpdatedAt < 0
+    || !Array.isArray(source.retainedEvidenceIds) || source.retainedEvidenceIds.length > 20
+    || source.retainedEvidenceIds.some(id => typeof id !== 'string' || !id.trim() || id.length > 200)
+    || new Set(source.retainedEvidenceIds).size !== source.retainedEvidenceIds.length) {
+    throw new Error('Select a valid source fact and unique evidence entries to retain.');
+  }
+  const { factId, expectedRevision, expectedUpdatedAt } = source;
+  const retainedIds = new Set(source.retainedEvidenceIds);
+  const fact = await withTransaction(['memory'], 'readonly', transaction =>
+    idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
+  if (!fact || fact.key !== `${projectId}\0${factId}` || fact.id !== factId || fact.projectId !== projectId
+    || (fact.revision ?? 1) !== expectedRevision || fact.updatedAt !== expectedUpdatedAt) {
+    throw new Error('The source fact is unavailable or changed. Reopen it before retaining evidence.');
+  }
+  if (!Array.isArray(fact.evidence) || !fact.evidence.length || fact.evidence.length > 20) {
+    throw new Error('The source fact contains invalid evidence entries.');
+  }
+  const evidenceIds = new Set<string>();
+  for (const evidence of fact.evidence) {
+    if (!isRecord(evidence) || typeof evidence.id !== 'string' || !evidence.id.trim() || evidence.id.length > 200
+      || evidenceIds.has(evidence.id)) throw new Error('The source fact contains invalid or duplicate evidence IDs.');
+    evidenceIds.add(evidence.id);
+  }
+  if ([...retainedIds].some(id => !evidenceIds.has(id))) {
+    throw new Error('A selected evidence entry does not belong to the source fact.');
+  }
+  return { factId: fact.id, snapshot: JSON.stringify(fact), retained: fact.evidence.filter(item => retainedIds.has(item.id)) };
+}
+
+async function prepareRetainedMemoryEvidence(
+  projectId: string, evidence: MemoryEvidence, snapshots: Map<string, EvidenceRevisionSnapshot>,
+): Promise<MemoryEvidence> {
+  if (!EVIDENCE_KINDS.includes(evidence.kind) || typeof evidence.reference !== 'string' || evidence.reference.length > 1000
+    || typeof evidence.quote !== 'string' || evidence.quote.length > 1000 || !Number.isSafeInteger(evidence.recordedAt)) {
+    throw new Error('A retained evidence entry is invalid.');
+  }
+  if (evidence.kind !== 'conversation') {
+    if (evidence.bindingStatus !== undefined && evidence.bindingStatus !== 'unverified'
+      || evidence.kind === 'user' && evidence.verification !== 'unattached'
+      || evidence.kind !== 'user' && (evidence.verification !== 'user-recorded'
+        || typeof evidence.commit !== 'string' || !/^[a-f0-9]{7,64}$/i.test(evidence.commit))
+      || evidence.command !== undefined && typeof evidence.command !== 'string') {
+      throw new Error('A retained repository, test, or user evidence entry is invalid.');
+    }
+    const prepared = await prepareMemoryEvidence(projectId, {
+      kind: evidence.kind, reference: evidence.reference, quote: evidence.quote,
+      ...(evidence.kind !== 'user' ? { commit: evidence.commit, command: evidence.command } : {}),
+    });
+    return {
+      id: prepared.id, kind: evidence.kind, reference: evidence.reference, quote: evidence.quote,
+      ...(evidence.kind !== 'user' ? { commit: evidence.commit, ...(evidence.command !== undefined ? { command: evidence.command } : {}) } : {}),
+      recordedAt: prepared.recordedAt, verification: prepared.verification,
+      bindingStatus: 'unverified', relation: 'unverified', relationBasis: 'none',
+    };
+  }
+  const fingerprintVersion: unknown = evidence.messageFingerprintVersion;
+  if (evidence.verification !== 'source-matched' || evidence.bindingStatus !== 'source_matched'
+    || typeof evidence.sessionId !== 'string' || !evidence.sessionId || evidence.sessionId.length > 200
+    || !Number.isSafeInteger(evidence.version) || evidence.version! < 1
+    || typeof evidence.messageId !== 'string' || !evidence.messageId
+    || typeof evidence.messageFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(evidence.messageFingerprint)
+    || fingerprintVersion !== undefined && fingerprintVersion !== 1 && fingerprintVersion !== 2
+    || evidence.projectId !== undefined && (typeof evidence.projectId !== 'string' || !evidence.projectId || evidence.projectId.length > 200)
+    || evidence.sourceProjectId !== undefined && (typeof evidence.sourceProjectId !== 'string' || !evidence.sourceProjectId || evidence.sourceProjectId.length > 200)
+    || evidence.revisionFingerprint !== undefined && (typeof evidence.revisionFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(evidence.revisionFingerprint))
+    || evidence.quoteFingerprint !== undefined && (typeof evidence.quoteFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(evidence.quoteFingerprint))
+    || evidence.sourceIdentity !== undefined && (!isRecord(evidence.sourceIdentity)
+      || evidence.sourceIdentity.platform !== undefined && typeof evidence.sourceIdentity.platform !== 'string'
+      || evidence.sourceIdentity.sourceName !== undefined && typeof evidence.sourceIdentity.sourceName !== 'string'
+      || evidence.sourceIdentity.sourceId !== undefined && typeof evidence.sourceIdentity.sourceId !== 'string')
+    || evidence.quoteByteRange !== undefined && (!isRecord(evidence.quoteByteRange)
+      || !Number.isSafeInteger(evidence.quoteByteRange.start) || !Number.isSafeInteger(evidence.quoteByteRange.end)
+      || evidence.quoteByteRange.start < 0 || evidence.quoteByteRange.end <= evidence.quoteByteRange.start)) {
+    throw new Error('A retained conversation evidence entry has invalid source binding.');
+  }
+  const revision = await readEvidenceRevision(projectId, evidence.sessionId, evidence.version!, snapshots);
+  if (!revision) throw new Error('The retained evidence message is unavailable in its saved version.');
+  const assessed = await assessEvidenceBinding(evidence, { projectId, sourceProjectId: projectId }, revision);
+  if (assessed.bindingStatus !== 'source_matched') {
+    throw new Error('The retained evidence no longer matches its original saved message.');
+  }
+  return {
+    id: makeId(), kind: 'conversation', reference: evidence.reference, quote: evidence.quote,
+    sessionId: evidence.sessionId, version: evidence.version, messageId: evidence.messageId,
+    messageFingerprint: evidence.messageFingerprint,
+    ...(evidence.messageFingerprintVersion !== undefined ? { messageFingerprintVersion: evidence.messageFingerprintVersion } : {}),
+    ...(evidence.projectId !== undefined ? { projectId: evidence.projectId } : {}),
+    ...(evidence.sourceProjectId !== undefined ? { sourceProjectId: evidence.sourceProjectId } : {}),
+    ...(evidence.revisionFingerprint !== undefined ? { revisionFingerprint: evidence.revisionFingerprint } : {}),
+    ...(evidence.sourceIdentity !== undefined ? { sourceIdentity: {
+      ...(evidence.sourceIdentity.platform !== undefined ? { platform: evidence.sourceIdentity.platform } : {}),
+      ...(evidence.sourceIdentity.sourceName !== undefined ? { sourceName: evidence.sourceIdentity.sourceName } : {}),
+      ...(evidence.sourceIdentity.sourceId !== undefined ? { sourceId: evidence.sourceIdentity.sourceId } : {}),
+    } } : {}),
+    ...(evidence.quoteFingerprint !== undefined ? { quoteFingerprint: evidence.quoteFingerprint } : {}),
+    ...(evidence.quoteByteRange !== undefined ? { quoteByteRange: { start: evidence.quoteByteRange.start, end: evidence.quoteByteRange.end } } : {}),
+    recordedAt: Date.now(), verification: 'source-matched', bindingStatus: 'source_matched',
+    relation: 'unverified', relationBasis: 'none',
   };
 }
 
@@ -1908,17 +2041,34 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
   if (input.expiresAt !== undefined && input.expiresAt <= Date.now()) throw new Error('A new fact expiration must be in the future.');
   const topic = input.topic.trim();
   const normalizedTopic = normalizeMemoryTopic(topic);
-  const evidenceInputs = input.evidence.length ? input.evidence : [{ kind: 'user' as const, reference: 'No source attached' }];
-  const evidence = await Promise.all(evidenceInputs.map(item => prepareMemoryEvidence(projectId, item)));
+  const evidenceSource = await readMemoryEvidenceSource(projectId, input);
+  const retainedEvidence = evidenceSource?.retained ?? [];
+  if (input.evidence.length + retainedEvidence.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
+  const evidenceInputs = input.evidence.length || retainedEvidence.length ? input.evidence : [{ kind: 'user' as const, reference: 'No source attached' }];
+  const evidenceRevisions = new Map<string, EvidenceRevisionSnapshot>();
+  const evidence = await Promise.all([
+    ...evidenceInputs.map(item => prepareMemoryEvidence(projectId, item, evidenceRevisions)),
+    ...retainedEvidence.map(item => prepareRetainedMemoryEvidence(projectId, item, evidenceRevisions)),
+  ]);
   if (input.origin === 'ai' && evidence.some(item => item.bindingStatus !== 'source_matched')) {
     throw new Error('Every AI suggestion must cite selected conversation evidence.');
   }
   const id = makeId();
-  return withTransaction(['projects', 'memory', 'updates'], 'readwrite', async transaction => {
+  const stores = ['projects', 'memory', 'updates', ...(evidenceRevisions.size ? ['sessions', 'revisions'] : [])];
+  return withTransaction(stores, 'readwrite', async transaction => {
     const projects = transaction.objectStore('projects');
     const memory = transaction.objectStore('memory');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+    for (const snapshot of evidenceRevisions.values()) {
+      const [session, revision] = await Promise.all([
+        idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${snapshot.projectId}\0${snapshot.sessionId}`)),
+        idbRequest<RevisionRecord | undefined>(transaction.objectStore('revisions').get([snapshot.projectId, snapshot.sessionId, snapshot.version])),
+      ]);
+      if (!session || !revision || JSON.stringify(session) !== snapshot.session || JSON.stringify(revision) !== snapshot.revision) {
+        throw new Error('The saved evidence version is unavailable or changed. Reopen it before saving this fact.');
+      }
+    }
     const now = Date.now();
     const fact: ProjectMemoryFact = {
       key: `${projectId}\0${id}`, id, projectId, category: input.category, topic, normalizedTopic,
@@ -1932,6 +2082,12 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     };
     let matching: ProjectMemoryFact[] = [];
     const projectFacts = await idbRequest<ProjectMemoryFact[]>(memory.index('projectId').getAll(IDBKeyRange.only(projectId)));
+    if (evidenceSource) {
+      const currentSource = projectFacts.find(previous => previous.id === evidenceSource.factId);
+      if (!currentSource || currentSource.projectId !== projectId || JSON.stringify(currentSource) !== evidenceSource.snapshot) {
+        throw new Error('The source fact changed while saving. Reopen it before retaining evidence.');
+      }
+    }
     let reconsideredFact: ProjectMemoryFact | undefined;
     if (input.reconsiders) {
       reconsideredFact = projectFacts.find(previous => previous.id === input.reconsiders);

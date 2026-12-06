@@ -1,0 +1,39 @@
+ThreadPack correction and reconsideration evidence checkpoint, 2026-12-06
+Candidate branch release-candidate/stage8-ui-followup-2026-12-03
+Candidate parent commit 4f53a3bf542382dac05d61acbc0d68660c018cfc
+Environment Windows, Node.js v24.14.1, npm 11.11.0
+Production preview http://127.0.0.1:4341
+Browser runs use one worker and reuse the existing production preview.
+
+Final source boundaries
+ProjectMemoryPanel Git blob aa087f2a36cf8b879b02e69dbe91c043f962bc58
+projects.css Git blob a6d10a420f6de44378161cd7344c293ee3734eb4
+store.ts Git blob 05ef4e12cc722bb162c170669cd07f2c86635611
+memory-types.ts Git blob 2b9579bedc6474fbe43a129e491f9427a04914cf
+memory-evidence-editing.spec.ts Git blob 57107e717da6f060a9f4324741a8f2b960e922ff
+source-blobs.tsv records all nine production paths and the final browser spec.
+
+Implementation scope
+Correction and reconsideration initialize the selected primary evidence from the original fact, including the historical conversation version, message and exact excerpt or repository/test fields. Secondary citations retain their original order, up to the existing twenty-entry limit. Retained evidence is reassessed against its saved source and receives fresh entry identity without inheriting relationship or proposal authority. Source-fact and saved-revision snapshots are checked again in the final write transaction. Missing, changed or mismatched sources prevent publication. Evidence-kind changes clear hidden primary fields. Cancel and collapse reset the draft. The message picker keeps the selected citation available after message one hundred and rejects stale asynchronous reads from another draft.
+
+Validation iterations
+- chromium-before-fix.txt and chromium-before-fix-selectors.txt each record one failed test with PLAYWRIGHT_EXIT_CODE=1. They are retained as earlier implementation/selector attempts.
+- windows-unit-mcp.txt records the full Windows Node/MCP suite with 287 passed, zero failed, one POSIX-only skip and NODE_TEST_EXIT_CODE=0. That run used ProjectMemoryPanel blob 7212f6cfea79b76244bb11eec5113359e0191b99. The subsequent production difference is the memory-retained-evidence class and three CSS lines. The full Node/MCP suite was not rerun after that presentation-only difference.
+- windows-check.txt and windows-build.txt record final TypeScript and complete Web/CLI production build with exit code 0. They include the final production source blobs above.
+- chromium-final.txt and firefox-final.txt each record nine passed, one failed and PLAYWRIGHT_EXIT_CODE=1. The repository/test/user evidence case failed at the Observed text or test output textarea locator. firefox-final.txt records spec blob e00f7f50d1a6e0f692fb756781a0d0a86009479d. The WebKit ten-case launch used that same spec blob.
+- webkit-final.txt records seven passed, three failed and PLAYWRIGHT_EXIT_CODE=1. The three failures are the textarea locator, a later Update task click in the source-free conversion case, and a later Update task click in the cleared-draft case. Both later clicks repeatedly reported an unstable element.
+- chromium-selectors-recheck.txt and firefox-selectors-recheck.txt each record the complete ten-case evidence-editing spec with ten passed and PLAYWRIGHT_EXIT_CODE=0. They use final spec blob 57107e717da6f060a9f4324741a8f2b960e922ff. The selector change uses role-based textbox matching for the existing textarea.
+- webkit-selector-recheck.txt records a command-discovery failure, No tests found, with exit code 1. It did not execute a product test. Its anchored grep was replaced by a direct Node Playwright CLI invocation with a plain title fragment.
+- webkit-selectors-test2-recheck.txt records that direct final-spec WebKit rerun of the repository/test/user evidence case. It failed with PLAYWRIGHT_EXIT_CODE=1 after 180 seconds. The original textarea assertion was passed before a later Update task click on fact test-progress repeatedly reported an unstable element. This case remains FAILED.
+
+WebKit diagnostic experiments
+webkit-jitter-five-variants.txt preserves the five-case temporary-CSS/keyboard experiment with DIAGNOSTIC_EXIT_CODE=0. All five clicks eventually completed. The baseline, stable scrollbar gutter and fixed integer dialog height still showed one-pixel outer-scroll alternation. Disabling overflow anchoring on both scroll containers removed that alternation in this single run. The keyboard case used programmatic focus followed by native Enter and did not test Tab traversal.
+
+webkit-jitter-anchor-isolation.txt preserves the subsequent six-case experiment with four passed, two failed and DIAGNOSTIC_EXIT_CODE=1. Two outer-dialog-only overflow-anchor:none runs completed with a stable outer scrollTop of 1264. Both baseline runs and both inner-list-only changes still showed 1305/1306 outer-scroll alternation. One baseline and one inner-only run exceeded the eight-second diagnostic click budget. Exact experiment definitions and interpretation are in webkit-jitter-protocol.txt. Production CSS was not changed by either experiment.
+
+Acceptance boundaries
+Chromium and Firefox have a verified ten-case evidence-editing result on the final spec. WebKit evidence-editing acceptance remains FAILED. The temporary anchor experiment supplies a candidate follow-up intervention and does not verify a production fix. Full final-source project-memory suites, cross-browser parallel stability, manual assistive-technology review, full-site keyboard acceptance and complete Stage 8 acceptance remain NOT VERIFIED. Stage 8 remains IN PROGRESS.
+
+Independent review reported no new blocking defect. Follow-up work includes measuring repeated read/hash/parse costs for citations sharing a saved revision and adding direct rejection regressions for malformed, cross-project, duplicate-ID and AI-origin evidenceSource inputs.
+
+Only text logs and numeric diagnostics are included in this checkpoint. Playwright trace archives and error contexts remain in the local test-results directories and are excluded from Git staging. Existing raw failure logs and their trailing spaces are preserved. SHA256SUMS.txt hashes Git canonical LF blob bytes. The separate MCP setup-isolation spec, MCP evidence, dist, caches and user data are outside this checkpoint.

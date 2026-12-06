@@ -1,0 +1,40 @@
+WebKit nested-scroll experiment protocol, 2026-12-06
+Diagnostic scope only. No production source was changed.
+
+Environment and fixture
+Use the existing production preview at http://127.0.0.1:4341, WebKit, one worker, 1440 by 1000 viewport, and the final memory-evidence-editing fixture helpers. Restore two synthetic task facts with repository/test primary evidence and two secondary citations each. Open the first repository task, switch primary evidence to user, set task progress to done, save, and verify the source-free primary. Then open the second test task with the normal Playwright button click and verify its topic, evidence type and original reference. Each diagnostic click has an eight-second budget. Setup has a 120-second whole-test budget.
+
+Numeric sampling
+A requestAnimationFrame loop records dialog and inner-list scrollTop, their bounding rectangles, the target button rectangle, active-element text and performance.now(). Keep at most one thousand samples. Report unique scroll positions, changed geometry samples, and the first/last eight changes. Attach the JSON metrics per test. No screenshot, force click or dispatchEvent is used.
+
+First experiment, five variants
+1. Baseline with the existing production CSS.
+2. Stable gutter with .dialog.project-dialog,.memory-fact-list{scrollbar-gutter:stable;}
+3. Both anchors disabled with .dialog.project-dialog,.memory-fact-list{overflow-anchor:none;}
+4. Fixed integer dialog height with .dialog.project-dialog{height:948px;max-height:948px;}
+5. Existing CSS, programmatic target.focus(), focused assertion and native target.press('Enter').
+
+All five tests completed and the process exit code was 0. The baseline, gutter and fixed-height variants still recorded repeated 1305/1306 dialog scrollTop alternation and one-pixel button-top movement. The both-anchors-disabled variant kept outer scrollTop fixed at 1264 and completed. Keyboard activation completed, with no Tab-traversal claim.
+
+Second experiment, anchor isolation
+Run baseline, outer-only .dialog.project-dialog{overflow-anchor:none;}, and inner-only .memory-fact-list{overflow-anchor:none;} in that order, then repeat those three cases. Four tests passed and two failed, process exit code 1.
+
+Variant                       Result  Samples  Changes  Unique outer scrollTop
+baseline-1                    FAILED  60       59       1305,1306
+outer-anchor-none-1            PASSED  6        3        1264
+inner-anchor-none-1            PASSED  23       22       1305,1306,1470
+baseline-2                    PASSED  24       23       1305,1306,1470
+outer-anchor-none-2            PASSED  5        3        1264
+inner-anchor-none-2            FAILED  62       61       1305,1306
+
+Both failures are the diagnostic click's eight-second element-stability timeout. Both outer-only interventions removed the measured alternation and completed the existing semantic assertions. The observations support testing a scoped outer-dialog anchor change in a later implementation batch. They do not establish broad browser compatibility, production acceptance or a complete causal explanation of the browser's internal anchoring behavior.
+
+Temporary script and output locations
+test-results/memory-jitter-diagnostic-20261206/jitter.spec.ts
+test-results/memory-jitter-diagnostic-20261206/jitter.config.ts
+test-results/memory-jitter-diagnostic-20261206/anchor-isolation.spec.ts
+test-results/memory-jitter-diagnostic-20261206/anchor-isolation.config.ts
+test-results/memory-jitter-diagnostic-output-20261206
+test-results/memory-anchor-isolation-output-20261206
+
+The exact numeric outputs are preserved in webkit-jitter-five-variants.txt and webkit-jitter-anchor-isolation.txt. Temporary scripts, traces and test-results remain outside this Git checkpoint.

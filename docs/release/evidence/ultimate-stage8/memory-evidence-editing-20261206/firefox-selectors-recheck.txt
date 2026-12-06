@@ -1,0 +1,21 @@
+SPEC_GIT_BLOB=57107e717da6f060a9f4324741a8f2b960e922ff
+SPEC_SHA256=4596E0C800A20EE24D40614EBE4FDBE10F932FB6997289BCAFDEF226A8E2BE23
+PREVIEW=http://127.0.0.1:4341; WORKERS=1; BROWSER=firefox; REUSE_EXISTING_SERVER=true
+
+Running 10 tests using 1 worker
+
+(node:31956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [firefox] › tests\browser\memory-evidence-editing.spec.ts:278:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes (18.0s)
+  ok  2 [firefox] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (12.1s)
+  ok  3 [firefox] › tests\browser\memory-evidence-editing.spec.ts:346:1 › task edits preserve two, five, six and twenty ordered sources while clearing inherited relationship and proposal authority (32.7s)
+  ok  4 [firefox] › tests\browser\memory-evidence-editing.spec.ts:393:1 › editing a primary citation retains the remaining ordered sources (6.9s)
+  ok  5 [firefox] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (9.6s)
+  ok  6 [firefox] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (17.0s)
+  ok  7 [firefox] › tests\browser\memory-evidence-editing.spec.ts:486:1 › reconsidering a rejected historical task keeps its citations and creates a pending review item (5.9s)
+  ok  8 [firefox] › tests\browser\memory-evidence-editing.spec.ts:508:1 › missing citations and source races fail before publishing another fact (14.5s)
+  ok  9 [firefox] › tests\browser\memory-evidence-editing.spec.ts:723:1 › a saved revision changing after its real read prevents an evidence edit from publishing (8.5s)
+  ok 10 [firefox] › tests\browser\memory-evidence-editing.spec.ts:830:1 › a citation after message one hundred stays selectable and late reads cannot overwrite another task editor (15.3s)
+
+  10 passed (2.4m)
+PLAYWRIGHT_EXIT_CODE=0

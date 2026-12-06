@@ -1,0 +1,59 @@
+SPEC_GIT_BLOB=e00f7f50d1a6e0f692fb756781a0d0a86009479d
+SPEC_SHA256=3F88D3F589F9E38F3FDC7BD027698F6D713A9E0C126533D489CD34F2AC4987B2
+PREVIEW=http://127.0.0.1:4341; WORKERS=1; BROWSER=firefox; REUSE_EXISTING_SERVER=true
+
+Running 10 tests using 1 worker
+
+(node:33152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [firefox] › tests\browser\memory-evidence-editing.spec.ts:278:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes (17.7s)
+  x   2 [firefox] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (11.7s)
+(node:38672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  3 [firefox] › tests\browser\memory-evidence-editing.spec.ts:346:1 › task edits preserve two, five, six and twenty ordered sources while clearing inherited relationship and proposal authority (31.9s)
+  ok  4 [firefox] › tests\browser\memory-evidence-editing.spec.ts:393:1 › editing a primary citation retains the remaining ordered sources (7.1s)
+  ok  5 [firefox] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (8.9s)
+  ok  6 [firefox] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (19.9s)
+  ok  7 [firefox] › tests\browser\memory-evidence-editing.spec.ts:486:1 › reconsidering a rejected historical task keeps its citations and creates a pending review item (7.3s)
+  ok  8 [firefox] › tests\browser\memory-evidence-editing.spec.ts:508:1 › missing citations and source races fail before publishing another fact (19.4s)
+  ok  9 [firefox] › tests\browser\memory-evidence-editing.spec.ts:723:1 › a saved revision changing after its real read prevents an evidence edit from publishing (9.4s)
+  ok 10 [firefox] › tests\browser\memory-evidence-editing.spec.ts:830:1 › a citation after message one hundred stays selectable and late reads cannot overwrite another task editor (17.1s)
+
+
+  1) [firefox] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Observed text or test output', { exact: true })
+    Expected: "export const repository_source = 'observed';"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Observed text or test output', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-form').getByLabel('Observed text or test output', { exact: true })
+
+
+      329 |       await expect(form.getByLabel('File path or result reference', { exact: true })).toHaveValue(evidence.reference);
+      330 |       await expect(form.getByLabel('Commit SHA', { exact: true })).toHaveValue(evidence.commit!);
+    > 331 |       await expect(form.getByLabel('Observed text or test output', { exact: true })).toHaveValue(evidence.quote);
+          |                                                                                      ^
+      332 |       if (evidence.kind === 'test') {
+      333 |         await expect(form.getByLabel('Test command', { exact: true })).toHaveValue(evidence.command!);
+      334 |       }
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\memory-evidence-editing.spec.ts:331:86
+
+    Error Context: test-results\memory-evidence-editing-firefox-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-evidence-editing-firefox-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-evidence-editing-firefox-20261206\memory-evidence-editing-re-fd7c1-ir-complete-evidence-fields-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields 
+  9 passed (2.7m)
+PLAYWRIGHT_EXIT_CODE=1
