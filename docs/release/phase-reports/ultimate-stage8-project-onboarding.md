@@ -525,3 +525,17 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED** — 真实系统剪贴板权限与写入、真实外部客户端安装和连接、完整 Node/MCP 重跑、人工屏幕阅读器和 live announcement、StrictMode 开发双挂载、render/effect 瞬时窗口独立覆盖、完整浏览器套件、全站可访问性和完整阶段 8/9 验收。
 
 剪贴板用例使用合成 deferred API 注入并显式 resolve/reject，配合 Playwright 时钟和 timer spy 验证应用状态。证据位于 `docs/release/evidence/ultimate-stage8/mcp-setup-isolation-20261206/`。原始 pre-fix 日志保留命令发现、两个 locator fixture 尝试以及最后真实 A→B 路径串用失败，初次 timer-spy 类型检查退出码 2 也一并保留。`source-frozen.txt`、`source-key-fix.txt`、`source-final.txt` 和 `checkpoint-metadata.txt` 记录各轮范围，`source-blobs.tsv` 与两级清单使用 Git canonical LF blob SHA-256。阶段 8 维持 **IN PROGRESS**。
+
+## 2026-12-06 WebKit 外层滚动锚定修复与四文件回归
+
+项目库对话框 `.dialog.project-dialog` 增加 `overflow-anchor:none`，内层 `.memory-fact-list` 保持原样。生产改动提交为 `1ee20598b59bbe57b7322b3a32fd129f4a45b3ff`，CSS Git blob 为 `5cbe46cc90983d72339eef50e5f08a5795274bbf`。独立代码审查未发现阻断问题。此对话框内容变化时，浏览器不再自动补偿外层 `scrollTop`，阅读位置可能随布局变化移动。
+
+- **VERIFIED** — `npm run build` 完成 TypeScript、Web 和 CLI 生产构建，退出码 0。预览 HTTP 状态为 200；构建后记录的 11 个 `dist` 文件 SHA-256 在浏览器测试后保持一致，测试复用同一构建产物。
+- **VERIFIED** — WebKit 数值诊断的 baseline 重复 10/10 通过。十轮外层对话框 `scrollTop` 均为 1264，先前观测到的 1305/1306 交替没有复现。
+- **VERIFIED** — 此前三条 WebKit 点击失败用例各重复两次，共 6/6 通过。完整 `memory-evidence-editing.spec.ts` 的十项也在后续四文件 WebKit 全套中通过。
+- **VERIFIED** — 四个相关文件共发现 89 项，分别为项目记忆 53 项、证据编辑 10 项、项目库 21 项和 MCP 配置隔离 5 项。Chromium 单 worker 全套通过 89/89，退出码 0。
+- **FAILED** — WebKit 单 worker 全套为 83 通过、5 失败、1 项 OPFS 能力跳过，退出码 1。失败涉及空项目返回工作台、冲突横幅、AI 提案确认交互、替代冲突事实状态，以及 v9 备份清单拒绝/清洁重试用例。该 v9 用例在 180 秒测试预算耗尽时仍停在第一次“Save for review”点击，按钮仍为 disabled，尚未进入恢复步骤；隔离重跑通过 1/1。五项失败隔离重跑为 4 失败、1 通过。原始全套失败仍保留，隔离通过没有覆盖失败结果。
+- **FAILED** — Firefox 单 worker 全套为 86 通过、2 失败、1 项 OPFS 能力跳过，退出码 1。两条失败的全套快照显示 AI 提案仍未出现且分析按钮仍 disabled，以及任务卡片尚未出现、表单仍打开且“Save for review”仍 disabled；AI mock 在提案等待前已返回 HTTP 200/423 bytes。这些是全套失败快照中的观察，不是单独复现。最初的单 worker 隔离复跑通过 2/2；后续串行 CLI 复跑再次使每条用例分别通过 1/1，两个退出码均为 0。全套失败记录仍保留，隔离通过没有覆盖全套结果。
+- **NOT VERIFIED** — Firefox 的点击、HTTP 响应及 busy 状态边界仍不能确定阻塞在证据读取、指纹计算、IndexedDB 提交或后续 `listProjectMemory`/刷新阶段，未取得 IndexedDB 请求或事务事件，也没有失败后读库快照。WebKit 五条全套失败的具体原因也未全部定位；现有 trace 不能证明这些状态断言均由 CSS 改动引起。浏览器并行稳定性、屏幕阅读器、全站辅助技术和完整阶段 8/9 验收仍未完成。
+
+浏览器日志、来源边界和哈希清单位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。Firefox 定向复跑命令、原始 CLI 输出和退出码记录在 `async-create-firefox-singleworker-20261206.txt`。Playwright trace 与错误上下文保留在本地 `test-results` 中，未纳入 Git。阶段 8 维持 **IN PROGRESS**。

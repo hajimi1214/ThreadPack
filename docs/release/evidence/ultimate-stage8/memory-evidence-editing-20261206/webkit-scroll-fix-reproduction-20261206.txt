@@ -1,0 +1,20 @@
+COMMAND=node node_modules/@playwright/test/cli.js test tests/browser/memory-evidence-editing.spec.ts --workers=1 --retries=0 --repeat-each=2 --grep "repository, test-result|changing repository and test evidence|collapsing and cancelling edited cards" --output=test-results/memory-evidence-editing-webkit-scroll-fix-20261206
+BROWSER=webkit
+PREVIEW_HTTP_STATUS=200
+PRODUCTION_CSS_BLOB=5cbe46cc90983d72339eef50e5f08a5795274bbf
+EXIT_CODE=0
+
+Running 6 tests using 1 worker
+
+(node:27932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [webkit] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (22.2s)
+  ok 2 [webkit] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (28.2s)
+  ok 3 [webkit] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (31.3s)
+(node:22976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 [webkit] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (27.0s)
+  ok 5 [webkit] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (18.9s)
+  ok 6 [webkit] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (36.0s)
+
+  6 passed (2.8m)

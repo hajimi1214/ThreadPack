@@ -1,0 +1,14 @@
+COMMAND=node node_modules/@playwright/test/cli.js test tests/browser/project-memory.spec.ts --workers=1 --retries=0 --grep "AI proposals are source-checked|task cards expose task progress separately" --output=test-results/stage8-scroll-failure-isolation-firefox-20261206
+BROWSER=firefox
+PREVIEW_HTTP_STATUS=200
+PRODUCTION_CSS_BLOB=5cbe46cc90983d72339eef50e5f08a5795274bbf
+EXIT_CODE=0
+
+Running 2 tests using 1 worker
+
+(node:27168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (27.9s)
+  ok 2 [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (11.9s)
+
+  2 passed (47.2s)

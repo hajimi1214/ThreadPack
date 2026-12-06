@@ -1,0 +1,38 @@
+# Firefox async memory-fact creation diagnostics
+
+Date: 2026-12-06 Asia/Shanghai
+Branch: release-candidate/stage8-ui-followup-2026-12-03
+Working tree: candidate worktree only
+
+Each case was run separately in Firefox with one Playwright worker, retries disabled, and the existing preview port 4341.
+
+Trace was not enabled for these passing runs, so they did not produce Playwright traces. They do not reproduce the failures from the full four-file regression run.
+
+## Task-card fact creation
+Command: node node_modules/@playwright/test/cli.js test tests/browser/project-memory.spec.ts --workers=1 --retries=0 --grep "task cards expose task progress separately from review status in all languages" --output=test-results/async-debug-task-cards-firefox-20261206
+
+Running 1 test using 1 worker
+
+(node:36996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (14.3s)
+
+  1 passed (17.8s)
+Exit code: 0
+
+## Failure evidence boundary
+
+The full-suite task-card trace records the `Save for review` click completing in about 282 ms, followed by the fact locator assertion timing out after 5,041.8 ms. The full-suite AI trace records an HTTP 200 mock response with a 423-byte body, followed by a timeout waiting for the proposal locator.
+
+The retained full-suite traces and error contexts are under `test-results/stage8-scroll-regression-firefox-20261206/`. They contain no IndexedDB request or transaction events and no post-failure database snapshot. The available evidence does not identify whether either run waited on evidence revision reading, transaction commit, a subsequent memory read, or UI refresh.
+## AI-proposal fact creation
+Command: node node_modules/@playwright/test/cli.js test tests/browser/project-memory.spec.ts --workers=1 --retries=0 --grep "AI proposals are source-checked, stay pending review, and leave no stored API key" --output=test-results/async-debug-ai-proposal-firefox-20261206
+
+Running 1 test using 1 worker
+
+(node:9268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [firefox] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (13.5s)
+
+  1 passed (16.9s)
+Exit code: 0

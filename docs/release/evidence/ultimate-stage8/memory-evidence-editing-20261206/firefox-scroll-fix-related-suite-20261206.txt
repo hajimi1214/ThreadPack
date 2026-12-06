@@ -1,0 +1,177 @@
+COMMAND=node node_modules/@playwright/test/cli.js test tests/browser/project-memory.spec.ts tests/browser/memory-evidence-editing.spec.ts tests/browser/project-library.spec.ts tests/browser/mcp-setup-isolation.spec.ts --workers=1 --retries=0 --output=test-results/stage8-scroll-regression-firefox-20261206
+BROWSER=firefox
+PREVIEW_HTTP_STATUS=200
+PRODUCTION_CSS_BLOB=5cbe46cc90983d72339eef50e5f08a5795274bbf
+EXIT_CODE=1
+
+Running 89 tests using 1 worker
+
+(node:38952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:97:1 › MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A (20.6s)
+  ok  2 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:140:1 › MCP copy ignores old resolve and reject after configuration changes and project switches (11.5s)
+  ok  3 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:182:1 › MCP copy reports clipboard rejection and missing API with a usable retry (6.8s)
+  ok  4 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:216:1 › MCP copy clears feedback on configuration edits and keeps a newer success past an older timer (5.5s)
+  ok  5 [firefox] › tests\browser\mcp-setup-isolation.spec.ts:244:1 › MCP copy ignores callbacks after the project library closes and cancels its success timer (33.9s)
+  ok  6 [firefox] › tests\browser\memory-evidence-editing.spec.ts:278:1 › a signed task update preserves a historical non-first-message excerpt after the default conversation changes (18.2s)
+  ok  7 [firefox] › tests\browser\memory-evidence-editing.spec.ts:317:1 › repository, test-result and source-free task edits retain their complete evidence fields (12.0s)
+  ok  8 [firefox] › tests\browser\memory-evidence-editing.spec.ts:346:1 › task edits preserve two, five, six and twenty ordered sources while clearing inherited relationship and proposal authority (33.3s)
+  ok  9 [firefox] › tests\browser\memory-evidence-editing.spec.ts:393:1 › editing a primary citation retains the remaining ordered sources (13.4s)
+  ok 10 [firefox] › tests\browser\memory-evidence-editing.spec.ts:417:1 › changing repository and test evidence to source-free clears hidden primary fields and retains secondary sources (12.6s)
+  ok 11 [firefox] › tests\browser\memory-evidence-editing.spec.ts:443:1 › collapsing and cancelling edited cards reopen Add fact with cleared source fields and message search (23.0s)
+  ok 12 [firefox] › tests\browser\memory-evidence-editing.spec.ts:486:1 › reconsidering a rejected historical task keeps its citations and creates a pending review item (8.3s)
+  ok 13 [firefox] › tests\browser\memory-evidence-editing.spec.ts:508:1 › missing citations and source races fail before publishing another fact (18.5s)
+  ok 14 [firefox] › tests\browser\memory-evidence-editing.spec.ts:723:1 › a saved revision changing after its real read prevents an evidence edit from publishing (13.4s)
+  ok 15 [firefox] › tests\browser\memory-evidence-editing.spec.ts:830:1 › a citation after message one hundred stays selectable and late reads cannot overwrite another task editor (19.8s)
+  ok 16 [firefox] › tests\browser\project-library.spec.ts:55:1 › backup recovery waits for confirmation and cancel leaves the project list unchanged (7.1s)
+  ok 17 [firefox] › tests\browser\project-library.spec.ts:89:1 › backup restore shows a localized migration result with verified source and target counts (5.0s)
+  ok 18 [firefox] › tests\browser\project-library.spec.ts:134:1 › project library metadata and guidance meet readable text contrast (5.1s)
+  ok 19 [firefox] › tests\browser\project-library.spec.ts:179:1 › support diagnostics download capability results without project content or names (14.5s)
+  ok 20 [firefox] › tests\browser\project-library.spec.ts:378:1 › project-history search exposes a visible grouped focus indicator (4.8s)
+  ok 21 [firefox] › tests\browser\project-library.spec.ts:393:1 › backup restore guidance fits a narrow viewport (2.7s)
+  ok 22 [firefox] › tests\browser\project-library.spec.ts:425:1 › per-memory backup preview pages large record sets without rendering them all at once (4.5s)
+  ok 23 [firefox] › tests\browser\project-library.spec.ts:456:1 › first project setup saves its name and optional details and restores them after reload (6.3s)
+  ok 24 [firefox] › tests\browser\project-library.spec.ts:480:1 › first project setup and backup recovery prompts are localized in all supported interface languages (34.8s)
+  ok 25 [firefox] › tests\browser\project-library.spec.ts:553:1 › empty-project next steps are localized and return to the workbench in every supported language (26.3s)
+  ok 26 [firefox] › tests\browser\project-library.spec.ts:586:1 › an archived project keeps the quick-create flow and stays available for restoration (6.5s)
+  ok 27 [firefox] › tests\browser\project-library.spec.ts:600:1 › project history survives reloads, deduplicates imports, restores versions and verifies backups (15.5s)
+  ok 28 [firefox] › tests\browser\project-library.spec.ts:676:1 › unchanged session imports refresh source metadata without adding a revision (7.1s)
+  ok 29 [firefox] › tests\browser\project-library.spec.ts:713:1 › project records stay isolated and deleting a project removes its history (8.6s)
+  ok 30 [firefox] › tests\browser\project-library.spec.ts:735:1 › project snapshots and backups retain inactive conversation branches (11.4s)
+  ok 31 [firefox] › tests\browser\project-library.spec.ts:775:1 › project library fits a narrow viewport without horizontal page overflow (4.9s)
+  ok 32 [firefox] › tests\browser\project-library.spec.ts:806:1 › disabling IndexedDB reports a project-library error while temporary processing remains available (4.6s)
+  ok 33 [firefox] › tests\browser\project-library.spec.ts:834:1 › archiving a project preserves its identity and history and allows restoration (6.4s)
+  ok 34 [firefox] › tests\browser\project-library.spec.ts:863:1 › MCP setup guide generates a project-scoped read-only client snippet by default (8.8s)
+  ok 35 [firefox] › tests\browser\project-library.spec.ts:945:1 › MCP setup guide steps are localized and keyboard-operable (7.2s)
+  ok 36 [firefox] › tests\browser\project-library.spec.ts:983:1 › MCP activity panel localizes and summarizes a selected log without exposing record content (10.1s)
+  ok 37 [firefox] › tests\browser\project-memory.spec.ts:397:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (21.9s)
+  ok 38 [firefox] › tests\browser\project-memory.spec.ts:479:1 › project fact metadata and evidence meet readable contrast (12.7s)
+  ok 39 [firefox] › tests\browser\project-memory.spec.ts:534:1 › project memory context search has a localized accessible name (9.6s)
+  ok 40 [firefox] › tests\browser\project-memory.spec.ts:554:1 › the context builder applies filters and exports an untrusted incremental delta from a project baseline (13.8s)
+  ok 41 [firefox] › tests\browser\project-memory.spec.ts:620:1 › a project without facts can export its project-scoped context pack (5.3s)
+  ok 42 [firefox] › tests\browser\project-memory.spec.ts:636:1 › rejecting a fact invalidates generated Markdown and JSON context together (18.5s)
+  ok 43 [firefox] › tests\browser\project-memory.spec.ts:677:1 › memory can be rejected after local signing-key loss without claiming the rejection was signed (17.0s)
+  ok 44 [firefox] › tests\browser\project-memory.spec.ts:732:1 › production CSP uses browser-valid localhost and IPv4 loopback sources (1.6s)
+  x  45 [firefox] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (20.2s)
+(node:30344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 46 [firefox] › tests\browser\project-memory.spec.ts:872:1 › user preferences are categorized, reviewed, and included with their lifecycle status (15.4s)
+  x  47 [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages (33.8s)
+(node:16804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 48 [firefox] › tests\browser\project-memory.spec.ts:1012:1 › updating a confirmed task signs its changed progress and links the replaced fact (26.7s)
+  ok 49 [firefox] › tests\browser\project-memory.spec.ts:1105:1 › project memory browse filters combine task progress, lifecycle, category and text in all languages (32.0s)
+  ok 50 [firefox] › tests\browser\project-memory.spec.ts:1203:1 › rejected-claim duplicate protection is scoped to its project (17.8s)
+  ok 51 [firefox] › tests\browser\project-memory.spec.ts:1251:1 › rejected claims stay terminal until the user creates a linked review candidate (31.9s)
+  ok 52 [firefox] › tests\browser\project-memory.spec.ts:1411:1 › expired facts leave current context while preserving signed history after reload (13.8s)
+  ok 53 [firefox] › tests\browser\project-memory.spec.ts:1500:3 › memory expiration dates use local calendar days › correcting a confirmed fact keeps its local expiration date (10.5s)
+  ok 54 [firefox] › tests\browser\project-memory.spec.ts:1550:1 › superseded facts retain signed history and can only return through an explicit reconsideration link (11.7s)
+  ok 55 [firefox] › tests\browser\project-memory.spec.ts:1636:1 › an aborted confirmation transaction leaves its candidate in review without advancing the trust chain (10.3s)
+  ok 56 [firefox] › tests\browser\project-memory.spec.ts:1668:1 › an aborted rejection transaction leaves the candidate and trust chain unchanged (17.0s)
+  ok 57 [firefox] › tests\browser\project-memory.spec.ts:1715:1 › an aborted confirmation revocation leaves a confirmed fact and trust chain unchanged (13.2s)
+  ok 58 [firefox] › tests\browser\project-memory.spec.ts:1760:1 › later rejection preserves the validity of an earlier signed confirmation revocation (13.0s)
+  ok 59 [firefox] › tests\browser\project-memory.spec.ts:1798:1 › an aborted expiration transaction rolls back and the next read signs the due fact (12.3s)
+  ok 60 [firefox] › tests\browser\project-memory.spec.ts:1853:1 › an aborted unsigned-claim expiration keeps its review state until a signed retry (15.4s)
+  ok 61 [firefox] › tests\browser\project-memory.spec.ts:1909:1 › a project-memory read retries two stale expiration snapshots without duplicate events (16.7s)
+  ok 62 [firefox] › tests\browser\project-memory.spec.ts:2000:1 › concurrent project-memory reads expire one fact once without failing either reader (13.7s)
+  ok 63 [firefox] › tests\browser\project-memory.spec.ts:2054:1 › an aborted supersession transaction preserves the original fact and trust head (11.5s)
+  ok 64 [firefox] › tests\browser\project-memory.spec.ts:2093:1 › an aborted replacement confirmation resumes from a signed supersession review state (14.3s)
+  ok 65 [firefox] › tests\browser\project-memory.spec.ts:2153:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (10.6s)
+  ok 66 [firefox] › tests\browser\project-memory.spec.ts:2224:1 › version-one project backups restore after the IndexedDB schema migration (8.3s)
+  ok 67 [firefox] › tests\browser\project-memory.spec.ts:2244:1 › project backup versions one through eight migrate with a deterministic untrusted history record (29.3s)
+  ok 68 [firefox] › tests\browser\project-memory.spec.ts:2297:1 › restoring the same backup twice opens its existing project without replacing newer local history (13.5s)
+  ok 69 [firefox] › tests\browser\project-memory.spec.ts:2340:1 › concurrent imports of the same backup publish only one restored project (8.8s)
+  ok 70 [firefox] › tests\browser\project-memory.spec.ts:2378:1 › restoring a v9 backup twice preserves its existing migration history (9.1s)
+  ok 71 [firefox] › tests\browser\project-memory.spec.ts:2404:1 › a legacy AI record claiming confirmed is read as a proposal and requires explicit review (7.1s)
+  ok 72 [firefox] › tests\browser\project-memory.spec.ts:2436:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (12.2s)
+  ok 73 [firefox] › tests\browser\project-memory.spec.ts:2523:1 › large backup preflight and restore expose progress before publishing the project (26.3s)
+  ok 74 [firefox] › tests\browser\project-memory.spec.ts:2578:1 › restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project (13.0s)
+  ok 75 [firefox] › tests\browser\project-memory.spec.ts:2682:1 › an aborted record-checkpoint transaction rolls back both and the same backup can resume (5.4s)
+  ok 76 [firefox] › tests\browser\project-memory.spec.ts:2736:1 › a damaged staged revision is rejected before publish and a clean import can retry (9.9s)
+  ok 77 [firefox] › tests\browser\project-memory.spec.ts:2828:1 › a changed backup suffix after the checkpoint is discarded before a clean retry (9.3s)
+  ok 78 [firefox] › tests\browser\project-memory.spec.ts:2910:1 › an impossible saved checkpoint is discarded before retrying the backup (9.8s)
+  ok 79 [firefox] › tests\browser\project-memory.spec.ts:3000:1 › two tabs racing to resume one expired staging project publish one complete import (11.0s)
+  ok 80 [firefox] › tests\browser\project-memory.spec.ts:3080:1 › an active restore lease prevents another tab from deleting partial staging after the stale-time boundary (7.0s)
+  ok 81 [firefox] › tests\browser\project-memory.spec.ts:3202:1 › abandoned restore staging is reclaimed before retrying the preserved source backup (7.6s)
+  ok 82 [firefox] › tests\browser\project-memory.spec.ts:3258:1 › indexed database version one projects survive the schema upgrade and accept memory facts (6.8s)
+  ok 83 [firefox] › tests\browser\project-memory.spec.ts:3324:1 › local fact confirmations are signed, revocable, and retained as authenticated trust history (28.5s)
+  ok 84 [firefox] › tests\browser\project-memory.spec.ts:3537:1 › deleting an imported trust copy leaves the source project anchor intact (7.5s)
+  -  85 [firefox] › tests\browser\project-memory.spec.ts:3608:1 › an isolated device re-trusts a v8 backup with its root-bound recovery kit
+  ok 86 [firefox] › tests\browser\project-memory.spec.ts:3684:1 › legacy evidence binding is consistent across browser restore, Context Pack, and MCP (18.6s)
+  ok 87 [firefox] › tests\browser\project-memory.spec.ts:3807:1 › changing evidence relationships revokes the prior signed fact confirmation (16.2s)
+  ok 88 [firefox] › tests\browser\project-memory.spec.ts:3836:1 › a user-attested evidence relation stays distinct from fact confirmation and backup import (12.7s)
+  ok 89 [firefox] › tests\browser\project-memory.spec.ts:3925:1 › missing source revisions remain visible as unverified without breaking project memory reads (14.5s)
+
+
+  1) [firefox] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' })
+    Expected substring: "AI proposal · not confirmed"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' })
+
+
+      822 |
+      823 |   const proposal = dialog.locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' });
+    > 824 |   await expect(proposal).toContainText('AI proposal · not confirmed');
+          |                          ^
+      825 |   await expect(proposal).toContainText('Excerpt matched to the saved message');
+      826 |   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+      827 |   await expect(userFact).toContainText('Signed by this project’s local trusted key');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:824:26
+
+    Error Context: test-results\stage8-scroll-regression-firefox-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-regression-firefox-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-regression-firefox-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Review the deployment checklist before release.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Review the deployment checklist before release.' }) with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review').filter({ hasText: 'Review the deployment checklist before release.' })
+
+
+      937 |     await form.locator('textarea').nth(1).fill(statement);
+      938 |     await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    > 939 |     await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+          |                                                                                              ^
+      940 |     await expect(addButton).toBeFocused();
+      941 |   };
+      942 |
+        at addFact (C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:939:94)
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:943:3
+
+    Error Context: test-results\stage8-scroll-regression-firefox-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-regression-firefox-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-regression-firefox-20261206\project-memory-task-cards--ed1dd-iew-status-in-all-languages-firefox\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [firefox] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+    [firefox] › tests\browser\project-memory.spec.ts:906:1 › task cards expose task progress separately from review status in all languages 
+  1 skipped
+  86 passed (20.9m)

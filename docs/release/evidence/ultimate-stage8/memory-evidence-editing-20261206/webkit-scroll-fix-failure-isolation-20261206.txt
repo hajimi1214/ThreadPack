@@ -1,0 +1,163 @@
+COMMAND=node node_modules/@playwright/test/cli.js test tests/browser/project-library.spec.ts tests/browser/project-memory.spec.ts --workers=1 --retries=0 --grep "empty-project next steps are localized|project facts cite saved messages|AI proposals are source-checked|saving a replacement for review|v9 backup manifests reject corruption" --output=test-results/stage8-scroll-failure-isolation-webkit-20261206
+BROWSER=webkit
+PREVIEW_HTTP_STATUS=200
+PRODUCTION_CSS_BLOB=5cbe46cc90983d72339eef50e5f08a5795274bbf
+EXIT_CODE=1
+
+Running 5 tests using 1 worker
+
+(node:31720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [webkit] › tests\browser\project-library.spec.ts:553:1 › empty-project next steps are localized and return to the workbench in every supported language (30.0s)
+(node:32748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [webkit] › tests\browser\project-memory.spec.ts:397:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff (22.3s)
+(node:40416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  3 [webkit] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key (30.9s)
+(node:36676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  4 [webkit] › tests\browser\project-memory.spec.ts:2153:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review (29.8s)
+(node:2224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 5 [webkit] › tests\browser\project-memory.spec.ts:2436:1 › v9 backup manifests reject corruption and rollback staging before a clean retry (34.6s)
+
+
+  1) [webkit] › tests\browser\project-library.spec.ts:553:1 › empty-project next steps are localized and return to the workbench in every supported language 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('dialog', { name: '本地项目库', exact: true }).locator('.project-empty-state').getByRole('button', { name: '返回工作台', exact: true })
+        - locator resolved to <button class="text-button">返回工作台</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+
+
+      576 |       const guidanceColor = await guidance.evaluate(element => getComputedStyle(element).color);
+      577 |       expect(guidanceColor).not.toBe('rgb(135, 149, 169)');
+    > 578 |       await emptyState.getByRole('button', { name: locale.returnLabel, exact: true }).click();
+          |                                                                                       ^
+      579 |       await expect(dialog).toHaveCount(0);
+      580 |     } finally {
+      581 |       await context.close();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-library.spec.ts:578:87
+
+    Error Context: test-results\stage8-scroll-failure-isolation-webkit-20261206\project-library-empty-proj-6e939-in-every-supported-language-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-failure-isolation-webkit-20261206\project-library-empty-proj-6e939-in-every-supported-language-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-failure-isolation-webkit-20261206\project-library-empty-proj-6e939-in-every-supported-language-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests\browser\project-memory.spec.ts:397:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-conflict-banner')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-conflict-banner') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-conflict-banner')
+
+
+      422 |   await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+      423 |   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    > 424 |   await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
+          |                                                           ^
+      425 |   const original = dialog.locator('.memory-fact > p').getByText('The runtime must stay offline.', { exact: true })
+      426 |     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+      427 |   await expect(original).toContainText('Confirmation was revoked');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:424:59
+
+    Error Context: test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-project-fac-3870c-generate-a-budgeted-handoff-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-project-fac-3870c-generate-a-budgeted-handoff-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-project-fac-3870c-generate-a-budgeted-handoff-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.proposed').filter({ hasText: 'Conversation text must stay offline.' }).getByRole('button', { name: 'Confirm', exact: true })
+        - locator resolved to <button class="text-button">Confirm</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+
+
+      835 |   await expect(ai.getByRole('button', { name: 'Extract suggestions', exact: true })).toBeEnabled({ timeout: 30_000 });
+      836 |   await expect(userFact).toContainText('Signed by this project’s local trusted key');
+    > 837 |   await proposal.getByRole('button', { name: 'Confirm', exact: true }).click();
+          |                                                                        ^
+      838 |   const confirmedProposal = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'AI suggested' });
+      839 |   await expect(confirmedProposal.locator(':scope > p')).toHaveText('Conversation text must stay offline.');
+      840 |   await expect(confirmedProposal).toContainText('Confirmed by user');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:837:72
+
+    Error Context: test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-AI-proposal-97241-and-leave-no-stored-API-key-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit] › tests\browser\project-memory.spec.ts:2153:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review 
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review > p').getByText('The service must use the internal network.', { exact: true }).locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]')
+    Expected pattern: /memory-fact needs-review/
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveClass" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review > p').getByText('The service must use the internal network.', { exact: true }).locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact.needs-review > p').getByText('The service must use the internal network.', { exact: true }).locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]')
+
+
+      2179 |     .getByText('The service must use the isolated internal network.', { exact: true })
+      2180 |     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
+    > 2181 |   await expect(reviewedOriginal).toHaveClass(/memory-fact needs-review/);
+           |                                  ^
+      2182 |   await expect(replacementCandidate).toHaveClass(/memory-fact needs-review/);
+      2183 |   await expect(reviewedOriginal).toContainText('Needs review');
+      2184 |   await expect(replacementCandidate).toContainText('Needs review');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage2-memory\ThreadPack\tests\browser\project-memory.spec.ts:2181:34
+
+    Error Context: test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-saving-a-re-6e845-nonterminal-conflict-review-webkit\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-saving-a-re-6e845-nonterminal-conflict-review-webkit\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-scroll-failure-isolation-webkit-20261206\project-memory-saving-a-re-6e845-nonterminal-conflict-review-webkit\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [webkit] › tests\browser\project-library.spec.ts:553:1 › empty-project next steps are localized and return to the workbench in every supported language 
+    [webkit] › tests\browser\project-memory.spec.ts:397:1 › project facts cite saved messages, expose conflicts, and generate a budgeted handoff 
+    [webkit] › tests\browser\project-memory.spec.ts:749:1 › AI proposals are source-checked, stay pending review, and leave no stored API key 
+    [webkit] › tests\browser\project-memory.spec.ts:2153:1 › saving a replacement for review keeps the earlier fact in nonterminal conflict review 
+  1 passed (2.7m)
