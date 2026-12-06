@@ -1,4 +1,4 @@
-.dialog.project-dialog{width:min(1040px,100%);max-width:1040px;padding:32px;}
+.dialog.project-dialog{width:min(1040px,100%);max-width:1040px;padding:32px;overflow-anchor:none;}
 .project-library{min-width:0;color:#263c5e;}
 .project-library .dialog-eyebrow{margin-bottom:12px;}
 .project-library-heading,.project-detail-heading,.project-sessions-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;}
