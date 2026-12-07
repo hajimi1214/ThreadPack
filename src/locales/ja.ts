@@ -280,6 +280,8 @@ const ja: Record<TranslationKey, string> = {
   memoryTest: 'テスト結果', memoryNoCitation: '出典のないユーザー記録', memorySession: '会話',
   memoryChooseSession: '保存済み会話を選択', memoryVersion: '証拠のバージョン', memoryFindMessage: 'メッセージを検索',
   memoryMessage: '引用するメッセージ', memoryQuote: '正確な抜粋', memoryReference: 'ファイルパスまたは結果の参照',
+  memoryEvidenceMessageRange: '一致するメッセージ {total} 件中 {start}–{end} 件', memoryEvidenceMessagePagination: '証拠メッセージのページ', memoryEvidenceLocateMessage: '選択したメッセージを表示',
+  memoryEvidenceMessagesLoading: '保存済みメッセージを読み込み中…', memoryEvidenceMessagesFailed: '保存済みメッセージを読み込めませんでした。', memoryEvidenceNoMessageMatches: '検索に一致するメッセージはありません。', memoryEvidenceNoMessages: 'このバージョンに保存されたメッセージはありません。',
   memoryCommit: 'コミット SHA', memoryCommand: 'テストコマンド', memoryEvidenceExcerpt: '確認した内容またはテスト出力',
   memoryUserRecordedDisclaimer: 'ThreadPack はコードやテストの証拠を記録しますが、リポジトリの検査やテストの再実行は行いません。',
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',

@@ -1,0 +1,93 @@
+{
+  "recordedAt": "2026-12-08T03:07:30.107038+08:00",
+  "head": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "scope": "17 selected source/test/build inputs; not an exhaustive dependency inventory.",
+  "inputs": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 95242,
+      "sha256": "73ac7720cf8b43384fafcb69edf87d2b1b7d1588ef28af964a6aeefdb922c2c7"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "bytes": 37159,
+      "sha256": "ece9c5a587aeecc03dd8940d76a783a829a7ee36ef5e884bdeb6ef4d92ad0a6c"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51220,
+      "sha256": "ed8dc72c89b11e30287e01c9f87745af6e7485bc714fb81d6babb116f65b037b"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49029,
+      "sha256": "55b060392a9a2746a176700d609eeda757e03903ebc8c31c25a548f3b61dc5f2"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 64900,
+      "sha256": "602c9295d3fdab14ad38c45900d869cfa6d16477ee04c95edbfae7baa0fcd2c2"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 59454,
+      "sha256": "5e92083685bfd18208bacdd3f796ba7461152cc72c3fe112d9fecaaa52572573"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 57789,
+      "sha256": "8ad362bc8e7fe884afd2e16158ede81c00695ee7c7657bec57a8e9eb278e0bc0"
+    },
+    {
+      "path": "tests/browser/project-evidence-message-pagination.spec.ts",
+      "bytes": 34170,
+      "sha256": "ebe309a5e0a976b9fe02866a1b67d2b9d1bc11c03fc9b047f2ec78205e8c0d69"
+    },
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "bytes": 85498,
+      "sha256": "266bb4dc6116e10fe456383b04cb293be9b8d931dc1b8549dbff7495855807cb"
+    },
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 275109,
+      "sha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772"
+    },
+    {
+      "path": "src/projects/memory-types.ts",
+      "bytes": 11944,
+      "sha256": "8c3751afa7483fc833dc5af2a3018428ce057d2864dc0d576fef8ab710daa52d"
+    },
+    {
+      "path": "src/projects/evidence-binding.ts",
+      "bytes": 15238,
+      "sha256": "0ca33b51b2c011d8cc5ff76fab56f87c870cf368b32a0b5a686be2a5e904b2ff"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    }
+  ]
+}

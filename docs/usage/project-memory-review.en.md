@@ -59,6 +59,21 @@ For a **Repository observation** or **Test result**, enter a file path or result
 
 When correcting or reconsidering a fact, the form lists its retained original citations. Each citation is checked again, and its relationship to the new statement needs a new review. If the source is unavailable or changed, follow the error message, choose a source again and save.
 
+### Page through cited messages
+
+Messages in the selected **Evidence version** display all search matches in pages of 100. Options include the original ordinal, role, message ID, version and body excerpt. Search matches role and body by case-insensitive substring; changing it returns to the first page. A selected message outside the current page or search remains an extra option, excluded from match totals and ranges.
+
+For example, to cite message 105 in a historical version containing 105 saved messages:
+
+1. Select that historical **Evidence version** and check **1–100 of 105 matching messages**.
+2. Select **Next**, then choose the target among messages 101–105. Check its original ID, ordinal, version and excerpt.
+3. Changing search or pages retains the selected ID and quote. Select **Locate selected message** to clear search and return to the selected message's page.
+4. Check the statement and quote, then select **Save for review**. The resulting record needs review; exact source matching still requires a separate judgment about whether the evidence supports the claim.
+
+Paging, search and Locate do not save project memories. A new citation must wait for its messages to load; if **Could not load the saved messages.** appears, follow the guidance to select an available source. Editing an earlier fact without replacing its citation retains the existing citation path; this does not establish readiness for a new citation.
+
+This candidate source passes the build and one six-step Chromium flow, including five languages at 390px, historical pagination and actual review saves. See the [evidence message pagination report](../release/phase-reports/ultimate-stage8-evidence-message-pagination.md) for coverage limits. The fixed `80e2f98` local candidate package excludes this increment.
+
 ### View saved source
 
 Select **View saved source** beside conversation evidence on a fact card to inspect a read-only message from the exact cited project, saved conversation version and message ID. The viewer includes the role, available timestamp and body. Select **Hide saved source** to close it.

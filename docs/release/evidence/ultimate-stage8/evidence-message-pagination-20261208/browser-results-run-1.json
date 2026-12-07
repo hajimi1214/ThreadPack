@@ -1,0 +1,187 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "project-evidence-message-pagination.spec.ts",
+      "--config",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\evidence-message-pagination-20261208\\browser-playwright-run-1.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--reporter=list,json",
+      "--output",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\evidence-message-pagination-20261208\\browser-output-run-1"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\evidence-message-pagination-20261208\\browser-playwright-run-1.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/evidence-message-pagination-20261208/browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "project-evidence-message-pagination.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\evidence-message-pagination-20261208\\browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "project-evidence-message-pagination.spec.ts",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367/",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "off",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "project-evidence-message-pagination.spec.ts",
+      "file": "project-evidence-message-pagination.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "historical evidence messages paginate by raw ID with read-only navigation, isolated reads and retained source binding",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10458,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "105 identical historical messages expose exact 100/5 pages, raw IDs and a pinned selection",
+                      "duration": 1050
+                    },
+                    {
+                      "title": "five languages at 390px keep search, empty matches, keyboard navigation and Locate read-only",
+                      "duration": 3179
+                    },
+                    {
+                      "title": "loading first frames and late version, source and draft reads cannot expose stale options",
+                      "duration": 956
+                    },
+                    {
+                      "title": "a missing source read disables new citation saving and recovers without database changes",
+                      "duration": 411
+                    },
+                    {
+                      "title": "project-detail reload has its own write window, then scoped reads and project switching stay read-only",
+                      "duration": 1155
+                    },
+                    {
+                      "title": "real review saves preserve historical raw-ID binding, while retained editing keeps the exact primary source",
+                      "duration": 899
+                    }
+                  ],
+                  "startTime": "2026-12-07T19:14:40.378Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "synthetic-message-pagination-observations",
+                      "contentType": "application/json",
+                      "body": "ewogICJmaXh0dXJlIjogewogICAgImhpc3RvcmljYWxNZXNzYWdlcyI6IDEwNSwKICAgICJpZGVudGljYWxIaXN0b3JpY2FsQm9kaWVzIjogdHJ1ZSwKICAgICJoaXN0b3JpY2FsVmVyc2lvbiI6IDEsCiAgICAiZGlmZmVyZW50Q3VycmVudFZlcnNpb24iOiAyLAogICAgInJhd0lkRXhhbXBsZXMiOiBbCiAgICAgICJyYXcgbWVzc2FnZSAxIDog5paH5qGjIiwKICAgICAgInJhdy9cIm1lc3NhZ2VcIi8yIiwKICAgICAgInJhd1snbWVzc2FnZSddICMzIgogICAgXSwKICAgICJzZWxlY3RlZE9yZGluYWwiOiAxMDMKICB9LAogICJsb2NhbGVzIjogWwogICAgewogICAgICAibGFuZ3VhZ2UiOiAiZW4iLAogICAgICAid2lkdGgiOiAzOTAsCiAgICAgICJtYXRjaGluZ1BhZ2VzIjogWwogICAgICAgIDEwMCwKICAgICAgICA1CiAgICAgIF0sCiAgICAgICJlbXB0eU1hdGNoZXMiOiAwLAogICAgICAic2VsZWN0ZWRJZCI6ICJyYXcgbWVzc2FnZSAxMDMgOiDmlofmoaMiLAogICAgICAicXVvdGVQcmVzZXJ2ZWQiOiB0cnVlLAogICAgICAia2V5Ym9hcmQiOiBbCiAgICAgICAgIkVudGVyIG5leHQgcGFnZSIsCiAgICAgICAgIlNwYWNlIExvY2F0ZSIKICAgICAgXSwKICAgICAgInJlYWRPbmx5IjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhbmd1YWdlIjogInpoIiwKICAgICAgIndpZHRoIjogMzkwLAogICAgICAibWF0Y2hpbmdQYWdlcyI6IFsKICAgICAgICAxMDAsCiAgICAgICAgNQogICAgICBdLAogICAgICAiZW1wdHlNYXRjaGVzIjogMCwKICAgICAgInNlbGVjdGVkSWQiOiAicmF3IG1lc3NhZ2UgMTAzIDog5paH5qGjIiwKICAgICAgInF1b3RlUHJlc2VydmVkIjogdHJ1ZSwKICAgICAgImtleWJvYXJkIjogWwogICAgICAgICJFbnRlciBuZXh0IHBhZ2UiLAogICAgICAgICJTcGFjZSBMb2NhdGUiCiAgICAgIF0sCiAgICAgICJyZWFkT25seSI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYW5ndWFnZSI6ICJqYSIsCiAgICAgICJ3aWR0aCI6IDM5MCwKICAgICAgIm1hdGNoaW5nUGFnZXMiOiBbCiAgICAgICAgMTAwLAogICAgICAgIDUKICAgICAgXSwKICAgICAgImVtcHR5TWF0Y2hlcyI6IDAsCiAgICAgICJzZWxlY3RlZElkIjogInJhdyBtZXNzYWdlIDEwMyA6IOaWh+ahoyIsCiAgICAgICJxdW90ZVByZXNlcnZlZCI6IHRydWUsCiAgICAgICJrZXlib2FyZCI6IFsKICAgICAgICAiRW50ZXIgbmV4dCBwYWdlIiwKICAgICAgICAiU3BhY2UgTG9jYXRlIgogICAgICBdLAogICAgICAicmVhZE9ubHkiOiB0cnVlCiAgICB9LAogICAgewogICAgICAibGFuZ3VhZ2UiOiAiZnIiLAogICAgICAid2lkdGgiOiAzOTAsCiAgICAgICJtYXRjaGluZ1BhZ2VzIjogWwogICAgICAgIDEwMCwKICAgICAgICA1CiAgICAgIF0sCiAgICAgICJlbXB0eU1hdGNoZXMiOiAwLAogICAgICAic2VsZWN0ZWRJZCI6ICJyYXcgbWVzc2FnZSAxMDMgOiDmlofmoaMiLAogICAgICAicXVvdGVQcmVzZXJ2ZWQiOiB0cnVlLAogICAgICAia2V5Ym9hcmQiOiBbCiAgICAgICAgIkVudGVyIG5leHQgcGFnZSIsCiAgICAgICAgIlNwYWNlIExvY2F0ZSIKICAgICAgXSwKICAgICAgInJlYWRPbmx5IjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhbmd1YWdlIjogImVzIiwKICAgICAgIndpZHRoIjogMzkwLAogICAgICAibWF0Y2hpbmdQYWdlcyI6IFsKICAgICAgICAxMDAsCiAgICAgICAgNQogICAgICBdLAogICAgICAiZW1wdHlNYXRjaGVzIjogMCwKICAgICAgInNlbGVjdGVkSWQiOiAicmF3IG1lc3NhZ2UgMTAzIDog5paH5qGjIiwKICAgICAgInF1b3RlUHJlc2VydmVkIjogdHJ1ZSwKICAgICAgImtleWJvYXJkIjogWwogICAgICAgICJFbnRlciBuZXh0IHBhZ2UiLAogICAgICAgICJTcGFjZSBMb2NhdGUiCiAgICAgIF0sCiAgICAgICJyZWFkT25seSI6IHRydWUKICAgIH0KICBdLAogICJ2ZXJzaW9uU291cmNlTG9hZGluZyI6IHsKICAgICJzYW1wbGVzIjogMywKICAgICJzdGFsZU9wdGlvbnMiOiAwLAogICAgInN0YWxlUmFuZ2VzIjogMCwKICAgICJlbmFibGVkU2VsZWN0b3JzIjogMAogIH0sCiAgImRyYWZ0TG9hZGluZyI6IHsKICAgICJzYW1wbGVzIjogNiwKICAgICJzdGFsZU9wdGlvbnMiOiAwLAogICAgInN0YWxlUmFuZ2VzIjogMCwKICAgICJlbmFibGVkU2VsZWN0b3JzIjogMAogIH0sCiAgIm1pc3NpbmdSZWFkIjogewogICAgInNpbXVsYXRlZE1pc3NpbmdSZXZpc2lvbiI6IHRydWUsCiAgICAibmV3Q2l0YXRpb25TYXZlRGlzYWJsZWQiOiB0cnVlLAogICAgInJlY292ZXJlZCI6IHRydWUKICB9LAogICJtZXRhZGF0YVdyaXRlV2luZG93IjogewogICAgImNvdW50cyI6IHsKICAgICAgImFkZCI6IDAsCiAgICAgICJwdXQiOiAxLAogICAgICAiZGVsZXRlIjogMCwKICAgICAgImNsZWFyIjogMAogICAgfSwKICAgICJzdG9yZXMiOiBbCiAgICAgICJwcm9qZWN0cyIKICAgIF0KICB9LAogICJyZWxvYWRMb2FkaW5nIjogewogICAgInNhbXBsZXMiOiA4LAogICAgInN0YWxlT3B0aW9ucyI6IDAsCiAgICAic3RhbGVSYW5nZXMiOiAwLAogICAgImVuYWJsZWRTZWxlY3RvcnMiOiAwCiAgfSwKICAicmV0YWluZWRMb2FkaW5nIjogewogICAgInNhbXBsZXMiOiAzLAogICAgInN0YWxlT3B0aW9ucyI6IDAsCiAgICAic3RhbGVSYW5nZXMiOiAwLAogICAgImVuYWJsZWRTZWxlY3RvcnMiOiAwCiAgfSwKICAic2F2ZWQiOiB7CiAgICAib3JpZ2luIjogInVzZXIiLAogICAgInN0YXR1cyI6ICJuZWVkcy1yZXZpZXciLAogICAgInNlc3Npb25JZCI6ICJzeW50aGV0aWMtMTA1LW1lc3NhZ2UtaGlzdG9yeSIsCiAgICAidmVyc2lvbiI6IDEsCiAgICAibWVzc2FnZUlkIjogInJhdyBtZXNzYWdlIDEwMyA6IOaWh+ahoyIsCiAgICAicXVvdGUiOiAi5Y6f5paHIGNhZsOpIPCfp6ogZXhhY3QgaGlzdG9yaWNhbCBleGNlcnB0IiwKICAgICJiaW5kaW5nU3RhdHVzIjogInNvdXJjZV9tYXRjaGVkIiwKICAgICJyZWxhdGlvbiI6ICJ1bnZlcmlmaWVkIiwKICAgICJyZWxhdGlvbkJhc2lzIjogIm5vbmUiLAogICAgInJldGFpbmVkQmluZGluZ1ByZXNlcnZlZCI6IHRydWUsCiAgICAiZGlzdGluY3RFZGl0ZWRFdmlkZW5jZUlkIjogdHJ1ZSwKICAgICJub0NvbmZpcm1hdGlvbkV2ZW50cyI6IHRydWUsCiAgICAidW5yZWxhdGVkUHJvamVjdFVuY2hhbmdlZCI6IHRydWUKICB9LAogICJyZXF1ZXN0cyI6IHsKICAgICJleHRlcm5hbFJlcXVlc3RzIjogMCwKICAgICJuYXZpZ2F0aW9uUmVxdWVzdHMiOiAwCiAgfSwKICAiZmluYWxEYXRhYmFzZSI6IHsKICAgICJzdG9yZXMiOiB7CiAgICAgICJjbGFpbXMiOiB7CiAgICAgICAgImNvdW50IjogMCwKICAgICAgICAic2hhMjU2IjogImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiCiAgICAgIH0sCiAgICAgICJkZXZpY2VLZXlzIjogewogICAgICAgICJjb3VudCI6IDAsCiAgICAgICAgInNoYTI1NiI6ICJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IgogICAgICB9LAogICAgICAibWVtb3J5IjogewogICAgICAgICJjb3VudCI6IDIsCiAgICAgICAgInNoYTI1NiI6ICI5Y2M2NTNhNTg1MTRkOTE5MzE0MjRiMWIxN2IwNzBmMTVjOGVmMjgzNTJhNWIyNTViMTZmOGQzMTFhOThlOTZmIgogICAgICB9LAogICAgICAicHJvamVjdFRydXN0IjogewogICAgICAgICJjb3VudCI6IDAsCiAgICAgICAgInNoYTI1NiI6ICJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IgogICAgICB9LAogICAgICAicHJvamVjdHMiOiB7CiAgICAgICAgImNvdW50IjogMiwKICAgICAgICAic2hhMjU2IjogIjgyM2JkZGU1MWI5YWIxMzYzMTNjOTYyOGRkNTg1NDY4MDVlNzAyNjQzMWE4OGJmNGNjNjQyMTUyYjgzYzRiYmQiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbnMiOiB7CiAgICAgICAgImNvdW50IjogMywKICAgICAgICAic2hhMjU2IjogIjI5NzZlYjI1MzViZDBhYjg3MTYwZDU5YjkzMDcwZGEzOGM2NWIyOTQzNTMxYTIwMDM5OTgyZTQ3YWQzY2NkZmMiCiAgICAgIH0sCiAgICAgICJzZXNzaW9ucyI6IHsKICAgICAgICAiY291bnQiOiAyLAogICAgICAgICJzaGEyNTYiOiAiMGEwNDk4Y2UyMzk0ZGU1ZTU0OTBkNDg1MzI1NWE1MGJlMjNkZDZhNzM2ZWNjMzZmMjQ5ZGI3YWU4YzRkMzEyOCIKICAgICAgfSwKICAgICAgInNoYXJlZCI6IHsKICAgICAgICAiY291bnQiOiAwLAogICAgICAgICJzaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIKICAgICAgfSwKICAgICAgInRydXN0QW5jaG9ycyI6IHsKICAgICAgICAiY291bnQiOiAwLAogICAgICAgICJzaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIKICAgICAgfSwKICAgICAgInRydXN0RXZlbnRzIjogewogICAgICAgICJjb3VudCI6IDAsCiAgICAgICAgInNoYTI1NiI6ICJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IgogICAgICB9LAogICAgICAidXBkYXRlcyI6IHsKICAgICAgICAiY291bnQiOiAwLAogICAgICAgICJzaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIKICAgICAgfQogICAgfQogIH0KfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "432e05be979a1a0b222f-00196d9c1c788474e69a",
+          "file": "project-evidence-message-pagination.spec.ts",
+          "line": 308,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T19:14:39.151Z",
+    "duration": 12805.333,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

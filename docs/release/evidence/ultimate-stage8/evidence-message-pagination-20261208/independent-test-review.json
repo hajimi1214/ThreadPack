@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-12-08T03:15:21.5343998+08:00",
+  "kind": "independent-static-test-runner-review",
+  "reviewerRole": "code-reviewer",
+  "scope": "Frozen single six-step synthetic browser spec, runner and isolated config; no runtime performed by reviewer.",
+  "inputs": [
+    {
+      "path": "tests/browser/project-evidence-message-pagination.spec.ts",
+      "bytes": 34170,
+      "sha256": "ebe309a5e0a976b9fe02866a1b67d2b9d1bc11c03fc9b047f2ec78205e8c0d69"
+    },
+    {
+      "path": "browser-execute-run-1.ps1",
+      "bytes": 9491,
+      "sha256": "b366ba0af9669776e80204ed86831a620815a495b44aedf25a5469cb7b766d26"
+    },
+    {
+      "path": "browser-playwright-run-1.config.ts",
+      "bytes": 659,
+      "sha256": "588ea4b18d41c8050ebac1913fbb1920ea8756623ac4c1c7d971b01eee994004"
+    }
+  ],
+  "remainingBlockingFindings": [],
+  "findings": [
+    "Legal synthetic v8 backup: two sessions and three revisions, 105 unique raw message IDs in historical v1 and different current v2.",
+    "Meaningful hard assertions for 100/5 pages, raw ordinals/IDs, extra selected fallback outside totals, five languages, 390px, keyboard, empty results and Locate.",
+    "Delayed real IndexedDB success deliveries exercise stale version/session/draft/reload/project results; a synthetic undefined revision exercises read error and new-binding save gate.",
+    "Actual UI saves inspect historical version, raw ID, quote, source fingerprint and source_matched with relation unverified and no confirmation event. Retained editing preserves the binding while generating a new evidence ID.",
+    "Runner binds build HEAD/branch/17 input bytes and hashes, served and local HTML identity; one Chromium worker, zero retry, no auto build/webServer/trace and restored child snapshot-control environment."
+  ],
+  "limitations": [
+    "Retained loading only asserts the save control is enabled; the actual retained edit is saved after releasing the delayed read.",
+    "Evidence kind changes and version-list read errors are static-review-only in this increment.",
+    "One deliberate project-details put plus two explicit memory-save windows mean the whole flow is not read-only.",
+    "Synthetic missing revision is not physical storage failure; no signed confirmation, real client or provider validation."
+  ]
+}

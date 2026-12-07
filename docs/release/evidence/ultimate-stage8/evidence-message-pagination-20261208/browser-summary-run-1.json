@@ -1,0 +1,414 @@
+{
+  "status": "PASSED",
+  "recordedAt": "2026-12-08T03:19:32.147812+08:00",
+  "scope": "The one authorized frozen evidence-message-pagination Chromium spec run against the verified production preview. Synthetic v8 backup and local IndexedDB only; no provider, credential, real client or native file handle.",
+  "testCount": 1,
+  "passed": 1,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "testDurationMs": 10458,
+  "playwrightDurationMs": 12805.333,
+  "runnerDurationSeconds": 15.594565,
+  "startedAt": "2026-12-08T03:14:36.4527507+08:00",
+  "finishedAt": "2026-12-08T03:14:52.3645364+08:00",
+  "browser": "chromium",
+  "workers": 1,
+  "retries": 0,
+  "steps": [
+    {
+      "title": "105 identical historical messages expose exact 100/5 pages, raw IDs and a pinned selection",
+      "status": "PASSED",
+      "durationMs": 1050
+    },
+    {
+      "title": "five languages at 390px keep search, empty matches, keyboard navigation and Locate read-only",
+      "status": "PASSED",
+      "durationMs": 3179
+    },
+    {
+      "title": "loading first frames and late version, source and draft reads cannot expose stale options",
+      "status": "PASSED",
+      "durationMs": 956
+    },
+    {
+      "title": "a missing source read disables new citation saving and recovers without database changes",
+      "status": "PASSED",
+      "durationMs": 411
+    },
+    {
+      "title": "project-detail reload has its own write window, then scoped reads and project switching stay read-only",
+      "status": "PASSED",
+      "durationMs": 1155
+    },
+    {
+      "title": "real review saves preserve historical raw-ID binding, while retained editing keeps the exact primary source",
+      "status": "PASSED",
+      "durationMs": 899
+    }
+  ],
+  "acceptanceCoverage": [
+    {
+      "case": "100/5 pages, raw IDs and pinned selection",
+      "criteria": "105 identical historical message bodies retain exact original IDs and 1-based ordinals; pages contain 100 then 5 real options; pinned selected ID does not change range/total.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Five-language narrow-screen read-only navigation",
+      "criteria": "en/zh/ja/fr/es at 390x844 pass search, zero matches, Enter next-page and Space Locate, focused Locate, unchanged raw ID/quote, no checked horizontal overflow, zero write calls and all-store digest/count equality.",
+      "status": "PASSED"
+    },
+    {
+      "case": "First loading frames and late response isolation",
+      "criteria": "Loading version reads show zero real options and no range/navigation, with message/search/Locate and new-citation Save disabled; releasing an old version/source/draft result cannot replace the current citation.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Synthetic missing revision result and recovery",
+      "criteria": "A synthesized absent revision result displays the message error, blocks new-citation save and exposes no real options/range/pages; selecting a valid source/version recovers without database changes.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Reload/project scope and explicit metadata write window",
+      "criteria": "Save project details performs one projects.put in a separate write window; the subsequent held reload/source/project navigation windows preserve their reset all-store baseline and ignore old reads.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Review save and retained source edit",
+      "criteria": "Two deliberate review saves yield user needs-review facts with historical v1/raw message 103/exact UTF-8 excerpt/source_matched binding. Retained loading keeps Save enabled; actual edited save occurs after release and retains all compared binding fields, with a new evidence ID and no confirmation event.",
+      "status": "PASSED"
+    }
+  ],
+  "observations": {
+    "fixture": {
+      "historicalMessages": 105,
+      "identicalHistoricalBodies": true,
+      "historicalVersion": 1,
+      "differentCurrentVersion": 2,
+      "rawIdExamples": [
+        "raw message 1 : 文档",
+        "raw/\"message\"/2",
+        "raw['message'] #3"
+      ],
+      "selectedOrdinal": 103
+    },
+    "locales": [
+      {
+        "language": "en",
+        "width": 390,
+        "matchingPages": [
+          100,
+          5
+        ],
+        "emptyMatches": 0,
+        "selectedId": "raw message 103 : 文档",
+        "quotePreserved": true,
+        "keyboard": [
+          "Enter next page",
+          "Space Locate"
+        ],
+        "readOnly": true
+      },
+      {
+        "language": "zh",
+        "width": 390,
+        "matchingPages": [
+          100,
+          5
+        ],
+        "emptyMatches": 0,
+        "selectedId": "raw message 103 : 文档",
+        "quotePreserved": true,
+        "keyboard": [
+          "Enter next page",
+          "Space Locate"
+        ],
+        "readOnly": true
+      },
+      {
+        "language": "ja",
+        "width": 390,
+        "matchingPages": [
+          100,
+          5
+        ],
+        "emptyMatches": 0,
+        "selectedId": "raw message 103 : 文档",
+        "quotePreserved": true,
+        "keyboard": [
+          "Enter next page",
+          "Space Locate"
+        ],
+        "readOnly": true
+      },
+      {
+        "language": "fr",
+        "width": 390,
+        "matchingPages": [
+          100,
+          5
+        ],
+        "emptyMatches": 0,
+        "selectedId": "raw message 103 : 文档",
+        "quotePreserved": true,
+        "keyboard": [
+          "Enter next page",
+          "Space Locate"
+        ],
+        "readOnly": true
+      },
+      {
+        "language": "es",
+        "width": 390,
+        "matchingPages": [
+          100,
+          5
+        ],
+        "emptyMatches": 0,
+        "selectedId": "raw message 103 : 文档",
+        "quotePreserved": true,
+        "keyboard": [
+          "Enter next page",
+          "Space Locate"
+        ],
+        "readOnly": true
+      }
+    ],
+    "versionSourceLoading": {
+      "samples": 3,
+      "staleOptions": 0,
+      "staleRanges": 0,
+      "enabledSelectors": 0
+    },
+    "draftLoading": {
+      "samples": 6,
+      "staleOptions": 0,
+      "staleRanges": 0,
+      "enabledSelectors": 0
+    },
+    "missingRead": {
+      "simulatedMissingRevision": true,
+      "newCitationSaveDisabled": true,
+      "recovered": true
+    },
+    "metadataWriteWindow": {
+      "counts": {
+        "add": 0,
+        "put": 1,
+        "delete": 0,
+        "clear": 0
+      },
+      "stores": [
+        "projects"
+      ]
+    },
+    "reloadLoading": {
+      "samples": 8,
+      "staleOptions": 0,
+      "staleRanges": 0,
+      "enabledSelectors": 0
+    },
+    "retainedLoading": {
+      "samples": 3,
+      "staleOptions": 0,
+      "staleRanges": 0,
+      "enabledSelectors": 0
+    },
+    "saved": {
+      "origin": "user",
+      "status": "needs-review",
+      "sessionId": "synthetic-105-message-history",
+      "version": 1,
+      "messageId": "raw message 103 : 文档",
+      "quote": "原文 café 🧪 exact historical excerpt",
+      "bindingStatus": "source_matched",
+      "relation": "unverified",
+      "relationBasis": "none",
+      "retainedBindingPreserved": true,
+      "distinctEditedEvidenceId": true,
+      "noConfirmationEvents": true,
+      "unrelatedProjectUnchanged": true
+    },
+    "requests": {
+      "externalRequests": 0,
+      "navigationRequests": 0
+    },
+    "finalDatabase": {
+      "stores": {
+        "claims": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "deviceKeys": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "memory": {
+          "count": 2,
+          "sha256": "9cc653a58514d91931424b1b17b070f15c8ef28352a5b255b16f8d311a98e96f"
+        },
+        "projectTrust": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "projects": {
+          "count": 2,
+          "sha256": "823bdde51b9ab136313c9628dd58546805e7026431a88bf4cc642152b83c4bbd"
+        },
+        "revisions": {
+          "count": 3,
+          "sha256": "2976eb2535bd0ab87160d59b93070da38c65b2943531a20039982e47ad3ccdfc"
+        },
+        "sessions": {
+          "count": 2,
+          "sha256": "0a0498ce2394de5e5490d4853255a50be23dd6a736ecc36f249db7ae8c4d3128"
+        },
+        "shared": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "trustAnchors": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "trustEvents": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "updates": {
+          "count": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  },
+  "mutationWindows": {
+    "setup": "Project B creation and legal v8 synthetic project A restore intentionally wrote records before the observation baseline.",
+    "readOnly": "Opening drafts, pagination, search, empty matches, Locate, locale/source/version/draft/project changes, missing-read recovery and retained-source navigation pass zero add/put/delete/clear calls plus full project-library store row-count/content-digest equality at checked windows.",
+    "metadata": "Save project details is an intentional write window: add=0/put=1/delete=0/clear=0 and stores=[projects]; every other store digest/count is unchanged. The test then creates a fresh baseline and resets write counts.",
+    "firstMemorySave": "A deliberate Save for review creates the first user needs-review fact and its source_matched historical citation; only projects/memory are allowed to change and the other project row remains unchanged.",
+    "retainedLoading": "The held retained editor asserts Save is enabled while original raw ID/quote remain selected. It does not submit during loading.",
+    "secondMemorySave": "After releasing the held read and checking read-only navigation, a deliberate corrected review save creates the second memory fact. Compared source binding fields are retained, the evidence ID changes, and source/session/revision/unrelated stores and the other project remain unchanged. Per-save exact mutation-call totals or atomic-transaction counts are not asserted.",
+    "wholeTest": "The complete test includes setup, one project-detail save and two memory saves; it is not wholly read-only."
+  },
+  "safety": {
+    "provider": "None",
+    "credential": "None generated or entered",
+    "traceFiles": 0,
+    "errorContextFiles": 0,
+    "screenshotFiles": 0,
+    "automaticFailurePageSnapshotDisabled": true,
+    "failureSnapshotControlRestored": true,
+    "failureSnapshotControl": "PLAYWRIGHT_NO_COPY_PROMPT=1 during the subprocess, with the previous value or absence restored in finally.",
+    "recordedTextScans": [
+      {
+        "path": "browser-results-run-1.json",
+        "bytes": 13013,
+        "sha256": "556732c689c64c733d365fd111f88ec42c2720632c113c793d4b4f2b09d22c32",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-execution-run-1.json",
+        "bytes": 7296,
+        "sha256": "c51b3af459933dc26266d30f00a22788ee2597d86b3b34560f26d1c5ebe57f5e",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-1.stdout.txt",
+        "bytes": 274,
+        "sha256": "3cd7e8877bf7316c16a88f8d9dca82059e816cd3dd51948dd4e1a1200985a998",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-1.stderr.txt",
+        "bytes": 166,
+        "sha256": "f2213c6ae030235c8e5096839d7f9a98cbee6981a7ef1ddaa08ace6abbe39193",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-before-run-1.json",
+        "bytes": 4322,
+        "sha256": "f2a0e156daf2ff492fdbe87632f9eb63833798d5fa6444ba20d9815ba3f479ad",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-after-run-1.json",
+        "bytes": 4322,
+        "sha256": "c81af7a38a0acb2be547aca10fc8f9024c1ce504b1bbf3af1c3d48ec564c3fbc",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-output-run-1/.last-run.json",
+        "bytes": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      }
+    ],
+    "decodedObservationAttachmentScan": {
+      "name": "synthetic-message-pagination-observations",
+      "bytes": 4753,
+      "containsPageSnapshotSection": false,
+      "containsSyntheticCredentialPrefix": false
+    },
+    "scanScope": "Seven actual result/execution/stdout/stderr/source/output text files plus the decoded synthetic observation attachment were scanned for Page snapshot and the earlier selector synthetic-credential prefix. This limited scan is not universal secret detection."
+  },
+  "identity": {
+    "sourceHead": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "verifiedBuildInputCount": 17,
+    "recordedFileCount": 22,
+    "allRecordedFilesUnchanged": true,
+    "headUnchanged": true,
+    "servedPreviewUnchanged": true,
+    "previewBytes": 1501727,
+    "previewSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+    "buildInvokedDuringRun": false,
+    "webServerDisabled": true,
+    "frozenFiles": [
+      {
+        "path": "tests/browser/project-evidence-message-pagination.spec.ts",
+        "bytes": 34170,
+        "sha256": "ebe309a5e0a976b9fe02866a1b67d2b9d1bc11c03fc9b047f2ec78205e8c0d69"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/evidence-message-pagination-20261208/browser-playwright-run-1.config.ts",
+        "bytes": 659,
+        "sha256": "588ea4b18d41c8050ebac1913fbb1920ea8756623ac4c1c7d971b01eee994004"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/evidence-message-pagination-20261208/browser-execute-run-1.ps1",
+        "bytes": 9491,
+        "sha256": "b366ba0af9669776e80204ed86831a620815a495b44aedf25a5469cb7b766d26"
+      }
+    ],
+    "scope": "17 selected integrated-build inputs and 22 recorded run files; not an exhaustive dependency inventory."
+  },
+  "evidence": {
+    "result": "browser-results-run-1.json",
+    "execution": "browser-execution-run-1.json",
+    "stdout": "browser-run-1.stdout.txt",
+    "stderr": "browser-run-1.stderr.txt",
+    "sourceBefore": "browser-source-before-run-1.json",
+    "sourceAfter": "browser-source-after-run-1.json",
+    "output": "browser-output-run-1/",
+    "buildSnapshot": "build-source-after-run-1.json",
+    "previewIdentity": "production-preview-identity.json"
+  },
+  "notReached": [],
+  "limitations": [
+    "Only this one six-step Chromium spec was executed with one worker and zero retries. No repeated run, full suite, Firefox or WebKit was executed.",
+    "The error case replaces one revision request result with undefined after a real read succeeds; it is a synthetic missing-revision result, not a physical storage failure, corruption, permission loss or blocked transaction.",
+    "Retained loading verifies enabled Save and preserved citation only; actual retained editing save occurs after the delayed read is released. Submitting during loading is not runtime verified.",
+    "Coverage uses 105 historical messages, two current-version messages and one other-source message. Empty stored versions, exactly 100 messages, extreme counts and every timing schedule are not runtime tested.",
+    "No real provider/client, real credentials, native file handle, OS storage failure, signed confirmation/revocation, package installation or cross-browser runtime is exercised.",
+    "Navigation window mutation calls and all-store equality are asserted. The two save windows compare final records and unaffected stores but do not assert exact save write-call totals or atomic transaction counts.",
+    "Narrow-layout checks assert scrollWidth <= clientWidth + 1 for the form, pagination, range and whole dialog. They record boolean results without screenshots or individual pixel geometry."
+  ]
+}

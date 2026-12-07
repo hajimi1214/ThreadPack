@@ -277,6 +277,8 @@ const zh: Record<TranslationKey, string> = {
   memoryTest: '测试结果', memoryNoCitation: '没有来源的用户记录', memorySession: '会话',
   memoryChooseSession: '选择已保存的会话', memoryVersion: '证据版本', memoryFindMessage: '查找消息',
   memoryMessage: '引用消息', memoryQuote: '原文摘录', memoryReference: '文件路径或结果引用',
+  memoryEvidenceMessageRange: '第 {start}–{end} 条，共 {total} 条匹配消息', memoryEvidenceMessagePagination: '证据消息分页', memoryEvidenceLocateMessage: '定位已选消息',
+  memoryEvidenceMessagesLoading: '正在加载已保存的消息…', memoryEvidenceMessagesFailed: '无法加载已保存的消息。', memoryEvidenceNoMessageMatches: '没有匹配此搜索的消息。', memoryEvidenceNoMessages: '此版本中没有保存的消息。',
   memoryCommit: 'Commit SHA', memoryCommand: '测试命令', memoryEvidenceExcerpt: '观察内容或测试输出',
   memoryUserRecordedDisclaimer: 'ThreadPack 会记录这条代码或测试证据，但不会检查代码仓库或重新运行测试。',
   memoryTaskProgress: '任务进度', memoryTaskNotStarted: '尚未开始', memoryTaskInProgress: '进行中',

@@ -1,0 +1,20 @@
+{
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build"
+  ],
+  "logicalCommand": "npm run build",
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-08T03:07:30.325077+08:00",
+  "finishedAt": "2026-12-08T03:07:54.682605+08:00",
+  "elapsedSeconds": 24.159643400002096,
+  "exitCode": 0,
+  "sourceHeadBefore": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+  "sourceHeadAfter": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+  "inputHashesStable": true,
+  "stdout": "integrated-build-run-1.stdout.txt",
+  "stderr": "integrated-build-run-1.stderr.txt",
+  "scope": "TypeScript --noEmit plus production Web and CLI build on the uncommitted evidence-message-pagination increment. The base HEAD does not identify these edits. No runtime/product suite or real client is executed by this command."
+}

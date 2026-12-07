@@ -1,0 +1,61 @@
+{
+  "recordedAt": "2026-12-08T03:09:22.2466196+08:00",
+  "kind": "independent-static-production-source-review",
+  "reviewerRole": "code-reviewer",
+  "baseHead": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+  "scope": "Seven frozen production files only. Spec and runner review are separate. No runtime performed by reviewer.",
+  "inputs": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 95242,
+      "sha256": "73ac7720cf8b43384fafcb69edf87d2b1b7d1588ef28af964a6aeefdb922c2c7"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "bytes": 37159,
+      "sha256": "ece9c5a587aeecc03dd8940d76a783a829a7ee36ef5e884bdeb6ef4d92ad0a6c"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51220,
+      "sha256": "ed8dc72c89b11e30287e01c9f87745af6e7485bc714fb81d6babb116f65b037b"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49029,
+      "sha256": "55b060392a9a2746a176700d609eeda757e03903ebc8c31c25a548f3b61dc5f2"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 64900,
+      "sha256": "602c9295d3fdab14ad38c45900d869cfa6d16477ee04c95edbfae7baa0fcd2c2"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 59454,
+      "sha256": "5e92083685bfd18208bacdd3f796ba7461152cc72c3fe112d9fecaaa52572573"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 57789,
+      "sha256": "8ad362bc8e7fe884afd2e16158ede81c00695ee7c7657bec57a8e9eb278e0bc0"
+    }
+  ],
+  "remainingBlockingFindings": [],
+  "findings": [
+    "Full loaded-message filter then fixed 100-message pages, preserving raw ordinals/IDs and selected saved version. The extra pinned selected option is outside match totals.",
+    "Scope identity includes project, evidence kind, session, version, draft sequence, reloadKey and form visibility. Render hides mismatched results; active/sequence/layout ref guards reject late callbacks.",
+    "Search, pagination, locale and locating do not rewrite selected ID or quote; reload preserves explicit historical version and nonempty selected ID.",
+    "New/changed conversation bindings require matching ready message data and an existing message. primaryEvidenceUnchanged retains existing citations before that branch.",
+    "Busy state guards new controls and handlers. No network, persistence, binding or trust-rule additions."
+  ],
+  "checks": {
+    "scopedDiffCheckExitCode": 0,
+    "storeBindingTypesAIUnchanged": true
+  },
+  "limitations": [
+    "Static review only; no browser, build, signing, provider or real-client validation.",
+    "Complete message filtering still scans the loaded array; this change does not reduce query complexity.",
+    "The new browser spec was not frozen at the production review checkpoint and is excluded from this record."
+  ]
+}

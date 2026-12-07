@@ -278,6 +278,8 @@ const en = {
   memoryTest: 'Test result', memoryNoCitation: 'User entry without a source', memorySession: 'Conversation',
   memoryChooseSession: 'Choose a saved conversation', memoryVersion: 'Evidence version', memoryFindMessage: 'Find a message',
   memoryMessage: 'Cited message', memoryQuote: 'Exact excerpt', memoryReference: 'File path or result reference',
+  memoryEvidenceMessageRange: '{start}–{end} of {total} matching messages', memoryEvidenceMessagePagination: 'Evidence message pages', memoryEvidenceLocateMessage: 'Locate selected message',
+  memoryEvidenceMessagesLoading: 'Loading saved messages…', memoryEvidenceMessagesFailed: 'Could not load the saved messages.', memoryEvidenceNoMessageMatches: 'No messages match this search.', memoryEvidenceNoMessages: 'No messages are saved in this version.',
   memoryCommit: 'Commit SHA', memoryCommand: 'Test command', memoryEvidenceExcerpt: 'Observed text or test output',
   memoryUserRecordedDisclaimer: 'ThreadPack records this repository or test evidence but does not inspect the repository or rerun the test.',
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',

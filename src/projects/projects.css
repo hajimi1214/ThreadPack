@@ -185,6 +185,11 @@
 .memory-form input,.memory-form select,.memory-form textarea,.memory-ai-fields input{width:100%;min-height:34px;padding:7px 9px;border:1px solid #dfe6f0;border-radius:5px;background:#fbfcfe;font-size:10px;line-height:1.55;color:#273d5c;}
 .memory-form textarea{resize:vertical;min-height:55px;}
 .memory-wide{grid-column:1/-1;}
+.memory-evidence-message-status,.memory-evidence-message-range{margin:0;color:#5a6d86;font-size:9px;line-height:1.6;overflow-wrap:anywhere;}
+.memory-evidence-message-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#5a6d86;font-size:9px;line-height:1.6;}
+.memory-evidence-message-pagination span{min-width:0;overflow-wrap:anywhere;}
+.memory-evidence-message-pagination .button,.memory-evidence-message-locate .button{max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.memory-evidence-message-select select{min-width:0;max-width:100%;}
 .memory-form-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;}
 .memory-fact-list{display:grid;gap:7px;max-height:380px;overflow:auto;margin-top:10px;}
 .memory-browse{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(110px,1fr));gap:7px 9px;margin-top:11px;padding:9px;border:1px solid #e4eaf2;border-radius:5px;background:#fafbfd;}

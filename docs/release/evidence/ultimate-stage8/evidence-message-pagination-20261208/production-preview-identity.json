@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-08T03:10:50.6477383+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1501727,
+  "servedHtmlSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+  "localHtmlBytes": 1501727,
+  "localHtmlSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "847398a21be60bd3e731fe717aebfc754a17b0f0",
+  "scope": "Evidence-message pagination build1; exact production preview byte identity only, not runtime or installation validation."
+}

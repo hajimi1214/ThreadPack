@@ -388,6 +388,8 @@ const fr: Record<TranslationKey, string> = {
   memoryTest: 'Résultat de test', memoryNoCitation: 'Entrée utilisateur sans source', memorySession: 'Conversation',
   memoryChooseSession: 'Choisir une conversation enregistrée', memoryVersion: 'Version de la preuve', memoryFindMessage: 'Rechercher un message',
   memoryMessage: 'Message cité', memoryQuote: 'Extrait exact', memoryReference: 'Chemin du fichier ou référence du résultat',
+  memoryEvidenceMessageRange: '{start}–{end} sur {total} messages correspondants', memoryEvidenceMessagePagination: 'Pages des messages de preuve', memoryEvidenceLocateMessage: 'Afficher le message sélectionné',
+  memoryEvidenceMessagesLoading: 'Chargement des messages enregistrés…', memoryEvidenceMessagesFailed: 'Impossible de charger les messages enregistrés.', memoryEvidenceNoMessageMatches: 'Aucun message ne correspond à cette recherche.', memoryEvidenceNoMessages: 'Aucun message enregistré dans cette version.',
   memoryCommit: 'SHA du commit', memoryCommand: 'Commande de test', memoryEvidenceExcerpt: 'Texte observé ou sortie du test',
   memoryUserRecordedDisclaimer: 'ThreadPack enregistre cette preuve de dépôt ou de test sans inspecter le dépôt ni relancer le test.',
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',

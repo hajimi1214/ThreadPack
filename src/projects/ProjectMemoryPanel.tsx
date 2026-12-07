@@ -24,6 +24,9 @@ import EvidenceSourceViewer from './EvidenceSourceViewer';
 
 interface SessionState { id: string; title: string; currentVersion: number }
 interface RevisionChoice { version: number; current: boolean }
+type EvidenceReadResult<T> = { scopeKey: string; state: 'ready'; items: T[] }
+  | { scopeKey: string; state: 'loading' | 'error' };
+interface EvidenceMessagePage { scopeKey: string; query: string; page: number }
 interface Props {
   project: ProjectRecord;
   reloadKey: number;
@@ -40,6 +43,7 @@ const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
 const MEMORY_TIMELINE_PAGE_SIZE = 50;
+const EVIDENCE_MESSAGE_PAGE_SIZE = 100;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
@@ -198,12 +202,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [evidenceKind, setEvidenceKind] = useState<MemoryEvidenceInput['kind']>('conversation');
   const [evidenceSessionId, setEvidenceSessionId] = useState('');
   const [evidenceVersion, setEvidenceVersion] = useState(1);
-  const [evidenceRevisions, setEvidenceRevisions] = useState<RevisionChoice[]>([]);
-  const [evidenceMessages, setEvidenceMessages] = useState<Message[]>([]);
-  const [evidenceRevisionsLoaded, setEvidenceRevisionsLoaded] = useState(false);
-  const [evidenceMessagesLoaded, setEvidenceMessagesLoaded] = useState(false);
+  const [evidenceRevisionRead, setEvidenceRevisionRead] = useState<EvidenceReadResult<RevisionChoice> | null>(null);
+  const [evidenceMessageRead, setEvidenceMessageRead] = useState<EvidenceReadResult<Message> | null>(null);
+  const evidenceRevisionReadSequence = useRef(0);
+  const evidenceMessageReadSequence = useRef(0);
   const [evidenceMessageId, setEvidenceMessageId] = useState('');
   const [messageSearch, setMessageSearch] = useState('');
+  const [evidenceMessagePage, setEvidenceMessagePage] = useState<EvidenceMessagePage>({ scopeKey: '', query: '', page: 0 });
   const [evidenceQuote, setEvidenceQuote] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
   const [evidenceCommit, setEvidenceCommit] = useState('');
@@ -259,6 +264,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     return [...byId.values()];
   }, [sessionStates, sessions]);
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
+  const evidenceScopeKey = JSON.stringify([project.id, evidenceKind, evidenceSessionId, evidenceVersion,
+    evidenceDraftSequence, reloadKey, createOpen]);
+  const evidenceScope = useRef(evidenceScopeKey);
+  useLayoutEffect(() => { evidenceScope.current = evidenceScopeKey; }, [evidenceScopeKey]);
+  const evidenceRevisionsReady = evidenceRevisionRead?.scopeKey === evidenceScopeKey && evidenceRevisionRead.state === 'ready';
+  const evidenceMessagesReady = evidenceMessageRead?.scopeKey === evidenceScopeKey && evidenceMessageRead.state === 'ready';
+  const evidenceRevisions = evidenceRevisionsReady ? evidenceRevisionRead.items : [];
+  const evidenceMessages = evidenceMessagesReady ? evidenceMessageRead.items : [];
+  const evidenceRevisionsFailed = evidenceRevisionRead?.scopeKey === evidenceScopeKey && evidenceRevisionRead.state === 'error';
+  const evidenceMessagesFailed = evidenceMessageRead?.scopeKey === evidenceScopeKey && evidenceMessageRead.state === 'error';
+  const evidenceControlsBusy = !!working || refreshing || aiBusy;
   const aiSessionNumberFormatter = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const filteredAISessions = useMemo(() => {
     const normalizedQuery = aiSessionQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
@@ -511,33 +527,45 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, [projection.stateKey]);
 
   useEffect(() => {
+    const readSequence = ++evidenceRevisionReadSequence.current;
     if (!createOpen || evidenceKind !== 'conversation' || !evidenceSessionId) return;
     let active = true;
-    setEvidenceRevisionsLoaded(false);
+    const isCurrent = () => active && readSequence === evidenceRevisionReadSequence.current
+      && evidenceScope.current === evidenceScopeKey;
+    setEvidenceRevisionRead({ scopeKey: evidenceScopeKey, state: 'loading' });
     void listProjectRevisions(project.id, evidenceSessionId).then(revisions => {
-      if (!active) return;
-      setEvidenceRevisions(revisions.map(revision => ({ version: revision.version, current: revision.current })));
-    }).catch(value => {
-      if (active) setError(`${diagnosticMessage(value, t.memoryEvidenceFailed)} ${t.memoryEvidenceUnavailableHint}`);
-    }).finally(() => { if (active) setEvidenceRevisionsLoaded(true); });
+      if (!isCurrent()) return;
+      setEvidenceRevisionRead({ scopeKey: evidenceScopeKey, state: 'ready',
+        items: revisions.map(revision => ({ version: revision.version, current: revision.current })) });
+    }).catch(() => {
+      if (isCurrent()) {
+        recordSupportEvent('project_memory.operation_error');
+        setEvidenceRevisionRead({ scopeKey: evidenceScopeKey, state: 'error' });
+      }
+    });
     return () => { active = false; };
-  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceDraftSequence, t.memoryEvidenceFailed]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceScopeKey]);
 
   useEffect(() => {
+    const readSequence = ++evidenceMessageReadSequence.current;
     if (!createOpen || evidenceKind !== 'conversation' || !evidenceSessionId || !evidenceVersion) return;
     let active = true;
-    setEvidenceMessagesLoaded(false);
+    const isCurrent = () => active && readSequence === evidenceMessageReadSequence.current
+      && evidenceScope.current === evidenceScopeKey;
+    setEvidenceMessageRead({ scopeKey: evidenceScopeKey, state: 'loading' });
     void getProjectSession(project.id, evidenceSessionId, evidenceVersion).then(saved => {
-      if (active) {
-        const messages = safeEvidenceMessages(saved.content);
-        setEvidenceMessages(messages);
-        setEvidenceMessageId(current => current || messages[0]?.id || '');
+      if (!isCurrent()) return;
+      const messages = safeEvidenceMessages(saved.content);
+      setEvidenceMessageRead({ scopeKey: evidenceScopeKey, state: 'ready', items: messages });
+      setEvidenceMessageId(current => current || messages[0]?.id || '');
+    }).catch(() => {
+      if (isCurrent()) {
+        recordSupportEvent('project_memory.operation_error');
+        setEvidenceMessageRead({ scopeKey: evidenceScopeKey, state: 'error' });
       }
-    }).catch(value => {
-      if (active) setError(`${diagnosticMessage(value, t.memoryEvidenceFailed)} ${t.memoryEvidenceUnavailableHint}`);
-    }).finally(() => { if (active) setEvidenceMessagesLoaded(true); });
+    });
     return () => { active = false; };
-  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceDraftSequence, t.memoryEvidenceFailed]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceScopeKey]);
 
   useEffect(() => {
     if (createOpen && !evidenceSourceFact && evidenceKind === 'conversation' && !evidenceSessionId && sessionChoices[0]) {
@@ -562,10 +590,24 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, [createOpen, working, refreshing]);
 
   const evidenceMessage = evidenceMessages.find(message => message.id === evidenceMessageId);
-  const filteredMessages = evidenceMessages.filter(message => !messageSearch
-    || `${message.role} ${message.content}`.toLocaleLowerCase().includes(messageSearch.toLocaleLowerCase())).slice(0, 100);
-  const matchingMessages = evidenceMessage && !filteredMessages.some(message => message.id === evidenceMessage.id)
-    ? [...filteredMessages, evidenceMessage] : filteredMessages;
+  const evidenceMessageNumbers = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const indexedEvidenceMessages = evidenceMessages.map((message, index) => ({ message, ordinal: index + 1 }));
+  const filteredMessages = indexedEvidenceMessages.filter(({ message }) => !messageSearch
+    || `${message.role} ${message.content}`.toLocaleLowerCase().includes(messageSearch.toLocaleLowerCase()));
+  const evidenceMessagePageCount = Math.max(1, Math.ceil(filteredMessages.length / EVIDENCE_MESSAGE_PAGE_SIZE));
+  const requestedEvidenceMessagePage = evidenceMessagePage.scopeKey === evidenceScopeKey && evidenceMessagePage.query === messageSearch
+    ? evidenceMessagePage.page : 0;
+  const currentEvidenceMessagePage = Math.min(requestedEvidenceMessagePage, evidenceMessagePageCount - 1);
+  const visibleEvidenceMessages = filteredMessages.slice(currentEvidenceMessagePage * EVIDENCE_MESSAGE_PAGE_SIZE,
+    (currentEvidenceMessagePage + 1) * EVIDENCE_MESSAGE_PAGE_SIZE);
+  const selectedEvidenceMessageOrdinal = evidenceMessage ? evidenceMessages.indexOf(evidenceMessage) + 1 : 0;
+  const selectedEvidenceMessageIsVisible = visibleEvidenceMessages.some(({ message }) => message.id === evidenceMessageId);
+  useEffect(() => {
+    if (!evidenceMessagesReady) return;
+    setEvidenceMessagePage(current => current.scopeKey === evidenceScopeKey && current.query === messageSearch
+      && current.page === currentEvidenceMessagePage ? current
+      : { scopeKey: evidenceScopeKey, query: messageSearch, page: currentEvidenceMessagePage });
+  }, [evidenceMessagesReady, evidenceScopeKey, messageSearch, currentEvidenceMessagePage]);
   const primaryEvidence = evidenceSourceFact?.evidence[0];
   const primaryEvidenceUnchanged = !!primaryEvidence && evidenceKind === primaryEvidence.kind
     && evidenceQuote === primaryEvidence.quote
@@ -575,6 +617,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       : evidenceReference === primaryEvidence.reference && evidenceCommit === (primaryEvidence.commit ?? '')
         && evidenceCommand === (primaryEvidence.command ?? ''));
   const retainedEvidence = evidenceSourceFact?.evidence.slice(primaryEvidenceUnchanged ? 0 : 1) ?? [];
+  const evidenceSelectionReady = evidenceKind !== 'conversation' || primaryEvidenceUnchanged
+    || (evidenceMessagesReady && !!evidenceMessage);
   const selectableReplacements = projection.currentFacts.filter(fact => fact.status === 'confirmed'
     && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && !fact.conflictsWith.length);
 
@@ -590,13 +634,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setCreateOpen(false);
   }
 
+  function resetEvidenceReads() {
+    ++evidenceRevisionReadSequence.current;
+    ++evidenceMessageReadSequence.current;
+    setEvidenceRevisionRead(null); setEvidenceMessageRead(null);
+    setEvidenceMessagePage({ scopeKey: '', query: '', page: 0 });
+  }
+
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
     setReconsidersId(''); setMessageSearch(''); setEvidenceSourceFact(null);
     setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceVersion(1); setEvidenceMessageId('');
-    setEvidenceRevisions([]); setEvidenceMessages([]); setEvidenceDraftSequence(sequence => sequence + 1);
-    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+    resetEvidenceReads(); setEvidenceDraftSequence(sequence => sequence + 1);
     closeFactForm();
   }
 
@@ -607,31 +657,68 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setEvidenceVersion(primary?.version ?? 1); setEvidenceMessageId(primary?.messageId ?? '');
     setEvidenceQuote(primary?.quote ?? ''); setEvidenceReference(primary?.reference ?? '');
     setEvidenceCommit(primary?.commit ?? ''); setEvidenceCommand(primary?.command ?? '');
-    setMessageSearch(''); setEvidenceRevisions([]); setEvidenceMessages([]); setError('');
-    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+    setMessageSearch(''); resetEvidenceReads(); setError('');
   }
 
   function selectEvidenceSession(sessionId: string) {
+    if (evidenceControlsBusy || sessionId === evidenceSessionId) return;
     setEvidenceSessionId(sessionId); setEvidenceVersion(currentProjectSession.get(sessionId)?.currentVersion ?? 1);
-    setEvidenceMessageId(''); setEvidenceQuote(''); setEvidenceRevisions([]); setEvidenceMessages([]);
-    setEvidenceRevisionsLoaded(false); setEvidenceMessagesLoaded(false);
+    setEvidenceMessageId(''); setEvidenceQuote(''); resetEvidenceReads();
     setEvidenceDraftSequence(sequence => sequence + 1); setMessageSearch(''); setError('');
   }
 
+  function selectEvidenceVersion(version: number) {
+    if (evidenceControlsBusy || !evidenceRevisionsReady || version === evidenceVersion
+      || !evidenceRevisions.some(revision => revision.version === version)) return;
+    setEvidenceVersion(version); setEvidenceMessageId(''); setEvidenceQuote('');
+    resetEvidenceReads(); setEvidenceDraftSequence(sequence => sequence + 1);
+    setMessageSearch(''); setError('');
+  }
+
   function selectEvidenceKind(kind: MemoryEvidenceInput['kind']) {
+    if (evidenceControlsBusy || kind === evidenceKind) return;
     setEvidenceKind(kind); setEvidenceReference(''); setEvidenceCommit(''); setEvidenceCommand('');
-    setEvidenceQuote(''); setMessageSearch(''); setError('');
+    setEvidenceQuote(''); setMessageSearch(''); resetEvidenceReads();
+    setEvidenceDraftSequence(sequence => sequence + 1); setError('');
+  }
+
+  function searchEvidenceMessages(value: string) {
+    if (evidenceControlsBusy || !evidenceMessagesReady) return;
+    setMessageSearch(value);
+    setEvidenceMessagePage({ scopeKey: evidenceScopeKey, query: value, page: 0 });
+  }
+
+  function changeEvidenceMessagePage(page: number) {
+    if (evidenceControlsBusy || !evidenceMessagesReady || !Number.isInteger(page)
+      || page < 0 || page >= evidenceMessagePageCount) return;
+    setEvidenceMessagePage({ scopeKey: evidenceScopeKey, query: messageSearch, page });
+  }
+
+  function locateEvidenceMessage() {
+    if (evidenceControlsBusy || !evidenceMessagesReady || !selectedEvidenceMessageOrdinal) return;
+    setMessageSearch('');
+    setEvidenceMessagePage({ scopeKey: evidenceScopeKey, query: '',
+      page: Math.floor((selectedEvidenceMessageOrdinal - 1) / EVIDENCE_MESSAGE_PAGE_SIZE) });
+  }
+
+  function selectEvidenceMessage(messageId: string) {
+    if (evidenceControlsBusy || !evidenceMessagesReady || !evidenceMessages.some(message => message.id === messageId)) return;
+    setEvidenceMessageId(messageId); setEvidenceQuote('');
+  }
+
+  function evidenceMessageLabel(message: Message, ordinal: number) {
+    return `${evidenceMessageNumbers.format(ordinal)}. ${roleLabel(message.role, t)} · ${message.id} · v${evidenceVersion} · ${message.content.replace(/\s+/g, ' ').slice(0, 90)}`;
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
-    if (working) return;
+    if (evidenceControlsBusy) return;
     setWorking('save'); setError('');
     try {
       let evidence: MemoryEvidenceInput[] = [];
       if (primaryEvidenceUnchanged) {
         evidence = [];
       } else if (evidenceKind === 'conversation') {
-        if (!evidenceSessionId || !evidenceMessageId) throw new Error(t.memorySelectCitation);
+        if (!evidenceSessionId || !evidenceMessagesReady || !evidenceMessage) throw new Error(t.memorySelectCitation);
         evidence = [{ kind: 'conversation', reference: '', sessionId: evidenceSessionId,
           version: evidenceVersion, messageId: evidenceMessageId, quote: evidenceQuote || undefined }];
       } else if (evidenceKind === 'repository' || evidenceKind === 'test') {
@@ -918,29 +1005,46 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryTopic}</span><input ref={topicInput} maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
-      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => selectEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
+      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} disabled={evidenceControlsBusy} onChange={event => selectEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
       {evidenceKind === 'conversation' && <>
-        <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => selectEvidenceSession(event.target.value)}>
+        <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} disabled={evidenceControlsBusy} onChange={event => selectEvidenceSession(event.target.value)}>
           <option value="">{t.memoryChooseSession}</option>{sessionChoices.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
           {evidenceSessionId && !currentProjectSession.has(evidenceSessionId) && <option value={evidenceSessionId}>{evidenceSessionId} · {t.memoryEvidenceUnavailable}</option>}
         </select></label>
-        <label><span>{t.memoryVersion}</span><select value={evidenceVersion} onChange={event => {
-          setEvidenceVersion(Number(event.target.value)); setEvidenceMessageId(''); setEvidenceQuote('');
-          setEvidenceMessages([]); setEvidenceMessagesLoaded(false); setEvidenceDraftSequence(sequence => sequence + 1);
-          setMessageSearch(''); setError('');
-        }}>{evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}
-          {!evidenceRevisions.some(revision => revision.version === evidenceVersion) && <option value={evidenceVersion}>{t.projectVersion} {evidenceVersion} · {evidenceRevisionsLoaded ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
+        <label><span>{t.memoryVersion}</span><select value={evidenceVersion} disabled={evidenceControlsBusy || !evidenceRevisionsReady} onChange={event => selectEvidenceVersion(Number(event.target.value))}>
+          {evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}
+          {!evidenceRevisions.some(revision => revision.version === evidenceVersion) && <option value={evidenceVersion}>{t.projectVersion} {evidenceVersion} · {evidenceRevisionsFailed ? t.memoryEvidenceFailed : evidenceRevisionsReady ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
         </select></label>
-        <label className="memory-wide"><span>{t.memoryFindMessage}</span><input value={messageSearch} maxLength={300} onChange={event => setMessageSearch(event.target.value)} /></label>
-        <label className="memory-wide"><span>{t.memoryMessage}</span><select value={evidenceMessageId} onChange={event => {
-          setEvidenceMessageId(event.target.value); setEvidenceQuote('');
-        }}>{matchingMessages.map(message => <option key={message.id} value={message.id}>{evidenceMessages.indexOf(message) + 1}. {roleLabel(message.role, t)} · {message.content.replace(/\s+/g, ' ').slice(0, 90)}</option>)}
-          {evidenceMessageId && !evidenceMessage && <option value={evidenceMessageId}>{evidenceMessageId} · {evidenceMessagesLoaded ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
+        {evidenceRevisionsFailed && <p className="memory-unverified-note memory-wide" role="alert">{t.memoryEvidenceFailed} {t.memoryEvidenceUnavailableHint}</p>}
+        <label className="memory-wide"><span>{t.memoryFindMessage}</span><input value={messageSearch} maxLength={300} disabled={evidenceControlsBusy || !evidenceMessagesReady} onChange={event => searchEvidenceMessages(event.target.value)} /></label>
+        <label className="memory-wide memory-evidence-message-select"><span>{t.memoryMessage}</span><select value={evidenceMessageId} disabled={evidenceControlsBusy || !evidenceMessagesReady} onChange={event => selectEvidenceMessage(event.target.value)}>
+          {!evidenceMessageId && <option value="">{t.memorySelectCitation}</option>}
+          {visibleEvidenceMessages.map(({ message, ordinal }) => <option key={message.id} value={message.id} data-message-id={message.id} data-message-index={ordinal}>{evidenceMessageLabel(message, ordinal)}</option>)}
+          {evidenceMessageId && !selectedEvidenceMessageIsVisible && <option value={evidenceMessageId} data-selected-fallback="true">
+            {evidenceMessage ? evidenceMessageLabel(evidenceMessage, selectedEvidenceMessageOrdinal)
+              : `${evidenceMessageId} · v${evidenceVersion} · ${evidenceMessagesFailed ? t.memoryEvidenceMessagesFailed : evidenceMessagesReady ? t.memoryEvidenceUnavailable : t.memoryEvidenceMessagesLoading}`}
+          </option>}
         </select></label>
-        <label className="memory-wide"><span>{t.memoryQuote}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} placeholder={evidenceMessage?.content.slice(0, 300) ?? ''} onChange={event => setEvidenceQuote(event.target.value)} /></label>
-        {evidenceMessagesLoaded && evidenceMessageId && !evidenceMessage && <p className="memory-unverified-note memory-wide">{t.memoryEvidenceUnavailableHint}</p>}
+        {evidenceSessionId && !evidenceMessagesReady && !evidenceMessagesFailed && <p className="memory-evidence-message-status memory-wide" role="status">{t.memoryEvidenceMessagesLoading}</p>}
+        {evidenceMessagesFailed && <p className="memory-evidence-message-status memory-wide" role="alert">{t.memoryEvidenceMessagesFailed} {t.memoryEvidenceUnavailableHint}</p>}
+        {evidenceMessagesReady && <>
+          {!filteredMessages.length && <p className="memory-evidence-message-status memory-wide" role="status">{messageSearch ? t.memoryEvidenceNoMessageMatches : t.memoryEvidenceNoMessages}</p>}
+          <p className="memory-evidence-message-range memory-wide" role="status">{t.memoryEvidenceMessageRange
+            .replace('{start}', evidenceMessageNumbers.format(filteredMessages.length ? currentEvidenceMessagePage * EVIDENCE_MESSAGE_PAGE_SIZE + 1 : 0))
+            .replace('{end}', evidenceMessageNumbers.format(currentEvidenceMessagePage * EVIDENCE_MESSAGE_PAGE_SIZE + visibleEvidenceMessages.length))
+            .replace('{total}', evidenceMessageNumbers.format(filteredMessages.length))}</p>
+          {evidenceMessagePageCount > 1 && <nav className="memory-evidence-message-pagination memory-wide" aria-label={t.memoryEvidenceMessagePagination}>
+            <button className="button secondary small" disabled={evidenceControlsBusy || currentEvidenceMessagePage === 0} onClick={() => changeEvidenceMessagePage(currentEvidenceMessagePage - 1)}>{t.prev}</button>
+            <span>{t.projectSessionPage.replace('{page}', evidenceMessageNumbers.format(currentEvidenceMessagePage + 1))
+              .replace('{pages}', evidenceMessageNumbers.format(evidenceMessagePageCount))}</span>
+            <button className="button secondary small" disabled={evidenceControlsBusy || currentEvidenceMessagePage + 1 >= evidenceMessagePageCount} onClick={() => changeEvidenceMessagePage(currentEvidenceMessagePage + 1)}>{t.next}</button>
+          </nav>}
+        </>}
+        <div className="memory-evidence-message-locate memory-wide"><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceMessagesReady || !evidenceMessage} onClick={locateEvidenceMessage}>{t.memoryEvidenceLocateMessage}</button></div>
+        <label className="memory-wide"><span>{t.memoryQuote}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} placeholder={evidenceMessage?.content.slice(0, 300) ?? ''} disabled={evidenceControlsBusy} onChange={event => { if (!evidenceControlsBusy) setEvidenceQuote(event.target.value); }} /></label>
+        {evidenceMessagesReady && evidenceMessageId && !evidenceMessage && <p className="memory-unverified-note memory-wide">{t.memoryEvidenceUnavailableHint}</p>}
       </>}
       {(evidenceKind === 'repository' || evidenceKind === 'test') && <>
         <label><span>{t.memoryReference}</span><input maxLength={1000} value={evidenceReference} placeholder={evidenceKind === 'repository' ? 'src/App.tsx:120' : 'npm test'} onChange={event => setEvidenceReference(event.target.value)} /></label>
@@ -959,7 +1063,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
-      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={!!working || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={!!working || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
+      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
