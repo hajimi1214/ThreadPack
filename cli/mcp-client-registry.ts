@@ -326,6 +326,17 @@ function validateIdentity(id: string, projectId: string): void {
   }
 }
 
+function validateOptionalProjectId(projectId: string | undefined): void {
+  // The legacy regex's $ anchor can stop before a final newline; a guard must cover the entire value.
+  if (projectId !== undefined && PROJECT_ID.exec(projectId)?.[0] !== projectId) throw new Error('Use a valid exact project ID.');
+}
+
+function assertClientProject(client: RegisteredMcpClient | undefined, projectId: string | undefined): void {
+  if (client && projectId !== undefined && client.projectId !== projectId) {
+    throw new Error('The MCP client does not belong to the requested project.');
+  }
+}
+
 function issueToken(): string {
   return randomBytes(32).toString('base64url');
 }
@@ -358,11 +369,14 @@ export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ 
   });
 }
 
-export async function rotateMcpClientToken(registryPath: string, id: string): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
+export async function rotateMcpClientToken(registryPath: string, id: string, projectId?: string): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
+  validateOptionalProjectId(projectId);
   return withRegistryLock(registryPath, async () => {
     const registry = await readRegistry(registryPath, false);
     const client = registry.clients.find(candidate => candidate.id === id);
+    // Compare the same locked snapshot that will be changed, before issuing a replacement secret.
+    assertClientProject(client, projectId);
     if (!client || client.revokedAt !== null) throw new Error('The MCP client is not active.');
     const token = issueToken();
     client.tokenHash = tokenDigest(token);
@@ -373,11 +387,13 @@ export async function rotateMcpClientToken(registryPath: string, id: string): Pr
   });
 }
 
-export async function revokeMcpClient(registryPath: string, id: string): Promise<RegisteredMcpClient> {
+export async function revokeMcpClient(registryPath: string, id: string, projectId?: string): Promise<RegisteredMcpClient> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
+  validateOptionalProjectId(projectId);
   return withRegistryLock(registryPath, async () => {
     const registry = await readRegistry(registryPath, false);
     const client = registry.clients.find(candidate => candidate.id === id);
+    assertClientProject(client, projectId);
     if (!client) throw new Error('The MCP client does not exist.');
     if (client.revokedAt === null) {
       client.revokedAt = Date.now();
@@ -388,9 +404,11 @@ export async function revokeMcpClient(registryPath: string, id: string): Promise
   });
 }
 
-export async function listMcpClients(registryPath: string): Promise<Omit<RegisteredMcpClient, 'tokenHash'>[]> {
+export async function listMcpClients(registryPath: string, projectId?: string): Promise<Omit<RegisteredMcpClient, 'tokenHash'>[]> {
+  validateOptionalProjectId(projectId);
   const registry = await readRegistry(registryPath, true);
-  return registry.clients.map(({ tokenHash: _tokenHash, ...client }) => client);
+  return registry.clients.filter(client => projectId === undefined || client.projectId === projectId)
+    .map(({ tokenHash: _tokenHash, ...client }) => client);
 }
 
 export async function authenticateMcpClient(options: {
@@ -439,10 +457,11 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
     process.stdout.write([
       'Manage local bearer credentials for MCP stdio clients.',
       '  threadpack mcp-client issue --registry <file> --id <id> --project-id <id> [--allow-candidate-updates] [--allow-task-coordination]',
-      '  threadpack mcp-client list --registry <file>',
-      '  threadpack mcp-client rotate --registry <file> --id <id>',
-      '  threadpack mcp-client revoke --registry <file> --id <id>',
+      '  threadpack mcp-client list --registry <file> [--project-id <id>]',
+      '  threadpack mcp-client rotate --registry <file> --id <id> [--project-id <id>]',
+      '  threadpack mcp-client revoke --registry <file> --id <id> [--project-id <id>]',
       'Tokens are printed once. The registry stores only token hashes. Use the token in the client process environment.',
+      'Use --project-id to filter list output and reject rotation or revocation of a client from another project.',
     ].join('\n') + '\n');
     return;
   }
@@ -450,6 +469,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
   const [action] = parsed.positionals;
   const registryPath = typeof parsed.values.registry === 'string' && parsed.values.registry.trim()
     ? resolve(parsed.values.registry) : '';
+  const projectId = typeof parsed.values['project-id'] === 'string' ? parsed.values['project-id'] : undefined;
   if (!registryPath || parsed.positionals.length !== 1) throw cliError();
 
   if (action === 'issue' && typeof parsed.values.id === 'string' && typeof parsed.values['project-id'] === 'string') {
@@ -463,20 +483,20 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
     process.stdout.write(`${JSON.stringify({ ...issued.client, token: issued.token, tokenDelivery: 'one-time-output' }, null, 2)}\n`);
     return;
   }
-  if (action === 'list' && !parsed.values.id && !parsed.values['project-id']
+  if (action === 'list' && !parsed.values.id
     && !parsed.values['allow-candidate-updates'] && !parsed.values['allow-task-coordination']) {
-    process.stdout.write(`${JSON.stringify(await listMcpClients(registryPath), null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify(await listMcpClients(registryPath, projectId), null, 2)}\n`);
     return;
   }
   if (action === 'rotate' && typeof parsed.values.id === 'string'
-    && !parsed.values['project-id'] && !parsed.values['allow-candidate-updates'] && !parsed.values['allow-task-coordination']) {
-    const rotated = await rotateMcpClientToken(registryPath, parsed.values.id);
+    && !parsed.values['allow-candidate-updates'] && !parsed.values['allow-task-coordination']) {
+    const rotated = await rotateMcpClientToken(registryPath, parsed.values.id, projectId);
     process.stdout.write(`${JSON.stringify({ ...rotated.client, token: rotated.token, tokenDelivery: 'one-time-output' }, null, 2)}\n`);
     return;
   }
   if (action === 'revoke' && typeof parsed.values.id === 'string'
-    && !parsed.values['project-id'] && !parsed.values['allow-candidate-updates'] && !parsed.values['allow-task-coordination']) {
-    const revoked = await revokeMcpClient(registryPath, parsed.values.id);
+    && !parsed.values['allow-candidate-updates'] && !parsed.values['allow-task-coordination']) {
+    const revoked = await revokeMcpClient(registryPath, parsed.values.id, projectId);
     const { tokenHash: _tokenHash, ...publicClient } = revoked;
     process.stdout.write(`${JSON.stringify(publicClient, null, 2)}\n`);
     return;

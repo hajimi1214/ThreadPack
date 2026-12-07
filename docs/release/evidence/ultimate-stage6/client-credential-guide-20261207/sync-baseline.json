@@ -1,0 +1,47 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:58:41+08:00",
+  "candidateBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "candidateBefore": "9a01c4c4c891028daf3ac59502ae0b1e049617dc",
+  "protectedRemoteReferences": {
+    "main": "77a197696480e8edebdc9bde7bca43443d3a759b",
+    "release-candidate/stage8-ui-followup-2026-12-03": "6d82d633d1fcb146d7ac24002871d5fbc387bfbc",
+    "release-candidate/third-round-stage5-baseline": "ac15da4b79e59776bfa3695250fc684c6a45f79a"
+  },
+  "protectedWorkspaces": [
+    {
+      "label": "original-main",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 21,
+      "totalFiles": 22,
+      "onlyDifferenceMatchesPriorPrivateObservation": true
+    },
+    {
+      "label": "stage5-baseline",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 4,
+      "totalFiles": 4
+    },
+    {
+      "label": "old-stage8",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 14,
+      "totalFiles": 14
+    }
+  ],
+  "localTraceArtifactsExcluded": 4,
+  "stagingMode": "Explicit core and synthetic evidence text/JSON paths; no recursive directory add. All traces remain local.",
+  "whitespaceReview": {
+    "fullStagedDiffCheckExitCode": 2,
+    "maintainedSourceAndDocumentationDiffCheckExitCode": 0,
+    "rawEvidenceWarningPaths": [
+      "docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/browser-output-run-1/mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium/error-context.md",
+      "docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/browser-run-1.txt",
+      "docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/final-typecheck.txt",
+      "docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/integrated-build-run-1.txt"
+    ],
+    "disposition": "Raw tool output retains original whitespace; no production, test or maintained documentation whitespace defects."
+  }
+}

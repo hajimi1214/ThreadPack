@@ -1,0 +1,9 @@
+{
+  "command": "npm run check",
+  "startedAt": "2026-12-07T18:50:40.5354661+08:00",
+  "finishedAt": "2026-12-07T18:50:57.5614702+08:00",
+  "exitCode": 0,
+  "scope": "Final TypeScript including four locator-only changes in new browser spec; production source unchanged since build",
+  "inputCount": 13,
+  "allInputsUnchanged": true
+}

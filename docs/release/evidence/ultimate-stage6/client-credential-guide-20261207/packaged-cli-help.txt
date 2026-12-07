@@ -1,0 +1,7 @@
+Manage local bearer credentials for MCP stdio clients.
+  threadpack mcp-client issue --registry <file> --id <id> --project-id <id> [--allow-candidate-updates] [--allow-task-coordination]
+  threadpack mcp-client list --registry <file> [--project-id <id>]
+  threadpack mcp-client rotate --registry <file> --id <id> [--project-id <id>]
+  threadpack mcp-client revoke --registry <file> --id <id> [--project-id <id>]
+Tokens are printed once. The registry stores only token hashes. Use the token in the client process environment.
+Use --project-id to filter list output and reject rotation or revocation of a client from another project.

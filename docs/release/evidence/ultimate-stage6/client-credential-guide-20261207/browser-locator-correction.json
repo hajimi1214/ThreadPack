@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-07T18:48:29.7552229+08:00",
+  "failure": "Run 1 failed before behavioral assertions because getByLabel with exact:true did not locate the native wrapped select.",
+  "observedAccessibility": "The retained error-context.md exposes combobox Credential operation and combobox Terminal shell with the expected accessible names.",
+  "correction": "Four test-only locator expressions changed to getByRole(combobox) with the exact localized accessible name. Production code and acceptance assertions unchanged.",
+  "firstRunExitCode": 1,
+  "priorSpecSha256": "de71d721dae075608d41f6a98e9cbef0eb7abdd60e5b7985b1a06d509be35a97",
+  "correctedSpecSha256": "3b3d5bbf86c3d3d47902946d46b644eebf06d0293e357c4c2c8c3628e7fbdbcb",
+  "rebuildRequired": false
+}

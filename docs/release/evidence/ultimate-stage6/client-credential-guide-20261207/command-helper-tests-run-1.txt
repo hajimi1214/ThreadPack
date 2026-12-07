@@ -1,0 +1,13 @@
+✔ client command arguments bind every operation to its exact project and preserve permission separation (4.5091ms)
+✔ client command validation rejects invalid identities, unsafe controls and directory paths without runnable output (0.811ms)
+✔ PowerShell falls back to exact argv JSON for special paths while POSIX quotes each literal argument (0.4557ms)
+✔ a leading-dash registry remains one parseable option value and locale keys cover the full guide (93.4449ms)
+✔ Windows PowerShell preserves generated argv through synthetic cmd and ps1 wrappers with spaces and Chinese paths (2104.7909ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4638.6856

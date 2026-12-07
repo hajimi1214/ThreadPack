@@ -1,0 +1,11 @@
+✔ optional project guards protect the locked registry and preserve legacy lifecycle calls (55822.8862ms)
+✔ CLI project guards scope client lists, reject cross-project writes without stdout, and retain old commands (62741.2514ms)
+✔ explicit empty or invalid project IDs fail before registry access in APIs and CLI (874.3735ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119999.4354

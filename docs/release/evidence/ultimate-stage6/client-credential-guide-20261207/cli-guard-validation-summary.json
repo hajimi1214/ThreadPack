@@ -1,0 +1,23 @@
+{
+  "status": "VERIFIED for the three focused source API and CLI parser tests",
+  "platform": "Windows",
+  "sourceFilesFrozen": true,
+  "execution": "cli-guard-execution-run-1.json",
+  "sourceBefore": "cli-guard-source-before.json",
+  "sourceAfter": "cli-guard-source-after.json",
+  "coverage": [
+    "Exact optional project guard; mismatches compared inside the registry update lock before token generation or record changes",
+    "Rejected direct API and source CLI rotation/revocation retain registry bytes and old-token authentication",
+    "Correct guarded rotation/revocation and already-revoked idempotency",
+    "Per-project list filtering; no-match empty list; unguarded legacy API and CLI compatibility",
+    "No token or object on rejected CLI stdout; token/hash omitted from lists and revocation output",
+    "Issue-only permission flags rejected on list/rotate/revoke; --registry=<path> parsed",
+    "Explicit empty and invalid project IDs, including trailing CR/LF, rejected before registry/lock creation"
+  ],
+  "limits": [
+    "No full suite, shared TypeScript check, production build, browser, Linux or other OS execution performed by this task",
+    "Source CLI parser was invoked through Node and tsx without compiling; packaged CLI awaits shared build",
+    "The guard is an operation-scoping check, not a new identity or OS isolation boundary",
+    "Wrong-project operations still create and clean the existing temporary registry lock; unchanged registry bytes do not mean zero filesystem writes"
+  ]
+}

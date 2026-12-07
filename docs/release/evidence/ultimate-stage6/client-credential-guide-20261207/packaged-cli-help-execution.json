@@ -1,0 +1,9 @@
+{
+  "command": "node dist-cli/threadpack.mjs mcp-client --help",
+  "startedAt": "2026-12-07T18:41:21.6698587+08:00",
+  "finishedAt": "2026-12-07T18:41:21.9021643+08:00",
+  "exitCode": 0,
+  "expectedOptionalProjectFlagsPresent": true,
+  "scope": "Built local CLI help only; no installed package, registry operation or token issuance",
+  "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+}

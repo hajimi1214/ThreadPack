@@ -1,0 +1,52 @@
+# Local MCP client commands and project guards
+
+This increment adds an operation guide to the existing MCP setup panel and an optional project check to the local credential CLI. It keeps the browser, project data and credential registry separate. The browser generates text for an operator to inspect and execute; it does not read the registry, issue a token, run a shell or observe the result.
+
+## Project check
+
+The existing credential APIs accept an optional exact project ID:
+
+```ts
+listMcpClients(registryPath, projectId?)
+rotateMcpClientToken(registryPath, clientId, projectId?)
+revokeMcpClient(registryPath, clientId, projectId?)
+```
+
+Omitting the argument preserves the existing registry-wide or ID-based behavior. An explicitly supplied empty or invalid ID fails validation. Comparison is case-sensitive and does not trim or normalize the ID.
+
+For rotation and revocation, the comparison occurs while holding the existing registry lock, after reading and locating the client and before changing fields, generating a replacement token or saving the registry. A mismatch raises a fixed error without disclosing the stored project ID or returning a token. The lock file is still created and cleaned up; refusal does not imply an absence of filesystem activity. A matching already-revoked record retains idempotent revocation semantics.
+
+Project-filtered listing removes token hashes as before and returns an empty array when no records match. It uses the existing registry read path without acquiring the update lock or introducing a write operation.
+
+The CLI accepts `--project-id` for `list`, `rotate` and `revoke`, in addition to the existing required argument for `issue`. The generated commands always include the current project's actual ID. Existing scripts can continue omitting this optional check. Operators should install a matching CLI version and inspect `threadpack mcp-client --help` before using the new forms.
+
+This check reduces wrong-project operations in a shared registry. It does not authenticate a human, establish a platform identity or protect the registry from another process running as the same OS user.
+
+## Browser output
+
+The guide reuses the setup panel's executable, registry path, resolved client ID, current project ID and two explicit write-permission selections. Its child component receives no token, token environment value, backup contents or registry handle. The parent retains its existing outer-whitespace cleanup for these setup fields; the helper preserves the resulting argument values. Input and selection state remain component-local, and switching projects remounts the setup panel.
+
+The authoritative output is a JSON object containing a single executable and an ordered argument array. This object is a parameter list, not MCP configuration or a shell command. It must not be pasted directly into a terminal.
+
+The default operation is `list`. `issue` grants read access and includes candidate-update and task-coordination flags only when the operator explicitly selects them in the existing setup fields. `list`, `rotate` and `revoke` do not inherit those issue-only flags. Rotation does not change permissions. Changing permissions requires a new identity and later revocation of the old identity; revocation preserves the old ID rather than freeing it for reuse.
+
+Inputs with control characters, line separators, a field longer than 4,096 characters or an invalid current project ID do not produce executable output. Operations other than `list` also require a valid client ID. Registry paths ending in a separator are rejected. Paths are not expanded from environment-variable or home-directory notation, and the executable field represents one executable rather than an expression containing arguments. Registry values use `--registry=<literal>` so a leading hyphen remains part of the value rather than a new CLI option.
+
+The guide also renders a command for the selected shell:
+
+- PowerShell executable and registry-path text accepts Unicode letters and numbers, ASCII spaces, and `_ . : / \ -`. Other otherwise valid paths retain the JSON parameter list and a localized explanation instead of a command. This includes some ordinary paths, such as `Program Files (x86)`.
+- POSIX output quotes each argument independently, including embedded apostrophes. Its presence does not establish compatibility with a particular external wrapper or client.
+
+PowerShell quoting alone cannot guarantee arbitrary arguments through `.cmd` and `.bat` wrappers: native argument handling can fall back to legacy parsing. See [Microsoft's argument-passing documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_parsing?view=powershell-7.5#passing-arguments-that-contain-quote-characters). The conservative output does not use `cmd /c`, `--%`, an execution bridge or `Start-Process` to bypass this boundary.
+
+## Secret delivery and execution boundary
+
+Tokens generated by `issue` and `rotate` remain one-time CLI output. They must not be pasted into project memory, reports or logs. The guide neither receives a token nor displays a claim that a credential was created, rotated or revoked. Previewing a command does not inspect ACLs, the existence of a file, installed CLI versions or actual client configuration.
+
+Revoking a credential does not withdraw previously copied project data and cannot restrict an external client's other tools. This increment therefore does not resolve the recorded WorkBuddy local-file-access P1 or establish the real cross-AI acceptance chains.
+
+## Verification boundaries
+
+Focused registry tests, command-rendering tests, synthetic Windows wrapper checks and a scoped Chromium UI flow provide separate evidence. Source review, a build, simulated shell wrappers and UI stubs must not be reported as real client credential management or model calls. Actual results, retained failures and source hashes belong in the [phase report](../release/phase-reports/ultimate-stage6-client-credential-guide.md).
+
+Implementation sources: [registry and CLI](../../cli/mcp-client-registry.ts), [command helper](../../src/projects/mcp-client-command.ts), [guide component](../../src/projects/McpClientCommandGuide.tsx), [registry tests](../../tests/mcp-client-project-guard.test.ts), [helper tests](../../tests/mcp-client-command.test.ts) and [browser flow](../../tests/browser/mcp-client-command-guide.spec.ts).

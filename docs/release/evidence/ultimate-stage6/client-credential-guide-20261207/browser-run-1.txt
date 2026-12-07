@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+(node:28112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\mcp-client-command-guide.spec.ts:49:1 › client credential command guide is scoped, localized, non-executing and isolated across projects (9.1s)
+
+
+  1) [chromium] › tests\browser\mcp-client-command-guide.spec.ts:49:1 › client credential command guide is scoped, localized, non-executing and isolated across projects › five languages keep the disclosure keyboard accessible and the argument preview read-only 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: locator('.project-dialog').locator('.mcp-setup-guide').locator('.mcp-client-command-guide').locator('.mcp-client-command-content').getByLabel('Credential operation', { exact: true })
+    Expected: "list"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" locator('.project-dialog').locator('.mcp-setup-guide').locator('.mcp-client-command-guide').locator('.mcp-client-command-content').getByLabel('Credential operation', { exact: true }) with timeout 5000ms
+      - waiting for locator('.project-dialog').locator('.mcp-setup-guide').locator('.mcp-client-command-guide').locator('.mcp-client-command-content').getByLabel('Credential operation', { exact: true })
+
+
+      122 |       await page.keyboard.press('Enter');
+      123 |       await expect(commandGuide).toHaveJSProperty('open', true);
+    > 124 |       await expect(commandContent.getByLabel(text.mcpClientCommandOperation, { exact: true })).toHaveValue('list');
+          |                                                                                                ^
+      125 |       await expect(commandContent.getByLabel(text.mcpClientCommandShell, { exact: true })).toHaveValue('powershell');
+      126 |       const argumentsPreview = commandContent.getByLabel(text.mcpClientCommandArguments, { exact: true });
+      127 |       const shellPreview = commandContent.getByLabel(text.mcpClientCommandPreview, { exact: true });
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\mcp-client-command-guide.spec.ts:124:96
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\mcp-client-command-guide.spec.ts:115:3
+
+    Error Context: docs\release\evidence\ultimate-stage6\client-credential-guide-20261207\browser-output-run-1\mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    docs\release\evidence\ultimate-stage6\client-credential-guide-20261207\browser-output-run-1\mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\release\evidence\ultimate-stage6\client-credential-guide-20261207\browser-output-run-1\mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\mcp-client-command-guide.spec.ts:49:1 › client credential command guide is scoped, localized, non-executing and isolated across projects 

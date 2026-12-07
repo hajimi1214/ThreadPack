@@ -1,0 +1,20 @@
+{
+  "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/mcp-client-command-guide.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/browser-output-run-2 --reporter=list",
+  "startedAt": "2026-12-07T18:48:30.9387769+08:00",
+  "finishedAt": "2026-12-07T18:49:14.1804367+08:00",
+  "exitCode": 0,
+  "scope": "One corrected-selector client credential command guide Chromium test, one worker, zero retries, existing preview reused without build.",
+  "tests": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "browser": "chromium",
+    "workers": 1,
+    "retries": 0,
+    "testSeconds": 32.9,
+    "runnerSeconds": 37.4
+  },
+  "sourcesUnchangedDuringRun": true,
+  "previewMatchesDistBeforeAndAfter": true
+}

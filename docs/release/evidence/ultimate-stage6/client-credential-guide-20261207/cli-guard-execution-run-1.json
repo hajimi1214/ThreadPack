@@ -1,0 +1,16 @@
+{
+  "command": "npx tsx --test --test-concurrency=1 tests/mcp-client-project-guard.test.ts",
+  "startedAt": "2026-12-07T18:34:19.7633684+08:00",
+  "finishedAt": "2026-12-07T18:36:21.7592721+08:00",
+  "exitCode": 0,
+  "scope": "Only the new project-guard test file; production registry APIs and source CLI command parser, real synthetic private registry directory; no build; captured tokens remain in memory.",
+  "tests": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "runnerMilliseconds": 119999.4354
+  },
+  "sourcesUnchangedDuringRun": true
+}

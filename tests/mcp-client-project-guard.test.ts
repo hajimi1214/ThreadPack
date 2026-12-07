@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, readdir, rmdir, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import {
+  authenticateMcpClient, issueMcpClient, listMcpClients, revokeMcpClient, rotateMcpClientToken,
+} from '../cli/mcp-client-registry';
+
+const mismatch = 'The MCP client does not belong to the requested project.';
+let folder: string;
+
+before(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'threadpack-client-project-guard-'));
+  if (process.platform !== 'win32') return;
+  const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = [
+    "$ProgressPreference = 'SilentlyContinue'",
+    "$ErrorActionPreference = 'Stop'",
+    '$path = $env:THREADPACK_TEST_FOLDER',
+    '$acl = Get-Acl -LiteralPath $path',
+    '$acl.SetAccessRuleProtection($true, $false)',
+    'foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }',
+    '$identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")), (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")))',
+    'foreach ($identity in $identities) { $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow); $acl.AddAccessRule($rule) }',
+    'Set-Acl -LiteralPath $path -AclObject $acl',
+  ].join('; ');
+  const secured = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+    Buffer.from(script, 'utf16le').toString('base64')], {
+    encoding: 'utf8', timeout: 10_000, windowsHide: true,
+    env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_TEST_FOLDER: folder },
+  });
+  assert.equal(secured.status, 0, 'The synthetic registry directory must have private Windows ACLs.');
+});
+
+after(async () => {
+  if (!folder) return;
+  for (const entry of await readdir(folder)) await unlink(join(folder, entry));
+  await rmdir(folder);
+});
+
+async function issue(registryPath: string, id: string, projectId: string): Promise<string> {
+  return (await issueMcpClient({ registryPath, id, projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false })).token;
+}
+
+async function authenticate(registryPath: string, id: string, projectId: string, token: string): Promise<void> {
+  await authenticateMcpClient({ registryPath, id, projectId, token,
+    requireCandidateUpdates: false, requireTaskCoordination: false });
+}
+
+function runCommand(args: string[]) {
+  const moduleUrl = new URL('../cli/mcp-client-registry.ts', import.meta.url).href;
+  const script = `import { runMcpClientCommand } from ${JSON.stringify(moduleUrl)};
+    try { await runMcpClientCommand(process.argv.slice(1)); }
+    catch (error) { process.stderr.write(error instanceof Error ? error.message : 'Registry command failed.'); process.exitCode = 1; }`;
+  return spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', script, '--', ...args], {
+    encoding: 'utf8', timeout: 30_000, windowsHide: true,
+  });
+}
+
+test('optional project guards protect the locked registry and preserve legacy lifecycle calls', async () => {
+  const registryPath = join(folder, 'direct-registry.json');
+  const projectA = 'Guard.Project:A';
+  const projectB = 'guard.project:b';
+  const tokenA = await issue(registryPath, 'client-a', projectA);
+  const tokenB = await issue(registryPath, 'client-b', projectB);
+  const original = await readFile(registryPath);
+
+  for (const wrongProject of [projectB, 'guard.project:a']) {
+    await assert.rejects(rotateMcpClientToken(registryPath, 'client-a', wrongProject), { message: mismatch });
+    await assert.rejects(revokeMcpClient(registryPath, 'client-a', wrongProject), { message: mismatch });
+    assert.ok((await readFile(registryPath)).equals(original), 'Rejected guarded operations must leave registry bytes unchanged.');
+    await authenticate(registryPath, 'client-a', projectA, tokenA);
+  }
+  assert.deepEqual((await listMcpClients(registryPath, projectA)).map(client => client.id), ['client-a']);
+  assert.deepEqual((await listMcpClients(registryPath, projectB)).map(client => client.id), ['client-b']);
+  assert.deepEqual(await listMcpClients(registryPath, 'missing-project'), []);
+  const legacyList = await listMcpClients(registryPath);
+  assert.deepEqual(legacyList.map(client => client.id), ['client-a', 'client-b']);
+  assert.ok(legacyList.every(client => !('tokenHash' in client) && !('token' in client)), 'Lists must omit secret material.');
+
+  const rotated = await rotateMcpClientToken(registryPath, 'client-a', projectA);
+  assert.ok(rotated.token !== tokenA, 'A valid guarded rotation must replace the token.');
+  await assert.rejects(authenticate(registryPath, 'client-a', projectA, tokenA), /credential is invalid/);
+  await authenticate(registryPath, 'client-a', projectA, rotated.token);
+  const revoked = await revokeMcpClient(registryPath, 'client-a', projectA);
+  assert.ok(revoked.revokedAt !== null);
+  const revokedBytes = await readFile(registryPath);
+  assert.equal((await revokeMcpClient(registryPath, 'client-a', projectA)).revokedAt, revoked.revokedAt);
+  await assert.rejects(revokeMcpClient(registryPath, 'client-a', projectB), { message: mismatch });
+  await assert.rejects(rotateMcpClientToken(registryPath, 'client-a', projectB), { message: mismatch });
+  assert.ok((await readFile(registryPath)).equals(revokedBytes), 'Idempotent and wrong-project revocations must preserve the registry.');
+  await assert.rejects(authenticate(registryPath, 'client-a', projectA, rotated.token), /credential is invalid/);
+
+  const legacyRotation = await rotateMcpClientToken(registryPath, 'client-b');
+  await assert.rejects(authenticate(registryPath, 'client-b', projectB, tokenB), /credential is invalid/);
+  await authenticate(registryPath, 'client-b', projectB, legacyRotation.token);
+  assert.ok((await revokeMcpClient(registryPath, 'client-b')).revokedAt !== null);
+  assert.ok(!(await readdir(folder)).some(name => name.endsWith('.lock')), 'All completed operations must release their temporary locks.');
+});
+
+test('CLI project guards scope client lists, reject cross-project writes without stdout, and retain old commands', async () => {
+  const registryPath = join(folder, 'cli-registry.json');
+  const token = await issue(registryPath, 'cli-a', 'cli-project-a');
+  await issue(registryPath, 'cli-b', 'cli-project-b');
+  const original = await readFile(registryPath);
+  const args = [`--registry=${registryPath}`];
+
+  for (const action of ['rotate', 'revoke']) {
+    const rejected = runCommand([action, ...args, '--id', 'cli-a', '--project-id', 'cli-project-b']);
+    assert.equal(rejected.status, 1, 'Cross-project CLI operations must fail.');
+    assert.ok(rejected.stdout.length === 0, 'A rejected operation must not deliver an object or token.');
+    assert.ok(rejected.stderr === mismatch, 'Project mismatch diagnostics must remain static.');
+    assert.ok((await readFile(registryPath)).equals(original), 'Cross-project CLI rejection must preserve registry bytes.');
+    await authenticate(registryPath, 'cli-a', 'cli-project-a', token);
+  }
+  const filtered = runCommand(['list', ...args, '--project-id', 'cli-project-a']);
+  assert.equal(filtered.status, 0, 'Project-filtered list must succeed.');
+  assert.ok(filtered.stderr.length === 0, 'Successful project-filtered listing must not emit diagnostics.');
+  assert.deepEqual((JSON.parse(filtered.stdout) as { id: string }[]).map(client => client.id), ['cli-a']);
+  assert.ok(!filtered.stdout.includes(token) && !filtered.stdout.includes('tokenHash'), 'CLI list must omit token material.');
+  const empty = runCommand(['list', ...args, '--project-id', 'cli-project-absent']);
+  assert.equal(empty.status, 0);
+  const noClients: unknown = JSON.parse(empty.stdout);
+  assert.ok(Array.isArray(noClients) && noClients.length === 0, 'A project with no clients must produce an empty list.');
+
+  for (const action of ['list', 'rotate', 'revoke']) {
+    for (const permission of ['--allow-candidate-updates', '--allow-task-coordination']) {
+      const rejected = runCommand([action, ...args, ...(action === 'list' ? [] : ['--id', 'cli-a']),
+        '--project-id', 'cli-project-a', permission]);
+      assert.equal(rejected.status, 1, 'Only issue may accept permission-grant flags.');
+      assert.ok(rejected.stdout.length === 0, 'Invalid permission combinations must not emit an object or token.');
+    }
+  }
+  assert.ok((await readFile(registryPath)).equals(original), 'Invalid permission combinations must preserve registry bytes.');
+
+  const rotated = runCommand(['rotate', ...args, '--id', 'cli-a', '--project-id', 'cli-project-a']);
+  assert.equal(rotated.status, 0, 'Matching-project CLI rotation must succeed.');
+  assert.ok(rotated.stderr.length === 0, 'Successful project-guarded rotation must not emit diagnostics.');
+  const replacement = JSON.parse(rotated.stdout) as { token: string; tokenDelivery: string; projectId: string };
+  assert.ok(/^[A-Za-z0-9_-]{43}$/.test(replacement.token), 'A successful rotation must deliver a valid token.');
+  assert.equal(replacement.tokenDelivery, 'one-time-output');
+  assert.equal(replacement.projectId, 'cli-project-a');
+  await assert.rejects(authenticate(registryPath, 'cli-a', 'cli-project-a', token), /credential is invalid/);
+  await authenticate(registryPath, 'cli-a', 'cli-project-a', replacement.token);
+  const revoked = runCommand(['revoke', ...args, '--id', 'cli-a', '--project-id', 'cli-project-a']);
+  assert.equal(revoked.status, 0, 'Matching-project CLI revocation must succeed.');
+  assert.ok((JSON.parse(revoked.stdout) as { revokedAt: number | null }).revokedAt !== null);
+  assert.ok(!revoked.stdout.includes(replacement.token) && !revoked.stdout.includes('tokenHash'));
+  await assert.rejects(authenticate(registryPath, 'cli-a', 'cli-project-a', replacement.token), /credential is invalid/);
+
+  const legacyList = runCommand(['list', ...args]);
+  assert.equal(legacyList.status, 0);
+  assert.equal((JSON.parse(legacyList.stdout) as unknown[]).length, 2);
+  const legacyRotation = runCommand(['rotate', ...args, '--id', 'cli-b']);
+  assert.equal(legacyRotation.status, 0, 'Existing unguarded rotation commands remain compatible.');
+  assert.equal(runCommand(['revoke', ...args, '--id', 'cli-b']).status, 0);
+});
+
+test('explicit empty or invalid project IDs fail before registry access in APIs and CLI', async () => {
+  const missingRegistry = join(folder, 'not-created.json');
+  for (const invalid of ['', ' project-a', 'project-a ', 'project/a', 'project\n-a', 'project-a\n', 'project-a\r']) {
+    await assert.rejects(listMcpClients(missingRegistry, invalid), { message: 'Use a valid exact project ID.' });
+    await assert.rejects(rotateMcpClientToken(missingRegistry, 'client-a', invalid), { message: 'Use a valid exact project ID.' });
+    await assert.rejects(revokeMcpClient(missingRegistry, 'client-a', invalid), { message: 'Use a valid exact project ID.' });
+  }
+  for (const action of ['list', 'rotate', 'revoke']) {
+    const rejected = runCommand([action, '--registry', missingRegistry, ...(action === 'list' ? [] : ['--id', 'client-a']), '--project-id=']);
+    assert.equal(rejected.status, 1);
+    assert.ok(rejected.stdout.length === 0, 'Invalid project guards must not emit an object or token.');
+    assert.ok(rejected.stderr === 'Use a valid exact project ID.', 'Invalid-project diagnostics must remain static.');
+  }
+  assert.ok(!(await readdir(folder)).some(name => name.startsWith('not-created.json')), 'Invalid guards must not create a registry or lock.');
+});

@@ -1,0 +1,97 @@
+{
+  "capturedAt": "2026-12-07T18:45:51.9645640+08:00",
+  "files": [
+    {
+      "path": "src/projects/mcp-client-command.ts",
+      "sha256": "5771833d36e2b1d013deae9bd0725bb5bdaf163be7a6b5d8e220de25ff9023a4",
+      "bytes": 3108,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/projects/McpClientCommandGuide.tsx",
+      "sha256": "66aac54993889126f44a4b5f1216b72f83e13fb5fea70d607fb11b010a6a163a",
+      "bytes": 3466,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/projects/McpSetupGuide.tsx",
+      "sha256": "f9c2447d19750da769eaaeb5d20209905d77a6e04a041e06edb6d3a486e59f2f",
+      "bytes": 12480,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/projects/projects.css",
+      "sha256": "1df56b3a9e83a46d0e20c39d2f342bad1dc28171965fe5bd8ae76eeaa4eed951",
+      "bytes": 33743,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/en.ts",
+      "sha256": "08aef35138b5ed50b55782f2a3f0a91caaa7380e86a5924e8ba86b710c77e512",
+      "bytes": 49624,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "sha256": "0e90d06faee38528ea62a33ed51aaa68281ff5afb197c7b8a6de338303980a26",
+      "bytes": 47505,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "sha256": "f1edc98867402b4ac98e69a9c1223947977886a76fa40829e988c787e22a8079",
+      "bytes": 62939,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "sha256": "8b01a2476a9608eeb2af0d910c5d1b0580d98e464ee96aea7acaf20516f57257",
+      "bytes": 57609,
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/es.ts",
+      "sha256": "15bb3eedcbcdaf9eb3ce1db7c3d1b08acbd8479fc4022ef9c3069e0d30285aea",
+      "bytes": 56004,
+      "matchesBefore": true
+    },
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "sha256": "4d0521f395d0edb0683b94f176445fcb9ccc381d5fe8ce32e04af6d9a51f14e3",
+      "bytes": 25085,
+      "matchesBefore": true
+    },
+    {
+      "path": "tests/mcp-client-command.test.ts",
+      "sha256": "aeb28579246715842bce252e079693483ac9b1de4219da5586c644190bab16c5",
+      "bytes": 7654,
+      "matchesBefore": true
+    },
+    {
+      "path": "tests/mcp-client-project-guard.test.ts",
+      "sha256": "320918af485112947e5627c236b275496e969c1d8fe29d73eae7b38417a772d3",
+      "bytes": 11919,
+      "matchesBefore": true
+    },
+    {
+      "path": "tests/browser/mcp-client-command-guide.spec.ts",
+      "sha256": "de71d721dae075608d41f6a98e9cbef0eb7abdd60e5b7985b1a06d509be35a97",
+      "bytes": 16162,
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/index.html",
+      "sha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc",
+      "bytes": 1509334,
+      "matchesBefore": true
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+      "bytes": 382913,
+      "matchesBefore": true
+    }
+  ],
+  "unchangedCount": 15,
+  "fileCount": 15
+}

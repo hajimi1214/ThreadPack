@@ -1,0 +1,12 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:58:41+08:00",
+  "artifacts": [
+    {
+      "path": "browser-output-run-1/mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium/trace.zip",
+      "bytes": 4890354,
+      "sha256": "b1e99a155822bb6759d67311965c884ac3fd63e1d9a3086cb8ec6c3efd185089",
+      "includedInGit": false,
+      "reason": "Retained local Playwright trace for the first failed locator attempt; text output and failure context are committed."
+    }
+  ]
+}

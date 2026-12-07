@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-12-07T18:50:20.9207292+08:00",
+  "status": "VERIFIED for one scoped Chromium UI flow only",
+  "firstAttempt": {
+    "tests": 1,
+    "passed": 0,
+    "failed": 1,
+    "exitCode": 1,
+    "failure": "Exact getByLabel did not locate the native wrapped select; retained accessibility snapshot showed exact combobox names.",
+    "laterAssertionsReached": false
+  },
+  "correction": "Only four test locator expressions changed to exact accessible-name combobox locators. No production or assertion changes.",
+  "finalAttempt": {
+    "tests": 1,
+    "passed": 1,
+    "failed": 0,
+    "exitCode": 0,
+    "workers": 1,
+    "retries": 0,
+    "testSeconds": 32.9,
+    "runnerSeconds": 37.4
+  },
+  "testSourceSha256": "3b3d5bbf86c3d3d47902946d46b644eebf06d0293e357c4c2c8c3628e7fbdbcb",
+  "sourceFilesUnchanged": 15,
+  "previewBytes": 1509334,
+  "previewSha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc",
+  "coverage": [
+    "Five localized languages at 390px, keyboard disclosures and text selection",
+    "Literal independent argument expectations for all operations and opt-in grants",
+    "PowerShell argv fallback, POSIX apostrophe quoting and invalid internal tab input",
+    "Synthetic configuration token excluded from command guide",
+    "No observed network, native picker, file chooser or extra clipboard calls",
+    "Full real project IndexedDB record snapshots unchanged",
+    "Existing configuration copy with stub clipboard",
+    "Project switch resets inherited fields and command operation/shell"
+  ],
+  "limits": [
+    "Only Chromium, not Firefox or WebKit; no complete regression suite",
+    "No actual CLI issuance, rotation, revocation or external MCP client call in this UI test",
+    "Clipboard and native picker interfaces are instrumented stubs",
+    "IndexedDB equality proves no observed record mutation, not an absence of reads",
+    "No full assistive-technology or operating-system permission acceptance",
+    "The retained failed trace remains local and should not be committed"
+  ]
+}

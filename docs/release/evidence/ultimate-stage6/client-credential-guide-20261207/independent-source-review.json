@@ -1,0 +1,50 @@
+{
+  "recordedAt": "2026-12-07T18:45:34.1073277+08:00",
+  "reviewer": "/root/credential_increment_review",
+  "agentType": "code-reviewer",
+  "method": "Independent static source review; no tests or real credential operations",
+  "conclusion": "No blocking issue found",
+  "productionFrozen": true,
+  "findings": [],
+  "reviewedFiles": [
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "sha256": "4d0521f395d0edb0683b94f176445fcb9ccc381d5fe8ce32e04af6d9a51f14e3"
+    },
+    {
+      "path": "src/projects/mcp-client-command.ts",
+      "sha256": "5771833d36e2b1d013deae9bd0725bb5bdaf163be7a6b5d8e220de25ff9023a4"
+    },
+    {
+      "path": "src/projects/McpClientCommandGuide.tsx",
+      "sha256": "66aac54993889126f44a4b5f1216b72f83e13fb5fea70d607fb11b010a6a163a"
+    },
+    {
+      "path": "src/projects/McpSetupGuide.tsx",
+      "sha256": "f9c2447d19750da769eaaeb5d20209905d77a6e04a041e06edb6d3a486e59f2f"
+    },
+    {
+      "path": "tests/mcp-client-project-guard.test.ts",
+      "sha256": "320918af485112947e5627c236b275496e969c1d8fe29d73eae7b38417a772d3"
+    },
+    {
+      "path": "tests/mcp-client-command.test.ts",
+      "sha256": "aeb28579246715842bce252e079693483ac9b1de4219da5586c644190bab16c5"
+    },
+    {
+      "path": "tests/browser/mcp-client-command-guide.spec.ts",
+      "sha256": "de71d721dae075608d41f6a98e9cbef0eb7abdd60e5b7985b1a06d509be35a97"
+    }
+  ],
+  "alsoReviewed": [
+    "five locale additions",
+    "local CSS",
+    "architecture and phase report initial drafts"
+  ],
+  "testIterationBoundary": "Browser run-1 used the reviewed spec above and failed on a select-label locator. Any subsequent test-only locator fix has separate hashes and runtime evidence; this review record does not retroactively certify changed test bytes.",
+  "excluded": [
+    "Real clients and installed packages",
+    "Full regression suites",
+    "Stage or product completion"
+  ]
+}

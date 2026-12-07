@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-12-07T18:40:04.1980730+08:00",
+  "files": [
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "sha256": "4d0521f395d0edb0683b94f176445fcb9ccc381d5fe8ce32e04af6d9a51f14e3",
+      "bytes": 25085,
+      "unchangedSinceBeforeRun": true
+    },
+    {
+      "path": "tests/mcp-client-project-guard.test.ts",
+      "sha256": "320918af485112947e5627c236b275496e969c1d8fe29d73eae7b38417a772d3",
+      "bytes": 11919,
+      "unchangedSinceBeforeRun": true
+    }
+  ],
+  "allFilesUnchanged": true
+}

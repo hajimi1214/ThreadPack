@@ -1,0 +1,186 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:58:41+08:00",
+  "baseCommit": "9a01c4c4c891028daf3ac59502ae0b1e049617dc",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob; text uses repository LF attributes. Original execution-time raw-byte hashes retain their documented scope.",
+  "validation": {
+    "helper": {
+      "passed": 5,
+      "failed": 0,
+      "exitCode": 0,
+      "evidence": "command-helper-execution-run-1.json",
+      "scope": "Pure command rendering and synthetic Windows cmd/ps1 argv forwarding; no real registry."
+    },
+    "registry": {
+      "passed": 3,
+      "failed": 0,
+      "exitCode": 0,
+      "evidence": "cli-guard-execution-run-1.json",
+      "scope": "Source APIs and source CLI subprocesses with private temporary synthetic registries."
+    },
+    "productionBuild": {
+      "exitCode": 0,
+      "evidence": "integrated-build-execution-run-1.json",
+      "scope": "TypeScript and production Web/CLI before four locator-only browser test changes; production remains unchanged."
+    },
+    "finalTypecheck": {
+      "exitCode": 0,
+      "evidence": "final-typecheck-execution.json",
+      "scope": "Final source including corrected browser test."
+    },
+    "builtCliHelp": {
+      "exitCode": 0,
+      "evidence": "packaged-cli-help-execution.json",
+      "scope": "Built CLI help only; not installed package or registry mutation."
+    },
+    "browserAttempts": [
+      {
+        "passed": 0,
+        "failed": 1,
+        "exitCode": 1,
+        "evidence": "browser-execution-run-1.json",
+        "reason": "Wrapped native select not found by exact getByLabel; later assertions not reached."
+      },
+      {
+        "passed": 1,
+        "failed": 0,
+        "exitCode": 0,
+        "workers": 1,
+        "retries": 0,
+        "evidence": "browser-execution-run-2.json",
+        "scope": "One corrected-locator Chromium flow; no production or assertion changes; same preview without rebuilding."
+      }
+    ],
+    "review": "independent-source-review.json records no blocking defect for frozen production and original tests; it does not retroactively certify the four final test-only locator changes.",
+    "notVerified": [
+      "Real browser-to-registry bridge or live credential dashboard",
+      "Real external clients and cross-AI handoff",
+      "Full regression suite and other browser engines",
+      "Native clipboard/picker permissions and manual assistive technology",
+      "Installed package, arbitrary wrappers and other operating systems",
+      "Complete Stage 6/8/9 acceptance"
+    ]
+  },
+  "sources": [
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "gitBlob": "5cf52a8d7073b5611bb9d1c1a7bb47d3ff463404",
+      "sha256": "4d0521f395d0edb0683b94f176445fcb9ccc381d5fe8ce32e04af6d9a51f14e3",
+      "bytes": 25085
+    },
+    {
+      "path": "src/projects/mcp-client-command.ts",
+      "gitBlob": "3d6b1f80548453239d0c3d142e998313b71be784",
+      "sha256": "5771833d36e2b1d013deae9bd0725bb5bdaf163be7a6b5d8e220de25ff9023a4",
+      "bytes": 3108
+    },
+    {
+      "path": "src/projects/McpClientCommandGuide.tsx",
+      "gitBlob": "8fde62f4f4e48cd1f316780dae7ac1bbf7ee971f",
+      "sha256": "66aac54993889126f44a4b5f1216b72f83e13fb5fea70d607fb11b010a6a163a",
+      "bytes": 3466
+    },
+    {
+      "path": "src/projects/McpSetupGuide.tsx",
+      "gitBlob": "66266e983dde97e7aa765b4024d9594f3d0df994",
+      "sha256": "f9c2447d19750da769eaaeb5d20209905d77a6e04a041e06edb6d3a486e59f2f",
+      "bytes": 12480
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "d5a1e030fa718ad38aa7633cde8e3b2aef41b45f",
+      "sha256": "1df56b3a9e83a46d0e20c39d2f342bad1dc28171965fe5bd8ae76eeaa4eed951",
+      "bytes": 33743
+    },
+    {
+      "path": "src/locales/en.ts",
+      "gitBlob": "d20875668f40df2c9d83faf7f07284ad97611d10",
+      "sha256": "af309a0f06dd643f8f0465186f0019885bb6b8aeb644abb1482ad477b2fbf639",
+      "bytes": 49257
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "gitBlob": "30e5669bd5bc02b78f0aef24979e778197c6888d",
+      "sha256": "1a82de2baa3a17efb80bfaf76f7e64c79d8e9bded2b5ba8797d95276a8915ecc",
+      "bytes": 47139
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "gitBlob": "ed22d045d5ce69394858abd33dd1f86143225804",
+      "sha256": "860420abfbd5f4c78f2a91f4f9c3dc8704fc630294bdeb81779ef9260baf04a6",
+      "bytes": 62569
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "gitBlob": "c11600d2a26b63d6af9ade307786633605e7f27f",
+      "sha256": "29614cb0d48eac1c5908b63245ea5e845431afb56f59e674eb97c9951b744474",
+      "bytes": 57131
+    },
+    {
+      "path": "src/locales/es.ts",
+      "gitBlob": "bab39c4b5b88a793443c956dee07ca23edfd5b2f",
+      "sha256": "2eda03bad9754c0e649403e98a4231dc4ee388b52039b20203bf3e230a017c55",
+      "bytes": 55526
+    },
+    {
+      "path": "tests/mcp-client-command.test.ts",
+      "gitBlob": "aff911303da57742f58536dec702be0ccb04df24",
+      "sha256": "aeb28579246715842bce252e079693483ac9b1de4219da5586c644190bab16c5",
+      "bytes": 7654
+    },
+    {
+      "path": "tests/mcp-client-project-guard.test.ts",
+      "gitBlob": "56338aa8a7d4ac3a32d63319bcc334178d1b3f5b",
+      "sha256": "320918af485112947e5627c236b275496e969c1d8fe29d73eae7b38417a772d3",
+      "bytes": 11919
+    },
+    {
+      "path": "tests/browser/mcp-client-command-guide.spec.ts",
+      "gitBlob": "497c616a3b916c5299c65ae86b3aa93b358cac7a",
+      "sha256": "3b3d5bbf86c3d3d47902946d46b644eebf06d0293e357c4c2c8c3628e7fbdbcb",
+      "bytes": 16230
+    },
+    {
+      "path": "docs/architecture/mcp-client-command-guide.md",
+      "gitBlob": "8ba79e134e8be339b9a0e952fa91277e642297df",
+      "sha256": "f8c04dc1c4a359c11601990f4d3444b996186f34a40586cf8365b480a396cbcf",
+      "bytes": 6420
+    },
+    {
+      "path": "docs/release/phase-reports/ultimate-stage6-client-credential-guide.md",
+      "gitBlob": "3c8d3af67b2666f08cff9a8e87a0d52b5a0436e8",
+      "sha256": "2b16cfb3f48540cd733ad56f8c0874583b1f70c96794f7693978d4ccaf599e17",
+      "bytes": 9792
+    },
+    {
+      "path": "docs/security/local-mcp-client-authentication.md",
+      "gitBlob": "609c4f359fe0081fac7961c2e6ba37206f7f9943",
+      "sha256": "278ba5e649d993d5bb9da32948e83cba29b8e8e9e4d0fe1a1d8e753514773b6e",
+      "bytes": 7967
+    },
+    {
+      "path": "docs/usage/project-memory-review.en.md",
+      "gitBlob": "79cb6257e958330e0867f01ea063024e43ab1c2d",
+      "sha256": "ca8a43e1d09a06769b5bc0af7096bb5ae028298f64674a5f98d902c0a93513cc",
+      "bytes": 25895
+    },
+    {
+      "path": "docs/usage/project-memory-review.md",
+      "gitBlob": "43fe3cf57a77b055a30936410f37884cbee622cc",
+      "sha256": "8fb2b0b8501af751a419fbbd42e264dd24a66f16b9c6d71c4de9d268bba43340",
+      "bytes": 23302
+    },
+    {
+      "path": "docs/roadmap/ultimate-product-roadmap.md",
+      "gitBlob": "23e2bb84fd18536f5bc97fe5de53886eef8f6709",
+      "sha256": "fa6618ba7337ecc2c119473e77e10e1a340a73b77998629d1485a604e51e0c68",
+      "bytes": 59906
+    },
+    {
+      "path": "docs/testing/acceptance-matrix.md",
+      "gitBlob": "ac887c0833c050fecfd3a5a98cce5c5f1ba31dbc",
+      "sha256": "e0ea6d5c218430cf5cd70d531a1f4656a5965945084c02ed2fbca25acaed82db",
+      "bytes": 92018
+    }
+  ]
+}

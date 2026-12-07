@@ -1,0 +1,7 @@
+{
+  "command": "npx tsx --test --test-concurrency=1 tests/mcp-client-command.test.ts",
+  "startedAt": "2026-12-07T18:34:00.2807703+08:00",
+  "finishedAt": "2026-12-07T18:34:07.2339767+08:00",
+  "exitCode": 0,
+  "scope": "Pure command generation and locale coverage; synthetic Windows cmd and ps1 argv forwarding only, no real CLI registry or credentials."
+}

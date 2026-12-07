@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-07T10:48:30.845Z",
+  "url": "http://127.0.0.1:4367/",
+  "status": 200,
+  "responseBytes": 1509334,
+  "distBytes": 1509334,
+  "responseSha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc",
+  "distSha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc",
+  "exactByteMatch": true
+}
