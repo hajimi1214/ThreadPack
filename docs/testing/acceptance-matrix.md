@@ -330,3 +330,7 @@ The cache checkpoint passes its six-case direct-store IndexedDB spec on Chromium
 ## Windows ACL safe diagnostics — 2026-12-07
 
 Final focused diagnostic regressions pass 4/4, exit 0, including actual failed-child stderr containment, safe error categories, failed-check cache refusal and credential-issuance cleanup. The real Windows ACL focused case passed 1/1 before the final stdio-only addition. The integrated final TypeScript/production Web/CLI build passes. The original full-suite result remains FAILED (286 passed, one failed, one skip); its intermittent cause is NOT VERIFIED. No broad rerun was performed. Scoped independent review found no remaining blocker. See `docs/release/phase-reports/ultimate-stage7-windows-acl-diagnostics.md`.
+
+## Stage 8 conflict-review queue — 2026-12-07
+
+The single integrated Chromium flow passes 1/1, exit 0. It verifies clearing hiding filters, exact conflict membership, expanded linked comparisons, five languages, project isolation, retained facts after an injected IndexedDB rejection failure, successful retry, empty state and return to all memories. Integrated TypeScript and production Web/CLI build pass. Independent scoped review found no merge blocker. Final-source Firefox/WebKit, broad suites, screen-reader/manual accessibility and complete Stage 8/9 remain NOT VERIFIED. See `docs/release/phase-reports/ultimate-stage8-conflict-review-queue.md` and `docs/release/evidence/ultimate-stage8/continuation-20261207/conflict-review-SHA256SUMS.txt`.

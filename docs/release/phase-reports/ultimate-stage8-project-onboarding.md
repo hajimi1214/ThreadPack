@@ -555,3 +555,7 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED** — 此批回归只在 Chromium 的定向 spec 中运行。未运行 Firefox、WebKit 或全项目浏览器/Node/MCP 套件。先前四文件 Firefox 和 WebKit 全套失败结果继续有效，不受本次定向通过覆盖；阶段 8 保持 **IN PROGRESS**。
 
 基线日志、30 秒超时日志、60 秒跨项目单项日志、完整 Chromium 日志与 TypeScript 日志分别为 `evidence-source-regression-chromium-baseline-20261206.txt`、`evidence-source-regression-chromium-final-20261206.txt`、`evidence-source-regression-cross-project-isolated-60000-20261206.txt`、`evidence-source-regression-chromium-complete-60000-20261206.txt` 和 `evidence-source-regression-typescript-check-20261206.txt`，均位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。初始 30 秒失败及其本地 trace 保留，未以单项或完整 spec 后续通过覆盖。
+
+## 冲突审阅队列 — 2026-12-07
+
+冲突告警新增“审阅冲突”，进入后清除可能隐藏冲突的筛选，仅展示当前事实中有冲突关联的记录并展开比较。普通待审与终结历史不会仅因状态入队；操作失败保留冲突卡片和错误，重试成功后显示空状态及“查看全部记忆”。五语言、项目切换隔离、失败保留与重试解决的综合 Chromium 流程 1/1 通过，退出码 0。整合 TypeScript 与生产 Web/CLI 构建通过，独立代码审查未发现合入阻断项。中文操作指南为 `docs/usage/project-memory-review.md`。本次未重跑完整套件或 Firefox/WebKit 新流程，完整阶段 8/9、人工无障碍及既有外部客户端 P1 仍未完成。报告：`docs/release/phase-reports/ultimate-stage8-conflict-review-queue.md`。

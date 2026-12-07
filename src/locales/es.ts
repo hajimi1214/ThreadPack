@@ -355,6 +355,7 @@ const es: Record<TranslationKey, string> = {
   memoryMarkReview: 'Requiere revisión', memoryCorrectFact: 'Corregir o reemplazar', memoryFactConfirmed: 'Hecho confirmado.',
   memoryFactRejected: 'Propuesta de memoria rechazada.', memoryFactNeedsReview: 'Hecho marcado para revisión.',
   memoryConflictAlert: 'Hay hechos con el mismo tema pero distinto contenido. Revísalos o reemplaza explícitamente el anterior.',
+  memoryReviewConflicts: 'Revisar conflictos', memoryBrowseConflictsOnly: 'Solo conflictos sin resolver', memoryConflictQueueCount: 'Se muestran {shown} de {total} hechos en conflicto.', memoryConflictQueueEmpty: 'No hay conflictos sin resolver.', memoryBrowseAll: 'Ver todos los recuerdos',
   memoryPotentialConflict: 'Posible conflicto', memoryConflictDetails: 'Comparar hechos relacionados ({count})', memoryConflictMissing: 'No se pudieron cargar {count} registros de conflicto relacionados.', memoryLinkedFactUnavailable: 'Hecho vinculado no disponible', memorySupersedes: 'Reemplaza a', memorySupersededBy: 'Sustituido por', memoryStaleEvidence: 'Evidencia de una versión anterior',
   memoryEvidenceMatched: 'Extracto coincidente con el mensaje guardado', memoryEvidenceUserRecorded: 'Registrado por el usuario · sin verificación independiente',
   memoryEvidenceBinding: 'Vinculación de origen', memoryEvidenceRelation: 'Relación de evidencia', memoryEvidenceRelationHint: 'La coincidencia solo localiza el texto. La relación elegida registra una revisión del usuario, no una verificación independiente.',

@@ -214,6 +214,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [browseCategory, setBrowseCategory] = useState<MemoryCategory | 'all'>('all');
   const [browseStatus, setBrowseStatus] = useState<MemoryStatus | 'all'>('all');
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
+  const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
+  const conflictFilterInput = useRef<HTMLInputElement>(null);
+  const focusConflictFilter = useRef(false);
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(12000);
   const [filterCategory, setFilterCategory] = useState<MemoryCategory | 'all'>('all');
@@ -249,9 +252,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  // A review candidate without linked conflicts is not part of the conflict queue.
+  const conflictingFacts = useMemo(() => projection.currentFacts.filter(fact => fact.conflictsWith.length > 0), [projection]);
   const visibleMemoryFacts = useMemo(() => {
     const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
-    return projectedFacts.filter(fact => {
+    return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
       if (browseCategory !== 'all' && fact.category !== browseCategory) return false;
       if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
       if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
@@ -259,7 +264,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const searchableText = `${fact.topic}\n${fact.statement}`.normalize('NFKC').toLocaleLowerCase(lang);
       return searchableText.includes(normalizedQuery);
     });
-  }, [browseCategory, browseQuery, browseStatus, browseTaskState, lang, projectedFacts]);
+  }, [browseCategory, browseConflictsOnly, browseQuery, browseStatus, browseTaskState, conflictingFacts, lang, projectedFacts]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -293,6 +298,22 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       if (readSequence === memoryReadSequence.current) setRefreshing(false);
     }
   }
+
+  function showConflictReview(moveFocus = false) {
+    setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    focusConflictFilter.current = moveFocus;
+    setBrowseConflictsOnly(true);
+  }
+
+  function showAllMemories() {
+    setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseConflictsOnly(false);
+  }
+
+  useLayoutEffect(() => {
+    if (browseConflictsOnly && focusConflictFilter.current) conflictFilterInput.current?.focus();
+    focusConflictFilter.current = false;
+  }, [browseConflictsOnly]);
 
   async function setupTrustIdentity() {
     if (working) return;
@@ -777,7 +798,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     </div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
-    {projection.currentFacts.some(fact => fact.conflictsWith.length > 0) && <p className="memory-conflict-banner"><ShieldAlert size={14} />{t.memoryConflictAlert}</p>}
+    {!!conflictingFacts.length && <div className="memory-conflict-banner"><ShieldAlert size={14} /><p>{t.memoryConflictAlert}</p>
+      {!browseConflictsOnly && <button className="text-button" onClick={() => showConflictReview(true)}>{t.memoryReviewConflicts}</button>}
+    </div>}
     <section className="memory-trust-panel" aria-label={t.memoryTrustTitle}>
       <div className="memory-trust-heading"><KeyRound size={15} /><strong>{t.memoryTrustTitle}</strong></div>
       {!trust.state ? <>
@@ -857,6 +880,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
     {!!facts.length && <section className="memory-browse" aria-label={t.memoryBrowseTitle}>
+      <div className="memory-browse-mode">
+        <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
+          onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
+        {browseConflictsOnly && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
+      </div>
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
       <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>)}
@@ -867,11 +895,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryBrowseTaskProgress}</span><select value={browseTaskState} onChange={event => setBrowseTaskState(event.target.value as TaskState | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{taskStates.map(value => <option key={value} value={value}>{taskStateLabel(value, t)}</option>)}
       </select></label>
-      <p className="memory-browse-count" role="status" aria-live="polite">{t.memoryBrowseCount
+      <p className="memory-browse-count" role="status" aria-live="polite">{(browseConflictsOnly ? t.memoryConflictQueueCount : t.memoryBrowseCount)
         .replace('{shown}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))
-        .replace('{total}', new Intl.NumberFormat(lang).format(projectedFacts.length))}</p>
+        .replace('{total}', new Intl.NumberFormat(lang).format(browseConflictsOnly ? conflictingFacts.length : projectedFacts.length))}</p>
     </section>}
-    {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty">{t.memoryBrowseEmpty}</p>}
+    {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
+      {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
+    </p>}
     <div className="memory-fact-list">{visibleMemoryFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
@@ -904,7 +934,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           </li>;
         })}</ol>
       </details>}
-      {fact.conflictsWith.length > 0 && <details className="memory-conflict-details">
+      {fact.conflictsWith.length > 0 && <details className="memory-conflict-details" open={browseConflictsOnly || undefined}>
         <summary>{t.memoryConflictDetails.replace('{count}', String(fact.conflictsWith.length))}</summary>
         <div className="memory-conflict-comparison">
           {linkedConflictFacts.map(conflict => <article className="memory-conflict-entry" key={conflict.id}>
