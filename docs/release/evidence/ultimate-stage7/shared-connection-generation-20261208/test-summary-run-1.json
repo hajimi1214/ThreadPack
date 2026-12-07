@@ -1,0 +1,172 @@
+{
+  "status": "PASSED_WITH_SCOPED_COVERAGE",
+  "caseList": [
+    {
+      "caseId": "A",
+      "acceptance": "A late old backup close cannot recreate a cross-page disconnected shared record; existing legacy handle bindings acquire both generations.",
+      "type": [
+        "boundary",
+        "regression"
+      ],
+      "gate": "Page A intercepts actual target writable close before invoking native close; page B deletes the actual IDB shared row.",
+      "injection": "Only for legacy setup, delete connectionId and inboxConnectionId from the existing real-handle row, then call actual sync.",
+      "observed": "Both generations became nonempty strings, real handle identities matched, and the row stayed absent after old close with disconnected result.",
+      "status": "PASSED"
+    },
+    {
+      "caseId": "B",
+      "acceptance": "A same-backup old sync must preserve a replacement inbox handle, generation and committed read cursor.",
+      "type": [
+        "normal",
+        "regression"
+      ],
+      "gate": "Pause page A native backup close, then page B connects and imports a real SHA-256-envelope candidate bound to a saved real session revision.",
+      "observed": "Backup generation unchanged, inbox generation changed, cursor advanced to 662 UTF-8 bytes, and actual handle identities/cursor/full candidate survived old completion.",
+      "status": "PASSED"
+    },
+    {
+      "caseId": "C",
+      "acceptance": "A late old sync must preserve the newly connected backup generation, row and file.",
+      "type": [
+        "exception",
+        "regression"
+      ],
+      "gate": "Pause old native close, mutate project summary and connect a new empty real OPFS backup file in page B.",
+      "observed": "New generation differed, full replacement snapshot and exact new-file text remained unchanged after old close, and real handle identity matched.",
+      "status": "PASSED"
+    },
+    {
+      "caseId": "D",
+      "acceptance": "An import whose captured inbox generation is stale must reject before guarded candidate/review/cursor writes.",
+      "type": [
+        "exception",
+        "regression"
+      ],
+      "gate": "Pause actual old inbox getFile, replace inbox on page B, then release page A.",
+      "injection": "After actual candidate import and successful replacement import, update that synthetic candidate to an interrupted stale reviewing state directly in IDB. No product UI action is claimed.",
+      "observed": "The valid delayed candidate rejected with the fixed generation-changed error. Project/shared/full update snapshot including stale review remained identical. Claims stayed empty.",
+      "claimCoverage": "Empty claims preservation only; no eligible nonempty task-claim event was executed.",
+      "status": "PASSED"
+    }
+  ],
+  "executionReport": {
+    "scope": "One test-only actual-store browser bundle and one Chromium test, four sequential cross-page generation cases; real IDB and OPFS.",
+    "productRuntimeBoundary": "dist/index.html is bound only to the separate shared Web build/check; built UI code was not used for these business operations.",
+    "sourceCommit": "238c5a06242f8ea325a7f84206b2e3e661b4d361",
+    "browserVersion": "159.0.8154.6",
+    "playwrightVersion": "1.65.1",
+    "testInvocations": 1,
+    "testHarnessBuildInvocations": 1,
+    "testCounts": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "retried": 0
+    },
+    "caseCounts": {
+      "passed": 4,
+      "failed": 0,
+      "unreached": 0
+    },
+    "harnessBuildExitCode": 0,
+    "browserExitCode": 0,
+    "testBodyDurationMs": 999,
+    "playwrightDurationMs": 2761.9570000000003,
+    "browserWrapperDurationSeconds": 3.813000000009197,
+    "stepDurations": [
+      {
+        "title": "A: legacy generations upgrade; disconnect while old close is paused",
+        "duration": 160
+      },
+      {
+        "title": "B: old sync preserves replacement inbox generation, handle, cursor and update",
+        "duration": 107
+      },
+      {
+        "title": "C: old sync cannot overwrite new backup connection or its file",
+        "duration": 91
+      },
+      {
+        "title": "D: old valid inbox read rejects before candidate, review, claim or cursor writes",
+        "duration": 111
+      }
+    ],
+    "allRecordedFilesUnchanged": true,
+    "gitHeadUnchanged": true,
+    "harnessArtifactsUnchangedDuringBrowserTest": true,
+    "stderr": {
+      "harnessBuildBytes": 0,
+      "browserBytes": 164,
+      "explanation": "Original Node warning states NO_COLOR is ignored because FORCE_COLOR is set. Original 164-byte stderr is retained; it is not a browser-test failure."
+    },
+    "artifacts": [
+      {
+        "path": "test-execution-run-1.json",
+        "bytes": 5960,
+        "sha256": "c1dc62f6fb799f786379fd371bf6847c3e56c89f84a73a477dbb3bae4674ec8c"
+      },
+      {
+        "path": "test-browser-observations-run-1.json",
+        "bytes": 24106,
+        "sha256": "078277770da8e9078924f05674b736e669a70a3e8fa5ee4979f53786b6c4f75b"
+      },
+      {
+        "path": "test-playwright-report-run-1.json",
+        "bytes": 5832,
+        "sha256": "73cbdd7457d1c6d99694b71e86ec185f627970f9c36d5ce0c0dfeccc1f781e9d"
+      },
+      {
+        "path": "test-input-before-run-1.json",
+        "bytes": 13466,
+        "sha256": "a862316530292d09ac8acfd2811f624194cc190b84134f0931e68679e8245dc5"
+      },
+      {
+        "path": "test-input-after-run-1.json",
+        "bytes": 13466,
+        "sha256": "a862316530292d09ac8acfd2811f624194cc190b84134f0931e68679e8245dc5"
+      },
+      {
+        "path": "test-harness-build-run-1.stdout.txt",
+        "bytes": 632,
+        "sha256": "4bab9ade13d6e38f2080b1193773eeed28669807962a51a63b583301cc58eb73"
+      },
+      {
+        "path": "test-harness-build-run-1.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "test-run-1.stdout.txt",
+        "bytes": 224,
+        "sha256": "f0e5656cdf6d90d8ff35b369000f5c6dfdd376edfe11d5daca18aa1e3977087b"
+      },
+      {
+        "path": "test-run-1.stderr.txt",
+        "bytes": 164,
+        "sha256": "6c42479c7caf8b27fea01b0642cc4952f8bb9e8f887c1e672907a7f5cc7d78eb"
+      },
+      {
+        "path": "test-browser-harness-metafile-run-1.json",
+        "bytes": 3635,
+        "sha256": "a8a18b4d652adfc2de09e9f635304268999b581fe54fee3d4875116e6e3d770a"
+      }
+    ],
+    "runtimeBundle": {
+      "path": "docs/release/evidence/ultimate-stage7/shared-connection-generation-20261208/local-run-1/test-browser-harness.js",
+      "bytes": 133647,
+      "sha256": "f4aaae85db7db9f1623b7f3cdc596b65833eaf511171f1c291d5ea3e3b10d9d8"
+    },
+    "failures": []
+  },
+  "uncoveredItemsAndRisks": [
+    "These four scoped source-store races passed. This is not full product acceptance or a built Web UI button-flow runtime result.",
+    "The separate root-owned product Web build/check is recorded independently. dist/index.html hash associates that artifact only; test business operations used the test-only actual-store bundle.",
+    "D used a real valid delayed proposal and an actual pre-imported candidate with directly injected stale-review state. Empty claims preservation was checked, but no nonempty eligible task-claim event was exercised.",
+    "Initial memory-expiry governance is independent. D snapshots the guarded project/shared/updates/claims state after replacement and does not assert zero writes across the entire database.",
+    "Already-started external close may finish writing the old file. No physical cancellation or rollback of those old external bytes is asserted.",
+    "No native picker, external filesystem handle, permission revocation, other browser, cross-origin race, real client/provider, real user data or full suite was exercised.",
+    "Legacy generation deletion and stale-review setup are explicit test database injections, not product UI journeys.",
+    "No additional execution, retry, screenshot, trace, CLI rebuild or full regression suite followed this passing run."
+  ]
+}

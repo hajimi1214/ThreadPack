@@ -102,8 +102,10 @@ export interface SharedProjectFileHandle extends FileSystemFileHandle {
 
 interface SharedProjectBackupRecord {
   projectId: string;
+  connectionId?: string;
   handle: SharedProjectFileHandle;
   inboxHandle?: SharedProjectFileHandle;
+  inboxConnectionId?: string;
   inboxReadOffset?: number;
   syncedAt: number;
   syncedProjectUpdatedAt: number;
@@ -2663,6 +2665,25 @@ async function sharedProjectStatus(projectId: string): Promise<{ project: Projec
   });
 }
 
+async function sharedProjectConnection(projectId: string): Promise<{ project: ProjectRecord | undefined; shared: SharedProjectBackupRecord | undefined }> {
+  return withTransaction(['projects', 'shared'], 'readwrite', async transaction => {
+    const sharedStore = transaction.objectStore('shared');
+    const [project, shared] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)),
+      idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId)),
+    ]);
+    if (project && !project.restoringSince && shared
+      && (!shared.connectionId || shared.inboxHandle && !shared.inboxConnectionId)) {
+      // Upgrade only existing legacy bindings, under the same transaction that
+      // captures them. A disconnected record is never recreated by this read.
+      shared.connectionId ||= makeId();
+      if (shared.inboxHandle) shared.inboxConnectionId ||= makeId();
+      sharedStore.put(shared);
+    }
+    return { project, shared };
+  });
+}
+
 function validUpdateProposal(value: unknown, projectId: string): ProjectUpdateProposal | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200
     || value.projectId !== projectId || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
@@ -2888,8 +2909,8 @@ export async function listProjectUpdateProposals(projectId: string): Promise<Pro
 
 export async function importSharedProjectUpdates(projectId: string): Promise<ProjectUpdateImportResult> {
   await expireProjectMemoryFacts(projectId);
-  const { project, shared } = await sharedProjectStatus(projectId);
-  if (!project || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
+  const { project, shared } = await sharedProjectConnection(projectId);
+  if (!project || project.restoringSince || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
   const inbox = await readSharedInbox(shared.inboxHandle, shared.inboxReadOffset ?? 0);
   const candidates: ProjectUpdateProposal[] = [];
   const taskClaimCandidates: ProjectTaskClaimEvent[] = [];
@@ -2946,16 +2967,36 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
     }
   }
   let imported = 0;
-  const staleReviewsReopened = await recoverStaleProjectUpdateReviews(projectId);
+  let staleReviewsReopened = false;
   const now = Date.now();
   await withTransaction(['updates', 'claims', 'projects', 'shared', 'memory'], 'readwrite', async transaction => {
     const updates = transaction.objectStore('updates');
     const claims = transaction.objectStore('claims');
     const projects = transaction.objectStore('projects');
-    const [existingClaims, facts] = await Promise.all([
+    const sharedStore = transaction.objectStore('shared');
+    const [currentProject, currentShared] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(projects.get(projectId)),
+      idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId)),
+    ]);
+    if (!currentShared?.inboxHandle || currentShared.connectionId !== shared.connectionId
+      || currentShared.inboxConnectionId !== shared.inboxConnectionId) {
+      throw new Error('The shared project connection changed. Retry the operation.');
+    }
+    if (!currentProject || currentProject.restoringSince) throw new Error('This project is unavailable.');
+    const [existingClaims, facts, existingUpdates] = await Promise.all([
       idbRequest<ProjectTaskClaimEvent[]>(claims.index('projectId').getAll(IDBKeyRange.only(projectId))),
       idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectUpdateProposal[]>(updates.index('projectId').getAll(IDBKeyRange.only(projectId))),
     ]);
+    // Review recovery belongs to this guarded import as well: a late inbox
+    // must not mutate old reviews before its connection identity is checked.
+    for (const proposal of existingUpdates) {
+      if (proposal.status === 'reviewing' && (proposal.reviewingSince ?? 0) < now - UPDATE_REVIEW_STALE_AFTER) {
+        recoverInterruptedProposal(proposal, facts, now);
+        updates.put(proposal);
+        staleReviewsReopened = true;
+      }
+    }
     const claimEvents = [...existingClaims];
     const factsById = new Map(facts.map(fact => [fact.id, fact]));
     for (const event of taskClaimCandidates) {
@@ -2991,15 +3032,11 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
         throw new Error('An idempotency key was reused for a different candidate update.');
       }
     }
-    const sharedStore = transaction.objectStore('shared');
-    const currentShared = await idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId));
-    if (currentShared?.inboxHandle) {
-      currentShared.inboxReadOffset = Math.max(currentShared.inboxReadOffset ?? 0, inbox.nextOffset);
-      sharedStore.put(currentShared);
-    }
+    currentShared.inboxReadOffset = Math.max(currentShared.inboxReadOffset ?? 0, inbox.nextOffset);
+    sharedStore.put(currentShared);
     if (imported || staleReviewsReopened) {
-      const currentProject = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
-      if (currentProject && !currentProject.restoringSince) { touchProject(currentProject, now); projects.put(currentProject); }
+      touchProject(currentProject, now);
+      projects.put(currentProject);
     }
   });
   const pending = (await listProjectUpdateProposals(projectId)).filter(proposal => proposal.status === 'pending').length;
@@ -3008,16 +3045,22 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
 
 export async function connectSharedProjectInbox(projectId: string, handle: SharedProjectFileHandle): Promise<ProjectUpdateImportResult> {
   if (!handle || typeof handle.getFile !== 'function' || typeof handle.queryPermission !== 'function') throw new Error('Choose a browser-supported update inbox file.');
-  const project = await withTransaction(['projects'], 'readonly', transaction => idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+  const { project, shared: currentShared } = await sharedProjectConnection(projectId);
   if (!project || project.restoringSince) throw new Error('This project is unavailable.');
-  const { shared: currentShared } = await sharedProjectStatus(projectId);
   if (!currentShared) throw new Error('Connect the shared project file before connecting its update inbox.');
   if (await handle.isSameEntry(currentShared.handle)) throw new Error('Choose a separate file for candidate updates.');
   if (await handle.requestPermission({ mode: 'read' }) !== 'granted') throw new Error('Read permission is required for the candidate update inbox.');
-  await withTransaction(['shared'], 'readwrite', async transaction => {
-    const shared = await idbRequest<SharedProjectBackupRecord | undefined>(transaction.objectStore('shared').get(projectId));
-    if (!shared) throw new Error('Connect the shared project file before connecting its update inbox.');
+  await withTransaction(['projects', 'shared'], 'readwrite', async transaction => {
+    const [currentProject, shared] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)),
+      idbRequest<SharedProjectBackupRecord | undefined>(transaction.objectStore('shared').get(projectId)),
+    ]);
+    if (!shared || shared.connectionId !== currentShared.connectionId) {
+      throw new Error('The shared project connection changed. Retry the operation.');
+    }
+    if (!currentProject || currentProject.restoringSince) throw new Error('This project is unavailable.');
     shared.inboxHandle = handle;
+    shared.inboxConnectionId = makeId();
     shared.inboxReadOffset = 0;
     transaction.objectStore('shared').put(shared);
   });
@@ -3025,11 +3068,16 @@ export async function connectSharedProjectInbox(projectId: string, handle: Share
 }
 
 export async function reconnectSharedProjectInbox(projectId: string): Promise<ProjectUpdateImportResult> {
-  const { project, shared } = await sharedProjectStatus(projectId);
+  const { project, shared } = await sharedProjectConnection(projectId);
   if (!project || project.restoringSince || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
   let permission = await shared.inboxHandle.queryPermission({ mode: 'read' });
   if (permission !== 'granted') permission = await shared.inboxHandle.requestPermission({ mode: 'read' });
   if (permission !== 'granted') throw new Error('Read permission is required for the candidate update inbox.');
+  const { shared: currentShared } = await sharedProjectStatus(projectId);
+  if (!currentShared?.inboxHandle || currentShared.connectionId !== shared.connectionId
+    || currentShared.inboxConnectionId !== shared.inboxConnectionId) {
+    throw new Error('The shared project connection changed. Retry the operation.');
+  }
   return importSharedProjectUpdates(projectId);
 }
 
@@ -3248,53 +3296,97 @@ export async function getSharedProjectBackupStatus(projectId: string): Promise<S
   } catch { return publicSharedStatus(project, shared, 'error'); }
 }
 
-async function syncSharedProjectBackupOnce(projectId: string): Promise<SharedProjectBackupStatus> {
+async function latestSharedProjectBackupStatus(projectId: string, connectionId?: string,
+  state?: SharedProjectBackupStatus['state']): Promise<SharedProjectBackupStatus> {
   const { project, shared } = await sharedProjectStatus(projectId);
+  if (project?.restoringSince) return { connected: false, state: 'disconnected' };
+  return publicSharedStatus(project, shared, !connectionId || shared?.connectionId === connectionId ? state : undefined);
+}
+
+async function syncSharedProjectBackupOnce(projectId: string): Promise<SharedProjectBackupStatus> {
+  const { project, shared } = await sharedProjectConnection(projectId);
   if (!project || project.restoringSince || !shared) return { connected: false, state: 'disconnected' };
   try {
     if (await shared.handle.queryPermission({ mode: 'readwrite' }) !== 'granted') {
-      return publicSharedStatus(project, shared, 'permission-required');
+      return latestSharedProjectBackupStatus(projectId, shared.connectionId, 'permission-required');
     }
     for (let attempt = 0; attempt < 3; attempt++) {
-      const before = await withTransaction(['projects'], 'readonly', transaction =>
-        idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+      const { project: before, shared: beforeShared } = await sharedProjectStatus(projectId);
+      if (!beforeShared || beforeShared.connectionId !== shared.connectionId) return latestSharedProjectBackupStatus(projectId);
       if (!before || before.restoringSince) return { connected: false, state: 'disconnected' };
       const backup = await exportProjectBackup(projectId);
-      const afterExport = await withTransaction(['projects'], 'readonly', transaction =>
-        idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
-      if (!afterExport || afterExport.updatedAt !== before.updatedAt) continue;
-      if (backup.size > MAX_SHARED_PROJECT_BACKUP_BYTES) return publicSharedStatus(afterExport, shared, 'error');
+      const { project: afterExport, shared: afterExportShared } = await sharedProjectStatus(projectId);
+      if (!afterExportShared || afterExportShared.connectionId !== shared.connectionId) return latestSharedProjectBackupStatus(projectId);
+      if (!afterExport || afterExport.restoringSince) return { connected: false, state: 'disconnected' };
+      if (afterExport.updatedAt !== before.updatedAt) continue;
+      if (backup.size > MAX_SHARED_PROJECT_BACKUP_BYTES) return latestSharedProjectBackupStatus(projectId, shared.connectionId, 'error');
       const writable = await shared.handle.createWritable();
       try {
+        // Permission, export and opening the writable all yield. Recheck the
+        // binding immediately before writing to an externally held handle.
+        const beforeWrite = await sharedProjectStatus(projectId);
+        if (!beforeWrite.shared || beforeWrite.shared.connectionId !== shared.connectionId) {
+          await writable.abort().catch(() => {});
+          return latestSharedProjectBackupStatus(projectId);
+        }
+        if (!beforeWrite.project || beforeWrite.project.restoringSince) {
+          await writable.abort().catch(() => {});
+          return { connected: false, state: 'disconnected' };
+        }
+        if (beforeWrite.project.updatedAt !== before.updatedAt) {
+          await writable.abort().catch(() => {});
+          continue;
+        }
         await writable.write(backup);
+        const beforeClose = await sharedProjectStatus(projectId);
+        if (!beforeClose.shared || beforeClose.shared.connectionId !== shared.connectionId) {
+          await writable.abort().catch(() => {});
+          return latestSharedProjectBackupStatus(projectId);
+        }
+        if (!beforeClose.project || beforeClose.project.restoringSince) {
+          await writable.abort().catch(() => {});
+          return { connected: false, state: 'disconnected' };
+        }
+        if (beforeClose.project.updatedAt !== before.updatedAt) {
+          await writable.abort().catch(() => {});
+          continue;
+        }
         await writable.close();
       } catch {
         await writable.abort().catch(() => {});
         throw new Error('The shared project file could not be updated.');
       }
-      const afterWrite = await withTransaction(['projects'], 'readonly', transaction =>
-        idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
-      if (!afterWrite || afterWrite.updatedAt !== before.updatedAt) continue;
-      const synced = { ...shared, syncedAt: Date.now(), syncedProjectUpdatedAt: afterWrite.updatedAt };
-      await withTransaction(['shared'], 'readwrite', async transaction => {
-        transaction.objectStore('shared').put(synced);
+      const committed = await withTransaction(['projects', 'shared'], 'readwrite', async transaction => {
+        const sharedStore = transaction.objectStore('shared');
+        const [currentProject, currentShared] = await Promise.all([
+          idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)),
+          idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId)),
+        ]);
+        if (!currentProject || currentProject.restoringSince || !currentShared
+          || currentShared.connectionId !== shared.connectionId || currentProject.updatedAt !== before.updatedAt) return false;
+        // Close may already have committed external bytes. This CAS only
+        // records a still-current sync and preserves a newer inbox/cursor.
+        sharedStore.put({ ...currentShared, syncedAt: Date.now(), syncedProjectUpdatedAt: currentProject.updatedAt });
+        return true;
       });
-      const latestProject = await withTransaction(['projects'], 'readonly', transaction =>
-        idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+      const { project: latestProject, shared: latestShared } = await sharedProjectStatus(projectId);
+      if (!latestShared || latestShared.connectionId !== shared.connectionId) return latestSharedProjectBackupStatus(projectId);
       if (!latestProject || latestProject.restoringSince) return { connected: false, state: 'disconnected' };
-      if (latestProject.updatedAt !== synced.syncedProjectUpdatedAt) continue;
-      return publicSharedStatus(latestProject, synced);
+      if (!committed || latestProject.updatedAt !== latestShared.syncedProjectUpdatedAt) continue;
+      return publicSharedStatus(latestProject, latestShared);
     }
-    return publicSharedStatus(await withTransaction(['projects'], 'readonly', transaction =>
-      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId))), shared, 'out-of-date');
-  } catch { return publicSharedStatus(project, shared, 'error'); }
+    return latestSharedProjectBackupStatus(projectId, shared.connectionId, 'out-of-date');
+  } catch { return latestSharedProjectBackupStatus(projectId, shared.connectionId, 'error'); }
 }
 
 export function syncSharedProjectBackup(projectId: string): Promise<SharedProjectBackupStatus> {
   const previous = sharedBackupWrites.get(projectId) ?? Promise.resolve<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const current = previous.catch(() => ({ connected: false, state: 'error' as const }))
     .then(() => syncSharedProjectBackupOnce(projectId))
-    .catch(() => ({ connected: true, state: 'error' as const }));
+    .catch(async () => {
+      try { return await latestSharedProjectBackupStatus(projectId, undefined, 'error'); }
+      catch { return { connected: false, state: 'error' as const }; }
+    });
   sharedBackupWrites.set(projectId, current);
   const release = () => { if (sharedBackupWrites.get(projectId) === current) sharedBackupWrites.delete(projectId); };
   void current.then(release, release);
@@ -3309,8 +3401,10 @@ export async function connectSharedProjectBackup(projectId: string, handle: Shar
     idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
   if (!project || project.restoringSince) throw new Error('This project is unavailable.');
   if ((await handle.getFile()).size > 0) throw new Error('Choose a new, empty file for live project sharing. Existing backup files are never replaced during connection.');
-  await withTransaction(['shared'], 'readwrite', async transaction => {
-    transaction.objectStore('shared').put({ projectId, handle, syncedAt: 0, syncedProjectUpdatedAt: 0 } satisfies SharedProjectBackupRecord);
+  await withTransaction(['projects', 'shared'], 'readwrite', async transaction => {
+    const currentProject = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
+    if (!currentProject || currentProject.restoringSince) throw new Error('This project is unavailable.');
+    transaction.objectStore('shared').put({ projectId, connectionId: makeId(), handle, syncedAt: 0, syncedProjectUpdatedAt: 0 } satisfies SharedProjectBackupRecord);
   });
   const status = await syncSharedProjectBackup(projectId);
   if (status.state === 'error') throw new Error('The selected project file could not be initialized.');

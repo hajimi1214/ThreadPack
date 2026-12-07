@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\browser\shared-connection-generation.spec.ts:68:1 › real OPFS connection generations reject late cross-page sync and inbox completions (999ms)
+
+  1 passed (2.8s)

@@ -169,3 +169,13 @@
 受控 Writable 不代表真实服务慢消费者，正常读取的 CLI 用例不验证 idle stdout 销毁或远端物理断连；未发生写入时不保证立即探测未知 OS pipe 断连。旧完整响应、序列化分配和整体 RSS 未设限；无 drain/终止事件时可持续等待。预先 errored、autoDestroy=false/closed=false 且永不再发事件的自定义 Writable 可能保守保留观察器，不属于此处活动 stdout 生命周期。没有重打包，固定 `fd84296` 包不含本轮源码。
 
 阶段 7 仍 **IN PROGRESS**、产品仍 **INCOMPLETE**；所有历史 FAILED/NOT VERIFIED/BLOCKED、Windows 286/1/1 POSIX skip、Firefox/WebKit、WorkBuddy P1、原生重新授权与 cleanup refusal 均保留。
+
+## 后续 Stage 7 共享连接代次检查点 — 2026-12-08
+
+**源码已实现，单次 Chromium 定向测试 VERIFIED 1/1、四阶段完成。** 基线 `238c5a06242f8ea325a7f84206b2e3e661b4d361` 后的 store 引入可选备份/inbox 代次与懒升级、异步同步重检、close 后双 store 比较提交并只合并两项同步标记，以及收件箱导入最终事务中的双代次/项目守卫；旧 reviewing 恢复也在该守卫之后，入口记忆到期治理仍独立。冻结 store 为 280,444 字节 / `b5766740c99844fa4af43bb38c4bc3f3335a24a15af2df265a366714c71b1e84`。[契约](../architecture/shared-connection-generation.md)与[报告](phase-reports/ultimate-stage7-shared-connection-generation.md)保留实际源码/构建/测试边界。
+
+唯一一次 `npm run build:web`（含 tsc）exit 0、22.2984167 秒，七输入/HEAD 稳定，HTML 1,503,915 字节 / `b242e49019fce5fb81e0c3bae5787b5ea2fd4c1622b32af857e283809c3ae6d7`；浏览器业务未执行该 UI，而以测试专用实际 store bundle 在同 context 两个同源空白页面运行真实 IDB/OPFS。单次四阶段覆盖懒升级/断开不复活、替换 inbox/游标/候选保留、替换备份记录/新文件保留、旧有效 inbox 读取拒绝前不改守卫范围。Playwright report 2.761957 秒、wrapper 3.813 秒，一 worker/零 retry、无 unexpected/skipped/flaky；记录输入/HEAD/生成 bundle 稳定。[实际执行](evidence/ultimate-stage7/shared-connection-generation-20261208/test-execution-run-1.json)。门停在已调用 close 的包装器、原生 close 尚未执行处；D 的 claims 为空，不代表非空任务事件覆盖。
+
+[只读运行证据独审](evidence/ultimate-stage7/shared-connection-generation-20261208/independent-runtime-evidence-review.json)无剩余 blocker、建议本增量可合入；核对 16 份既有证据、七个 Web 输入、82 条测试输入及九个实际 bundle 输入身份，未执行产品命令。C 的新文件文本相等来自实际 spec 断言，未导出原文供独审逐字节再比较；四案例没有逐个暂停全部 pre-write/pre-close 窗口。
+
+已在途文件 close 不能撤销；代次不是权限或文件锁，最近数据库状态投影不保证跨 await 线性化或替换句柄权限重核。手动 backup 跨事务快照一致性仍未修复，作为下一入口。未重打包，固定 `fd84296` 包不含本轮源码；Stage 7 IN PROGRESS、产品 INCOMPLETE，全部历史失败、WorkBuddy P1、原生授权/清理拒绝及 Stage 9 外部阻断保留。

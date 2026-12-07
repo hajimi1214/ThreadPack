@@ -1,0 +1,612 @@
+{
+  "caseResults": [
+    {
+      "caseId": "A",
+      "status": "passed",
+      "detail": "Both legacy generations upgraded with real handles; cross-page disconnect remained absent after actual old close."
+    },
+    {
+      "caseId": "B",
+      "status": "passed",
+      "detail": "A real evidence-bound replacement candidate advanced the cursor; old sync preserved its new inbox handle, generation, cursor and update."
+    },
+    {
+      "caseId": "C",
+      "status": "passed",
+      "detail": "New backup generation, real handle, entire row and new file bytes survived old actual close."
+    },
+    {
+      "caseId": "D",
+      "status": "passed",
+      "detail": "A valid late candidate rejected on inbox generation mismatch; project, shared cursor, full updates including a stale reviewing row, and empty claims were unchanged."
+    }
+  ],
+  "observations": {
+    "scope": "Test-only bundle of real source store; same-origin Chromium pages; actual IndexedDB and OPFS. No built Web UI button flow.",
+    "expiryBoundary": "Initial memory expiry is independent. D snapshots only the guarded import stores after replacement.",
+    "A": {
+      "legacy": {
+        "project": {
+          "id": "5d7c1589-401a-4b8b-b5c5-1e3ca426df0e",
+          "name": "Synthetic generation A",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538504,
+          "updatedAt": 1796684538535
+        },
+        "shared": {
+          "projectId": "5d7c1589-401a-4b8b-b5c5-1e3ca426df0e",
+          "connectionId": null,
+          "inboxConnectionId": null,
+          "filename": "a-backup.jsonl",
+          "inboxFilename": "a-inbox.jsonl",
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538580,
+          "syncedProjectUpdatedAt": 1796684538535
+        },
+        "updates": [],
+        "claims": []
+      },
+      "upgraded": {
+        "project": {
+          "id": "5d7c1589-401a-4b8b-b5c5-1e3ca426df0e",
+          "name": "Synthetic generation A",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538504,
+          "updatedAt": 1796684538535
+        },
+        "shared": {
+          "projectId": "5d7c1589-401a-4b8b-b5c5-1e3ca426df0e",
+          "connectionId": "7bc0295a-6e22-4179-b7c0-4dad60fef725",
+          "inboxConnectionId": "a4cf83e2-4f51-4404-b3d3-585b1131f041",
+          "filename": "a-backup.jsonl",
+          "inboxFilename": "a-inbox.jsonl",
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538616,
+          "syncedProjectUpdatedAt": 1796684538535
+        },
+        "updates": [],
+        "claims": []
+      },
+      "completion": {
+        "ok": true,
+        "result": {
+          "connected": false,
+          "state": "disconnected"
+        }
+      },
+      "sharedAfter": null
+    },
+    "B": {
+      "before": {
+        "project": {
+          "id": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "name": "Synthetic generation B",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538663,
+          "updatedAt": 1796684538664
+        },
+        "shared": {
+          "projectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "connectionId": "b27571dd-7ad3-47ec-9e8a-9a1b5e29f88e",
+          "inboxConnectionId": "c34e4357-697c-4661-8b24-796d04476fdf",
+          "filename": "b-backup.jsonl",
+          "inboxFilename": "b-old-inbox.jsonl",
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538680,
+          "syncedProjectUpdatedAt": 1796684538664
+        },
+        "updates": [],
+        "claims": []
+      },
+      "replaced": {
+        "project": {
+          "id": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "name": "Synthetic generation B",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538663,
+          "updatedAt": 1796684538731
+        },
+        "shared": {
+          "projectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "connectionId": "b27571dd-7ad3-47ec-9e8a-9a1b5e29f88e",
+          "inboxConnectionId": "8435df6d-b6e4-4735-acad-84f46e019f10",
+          "filename": "b-backup.jsonl",
+          "inboxFilename": "b-new-inbox.jsonl",
+          "inboxReadOffset": 662,
+          "syncedAt": 1796684538680,
+          "syncedProjectUpdatedAt": 1796684538664
+        },
+        "updates": [
+          {
+            "key": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4\u0000mcp-ed38b0faa712b5153347d1e76a379418eeece40b",
+            "id": "mcp-ed38b0faa712b5153347d1e76a379418eeece40b",
+            "projectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+            "client": "synthetic-generation-client",
+            "idempotencyKey": "synthetic-B-replacement",
+            "sessionId": "19fff7c4-a4d6-445b-ac95-94059c73702c",
+            "sessionVersion": 1,
+            "messageId": "message-1",
+            "category": "decision",
+            "topic": "Synthetic B-replacement",
+            "statement": "Synthetic generation proposal B-replacement.",
+            "evidenceReference": "Synthetic saved conversation",
+            "evidenceQuote": "Synthetic shared connection evidence.",
+            "status": "pending",
+            "statusHistory": [
+              {
+                "status": "pending",
+                "changedAt": 1796684538696
+              }
+            ],
+            "auditHistory": [
+              {
+                "action": "submitted",
+                "actor": "mcp-client",
+                "clientClaim": "synthetic-generation-client",
+                "status": "pending",
+                "changedAt": 1796684538696,
+                "snapshot": {
+                  "category": "decision",
+                  "topic": "Synthetic B-replacement",
+                  "statement": "Synthetic generation proposal B-replacement.",
+                  "evidenceReference": "Synthetic saved conversation",
+                  "evidenceQuote": "Synthetic shared connection evidence.",
+                  "sessionId": "19fff7c4-a4d6-445b-ac95-94059c73702c",
+                  "sessionVersion": 1,
+                  "messageId": "message-1"
+                }
+              }
+            ],
+            "createdAt": 1796684538696,
+            "sourceProjectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+            "messageFingerprint": "5ebc7b47948f204d4fee30e1345c4c4a2a99647742f858a203116306f13e0387",
+            "messageFingerprintVersion": 2,
+            "revisionFingerprint": "ff97bd68faa4883f10444fe3be266d0204bb7a3c632cb17c1875d7c1251921d7",
+            "quoteFingerprint": "b8539cde84453ce929b104aa80899ef299a824421921ee2c84133294503e1430",
+            "quoteByteRange": {
+              "start": 0,
+              "end": 37
+            },
+            "sourceIdentity": {
+              "platform": "generic",
+              "sourceName": "synthetic-generation.jsonl",
+              "sourceId": "synthetic-generation-B"
+            }
+          }
+        ],
+        "claims": []
+      },
+      "after": {
+        "project": {
+          "id": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "name": "Synthetic generation B",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538663,
+          "updatedAt": 1796684538731
+        },
+        "shared": {
+          "projectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+          "connectionId": "b27571dd-7ad3-47ec-9e8a-9a1b5e29f88e",
+          "inboxConnectionId": "8435df6d-b6e4-4735-acad-84f46e019f10",
+          "filename": "b-backup.jsonl",
+          "inboxFilename": "b-new-inbox.jsonl",
+          "inboxReadOffset": 662,
+          "syncedAt": 1796684538754,
+          "syncedProjectUpdatedAt": 1796684538731
+        },
+        "updates": [
+          {
+            "key": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4\u0000mcp-ed38b0faa712b5153347d1e76a379418eeece40b",
+            "id": "mcp-ed38b0faa712b5153347d1e76a379418eeece40b",
+            "projectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+            "client": "synthetic-generation-client",
+            "idempotencyKey": "synthetic-B-replacement",
+            "sessionId": "19fff7c4-a4d6-445b-ac95-94059c73702c",
+            "sessionVersion": 1,
+            "messageId": "message-1",
+            "category": "decision",
+            "topic": "Synthetic B-replacement",
+            "statement": "Synthetic generation proposal B-replacement.",
+            "evidenceReference": "Synthetic saved conversation",
+            "evidenceQuote": "Synthetic shared connection evidence.",
+            "status": "pending",
+            "statusHistory": [
+              {
+                "status": "pending",
+                "changedAt": 1796684538696
+              }
+            ],
+            "auditHistory": [
+              {
+                "action": "submitted",
+                "actor": "mcp-client",
+                "clientClaim": "synthetic-generation-client",
+                "status": "pending",
+                "changedAt": 1796684538696,
+                "snapshot": {
+                  "category": "decision",
+                  "topic": "Synthetic B-replacement",
+                  "statement": "Synthetic generation proposal B-replacement.",
+                  "evidenceReference": "Synthetic saved conversation",
+                  "evidenceQuote": "Synthetic shared connection evidence.",
+                  "sessionId": "19fff7c4-a4d6-445b-ac95-94059c73702c",
+                  "sessionVersion": 1,
+                  "messageId": "message-1"
+                }
+              }
+            ],
+            "createdAt": 1796684538696,
+            "sourceProjectId": "1748f59a-2f71-4553-a2d0-f8d3eebea8d4",
+            "messageFingerprint": "5ebc7b47948f204d4fee30e1345c4c4a2a99647742f858a203116306f13e0387",
+            "messageFingerprintVersion": 2,
+            "revisionFingerprint": "ff97bd68faa4883f10444fe3be266d0204bb7a3c632cb17c1875d7c1251921d7",
+            "quoteFingerprint": "b8539cde84453ce929b104aa80899ef299a824421921ee2c84133294503e1430",
+            "quoteByteRange": {
+              "start": 0,
+              "end": 37
+            },
+            "sourceIdentity": {
+              "platform": "generic",
+              "sourceName": "synthetic-generation.jsonl",
+              "sourceId": "synthetic-generation-B"
+            }
+          }
+        ],
+        "claims": []
+      },
+      "completion": {
+        "ok": true,
+        "result": {
+          "connected": true,
+          "state": "current",
+          "filename": "b-backup.jsonl",
+          "syncedAt": 1796684538754,
+          "inboxConnected": true,
+          "inboxFilename": "b-new-inbox.jsonl",
+          "inboxPermissionRequired": false
+        }
+      }
+    },
+    "C": {
+      "before": {
+        "project": {
+          "id": "a200230a-775e-485b-a60c-d6340835079a",
+          "name": "Synthetic generation C",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538771,
+          "updatedAt": 1796684538772
+        },
+        "shared": {
+          "projectId": "a200230a-775e-485b-a60c-d6340835079a",
+          "connectionId": "5d9bd39f-1033-4a30-b4ad-188172e1db27",
+          "inboxConnectionId": null,
+          "filename": "c-old-backup.jsonl",
+          "inboxFilename": null,
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538787,
+          "syncedProjectUpdatedAt": 1796684538772
+        },
+        "updates": [],
+        "claims": []
+      },
+      "replaced": {
+        "project": {
+          "id": "a200230a-775e-485b-a60c-d6340835079a",
+          "name": "Synthetic generation C",
+          "summary": "Synthetic replacement backup content.",
+          "importantNotes": "",
+          "createdAt": 1796684538771,
+          "updatedAt": 1796684538806
+        },
+        "shared": {
+          "projectId": "a200230a-775e-485b-a60c-d6340835079a",
+          "connectionId": "1031afc9-fef0-4a2f-963d-6cc2019559be",
+          "inboxConnectionId": null,
+          "filename": "c-new-backup.jsonl",
+          "inboxFilename": null,
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538824,
+          "syncedProjectUpdatedAt": 1796684538806
+        },
+        "updates": [],
+        "claims": []
+      },
+      "after": {
+        "project": {
+          "id": "a200230a-775e-485b-a60c-d6340835079a",
+          "name": "Synthetic generation C",
+          "summary": "Synthetic replacement backup content.",
+          "importantNotes": "",
+          "createdAt": 1796684538771,
+          "updatedAt": 1796684538806
+        },
+        "shared": {
+          "projectId": "a200230a-775e-485b-a60c-d6340835079a",
+          "connectionId": "1031afc9-fef0-4a2f-963d-6cc2019559be",
+          "inboxConnectionId": null,
+          "filename": "c-new-backup.jsonl",
+          "inboxFilename": null,
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538824,
+          "syncedProjectUpdatedAt": 1796684538806
+        },
+        "updates": [],
+        "claims": []
+      },
+      "completion": {
+        "ok": true,
+        "result": {
+          "connected": true,
+          "state": "current",
+          "filename": "c-new-backup.jsonl",
+          "syncedAt": 1796684538824,
+          "inboxConnected": false,
+          "inboxPermissionRequired": false
+        }
+      },
+      "newFileBytes": 1594
+    },
+    "D": {
+      "oldBinding": {
+        "project": {
+          "id": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "name": "Synthetic generation D",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538862,
+          "updatedAt": 1796684538901
+        },
+        "shared": {
+          "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "connectionId": "60222cc5-1dd3-4f19-a979-cf11861a52b9",
+          "inboxConnectionId": "755722f1-da09-44e5-a879-6591088c475f",
+          "filename": "d-backup.jsonl",
+          "inboxFilename": "d-old-inbox.jsonl",
+          "inboxReadOffset": 662,
+          "syncedAt": 1796684538879,
+          "syncedProjectUpdatedAt": 1796684538863
+        },
+        "updates": [
+          {
+            "key": "3dec9e6f-1863-4e35-8eef-7a042527c3bf\u0000mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "id": "mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "client": "synthetic-generation-client",
+            "idempotencyKey": "synthetic-D-review-seed",
+            "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+            "sessionVersion": 1,
+            "messageId": "message-1",
+            "category": "decision",
+            "topic": "Synthetic D-review-seed",
+            "statement": "Synthetic generation proposal D-review-seed.",
+            "evidenceReference": "Synthetic saved conversation",
+            "evidenceQuote": "Synthetic shared connection evidence.",
+            "status": "pending",
+            "statusHistory": [
+              {
+                "status": "pending",
+                "changedAt": 1796684538883
+              }
+            ],
+            "auditHistory": [
+              {
+                "action": "submitted",
+                "actor": "mcp-client",
+                "clientClaim": "synthetic-generation-client",
+                "status": "pending",
+                "changedAt": 1796684538883,
+                "snapshot": {
+                  "category": "decision",
+                  "topic": "Synthetic D-review-seed",
+                  "statement": "Synthetic generation proposal D-review-seed.",
+                  "evidenceReference": "Synthetic saved conversation",
+                  "evidenceQuote": "Synthetic shared connection evidence.",
+                  "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+                  "sessionVersion": 1,
+                  "messageId": "message-1"
+                }
+              }
+            ],
+            "createdAt": 1796684538883,
+            "sourceProjectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "messageFingerprint": "ca9ec958fbe2f5f5a15bc79eea9005a700e3407ef5063f3cece0db17d8097260",
+            "messageFingerprintVersion": 2,
+            "revisionFingerprint": "ff97bd68faa4883f10444fe3be266d0204bb7a3c632cb17c1875d7c1251921d7",
+            "quoteFingerprint": "b8539cde84453ce929b104aa80899ef299a824421921ee2c84133294503e1430",
+            "quoteByteRange": {
+              "start": 0,
+              "end": 37
+            },
+            "sourceIdentity": {
+              "platform": "generic",
+              "sourceName": "synthetic-generation.jsonl",
+              "sourceId": "synthetic-generation-D"
+            }
+          }
+        ],
+        "claims": []
+      },
+      "baseline": {
+        "project": {
+          "id": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "name": "Synthetic generation D",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538862,
+          "updatedAt": 1796684538901
+        },
+        "shared": {
+          "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "connectionId": "60222cc5-1dd3-4f19-a979-cf11861a52b9",
+          "inboxConnectionId": "5a93ee27-96e0-4447-be2b-25291b919f8d",
+          "filename": "d-backup.jsonl",
+          "inboxFilename": "d-new-inbox.jsonl",
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538879,
+          "syncedProjectUpdatedAt": 1796684538863
+        },
+        "updates": [
+          {
+            "key": "3dec9e6f-1863-4e35-8eef-7a042527c3bf\u0000mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "id": "mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "client": "synthetic-generation-client",
+            "idempotencyKey": "synthetic-D-review-seed",
+            "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+            "sessionVersion": 1,
+            "messageId": "message-1",
+            "category": "decision",
+            "topic": "Synthetic D-review-seed",
+            "statement": "Synthetic generation proposal D-review-seed.",
+            "evidenceReference": "Synthetic saved conversation",
+            "evidenceQuote": "Synthetic shared connection evidence.",
+            "status": "reviewing",
+            "statusHistory": [
+              {
+                "status": "pending",
+                "changedAt": 1796684538883
+              }
+            ],
+            "auditHistory": [
+              {
+                "action": "submitted",
+                "actor": "mcp-client",
+                "clientClaim": "synthetic-generation-client",
+                "status": "pending",
+                "changedAt": 1796684538883,
+                "snapshot": {
+                  "category": "decision",
+                  "topic": "Synthetic D-review-seed",
+                  "statement": "Synthetic generation proposal D-review-seed.",
+                  "evidenceReference": "Synthetic saved conversation",
+                  "evidenceQuote": "Synthetic shared connection evidence.",
+                  "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+                  "sessionVersion": 1,
+                  "messageId": "message-1"
+                }
+              }
+            ],
+            "createdAt": 1796684538883,
+            "sourceProjectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "messageFingerprint": "ca9ec958fbe2f5f5a15bc79eea9005a700e3407ef5063f3cece0db17d8097260",
+            "messageFingerprintVersion": 2,
+            "revisionFingerprint": "ff97bd68faa4883f10444fe3be266d0204bb7a3c632cb17c1875d7c1251921d7",
+            "quoteFingerprint": "b8539cde84453ce929b104aa80899ef299a824421921ee2c84133294503e1430",
+            "quoteByteRange": {
+              "start": 0,
+              "end": 37
+            },
+            "sourceIdentity": {
+              "platform": "generic",
+              "sourceName": "synthetic-generation.jsonl",
+              "sourceId": "synthetic-generation-D"
+            },
+            "reviewingSince": 1796684178937
+          }
+        ],
+        "claims": []
+      },
+      "after": {
+        "project": {
+          "id": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "name": "Synthetic generation D",
+          "summary": "",
+          "importantNotes": "",
+          "createdAt": 1796684538862,
+          "updatedAt": 1796684538901
+        },
+        "shared": {
+          "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+          "connectionId": "60222cc5-1dd3-4f19-a979-cf11861a52b9",
+          "inboxConnectionId": "5a93ee27-96e0-4447-be2b-25291b919f8d",
+          "filename": "d-backup.jsonl",
+          "inboxFilename": "d-new-inbox.jsonl",
+          "inboxReadOffset": 0,
+          "syncedAt": 1796684538879,
+          "syncedProjectUpdatedAt": 1796684538863
+        },
+        "updates": [
+          {
+            "key": "3dec9e6f-1863-4e35-8eef-7a042527c3bf\u0000mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "id": "mcp-bb92cb2d1e5422fdf700a3a595b182634bb180b6",
+            "projectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "client": "synthetic-generation-client",
+            "idempotencyKey": "synthetic-D-review-seed",
+            "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+            "sessionVersion": 1,
+            "messageId": "message-1",
+            "category": "decision",
+            "topic": "Synthetic D-review-seed",
+            "statement": "Synthetic generation proposal D-review-seed.",
+            "evidenceReference": "Synthetic saved conversation",
+            "evidenceQuote": "Synthetic shared connection evidence.",
+            "status": "reviewing",
+            "statusHistory": [
+              {
+                "status": "pending",
+                "changedAt": 1796684538883
+              }
+            ],
+            "auditHistory": [
+              {
+                "action": "submitted",
+                "actor": "mcp-client",
+                "clientClaim": "synthetic-generation-client",
+                "status": "pending",
+                "changedAt": 1796684538883,
+                "snapshot": {
+                  "category": "decision",
+                  "topic": "Synthetic D-review-seed",
+                  "statement": "Synthetic generation proposal D-review-seed.",
+                  "evidenceReference": "Synthetic saved conversation",
+                  "evidenceQuote": "Synthetic shared connection evidence.",
+                  "sessionId": "7e911904-b3ed-4bd2-b60f-9b1f8f3d495a",
+                  "sessionVersion": 1,
+                  "messageId": "message-1"
+                }
+              }
+            ],
+            "createdAt": 1796684538883,
+            "sourceProjectId": "3dec9e6f-1863-4e35-8eef-7a042527c3bf",
+            "messageFingerprint": "ca9ec958fbe2f5f5a15bc79eea9005a700e3407ef5063f3cece0db17d8097260",
+            "messageFingerprintVersion": 2,
+            "revisionFingerprint": "ff97bd68faa4883f10444fe3be266d0204bb7a3c632cb17c1875d7c1251921d7",
+            "quoteFingerprint": "b8539cde84453ce929b104aa80899ef299a824421921ee2c84133294503e1430",
+            "quoteByteRange": {
+              "start": 0,
+              "end": 37
+            },
+            "sourceIdentity": {
+              "platform": "generic",
+              "sourceName": "synthetic-generation.jsonl",
+              "sourceId": "synthetic-generation-D"
+            },
+            "reviewingSince": 1796684178937
+          }
+        ],
+        "claims": []
+      },
+      "completion": {
+        "ok": false,
+        "error": "The shared project connection changed. Retry the operation."
+      },
+      "delayedCandidateId": "mcp-1336400e2b88704d366e0e782d33a510d62d6628",
+      "claimBoundary": "Claims remained empty; no nonempty eligible task-claim event fixture was executed."
+    }
+  },
+  "browserVersion": "159.0.8154.6",
+  "completedCases": 4,
+  "expectedCases": 4,
+  "retry": 0,
+  "boundaries": [
+    "No native picker, external disk handle or permission-revocation scenario.",
+    "A previously started old external write may finish; no rollback of those old bytes is asserted.",
+    "No full product acceptance, built UI button path, real user data, cross-origin or other browser claim."
+  ]
+}

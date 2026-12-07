@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "INDEPENDENT_STATIC_SOURCE_AND_TEST_REVIEW",
+  "reviewerRole": "code-reviewer",
+  "recordedAtUtc": "2026-12-07T23:02:03.504866+00:00",
+  "conclusion": "NO_REMAINING_STATIC_BLOCKER_RUNTIME_PENDING",
+  "mergeRecommendation": "STATIC_REVIEW_CLEAR; required authorized build/runtime evidence pending",
+  "runtimeAssessment": "NOT_EXECUTED_BY_REVIEWER; no runtime pass asserted",
+  "overallProductAcceptance": "INCOMPLETE; historical FAILED, NOT VERIFIED, BLOCKED and external WorkBuddy P1 remain unchanged.",
+  "scope": "Read-only store/spec review, expanded by root to test harness, builder, config and runner. No generated bundle exists at static freeze; bind its later raw bytes during runtime evidence review.",
+  "finalFiles": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 280444,
+      "sha256": "b5766740c99844fa4af43bb38c4bc3f3335a24a15af2df265a366714c71b1e84"
+    },
+    {
+      "path": "tests/browser/shared-connection-generation.spec.ts",
+      "bytes": 13940,
+      "sha256": "9c3d2e3c8de84ff3503d753d94b33bf89d73618f887e88afad37630548c745dc"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/shared-connection-generation-20261208/test-browser-harness.ts",
+      "bytes": 11245,
+      "sha256": "5483a994f74f6f3d8228fd4f1272d5790ca65016ce1aa774b712d15f928c5809"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/shared-connection-generation-20261208/test-playwright.config.ts",
+      "bytes": 998,
+      "sha256": "56e6faea7d88d47e0d1670b0cb92e7a384897e223a25d05165bc04445ebab887"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/shared-connection-generation-20261208/test-build-harness.mjs",
+      "bytes": 981,
+      "sha256": "b1913f86397d4271c1a9abb42b3851c327afc77db8153b17bb8e24ba4b8aff54"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/shared-connection-generation-20261208/test-execute-run-1.py",
+      "bytes": 8231,
+      "sha256": "e9ae47759ea1c9b715fdb5e09469bad1554cf7559b2a38d7e21e3560720699ca"
+    }
+  ],
+  "findings": [],
+  "reviewDimensions": {
+    "security": "No new permission bypass found. Generations identify bindings; they are not authorization tokens or cross-process locks. Harness calls real permission methods.",
+    "correctness": "No remaining static blocker. Guarded import and post-close CAS check current project and binding; current shared-row merge preserves newer inbox state.",
+    "performance": "Existing three-attempt same-generation limit retained. New checks read current project/shared rows; no unbounded retry introduced.",
+    "maintainability": "Optional fields and lazy RW upgrade preserve legacy records without schema changes. Comments explain external close and current-row stamp merge boundaries."
+  },
+  "productionHunksReviewed": [
+    {
+      "file": "src/projects/store.ts",
+      "line": 105,
+      "assessment": "Optional backup and inbox generation fields preserve legacy records."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2668,
+      "assessment": "RW capture/backfill updates existing available bindings only; absent records are never recreated."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2910,
+      "assessment": "Initial memory expiry remains independent; import captures upgraded binding before inbox read."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2972,
+      "assessment": "Final RW checks both generations and project availability before updates, claims, review recovery or cursor writes."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2991,
+      "assessment": "Interrupted review recovery moved after generation guard into the same transaction."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3035,
+      "assessment": "Cursor advances on current guarded row; project touch stays atomic with import/recovery."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3046,
+      "assessment": "Inbox connect checks backup generation and project in final RW, then creates a new inbox generation."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3070,
+      "assessment": "Inbox reconnect checks both generations after permission awaits."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3299,
+      "assessment": "Latest status projects latest persisted row; old operation state applies only to matching generation."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3306,
+      "assessment": "Sync captures one backup generation; mismatches return current row without retrying old handle."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3323,
+      "assessment": "After createWritable and before write, recheck generation, project and version; abort stale staging."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3340,
+      "assessment": "After write and before close, recheck generation, project and version; abort stale staging."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3359,
+      "assessment": "Post-close projects+shared RW CAS merges only two sync stamps onto latest row, preserving inbox and cursor."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3372,
+      "assessment": "Final current-row checks stop mismatched generations; unchanged generation can retry project changes at most three times."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3382,
+      "assessment": "Outer failure fallback attempts fresh persisted state; no shared row recreation."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3396,
+      "assessment": "Backup connect rechecks project inside final projects+shared RW after getFile and creates a new generation."
+    }
+  ],
+  "designFeedbackClosure": [
+    {
+      "concern": "createWritable yields",
+      "location": "src/projects/store.ts:3327",
+      "assessment": "Post-open/pre-write current binding, project and version guard present."
+    },
+    {
+      "concern": "write yields",
+      "location": "src/projects/store.ts:3341",
+      "assessment": "Pre-close guard/abort present. Already invoked close cannot be promised cancelled."
+    },
+    {
+      "concern": "getFile yields during connectBackup",
+      "location": "src/projects/store.ts:3404",
+      "assessment": "Project availability rechecked in final projects+shared RW."
+    },
+    {
+      "concern": "old sync overwrites newer inbox/cursor",
+      "location": "src/projects/store.ts:3369",
+      "assessment": "Only two sync stamps merged onto currentShared in guarded RW."
+    }
+  ],
+  "testReview": {
+    "shape": "One Chromium test, four sequential test.step cases; not four top-level tests.",
+    "realImplementation": "Harness directly imports actual store exports; uses actual IndexedDB and OPFS handles, permission methods and native filesystem operations. No store-function replacement or fake IDB.",
+    "crossPage": "Same-context same-origin pages load independent source bundles and in-memory sync queues; another page mutates persisted bindings.",
+    "gates": "Target-page prototype wrappers forward to saved real createWritable/getFile/close. One-use Promise barrier schedules the race; no arbitrary sleep. Release restores prototypes and calls original operation.",
+    "closeBoundary": "Production close was invoked but saved native close is still waiting at the gate. Release invokes native close. This tests late completion, not rollback or cancellation of native close already executing.",
+    "A": "Both generations removed from synthetic existing row, real sync backfills, then cross-page disconnect during old close remains absent.",
+    "B": "Actual replacement inbox imports a deterministic-ID, fingerprinted, evidence-bound proposal, advancing cursor and touching project. This positive control proves helper validity; final old sync preserves inbox/updates and may legitimately retry same-generation project change.",
+    "C": "Other page connects new backup generation after changing project; whole row and new file bytes must survive late old close.",
+    "D": "Old inbox contains seed plus delayed candidate from same helper; seed imported normally. After replacement, synthetic stale review is marked in IDB. Old import must reject before altering four-store snapshot. Claims remain empty; nonempty claim-path coverage is not claimed.",
+    "config": "Target spec only, Chromium, one worker, zero retries, blocked service workers, no screenshots/video/trace or webServer command.",
+    "runner": "Exclusive run records and existing-output guard; one test-owned bundle and one browser run; before/after raw file identities, generated artifacts and bundle metafile inputs. Pending execution is not passed.",
+    "bundle": "local-run-1/test-browser-harness.js is a test-owned source bundle, not built Web UI; final artifact and metafile identities await authorized execution."
+  },
+  "scopeAndLimits": [
+    "Static clearance is not build, typecheck or runtime success; required execution pending.",
+    "Latest status is an individual latest persisted-row projection, not cross-await linearization or replacement-handle permission proof. Existing public permission getter remains outside this increment.",
+    "Generation identifiers do not provide permission, external-file locks, leases or exclusion across every process.",
+    "Old file bytes may commit once close starts. No rollback guarantee. Guarded DB stamp updates prevent resurrected bindings and inbox/cursor overwrite.",
+    "A gap remains between each DB check and following external operation; no combined filesystem/IndexedDB transaction is claimed.",
+    "Initial memory expiry is independent; stale import rejection is not an all-database zero-write promise.",
+    "Same-generation project touch may cause legitimate bounded export retry.",
+    "Source-bundled store business operations do not establish built UI button flow.",
+    "Local Chromium same-origin OPFS only; no native picker, external disk handle, revoked permission, other browser/OS, nonempty claim, provider/account or stability evidence.",
+    "No before-fix runtime reproduction or historical failure closure asserted."
+  ],
+  "reviewerExecution": {
+    "tests": 0,
+    "builds": 0,
+    "gitCommands": 0,
+    "existingFilesModified": 0,
+    "newReport": "Exclusive creation of independent-source-review.json only."
+  }
+}
