@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "scope": "Single Chromium run of tests/browser/project-session-pagination.spec.ts against the already built production preview at 127.0.0.1:4367. This is targeted browser evidence, not a complete suite, other-browser, packaged-artifact, or real-client validation.",
+  "testCount": 1,
+  "passed": 1,
+  "failed": 0,
+  "flaky": 0,
+  "durationMs": 23643,
+  "workers": 1,
+  "retries": 0,
+  "browserProject": "chromium",
+  "completedSteps": [
+    "both pages are reachable and crossing a page clears historical restore targets",
+    "historical-body search resets the page and obsolete query results cannot replace it",
+    "a delayed old page cannot enter another project and a failed read offers a real retry",
+    "five-language page controls remain keyboard-usable on a narrow viewport",
+    "a historical version on the oldest page opens its true saved content",
+    "a refreshed out-of-range last page clamps after explicit synthetic data removal"
+  ],
+  "reportJson": "browser-results-run-1.json",
+  "stdout": "browser-run-1.stdout.txt",
+  "stderr": "browser-run-1.stderr.txt",
+  "execution": "browser-execution-run-1.json",
+  "evidenceOutput": "browser-output-run-1/",
+  "sourceBefore": "browser-source-before-run-1.json",
+  "sourceAfter": "browser-source-after-run-1.json",
+  "exactBuiltPreviewHashStable": true,
+  "allRecordedSourceAndBuildHashesStable": true,
+  "buildInvokedDuringRun": false,
+  "preflightNote": "A harness-only preflight attempt initially reported drift because PowerShell automatic variable $input shadowed the loop variable. It never launched Playwright. The preflight snapshot showed the actual build input hash matched; the script was corrected to $expectedInput before the sole browser run. See browser-preflight-aborted-run-1.json."
+}

@@ -1,0 +1,11 @@
+{
+  "status": "ABORTED_BEFORE_BROWSER",
+  "cause": "Harness bug: PowerShell automatic variable $input was used as a foreach variable, making the expected-hash comparison read the wrong value.",
+  "actualSourceDrift": false,
+  "actualStoreSha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772",
+  "expectedStoreSha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772",
+  "resolution": "Renamed the preserved preflight snapshot to browser-preflight-aborted-run-1.json; changed the runner loop variable to $expectedInput; reran preflight and the single authorized Chromium spec. No production source or test edits were made.",
+  "browserInvoked": false,
+  "retryCount": 0,
+  "authoritativeRun": "browser-execution-run-1.json"
+}

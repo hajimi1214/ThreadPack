@@ -25,6 +25,12 @@ In **Projects**, select **Run diagnostics** under **System diagnostics** and che
 
 The request applies to ThreadPack data for this site origin in the current browser profile; it cannot target just one project. The browser may deny it. Even when the status is **Available**, persistent storage cannot restore site data that you clear or a lost browser profile. Continue to download and keep a separate project backup.
 
+## Browse saved conversations
+
+The current project's **Conversations** list shows up to 100 saved conversations per page. For later results, use **Previous** and **Next**, checking the page and range, for example **101–105 of 105 conversations**. Search covers the whole project and saved historical content; changing the search or project returns to the first page. The total counts all matches, not just the current page.
+
+Loading has its own status. If a read fails, select **Retry loading** or change the search. Source review covers going back from a failed later page when no other operation is busy; this combination was not exercised in the browser run. Changing page or search closes the old conversation's history and restore confirmation; reopen the intended history in the current results before restoring. Pagination does not delete conversations or replace the memory panel's complete session-state index with the visible page. Exact totals and historical search still scan data and do not promise faster queries. The production build passes, and one targeted Chromium flow passes 1/1. See the [pagination report](../release/phase-reports/ultimate-stage8-session-pagination.md) for scope and limits. The fixed `80e2f98` local candidate package does not include this change.
+
 ## Read status, origin and confirmation separately
 
 Check the statement, lifecycle status, entry origin and evidence on each card. They convey different information:

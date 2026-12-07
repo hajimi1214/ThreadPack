@@ -8,6 +8,7 @@ import {
   importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
+  PROJECT_SESSION_PAGE_SIZE,
 } from './store';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -50,6 +51,19 @@ interface RevisionRestoreConfirmation {
   sessionId: string;
   sessionTitle: string;
   version: number;
+  scopeKey: string;
+}
+interface SessionPageSelection {
+  projectId: string;
+  query: string;
+  page: number;
+}
+interface SessionPageResult {
+  key: string;
+  projectId: string;
+  query: string;
+  sessions: ProjectSessionSummary[];
+  total: number;
 }
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
@@ -71,9 +85,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
-  const [sessions, setSessions] = useState<ProjectSessionSummary[]>([]);
-  const [sessionTotal, setSessionTotal] = useState(0);
   const [query, setQuery] = useState('');
+  const [sessionPageSelection, setSessionPageSelection] = useState<SessionPageSelection>({ projectId: '', query: '', page: 0 });
+  const [sessionPageResult, setSessionPageResult] = useState<SessionPageResult | null>(null);
+  const [sessionReadErrorKey, setSessionReadErrorKey] = useState('');
+  const [sessionReadVersion, setSessionReadVersion] = useState(0);
   const [newName, setNewName] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newImportantNotes, setNewImportantNotes] = useState('');
@@ -81,7 +97,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
   const [historySessionId, setHistorySessionId] = useState('');
-  const [history, setHistory] = useState<ProjectRevisionSummary[]>([]);
+  const [historyResult, setHistoryResult] = useState<{ key: string; revisions: ProjectRevisionSummary[] } | null>(null);
   const [revisionRestoreConfirmation, setRevisionRestoreConfirmation] = useState<RevisionRestoreConfirmation | null>(null);
   const revisionRestoreQuestionId = useId();
   const revisionRestoreCancel = useRef<HTMLButtonElement>(null);
@@ -129,6 +145,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+  const numberFormatter = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  // Scope the requested page and its result separately: a scope change must not
+  // render old rows or claim the next page has loaded before its read completes.
+  const sessionPage = sessionPageSelection.projectId === selectedProjectId && sessionPageSelection.query === query
+    ? sessionPageSelection.page : 0;
+  const sessionScopeKey = JSON.stringify([selectedProjectId, query, sessionPage]);
+  const sessionReadKey = JSON.stringify([sessionScopeKey, projectReload, sessionReadVersion]);
+  const sessionsReady = sessionPageResult?.key === sessionReadKey;
+  const sessions = sessionsReady ? sessionPageResult.sessions : [];
+  const sessionTotal = sessionsReady ? sessionPageResult.total : 0;
+  const sessionsFailed = sessionReadErrorKey === sessionReadKey;
+  const sessionsLoading = !!selectedProjectId && !sessionsReady && !sessionsFailed;
+  const sessionPageCount = Math.max(1, Math.ceil(sessionTotal / PROJECT_SESSION_PAGE_SIZE));
+  const sessionNavigationVisible = sessionPage > 0 || sessionPageResult?.projectId === selectedProjectId
+    && sessionPageResult.query === query && sessionPageResult.total > PROJECT_SESSION_PAGE_SIZE;
+  const historyReadKey = JSON.stringify([sessionReadKey, historySessionId]);
+  const history = historyResult?.key === historyReadKey ? historyResult.revisions : [];
+  const historyVisible = sessionsReady && sessions.some(session => session.id === historySessionId);
   const storagePersistenceSupported = supportsStoragePersistence();
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
@@ -313,23 +347,51 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId]);
 
   useEffect(() => {
-    if (!selectedProjectId) { setSessions([]); setSessionTotal(0); return; }
-    let active = true;
-    const timer = setTimeout(() => {
-      void listProjectSessions(selectedProjectId, query).then(result => {
-        if (active) { setSessions(result.sessions); setSessionTotal(result.total); }
-      }).catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
-    }, query ? 180 : 0);
-    return () => { active = false; clearTimeout(timer); };
-  }, [selectedProjectId, query, projectReload, t.projectStorageError]);
+    setSessionPageSelection(current => current.projectId === selectedProjectId && current.query === query
+      ? current : { projectId: selectedProjectId, query, page: 0 });
+  }, [selectedProjectId, query]);
 
   useEffect(() => {
-    if (!selectedProjectId || !historySessionId) { setHistory([]); return; }
+    if (!selectedProjectId) { setSessionPageResult(null); setSessionReadErrorKey(''); return; }
     let active = true;
-    void listProjectRevisions(selectedProjectId, historySessionId).then(value => { if (active) setHistory(value); })
+    const timer = setTimeout(() => {
+      void listProjectSessions(selectedProjectId, query, sessionPage).then(result => {
+        if (!active) return;
+        const lastPage = Math.max(0, Math.ceil(result.total / PROJECT_SESSION_PAGE_SIZE) - 1);
+        if (sessionPage > lastPage) {
+          setSessionPageSelection({ projectId: selectedProjectId, query, page: lastPage });
+          return;
+        }
+        setSessionPageResult({ key: sessionReadKey, projectId: selectedProjectId, query, ...result });
+        setSessionReadErrorKey('');
+      }).catch(() => {
+        if (active) {
+          recordSupportEvent('project_library.operation_error');
+          setSessionReadErrorKey(sessionReadKey);
+        }
+      });
+    }, query ? 180 : 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [selectedProjectId, query, sessionPage, sessionReadKey]);
+
+  useEffect(() => {
+    setHistorySessionId('');
+    setRevisionRestoreConfirmation(null);
+    revisionRestoreTrigger.current = null;
+    restoreRevisionTriggerFocus.current = false;
+  }, [sessionScopeKey]);
+
+  useEffect(() => {
+    if (!historyVisible) { setHistoryResult(null); return; }
+    let active = true;
+    void listProjectRevisions(selectedProjectId, historySessionId).then(value => { if (active) setHistoryResult({ key: historyReadKey, revisions: value }); })
       .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
     return () => { active = false; };
-  }, [selectedProjectId, historySessionId, projectReload, t.projectStorageError]);
+  }, [selectedProjectId, historySessionId, historyVisible, historyReadKey, t.projectStorageError]);
+
+  useEffect(() => {
+    if (sessionsReady && historySessionId && !historyVisible) setHistorySessionId('');
+  }, [sessionsReady, historySessionId, historyVisible]);
 
   useEffect(() => {
     setRevisionRestoreConfirmation(null);
@@ -340,13 +402,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useLayoutEffect(() => {
     if (busy) return;
     if (revisionRestoreConfirmation?.projectId === selectedProjectId
-      && revisionRestoreConfirmation.sessionId === historySessionId) {
+      && revisionRestoreConfirmation.sessionId === historySessionId && revisionRestoreConfirmation.scopeKey === sessionScopeKey) {
       revisionRestoreCancel.current?.focus();
     } else if (restoreRevisionTriggerFocus.current && revisionRestoreTrigger.current?.isConnected) {
       revisionRestoreTrigger.current.focus();
     }
     restoreRevisionTriggerFocus.current = false;
-  }, [busy, revisionRestoreConfirmation, selectedProjectId, historySessionId]);
+  }, [busy, revisionRestoreConfirmation, selectedProjectId, historySessionId, sessionScopeKey]);
 
   async function run(action: string, operation: () => Promise<void>): Promise<void> {
     if (busy) return;
@@ -354,6 +416,29 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     try { await operation(); }
     catch (value) { setError(value instanceof Error ? value.message : t.projectStorageError); }
     finally { setBusy(''); }
+  }
+
+  function changeSessionQuery(nextQuery: string) {
+    if (busy) return;
+    setQuery(nextQuery);
+    // Re-entering a previous filter must read it anew rather than reuse a result
+    // whose scope happens to match while another request is still pending.
+    setSessionReadVersion(value => value + 1);
+  }
+
+  function changeSessionPage(page: number) {
+    if (busy || page < 0) return;
+    if (page < sessionPage) {
+      if (page !== sessionPage - 1) return;
+    } else if (!sessionsReady || page >= sessionPageCount) return;
+    setSessionPageSelection({ projectId: selectedProjectId, query, page });
+    setSessionReadVersion(value => value + 1);
+  }
+
+  function selectProject(projectId: string) {
+    if (busy || projectId === selectedProjectId) return;
+    setSelectedProjectId(projectId);
+    setSessionReadVersion(value => value + 1);
   }
 
   function create() {
@@ -530,7 +615,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!session || !history.some(revision => revision.version === version && !revision.current)) return;
     revisionRestoreTrigger.current = trigger;
     setError('');
-    setRevisionRestoreConfirmation({ projectId: selectedProject.id, sessionId, version,
+    setRevisionRestoreConfirmation({ projectId: selectedProject.id, sessionId, version, scopeKey: sessionScopeKey,
       sessionTitle: session.title || session.sourceName });
   }
 
@@ -543,7 +628,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function restoreRevision() {
     const target = revisionRestoreConfirmation;
     if (!target || busy || revisionRestoreInFlight.current || target.projectId !== selectedProjectId
-      || target.sessionId !== historySessionId) return;
+      || target.sessionId !== historySessionId || target.scopeKey !== sessionScopeKey || !historyVisible) return;
     // React may not disable the button until the next render. Keep synchronous
     // repeated activation from starting a second restoration in that interval.
     revisionRestoreInFlight.current = true;
@@ -993,7 +1078,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty">{t.projectLoading}</p>}
-        {projects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} onClick={() => setSelectedProjectId(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
+        {projects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
         {!!archivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>
           {archivedProjects.map(project => <article className="project-archived-item" key={project.id} data-project-id={project.id}>
@@ -1076,16 +1161,28 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} />
-        <div className="project-sessions-heading"><h3>{t.projectSessions} <span>{sessionTotal}</span></h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} onChange={event => setQuery(event.target.value)} /></label></div>
+        <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
-        {!sessions.length && <div className="project-empty-state">
+        {sessionsLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}
+        {sessionsFailed && <div className="project-error project-session-read-error" role="alert"><p>{t.projectSessionLoadFailed}</p><button className="button secondary small" disabled={!!busy} onClick={() => setSessionReadVersion(value => value + 1)}>{t.projectSessionRetry}</button></div>}
+        {sessionsReady && !sessions.length && <div className="project-empty-state">
           <p className="project-empty">{query ? t.projectNoMatches : t.projectNoSessions}</p>
           {!query && !activeSession && <><p className="project-empty-next-step">{t.projectNoSessionsNextStep}</p><button className="text-button" onClick={close}>{t.projectReturnToWorkbench}</button></>}
         </div>}
-        <div className="project-session-list">{sessions.map(session => <article key={session.id} className="project-session-item" data-session-id={session.id}><div className="project-session-copy"><strong>{session.title || session.sourceName}</strong><small>{session.platform} · {session.messageCount.toLocaleString()} · {t.projectVersion} {session.currentVersion} · {formatDate(session.updatedAt)}</small>{session.matchedText && <small>{t.projectTextMatch}</small>}</div><button className="button secondary small" disabled={!!busy} onClick={() => openSavedSession(session.id)}>{t.projectOpenSession}</button><button className="icon-button muted" aria-label={t.projectHistory} title={t.projectHistory} disabled={!!busy} onClick={() => setHistorySessionId(historySessionId === session.id ? '' : session.id)}><Clock3 size={15} /></button></article>)}</div>
-        {sessionTotal > sessions.length && <p className="project-list-limit">{t.projectListLimit.replace('{shown}', String(sessions.length)).replace('{total}', String(sessionTotal))}</p>}
-        {historySessionId && <div className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>)}
+        <div className="project-session-list" aria-busy={sessionsLoading}>{sessions.map(session => <article key={session.id} className="project-session-item" data-session-id={session.id}><div className="project-session-copy"><strong>{session.title || session.sourceName}</strong><small>{session.platform} · {session.messageCount.toLocaleString()} · {t.projectVersion} {session.currentVersion} · {formatDate(session.updatedAt)}</small>{session.matchedText && <small>{t.projectTextMatch}</small>}</div><button className="button secondary small" disabled={!!busy} onClick={() => openSavedSession(session.id)}>{t.projectOpenSession}</button><button className="icon-button muted" aria-label={t.projectHistory} title={t.projectHistory} disabled={!!busy} onClick={() => setHistorySessionId(historySessionId === session.id ? '' : session.id)}><Clock3 size={15} /></button></article>)}</div>
+        {sessionsReady && <p className="project-session-range" role="status">{t.projectSessionRange
+          .replace('{start}', numberFormatter.format(sessionTotal ? sessionPage * PROJECT_SESSION_PAGE_SIZE + 1 : 0))
+          .replace('{end}', numberFormatter.format(sessionPage * PROJECT_SESSION_PAGE_SIZE + sessions.length))
+          .replace('{total}', numberFormatter.format(sessionTotal))}</p>}
+        {sessionNavigationVisible && <nav className="project-session-pagination" aria-label={t.projectSessionPagination}>
+          <button className="button secondary small" disabled={!!busy || sessionPage === 0} onClick={() => changeSessionPage(sessionPage - 1)}>{t.prev}</button>
+          <span>{sessionsReady ? t.projectSessionPage.replace('{page}', numberFormatter.format(sessionPage + 1)).replace('{pages}', numberFormatter.format(sessionPageCount))
+            : sessionsFailed ? t.projectSessionLoadFailed : t.projectSessionLoading}</span>
+          <button className="button secondary small" disabled={!!busy || !sessionsReady || sessionPage + 1 >= sessionPageCount} onClick={() => changeSessionPage(sessionPage + 1)}>{t.next}</button>
+        </nav>}
+        {historyVisible && <div className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>)}
           {revisionRestoreConfirmation?.projectId === selectedProjectId && revisionRestoreConfirmation.sessionId === historySessionId
+            && revisionRestoreConfirmation.scopeKey === sessionScopeKey
             && <div className="project-confirm project-revision-restore-confirmation" role="group" aria-labelledby={revisionRestoreQuestionId}
               onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeRevisionRestore(); } }}>
               <span id={revisionRestoreQuestionId}><strong>{revisionRestoreConfirmation.sessionTitle}</strong><br />

@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-07T12:16:12.3743025+00:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1513920,
+  "servedHtmlSha256": "f980b1f7be49f9a316389b880d970707c664e43ee2e38f9c06852a463f3c6c98",
+  "localHtmlBytes": 1513920,
+  "localHtmlSha256": "f980b1f7be49f9a316389b880d970707c664e43ee2e38f9c06852a463f3c6c98",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "28963804f5f1920fa64f2fb523ba7d98a1428937",
+  "scope": "Existing production preview reused for the single pagination spec; served HTML equals current local production build. Not browser, installation or real-client validation."
+}

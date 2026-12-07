@@ -1,0 +1,20 @@
+{
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build"
+  ],
+  "logicalCommand": "npm run build",
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-07T12:14:32.0911838+00:00",
+  "finishedAt": "2026-12-07T12:15:04.2241998+00:00",
+  "elapsedSeconds": 32.133016,
+  "exitCode": 0,
+  "sourceHeadBefore": "28963804f5f1920fa64f2fb523ba7d98a1428937",
+  "sourceHeadAfter": "28963804f5f1920fa64f2fb523ba7d98a1428937",
+  "inputHashesStable": true,
+  "stdout": "integrated-build-run-1.stdout.txt",
+  "stderr": "integrated-build-run-1.stderr.txt",
+  "scope": "Final frozen pagination production files plus new browser spec: TypeScript --noEmit, Vite production HTML and CLI build. Uncommitted implementation identified by before/after raw hashes; not attributed to the base HEAD. Browser runtime evidence is separate; no unit/MCP/full-browser suite or real clients run."
+}

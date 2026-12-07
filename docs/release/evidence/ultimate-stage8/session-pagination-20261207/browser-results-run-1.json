@@ -1,0 +1,181 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "project-session-pagination.spec.ts",
+      "--config",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\session-pagination-20261207\\browser-playwright-run-1.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--reporter=list,json",
+      "--output",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\session-pagination-20261207\\browser-output-run-1"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\session-pagination-20261207\\browser-playwright-run-1.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/session-pagination-20261207/browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\session-pagination-20261207\\browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "project-session-pagination.spec.ts",
+      "file": "project-session-pagination.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved project conversations page beyond 100 without stale results or changing navigation data",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23643,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "both pages are reachable and crossing a page clears historical restore targets",
+                      "duration": 2636
+                    },
+                    {
+                      "title": "historical-body search resets the page and obsolete query results cannot replace it",
+                      "duration": 2565
+                    },
+                    {
+                      "title": "a delayed old page cannot enter another project and a failed read offers a real retry",
+                      "duration": 1961
+                    },
+                    {
+                      "title": "five-language page controls remain keyboard-usable on a narrow viewport",
+                      "duration": 5881
+                    },
+                    {
+                      "title": "a historical version on the oldest page opens its true saved content",
+                      "duration": 1712
+                    },
+                    {
+                      "title": "a refreshed out-of-range last page clamps after explicit synthetic data removal",
+                      "duration": 1559
+                    }
+                  ],
+                  "startTime": "2026-12-07T12:21:02.179Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4a74596ac141fd05bf59-540a1a543fe980b95da1",
+          "file": "project-session-pagination.spec.ts",
+          "line": 185,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T12:20:59.651Z",
+    "duration": 28261.304,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

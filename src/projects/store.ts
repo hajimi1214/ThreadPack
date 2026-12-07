@@ -22,6 +22,7 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
+export const PROJECT_SESSION_PAGE_SIZE = 100;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
 const RESTORE_LEASE_DURATION = 2 * 60 * 1000;
@@ -1245,8 +1246,10 @@ export async function saveProjectSession(projectId: string, input: ProjectSessio
   return storeSession(projectId, input, fingerprint, sessionKey);
 }
 
-export async function listProjectSessions(projectId: string, query = ''): Promise<{ sessions: ProjectSessionSummary[]; total: number }> {
+export async function listProjectSessions(projectId: string, query = '', page = 0): Promise<{ sessions: ProjectSessionSummary[]; total: number }> {
   if (typeof projectId !== 'string' || projectId.length > 200 || typeof query !== 'string' || query.length > 1000) throw new Error('A valid project search is required.');
+  if (!Number.isSafeInteger(page) || page < 0 || page > Math.floor(Number.MAX_SAFE_INTEGER / PROJECT_SESSION_PAGE_SIZE)) throw new Error('A valid project search page is required.');
+  const offset = page * PROJECT_SESSION_PAGE_SIZE;
   const pattern = searchPattern(query.trim());
   return withTransaction(['sessions', 'revisions'], 'readonly', transaction => new Promise((resolve, reject) => {
     const results: ProjectSessionSummary[] = [];
@@ -1263,7 +1266,7 @@ export async function listProjectSessions(projectId: string, query = ''): Promis
       const addMatch = (matchedText: boolean) => {
         if (titleMatch || matchedText) {
           total++;
-          if (results.length < 100) results.push({ ...session, matchedText });
+          if (total > offset && results.length < PROJECT_SESSION_PAGE_SIZE) results.push({ ...session, matchedText });
         }
         cursor.continue();
       };
