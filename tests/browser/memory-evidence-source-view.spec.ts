@@ -205,16 +205,10 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
   await close().click();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  let previousLanguage = 'en';
   for (const locale of SUPPORTED_LANGUAGES) {
     const labels = dictionary(locale.code) as Record<string, string>;
     await page.getByLabel('Language / 语言', { exact: true }).selectOption(locale.code);
-    // The existing library reload selects its most recent project when its localized storage-error text changes.
-    // Reselect this fixture after that reload; the source viewer must be tested in the intended local project.
-    if (locale.code !== previousLanguage) {
-      await expect(dialog.locator('.project-list-item.active')).toContainText(otherProjectName);
-    }
-    await dialog.locator('.project-list-item').filter({ hasText: projectName }).click();
+    await expect(dialog.locator('.project-list-item.active')).toHaveAttribute('data-project-id', projectId);
     await viewer.getByRole('button', { name: labels.memoryEvidenceSourceOpen!, exact: true }).click();
     await expect(sourceText).toHaveText(originalMessage.slice(0, 12_000), { useInnerText: false });
     await expect(viewer).toContainText(labels.memoryEvidenceSourceHint!);
@@ -224,12 +218,10 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
     expect(widths.sourceWidth).toBeLessThanOrEqual(widths.sourceClientWidth + 1);
     expect(widths.pageWidth).toBeLessThanOrEqual(widths.viewportWidth);
     await viewer.getByRole('button', { name: labels.memoryEvidenceSourceClose!, exact: true }).click();
-    previousLanguage = locale.code;
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByLabel('Language / 语言', { exact: true }).selectOption('en');
-  await expect(dialog.locator('.project-list-item.active')).toContainText(otherProjectName);
-  await dialog.locator('.project-list-item').filter({ hasText: projectName }).click();
+  await expect(dialog.locator('.project-list-item.active')).toHaveAttribute('data-project-id', projectId);
   await expect(open()).toBeVisible();
 
   // Fail one real revision read. Retry must ask for the same historical version, never v2.

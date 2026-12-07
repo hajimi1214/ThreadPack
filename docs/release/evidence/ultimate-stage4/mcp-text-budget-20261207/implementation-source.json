@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-12-07T06:52:14.379449+00:00",
+  "baseCommit": "67900e891f05a705df51958ac8ded55adfef3251",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob",
+  "validation": {
+    "pure": {
+      "command": "npx tsx --test tests/mcp-context-output.test.ts",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "durationMs": 1055.9913,
+      "evidence": "pure-output.txt",
+      "scope": "Combiner and shared generator; no real stdio invocation."
+    },
+    "build": "NOT VERIFIED in this snapshot; intentionally deferred for one shared build.",
+    "stdio": "NOT VERIFIED in this snapshot; independent engineer owns integration."
+  },
+  "sources": [
+    {
+      "path": "cli/mcp-context-output.ts",
+      "gitBlob": "286d24c4face85918bc79b822840351e2c9c509e",
+      "sha256": "028a6e334a2eca01ba69c92f92238cfe14e6d254d86d49d866a5a73e46159990",
+      "bytes": 7179
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "gitBlob": "db32aea27548ad24574f9dbafcad3d256a7c9e68",
+      "sha256": "8790fade22bfaa3cc95b50b63b177967f626aef87cda0b036dfb563ee05cb6c0",
+      "bytes": 83639
+    },
+    {
+      "path": "src/projects/memory-context.ts",
+      "gitBlob": "e182e5a9a41762d13390781c9c914e44f1652894",
+      "sha256": "439d0d2469fc07ce420529b389026605d8081ef54dc6b40b0b4fb05b38da2de7",
+      "bytes": 23875
+    },
+    {
+      "path": "tests/mcp-context-output.test.ts",
+      "gitBlob": "9485b9756c1bd103d0c7cf85deb1ed3592f7fcd5",
+      "sha256": "8ce965a0cf92a2d6eaec2a86058c6d1a62b15f2d7280a07730b0ea73f76460ea",
+      "bytes": 9139
+    }
+  ]
+}

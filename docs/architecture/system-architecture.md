@@ -12,7 +12,7 @@ ThreadPack 当前由离线优先的浏览器应用、本地 IndexedDB 项目数�
 
 备份恢复把暂存项目标记为恢复中，并以本地租约所有者和失效时间避免另一标签页回收仍在活动的导入。会话、revision、记忆、信任记录和最终发布事务都在同一个 IndexedDB 事务内验证并续租。清理也写入同一项目存储，因此它与活跃写入串行化：清理先完成时，后续写入会因暂存项目缺失而失败；续租先完成时，清理会看到新的有效期限。该租约只防止活动恢复被误清理。独立的恢复检查点允许用户重新选择原备份后校验已写入前缀并续传页面级中断；进程强杀、断电、磁盘耗尽后的恢复仍未验证。
 
-浏览器项目记忆面板和 Markdown Context 通过 `src/projects/memory-context.ts` 生成器读取投影。增量输出最多包含 200 条变化或相关冲突记录，正文按字符预算保留完整记录并报告遗漏。JSON Context Pack 在导出时复核投影和项目状态 key。MCP Context 与 Tasks 读取同一个投影模块。MCP 返回文本还附加来源版本、终态历史和任务 claim；这些附加段落未计入生成正文的 `usedCharacters`，因此整个 MCP 返回文本的字符预算尚未得到保证。
+浏览器项目记忆面板和 Markdown Context 通过 `src/projects/memory-context.ts` 生成器读取投影。增量输出最多包含 200 条变化或相关冲突记录，正文按字符预算保留完整记录并报告遗漏。JSON Context Pack 在导出时复核投影和项目状态 key。MCP Context 与 Tasks 读取同一个投影模块。MCP Context 通过 `cli/mcp-context-output.ts` 把来源头、正文、终态历史、任务 claim、安全说明和覆盖摘要一起计入最终文本预算；新 `textBudget.usedCharacters` 等于 `content[0].text.length`，生成器原 `usedCharacters` 仍只计正文。资源读取复用默认 12,000 字符组合器。完整结构化索引与认领等元数据继续保留，因此整个 JSON 响应及模型 token 总量尚未有界。契约和决策见 [MCP 文本预算](mcp-text-budget.md)。
 
 项目 Context Pack 中的 `AGENT_HANDOFF.md` 复制上述项目记忆上下文。工作台原有的会话交接页由会话笔记、置顶消息和近期消息生成，当前不读取项目记忆投影。项目备份与导入使用完整源记录和历史，导入时安全降低信任状态；这是恢复通道，不是与 Context Pack 相同的筛选投影，也不保证运行时状态字节级原样恢复。通过浏览器的本地共享文件连接时，用户保存项目变更会更新共享备份，MCP 在每次请求重新读取该文件。没有连接共享文件时，静态备份需由用户重新导出。
 
@@ -45,3 +45,7 @@ ThreadPack 当前由离线优先的浏览器应用、本地 IndexedDB 项目数�
 ## 保存证据原文查看 — 2026-12-07
 
 会话证据通过独立只读组件按需读取本地项目的指定会话、保存版本和消息；读取后复核范围及引用保留的版本指纹，损坏或缺失不回退最新版本。严格消息索引拒绝重复 ID，React 文本节点按 12,000 字符逐段显示，引用切换和关闭隔离旧异步结果。旧引用未保留指纹时明确提示未绑定，原文查看不改变证据关系或本地信任。报告：`docs/release/phase-reports/ultimate-stage8-saved-evidence-source.md`。
+
+## 语言切换与项目选择 — 2026-12-07
+
+项目列表重读在当前 ID 仍属于活动列表时保留该选择，只有初始无选择或当前项目不再可用时才回退列表首项。functional state updater 按回调执行时的最新选择判定，避免语言变更触发的异步读取覆盖用户期间手选的新目标。显式切换项目仍由既有 key 和 scope guard 清理旧历史、恢复确认与原文预览。报告：`docs/release/phase-reports/ultimate-stage8-language-project-selection.md`。

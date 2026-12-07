@@ -1,0 +1,12 @@
+[WebServer] (node:30516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] error when starting preview server:
+[WebServer] Error: Port 4367 is already in use
+[WebServer]     at Server.onError (file:///C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:25342:18)
+[WebServer]     at Server.emit (node:events:508:28)
+[WebServer]     at emitErrorNT (node:net:1984:8)
+[WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Error: Process from config.webServer was not able to start. Exit code: 1
+

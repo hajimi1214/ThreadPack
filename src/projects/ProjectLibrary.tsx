@@ -214,7 +214,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     let active = true;
     void Promise.all([listProjects(), listArchivedProjects()]).then(([activeProjects, archived]) => {
-      if (active) { setProjects(activeProjects); setArchivedProjects(archived); setSelectedProjectId(activeProjects[0]?.id ?? ''); }
+      if (active) {
+        setProjects(activeProjects);
+        setArchivedProjects(archived);
+        setSelectedProjectId(current => activeProjects.some(project => project.id === current)
+          ? current : activeProjects[0]?.id ?? '');
+      }
     })
       .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); })
       .finally(() => { if (active) setProjectsLoading(false); });

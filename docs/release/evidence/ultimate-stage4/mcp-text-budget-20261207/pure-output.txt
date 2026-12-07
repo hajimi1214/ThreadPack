@@ -1,0 +1,13 @@
+✔ the minimum budget covers final text and reports all capped history and claim omissions (40.4689ms)
+✔ normal budgets preserve full body, historical records, claims and their trust labels (3.4849ms)
+✔ generator reservation keeps default browser output and rejects invalid internal values (3.5093ms)
+✔ filtered incremental history remains counted when its body record cannot fit (3.0443ms)
+✔ overlarge records are omitted whole while later complete ledger and claim records may fit (1.3369ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1055.9913

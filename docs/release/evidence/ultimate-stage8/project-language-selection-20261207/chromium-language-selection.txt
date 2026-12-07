@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:1800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-language-selection.spec.ts:109:1 › language changes preserve the selected project, history and pending restore without overriding a newer selection (6.9s)
+
+  1 passed (9.3s)

@@ -1,0 +1,83 @@
+{
+  "recordedAt": "2026-12-07T07:04:55.677675+00:00",
+  "baseCommit": "67900e891f05a705df51958ac8ded55adfef3251",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via hash-object --path and cat-file blob",
+  "scope": "Preserve current active project across locale-triggered project-list reloads and retain latest user selection while an actual readonly IndexedDB result is delayed.",
+  "validation": {
+    "sharedProductionBuild": {
+      "command": "npm run build",
+      "exitCode": 0,
+      "evidence": "../../ultimate-stage4/mcp-text-budget-20261207/integrated-build.txt",
+      "source": "Root coordinated the shared final build. Production source did not change afterward."
+    },
+    "startupAttempt": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/project-language-selection.spec.ts --workers=1 --output=test-results/language-selection-20261207 --reporter=list,json",
+      "exitCode": 1,
+      "evidence": [
+        "chromium-language-selection-startup-attempt1.txt",
+        "language-selection-startup-attempt1-results.json"
+      ],
+      "outcome": "No tests executed. With old preview unavailable, Playwright started its configured build:web; root restored preview concurrently, so the subsequent preview startup failed with port 4367 already in use. This additional automatic web build is retained, not treated as a test pass."
+    },
+    "chromiumLanguageSelection": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/project-language-selection.spec.ts --workers=1 --output=test-results/language-selection-20261207 --reporter=list,json",
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-12-07T07:02:27.300Z",
+        "duration": 9324.171,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-language-selection.txt",
+        "language-selection-results.json"
+      ]
+    },
+    "chromiumSourceViewer": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-evidence-source-view.spec.ts --workers=1 --output=test-results/language-selection-source-viewer-20261207 --reporter=list,json",
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-12-07T07:03:24.858Z",
+        "duration": 12352.638,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-source-viewer.txt",
+        "source-viewer-results.json"
+      ]
+    },
+    "notVerified": [
+      "Firefox/WebKit",
+      "Full browser suites",
+      "Full Node/MCP suites",
+      "Manual assistive-technology acceptance"
+    ]
+  },
+  "fixtureBoundary": "Synthetic v8 backup is restored through production UI into real IndexedDB. Five-language switches preserve project/history/pending restore; Cancel and project switching leave projects/sessions/revisions/memory/trust-related stores unchanged. The asynchronous race delays delivery of real readonly projects.getAll callbacks, not their stored values or transaction execution.",
+  "sources": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "gitBlob": "3a0bdedadd920c3b814dd26adda04bd82b9d4d45",
+      "sha256": "b2384c94f08fafcc2f0b9f0474d50f855423fdebc18aec3d773bb736a668731b",
+      "bytes": 66900
+    },
+    {
+      "path": "tests/browser/memory-evidence-source-view.spec.ts",
+      "gitBlob": "d629c786bfe8145cc67dd9ebb510be0039204acf",
+      "sha256": "15357bd5bee7e3ddd9f99e11ff3f8a8882f0cd6fcbcc949415b1d6344b0528f3",
+      "bytes": 16286
+    },
+    {
+      "path": "tests/browser/project-language-selection.spec.ts",
+      "gitBlob": "dae25235e8779201b6d67688c19769f0ad413600",
+      "sha256": "d5ecb88e6af0a8aac2e9e3726ee60db58b13e25cb4ad805af522529e2c7fc15b",
+      "bytes": 10136
+    }
+  ]
+}

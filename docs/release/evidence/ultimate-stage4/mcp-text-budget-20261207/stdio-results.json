@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-12-07",
+  "scope": "Independent real stdio acceptance for final MCP text budgeting; synthetic v7 backup only; executable was produced by the coordinating agent shared build. No real clients, credentials or user data.",
+  "source": {
+    "path": "tests/mcp-context-budget.test.ts",
+    "gitBlob": "a0fbc4bf26c0f1721691cc21049dc961ccc3c2a8",
+    "sha256": "42f891f3087e793729ce62c03e4e0bf99c228b7c02197add3a6408df56404495",
+    "bytes": 15892
+  },
+  "productionBuild": "docs/release/evidence/ultimate-stage4/mcp-text-budget-20261207/integrated-build.txt, run by root; this agent did not rebuild.",
+  "stdio": {
+    "command": "npx tsx --test tests/mcp-context-budget.test.ts",
+    "exitCode": 0,
+    "selectedCount": 4,
+    "unselectedFromFile": 0,
+    "summary": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 1936.963
+    },
+    "rawLog": "stdio-output.txt"
+  },
+  "generatorRegression": {
+    "command": "npx tsx --test --test-name-pattern='context filters|empty project|incremental|project context search|project context never|terminal facts' tests/project-memory.test.ts",
+    "exitCode": 0,
+    "selectedCount": 11,
+    "unselectedFromFile": 15,
+    "summary": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 437.9902
+    },
+    "rawLog": "generator-focused-output.txt"
+  },
+  "unselectedGeneratorCases": "15 of the 26 top-level tests in tests/project-memory.test.ts did not match and were not run.",
+  "acceptance": [
+    "budget=1000 final text <= UTF-16 character limit with complete fixed trust metadata, accurate terminal/claim omissions, existing 20-record terminal structured cap and complete projection index retained",
+    "ample budget emits complete JSON-fenced terminal/claim records; metadata ids match emitted records; existing trust labels and dynamic fence integrity preserved",
+    "filtered delta-only terminal change omitted by body budget remains visible in candidate/ledger total; omission counts correct and full projection index works as next baseline",
+    "resources/read text stays within default 12000 and accurately states record totals and omissions"
+  ],
+  "notCovered": "No full tests/mcp.test.ts run; no full Node/MCP suite, all 26 generator test cases, browser suite, other OS, or external client run. StructuredContent and total JSON response intentionally remain unbounded by the text budget."
+}

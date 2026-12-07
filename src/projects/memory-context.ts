@@ -162,9 +162,14 @@ export function generateProjectContext(input: {
   delta?: ProjectMemoryDelta;
   projectId?: string;
   deltaOnly?: boolean;
-}): GeneratedProjectContext {
+  reservedCharacters?: number;
+}): GeneratedProjectContext & { terminalHistoryCandidateCount: number } {
   if (!Number.isSafeInteger(input.budget) || input.budget < 1000 || input.budget > 100_000) {
     throw new Error('Context budget must be between 1,000 and 100,000 characters.');
+  }
+  const reservedCharacters = input.reservedCharacters ?? 0;
+  if (!Number.isSafeInteger(reservedCharacters) || reservedCharacters < 0 || reservedCharacters > input.budget) {
+    throw new Error('Reserved context characters must be a nonnegative integer within the context budget.');
   }
   if (typeof input.query !== 'string' || input.query.length > 1000) throw new Error('Enter a shorter context search query.');
 
@@ -226,7 +231,7 @@ export function generateProjectContext(input: {
   const includedBlockIds: string[] = [];
   let usedCharacters = 0;
   const reservedDeltaSummaryCharacters = currentDelta ? 32 : 0;
-  const inclusionBudget = Math.max(0, input.budget - reservedDeltaSummaryCharacters);
+  const inclusionBudget = Math.max(0, input.budget - reservedCharacters - reservedDeltaSummaryCharacters);
   for (const block of blocks) {
     const separator = included.length ? '\n\n' : '';
     const nextSize = usedCharacters + separator.length + block.text.length;
@@ -316,6 +321,9 @@ export function generateProjectContext(input: {
     conflictingFactIds: projection.conflictingFactIds,
     terminalHistory: terminalHistory.slice(0, 20),
     omittedTerminalHistoryCount: Math.max(0, terminalHistory.length - 20),
+    // Count scoped history before the ledger cap and body budget, including delta
+    // changes that could not be emitted. The existing history payload stays unchanged.
+    terminalHistoryCandidateCount: terminalHistoryFacts.length,
     ...(currentDelta ? { delta: currentDelta } : {}),
   };
 }

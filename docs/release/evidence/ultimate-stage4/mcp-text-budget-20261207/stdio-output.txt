@@ -1,0 +1,12 @@
+✔ MCP 1000-character final text accounts for omitted history and claims without truncating structured state (261.0323ms)
+✔ MCP ample budget emits complete historical and claim records with matching text coverage and trust labels (224.962ms)
+✔ MCP delta budget counts filtered terminal changes omitted from text and preserves a reusable full projection baseline (667.1956ms)
+✔ MCP resources/read applies the default final-text budget and reports omitted ledger and claim records (270.0441ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1936.963

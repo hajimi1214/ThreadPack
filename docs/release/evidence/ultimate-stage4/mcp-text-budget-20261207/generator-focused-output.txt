@@ -1,0 +1,19 @@
+✔ context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly (21.0656ms)
+✔ an empty project exports its project-scoped context and rejects another project (14.8425ms)
+✔ an incremental pack exports only historical changes that fit the context budget (9.0764ms)
+✔ projection baselines are project-bound and produce precise incremental status transitions (17.6364ms)
+✔ incremental omission counts are unique when the delta record cap is reached (20.4315ms)
+✔ incremental omission counts exclude related conflict context that was not changed (0.8524ms)
+✔ incremental budget omissions count changed records but exclude omitted related conflict context (0.9105ms)
+✔ incremental summary matches records actually emitted after the context budget is applied (5.3443ms)
+✔ project context search ranks exact facts, reports stale evidence and omits whole records over budget (0.9612ms)
+✔ project context never truncates a fact and reports budget omissions (0.6263ms)
+✔ terminal facts stay out of current context and remain labeled in package history (4.0242ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 437.9902

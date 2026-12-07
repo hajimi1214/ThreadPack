@@ -1,0 +1,96 @@
+{
+  "recordedAt": "2026-12-07T07:09:15.282906+00:00",
+  "baseCommit": "67900e891f05a705df51958ac8ded55adfef3251",
+  "canonicalization": "Git canonical blob bytes via hash-object --path and cat-file blob",
+  "sources": [
+    {
+      "path": "cli/mcp-context-output.ts",
+      "gitBlob": "ea0415ea5d598c6ce907ea0140d3a1a13809e4f6",
+      "sha256": "ff4621766d847e1b0744c1ca63a6b95cd4142f1125c626ad55e3ae4b39776131",
+      "bytes": 7189
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "gitBlob": "db32aea27548ad24574f9dbafcad3d256a7c9e68",
+      "sha256": "8790fade22bfaa3cc95b50b63b177967f626aef87cda0b036dfb563ee05cb6c0",
+      "bytes": 83639
+    },
+    {
+      "path": "src/projects/memory-context.ts",
+      "gitBlob": "e182e5a9a41762d13390781c9c914e44f1652894",
+      "sha256": "439d0d2469fc07ce420529b389026605d8081ef54dc6b40b0b4fb05b38da2de7",
+      "bytes": 23875
+    },
+    {
+      "path": "tests/mcp-context-output.test.ts",
+      "gitBlob": "9485b9756c1bd103d0c7cf85deb1ed3592f7fcd5",
+      "sha256": "8ce965a0cf92a2d6eaec2a86058c6d1a62b15f2d7280a07730b0ea73f76460ea",
+      "bytes": 9139
+    },
+    {
+      "path": "tests/mcp-context-budget.test.ts",
+      "gitBlob": "a0fbc4bf26c0f1721691cc21049dc961ccc3c2a8",
+      "sha256": "42f891f3087e793729ce62c03e4e0bf99c228b7c02197add3a6408df56404495",
+      "bytes": 15892
+    },
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "gitBlob": "3a0bdedadd920c3b814dd26adda04bd82b9d4d45",
+      "sha256": "b2384c94f08fafcc2f0b9f0474d50f855423fdebc18aec3d773bb736a668731b",
+      "bytes": 66900
+    },
+    {
+      "path": "tests/browser/memory-evidence-source-view.spec.ts",
+      "gitBlob": "d629c786bfe8145cc67dd9ebb510be0039204acf",
+      "sha256": "15357bd5bee7e3ddd9f99e11ff3f8a8882f0cd6fcbcc949415b1d6344b0528f3",
+      "bytes": 16286
+    },
+    {
+      "path": "tests/browser/project-language-selection.spec.ts",
+      "gitBlob": "dae25235e8779201b6d67688c19769f0ad413600",
+      "sha256": "d5ecb88e6af0a8aac2e9e3726ee60db58b13e25cb4ad805af522529e2c7fc15b",
+      "bytes": 10136
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "6d5f5615658dca49230c45ced162ebfc8eff584d1296637e7466330cf01141fc",
+      "bytes": 360537
+    },
+    {
+      "path": "dist/index.html",
+      "sha256": "e47c1f556f52e63de462df791362cbd10cec38af435f953c3896b31d369ae3ef",
+      "bytes": 1465534
+    },
+    {
+      "path": "dist/sw.js",
+      "sha256": "04604fd1ad9d14024cf8c2db61655117c2709e4894568c2224d652c5d662a301",
+      "bytes": 2842
+    }
+  ],
+  "validation": {
+    "sharedBuild": {
+      "command": "npm run build",
+      "exitCode": 0,
+      "evidence": "integrated-build.txt",
+      "boundary": "Before final CLI-only coverage-label wording clarification; no generator or browser change afterward."
+    },
+    "initialPureAndGenerator": "pure-output.txt (5/5) and generator-focused-output.txt (11/11) precede final CLI-only label clarification; generator/default paths unchanged.",
+    "finalCli": {
+      "command": "npm run build:cli",
+      "exitCode": 0,
+      "evidence": "build-cli-final.txt"
+    },
+    "finalStdio": {
+      "command": "npx tsx --test tests/mcp-context-budget.test.ts",
+      "exitCode": 0,
+      "passed": 4,
+      "total": 4,
+      "durationMs": 1609.5657,
+      "evidence": "stdio-output-final.txt"
+    },
+    "locale": "See language-selection-source.json in Stage8 project-language-selection-20261207. Two Chromium flows pass after the extra automatic web build/startup failure; final Web artifact hash above records resulting on-disk build.",
+    "notVerified": "Whole JSON/token bound, external clients, full suites and other OS"
+  }
+}

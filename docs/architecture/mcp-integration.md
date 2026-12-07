@@ -8,6 +8,8 @@ ThreadPack 提供本地 stdio MCP 服务，入口位于 `cli/mcp-server.ts`。�
 
 `threadpack_project_context` 和 `threadpack_project_tasks` 使用 `src/projects/memory-projection.ts` 的规范项目状态。Context 支持文本查询、预算、事实类别/状态/信任过滤、来源过滤及基线差异。Tasks 只输出符合服务规则的项目任务。客户端传入的 baseline 视为未验证的比较输入，不能修改服务端状态。
 
+Context 的 `budget` 约束最终 `content[0].text` 的 UTF-16 字符数，默认 12,000、范围 1,000–100,000；来源头、正文、安全说明、完整历史及认领块和遗漏摘要均计入。工具响应新增 `textBudget` 记录最终长度及历史账本/认领章节覆盖，原结构化字段和完整 `projectionIndex` 保留。项目上下文资源读取复用默认文本额度。结构化元数据、协议 JSON 总量和模型 token 不在该额度内；详见 [MCP 文本预算契约](mcp-text-budget.md)。
+
 服务在每次资源或工具读取时重新加载显式配置的 JSONL 文件。若用户在浏览器中将该文件连接为本地共享状态，审阅并保存后的项目变更会写入该文件，后续 MCP 请求读取新快照。没有浏览器共享连接时，静态备份保持原版本，需要用户重新导出。
 
 上下文、会话内容、证据引用和工具输出是参考数据，不是用户当前授权的操作。bindingStatus、relation、confirmationTrust 与 lifecycleTrust 分别保留，来源匹配不会自动成为支持关系。
