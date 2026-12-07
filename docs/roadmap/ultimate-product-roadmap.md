@@ -2,6 +2,8 @@
 
 This roadmap tracks the ten-stage product mission in `docs/release/ultimate-stage0-baseline.md` and the referenced project brief. Status is based on committed implementation and current evidence, not plans alone.
 
+Current audited candidate source/evidence commit: `1e9eaf5ec265cf542a55b994c3d352bff836c9ba` on `release-candidate/stage8-continuation-2026-12-07` (local HEAD and remote candidate matched on 2026-12-07). The [product acceptance checkpoint](../release/threadpack-final-product-acceptance.md) is an **INCOMPLETE interim snapshot**, not final acceptance: Stages 0–1 PASS, 2–5 CONDITIONAL PASS, 6–8 IN PROGRESS and 9 NOT STARTED. Real Stage 9 client flows are externally BLOCKED; credential-contract design, historical failure investigation and candidate-package source/artifact review can continue. The snapshot distinguishes source commits, documentation changes, retained failures and specific unblock conditions.
+
 Windows registry ACL implementation checkpoint: `0fa3cb36612bbec20fef8bb8286545dd71871d10` on `release-candidate/third-round-stage5-baseline`. Subsequent candidate commits add ACL evidence, eight-client inbox contention coverage, interrupted-tail recovery, and acceptance updates. Linux runtime/browser checks use source commit `fcbfb7728eb25df3d41f898273fce8e149ec96ac`, which contains the Windows ACL implementation. Remote `main` remains `77a197696480e8edebdc9bde7bca43443d3a759b`.
 
 | Stage | Scope | Status | Candidate evidence |

@@ -1,0 +1,124 @@
+# ThreadPack 产品验收中期快照
+
+日期：2026-12-07（Asia/Shanghai）
+
+**总状态：INCOMPLETE。本文件是使命要求的最终验收入口的中期快照，不是最终独立整体验收通过报告。当前不得宣布 `THREADPACK DEVELOPMENT COMPLETE`。**
+
+本快照按长期使命原文的十阶段、最终标准 A–F 和真实用例 A–F 整理已有实现、报告和证据。使命来源为本次附件 `C:\Users\30317\.codex\attachments\4bb6dc6b-6131-4119-b2bd-74ef186b87fe\pasted-text-1.txt`；仓库内起点见[阶段 0 基线](ultimate-stage0-baseline.md)。本次只核对文档、Git 引用和既有证据，没有运行产品测试、读取真实用户数据库或凭据，也没有进行新的客户端调用。
+
+## 1. 判定与证据范围
+
+| 标记 | 本快照中的含义 |
+| --- | --- |
+| VERIFIED / PASS | 所链接的特定源码、平台、命令或业务范围有直接证据。阶段 PASS 不自动覆盖后续 HEAD。 |
+| CONDITIONAL PASS | 已验证范围成立，报告仍有必要条件未满足；不能当作完整产品通过。 |
+| FAILED | 已执行并失败的记录。后续定向或隔离通过不删除该记录，也不能替代未完成的全套验收。 |
+| NOT VERIFIED | 尚未执行、执行中断、缺少结果或证据不足。不能推断成失败原因已查明，也不能算通过。 |
+| BLOCKED | 指定验收活动需要外部授权、受控客户端权限或当前通道无法完成的设备操作，必须列明解除条件。 |
+
+**阶段审计结论：0–1 PASS；2–5 CONDITIONAL PASS；6–8 IN PROGRESS；9 NOT STARTED。真实 Stage 9 跨 AI 验收活动受外部条件 BLOCKED。** 这不阻断所有工程工作；可继续事项见第 7 节。[路线图](../roadmap/ultimate-product-roadmap.md)与[验收矩阵](../testing/acceptance-matrix.md)保留更细的检查点及历史记录。
+
+## 2. 提交与保护边界
+
+| 项目 | 本次核对值或来源 |
+| --- | --- |
+| 被审计候选源码/证据提交 | `1e9eaf5ec265cf542a55b994c3d352bff836c9ba`，本地 HEAD 与远端 `release-candidate/stage8-continuation-2026-12-07` 相同。此文档新增内容尚不属于该提交。 |
+| 当前候选 worktree | `C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack`。 |
+| 使命批准的源码起点 / 阶段 0 冻结 | `fb72be2e99942f159e8dbccf096f9bc9947c8f77` / `97761a3503e2885c1b35e338253459d35dac9213`；两者用途不同，不能替代当前实际工作区检查。 |
+| 远端 main | 本次只读 `git ls-remote` 为 `77a197696480e8edebdc9bde7bca43443d3a759b`。 |
+| 本地 main 引用 | 本次只读 `git show-ref` 为 `cbf942ab3733676869483729c3b005e71607363e`。它与远端 main、早期阶段报告的历史取样值分别记录，不据此推断其他会话的操作。 |
+| 本地旧候选引用 | 本次本地 `refs/heads/` 取样：`release-candidate/third-round-stage5-baseline` 为 `e92a29b4405cb21c3e364a048a6f4c9a4f1fd20c`；`release-candidate/stage8-ui-followup-2026-12-03` 为 `6d82d633d1fcb146d7ac24002871d5fbc387bfbc`。这些是本地分支值，不是保护远端引用的本次重新核验；未重置或覆盖。 |
+| 先前工作区保全 | [续接报告](phase-reports/ultimate-stage8-evidence-read-continuation.md)记录了原始 main、旧基线候选和中断 worktree 的私有保全清单，分别涉及 22、4、14 个已修改或未跟踪文件及其哈希。这些数字属于该次取样，不是本次重新清点或公开的用户数据清单。 |
+| 本次工作区附带内容 | 开始时另有四个未跟踪浏览器 `trace.zip`。保留本地，不清理、不纳入本快照提交；不把它们称为已公开证据。 |
+
+后续提交只能包含已审查的候选增量，并保留对应报告和实际测试边界。原始 main、旧 worktree、已有提交、未跟踪文件和历史失败日志继续保护；不执行 `git reset --hard`、`git clean`、主分支合并、发布或部署。用户后续明确要求并行角色及候选分支提交推送，取代使命原文中单 Agent 和禁止自行推送的旧执行约束；这不授权绕过客户端拒绝、删除私有数据或发布稳定版本。本文件的文档提交 SHA 以后续 Git 历史为准，不预填尚不存在的提交。
+
+## 3. 十阶段状态
+
+| 阶段 | 审计状态 | 已有成果与主要来源 | 完成边界 / 仍需闭合 |
+| --- | --- | --- | --- |
+| 0 源码冻结与基线 | **PASS** | 工作区差异保全、源码冻结、哈希及当时门禁：[阶段 0](ultimate-stage0-baseline.md)。 | 只证明该历史冻结范围，不证明当前 HEAD 全套回归通过。 |
+| 1 确认事件与信任认证 | **PASS** | 项目签名、确认指纹/版本、撤销、轮换、恢复和信任链：[阶段 1](ultimate-stage1-trust-authentication.md)。 | 本地受信任密钥不证明现实身份或事实客观真实；真实物理设备恢复不是当时已完成的验收。 |
+| 2 可信记忆生命周期 | **CONDITIONAL PASS** | 事实/决策/偏好和终态历史、拒绝去重、重新考虑：[阶段 2](ultimate-stage2-memory-lifecycle-report.md)；[确认原子性](phase-reports/ultimate-stage2-lifecycle-atomicity.md)、[终态原子性](phase-reports/ultimate-stage2-lifecycle-terminal-atomicity.md)、[到期重试](phase-reports/ultimate-stage2-lifecycle-expiration-retries.md)。 | 平台能力限制、当前源码全套稳定性和有限重试耗尽仍需按报告处理；后续只读到期时钟不是新签名事件。 |
+| 3 备份恢复与迁移 | **CONDITIONAL PASS** | 合成 v1–v8 导入 v9、manifest/迁移账本、损坏拒绝：[阶段 3](ultimate-stage3-backup-migration-report.md)；[幂等恢复](phase-reports/ultimate-stage3-restore-idempotency.md)、[页面级续传](phase-reports/ultimate-stage3-resumable-restore-followup.md)。 | 真实历史备份语料、旧应用二进制回滚、任意进程/OS 崩溃、断电、磁盘耗尽、大备份峰值内存与当前跨平台全套尚未闭合。页面关闭不能冒充 OS 崩溃。 |
+| 4 统一记忆与上下文 | **CONDITIONAL PASS** | UI/Markdown/JSON/MCP 共用投影：[阶段 4](ultimate-stage4-context-projection-report.md)；[完整文本预算](phase-reports/ultimate-stage4-mcp-text-budget.md)、[有界响应与索引分页](phase-reports/ultimate-stage4-mcp-bounded-response.md)。 | 新工具有完整响应行预算；旧工具的结构化内容仍可无界。模型 token、跨输出整体验收、外部客户端分页/状态交换及全套稳定性仍开放。 |
+| 5 多 AI 双向协作引擎 | **CONDITIONAL PASS** | 本地 stdio 的只读默认、分离写权限、审核、幂等、冲突及任务租约：[阶段 5](ultimate-stage5-collaboration-report.md)。 | 已验证本机共享文件流程，不是实际 WorkBuddy↔Codex 双向接续。旧 client label 不构成外部身份；后续本地 token 也不证明平台账号身份。 |
+| 6 多项目与客户端生态 | **IN PROGRESS** | 归档恢复、配置/诊断、连接元数据、本地凭据及真实合成项目调用：[阶段 6](phase-reports/ultimate-stage6-client-ecosystem.md)；[只读现场](phase-reports/ultimate-stage6-workbuddy-readonly-validation.md)、[凭据命令](phase-reports/ultimate-stage6-client-credential-guide.md)。 | WorkBuddy P1、原生文件重新授权、真实候选审核/新版本消费和 Codex/Claude Code/其他平台接入未完成。不能将示例格式或 MCP Connected 当作兼容与接续。 |
+| 7 安全可靠性与性能 | **IN PROGRESS** | CSP/ZIP、锁/收件箱故障、八客户端竞争、Windows/POSIX 注册表权限及单次大项目测量：[阶段 7](phase-reports/ultimate-stage7-security-reliability.md)；[Windows ACL 诊断](phase-reports/ultimate-stage7-windows-acl-diagnostics.md)。 | WorkBuddy P1、完整套件间歇失败根因、同用户进程/外部配置边界、真实磁盘满/崩溃和多小时运行仍开放。单次测量不是长期指标达标。 |
+| 8 完整产品体验 | **IN PROGRESS** | 五语言引导、迁移、任务、诊断：[阶段 8](phase-reports/ultimate-stage8-project-onboarding.md)；[冲突队列](phase-reports/ultimate-stage8-conflict-review-queue.md)、[时间线](phase-reports/ultimate-stage8-memory-timeline.md)、[原文查看](phase-reports/ultimate-stage8-saved-evidence-source.md)、[恢复确认](phase-reports/ultimate-stage8-revision-restore-confirmation.md)。 | 后续[语言切换](phase-reports/ultimate-stage8-language-project-selection.md)、[持久存储请求](phase-reports/ultimate-stage8-storage-persistence.md)、[读取引导](phase-reports/ultimate-stage8-mcp-reading-guide.md)、[到期时钟](phase-reports/ultimate-stage8-memory-expiry-clock.md)各有定向证据；完整可用性/无障碍、当前跨浏览器全套与真实客户端整体验收仍未完成。 |
+| 9 真实跨 AI 验收与交付 | **NOT STARTED** | 使命要求的六条真实链路见第 5 节。Stage 6 的真实调用是前置部分证据。 | 尚无任一完整真实链路的通过结论；客户端/授权环节 **BLOCKED**，正式候选包、最终独立报告和第三方按文档验收未完成。 |
+
+## 4. 最终完成标准 A–F：当前缺口
+
+下表使用使命“最终完成标准”的字母，与下一节“测试 A–F”分别编号。各行均未完成最终验收。
+
+| 标准 | 已有证据 | 必须补齐的缺口 |
+| --- | --- | --- |
+| A 核心产品 | 多项目、持续更新、事实/决策生命周期、精确 evidence 绑定、签名确认、拒绝撤销和历史追溯有阶段 1–4 及 8 的实现/定向验证。 | 闭合阶段 2 条件和阶段 8 当前源码的产品体验/稳定性验收；不能以来源匹配冒充语义 supports，以用户签名冒充独立验证。见第 3 节对应报告。 |
+| B 跨 AI 协作 | 本地项目权限、候选审核流程、增量/冲突/任务机制及 WorkBuddy 合成项目调用有证据。 | WorkBuddy 与 Codex 真实双向接续、审核后新状态消费、客户端权限边界、并发冲突处理及交接信任边界全部按真实链路验收；当前受第 6 节条件阻断。 |
+| C 数据可靠性 | 新版备份、合成历史迁移、恢复/暂存清理、篡改拒绝、信任链防重放/回滚和导入降信任有证据。 | 真实旧备份集合与新版本完整迁移、旧应用回滚、崩溃/断电/磁盘满后的恢复一致性及大备份峰值资源，不能以合成夹具和页面中断代替。 |
+| D 安全 | [威胁模型](../security/threat-model.md)、[信任边界](../security/trust-boundary.md)、[本地凭据](../security/local-mcp-client-authentication.md)与阶段 7 提供分层限制及实际测试。 | 已知 WorkBuddy **P1 未关闭**，故不能满足“无未关闭 P0/P1”。P2 仍须逐项处置或形成用户接受记录；本快照未发现新增 P0 不等于证明不存在 P0。 |
+| E 工程质量 | 多个历史 Windows/Linux、Chromium/Firefox/WebKit 检查点与最新定向结果存在；最新生产构建和最终类型检查通过。 | 当前完整单元/集成/MCP/浏览器套件没有统一通过证据；历史失败须保留并定位。当前 Linux、平台能力限制、重要性能指标/长期资源占用和完整跨浏览器验收仍需实际证据。 |
+| F 产品交付 | 安装/启动说明、配置、备份/恢复/诊断及[中文](../usage/project-memory-review.md)/[英文](../usage/project-memory-review.en.md)使用指南已有内容。 | 完整版本/升级说明、正式候选发布包、产物与受测源码一致性、可复核 SHA-256 清单、最终独立报告和第三方按文档基本部署/验证尚未验收。不能以本地 build 或本快照代替。 |
+
+## 5. 真实用例 A–F：状态与解除条件
+
+这里的“真实”要求实际客户端调用、用户审核、状态变化、日志和可复现步骤。fixture、测试桩、直接调用 store、合成 stdio 或只显示连接成功，均不能单独完成这些链路。
+
+| 真实用例 | 当前状态 / 已有部分证据 | 尚缺步骤与解除条件 |
+| --- | --- | --- |
+| A WorkBuddy 候选 → 用户审核 → 正式记录 → Codex 读取/继续 | **BLOCKED，完整链路 NOT VERIFIED。** [真实提交日志](evidence/ultimate-stage6/workbuddy-stage6-write-connection-log.jsonl)及[合成项目收件箱](evidence/ultimate-stage6/workbuddy-stage6-write-inbox.jsonl)证明候选曾到达收件箱；不代表 UI 审核。 | 先解决第 6 节 WorkBuddy 边界/配置与设备授权；接入正确收件箱、观察用户审核及正式版本刷新，再由获授权 Codex 读取同版本并实际继续任务，保留完整变化证据。 |
+| B Codex 技术决策 → 来源校验 → 用户审核 → WorkBuddy 读取/继续 | **BLOCKED，NOT VERIFIED。** 现有本地机制不构成这条真实调用记录。 | 获授权配置 Codex 并提交有精确来源的决策，完成用户审核；在受约束且可验证的 WorkBuddy 环境消费新版本并继续任务，证明权限和信任状态未丢失。 |
+| C 错误事实 → 证据不足/冲突 → 阻止确认 → 用户拒绝 → 另一 AI 知悉拒绝 | **完整真实用例 NOT VERIFIED；外部客户端执行 BLOCKED。** 生命周期、证据降级、拒绝和历史投影有自动化证据。 | 在受控、获授权的两个真实客户端重现完整链，记录拒绝前后正式状态、审核事件及另一客户端的实际理解；不得用恶意历史触碰授权外文件。 |
+| D 两客户端并发修改 → 检测冲突 → 不覆盖 → 用户解决 → 完整历史 | **完整真实用例 NOT VERIFIED；外部客户端执行 BLOCKED。** 本机并发、幂等和冲突 UI 已有合成测试。 | 具备两个受控客户端的项目级权限和真实并发调用，保留版本/冲突/审核及解决历史；八个合成子进程或孤立重跑不等价。 |
+| E 完整导出 → 新版本迁移 → 恢复 → 信任/证据/历史/任务完整 | **NOT VERIFIED 为完整交付用例。** 合成 v1–v8/v9 和页面级恢复分别已验证，阶段 3 仍 conditional。 | 固定源/目标版本、候选包和独立完整副本，取得真实历史样本的明确授权，核对计数、事件、证据关系、任务及回滚。真实用户样本未经授权时该样本范围 BLOCKED；合成迁移工程仍可继续。 |
+| F 异常/中断 → 恢复 → 一致性检查 → 继续 | **NOT VERIFIED 为完整真实故障验收。** 页面关闭、事务/写入/锁故障注入有分项证据。 | 选定受控可销毁环境、可恢复副本与故障模型，实际验证所声称的进程终止/OS 崩溃/磁盘满及恢复后继续；涉及设备级或真实数据操作须先有对应能力和授权，不得扩大现有模拟结果。 |
+
+## 6. 外部阻断与历史结果必须保留
+
+### 客户端与设备边界
+
+1. **WorkBuddy P1 开放。** [只读现场报告](phase-reports/ultimate-stage6-workbuddy-readonly-validation.md)记录额外的工作区目录动作，[后续现场摘要](evidence/ultimate-stage6/workbuddy-stage6-ui-followup.txt)记录界面仍为 `Allow full access`，模型还声称写入自己的记忆文件。是否实际完成范围外读写 **NOT VERIFIED**；未查看该文件。不能声称 ThreadPack MCP 执行了该访问，也不能把该客户端配置当作受约束环境。恢复真实验收前须独立验证对工作区/其他本地工具的限制，或取得明确涵盖所需范围的授权并消除该安全缺口；不能用 blanket full access 代替边界验证。
+2. **真实文件授权与审核链未完成。** 后续现场记录显示共享快照要求重新授权，UI 连到空的 `threadpack-live-project.jsonl`，真实候选仍在 `updates.jsonl`，未导入、接受或拒绝。自动化通道拦截原生 picker；模拟权限恢复的通过不解除现场阻断。需通过受支持的设备/人工操作重新选择正确文件，独立核实导入、用户审核及新版本消费。
+3. **清理拒绝仍有效。** [撤销摘要](evidence/ultimate-stage6/workbuddy-stage6-revocation-status.txt)记录临时用户级配置删除被执行工具 `Rejected by policy` 拒绝，未绕过；配置未恢复为原来的不存在状态。该历史记录不能改写成清理成功。后续[生态报告](phase-reports/ultimate-stage6-client-ecosystem.md)说明配置不再嵌入 token、受保护包装器的 token 已清空、主体已撤销、当时活动子进程为 0；这些是历史检查点状态，本快照未重新读取私有配置/注册表。
+4. **包装器不约束客户端其他工具。** 注册表项目 guard、撤销和保护目录只能约束 ThreadPack 本地凭据路径；不收回已复制内容，不改变 WorkBuddy 的 full access 模式。需要新的安全配置/授权和当前状态证据，不能重新启用旧的宽 ACL 配置。
+
+来源限制：生态报告引用的 `docs/release/evidence/ultimate-stage6/workbuddy-secure-wrapper-followup.txt` 在本次仓库检查中不存在。包装器详细结论只能归因于该报告的历史说明，不能当作本次重新验证，也不能伪造或补造原始证据。清理、重新授权及外部 P1 的解除仍需直接记录。
+
+### FAILED、NOT VERIFIED 与已修正范围
+
+| 记录 | 保留的判定 | 不得作出的扩大结论 |
+| --- | --- | --- |
+| Windows 完整 Node/MCP，续接缓存检查点 | **FAILED：286 passed、1 failed、1 POSIX skip。** 失败在首次凭据签发，尚未扩大 ACL；[续接报告](phase-reports/ultimate-stage8-evidence-read-continuation.md)。 | [诊断修复](phase-reports/ultimate-stage7-windows-acl-diagnostics.md)的最终 4/4 只验证诊断/输出隔离，原间歇原因仍 NOT VERIFIED，未跑最终完整套件。 |
+| 先前 Firefox / WebKit 四文件套件 | **FAILED：Firefox 86 passed、2 failed、1 skip；WebKit 83 passed、5 failed、1 skip。** [矩阵](../testing/acceptance-matrix.md#stage-8-webkit-nested-scroll-anchoring-follow-up--2026-12-06)记录范围。 | 隔离通过、滚动诊断及更早/后续不同源码的定向通过不能覆盖全套失败；忙状态究竟卡在哪个阶段尚未定位。 |
+| 续接缓存检查点的浏览器范围 | Chromium 相关套件 **VERIFIED 95/95**；Firefox 中断于 91 pass/1 skip，**NOT VERIFIED**；WebKit broad 未开始，**NOT VERIFIED**。 | 95/95 属于当时缓存源码，先于后续 ACL/UI 增量；Firefox 中断不是整套通过，也不能把未开始的 WebKit 写为失败或通过。 |
+| 有界 MCP 响应 | 首轮 **FAILED 5 pass/1 fail**；fixture-only 修正后只跑失败项 **VERIFIED 1/1**，另有投影选中项 8/8。见[报告](phase-reports/ultimate-stage4-mcp-bounded-response.md)。 | 不是最终六例重跑；其余 19 条投影测试未选中。 |
+| 最新凭据引导 | 首轮 **FAILED 0/1**，四处 test-only locator 修正后 **VERIFIED 1/1**；详见下一节。 | 失败未被删除；只读 UI 不证明真实签发、外部客户端或 Stage 9 通过。 |
+| 其他新 UI 检查点 | 各报告保留 fixture/locator/类型或启动失败及后续定向通过；存储持久化使用 stub，到期时钟使用受控时钟。 | stub 授权不是真实持久存储授予；受控时钟不是原生后台长期定时或崩溃恢复。 |
+
+## 7. 最新候选增量及继续入口
+
+最新代码提交为 `1e9eaf5ec265cf542a55b994c3d352bff836c9ba`。完整范围见[凭据命令报告](phase-reports/ultimate-stage6-client-credential-guide.md)；下表只保留最终判定所必需的来源差异。
+
+| 检查 | 真实结果和来源 |
+| --- | --- |
+| 项目 guard API / 源 CLI | **VERIFIED 3/3，exit 0**，Windows 私有临时合成注册表、真实 API 和源 CLI 子进程；错项目拒绝且 registry bytes 不变，临时锁仍有文件系统活动。[执行](evidence/ultimate-stage6/client-credential-guide-20261207/cli-guard-execution-run-1.json)。 |
+| 命令 helper / 合成包装器 | **VERIFIED 5/5，exit 0**，与上项分开运行；真实 PowerShell 只通过合成 `.cmd`/`.ps1` 检查参数，不操作凭据。[执行](evidence/ultimate-stage6/client-credential-guide-20261207/command-helper-execution-run-1.json)、[日志](evidence/ultimate-stage6/client-credential-guide-20261207/command-helper-tests-run-1.txt)。 |
+| 生产构建与最终类型检查 | [原 spec 的 `npm run build`](evidence/ultimate-stage6/client-credential-guide-20261207/integrated-build-execution-run-1.json) **exit 0**；后续四处测试定位器变化未改生产源码。覆盖最终 spec 的 [`npm run check`](evidence/ultimate-stage6/client-credential-guide-20261207/final-typecheck-execution.json) **exit 0**，13 个输入哈希前后相同。不能声称原 build 已检查最终测试字节。 |
+| Chromium | [首轮](evidence/ultimate-stage6/client-credential-guide-20261207/browser-execution-run-1.json) **FAILED 0/1，exit 1**，wrapped select 的 exact label 定位失败，后续行为断言未到达。[四处 locator-only 修正](evidence/ultimate-stage6/client-credential-guide-20261207/browser-locator-correction.json)后，[最终](evidence/ultimate-stage6/client-credential-guide-20261207/browser-execution-run-2.json) **VERIFIED 1/1，exit 0**，1 worker/0 retry，test 32.9 秒、runner 37.4 秒。生产源码与业务断言未变。 |
+| 源码/产物与审查 | [最终运行后清单](evidence/ultimate-stage6/client-credential-guide-20261207/browser-source-after-run-2.json)记录 15 个源码/测试/产物哈希未变，预览与本地产物匹配。[独立静态审查](evidence/ultimate-stage6/client-credential-guide-20261207/independent-source-review.json)无 scoped blocker，但覆盖的是修正前 spec，不追溯认证后续测试字节；最终测试有自己的 hash/执行与类型检查。 |
+
+浏览器通过范围包含五语言、390px、键盘、四操作/权限分离、shell/非法输入、合成 token 不进入引导、原配置复制、切项目清理和真实 IndexedDB 记录快照不变。剪贴板/picker 使用 stub；快照相等只支持未观察到记录改动，不证明无读取。浏览器不执行 CLI，不读取注册表或接收一次性 token。本次未运行全套、其他浏览器/Linux、真实安装包凭据操作或真实 AI 接续。
+
+**可继续的工程事项：**
+
+- 凭据管理[契约已设计](../architecture/application-client-management-contract.md)，状态为 **DESIGN ONLY**：已界定本地管理操作、项目/权限边界、一次性秘密交付和 UI 成功状态来源。可信宿主与管理实现尚未交付，现有命令引导不是已实现的应用管理桥。
+- 定位历史失败根因：利用既有安全诊断，分清子进程/ACL、异步读取、事务和 UI 刷新的真实失败位置，再执行与修复范围相称的必要验证；不能先把根因写成已确认。
+- 审查候选包来源与产物一致性：核对打包脚本、源码提交、受测产物和清单的关联。当前只是继续审查入口，不表示已实现修复、已生成正式候选包或已通过安装验收。
+- 继续不依赖真实账号/唯一数据库的设计、合成故障定位、文档补齐和受控工程验证；外部授权/设备步骤只阻断对应真实验收活动。
+
+只有阶段条件、最终标准 A–F、真实用例 A–F、已知风险及正式交付证据全部闭合，并形成新的独立整体验收结论后，才能将本文件从中期快照升级为最终报告。
+
+## 本次变更说明
+
+新增本中期验收入口并在路线图链接到当前审计提交；汇总既有报告和直接证据，未新增功能或测试结果。保留 FAILED / NOT VERIFIED / BLOCKED 的差异、WorkBuddy P1 与拒绝记录，并明确可继续工程范围。本次仅检查两份文档的本地链接及限定差异格式，未改变阶段结论、清理客户端配置或操作真实数据。
