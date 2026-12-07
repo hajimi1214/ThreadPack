@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-08",
+  "kind": "minimal layout root-cause fix addendum",
+  "productionFile": "src/projects/projects.css",
+  "before": {
+    "bytes": 36589,
+    "sha256": "de7438e7bc32420a62f1db1e98a90894b019cd2e18752f5349dfe52708867d85",
+    "selector": ".project-update-item>.project-proposal-revoke-confirmation",
+    "specificity": "0,2,0"
+  },
+  "after": {
+    "bytes": 36592,
+    "sha256": "bb532bce127d0928fe9771b9aba72c2f565f559a025833f6b521ef67bc181f87",
+    "selector": ".project-update-item>div.project-proposal-revoke-confirmation",
+    "specificity": "0,2,1"
+  },
+  "change": "Add the div element to the new confirmation selector only. All declaration values, existing rules and browser assertions remain unchanged.",
+  "reason": "The existing .project-update-item>div:last-child rule has specificity 0,2,1 and overrode display/grid flex behavior. Equal specificity plus later source order restores the intended grid and full-row flex basis.",
+  "measuredFailure": "At 390px, before confirmation dialog clientWidth/scrollWidth were 362/362. After confirmation they were 362/1241; confirmation width was 1212.890625px and computed display:flex/flex:0 0 auto. Its own clientWidth/scrollWidth were 1211/1211, explaining why only the ancestor assertion failed.",
+  "diagnosticSource": "layout-diagnostic-run-2.json",
+  "scopedDiffCheckExitCode": 0,
+  "originalProductRun": "FAILED retained",
+  "diagnosticRun1": "Harness ReferenceError before metrics retained",
+  "diagnosticRun2": "exit0, single context, 19 recorded inputs stable and preview stable; no real data, provider or screenshot/trace",
+  "fixedSourceBuild": "NOT RUN by debugger",
+  "fixedSourceBrowser": "NOT RUN by debugger",
+  "nextVerification": "Root builds final source and reruns the original single Chromium spec with unchanged overflow assertions."
+}

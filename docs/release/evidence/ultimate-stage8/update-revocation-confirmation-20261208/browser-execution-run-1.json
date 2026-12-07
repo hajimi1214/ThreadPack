@@ -1,0 +1,157 @@
+{
+  "startedAt": "2026-12-08T01:45:50.0784389+08:00",
+  "finishedAt": "2026-12-08T01:45:58.5993242+08:00",
+  "durationSeconds": 8.2134803,
+  "exitCode": 1,
+  "command": "npx playwright test project-update-revocation-confirmation.spec.ts --config docs/release/evidence/ultimate-stage8/update-revocation-confirmation-20261208/browser-playwright-run-1.config.ts --project=chromium --workers=1 --retries=0 --reporter=list,json --output docs/release/evidence/ultimate-stage8/update-revocation-confirmation-20261208/browser-output-run-1",
+  "browser": "chromium",
+  "workers": 1,
+  "retries": 0,
+  "port": 4367,
+  "webServerDisabled": true,
+  "buildInvoked": false,
+  "provider": "No provider or real client. Synthetic backup and local IndexedDB only.",
+  "secretHandling": "Synthetic local data only, with no credential or provider request. Trace is off and automatic failure page snapshots are omitted for the Playwright subprocess.",
+  "automaticFailurePageSnapshotDisabled": true,
+  "failureSnapshotControl": "PLAYWRIGHT_NO_COPY_PROMPT=1 during the subprocess, with the previous value or absence restored in finally.",
+  "failureSnapshotControlRestored": true,
+  "headUnchanged": true,
+  "verifiedBuildInputCount": 17,
+  "recordedFileCount": 22,
+  "allRecordedFilesUnchanged": true,
+  "servedPreviewUnchanged": true,
+  "hashComparison": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "unchanged": true,
+      "beforeSha256": "266bb4dc6116e10fe456383b04cb293be9b8d931dc1b8549dbff7495855807cb",
+      "afterSha256": "266bb4dc6116e10fe456383b04cb293be9b8d931dc1b8549dbff7495855807cb"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "unchanged": true,
+      "beforeSha256": "de7438e7bc32420a62f1db1e98a90894b019cd2e18752f5349dfe52708867d85",
+      "afterSha256": "de7438e7bc32420a62f1db1e98a90894b019cd2e18752f5349dfe52708867d85"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "unchanged": true,
+      "beforeSha256": "bec1955b7c8f96ec587d52d200eb87c99dc6cd12ddc9fbfa472e352bbe0fecce",
+      "afterSha256": "bec1955b7c8f96ec587d52d200eb87c99dc6cd12ddc9fbfa472e352bbe0fecce"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "unchanged": true,
+      "beforeSha256": "f3c635123e8c3411ab3e01c575cb97d987c715dc6ed9968262a0833305fef726",
+      "afterSha256": "f3c635123e8c3411ab3e01c575cb97d987c715dc6ed9968262a0833305fef726"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "unchanged": true,
+      "beforeSha256": "f9b8f71565a7b6054463655522615cf45aeef713d34beea7a804e27c8c567f00",
+      "afterSha256": "f9b8f71565a7b6054463655522615cf45aeef713d34beea7a804e27c8c567f00"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "unchanged": true,
+      "beforeSha256": "f8208df8c0f89926b5ca287cddcda80eb2f2f8e3b42d66352ccc0e4005f6a065",
+      "afterSha256": "f8208df8c0f89926b5ca287cddcda80eb2f2f8e3b42d66352ccc0e4005f6a065"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "unchanged": true,
+      "beforeSha256": "251e45ff2acdf67953be4c8feb833f66286a197a3419796a379f3b5997609cc6",
+      "afterSha256": "251e45ff2acdf67953be4c8feb833f66286a197a3419796a379f3b5997609cc6"
+    },
+    {
+      "path": "tests/browser/project-update-revocation-confirmation.spec.ts",
+      "unchanged": true,
+      "beforeSha256": "4d26033137011baccba12273a77bd9d4d0dd654c0bb7046731d05986c05d35d5",
+      "afterSha256": "4d26033137011baccba12273a77bd9d4d0dd654c0bb7046731d05986c05d35d5"
+    },
+    {
+      "path": "tests/browser/project-shared-state.spec.ts",
+      "unchanged": true,
+      "beforeSha256": "268436dde7d264a6c08c6ac94617f078ec7e6456b01089d078e4766bc6df391e",
+      "afterSha256": "268436dde7d264a6c08c6ac94617f078ec7e6456b01089d078e4766bc6df391e"
+    },
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "unchanged": true,
+      "beforeSha256": "158b8bee8a1f2f8076c89035eed104da72bdfa9d0aa9686251ade30536850f4d",
+      "afterSha256": "158b8bee8a1f2f8076c89035eed104da72bdfa9d0aa9686251ade30536850f4d"
+    },
+    {
+      "path": "src/projects/store.ts",
+      "unchanged": true,
+      "beforeSha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772",
+      "afterSha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772"
+    },
+    {
+      "path": "src/projects/memory-types.ts",
+      "unchanged": true,
+      "beforeSha256": "8c3751afa7483fc833dc5af2a3018428ce057d2864dc0d576fef8ab710daa52d",
+      "afterSha256": "8c3751afa7483fc833dc5af2a3018428ce057d2864dc0d576fef8ab710daa52d"
+    },
+    {
+      "path": "package.json",
+      "unchanged": true,
+      "beforeSha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61",
+      "afterSha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "unchanged": true,
+      "beforeSha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e",
+      "afterSha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "unchanged": true,
+      "beforeSha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd",
+      "afterSha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "unchanged": true,
+      "beforeSha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db",
+      "afterSha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "unchanged": true,
+      "beforeSha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2",
+      "afterSha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "playwright.config.ts",
+      "unchanged": true,
+      "beforeSha256": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02",
+      "afterSha256": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/update-revocation-confirmation-20261208/browser-playwright-run-1.config.ts",
+      "unchanged": true,
+      "beforeSha256": "a7bb0dac371939fb360dc657f3a14c86762a743ec063aec9abd9de839c45e541",
+      "afterSha256": "a7bb0dac371939fb360dc657f3a14c86762a743ec063aec9abd9de839c45e541"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/update-revocation-confirmation-20261208/browser-execute-run-1.ps1",
+      "unchanged": true,
+      "beforeSha256": "a2dc864e420652ce519aa810e008b2a2766f4060f7d9c8129871f589351a3af2",
+      "afterSha256": "a2dc864e420652ce519aa810e008b2a2766f4060f7d9c8129871f589351a3af2"
+    },
+    {
+      "path": "dist/index.html",
+      "unchanged": true,
+      "beforeSha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215",
+      "afterSha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "unchanged": true,
+      "beforeSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+      "afterSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+    }
+  ]
+}

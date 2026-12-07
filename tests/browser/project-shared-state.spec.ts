@@ -398,6 +398,7 @@ test('project changes update one authorized shared file and survive a reload', a
     };
   });
   await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
+  await acceptedHistory.locator('.project-proposal-revoke-confirmation').getByRole('button', { name: 'Confirm revocation', exact: true }).click();
   await expect(restored.getByRole('alert')).toBeVisible();
   const afterAbort = await readRevocationSnapshot(page, registeredProjectId!, acceptedStatement, acceptedProposalId!);
   const faultEvent = await page.evaluate(() => (window as Window & { __threadpackRevocationFault?: string }).__threadpackRevocationFault);
@@ -416,6 +417,7 @@ test('project changes update one authorized shared file and survive a reload', a
   expect(afterAbort.events).toEqual(beforeRevocation.events);
 
   await acceptedHistory.getByRole('button', { name: 'Revoke accepted update', exact: true }).click();
+  await acceptedHistory.locator('.project-proposal-revoke-confirmation').getByRole('button', { name: 'Confirm revocation', exact: true }).click();
   await expect(acceptedMemoryFact).toContainText('Revoked');
   const completedRevocation = await readRevocationSnapshot(page, registeredProjectId!, acceptedStatement, acceptedProposalId!);
   expect(completedRevocation.fact?.status).toBe('revoked');

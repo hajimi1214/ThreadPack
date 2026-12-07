@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\browser\project-update-revocation-confirmation.spec.ts:203:1 › accepted update revocation requires a scoped read-only confirmation and one deliberate atomic commit (6.8s)
+
+  1 passed (8.7s)

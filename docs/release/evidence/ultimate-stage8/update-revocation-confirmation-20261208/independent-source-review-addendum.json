@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-08",
+  "kind": "independent-static-source-review-addendum",
+  "reviewerRole": "code-reviewer",
+  "scope": "Minimal 3-byte CSS selector correction, unchanged original spec, original measured diagnosis and run2 runner/config. No runtime performed by reviewer.",
+  "css": {
+    "path": "src/projects/projects.css",
+    "bytes": 36592,
+    "sha256": "bb532bce127d0928fe9771b9aba72c2f565f559a025833f6b521ef67bc181f87",
+    "reverseRemovingDivRecoversPriorHash": "de7438e7bc32420a62f1db1e98a90894b019cd2e18752f5349dfe52708867d85"
+  },
+  "specSha256": "4d26033137011baccba12273a77bd9d4d0dd654c0bb7046731d05986c05d35d5",
+  "runnerSha256": "d64b895451180bf7ed94712cc3fe68569eec5773c739ecbda4499d4589bfdde4",
+  "configSha256": "a7bb0dac371939fb360dc657f3a14c86762a743ec063aec9abd9de839c45e541",
+  "findings": [
+    "Old last-child specificity 0,2,1 overrides original confirmation 0,2,0; the new div selector is equal weight and later.",
+    "Reverse-removing the three div bytes recovers the original frozen CSS hash; all declarations and overflow assertions unchanged.",
+    "Independent raw diagnosis read confirmed 3 samples, one context, 19 stable inputs and stable preview; English narrow before 362/362 and after 362/1241, confirmation 1212.890625px/display:flex/flex:0 0 auto.",
+    "Run2 configuration retains one Chromium worker, zero retry, no automatic build, no trace and child environment restoration."
+  ],
+  "remainingBlockingFindings": [],
+  "limitations": [
+    "Static source review only; fixed-source browser runtime pending at review time.",
+    "Original product run1 FAILED and diagnostic run1 harness failure retained.",
+    "No real provider, signed trust chain, other-browser or full-suite acceptance."
+  ]
+}

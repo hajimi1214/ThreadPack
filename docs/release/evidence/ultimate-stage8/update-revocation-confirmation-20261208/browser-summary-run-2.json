@@ -1,0 +1,179 @@
+{
+  "status": "PASSED",
+  "scope": "The single authorized run2 of the unchanged project-update-revocation-confirmation Chromium spec against the verified run2 production preview. Synthetic local v8 backup and unsigned local revocation only; no provider, credential or real client.",
+  "testCount": 1,
+  "passed": 1,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "testDurationMs": 6794,
+  "playwrightDurationMs": 8699.137,
+  "runnerDurationSeconds": 11.8438079,
+  "startedAt": "2026-12-08T02:25:03.5681401+08:00",
+  "finishedAt": "2026-12-08T02:25:15.7790903+08:00",
+  "browser": "chromium",
+  "workers": 1,
+  "retries": 0,
+  "steps": [
+    {
+      "title": "opening, Cancel and Escape are read-only in five languages with narrow-screen keyboard focus",
+      "status": "PASSED",
+      "durationMs": 2246
+    },
+    {
+      "title": "project switching hides old accepted rows and confirmations before new reads and ignores late old reads",
+      "status": "PASSED",
+      "durationMs": 695
+    },
+    {
+      "title": "a changed accepted-target snapshot is rejected before any revocation record write",
+      "status": "PASSED",
+      "durationMs": 438
+    },
+    {
+      "title": "one transaction failure keeps the confirmation retryable and synchronous double activation commits once",
+      "status": "PASSED",
+      "durationMs": 422
+    }
+  ],
+  "acceptanceCoverage": [
+    {
+      "case": "Five-language confirmation, Cancel and Escape",
+      "criteria": "Opening confirmation and cancelling must not mutate records; keyboard focus returns to the trigger; confirmation and full dialog fit 390px.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Project scope and late results",
+      "criteria": "Selecting B hides old A proposal rows and confirmation before new reads complete; released old A results do not reappear; switching back requires opening a new confirmation.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Changed target snapshot",
+      "criteria": "A reviewedAt change after opening is rejected with the changed-target alert and no additional record mutation.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Abort, retry and synchronous double activation",
+      "criteria": "One injected transaction abort fully rolls back and preserves the retry target; retry with two synchronous clicks commits exactly one target revocation with correct fact/proposal audit history.",
+      "status": "PASSED"
+    }
+  ],
+  "verified": [
+    "UI Restore accepted the legal v8 synthetic project containing one source/session revision, one accepted proposal and one linked needs-review fact. The restored evidence is source_matched and retains proposalId; the fixture has no trust identity or trust-event rows.",
+    "In each of en/zh/ja/fr/es at 390x844, Enter opens the named role=group confirmation displaying the project, topic, statement, acceptedFactId and hint; Cancel receives focus and confirm is enabled.",
+    "The confirmation and whole project dialog both pass their scrollWidth <= clientWidth + 1 assertions in all five languages. Width pixel values are not recorded by the boolean assertions.",
+    "Cancel via Enter and reopening via Space followed by Escape preserve the dialog, dismiss the confirmation and return focus to the original trigger. All-store content digests/counts and zero record-mutation-call assertions pass after opening and each dismissal.",
+    "A held locale-refresh A update read and held B update reads allow the first selected-B render to be observed. The MutationObserver records selected-B samples with zero stale A rows or confirmations; releasing the old A response does not restore them or move focus to an old trigger.",
+    "Returning to A shows its accepted history row without a prior confirmation; the checked navigation windows preserve all-store fingerprints and have zero record mutation calls.",
+    "An intentional external reviewedAt update after opening changes the proposal-store digest. Confirm rejects the stale target with the changed-target alert, clears confirmation and adds zero record mutation calls relative to the updated baseline.",
+    "One injected abort after the final revoked proposal put rolls back the complete database fingerprint, leaves the confirmation visible and confirm enabled, and records zero completed target-revocation transactions.",
+    "The retained target accepts a retry with two synchronous button activations before React disabling. Exactly one target-revocation transaction completes; the proposal and fact become revoked, proposal status/audit append reviewing then revoked exactly once, the fact revision increments once and its status history appends revoked once.",
+    "Successful revocation retains acceptedFactId and evidence, removes reviewingSince, creates no confirmationEventId, leaves project B unchanged and preserves all stores except the intended projects/memory/updates changes. Row counts for memory/updates are unchanged.",
+    "Success dismisses confirmation, removes the revoke trigger, clears the error and focuses the same history article. Final observed request count is zero and blocked external request count is zero."
+  ],
+  "mutationWindows": {
+    "setup": "Synthetic project creation and backup restore intentionally wrote records before the observation baseline.",
+    "readOnly": "Open, Cancel/Escape and project navigation windows passed zero add/put/delete/clear-call assertions plus all-store count/content-digest equality.",
+    "staleSnapshot": "The test intentionally changed reviewedAt once through IndexedDB, then reset call counters; the rejected confirmation added no record writes and preserved that changed baseline.",
+    "abort": "The intentionally aborted revocation attempted writes but committed none; full database fingerprints rolled back and completed target-revocation count remained zero.",
+    "success": "A deliberate retry committed one target-revocation transaction and only the expected project/fact/proposal changes. The full test is not described as read-only."
+  },
+  "priorFailure": {
+    "summary": "browser-summary-run-1.json",
+    "status": "FAILED",
+    "note": "The original run1 whole-dialog overflow failure and diagnostic artifacts are preserved. Run2 uses identical spec bytes and both original overflow assertions; it does not relabel run1 as passed."
+  },
+  "safety": {
+    "provider": "None",
+    "credential": "None generated or entered; synthetic local records only.",
+    "traceFiles": 0,
+    "errorContextFiles": 0,
+    "failureSnapshotControlRestored": true,
+    "contextNote": "This successful run generated no error-context.md. PLAYWRIGHT_NO_COPY_PROMPT was scoped to the child process and previous value or absence restored in finally.",
+    "recordedTextScans": [
+      {
+        "path": "browser-results-run-2.json",
+        "bytes": 6006,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-execution-run-2.json",
+        "bytes": 7325,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-2.stdout.txt",
+        "bytes": 258,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-2.stderr.txt",
+        "bytes": 166,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-before-run-2.json",
+        "bytes": 4341,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-after-run-2.json",
+        "bytes": 4341,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-output-run-2/.last-run.json",
+        "bytes": 45,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      }
+    ],
+    "scanScope": "The seven listed result/execution/stdout/stderr/source/output text artifacts were scanned for the automatic page-snapshot marker and the earlier selector synthetic-credential prefix. This limited text scan is not universal secret detection."
+  },
+  "identity": {
+    "sourceHead": "9eade9c36a45d846670053843bf49650d6991f06",
+    "verifiedBuildInputCount": 17,
+    "recordedFileCount": 22,
+    "allRecordedFilesUnchanged": true,
+    "headUnchanged": true,
+    "servedPreviewUnchanged": true,
+    "previewBytes": 1495265,
+    "previewSha256": "bed3dd247750afbef7e32eb3c73d44b184d1fa18f9eb538fb7dc961f4dd71379",
+    "buildInvokedDuringRun": false,
+    "frozenSpec": {
+      "path": "tests/browser/project-update-revocation-confirmation.spec.ts",
+      "bytes": 26487,
+      "sha256": "4d26033137011baccba12273a77bd9d4d0dd654c0bb7046731d05986c05d35d5"
+    },
+    "frozenRunner": {
+      "path": "docs/release/evidence/ultimate-stage8/update-revocation-confirmation-20261208/browser-execute-run-2.ps1",
+      "bytes": 8484,
+      "sha256": "d64b895451180bf7ed94712cc3fe68569eec5773c739ecbda4499d4589bfdde4"
+    }
+  },
+  "evidence": {
+    "result": "browser-results-run-2.json",
+    "execution": "browser-execution-run-2.json",
+    "stdout": "browser-run-2.stdout.txt",
+    "stderr": "browser-run-2.stderr.txt",
+    "sourceBefore": "browser-source-before-run-2.json",
+    "sourceAfter": "browser-source-after-run-2.json",
+    "output": "browser-output-run-2/",
+    "buildSnapshot": "build-source-after-run-2.json",
+    "previewIdentity": "production-preview-identity-run-2.json"
+  },
+  "notReached": [],
+  "limitations": [
+    "Only this one Chromium spec was run, with one worker and zero retries; no extra build, full suite, Firefox or WebKit execution was performed by this task.",
+    "The old project-shared-state.spec.ts received only two confirmation-click adaptations and was not executed.",
+    "The synthetic needs-review fixture has no signing identity: this test verifies unsigned local revocation and audit, not signed revocation/trust-event correctness.",
+    "The changed-target runtime case mutates reviewedAt; other snapshot-field combinations and arbitrary cross-tab timing schedules are not exhaustively exercised.",
+    "No real provider/client, native local file handle, real credentials, OS storage failure or package installation was tested. Input fingerprint inventory is selected rather than exhaustive."
+  ]
+}

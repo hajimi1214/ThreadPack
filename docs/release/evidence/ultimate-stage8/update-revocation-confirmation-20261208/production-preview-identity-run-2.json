@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-08T02:18:16.6964209+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1495265,
+  "servedHtmlSha256": "bed3dd247750afbef7e32eb3c73d44b184d1fa18f9eb538fb7dc961f4dd71379",
+  "localHtmlBytes": 1495265,
+  "localHtmlSha256": "bed3dd247750afbef7e32eb3c73d44b184d1fa18f9eb538fb7dc961f4dd71379",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "9eade9c36a45d846670053843bf49650d6991f06",
+  "scope": "Corrected revocation confirmation build run2; production preview exact-byte identity only, not runtime or installation validation."
+}

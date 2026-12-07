@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-08T01:44:27.2330742+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1495262,
+  "servedHtmlSha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215",
+  "localHtmlBytes": 1495262,
+  "localHtmlSha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "9eade9c36a45d846670053843bf49650d6991f06",
+  "scope": "Reused production preview identity for the accepted-update revocation-confirmation increment. Not runtime, installation or real-client validation."
+}

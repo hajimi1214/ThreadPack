@@ -1,0 +1,27 @@
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › tests\browser\project-update-revocation-confirmation.spec.ts:203:1 › accepted update revocation requires a scoped read-only confirmation and one deliberate atomic commit (3.1s)
+
+
+  1) [chromium] › tests\browser\project-update-revocation-confirmation.spec.ts:203:1 › accepted update revocation requires a scoped read-only confirmation and one deliberate atomic commit › opening, Cancel and Escape are read-only in five languages with narrow-screen keyboard focus 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      274 |       await expect(cancel).toBeFocused();
+      275 |       expect(await confirmation.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    > 276 |       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+          |                                                                                                ^
+      277 |       await expectNoWrites(page, before);
+      278 |       await cancel.press('Enter');
+      279 |       await expect(confirmation).toHaveCount(0);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\project-update-revocation-confirmation.spec.ts:276:96
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\project-update-revocation-confirmation.spec.ts:259:3
+
+    Error Context: docs\release\evidence\ultimate-stage8\update-revocation-confirmation-20261208\browser-output-run-1\project-update-revocation--42987-ne-deliberate-atomic-commit-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\browser\project-update-revocation-confirmation.spec.ts:203:1 › accepted update revocation requires a scoped read-only confirmation and one deliberate atomic commit 

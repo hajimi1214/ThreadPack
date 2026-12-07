@@ -114,6 +114,14 @@ Duplicate protection applies to the same normalized statement as a rejected clai
 
 Expand a card's **Status history** to see recorded changes, times and event authentication notices. History does not independently verify the claim. Replacement and reconsideration entries also summarize their links to earlier facts.
 
+### Revoke an accepted update
+
+When an accepted record exists, find it under the current project's **Update audit history** and select **Revoke accepted update**. Check the project name, topic, candidate statement and **Linked fact ID** in the confirmation, then select **Confirm revocation**. The linked fact enters the terminal **Revoked** state and update/fact history remains. Previously rejected or superseded facts do not automatically become current again.
+
+The confirmation initially focuses **Cancel**. Cancel or Escape closes it and returns focus to the original button. If the update changed or is no longer revocable, review it again before reopening confirmation. A write failure keeps the confirmation and error available for retry; check the resulting state instead of treating a click as success. Switching project closes the prior project's confirmation.
+
+The repaired production build and one targeted Chromium flow pass (1/1, four steps), covering five languages, cancellation, project isolation, changed-target refusal and retry. The synthetic project has no signing identity, so signed revocation remains unverified. The first layout failure remains retained; see the [revocation confirmation report](../release/phase-reports/ultimate-stage8-update-revocation-confirmation.md) for scope. The fixed `80e2f98` local candidate package does not include this change.
+
 ## Browse the project memory timeline
 
 **Project memory timeline** is collapsed by default. Select its heading to expand it. It combines status events for the current project's current facts and terminal history, independently of the memory list's search and browsing filters. Events appear newest first, with up to 50 per page. Use **Previous** and **Next** to change pages.

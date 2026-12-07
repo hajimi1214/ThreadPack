@@ -1,0 +1,153 @@
+{
+  "status": "FAILED",
+  "scope": "The first and only authorized Chromium run of project-update-revocation-confirmation.spec.ts against the verified production preview. Synthetic local v8 backup only; no provider, credential or real client.",
+  "testCount": 1,
+  "passed": 0,
+  "failed": 1,
+  "flaky": 0,
+  "skipped": 0,
+  "testDurationMs": 3058,
+  "playwrightDurationMs": 5376.466,
+  "runnerDurationSeconds": 8.2134803,
+  "startedAt": "2026-12-08T01:45:50.0784389+08:00",
+  "finishedAt": "2026-12-08T01:45:58.5993242+08:00",
+  "browser": "chromium",
+  "workers": 1,
+  "retries": 0,
+  "steps": [
+    {
+      "title": "opening, Cancel and Escape are read-only in five languages with narrow-screen keyboard focus",
+      "status": "FAILED",
+      "durationMs": 208
+    },
+    {
+      "title": "project switching hides old accepted rows and confirmations before new reads and ignores late old reads",
+      "status": "NOT_REACHED"
+    },
+    {
+      "title": "a changed accepted-target snapshot is rejected before any revocation record write",
+      "status": "NOT_REACHED"
+    },
+    {
+      "title": "one transaction failure keeps the confirmation retryable and synchronous double activation commits once",
+      "status": "NOT_REACHED"
+    }
+  ],
+  "failure": {
+    "location": "tests/browser/project-update-revocation-confirmation.spec.ts:276:96",
+    "assertion": "The project dialog scrollWidth must be no larger than clientWidth + 1 at a 390px viewport.",
+    "expected": "true",
+    "actual": "false",
+    "measuredWidths": "Not recorded by this boolean assertion; do not invent overflow pixel counts.",
+    "classification": "Root cause unconfirmed. The preceding confirmation-region overflow assertion passed. This failure alone does not identify the overflowing descendant or establish whether the cause is new production code, existing layout or test scope.",
+    "reproduction": [
+      "Create synthetic empty project B through UI. Restore the synthetic v8 project A backup with one saved source/revision, one accepted update and one linked needs-review fact.",
+      "Set viewport to 390x844 and English. Focus the accepted-update revoke trigger and press Enter.",
+      "The confirmation group appears and Cancel receives focus. The confirmation group passes its scrollWidth/clientWidth check.",
+      "The next assertion checks the whole .project-dialog and fails because its horizontal-overflow boolean is false."
+    ]
+  },
+  "verifiedBeforeFailure": [
+    "The UI restored the v8 synthetic project and displayed the accepted update and linked needs-review fact without lowering fixture status assertions.",
+    "The saved proposal remains accepted and links the expected fact; its bound conversation evidence is source_matched and retains the proposalId.",
+    "The initial database contains exactly one update and one memory fact, with no projectTrust or trustEvents rows.",
+    "In English at 390px, Enter opens the confirmation with role=group and the expected accessible name, project/topic/statement/acceptedFactId/hint.",
+    "The confirm button is enabled, Cancel is focused and the confirmation region itself has no checked horizontal overflow."
+  ],
+  "notReached": [
+    "The first post-open all-store fingerprint/write-counter assertion, Cancel and Escape dismissal/focus checks, the remaining locale iterations and final navigation request assertions.",
+    "Held old/new project reads, MutationObserver first-frame isolation, late old response rejection and project-switch confirmation clearing.",
+    "External reviewedAt snapshot mutation and confirmation rejection with zero additional record writes.",
+    "The deliberately aborted final revocation transaction, rollback, retained retry target, synchronous double activation, exactly one successful transaction and resulting proposal/fact/audit preservation checks."
+  ],
+  "mutationWindows": {
+    "setup": "Synthetic fixture creation/restore performed intended writes before the observation baseline.",
+    "readOnly": "The write observer was installed, but the first read-only no-record-mutation assertion was after the failing layout assertion and was not reached. Do not mark the read-only confirmation window as passed.",
+    "staleSnapshot": "The intentional external update mutation was not reached.",
+    "abortAndCommit": "The failure-injection and successful revocation write windows were not reached. The fixture has no trust identity and would exercise unsigned local revocation, not signature verification."
+  },
+  "safety": {
+    "provider": "None",
+    "credential": "None generated or entered; synthetic local records only.",
+    "traceFiles": 0,
+    "errorContextFiles": 1,
+    "failureSnapshotControlRestored": true,
+    "contextNote": "error-context.md exists with failure details and static source. PLAYWRIGHT_NO_COPY_PROMPT suppresses the automatic page snapshot section, not the whole context file.",
+    "recordedTextScans": [
+      {
+        "path": "browser-results-run-1.json",
+        "bytes": 13225,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-execution-run-1.json",
+        "bytes": 7324,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-1.stdout.txt",
+        "bytes": 1943,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-run-1.stderr.txt",
+        "bytes": 165,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-before-run-1.json",
+        "bytes": 4341,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-source-after-run-1.json",
+        "bytes": 4341,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-output-run-1/.last-run.json",
+        "bytes": 96,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      },
+      {
+        "path": "browser-output-run-1/project-update-revocation--42987-ne-deliberate-atomic-commit-chromium/error-context.md",
+        "bytes": 13793,
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false
+      }
+    ],
+    "scanScope": "The eight listed result/execution/stdout/stderr/source/output text artifacts were scanned for the automatic page-snapshot marker and the earlier selector synthetic-credential prefix. This limited text scan is not a claim of universal secret detection."
+  },
+  "identity": {
+    "sourceHead": "9eade9c36a45d846670053843bf49650d6991f06",
+    "verifiedBuildInputCount": 17,
+    "recordedFileCount": 22,
+    "allRecordedFilesUnchanged": true,
+    "headUnchanged": true,
+    "servedPreviewUnchanged": true,
+    "previewBytes": 1495262,
+    "previewSha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215",
+    "buildInvokedDuringRun": false
+  },
+  "evidence": {
+    "result": "browser-results-run-1.json",
+    "execution": "browser-execution-run-1.json",
+    "stdout": "browser-run-1.stdout.txt",
+    "stderr": "browser-run-1.stderr.txt",
+    "sourceBefore": "browser-source-before-run-1.json",
+    "sourceAfter": "browser-source-after-run-1.json",
+    "output": "browser-output-run-1/"
+  },
+  "limitations": [
+    "The original failed run and frozen source are preserved; no automatic retry, source/test edit, extra build or additional suite was run.",
+    "The old project-shared-state.spec.ts received only two confirmation-click adaptations and was not executed.",
+    "No real provider/client, local file handle, user signing identity, OS storage failure, package installation or other browser was tested."
+  ]
+}

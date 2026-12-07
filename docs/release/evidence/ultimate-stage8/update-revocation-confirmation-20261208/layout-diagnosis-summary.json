@@ -1,0 +1,72 @@
+{
+  "kind": "measured DOM/CSS root-cause diagnosis",
+  "date": "2026-12-08",
+  "scope": "Synthetic v8 fixture restored through UI; standalone diagnostic, not product spec rerun or acceptance.",
+  "originalProductRun": "FAILED at spec276 dialog overflow; unchanged",
+  "diagnosticRun1": {
+    "exitCode": 1,
+    "classification": "Harness failure before metrics; tsx injected __name helper absent in serialized browser callback",
+    "source": "layout-diagnostic-run-1.json",
+    "retained": true
+  },
+  "diagnosticRun2": {
+    "exitCode": 0,
+    "contexts": 1,
+    "recordedInputCount": 19,
+    "inputsStable": true,
+    "previewStable": true,
+    "externalBlocked": 0,
+    "trace": false,
+    "screenshots": false,
+    "source": "layout-diagnostic-run-2.json",
+    "beforePreview": {
+      "bytes": 1495262,
+      "sha256": "4adc713b7c214d88b94a539b6c974b0ffb9fc0d732533695516b64e5ffc61215"
+    }
+  },
+  "measurements": [
+    {
+      "sample": "wide-before-confirmation",
+      "dialogWidth": 1040,
+      "dialogClientWidth": 1038,
+      "dialogScrollWidth": 1038
+    },
+    {
+      "sample": "narrow-before-confirmation",
+      "dialogWidth": 364,
+      "dialogClientWidth": 362,
+      "dialogScrollWidth": 362
+    },
+    {
+      "sample": "narrow-first-confirmation",
+      "dialogWidth": 364,
+      "dialogClientWidth": 362,
+      "dialogScrollWidth": 1241
+    }
+  ],
+  "confirmation": {
+    "width": 1212.890625,
+    "clientWidth": 1211,
+    "scrollWidth": 1211,
+    "display": "flex",
+    "flex": "0 0 auto"
+  },
+  "rootCause": {
+    "winner": ".project-update-item>div:last-child",
+    "winnerSpecificity": "0,2,1",
+    "overridden": ".project-update-item>.project-proposal-revoke-confirmation",
+    "overriddenSpecificity": "0,2,0",
+    "result": "The last-child rule keeps display:flex and flex:0 0 auto. The confirmation itself grows to fit its horizontal content instead of using the intended full-row grid. Its own scrollWidth/clientWidth assertion passes because its box expands; the ancestor dialog overflows."
+  },
+  "recommendedFix": {
+    "selector": ".project-update-item>div.project-proposal-revoke-confirmation",
+    "specificity": "0,2,1",
+    "reason": "Equal specificity to the existing rule; its later declaration restores display:grid and flex:1 0 100% without clipping content or changing the layout assertion.",
+    "status": "PROPOSED; no source changed or fixed-source runtime claimed by this summary"
+  },
+  "limitations": [
+    "Only English first confirmation measured; other languages and subsequent cancellation/revocation paths remain not verified.",
+    "Setup intentionally creates/restores synthetic records. No real data/client/provider/credential, no confirmation commit.",
+    "No runtime CSS patch, further diagnostic context, build or full spec run performed."
+  ]
+}
