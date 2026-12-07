@@ -327,7 +327,7 @@ function validateIdentity(id: string, projectId: string): void {
 }
 
 function validateOptionalProjectId(projectId: string | undefined): void {
-  // The legacy regex's $ anchor can stop before a final newline; a guard must cover the entire value.
+  // Omission preserves legacy calls; an explicit guard must match the complete project ID grammar.
   if (projectId !== undefined && PROJECT_ID.exec(projectId)?.[0] !== projectId) throw new Error('Use a valid exact project ID.');
 }
 

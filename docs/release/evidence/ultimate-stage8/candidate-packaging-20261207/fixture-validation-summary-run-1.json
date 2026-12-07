@@ -1,0 +1,75 @@
+{
+  "runnerResult": {
+    "failed": 0,
+    "passed": 3,
+    "skipped": 0,
+    "durationMs": 39153.8895,
+    "exitCode": 0,
+    "cancelled": 0,
+    "status": "VERIFIED",
+    "tests": 3
+  },
+  "sourceFreezeGate": {
+    "consequence": "Fixtures copy the script for each temporary repository, so this invocation may have exercised mixed source bytes. Neither script version receives final-source verification from this run.",
+    "beforeScriptSha256": "35d3d819df6f6c9e31cbc8241ecf02b9ea47d88cd28388b5075bde8c793da011",
+    "testAndPackageHashesStable": true,
+    "status": "FAILED",
+    "afterScriptSha256": "a6b2e95898fff0f5f2f5b73f78a9264e8be8d04208b5bdb9f6fd8dd72dad48b0"
+  },
+  "finalSourceVerification": "NOT VERIFIED",
+  "caseMapping": [
+    {
+      "test": 1,
+      "acceptance": "Refuse unsafe inputs before build; preserve existing output and avoid environment value disclosure",
+      "scenarios": [
+        "dirty tracked input",
+        "untracked build input",
+        "ignored build input",
+        ".env file",
+        "VITE environment override",
+        "assume-unchanged index",
+        "skip-worktree index",
+        "non-candidate branch",
+        "unsupported CLI arguments",
+        "existing output"
+      ]
+    },
+    {
+      "test": 2,
+      "acceptance": "Bind INCOMPLETE output to fixed source and artifact bytes, exclude unrelated trace, and refuse second overwrite",
+      "assertions": [
+        "fixed commit/tree/branch",
+        "all tracked raw input sizes and hashes",
+        "five artifact sizes and hashes",
+        "fixed full-SHA git archive exact bytes",
+        "six SHA256SUMS entries including manifest",
+        "only seven intended files",
+        "trace unchanged and excluded",
+        "second run preserves original manifest"
+      ]
+    },
+    {
+      "test": 3,
+      "acceptance": "Refuse failed build, build-time source change, and changed artifact bytes",
+      "scenarios": [
+        "synthetic build exits 7",
+        "synthetic build edits tracked source",
+        "direct verifyArtifactInputs helper compares changed file"
+      ]
+    }
+  ],
+  "limitations": [
+    "Temporary synthetic Git repositories only; npm run build invokes a synthetic artifact writer.",
+    "No ThreadPack production build, browser, installed package, real client, registry or user data was exercised.",
+    "The artifact-mutation check calls the helper directly and is not an end-to-end OS concurrency or fault-injection test.",
+    "Linux, arbitrary filesystem races, power failure, disk exhaustion and full regression coverage remain NOT VERIFIED.",
+    "Known historical FAILED and external BLOCKED results and WorkBuddy P1 remain open."
+  ],
+  "evidence": [
+    "fixture-tests-execution-run-1.json",
+    "fixture-tests-run-1.stdout.txt",
+    "fixture-tests-run-1.stderr.txt",
+    "fixture-source-before-run-1.json",
+    "fixture-source-after-run-1.json"
+  ]
+}

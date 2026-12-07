@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { after, test } from 'node:test';
+import { unzipSync } from 'fflate';
+
+const directories: string[] = [];
+const scriptUrl = new URL('../scripts/package-candidate.mjs', import.meta.url);
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+after(async () => {
+  for (const directory of directories) {
+    const target = resolve(directory);
+    assert.equal(dirname(target), resolve(tmpdir()), 'Fixture cleanup must remain directly under the OS temporary directory.');
+    assert.ok(basename(target).startsWith('threadpack-candidate-package-'), 'Fixture cleanup must target only this test prefix.');
+    await rm(target, { recursive: true, force: true });
+  }
+});
+
+function git(root: string, args: string[]): string {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+async function fixture(mode = 'success') {
+  const root = await mkdtemp(join(tmpdir(), 'threadpack-candidate-package-'));
+  directories.push(root);
+  await Promise.all(['src', 'scripts', 'public', 'tests'].map(path => mkdir(join(root, path))));
+  await Promise.all([
+    writeFile(join(root, 'scripts/package-candidate.mjs'), await readFile(scriptUrl)),
+    writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\nrelease/\n*.local\n'),
+    writeFile(join(root, 'package.json'), JSON.stringify({ name: 'threadpack-synthetic-candidate-fixture', version: '0.0.0', type: 'module',
+      scripts: { build: 'node scripts/build-fixture.mjs' } })),
+    writeFile(join(root, 'package-lock.json'), '{}'),
+    writeFile(join(root, 'src/index.ts'), 'export const synthetic = true;\n'),
+    writeFile(join(root, 'tests/input.test.ts'), '// Synthetic build input.\n'),
+    writeFile(join(root, 'LICENSE'), 'Synthetic license.\n'),
+    writeFile(join(root, 'public/third-party-licenses.txt'), 'Synthetic notices.\n'),
+    writeFile(join(root, 'scripts/build-fixture.mjs'), `import { mkdirSync, writeFileSync } from 'node:fs';
+      ${mode === 'fail' ? 'process.exit(7);' : ''}
+      mkdirSync('dist', { recursive: true }); mkdirSync('dist-cli', { recursive: true });
+      writeFileSync('dist/index.html', '<!doctype html><p>Synthetic product output.</p>');
+      writeFileSync('dist-cli/threadpack.mjs', 'console.log("synthetic CLI");');
+      ${mode === 'mutate-source' ? 'writeFileSync("src/index.ts", "changed during build");' : ''}
+      console.log('Synthetic fixture build only.');\n`),
+  ]);
+  git(root, ['init', '-b', 'release-candidate/synthetic']);
+  git(root, ['config', 'user.name', 'ThreadPack Synthetic Test']);
+  git(root, ['config', 'user.email', 'synthetic@example.invalid']);
+  git(root, ['config', 'core.autocrlf', 'false']);
+  git(root, ['add', '.']);
+  git(root, ['commit', '-m', 'synthetic fixture']);
+  const commit = git(root, ['rev-parse', 'HEAD']);
+  const output = join(root, 'release/candidates', `ThreadPack-0.0.0-${commit.slice(0, 7)}-INCOMPLETE`);
+  return { root, commit, output };
+}
+
+function run(root: string, overrides: Record<string, string> = {}, args: string[] = []) {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(VITE_|TS_NODE_|TSX_)|^(NODE_OPTIONS|NODE_PATH|NODE_ENV|BABEL_ENV|ESBUILD_BINARY_PATH|npm_config_script_shell|npm_config_node_options)$/i.test(key)) delete env[key];
+  }
+  return spawnSync(process.execPath, [join(root, 'scripts/package-candidate.mjs'), ...args], {
+    cwd: root, env: { ...env, ...overrides }, encoding: 'utf8', timeout: 30_000, windowsHide: true,
+  });
+}
+
+test('candidate preflight refuses dirty, hidden and out-of-scope build inputs without starting the build or overwriting output', async () => {
+  for (const scenario of ['dirty', 'untracked', 'ignored', 'environment-file', 'environment-override', 'assume-unchanged', 'skip-worktree', 'branch', 'arguments', 'existing-output']) {
+    const { root, output } = await fixture();
+    if (scenario === 'dirty') await writeFile(join(root, 'src/index.ts'), 'dirty');
+    if (scenario === 'untracked') await writeFile(join(root, 'src/new.ts'), 'untracked');
+    if (scenario === 'ignored') await writeFile(join(root, 'src/ignored.local'), 'ignored');
+    if (scenario === 'environment-file') await writeFile(join(root, '.env.local'), 'DO_NOT_LOG_THIS_SYNTHETIC_VALUE');
+    if (scenario === 'assume-unchanged') git(root, ['update-index', '--assume-unchanged', 'src/index.ts']);
+    if (scenario === 'skip-worktree') git(root, ['update-index', '--skip-worktree', 'src/index.ts']);
+    if (scenario === 'branch') git(root, ['branch', '-m', 'main']);
+    if (scenario === 'existing-output') {
+      await mkdir(output, { recursive: true });
+      await writeFile(join(output, 'keep.txt'), 'keep-existing-output');
+    }
+    const result = run(root, scenario === 'environment-override' ? { VITE_SYNTHETIC: 'DO_NOT_LOG_THIS_SYNTHETIC_VALUE' } : {},
+      scenario === 'arguments' ? ['--not-an-option'] : []);
+    assert.equal(result.status, 1, `${scenario}: ${result.stdout} ${result.stderr}`);
+    assert.ok(!result.stdout.includes('Synthetic fixture build only.'), 'Preflight refusal must precede npm build.');
+    assert.ok(!`${result.stdout}${result.stderr}`.includes('DO_NOT_LOG_THIS_SYNTHETIC_VALUE'), 'Environment values must not be reported.');
+    await assert.rejects(readFile(join(root, 'dist/index.html')), { code: 'ENOENT' });
+    if (scenario === 'existing-output') assert.equal(await readFile(join(output, 'keep.txt'), 'utf8'), 'keep-existing-output');
+  }
+});
+
+test('candidate packaging binds exact committed source and artifact bytes while leaving unrelated traces outside the package', async () => {
+  const { root, commit, output } = await fixture();
+  await mkdir(join(root, 'docs'), { recursive: true });
+  await writeFile(join(root, 'docs/trace.zip'), 'synthetic untracked trace; never package');
+  const result = run(root);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const manifestBytes = await readFile(join(output, 'candidate-manifest.json'));
+  const manifest = JSON.parse(manifestBytes.toString('utf8')) as {
+    status: string; source: { commit: string; tree: string; branch: string };
+    build: { command: string; exitCode: number; dependencies: string };
+    inputs: { path: string; bytes: number; sha256: string }[];
+    files: { name: string; bytes: number; sha256: string }[];
+  };
+  assert.equal(manifest.status, 'INCOMPLETE');
+  assert.equal(manifest.source.commit, commit);
+  assert.equal(manifest.source.tree, git(root, ['rev-parse', 'HEAD^{tree}']));
+  assert.equal(manifest.source.branch, 'release-candidate/synthetic');
+  assert.equal(manifest.build.command, 'npm run build');
+  assert.equal(manifest.build.exitCode, 0);
+  assert.match(manifest.build.dependencies, /no clean install/i);
+  assert.ok(manifest.inputs.some(input => input.path === 'tests/input.test.ts'));
+  for (const input of manifest.inputs) {
+    const bytes = await readFile(join(root, input.path));
+    assert.equal(bytes.length, input.bytes);
+    assert.equal(digest(bytes), input.sha256);
+  }
+  assert.equal(manifest.files.length, 5);
+  for (const file of manifest.files) {
+    const bytes = await readFile(join(output, file.name));
+    assert.equal(bytes.length, file.bytes);
+    assert.equal(digest(bytes), file.sha256);
+  }
+  const archiveBytes = await readFile(join(output, 'ThreadPack-0.0.0-source.zip'));
+  const expectedArchive = execFileSync('git', ['archive', '--format=zip', '--prefix=ThreadPack-0.0.0/', commit], { cwd: root, windowsHide: true });
+  assert.ok(archiveBytes.equals(expectedArchive), 'Source archive must use the fixed full commit.');
+  const archivedPaths = Object.keys(unzipSync(archiveBytes));
+  assert.ok(archivedPaths.includes('ThreadPack-0.0.0/src/index.ts'));
+  assert.ok(archivedPaths.every(path => !path.includes('trace.zip') && !path.includes('release/')));
+  const checksums = (await readFile(join(output, 'SHA256SUMS.txt'), 'utf8')).trim().split('\n');
+  assert.equal(checksums.length, 6);
+  for (const line of checksums) {
+    const [hash, name] = line.split('  ');
+    assert.ok(name);
+    assert.equal(digest(await readFile(join(output, name))), hash);
+  }
+  assert.deepEqual((await readdir(output)).sort(), [...manifest.files.map(file => file.name), 'candidate-manifest.json', 'SHA256SUMS.txt'].sort());
+  assert.equal(await readFile(join(root, 'docs/trace.zip'), 'utf8'), 'synthetic untracked trace; never package');
+  const secondRun = run(root);
+  assert.equal(secondRun.status, 1);
+  assert.ok(!secondRun.stdout.includes('Synthetic fixture build only.'));
+  assert.ok((await readFile(join(output, 'candidate-manifest.json'))).equals(manifestBytes), 'Existing candidates must not be rewritten.');
+});
+
+test('build failures and source mutations leave no completed candidate, and artifact verification rejects changed bytes', async () => {
+  for (const mode of ['fail', 'mutate-source']) {
+    const { root, output } = await fixture(mode);
+    const result = run(root);
+    assert.equal(result.status, 1, `${mode}: ${result.stdout}\n${result.stderr}`);
+    await assert.rejects(readFile(join(output, 'candidate-manifest.json')), { code: 'ENOENT' });
+  }
+  const { root } = await fixture();
+  const moduleUrl = pathToFileURL(join(root, 'scripts/package-candidate.mjs'));
+  const candidate = await import(moduleUrl.href) as { verifyArtifactInputs: (artifacts: { input: string; content: Buffer }[]) => void };
+  await mkdir(join(root, 'dist'));
+  const snapshot = Buffer.from('original synthetic output');
+  await writeFile(join(root, 'dist/index.html'), snapshot);
+  candidate.verifyArtifactInputs([{ input: 'dist/index.html', content: snapshot }]);
+  await writeFile(join(root, 'dist/index.html'), 'changed synthetic output');
+  assert.throws(() => candidate.verifyArtifactInputs([{ input: 'dist/index.html', content: snapshot }]), /source artifact changed/);
+});

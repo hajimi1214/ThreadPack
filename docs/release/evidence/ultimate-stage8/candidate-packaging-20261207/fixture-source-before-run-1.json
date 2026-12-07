@@ -1,0 +1,17 @@
+[
+  {
+    "path": "scripts/package-candidate.mjs",
+    "bytes": 10996,
+    "sha256": "35d3d819df6f6c9e31cbc8241ecf02b9ea47d88cd28388b5075bde8c793da011"
+  },
+  {
+    "path": "tests/package-candidate.test.ts",
+    "bytes": 10243,
+    "sha256": "fc74549fb9866b712a62dbe9c244e48b1cf7153976087212752cf97bd61d9a6f"
+  },
+  {
+    "path": "package.json",
+    "bytes": 2089,
+    "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+  }
+]

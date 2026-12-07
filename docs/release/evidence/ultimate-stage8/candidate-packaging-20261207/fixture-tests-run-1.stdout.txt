@@ -1,0 +1,11 @@
+✔ candidate preflight refuses dirty, hidden and out-of-scope build inputs without starting the build or overwriting output (21124.3966ms)
+✔ candidate packaging binds exact committed source and artifact bytes while leaving unrelated traces outside the package (8205.6938ms)
+✔ build failures and source mutations leave no completed candidate, and artifact verification rejects changed bytes (8578.087ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39153.8895

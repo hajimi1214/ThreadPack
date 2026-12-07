@@ -1,0 +1,109 @@
+{
+  "status": "VERIFIED",
+  "scope": "Windows Node file-level fixture verification for the frozen candidate packaging script; not complete product acceptance",
+  "finalRun": {
+    "sourceCommitAfter": "8800a86a60dc7542906b0f3dff54db9c160002c1",
+    "tests": 3,
+    "exitCode": 0,
+    "run": 2,
+    "sourceCommitBefore": "8800a86a60dc7542906b0f3dff54db9c160002c1",
+    "skipped": 0,
+    "inputHashesStable": true,
+    "passed": 3,
+    "wallDurationSeconds": 42.2137293,
+    "cancelled": 0,
+    "runnerDurationMs": 42030.3071,
+    "node": "v24.14.1",
+    "failed": 0
+  },
+  "frozenInputs": [
+    {
+      "path": "scripts/package-candidate.mjs",
+      "sha256": "a6b2e95898fff0f5f2f5b73f78a9264e8be8d04208b5bdb9f6fd8dd72dad48b0"
+    },
+    {
+      "path": "tests/package-candidate.test.ts",
+      "sha256": "fc74549fb9866b712a62dbe9c244e48b1cf7153976087212752cf97bd61d9a6f"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    }
+  ],
+  "cases": [
+    {
+      "result": "PASS",
+      "id": "T1",
+      "acceptance": [
+        "Reject dirty or hidden source state before building",
+        "Refuse noncandidate branch and unknown arguments",
+        "Preserve existing output",
+        "Do not disclose environment override values"
+      ],
+      "scenarios": [
+        "dirty tracked input",
+        "untracked build input",
+        "ignored build input",
+        ".env file",
+        "VITE environment override",
+        "assume-unchanged index",
+        "skip-worktree index",
+        "non-candidate branch",
+        "unsupported CLI arguments",
+        "existing output"
+      ],
+      "title": "candidate preflight refuses dirty, hidden and out-of-scope build inputs without starting the build or overwriting output"
+    },
+    {
+      "result": "PASS",
+      "id": "T2",
+      "acceptance": [
+        "Manifest remains INCOMPLETE and binds commit/tree/branch",
+        "Manifest input sizes and SHA256 values match tracked bytes",
+        "Five artifact sizes and SHA256 values match written files",
+        "Source ZIP equals independent git archive using fixed full SHA",
+        "Six checksum lines match their files including manifest",
+        "Only seven listed candidate files exist",
+        "Untracked trace stays local and unchanged",
+        "Second invocation refuses before build and preserves manifest"
+      ],
+      "build": "Real npm command in a temporary Git fixture; build script writes synthetic HTML/CLI only",
+      "title": "candidate packaging binds exact committed source and artifact bytes while leaving unrelated traces outside the package"
+    },
+    {
+      "result": "PASS",
+      "id": "T3",
+      "acceptance": [
+        "Synthetic build exit 7 leaves no completed manifest",
+        "Build-time tracked-source edit leaves no completed manifest",
+        "Direct artifact verification helper accepts equal bytes and rejects changed bytes"
+      ],
+      "limits": "The helper check is not a concurrent OS filesystem mutation test and does not inject failure while writing the final manifest/checksum pair.",
+      "title": "build failures and source mutations leave no completed candidate, and artifact verification rejects changed bytes"
+    }
+  ],
+  "retainedFirstRun": {
+    "exitCode": 0,
+    "sourceFreezeGate": "FAILED",
+    "finalSourceVerification": "NOT VERIFIED",
+    "summary": "fixture-validation-summary-run-1.json",
+    "runnerFailed": 0,
+    "reason": "Script bytes changed from 35d3d819 to a6b2e958 while fixtures copied the script; original before/after and raw outputs are retained.",
+    "runnerPassed": 3
+  },
+  "notVerified": [
+    "ThreadPack production build or local candidate package creation; to be executed separately on committed clean source.",
+    "Full Node/MCP suites, browser or installed-package smoke, Linux and real clients.",
+    "End-to-end concurrent artifact tampering, simultaneous output reservation race, symlink/junction behavior and arbitrary process/OS faults.",
+    "Dependency provenance, clean install and cross-machine byte reproducibility.",
+    "Known historical suite failures, WorkBuddy P1 and external acceptance blockers."
+  ],
+  "finalEvidence": [
+    "fixture-tests-execution-run-2.json",
+    "fixture-tests-run-2.stdout.txt",
+    "fixture-tests-run-2.stderr.txt",
+    "fixture-source-before-run-2.json",
+    "fixture-source-after-run-2.json"
+  ],
+  "changesByValidator": "Evidence only. No production code or tests were edited; no stage, commit, push, user data or credentials were accessed."
+}

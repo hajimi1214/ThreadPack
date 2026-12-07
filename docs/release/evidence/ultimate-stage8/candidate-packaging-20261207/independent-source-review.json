@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-07",
+  "kind": "static-source-review-summary",
+  "reviewerRole": "code-reviewer",
+  "implementationAgentRole": "developer",
+  "initialReview": {
+    "files": ["scripts/package-candidate.mjs", "package.json"],
+    "scriptSha256": "35d3d819df6f6c9e31cbc8241ecf02b9ea47d88cd28388b5075bde8c793da011",
+    "packageJsonSha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61",
+    "blockingFindings": []
+  },
+  "finalDeltaReview": {
+    "scriptSha256": "a6b2e95898fff0f5f2f5b73f78a9264e8be8d04208b5bdb9f6fd8dd72dad48b0",
+    "scope": "Extract output verification into a helper and repeat output, source-artifact and tracked-source checks after writing and reading back package metadata.",
+    "blockingFindings": [],
+    "requiredDocumentation": "Local packaging success requires a recorded command exit code of zero, both metadata files, and matching individual checksums. Final-check failure can leave both metadata files; existence alone is insufficient. Preserve and never reuse failed output directories."
+  },
+  "limits": [
+    "Review summaries record the actual independent reviewer messages; they are not test execution logs.",
+    "No fixture execution, product build, installed package or real-client acceptance is established by static review.",
+    "The first fixture execution changed script bytes during execution and cannot certify a stable final source version.",
+    "The separate CLI change only corrects an inaccurate regex comment; identifier validation behavior is unchanged."
+  ]
+}

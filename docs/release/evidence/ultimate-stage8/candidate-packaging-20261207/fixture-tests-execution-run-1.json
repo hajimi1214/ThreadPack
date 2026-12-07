@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-concurrency=1",
+    "tests/package-candidate.test.ts"
+  ],
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-07T11:30:29.8096775+00:00",
+  "finishedAt": "2026-12-07T11:31:09.1913976+00:00",
+  "elapsedSeconds": 39.3817201,
+  "exitCode": 0,
+  "node": "v24.14.1",
+  "sourceCommitBefore": "8800a86a60dc7542906b0f3dff54db9c160002c1",
+  "sourceCommitAfter": "8800a86a60dc7542906b0f3dff54db9c160002c1",
+  "inputHashesStable": false,
+  "scope": "One file-level fixture test invocation. Temporary synthetic Git repositories execute npm run build only for a synthetic artifact writer; no ThreadPack production build, full suite, browser, real client, user registry or database is exercised.",
+  "stdout": "fixture-tests-run-1.stdout.txt",
+  "stderr": "fixture-tests-run-1.stderr.txt"
+}
