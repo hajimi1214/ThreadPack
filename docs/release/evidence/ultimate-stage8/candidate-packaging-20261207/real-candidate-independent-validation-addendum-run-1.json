@@ -1,0 +1,70 @@
+{
+  "status": "VERIFIED",
+  "scope": "Addendum for the requested local package validation scope at the prior run1 fixed-source snapshot; no build, help, fixture or full suite rerun.",
+  "sourceSnapshot": {
+    "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+    "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "trackedClean": true
+  },
+  "sourceAfterValidation": {
+    "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+    "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "trackedClean": true
+  },
+  "priorEvidence": "real-candidate-independent-validation-run-1.json",
+  "priorEvidenceRetainedUnchanged": true,
+  "correctedInterpretation": {
+    "priorStatus": "FAILED",
+    "priorCheck": "P2",
+    "reason": "The validator unnecessarily required raw worktree input bytes to equal normalized Git archive bytes. Candidate inputs explicitly record raw worktree bytes, while source ZIP intentionally comes from git archive of the fixed commit. These are separate valid byte scopes.",
+    "requiredInputCheck": "VERIFIED: original P2 first validated exact path-set equality with fixed tree/current index; original P10 independently checked all 1286 raw worktree input lengths and SHA256 values before completing and proved source identity/tracked clean state stable.",
+    "originalCheckNotReclassified": "The original P2 FAILED record remains unchanged and visible; this addendum corrects its interpretation, not its observed difference."
+  },
+  "differenceEvidence": {
+    "path": "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json",
+    "manifestInput": {
+      "path": "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json",
+      "bytes": 1446,
+      "sha256": "e5995517360e8c450d10cd5bb11f4d6de255c1c2f950aef829f1287f24e95918"
+    },
+    "raw": {
+      "bytes": 1446,
+      "sha256": "e5995517360e8c450d10cd5bb11f4d6de255c1c2f950aef829f1287f24e95918",
+      "crlf": 42,
+      "lf": 42
+    },
+    "fixedGitBlob": {
+      "bytes": 1404,
+      "sha256": "13932856f375cd89a07763caa920e99dfb9f8ea6fde8a1c969d1eb8071c0c443",
+      "crlf": 0,
+      "lf": 42
+    },
+    "archiveEntry": {
+      "bytes": 1404,
+      "sha256": "13932856f375cd89a07763caa920e99dfb9f8ea6fde8a1c969d1eb8071c0c443"
+    },
+    "rawCrlfToLfEqualsFixedBlob": true,
+    "fixedBlobEqualsArchiveEntry": true
+  },
+  "requiredScopeResults": {
+    "manifestIdentityAndIncomplete": "VERIFIED",
+    "all1286RawTrackedInputsPathLengthSha256": "VERIFIED at original run1 snapshot",
+    "fiveArtifactsManifest": "VERIFIED",
+    "sixChecksumLines": "VERIFIED",
+    "fixedFullShaIndependentGitArchive": "VERIFIED",
+    "sevenFileExactPackage": "VERIFIED",
+    "fourUntrackedTraceExclusionAndPreservation": "VERIFIED",
+    "fourBuildOutputInputByteMappings": "VERIFIED",
+    "packagedCliHelp": "VERIFIED; exit 0; original help logs reused, not rerun",
+    "packageAndSourceStableDuringValidation": "VERIFIED"
+  },
+  "limitations": [
+    "Clean dependency install or dependency provenance.",
+    "Installed package/browser smoke, full Node/MCP/browser suites, Linux or real clients.",
+    "Cross-machine reproducibility, independent whole-product acceptance or closure of historical failures/WorkBuddy P1."
+  ],
+  "changesByValidator": "New addendum JSON only. Original validation JSON/help logs untouched. No source/doc edits, rebuild, fixture/full-suite execution, staging, commit, push or registry/token operations.",
+  "createdAt": "2026-12-07T11:55:57.160Z"
+}

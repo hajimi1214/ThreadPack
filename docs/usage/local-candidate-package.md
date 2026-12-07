@@ -2,7 +2,7 @@
 
 适用于受控的 `release-candidate/*` 源码 checkout。此入口把一次本地生产构建、完整受跟踪输入清单、源码归档和产物哈希关联起来，供审查使用。它不发布版本，产物状态始终为 **INCOMPLETE**。[产品验收快照](../release/threadpack-final-product-acceptance.md)中的未完成项继续有效。
 
-**验证状态：冻结源码的 Windows 合成 fixture 流程 VERIFIED，最终一轮 3/3、退出码 0，三个输入哈希前后相同。首轮同为 3/3，但脚本执行期间变化，来源稳定性门禁 FAILED，原记录保留。提交后 clean checkout 的真实产品构建/打包仍为 NOT VERIFIED；下面的生产命令尚未完成真实产物验收。范围和原始证据见[阶段报告](../release/phase-reports/ultimate-stage8-candidate-packaging.md)。**
+**验证状态：Windows 冻结 fixture 3/3 和一次真实本地生产构建/打包均已 VERIFIED。真实包固定来源为 `80e2f9874e255fd8390e94973dc1033a00a41493`，tree 为 `082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab`；命令退出码 0，用时 44.6039843 秒，十项约定包校验已完成。首轮 fixture 的来源门禁 FAILED，以及独立检查项 P2 的额外字节相等断言 FAILED 均保留，未改写为通过。范围和原始证据见[阶段报告](../release/phase-reports/ultimate-stage8-candidate-packaging.md)。**
 
 ## 快速开始
 
@@ -30,7 +30,15 @@ npm run package:candidate
 release/candidates/ThreadPack-<version>-<commit前7位>-INCOMPLETE/
 ```
 
-这是名称格式，不是一次已验证运行的路径。目录名只有短 SHA；核对来源必须读取 manifest 内的完整 `source.commit`。只有保留了命令**退出码 0** 的记录，且 `candidate-manifest.json` 与 `SHA256SUMS.txt` 同时存在、各项字节数和 SHA-256 匹配，才算**本地打包完成**；仍不代表产品验收完成。
+上方是名称格式。本次已验证的本地目录是 `release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE/`，包含 1,286 项输入记录、五个产物、六项 checksum、共七个文件。目录名只有短 SHA；核对来源必须读取 manifest 内的完整 `source.commit`。只有保留了命令**退出码 0** 的记录，且 `candidate-manifest.json` 与 `SHA256SUMS.txt` 同时存在、各项字节数和 SHA-256 匹配，才算**本地打包完成**；仍不代表产品验收完成。该目录被 Git 忽略，未上传、未安装、未正式发布。
+
+本次从包内 CLI 实际执行过一次以下帮助命令，退出码 0，stdout 5,368 字节、stderr 0 字节；这只验证帮助输出：
+
+```powershell
+node .\release\candidates\ThreadPack-1.7.1-80e2f98-INCOMPLETE\threadpack-1.7.1.mjs --help
+```
+
+已有候选目录不能覆盖重跑。此包的来源不会随工作区或报告 HEAD 更新；正在另行开发的分页等后续改动不在 `80e2f98` 包内，不能引用本次包校验作为其测试结果。
 
 ## 运行前检查
 
@@ -60,6 +68,8 @@ release/candidates/ThreadPack-<version>-<commit前7位>-INCOMPLETE/
 | `SHA256SUMS.txt` | 五个产物加 manifest 的六项 SHA-256。该文件不自签名、不认证发布者，也不哈希自身。 |
 
 源码 ZIP 只包含 Git 归档所选提交中的内容，遵循仓库的 archive 行为；现有 `node_modules`、忽略的构建目录、私有未跟踪材料不会因为存在本地就被复制进去。manifest 的 `inputs` 列表覆盖全部受跟踪普通文件，包括测试和文档；它记录本机工作区实际字节，不把它与 Git 的换行转换后 blob 字节混为一谈。
+
+本次独立检查原记录为 9 项 VERIFIED、额外检查项 P2 FAILED，因为它还要求 raw worktree 与 ZIP 字节相等。后续补充证据精确证明一份历史 JSON 的 42 处 CRLF→LF 转换解释了全部差异：原始 1,446 字节，固定 Git blob 与 ZIP 均为 1,404 字节。原失败记录保留；十项约定校验分别核对全部 raw 输入和固定 SHA 归档，并未把这个额外断言改写为通过。详见[原记录](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-run-1.json)、[补充解释](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-addendum-run-1.json)与[最终范围摘要](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-validation-summary.json)。
 
 ## 核对与失败处理
 

@@ -122,3 +122,9 @@
 ## 本次变更说明
 
 新增本中期验收入口并在路线图链接到当前审计提交；汇总既有报告和直接证据，未新增功能或测试结果。保留 FAILED / NOT VERIFIED / BLOCKED 的差异、WorkBuddy P1 与拒绝记录，并明确可继续工程范围。本次仅检查两份文档的本地链接及限定差异格式，未改变阶段结论、清理客户端配置或操作真实数据。
+
+## 后续本地候选包检查点 — 2026-12-07
+
+上述中期整体结论不变；候选打包工程已有单独[实际结果](phase-reports/ultimate-stage8-candidate-packaging.md)：固定实现 commit `80e2f9874e255fd8390e94973dc1033a00a41493`、tree `082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab` 的一次真实生产构建/本地打包 **VERIFIED**，exit 0，用时 44.6039843 秒。十项约定独立校验覆盖 1,286 项输入、五个产物、六项 checksum、七个文件；包内 CLI 帮助仅调用一次，exit 0。原 fixture 来源门禁 FAILED，以及独立记录 9 VERIFIED/1 额外 P2 FAILED 均保留；[补充证据](evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-addendum-run-1.json)精确证明 42 处 CRLF→LF，区分 raw 输入与固定 Git ZIP 的字节范围。
+
+忽略目录 `release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE/` 留在本地，未上传、未安装、未正式发布；后续报告 HEAD 与独立开发的分页改动不进入此固定包或验证范围。阶段 8 仍 **IN PROGRESS**，产品仍 **INCOMPLETE**，原历史失败、WorkBuddy P1、真实客户端链路与正式交付缺口保持开放。

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "E:\\node\\node.exe",
+    "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-80e2f98-INCOMPLETE\\threadpack-1.7.1.mjs",
+    "--help"
+  ],
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-07T11:53:46.374Z",
+  "finishedAt": "2026-12-07T11:53:46.584Z",
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "stdout": "real-candidate-cli-help-run-1.stdout.txt",
+  "stderr": "real-candidate-cli-help-run-1.stderr.txt",
+  "stdoutBytes": 5368,
+  "stderrBytes": 0,
+  "scope": "Only packaged CLI --help. No registry/token subcommand, MCP server, real client or user data operation."
+}

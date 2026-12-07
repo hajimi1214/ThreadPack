@@ -1,0 +1,205 @@
+{
+  "status": "FAILED",
+  "scope": "Independent local byte/source/checksum validation of one previously built INCOMPLETE Windows candidate, plus packaged CLI --help only. Not product acceptance.",
+  "package": "release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE",
+  "sourceBefore": {
+    "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+    "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "trackedClean": true
+  },
+  "sourceAfter": {
+    "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+    "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "trackedClean": true
+  },
+  "startedAt": "2026-12-07T11:53:43.628Z",
+  "finishedAt": "2026-12-07T11:53:47.955Z",
+  "node": "v24.14.1",
+  "checks": [
+    {
+      "id": "P1",
+      "acceptance": "Manifest INCOMPLETE and exact full SHA/tree/branch/version; current tracked source clean.",
+      "status": "VERIFIED",
+      "source": {
+        "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+        "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+        "branch": "release-candidate/stage8-continuation-2026-12-07",
+        "packageVersion": "1.7.1"
+      },
+      "packageStatus": "INCOMPLETE"
+    },
+    {
+      "id": "P2",
+      "acceptance": "All manifest inputs equal tracked fixed-commit path set, raw worktree bytes, hashes and lengths.",
+      "status": "FAILED",
+      "failure": "ZIP/worktree bytes differ: docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json"
+    },
+    {
+      "id": "P3",
+      "acceptance": "Five artifact lengths and SHA256 values match the manifest.",
+      "status": "VERIFIED",
+      "artifactCount": 5,
+      "artifacts": [
+        {
+          "name": "ThreadPack-1.7.1.html",
+          "bytes": 1509334,
+          "sha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc"
+        },
+        {
+          "name": "threadpack-1.7.1.mjs",
+          "bytes": 382913,
+          "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+        },
+        {
+          "name": "LICENSE.txt",
+          "bytes": 1080,
+          "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+        },
+        {
+          "name": "third-party-licenses.txt",
+          "bytes": 12198,
+          "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+        },
+        {
+          "name": "ThreadPack-1.7.1-source.zip",
+          "bytes": 4448145,
+          "sha256": "f6fb21f172960c0c8bca26654f1bf3d17795fa7747c21d6b3b490eed6562ca0e"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "acceptance": "Six checksum lines cover exactly five artifacts and manifest with matching hashes.",
+      "status": "VERIFIED",
+      "lineCount": 6,
+      "manifestSha256": "eec5379499f86bbf64d8c100d9ab8dcaa2dfba482daed5546c7a36442a9fb19b",
+      "checksumsSha256": "77318185030bb1e881c97d6ccdc188e66260c18b9cf7e4b851fadb275b7c528d"
+    },
+    {
+      "id": "P5",
+      "acceptance": "Source ZIP equals an independent full-SHA git archive byte for byte in memory.",
+      "status": "VERIFIED",
+      "command": [
+        "git",
+        "archive",
+        "--format=zip",
+        "--prefix=ThreadPack-1.7.1/",
+        "80e2f9874e255fd8390e94973dc1033a00a41493"
+      ],
+      "comparedInMemory": true,
+      "bytes": 4448145,
+      "sha256": "f6fb21f172960c0c8bca26654f1bf3d17795fa7747c21d6b3b490eed6562ca0e"
+    },
+    {
+      "id": "P6",
+      "acceptance": "Candidate contains exactly seven regular files.",
+      "status": "VERIFIED",
+      "fileCount": 7,
+      "files": [
+        "LICENSE.txt",
+        "SHA256SUMS.txt",
+        "ThreadPack-1.7.1-source.zip",
+        "ThreadPack-1.7.1.html",
+        "candidate-manifest.json",
+        "third-party-licenses.txt",
+        "threadpack-1.7.1.mjs"
+      ]
+    },
+    {
+      "id": "P7",
+      "acceptance": "ZIP contains exactly fixed tracked source files; four untracked traces and new local evidence excluded.",
+      "status": "VERIFIED",
+      "archivedFiles": 1286,
+      "untrackedTraceCount": 4,
+      "traces": [
+        {
+          "path": "docs/release/evidence/ultimate-stage6/client-credential-guide-20261207/browser-output-run-1/mcp-client-command-guide-c-6152a-nd-isolated-across-projects-chromium/trace.zip",
+          "bytes": 4890354,
+          "sha256": "b1e99a155822bb6759d67311965c884ac3fd63e1d9a3086cb8ec6c3efd185089"
+        },
+        {
+          "path": "docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/baseline-output/memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium/trace.zip",
+          "bytes": 2865696,
+          "sha256": "58051add23b8b1ba4fa5630236ec4df10a49077c4259d9afdf3da62936e0b5b5"
+        },
+        {
+          "path": "docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output-run-2/project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium/trace.zip",
+          "bytes": 4740638,
+          "sha256": "3675ff701de3d971bf5a38e7166a28680563fbff48438f81afef56dd4f516f19"
+        },
+        {
+          "path": "docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output/project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium/trace.zip",
+          "bytes": 20954264,
+          "sha256": "bd8f8fd06510976abd87db1842393511068b8a224bcea6fcf2e3329e8ce6591c"
+        }
+      ],
+      "untrackedEvidenceExcluded": true,
+      "localCandidateOutputExcluded": true
+    },
+    {
+      "id": "P8",
+      "acceptance": "Packaged HTML, CLI, LICENSE and notices equal current build output/input bytes.",
+      "status": "VERIFIED",
+      "comparisons": [
+        {
+          "output": "ThreadPack-1.7.1.html",
+          "input": "dist/index.html",
+          "bytes": 1509334,
+          "sha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc"
+        },
+        {
+          "output": "threadpack-1.7.1.mjs",
+          "input": "dist-cli/threadpack.mjs",
+          "bytes": 382913,
+          "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+        },
+        {
+          "output": "LICENSE.txt",
+          "input": "LICENSE",
+          "bytes": 1080,
+          "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+        },
+        {
+          "output": "third-party-licenses.txt",
+          "input": "public/third-party-licenses.txt",
+          "bytes": 12198,
+          "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+        }
+      ]
+    },
+    {
+      "id": "P9",
+      "acceptance": "Packaged CLI --help exits 0, prints usage and has empty stderr.",
+      "status": "VERIFIED",
+      "execution": "real-candidate-cli-help-execution-run-1.json",
+      "exitCode": 0,
+      "stdout": "real-candidate-cli-help-run-1.stdout.txt",
+      "stderr": "real-candidate-cli-help-run-1.stderr.txt",
+      "stdoutBytes": 5368,
+      "stderrBytes": 0
+    },
+    {
+      "id": "P10",
+      "acceptance": "Fixed source, every tracked input, all package bytes and all four original traces remain unchanged after validation/help.",
+      "status": "VERIFIED",
+      "sourceStable": true,
+      "trackedInputsStable": true,
+      "packageStable": true,
+      "tracesStable": true
+    }
+  ],
+  "totals": {
+    "checks": 10,
+    "verified": 9,
+    "failed": 1
+  },
+  "buildEvidence": "real-candidate-execution-run-1.json (root execution; not rerun by validator)",
+  "notVerified": [
+    "Clean dependency install or dependency provenance.",
+    "Installed package/browser smoke, full Node/MCP/browser suites, Linux or real clients.",
+    "Cross-machine reproducibility, independent whole-product acceptance or closure of historical failures/WorkBuddy P1."
+  ],
+  "changesByValidator": "Only new validation JSON and packaged CLI help logs in the existing evidence directory. No rebuild, fixture/full-suite run, source/doc edits, staging, commit or push; no registry/token operations."
+}

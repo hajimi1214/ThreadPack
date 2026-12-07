@@ -1,0 +1,20 @@
+{
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "package:candidate"
+  ],
+  "logicalCommand": "npm run package:candidate",
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-07T11:46:17.4461737+00:00",
+  "finishedAt": "2026-12-07T11:47:02.0501580+00:00",
+  "elapsedSeconds": 44.6039843,
+  "exitCode": 0,
+  "sourceCommitBefore": "80e2f9874e255fd8390e94973dc1033a00a41493",
+  "sourceCommitAfter": "80e2f9874e255fd8390e94973dc1033a00a41493",
+  "sourceIdentityStable": true,
+  "stdout": "real-candidate-run-1.stdout.txt",
+  "stderr": "real-candidate-run-1.stderr.txt",
+  "scope": "One real ThreadPack production build and local INCOMPLETE candidate preparation using existing local dependencies; artifact/source/checksum and packaged CLI help are verified separately. No full suite, browser, clean install, installed-package, real registry or real-client validation."
+}

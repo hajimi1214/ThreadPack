@@ -1,0 +1,108 @@
+{
+  "status": "VERIFIED",
+  "scope": "Requested independent local INCOMPLETE candidate validation at fixed 80e2f987 source snapshot; packaged CLI --help only. No claim of complete product, installation, browser, real-client, Linux or reproducible-build acceptance.",
+  "source": {
+    "commit": "80e2f9874e255fd8390e94973dc1033a00a41493",
+    "tree": "082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "trackedClean": true
+  },
+  "requiredChecks": {
+    "manifestIdentityAndIncomplete": "VERIFIED",
+    "all1286RawTrackedInputsPathLengthSha256": "VERIFIED at original run1 snapshot",
+    "fiveArtifactsManifest": "VERIFIED",
+    "sixChecksumLines": "VERIFIED",
+    "fixedFullShaIndependentGitArchive": "VERIFIED",
+    "sevenFileExactPackage": "VERIFIED",
+    "fourUntrackedTraceExclusionAndPreservation": "VERIFIED",
+    "fourBuildOutputInputByteMappings": "VERIFIED",
+    "packagedCliHelp": "VERIFIED; exit 0; original help logs reused, not rerun",
+    "packageAndSourceStableDuringValidation": "VERIFIED"
+  },
+  "requiredCheckCount": 10,
+  "requiredFailed": 0,
+  "extraCheck": {
+    "originalRecord": "real-candidate-independent-validation-run-1.json",
+    "originalStatus": "FAILED",
+    "id": "P2",
+    "observed": "One historical JSON raw worktree input differs from normalized fixed Git source ZIP bytes.",
+    "classification": "Extra non-contract equality assertion: raw candidate inputs and fixed-commit Git archive are intentionally separate byte scopes. Original FAILED retained and not reclassified as a passed assertion.",
+    "correction": "All 1286 manifest raw input lengths/hashes verified by original P10. Independent fixed-SHA ZIP verified by original P5. Additional exact proof shows CRLF-to-LF normalization alone accounts for this file difference.",
+    "proof": "real-candidate-independent-validation-addendum-run-1.json"
+  },
+  "lineEndingEvidence": {
+    "path": "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json",
+    "gitLsFilesEol": {
+      "command": [
+        "git",
+        "ls-files",
+        "--eol",
+        "--",
+        "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json"
+      ],
+      "stdout": "i/lf    w/crlf  attr/text=auto eol=lf \tdocs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json"
+    },
+    "gitCheckAttributes": {
+      "command": [
+        "git",
+        "check-attr",
+        "text",
+        "eol",
+        "--",
+        "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json"
+      ],
+      "stdout": "docs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json: text: auto\ndocs/release/evidence/ultimate-stage4/mcp-bounded-response-20261207/bounded-delta-fixture-after.json: eol: lf"
+    },
+    "fixedGitAttributes": {
+      "command": [
+        "git",
+        "show",
+        "80e2f9874e255fd8390e94973dc1033a00a41493:.gitattributes"
+      ],
+      "content": "* text=auto eol=lf\n*.png binary\n*.jpg binary\n*.jpeg binary\n*.zip binary\ndocs/release/evidence/ultimate-stage4/*.txt -text !eol"
+    },
+    "rawBytes": {
+      "bytes": 1446,
+      "sha256": "e5995517360e8c450d10cd5bb11f4d6de255c1c2f950aef829f1287f24e95918",
+      "crlf": 42,
+      "lf": 42
+    },
+    "fixedGitBlob": {
+      "bytes": 1404,
+      "sha256": "13932856f375cd89a07763caa920e99dfb9f8ea6fde8a1c969d1eb8071c0c443",
+      "crlf": 0,
+      "lf": 42
+    },
+    "archiveEntry": {
+      "bytes": 1404,
+      "sha256": "13932856f375cd89a07763caa920e99dfb9f8ea6fde8a1c969d1eb8071c0c443"
+    },
+    "rawCrlfToLfEqualsFixedBlob": true,
+    "fixedBlobEqualsArchiveEntry": true
+  },
+  "packagedCliHelp": {
+    "execution": "real-candidate-cli-help-execution-run-1.json",
+    "stdout": "real-candidate-cli-help-run-1.stdout.txt",
+    "stderr": "real-candidate-cli-help-run-1.stderr.txt",
+    "exitCode": 0,
+    "stdoutBytes": 5368,
+    "stderrBytes": 0,
+    "invocations": 1
+  },
+  "evidence": [
+    "real-candidate-independent-validation-run-1.json",
+    "real-candidate-independent-validation-addendum-run-1.json",
+    "real-candidate-cli-help-execution-run-1.json",
+    "real-candidate-cli-help-run-1.stdout.txt",
+    "real-candidate-cli-help-run-1.stderr.txt"
+  ],
+  "sourceFreezeReleasedAfterValidation": true,
+  "sourceScopeNote": "Later development is permitted; manifest and source archive continue to identify 80e2f9874e255fd8390e94973dc1033a00a41493. No repeat whole-input check after freeze release.",
+  "notVerified": [
+    "Clean dependency install or dependency provenance.",
+    "Installed package/browser smoke, full Node/MCP/browser suites, Linux or real clients.",
+    "Cross-machine reproducibility, independent whole-product acceptance or closure of historical failures/WorkBuddy P1."
+  ],
+  "changes": "Evidence only. No source/doc edits, stage, commit or push; no rebuild, fixture/full-suite or help repeat; no registry/token operations.",
+  "createdAt": "2026-12-07T11:56:56.961Z"
+}
