@@ -1,0 +1,157 @@
+{
+  "scope": "Three targeted cases against the new source helper and actual coordinator-built CLI; no rerun or source/build command invoked by this summary.",
+  "status": "PASSED",
+  "sourceCommitAtRun": "8540f2a64936693820894b2089b5407ae9f87fd0",
+  "sourceCommitBoundary": "The recorded commit predates the uncommitted framing increment. Exact tested production, test, build inputs and artifact hashes are in input snapshots; later commit identity must be taken from Git.",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/tsx/dist/cli.mjs",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "tests/mcp-input-framing.test.ts"
+  ],
+  "invocations": 1,
+  "exitCode": 0,
+  "counts": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "testReporterDurationMs": 1043.4385,
+  "wrapperDurationSeconds": 1.4219999999913853,
+  "startedAtUtc": "2026-12-07T20:45:46.716610+00:00",
+  "finishedAtUtc": "2026-12-07T20:45:48.127374+00:00",
+  "caseAcceptanceMapping": [
+    {
+      "case": "raw frame limits cover boundaries, decoded Unicode, immediate rejection and whole-tail discard",
+      "durationMs": 9.2868,
+      "result": "PASSED",
+      "criteria": [
+        "No-input EOF emits nothing; LF blank row and CRLF preserve raw CR for downstream trim.",
+        "Eight-code-unit frame accepted at exact helper limit; a ninth CR rejected while LF itself does not count.",
+        "Split surrogate pair reconstructed as ordinary decoded string input.",
+        "100000 whitespace code units plus a no-LF EOF tail emit only one oversized event.",
+        "First oversized event arrives after pulling the third chunk containing the ninth code unit, before pulling delimiter or command-like tail.",
+        "Rejected tail is discarded through LF and following OK frame is received; invalid zero limit rejects."
+      ]
+    },
+    {
+      "case": "real stdio rejects oversized unfinished frames once and resumes only after their delimiters",
+      "durationMs": 231.5151,
+      "result": "PASSED",
+      "criteria": [
+        "Send exactly 1048576 raw spaces, then one extra space, without LF; receive fixed id:null -32600 Request is too large. before sending more input.",
+        "Valid-looking ping tail of rejected frame receives no response.",
+        "A second oversized non-whitespace frame also receives one error before its LF.",
+        "LF followed by an independent recovered ping yields only that ping success and normal exit0.",
+        "Synthetic backup and existing whitespace inbox retain exact bytes, with no additional fixture files."
+      ]
+    },
+    {
+      "case": "real stdio preserves multiwrite UTF-8, CRLF, notifications, response order and final unterminated request",
+      "durationMs": 194.1552,
+      "result": "PASSED",
+      "criteria": [
+        "One input stream includes blank whitespace, initialize, initialized notification, Chinese/emoji ping, real tools/list, and final no-LF ping.",
+        "Chinese UTF-8 bytes are split into separate writes, with first initialize response awaited before the continuation writes.",
+        "Exactly four responses preserve IDs and order; notification and blank lines have no responses.",
+        "tools/list still advertises the bounded context tool; final no-LF request succeeds.",
+        "Both synthetic read-only files remain byte-identical and no lock or extra fixture file is created."
+      ]
+    }
+  ],
+  "recordedFileCount": 8,
+  "allRecordedFilesUnchanged": true,
+  "gitHeadUnchanged": true,
+  "testedInputs": [
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 101996,
+      "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+    },
+    {
+      "path": "tests/mcp-input-framing.test.ts",
+      "bytes": 10250,
+      "sha256": "57a9f4a874d33627ba9ee20cc2ed2737573891470912edd48a03ecdc70dfb2ce"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 383946,
+      "sha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/mcp-input-framing-20261208/test-execute-run-1.py",
+      "bytes": 4570,
+      "sha256": "3964d8c87b3e7c8701fc50c2e7b4b83a106f10e7c75673e646d80839d38a5050"
+    }
+  ],
+  "existingEvidenceReadOnlyChecks": {
+    "singleInvocation": true,
+    "threeTestsPass": true,
+    "eightBoundInputsStable": true,
+    "emptyStderr": true,
+    "test-run-1.stdout.txtIdentity": true,
+    "test-run-1.stderr.txtIdentity": true
+  },
+  "evidence": [
+    {
+      "name": "test-execution-run-1.json",
+      "bytes": 1811,
+      "sha256": "78e0d24c7f6732659ed96c8f8a61602747c99865036362bd3251c1b5a0d1253a"
+    },
+    {
+      "name": "test-input-before-run-1.json",
+      "bytes": 1383,
+      "sha256": "ed27847b7912c315f7085dcdb691373a187263f5f2e08459335645efb1f00f07"
+    },
+    {
+      "name": "test-input-after-run-1.json",
+      "bytes": 1383,
+      "sha256": "ed27847b7912c315f7085dcdb691373a187263f5f2e08459335645efb1f00f07"
+    },
+    {
+      "name": "test-run-1.stdout.txt",
+      "bytes": 909,
+      "sha256": "51b540f5114a7f6bc836303a47190ebd378b97e4962c3a6360a272d06f1e768a"
+    },
+    {
+      "name": "test-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "uncoveredAndRisks": [
+    "Bounded retained input is a source-level invariant; no RSS threshold, total-process peak memory or zero-copy allocation claim is tested.",
+    "Only Windows Node actual stdio and source helper are covered; no other OS, browser, external MCP client/provider or real user data.",
+    "No full suite, write engine, credential registry, ACL security or earlier intermittent full-suite failure is revalidated.",
+    "The helper limit counts UTF-16 code units, not UTF-8 bytes; raw CR and outer whitespace count, LF does not.",
+    "Large old structured responses, stdin transport buffers and response backpressure are outside this input-framing change.",
+    "The tests use bounded waits as failure deadlines, not performance objectives; they do not measure multihour stability or adversarial CPU saturation.",
+    "Each source frame is checked, but no before-fix reproduction was executed; original vulnerability follows the separately reviewed source.",
+    "Overall product acceptance and historical FAILED/NOT VERIFIED/BLOCKED states remain unchanged."
+  ]
+}

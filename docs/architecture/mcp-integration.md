@@ -4,6 +4,8 @@
 
 ThreadPack 提供本地 stdio MCP 服务，入口位于 `cli/mcp-server.ts`。客户端启动服务进程并通过标准输入/输出交换 JSON-RPC/MCP 消息。上下文和任务列表工具默认可用。只读实例可以不配置客户端身份，但只暴露显式选择的本地备份范围。配置 `--client-id` 时，必须同时提供项目 ID、本地客户端注册表和令牌环境变量。候选更新和任务协调除需在客户端注册表中分别授权外，也需在服务配置中通过 `--allow-candidate-updates` 与 `--allow-task-coordination` 开启。
 
+stdio 原始输入行最多 1,048,576 个 UTF-16 code unit（LF 不计，CR/外围空白计入）；越界立即响应一次固定错误，并丢弃到 LF 后恢复。该限制只约束待完成行缓冲，详见[MCP 输入分帧契约](mcp-input-framing.md)及其定向验证状态。
+
 ## 共享读取语义
 
 `threadpack_project_context` 和 `threadpack_project_tasks` 使用 `src/projects/memory-projection.ts` 的规范项目状态。Context 支持文本查询、预算、事实类别/状态/信任过滤、来源过滤及基线差异。Tasks 只输出符合服务规则的项目任务。客户端传入的 baseline 视为未验证的比较输入，不能修改服务端状态。

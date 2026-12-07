@@ -1,0 +1,70 @@
+{
+  "command": "npm run build:cli",
+  "invocations": 1,
+  "startedAt": "2026-12-08T04:31:11.6281151+08:00",
+  "finishedAt": "2026-12-08T04:31:12.7416635+08:00",
+  "durationSeconds": 1.0944993,
+  "exitCode": 0,
+  "head": "8540f2a64936693820894b2089b5407ae9f87fd0",
+  "before": [
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 101996,
+      "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    }
+  ],
+  "after": [
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 101996,
+      "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    }
+  ],
+  "inputHashesStable": true,
+  "artifact": {
+    "path": "dist-cli/threadpack.mjs",
+    "bytes": 383946,
+    "sha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+  },
+  "scope": "CLI-only production build; shared TypeScript check recorded separately. No web build, package, install or product test invoked."
+}

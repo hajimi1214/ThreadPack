@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_read_only_mcp_input_framing_runtime_evidence_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T20:53:07.531697+00:00",
+  "conclusion": "NO_BLOCKER_IN_EXISTING_TARGETED_RUNTIME_EVIDENCE",
+  "checkCount": 16,
+  "allIndependentChecksPassed": true,
+  "checks": {
+    "recordedSingleCheckBuildAndTestExitZero": true,
+    "recordedHeadSameAcrossCheckBuildTestSnapshots": true,
+    "staticReviewExactFrozenIdentity": true,
+    "buildRecordedInputsStableAndMatchCurrent": true,
+    "checkRecordedInputsStableAndMatchCurrent": true,
+    "eightTargetedRunInputsStableAndMatchCurrent": true,
+    "eightExpectedUniqueInputPathsBound": true,
+    "bothProductionFilesAndSpecMatchStaticReview": true,
+    "builtCliMatchesRunAndCurrentArtifact": true,
+    "testExecutionMatchesSuppliedOperatorIdentity": true,
+    "actualTestLogIdentitiesAndEmptyStderr": true,
+    "actualTapThreePassedNoFailureCancelSkipTodo": true,
+    "actualTapTitlesMatchFrozenSpecMeaningfulCases": true,
+    "actualTapAndExecutionDurationsMatch": true,
+    "recordedCommandsAndLogsMatchIntendedOperations": true,
+    "boundFrozenSpecHasNoSkipTodoOrOnly": true
+  },
+  "sourceIdentity": {
+    "recordedHead": "8540f2a64936693820894b2089b5407ae9f87fd0",
+    "sourceScope": "The recorded Git HEAD identifies the preceding checkpoint. The increment was not committed at test time; exact production source/test/artifact identities are the bound raw-file hashes, not a claim that HEAD already includes these edits.",
+    "sourceFiles": [
+      {
+        "path": "cli/mcp-input-framer.ts",
+        "bytes": 1588,
+        "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+      },
+      {
+        "path": "cli/mcp-server.ts",
+        "bytes": 101996,
+        "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+      },
+      {
+        "path": "tests/mcp-input-framing.test.ts",
+        "bytes": 10250,
+        "sha256": "57a9f4a874d33627ba9ee20cc2ed2737573891470912edd48a03ecdc70dfb2ce"
+      }
+    ],
+    "targetedRunInputCount": 8,
+    "beforeAfterInputs": [
+      {
+        "path": "cli/mcp-input-framer.ts",
+        "bytes": 1588,
+        "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+      },
+      {
+        "path": "cli/mcp-server.ts",
+        "bytes": 101996,
+        "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+      },
+      {
+        "path": "tests/mcp-input-framing.test.ts",
+        "bytes": 10250,
+        "sha256": "57a9f4a874d33627ba9ee20cc2ed2737573891470912edd48a03ecdc70dfb2ce"
+      },
+      {
+        "path": "scripts/build-cli.mjs",
+        "bytes": 428,
+        "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+      },
+      {
+        "path": "dist-cli/threadpack.mjs",
+        "bytes": 383946,
+        "sha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2089,
+        "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 561,
+        "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage7/mcp-input-framing-20261208/test-execute-run-1.py",
+        "bytes": 4570,
+        "sha256": "3964d8c87b3e7c8701fc50c2e7b4b83a106f10e7c75673e646d80839d38a5050"
+      }
+    ],
+    "headStabilityScope": "Operator before/after snapshots record identical HEAD; reviewer did not execute Git."
+  },
+  "buildAndCheck": {
+    "typeCheck": {
+      "recordedCommand": "npm run check",
+      "invocations": 1,
+      "exitCode": 0,
+      "durationSeconds": 14.6565626,
+      "observedLog": "tsc --noEmit"
+    },
+    "cliBuild": {
+      "recordedCommand": "npm run build:cli",
+      "invocations": 1,
+      "exitCode": 0,
+      "durationSeconds": 1.0944993,
+      "artifact": {
+        "path": "dist-cli/threadpack.mjs",
+        "bytes": 383946,
+        "sha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+      }
+    },
+    "inputIdentity": "Recorded input snapshots, exact production source hashes, static-review source/test hashes, built artifact and eight targeted-run files agree with current bytes."
+  },
+  "runtimeEvidenceReview": {
+    "recordedTestInvocations": 1,
+    "reviewerTestInvocations": 0,
+    "exitCode": 0,
+    "counts": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "testReporterDurationMs": 1043.4385,
+    "wrapperDurationSeconds": 1.4219999999913853,
+    "stderrBytes": 0,
+    "cases": [
+      {
+        "name": "raw frame limits cover boundaries, decoded Unicode, immediate rejection and whole-tail discard",
+        "status": "PASSED_IN_EXISTING_TAP",
+        "supportedAssertions": "Exact small raw UTF-16 boundary, CR counting/LF exclusion, decoded surrogate pairing, huge whitespace and EOF rejection once; controlled generator pull count proves immediate yield before requesting delimiter/tail, and valid-shaped tail is not reinterpreted."
+      },
+      {
+        "name": "real stdio rejects oversized unfinished frames once and resumes only after their delimiters",
+        "status": "PASSED_IN_EXISTING_TAP",
+        "supportedAssertions": "Real built CLI returns each oversized error before caller sends LF; two rejected frames followed by exactly one recovered ping, with fixed null error, no rejected tail echo, complete JSONL response framing, unchanged synthetic backup/inbox and no extra fixture files."
+      },
+      {
+        "name": "real stdio preserves multiwrite UTF-8, CRLF, notifications, response order and final unterminated request",
+        "status": "PASSED_IN_EXISTING_TAP",
+        "supportedAssertions": "Real built CLI accepts multiwrite UTF-8 including Chinese and emoji, CRLF/blank lines, initialize, initialized notification with no response, tools/list and final unterminated ping; exact response order and IDs, normal EOF exit and original synthetic data remain intact."
+      }
+    ],
+    "assertionBasis": "TAP three passing test bodies is interpreted using the already frozen and independently reviewed test source. No additional telemetry, pipe read chunk boundaries or memory measurements are inferred."
+  },
+  "boundEvidence": {
+    "independent-source-review.json": {
+      "bytes": 7212,
+      "sha256": "fe66369269f8ac66ecb3af6e347a7362e3ce0d546308a55ddd0bed5202b4c132"
+    },
+    "build-cli-execution-run-1.json": {
+      "bytes": 2239,
+      "sha256": "fd822300f208a53bac43ab846642e5a0431ac494056517bebf5801976a25b36e"
+    },
+    "build-cli-run-1.txt": {
+      "bytes": 64,
+      "sha256": "3983eee1dae643143ed303a77a88a86fec178e2609c8d5f64ae94ea590932c89"
+    },
+    "check-execution-run-1.json": {
+      "bytes": 2039,
+      "sha256": "44aa1a1b04e5428cf665520368d2cbacf97416f508c1c7e70e701ceb96352be9"
+    },
+    "check-run-1.txt": {
+      "bytes": 46,
+      "sha256": "3fbc0c7667a9e2d004d5897b87e3b2d450a76297187a92d7e23285fd44e88ce0"
+    },
+    "test-execute-run-1.py": {
+      "bytes": 4570,
+      "sha256": "3964d8c87b3e7c8701fc50c2e7b4b83a106f10e7c75673e646d80839d38a5050"
+    },
+    "test-execution-run-1.json": {
+      "bytes": 1811,
+      "sha256": "78e0d24c7f6732659ed96c8f8a61602747c99865036362bd3251c1b5a0d1253a"
+    },
+    "test-input-before-run-1.json": {
+      "bytes": 1383,
+      "sha256": "ed27847b7912c315f7085dcdb691373a187263f5f2e08459335645efb1f00f07"
+    },
+    "test-input-after-run-1.json": {
+      "bytes": 1383,
+      "sha256": "ed27847b7912c315f7085dcdb691373a187263f5f2e08459335645efb1f00f07"
+    },
+    "test-run-1.stdout.txt": {
+      "bytes": 909,
+      "sha256": "51b540f5114a7f6bc836303a47190ebd378b97e4962c3a6360a272d06f1e768a"
+    },
+    "test-run-1.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "findings": [],
+  "reviewerExecution": {
+    "productsExecuted": 0,
+    "testsExecuted": 0,
+    "buildsExecuted": 0,
+    "cliExecuted": 0,
+    "browserExecuted": 0,
+    "gitCommandsExecuted": 0,
+    "sourceOrExistingEvidenceModified": false,
+    "onlyCreatedFile": "independent-runtime-evidence-review.json",
+    "summaryDependency": "None; checks use actual execution, snapshots, TAP, current source/artifact bytes and the frozen static review. Test-agent summary was not needed."
+  },
+  "limits": [
+    "This confirms only the existing targeted three-case run, one CLI build and one TypeScript check. It is not a full suite, real-client, provider, browser, package, installation or cross-OS acceptance result.",
+    "The retained unfinished raw UTF-16 frame is bounded. No upper bound on an already allocated incoming chunk, upstream buffers, process heap/RSS, JSON parse allocations or all legacy output is established.",
+    "Real pipe writes split Chinese UTF-8 bytes, but operating-system read chunk boundaries are not controlled. Controlled helper inputs separately cover exact string-chunk behavior.",
+    "Authorization, project scope, write policy and legacy complete response paths are unchanged by static diff; the targeted runtime tests do not cover authenticated-client credentials, revocation or task coordination.",
+    "Fixtures are small synthetic v7 backups and existing whitespace inboxes; preservation assertions do not demonstrate disk-failure, memory-pressure or hostile-process resilience.",
+    "The eight run input hashes and five build/check input snapshots are explicit limited identity records, not an attestation of every transitive source, dependency, host or environment input, or an isolated reproducible build.",
+    "No original FAILED evidence was rewritten. Historical failures, WorkBuddy P1 and the INCOMPLETE product status remain open."
+  ]
+}

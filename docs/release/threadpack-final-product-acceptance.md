@@ -147,3 +147,13 @@
 **整体状态不变：阶段 0–1 PASS、2–5 CONDITIONAL PASS、6–8 IN PROGRESS、9 NOT STARTED，产品 INCOMPLETE。** 原 Windows 286 passed/1 failed/1 POSIX skip、Firefox/WebKit 失败与中断、首轮候选 fixture/P2 失败、WorkBuddy P1、原生重新授权、cleanup policy refusal 和 Stage 9 外部阻断全部保留。此处的合成备份恢复不将第 5 节真实用例 E 标为完成。
 
 本次变更说明：补充新包固定来源、独立副本实际使用、CLI recorder 误判与只读补充，以及单次离线六阶段的直接证据。文档修改没有重跑构建、打包、CLI 或浏览器，也没有更改源码、证据或历史判定。
+
+## 后续 Stage 7 MCP 输入分帧检查点 — 2026-12-08
+
+**源码已实现，定向测试 VERIFIED 3/3。** 基线为已推送的 `8540f2a64936693820894b2089b5407ae9f87fd0`；新 framer 在拼接前限制原始行至 1,048,576 UTF-16 code unit，LF 不计、CR/外围空白计入。超限无 LF 时立即返回一次固定 `id: null` / `-32600` / `Request is too large.`，丢弃同一行全部尾部，LF 后恢复；保留原 UTF-8 解码、CRLF/trim、EOF 和串行 await 路径。巨大空白先判长度再 trim 是兼容边界。详见[契约](../architecture/mcp-input-framing.md)及[报告](phase-reports/ultimate-stage7-mcp-input-framing.md)。
+
+唯一一次 `npm run build:cli` **VERIFIED**，exit 0、1.0944993 秒、五个选定输入哈希稳定；产物 383,946 字节 / `7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38`。唯一一次共享 `npm run check` exit 0、14.6565626 秒、五个输入稳定；[源码/测试静态独审](evidence/ultimate-stage7/mcp-input-framing-20261208/independent-source-review.json)无 blocker。唯一一次新增测试 **3/3 通过**，无 failed/cancelled/skipped/todo，Node 1,043.4385 ms、wrapper 1.422 秒，八个记录输入和 HEAD 稳定；包含 helper 边界与两个真实构建 CLI stdio 子进程，验证早期拒绝/尾部不执行/恢复、UTF-8 多次写入、CRLF、通知、顺序与 EOF，合成 backup/inbox 字节及目录内容不变。[实际执行](evidence/ultimate-stage7/mcp-input-framing-20261208/test-execution-run-1.json)。这不是全套权限回归或总内存测量；只约束当前待完成行缓冲，不约束单 chunk、旧响应、进程总内存、总连接或运行时长。没有重打包，固定 `fd84296` 包不含本轮源码。
+
+另有[只读运行证据独审](evidence/ultimate-stage7/mcp-input-framing-20261208/independent-runtime-evidence-review.json) **16/16**，原执行/TAP、构建/类型检查与冻结源码/产物身份一致，未重跑产品命令。五个选定 build/check 输入与八个测试记录文件是有限身份记录，不是完整依赖/主机证明；没有修复前运行复现或内存压力测量，原累积问题依据独立源码比较。
+
+阶段 7 仍 **IN PROGRESS**、产品仍 **INCOMPLETE**。原 Windows 286 passed/1 failed/1 POSIX skip、Firefox/WebKit 失败与中断、WorkBuddy P1、原生重新授权、cleanup refusal 和 Stage 9 外部阻断保持开放。

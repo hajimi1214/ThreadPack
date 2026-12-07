@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_static_mcp_input_framing_source_and_test_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T20:45:59.7997603+00:00",
+  "conclusion": "NO_STATIC_BLOCKER",
+  "runtimeAssessment": "NOT_YET_REVIEWED; separate existing-runtime-evidence addendum follows when authorized test results are ready.",
+  "sourceFiles": [
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 101996,
+      "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+    },
+    {
+      "path": "tests/mcp-input-framing.test.ts",
+      "bytes": 10250,
+      "sha256": "57a9f4a874d33627ba9ee20cc2ed2737573891470912edd48a03ecdc70dfb2ce"
+    }
+  ],
+  "findings": [],
+  "productionReview": [
+    {
+      "file": "cli/mcp-input-framer.ts",
+      "lines": "12-14",
+      "assessment": "Positive safe integer limit is enforced before framing."
+    },
+    {
+      "file": "cli/mcp-input-framer.ts",
+      "lines": "16-34",
+      "assessment": "Incoming segment UTF-16 length is compared against remaining pending capacity before slice/concatenation. Exact capacity is accepted. LF is excluded; CR and whitespace count toward raw capacity."
+    },
+    {
+      "file": "cli/mcp-input-framer.ts",
+      "lines": "23-32,41-45",
+      "assessment": "Crossing capacity clears pending and yields one oversized event immediately. A rejected tail is discarded until LF and is not reinterpreted as a request. EOF does not repeat an oversized rejection. Following same-chunk or later-chunk frames resume in order."
+    },
+    {
+      "file": "cli/mcp-input-framer.ts",
+      "lines": "34-45",
+      "assessment": "Normal input retains CR as frame content for the existing server trim behavior. Empty LF lines are yielded then ignored by server; final nonempty unterminated normal frame is yielded at EOF."
+    },
+    {
+      "file": "cli/mcp-server.ts",
+      "lines": "1244-1249,1443-1455",
+      "assessment": "Existing stdin UTF-8 decoding remains before async iteration. Valid frames are trimmed and await handle serially. Oversized inputs produce only the fixed null-id -32600 error without echoing rejected text. Logger stop/close remain in the server finally block."
+    },
+    {
+      "file": "cli/mcp-server.ts",
+      "lines": "1142-1242,1251-1441",
+      "assessment": "In-memory source comparison against the existing fixed-fd842964 source ZIP shows only new framer import, named input limit and replacement framing loop. Authentication refresh, project scope, write permissions, handlers, structured output, legacy complete output and error paths are unchanged."
+    }
+  ],
+  "meaningfulTestCoverage": [
+    {
+      "file": "tests/mcp-input-framing.test.ts",
+      "lines": "130-155",
+      "assessment": "Explicit output assertions cover empty input, split CRLF, exact raw capacity, CR counting, decoded UTF-16 surrogate pairing, huge whitespace with discarded EOF tail and one rejection. A controlled generator asserts oversized is yielded after exactly three pulls before asking for delimiter/tail. Tail shaped as a valid ping is dropped; a later OK frame is recovered. Zero limit rejects."
+    },
+    {
+      "file": "tests/mcp-input-framing.test.ts",
+      "lines": "157-180",
+      "assessment": "Real built CLI stdio test waits for each oversized response before supplying LF, then verifies exactly two errors and one recovered ping response. Exact response arrays catch tail execution, duplicates and ordering defects. Rejected tail ID is absent from stdout; output JSONL remainder and original backup/inbox bytes and directory entries are checked."
+    },
+    {
+      "file": "tests/mcp-input-framing.test.ts",
+      "lines": "182-211",
+      "assessment": "Real built CLI stdio test sends Chinese UTF-8 bytes over multiple writes, blank lines, CRLF, initialize, no-response initialized notification, tools/list and final unterminated ping. Exact response order, Unicode ID and response bodies, EOF exit and unchanged fixture files are asserted."
+    },
+    {
+      "file": "tests/mcp-input-framing.test.ts",
+      "lines": "22-28,38-43,63-123",
+      "assessment": "Each real process has timeout/cleanup and separate synthetic files; cleanup resolved absolute path is constrained to its temporary prefix. Tests use the root-built bundle, do not build/mock it, and keep bounded synthetic stdio observations in the test helper."
+    }
+  ],
+  "scopeAndLimits": [
+    "This static review supports a bound on the retained unfinished raw UTF-16 input frame, not on the size of an already supplied decoded chunk, upstream buffering, the full process heap, JSON parsing allocations or every output path.",
+    "The capacity check intentionally precedes trim: very long whitespace and CR count toward rejection even when the trimmed JSON would be short. LF alone terminates a rejected frame; CR alone does not.",
+    "The helper receives already-decoded strings; server keeps Node stdin setEncoding(utf8) for streaming byte decoding. The real pipe test writes inside a Chinese UTF-8 sequence but operating-system read coalescing/splitting is not controlled; exact supplied string-chunk behavior is separately covered by helper tests.",
+    "The existing complete legacy structured response and tools remain compatible by unchanged source comparison. No claim is made that all legacy output is byte bounded.",
+    "Authorization and write pathways were inspected as unchanged source; these three tests do not establish a full authenticated client, revocation, task coordination or permission regression suite.",
+    "Tests cover synthetic v7 header fixtures and direct stdio only; no real clients/providers/credentials, browser, package installation, physical memory pressure or hostile-process isolation.",
+    "No runtime PASS is inferred from static review. Root-reported build:cli exit 0 and the future targeted test result must be bound and reviewed separately.",
+    "Product remains INCOMPLETE; historic failures and WorkBuddy P1 are outside this increment and remain open."
+  ],
+  "reportedBuildPendingRuntimeEvidenceReview": {
+    "source": "Root operator message only at time of static review; not a reviewer execution.",
+    "command": "npm run build:cli",
+    "exitCode": 0,
+    "durationSeconds": 1.0944993,
+    "artifact": "dist-cli/threadpack.mjs",
+    "artifactBytes": 383946,
+    "artifactSha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+  },
+  "reviewerExecution": {
+    "sourceModified": false,
+    "testModified": false,
+    "sourceTestsExecuted": 0,
+    "buildsExecuted": 0,
+    "cliExecutions": 0,
+    "browserExecutions": 0,
+    "gitCommandsExecuted": 0,
+    "comparisonMethod": "Read existing fixed-fd842964 source ZIP entry in memory and diff with current server; archive was not extracted or revalidated as a package.",
+    "previousPackageOfflineReviewsRepeated": false,
+    "onlyCreatedFile": "independent-source-review.json"
+  }
+}

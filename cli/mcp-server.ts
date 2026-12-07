@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { composeMcpContextOutput, McpContextBudgetTooSmallError } from './mcp-context-output';
+import { frameMcpInput, MAX_MCP_INPUT_CODE_UNITS } from './mcp-input-framer';
 import {
   BOUNDED_CONTEXT_DEFAULT_BYTES, BOUNDED_CONTEXT_DEFAULT_PAGE_SIZE, BOUNDED_CONTEXT_MAX_PAGE_SIZE,
   boundedProtocolErrorLine, boundedSnapshotMatches, boundedToolErrorLine,
@@ -1240,10 +1241,9 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     candidateUpdates: policy.allowCandidateUpdates, taskCoordination: policy.allowTaskCoordination,
   });
 
-  let pending = '';
   process.stdin.setEncoding('utf8');
   const handle = async (line: string): Promise<void> => {
-    if (line.length > 1_048_576) { process.stdout.write(failure(null, -32600, 'Request is too large.')); return; }
+    if (line.length > MAX_MCP_INPUT_CODE_UNITS) { process.stdout.write(failure(null, -32600, 'Request is too large.')); return; }
     let request: JsonRpcRequest;
     try { request = JSON.parse(line) as JsonRpcRequest; }
     catch { process.stdout.write(failure(null, -32700, 'Invalid JSON.')); return; }
@@ -1441,17 +1441,14 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     }
   };
   try {
-    for await (const chunk of process.stdin) {
-      pending += chunk;
-      let newline = pending.indexOf('\n');
-      while (newline >= 0) {
-        const line = pending.slice(0, newline).trim();
-        pending = pending.slice(newline + 1);
-        if (line) await handle(line);
-        newline = pending.indexOf('\n');
+    for await (const frame of frameMcpInput(process.stdin)) {
+      if (frame.type === 'oversized') {
+        process.stdout.write(failure(null, -32600, 'Request is too large.'));
+        continue;
       }
+      const line = frame.line.trim();
+      if (line) await handle(line);
     }
-    if (pending.trim()) await handle(pending.trim());
   } finally {
     await connectionLogger?.record({ event: 'server_stopped', timestamp: new Date().toISOString() });
     await connectionLogger?.close();

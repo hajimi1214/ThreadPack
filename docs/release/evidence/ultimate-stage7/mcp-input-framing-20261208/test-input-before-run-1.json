@@ -1,0 +1,45 @@
+{
+  "head": "8540f2a64936693820894b2089b5407ae9f87fd0",
+  "files": [
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 101996,
+      "sha256": "f1d47d0ae3796be4e31a47d655f281f9250e1fc77ba266357765096ab4d4d8bb"
+    },
+    {
+      "path": "tests/mcp-input-framing.test.ts",
+      "bytes": 10250,
+      "sha256": "57a9f4a874d33627ba9ee20cc2ed2737573891470912edd48a03ecdc70dfb2ce"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 383946,
+      "sha256": "7e13d6bd675d306d2ef0054e484f296a608a62eaf67752762fa274e75749af38"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/mcp-input-framing-20261208/test-execute-run-1.py",
+      "bytes": 4570,
+      "sha256": "3964d8c87b3e7c8701fc50c2e7b4b83a106f10e7c75673e646d80839d38a5050"
+    }
+  ]
+}
