@@ -1,0 +1,109 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T17:26:31.130143+08:00",
+  "baseCommit": "eb3fd2cd734cf3cbf88fe62c4f24a939bfe8ac2a",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob; text uses repository LF attributes. Raw execution-time hashes in individual result files retain their original byte scope.",
+  "validation": {
+    "integratedBuild": {
+      "exitCode": 0,
+      "evidence": "integrated-build.txt",
+      "scope": "TypeScript and production Web/CLI build before fixture-only changes; production and tested artifact hashes unchanged afterward."
+    },
+    "boundedFirstRun": {
+      "passed": 5,
+      "failed": 1,
+      "exitCode": 1,
+      "evidence": "bounded-targeted-tests.txt",
+      "failure": "Short historical fixture fit inside the allowed response budget."
+    },
+    "deltaFixtureRerun": {
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "evidence": "bounded-delta-run2.txt",
+      "scope": "Only the corrected delta case. No final-source six-case rerun."
+    },
+    "projectMemoryTargeted": {
+      "passed": 8,
+      "failed": 0,
+      "notSelected": 19,
+      "exitCode": 0,
+      "evidence": "project-memory-targeted-tests.txt"
+    },
+    "independentReview": "No blocking source defect reported. INDEX_ROW_TOO_LARGE actual stdio route not reached by a fixture.",
+    "notVerified": [
+      "Full final-source Node/MCP suite",
+      "Linux and external MCP clients",
+      "Model token limits",
+      "Real stdio INDEX_ROW_TOO_LARGE route"
+    ]
+  },
+  "sources": [
+    {
+      "path": "cli/mcp-bounded-context.ts",
+      "gitBlob": "50bb7be400e39a0ea35362beb3b74bb4ca5c55b6",
+      "sha256": "94df019400022cbfa6f0192e2c95f79d7b2319e7bdff41a650835024eb65e6a9",
+      "bytes": 6653
+    },
+    {
+      "path": "cli/mcp-context-output.ts",
+      "gitBlob": "3c75afbcd6425ab4dcfba73eca86811c4194220b",
+      "sha256": "c43e4383f6ba6b85a53f12bfea7aad7938b847e16b7101e1bb32a9173ce058df",
+      "bytes": 7838
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "gitBlob": "5f9985244f0ed6c9de77bd2f5095d9656327b9b3",
+      "sha256": "316a22787b3f2c39c9b5f923f1cf695e413d7023e22aa1c9d095cf4b68e42be9",
+      "bytes": 102028
+    },
+    {
+      "path": "src/projects/memory-context.ts",
+      "gitBlob": "60ed7a5a99297a7daa1ba3b3b57286e3201f1209",
+      "sha256": "27886a8749d0e8b8cee20684bfc08784023def7114f5ecf0d7568d7f2045551f",
+      "bytes": 23961
+    },
+    {
+      "path": "src/projects/memory-projection.ts",
+      "gitBlob": "3f5cb9e0e1f2d60783967bd26c99f30b859406cc",
+      "sha256": "6357f62101a4e4d756bd52882e368906d2043703611b2912f7f86375159503ed",
+      "bytes": 19752
+    },
+    {
+      "path": "tests/mcp-bounded-response.test.ts",
+      "gitBlob": "b95b578487f87206c7fdf07473d0181539fed5c9",
+      "sha256": "82f8c4b2c9aeb6265d1c397211600e0df3b506055e7236fe33e8087a4a8c668b",
+      "bytes": 21758
+    },
+    {
+      "path": "tests/project-memory.test.ts",
+      "gitBlob": "cf56340fb55752f0d567648cc13a4d9030bab7ed",
+      "sha256": "292bb965cb39de22b715cb82f45336a54713ff8e37d356a8494c4441c234c610",
+      "bytes": 48455
+    },
+    {
+      "path": "docs/architecture/mcp-bounded-response.md",
+      "gitBlob": "b5430b9467abe7ae4f2dcbc5d07bab0fbe681750",
+      "sha256": "cc1cd43c88a86e38d915aa5effbb982cb26941be9a279bfdc49d82cf00b9f49c",
+      "bytes": 6430
+    },
+    {
+      "path": "docs/release/phase-reports/ultimate-stage4-mcp-bounded-response.md",
+      "gitBlob": "449362ec17690a025c03f1eead2f9d3cc3849dc9",
+      "sha256": "108ed6a33fc3b63232e3d9b5f72b6fbdd78dc93aac66c89097ac34203ceea502",
+      "bytes": 4851
+    },
+    {
+      "path": "docs/roadmap/ultimate-product-roadmap.md",
+      "gitBlob": "51781e232f7904ff60cf3828c1a4326ca0d2a689",
+      "sha256": "f9275a5527e0cd56e88cbfd26ab52c9ce9f55599bc9de00db25380169a7bf2a4",
+      "bytes": 55566
+    },
+    {
+      "path": "docs/testing/acceptance-matrix.md",
+      "gitBlob": "5f52dd5433d9bb6a2a69199dc2a035319b40da78",
+      "sha256": "139db3738e3493679fcca5ea77268a259c71ebae3232ae4b0556c52ed55d8ea1",
+      "bytes": 86224
+    }
+  ]
+}

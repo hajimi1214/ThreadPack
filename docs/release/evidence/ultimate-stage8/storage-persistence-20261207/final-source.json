@@ -1,0 +1,129 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T17:26:31.130143+08:00",
+  "baseCommit": "eb3fd2cd734cf3cbf88fe62c4f24a939bfe8ac2a",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob; text uses repository LF attributes. Raw execution-time hashes in individual result files retain their original byte scope.",
+  "validation": {
+    "integratedBuild": {
+      "exitCode": 0,
+      "evidence": "../../ultimate-stage4/mcp-bounded-response-20261207/integrated-build.txt",
+      "scope": "Shared production build before test-only timing and locator corrections."
+    },
+    "chromiumRuns": [
+      {
+        "run": 1,
+        "passed": 0,
+        "failed": 1,
+        "exitCode": 1,
+        "evidence": "chromium-run-1.txt",
+        "failure": "Fixture changed persistence status before async diagnostics completed."
+      },
+      {
+        "run": 2,
+        "passed": 0,
+        "failed": 1,
+        "exitCode": 1,
+        "evidence": "chromium-run-2.txt",
+        "failure": "Accessible button name changed while requesting; the stale locator did not observe the pending button state."
+      },
+      {
+        "run": 3,
+        "passed": 1,
+        "failed": 0,
+        "exitCode": 0,
+        "testDurationSeconds": 16.6,
+        "totalDurationSeconds": 19.9,
+        "evidence": "chromium-run-3.txt"
+      }
+    ],
+    "controlledStorageManagerStub": true,
+    "realPersistenceGrantVerified": false,
+    "independentReview": "No blocking source defect reported.",
+    "notVerified": [
+      "Real browser persistence grant or denial",
+      "Firefox and WebKit",
+      "Complete browser suites",
+      "Long-term retention or recovery after clearing/profile loss"
+    ]
+  },
+  "sources": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "gitBlob": "7a61d6322a408e76b9f900e18747651961406d35",
+      "sha256": "773f64f90a0bc91b08808ffc20f7dfe4cbb397a6220ab1841b968221ae7d1cdb",
+      "bytes": 71997
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "ce88580c43d845eef70092470ebb253129c75078",
+      "sha256": "e067a9bf9223dd6f5325ce0c2db1785792cb7003963de27f24baf2aba25eaa70",
+      "bytes": 31868
+    },
+    {
+      "path": "src/locales/en.ts",
+      "gitBlob": "00ec4092ff5b70c47d9df2cd93b440219666803f",
+      "sha256": "15e2c93998323c276f27dc82ac3490a2255b216324414469b3c9e77976a197db",
+      "bytes": 43892
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "gitBlob": "fd701a77e6a5f9dd74b5e83abde1ddf60ebdebeb",
+      "sha256": "e8de1b8309ce7b528006f657d340d451db11194fd6fb414317ed2c2ceb90f897",
+      "bytes": 42183
+    },
+    {
+      "path": "src/locales/es.ts",
+      "gitBlob": "36707d12f5fba5f523d3fa1c18b168478d892ec5",
+      "sha256": "dd3a8017f9de0284306a32757e1b1c5068df341492f333d9f69204ea09483804",
+      "bytes": 49660
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "gitBlob": "4f18f9db9d955588f30867426bc408a55fedc55d",
+      "sha256": "3b0ced0caa9a24b59906b74af80be6a659d277777d1de7d0b32e03ff42560489",
+      "bytes": 50968
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "gitBlob": "a1724746cf985bb6571090919db3f341ca3355ba",
+      "sha256": "3854f1d66fb8da2bd2314b1ef28707d2843f70726b5d830b8d53d0aacb56bc33",
+      "bytes": 55448
+    },
+    {
+      "path": "tests/browser/project-storage-persistence.spec.ts",
+      "gitBlob": "f70fe9f8a6cd44ca3fd42d9728f90a321741661c",
+      "sha256": "1d60c4cef6cef0859d0c095f09c6160d7465b377a4654aa69fefd439e24c8d5d",
+      "bytes": 15421
+    },
+    {
+      "path": "docs/release/phase-reports/ultimate-stage8-storage-persistence.md",
+      "gitBlob": "4d03b94730385b367c398fc5b2727c2b2f9baecb",
+      "sha256": "8be95121cc90db1114ca711cc63f9872bf4d8251325b7c8d4ce070d811e4114b",
+      "bytes": 3882
+    },
+    {
+      "path": "docs/usage/project-memory-review.md",
+      "gitBlob": "301c140eb72e65bbe475e4ec61cf08c2a847fd3c",
+      "sha256": "a4c9b62c8dde0c2dcd227de8c74ec8d6a35ddf42ddafb381738db22886e1923e",
+      "bytes": 16667
+    },
+    {
+      "path": "docs/usage/project-memory-review.en.md",
+      "gitBlob": "20557376bb9e32763f047b1d1baabe371233479b",
+      "sha256": "b66f7f64de430b99399147160aaf09fc8b9526c9fdfa7de875231249aa62cc6e",
+      "bytes": 18657
+    },
+    {
+      "path": "docs/roadmap/ultimate-product-roadmap.md",
+      "gitBlob": "51781e232f7904ff60cf3828c1a4326ca0d2a689",
+      "sha256": "f9275a5527e0cd56e88cbfd26ab52c9ce9f55599bc9de00db25380169a7bf2a4",
+      "bytes": 55566
+    },
+    {
+      "path": "docs/testing/acceptance-matrix.md",
+      "gitBlob": "5f52dd5433d9bb6a2a69199dc2a035319b40da78",
+      "sha256": "139db3738e3493679fcca5ea77268a259c71ebae3232ae4b0556c52ed55d8ea1",
+      "bytes": 86224
+    }
+  ]
+}

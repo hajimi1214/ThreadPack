@@ -19,6 +19,12 @@ You have saved a claim for review. It has no signed confirmation or external evi
 
 To try conflict review, add a second entry with the same category and topic, but enter `This project may use public networks.` Select **Save for review** again. Both entries enter conflict review; see the steps below.
 
+## Check and request persistent browser storage
+
+In **Projects**, select **Run diagnostics** under **System diagnostics** and check **Persistent browser storage**. If the browser supports persistence and the status is not **Available**, select **Request persistent storage**. ThreadPack reads the browser-reported status again and reports whether it is granted, denied or could not be confirmed.
+
+The request applies to ThreadPack data for this site origin in the current browser profile; it cannot target just one project. The browser may deny it. Even when the status is **Available**, persistent storage cannot restore site data that you clear or a lost browser profile. Continue to download and keep a separate project backup.
+
 ## Read status, origin and confirmation separately
 
 Check the statement, lifecycle status, entry origin and evidence on each card. They convey different information:

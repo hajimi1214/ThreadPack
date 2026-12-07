@@ -1,0 +1,111 @@
+{
+  "observedAt": "2026-12-07T17:16:19.8545947+08:00",
+  "sources": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "sha256": "773f64f90a0bc91b08808ffc20f7dfe4cbb397a6220ab1841b968221ae7d1cdb",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/projects/projects.css",
+      "sha256": "e067a9bf9223dd6f5325ce0c2db1785792cb7003963de27f24baf2aba25eaa70",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/en.ts",
+      "sha256": "34dcb8a8ac06450125a26fdd967c6d430094270bcb7a43f8465d93d390b13f9f",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "sha256": "5769dff230acc995cdcd66daf121cf69142d9bd66c047e09732085afa1c27f0a",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "sha256": "08e03ca6d9e83888e47a97bb05b6883fadc31a35a4383c963c616f260ea9dd35",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "sha256": "bcdcdddd4534ea0dbd34b7da961aa784e983cd6d4ecf6ad66be78d47ab710cf4",
+      "matchesBefore": true
+    },
+    {
+      "path": "src/locales/es.ts",
+      "sha256": "d82eef2f498d2d94c89f60b74ae29e4ebba39cd27c0f080a94ea63576a8076e4",
+      "matchesBefore": true
+    },
+    {
+      "path": "tests/browser/project-storage-persistence.spec.ts",
+      "sha256": "1d60c4cef6cef0859d0c095f09c6160d7465b377a4654aa69fefd439e24c8d5d",
+      "matchesBefore": true
+    },
+    {
+      "path": "playwright.config.ts",
+      "sha256": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02",
+      "matchesBefore": true
+    }
+  ],
+  "dist": [
+    {
+      "path": "dist/icons/icon-192.png",
+      "sha256": "9f7cc19aec5f16e01c96f5bea15f7e9b333504b6c0ecd91e35dd24d55a7923d5",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/icons/icon-512.png",
+      "sha256": "59bb67ef27b2e474e29a7cd9dbeb1d24853306a10fa47ad75bb8127eccdc5885",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/import-guide.html",
+      "sha256": "1a3af3f84e4b9e6f14ea3bdd4c0b47f2fa882559d49428b23a30f696dc69a387",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/index.html",
+      "sha256": "d9455cd5385e2602a6eb086a4238a2f4802d52e6f00f108dffada9aee6a71939",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/manifest.webmanifest",
+      "sha256": "eaf9b1a7e107d1744a44e8da25a8d4e9ab0cc4978f335d962ee060f7214d0d39",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/robots.txt",
+      "sha256": "e906dcca282274cfe63d8ab98dbb4f2345d31ee107813394fcae3a5f7bb9d073",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/sitemap.xml",
+      "sha256": "9fd0be4c74dcd7e26f8a799160a136285d51e1f478ddb7a79195d224ae74ae4f",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/social-preview.png",
+      "sha256": "983e8a22df339d07ad66c34f628bc327ccf5086c958b1bcd3bf83b47ffc72ab9",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/social-preview.svg",
+      "sha256": "c7e66e742886c177d82a745dc0fdcf94cc111cf913aa6943cf00af8253efd6ea",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/sw.js",
+      "sha256": "4bd65da034d9c84d7a121828bcbe04ff0619fd909be45e3da038270c20a90369",
+      "matchesBefore": true
+    },
+    {
+      "path": "dist/third-party-licenses.txt",
+      "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b",
+      "matchesBefore": true
+    }
+  ],
+  "previewIndexSha256": "d9455cd5385e2602a6eb086a4238a2f4802d52e6f00f108dffada9aee6a71939",
+  "allSourcesUnchanged": true,
+  "allDistUnchanged": true,
+  "previewUnchanged": true
+}

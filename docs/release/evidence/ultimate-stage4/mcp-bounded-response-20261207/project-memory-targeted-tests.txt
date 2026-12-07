@@ -1,0 +1,16 @@
+✔ projection history and state keys use code-unit order independently of locale collation (9.0135ms)
+✔ context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly (6.4541ms)
+✔ an incremental pack exports only historical changes that fit the context budget (18.4689ms)
+✔ projection baselines are project-bound and produce precise incremental status transitions (19.9329ms)
+✔ incremental omission counts are unique when the delta record cap is reached (19.8658ms)
+✔ incremental omission counts exclude related conflict context that was not changed (1.1448ms)
+✔ incremental budget omissions count changed records but exclude omitted related conflict context (1.9473ms)
+✔ incremental summary matches records actually emitted after the context budget is applied (9.6915ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 735.0123

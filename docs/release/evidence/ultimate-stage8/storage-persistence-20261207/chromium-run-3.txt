@@ -1,0 +1,14 @@
+Started: 2026-12-07T17:15:34.5147411+08:00
+Environment: THREADPACK_TEST_PORT=4367; THREADPACK_BROWSER=chromium; CI unset
+Command: npm exec -- playwright test tests/browser/project-storage-persistence.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output-run-3 --reporter=list
+Existing preview index bytes and dist/production source hashes remain identical to run2; only the spec locator was adjusted.
+
+Running 1 test using 1 worker
+
+(node:8236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data (16.6s)
+
+  1 passed (19.9s)
+Finished: 2026-12-07T17:15:58.6761707+08:00
+Exit code: 0

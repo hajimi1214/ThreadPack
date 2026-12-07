@@ -1,0 +1,55 @@
+{
+  "capturedAt": "2026-12-07T17:07:43.0566002+08:00",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "head": "eb3fd2cd734cf3cbf88fe62c4f24a939bfe8ac2a",
+  "files": [
+    {
+      "path": "cli/mcp-bounded-context.ts",
+      "sha256": "94df019400022cbfa6f0192e2c95f79d7b2319e7bdff41a650835024eb65e6a9",
+      "bytes": 6653,
+      "modifiedAt": "2026-12-07T16:15:45.4315092+08:00"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "sha256": "316a22787b3f2c39c9b5f923f1cf695e413d7023e22aa1c9d095cf4b68e42be9",
+      "bytes": 102028,
+      "modifiedAt": "2026-12-07T16:34:56.0821205+08:00"
+    },
+    {
+      "path": "cli/mcp-context-output.ts",
+      "sha256": "c43e4383f6ba6b85a53f12bfea7aad7938b847e16b7101e1bb32a9173ce058df",
+      "bytes": 7838,
+      "modifiedAt": "2026-12-07T16:34:56.0799073+08:00"
+    },
+    {
+      "path": "src/projects/memory-projection.ts",
+      "sha256": "6357f62101a4e4d756bd52882e368906d2043703611b2912f7f86375159503ed",
+      "bytes": 19752,
+      "modifiedAt": "2026-12-07T16:22:34.1989548+08:00"
+    },
+    {
+      "path": "src/projects/memory-context.ts",
+      "sha256": "27886a8749d0e8b8cee20684bfc08784023def7114f5ecf0d7568d7f2045551f",
+      "bytes": 23961,
+      "modifiedAt": "2026-12-07T16:28:50.4227662+08:00"
+    },
+    {
+      "path": "tests/mcp-bounded-response.test.ts",
+      "sha256": "79dcdd362739dd081f3d4c224736eb79e0ef2e4bceaae5c0581e2cef096a68ea",
+      "bytes": 21085,
+      "modifiedAt": "2026-12-07T16:27:58.1232951+08:00"
+    },
+    {
+      "path": "tests/project-memory.test.ts",
+      "sha256": "292bb965cb39de22b715cb82f45336a54713ff8e37d356a8494c4441c234c610",
+      "bytes": 48455,
+      "modifiedAt": "2026-12-07T16:33:37.0832764+08:00"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "044a926d76e58538e6e08e93c5ad95849028a3ce47fbbbe47e5e6b2d5f21c3a8",
+      "bytes": 381988,
+      "modifiedAt": "2026-12-07T16:37:41.3649353+08:00"
+    }
+  ]
+}

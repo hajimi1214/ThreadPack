@@ -1,0 +1,5 @@
+{
+  "run2SpecSha256": "9f296d0135f802d15703be975b652cc52e647f8f5db7595c77723001942a7c66",
+  "change": "Use stable .project-persistence-request locator while the button label changes during request.",
+  "productionChanged": false
+}

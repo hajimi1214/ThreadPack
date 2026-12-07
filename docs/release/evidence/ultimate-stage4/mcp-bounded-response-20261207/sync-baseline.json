@@ -1,0 +1,35 @@
+{
+  "candidateBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "candidateBefore": "eb3fd2cd734cf3cbf88fe62c4f24a939bfe8ac2a",
+  "protectedRemoteReferences": {
+    "main": "77a197696480e8edebdc9bde7bca43443d3a759b",
+    "release-candidate/stage8-ui-followup-2026-12-03": "6d82d633d1fcb146d7ac24002871d5fbc387bfbc",
+    "release-candidate/third-round-stage5-baseline": "ac15da4b79e59776bfa3695250fc684c6a45f79a"
+  },
+  "protectedWorkspaces": [
+    {
+      "label": "original-main",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 21,
+      "totalFiles": 22,
+      "onlyDifferenceMatchesPriorPrivateObservation": true
+    },
+    {
+      "label": "stage5-baseline",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 4,
+      "totalFiles": 4
+    },
+    {
+      "label": "old-stage8",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 14,
+      "totalFiles": 14
+    }
+  ],
+  "localTraceArtifactsExcluded": 2,
+  "stagingMode": "Explicit file paths; no recursive add of evidence directories."
+}

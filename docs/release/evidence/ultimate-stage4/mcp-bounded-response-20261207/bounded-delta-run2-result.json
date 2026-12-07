@@ -1,0 +1,12 @@
+{
+  "command": "node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 --test-name-pattern=\"bounded delta uses the full baseline\" tests/mcp-bounded-response.test.ts",
+  "exitCode": 0,
+  "tests": 1,
+  "passed": 1,
+  "failed": 0,
+  "skipped": 5,
+  "durationMs": 2082,
+  "originalFullRun": "5 passed, 1 failed",
+  "rerunScope": "Only the formerly failing delta test; no full six-case rerun.",
+  "startedAt": "not captured by the shell wrapper"
+}

@@ -1,0 +1,6 @@
+{
+  "command": "node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 --test-name-pattern=\"projection history and state keys|context filters combine exact source|projection baselines are project-bound|incremental\" tests/project-memory.test.ts",
+  "startedAt": "2026-12-07T17:09:25.1543573+08:00",
+  "finishedAt": "2026-12-07T17:09:26.2570062+08:00",
+  "exitCode": 0
+}

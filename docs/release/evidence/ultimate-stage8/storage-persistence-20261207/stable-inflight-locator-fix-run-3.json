@@ -1,0 +1,6 @@
+{
+  "oldSpecSha256": "9f296d0135f802d15703be975b652cc52e647f8f5db7595c77723001942a7c66",
+  "newSpecSha256": "1d60c4cef6cef0859d0c095f09c6160d7465b377a4654aa69fefd439e24c8d5d",
+  "change": "Use stable .project-persistence-request locator while button accessible name indicates in-flight state.",
+  "productionChanged": false
+}

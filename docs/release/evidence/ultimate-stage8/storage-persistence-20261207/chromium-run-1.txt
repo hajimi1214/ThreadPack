@@ -1,0 +1,44 @@
+Started: 2026-12-07T17:05:11.8113346+08:00
+Environment: THREADPACK_TEST_PORT=4367; THREADPACK_BROWSER=chromium; CI unset
+Command: npm exec -- playwright test tests/browser/project-storage-persistence.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output --reporter=list
+Existing preview was HTTP 200 and index SHA-256 matched dist before execution.
+
+Running 1 test using 1 worker
+
+(node:32760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data (2.1m)
+
+
+  1) [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for locator('.project-dialog').locator('.project-diagnostics').getByRole('button', { name: 'Request persistent storage', exact: true })
+
+
+      185 |   const checkBeforeRequest = diagnostics.getByRole('button', { name: dictionary('en').projectPersistenceRequest, exact: true });
+      186 |   await page.evaluate(() => { (window as StoragePersistenceStub).__threadpackStoragePersistence!.persisted = true; });
+    > 187 |   await checkBeforeRequest.click();
+          |                            ^
+      188 |   await expect(diagnostics).toContainText(dictionary('en').projectPersistenceGranted);
+      189 |   expect((await stubState()).persistCalls).toBe(4);
+      190 |
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\project-storage-persistence.spec.ts:187:28
+
+    Error Context: docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data 
+Finished: 2026-12-07T17:07:29.0984747+08:00
+Exit code: 1

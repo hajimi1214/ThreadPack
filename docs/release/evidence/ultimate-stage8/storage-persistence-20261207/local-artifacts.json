@@ -1,0 +1,19 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T17:26:31.130143+08:00",
+  "artifacts": [
+    {
+      "path": "playwright-output/project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium/trace.zip",
+      "bytes": 20954264,
+      "sha256": "bd8f8fd06510976abd87db1842393511068b8a224bcea6fcf2e3329e8ce6591c",
+      "includedInGit": false,
+      "reason": "Local retained Playwright trace; text failure context and run logs are committed."
+    },
+    {
+      "path": "playwright-output-run-2/project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium/trace.zip",
+      "bytes": 4740638,
+      "sha256": "3675ff701de3d971bf5a38e7166a28680563fbff48438f81afef56dd4f516f19",
+      "includedInGit": false,
+      "reason": "Local retained Playwright trace; text failure context and run logs are committed."
+    }
+  ]
+}

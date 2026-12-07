@@ -101,6 +101,8 @@
 .project-diagnostics-result li strong[data-status="unavailable"]{color:#a75b46;}
 .project-diagnostics-result li strong[data-status="unsupported"]{color:#596d87;}
 .project-diagnostics-result .button{justify-self:end;}
+.project-diagnostics-result .project-persistence-request{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;}
+.project-persistence-feedback,.project-persistence-scope{min-width:0;overflow-wrap:anywhere;}
 .project-support-field{display:grid;gap:4px;color:#53657d;font-size:9px;}
 .project-support-field textarea{width:100%;min-width:0;resize:vertical;border:1px solid #dbe3ed;border-radius:4px;padding:7px;color:#344b68;background:#fff;font:inherit;line-height:1.5;}
 .project-support-field textarea:focus-visible{outline:2px solid #709af0;outline-offset:1px;}

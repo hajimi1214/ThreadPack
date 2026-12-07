@@ -1,0 +1,49 @@
+Started: 2026-12-07T17:10:55.6574971+08:00
+Environment: THREADPACK_TEST_PORT=4367; THREADPACK_BROWSER=chromium; CI unset
+Command: npm exec -- playwright test tests/browser/project-storage-persistence.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output-run-2 --reporter=list
+Existing preview index bytes and all dist/production source hashes match run1; only the spec timing was adjusted.
+
+Running 1 test using 1 worker
+
+(node:28100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data (15.2s)
+
+
+  1) [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator: locator('.project-dialog').locator('.project-diagnostics').getByRole('button', { name: 'Request persistent storage', exact: true })
+    Expected: disabled
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeDisabled" locator('.project-dialog').locator('.project-diagnostics').getByRole('button', { name: 'Request persistent storage', exact: true }) with timeout 5000ms
+      - waiting for locator('.project-dialog').locator('.project-diagnostics').getByRole('button', { name: 'Request persistent storage', exact: true })
+
+
+      212 |   const unverifiableRequest = diagnostics.getByRole('button', { name: dictionary('en').projectPersistenceRequest, exact: true });
+      213 |   await unverifiableRequest.click();
+    > 214 |   await expect(unverifiableRequest).toBeDisabled();
+          |                                     ^
+      215 |   await page.evaluate(() => (window as StoragePersistenceStub).__threadpackStoragePersistence!.resolvePersist?.());
+      216 |   await expect(diagnostics).toContainText(dictionary('en').projectPersistenceFailed);
+      217 |   await expect(diagnostics.locator('p').filter({ hasText: /Persistent browser storage/ }))
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\project-storage-persistence.spec.ts:214:37
+
+    Error Context: docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output-run-2\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output-run-2\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\release\evidence\ultimate-stage8\storage-persistence-20261207\playwright-output-run-2\project-storage-persistenc-4d9e3-ed-and-outside-project-data-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\project-storage-persistence.spec.ts:52:1 › persistent storage requests stay explicit, origin-wide, truthful, localized and outside project data 
+Finished: 2026-12-07T17:11:20.0285357+08:00
+Exit code: 1

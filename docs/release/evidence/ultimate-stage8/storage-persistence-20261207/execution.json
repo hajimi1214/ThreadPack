@@ -1,0 +1,12 @@
+{
+  "command": "npm exec -- playwright test tests/browser/project-storage-persistence.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/storage-persistence-20261207/playwright-output --reporter=list",
+  "startedAt": "2026-12-07T17:05:11.8113346+08:00",
+  "finishedAt": "2026-12-07T17:07:29.1015896+08:00",
+  "exitCode": 1,
+  "retries": 0,
+  "browser": "chromium",
+  "testFile": "tests/browser/project-storage-persistence.spec.ts",
+  "testCount": 1,
+  "controlledStorageManagerStub": true,
+  "realPersistenceGrantVerified": false
+}

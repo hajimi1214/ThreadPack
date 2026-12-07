@@ -1,0 +1,6 @@
+{
+  "command": "node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/mcp-bounded-response.test.ts",
+  "startedAt": "2026-12-07T17:07:43.4742181+08:00",
+  "finishedAt": "2026-12-07T17:07:51.5236142+08:00",
+  "exitCode": 1
+}

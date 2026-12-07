@@ -162,6 +162,7 @@ export function generateProjectContext(input: {
   delta?: ProjectMemoryDelta;
   projectId?: string;
   deltaOnly?: boolean;
+  includeProjectionIndex?: boolean;
   reservedCharacters?: number;
 }): GeneratedProjectContext & { terminalHistoryCandidateCount: number } {
   if (!Number.isSafeInteger(input.budget) || input.budget < 1000 || input.budget > 100_000) {
@@ -313,7 +314,9 @@ export function generateProjectContext(input: {
     evidence.bindingStatus !== 'source_matched' || evidence.relation !== 'supports' || evidence.relationBasis !== 'user_attestation')).length;
   return {
     text: included.join('\n\n'), projectionVersion: projection.projectionVersion, projectionAsOf: asOf,
-    projectionStateKey: projection.stateKey, ...(projection.projectId ? { projectionIndex: createProjectMemoryProjectionIndex(projection) } : {}), filtersApplied, deltaOnly,
+    projectionStateKey: projection.stateKey,
+    ...(projection.projectId && input.includeProjectionIndex !== false ? { projectionIndex: createProjectMemoryProjectionIndex(projection) } : {}),
+    filtersApplied, deltaOnly,
     statusCounts: projection.statusCounts,
     factStateKey: projection.stateKey, projectStateKey: memoryProjectStateKey(input.project),
     budget: input.budget, usedCharacters, includedFactIds, includedHistoricalIds, projectedFacts, omissions, omittedSections,

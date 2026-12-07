@@ -1,0 +1,6 @@
+{
+  "oldSpecSha256": "1c32b53f3d8ade175b7adc697f439f2e4298748d8489ab28280612d52dd84865",
+  "newSpecSha256": "9f296d0135f802d15703be975b652cc52e647f8f5db7595c77723001942a7c66",
+  "change": "Wait for diagnostics aria-busy=false and request button visible before changing persisted stub from false to true.",
+  "productionChanged": false
+}

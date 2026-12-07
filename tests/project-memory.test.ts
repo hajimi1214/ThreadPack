@@ -245,6 +245,29 @@ test('one canonical projection normalizes expiry, AI legacy claims, filters, and
   assert.notEqual(projection.stateKey, createProjectMemoryProjection([confirmed, signedAI, legacyAI, expired, rejected], 400).stateKey);
 });
 
+test('projection history and state keys use code-unit order independently of locale collation', () => {
+  const ids = ['a', 'ä', 'Z', 'z', 'é', 'A', '!id', '_id', '中'];
+  const expected = ['!id', 'A', 'Z', '_id', 'a', 'z', 'ä', 'é', '中'];
+  assert.deepEqual([...ids].sort(), expected);
+  const facts = ids.map(id => fact({ id, topic: id, statement: `Statement ${id}.`,
+    status: 'rejected', statusHistory: [{ status: 'rejected', changedAt: 1 }] }));
+  const initial = createProjectMemoryProjection(facts, 10);
+  assert.deepEqual(initial.terminalHistory.map(item => item.id), expected);
+
+  const originalLocaleCompare = String.prototype.localeCompare;
+  String.prototype.localeCompare = function (other: string): number {
+    // Simulate a different host collation. Canonical keys must never call this.
+    return this.toString() < other ? 1 : this.toString() > other ? -1 : 0;
+  };
+  try {
+    const otherHost = createProjectMemoryProjection([...facts].reverse(), 10);
+    assert.deepEqual(otherHost.terminalHistory.map(item => item.id), expected);
+    assert.equal(otherHost.stateKey, initial.stateKey);
+  } finally {
+    String.prototype.localeCompare = originalLocaleCompare;
+  }
+});
+
 test('context filters combine exact source and category, preserve conflicts, and can retrieve history explicitly', () => {
   const first = fact({ id: 'task-source', category: 'task', topic: 'Backup', statement: 'Restore source revision one.',
     status: 'needs-review', conflictsWith: ['task-conflict'], evidence: [{ ...fact({ id: 'source', topic: 's', statement: 's' }).evidence[0]!, sessionId: 'session-a', version: 1 }] });

@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-12-07T17:16:00.1063279+08:00",
+  "priorFailedTestBlob": "b95b578487f87206c7fdf07473d0181539fed5c9",
+  "priorFailedTestSha256": "82f8c4b2c9aeb6265d1c397211600e0df3b506055e7236fe33e8087a4a8c668b",
+  "files": [
+    {
+      "path": "cli/mcp-bounded-context.ts",
+      "sha256": "94df019400022cbfa6f0192e2c95f79d7b2319e7bdff41a650835024eb65e6a9",
+      "bytes": 6653
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "sha256": "316a22787b3f2c39c9b5f923f1cf695e413d7023e22aa1c9d095cf4b68e42be9",
+      "bytes": 102028
+    },
+    {
+      "path": "cli/mcp-context-output.ts",
+      "sha256": "c43e4383f6ba6b85a53f12bfea7aad7938b847e16b7101e1bb32a9173ce058df",
+      "bytes": 7838
+    },
+    {
+      "path": "src/projects/memory-projection.ts",
+      "sha256": "6357f62101a4e4d756bd52882e368906d2043703611b2912f7f86375159503ed",
+      "bytes": 19752
+    },
+    {
+      "path": "src/projects/memory-context.ts",
+      "sha256": "27886a8749d0e8b8cee20684bfc08784023def7114f5ecf0d7568d7f2045551f",
+      "bytes": 23961
+    },
+    {
+      "path": "tests/mcp-bounded-response.test.ts",
+      "sha256": "82f8c4b2c9aeb6265d1c397211600e0df3b506055e7236fe33e8087a4a8c668b",
+      "bytes": 21758
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "044a926d76e58538e6e08e93c5ad95849028a3ce47fbbbe47e5e6b2d5f21c3a8",
+      "bytes": 381988
+    }
+  ]
+}

@@ -181,6 +181,10 @@ function projectionStateKey(value: string): string {
   return `pm1-${[first, second, third, fourth].map(part => (part >>> 0).toString(16).padStart(8, '0')).join('')}`;
 }
 
+function compareOrdinal(first: string, second: string): number {
+  return first < second ? -1 : first > second ? 1 : 0;
+}
+
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (isRecord(value)) return `{${Object.keys(value).filter(key => value[key] !== undefined).sort()
@@ -244,12 +248,12 @@ export function createProjectMemoryProjection(facts: ProjectMemoryFact[], asOf =
   const projectedFacts = facts.map(fact => projectFact(fact, asOf));
   const currentFacts = projectedFacts.filter(fact => !isTerminalMemoryStatus(fact.status));
   const terminalHistory = projectedFacts.filter(fact => isTerminalMemoryStatus(fact.status))
-    .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id));
+    .sort((first, second) => second.updatedAt - first.updatedAt || compareOrdinal(first.id, second.id));
   const statusCounts = Object.fromEntries(statuses.map(status => [status, projectedFacts.filter(fact => fact.status === status).length])) as Record<MemoryStatus, number>;
   const conflictingFactIds = currentFacts.filter(fact => fact.conflictsWith.length > 0 || fact.status === 'needs-review')
     .map(fact => fact.id).sort();
   const state = canonicalJson({ projectionVersion: PROJECT_MEMORY_PROJECTION_VERSION, projectId: resolvedProjectId,
-    statusCounts, conflictingFactIds, facts: projectedFacts.slice().sort((first, second) => first.id.localeCompare(second.id))
+    statusCounts, conflictingFactIds, facts: projectedFacts.slice().sort((first, second) => compareOrdinal(first.id, second.id))
       .map(serializeProjectedMemoryFact) });
   const stateKey = projectionStateKey(state);
   return { projectionVersion: PROJECT_MEMORY_PROJECTION_VERSION, projectId: resolvedProjectId, asOf, stateKey, currentFacts, terminalHistory, statusCounts, conflictingFactIds };

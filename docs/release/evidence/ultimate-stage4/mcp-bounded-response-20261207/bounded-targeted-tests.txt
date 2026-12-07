@@ -1,0 +1,33 @@
+✔ bounded context measures the complete UTF-8 response line and rejects oversized request IDs safely (258.7049ms)
+✔ bounded response helpers measure safe IDs, stop oversize lines, shrink retries, and serialize fixed errors (1.6499ms)
+✔ projection index orders mixed identifiers by ordinal code-unit order (2.9915ms)
+✔ index pages are continuous, snapshot-bound and reconstruct the complete legacy projection index (1543.4053ms)
+✔ stable expired snapshots paginate, while crossing an actual future expiry invalidates the prior snapshot (4361.4414ms)
+✖ bounded delta uses the full baseline while legacy context remains compatible and new tools are discoverable (784.9866ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7614.145
+
+✖ failing tests:
+
+test at tests\mcp-bounded-response.test.ts:323:1
+✖ bounded delta uses the full baseline while legacy context remains compatible and new tools are discoverable (784.9866ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\mcp-bounded-response.test.ts:360:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -19,6 +19,7 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
+type PersistenceRequestStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported' | 'error';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
   format: 'threadpack.support-diagnostics.v2';
@@ -102,6 +103,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
+  const diagnosticsInFlight = useRef(false);
+  const [persistenceRequestStatus, setPersistenceRequestStatus] = useState<PersistenceRequestStatus>('idle');
+  const persistenceRequestInFlight = useRef(false);
+  const persistenceRequestSequence = useRef(0);
+  const persistenceRequestMounted = useRef(true);
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
@@ -123,9 +129,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+  const storagePersistenceSupported = supportsStoragePersistence();
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
+  useEffect(() => {
+    persistenceRequestMounted.current = true;
+    return () => {
+      persistenceRequestMounted.current = false;
+      ++persistenceRequestSequence.current;
+    };
+  }, []);
 
   function startBackupPreflight(file: File) {
     backupPreflightController.current?.abort();
@@ -623,8 +637,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   async function runDiagnostics() {
-    if (diagnosticsBusy) return;
+    if (diagnosticsInFlight.current || persistenceRequestInFlight.current) return;
+    diagnosticsInFlight.current = true;
     setDiagnosticsBusy(true);
+    setPersistenceRequestStatus('idle');
     setDiagnosticReport(null);
     setError('');
     try {
@@ -654,8 +670,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           storageEstimateAvailable = usageBytes !== null || quotaBytes !== null;
         } catch { storageEstimateAvailable = false; }
       }
-      if (browserStorage?.persisted) {
-        try { persistent = await browserStorage.persisted(); } catch { persistent = null; }
+      if (typeof browserStorage?.persisted === 'function') {
+        try {
+          const value: unknown = await browserStorage.persisted();
+          persistent = typeof value === 'boolean' ? value : null;
+        } catch { persistent = null; }
       }
 
       setDiagnosticReport({
@@ -679,7 +698,70 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     } catch {
       setError(t.projectDiagnosticFailed);
     } finally {
+      diagnosticsInFlight.current = false;
       setDiagnosticsBusy(false);
+    }
+  }
+
+  function supportsStoragePersistence(): boolean {
+    try {
+      return typeof navigator.storage?.persisted === 'function' && typeof navigator.storage?.persist === 'function';
+    } catch { return false; }
+  }
+
+  async function requestStoragePersistence() {
+    if (persistenceRequestInFlight.current || diagnosticsInFlight.current || !diagnosticReport) return;
+    persistenceRequestInFlight.current = true;
+    const sequence = ++persistenceRequestSequence.current;
+    const isCurrent = () => persistenceRequestMounted.current && sequence === persistenceRequestSequence.current;
+    const updatePersistent = (persistent: boolean | null) => {
+      if (isCurrent()) setDiagnosticReport(current => current ? {
+        ...current, originStorageEstimate: { ...current.originStorageEstimate, persistent },
+      } : current);
+    };
+    const finish = (status: PersistenceRequestStatus) => {
+      if (isCurrent()) setPersistenceRequestStatus(status);
+    };
+    let latestPersistent: boolean | null = null;
+    setPersistenceRequestStatus('requesting');
+    try {
+      const storage = navigator.storage;
+      if (typeof storage?.persisted !== 'function' || typeof storage.persist !== 'function') {
+        updatePersistent(null);
+        finish('unsupported');
+        return;
+      }
+      const readPersistent = async () => {
+        try {
+          const value: unknown = await storage.persisted();
+          if (typeof value !== 'boolean') throw new Error('Storage persistence status is unavailable.');
+          latestPersistent = value;
+          return value;
+        } catch (cause) {
+          latestPersistent = null;
+          throw cause;
+        }
+      };
+      const alreadyPersistent = await readPersistent();
+      updatePersistent(alreadyPersistent);
+      if (!isCurrent()) return;
+      if (alreadyPersistent) {
+        finish('granted');
+        return;
+      }
+      // This request is only reached from the explicit button. The decision is
+      // origin-wide; it must not follow or mutate the currently selected project.
+      const requested: unknown = await storage.persist();
+      if (!isCurrent()) return;
+      const verifiedPersistent = await readPersistent();
+      updatePersistent(verifiedPersistent);
+      finish(typeof requested !== 'boolean' ? 'error'
+        : verifiedPersistent ? 'granted' : requested ? 'error' : 'denied');
+    } catch {
+      updatePersistent(latestPersistent);
+      finish('error');
+    } finally {
+      persistenceRequestInFlight.current = false;
     }
   }
 
@@ -711,6 +793,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function diagnosticStatusText(status: DiagnosticStatus) {
     return status === 'available' ? t.projectDiagnosticAvailable : status === 'unsupported' ? t.projectDiagnosticUnsupported : t.projectDiagnosticUnavailable;
+  }
+
+  function persistenceRequestFeedback(status: PersistenceRequestStatus): string | null {
+    if (status === 'requesting') return t.projectPersistenceRequesting;
+    if (status === 'granted') return t.projectPersistenceGranted;
+    if (status === 'denied') return t.projectPersistenceDenied;
+    if (status === 'unsupported') return t.projectPersistenceUnsupported;
+    if (status === 'error') return t.projectPersistenceFailed;
+    return null;
   }
 
   function formatBytes(value: number | null) {
@@ -844,9 +935,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>
     </section>}
-    <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy}>
+    <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy || persistenceRequestStatus === 'requesting'}>
       <div className="project-diagnostics-heading"><div><h3><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
-        <button className="button secondary small" disabled={diagnosticsBusy || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
+        <button className="button secondary small" disabled={diagnosticsBusy || persistenceRequestInFlight.current || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
       </div>
       {diagnosticReport && <div className="project-diagnostics-result" aria-live="polite">
         <p>{t.projectDiagnosticProjectCounts.replace('{active}', String(diagnosticReport.activeProjectCount ?? '—')).replace('{archived}', String(diagnosticReport.archivedProjectCount ?? '—'))}</p>
@@ -860,6 +951,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <p>{t.projectDiagnosticStorageValues.replace('{usage}', formatBytes(diagnosticReport.originStorageEstimate.usageBytes)).replace('{quota}', formatBytes(diagnosticReport.originStorageEstimate.quotaBytes))}</p>
         <p>{t.projectDiagnosticPersistence.replace('{status}', diagnosticReport.originStorageEstimate.persistent === null
           ? t.projectDiagnosticUnknown : diagnosticStatusText(diagnosticReport.originStorageEstimate.persistent ? 'available' : 'unavailable'))}</p>
+        {diagnosticReport.originStorageEstimate.persistent !== true && storagePersistenceSupported && <button className="button secondary small project-persistence-request" type="button"
+          disabled={persistenceRequestStatus === 'requesting' || diagnosticsBusy || persistenceRequestInFlight.current}
+          onClick={() => void requestStoragePersistence()}>
+          {persistenceRequestStatus === 'requesting' ? t.projectPersistenceRequesting : t.projectPersistenceRequest}
+        </button>}
+        {diagnosticReport.originStorageEstimate.persistent !== true && !storagePersistenceSupported && persistenceRequestStatus !== 'unsupported' && <p role="status">{t.projectPersistenceUnsupported}</p>}
+        {persistenceRequestFeedback(persistenceRequestStatus) && <p className="project-persistence-feedback" role={persistenceRequestStatus === 'error' ? 'alert' : 'status'}>
+          {persistenceRequestFeedback(persistenceRequestStatus)}
+        </p>}
+        <p className="project-persistence-scope">{t.projectPersistenceScope} {t.projectPersistenceBackupHint}</p>
         <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
         <p>{t.projectDiagnosticPrivacy}</p>
         <section className="project-support-events" aria-labelledby="project-support-events-heading">
