@@ -6,6 +6,8 @@ ThreadPack 提供本地 stdio MCP 服务，入口位于 `cli/mcp-server.ts`。�
 
 stdio 原始输入行最多 1,048,576 个 UTF-16 code unit（LF 不计，CR/外围空白计入）；越界立即响应一次固定错误，并丢弃到 LF 后恢复。该限制只约束待完成行缓冲，详见[MCP 输入分帧契约](mcp-input-framing.md)及其定向验证状态。
 
+活动 stdio 循环在 stdout 请求 drain 时等待后再分派下一帧，EOF 等待写回调屏障；已观察的输出终止会停止该服务拥有的 stdin。输出大小和进程总内存不由此设限，详见[输出背压与终止契约](mcp-output-backpressure.md)。
+
 ## 共享读取语义
 
 `threadpack_project_context` 和 `threadpack_project_tasks` 使用 `src/projects/memory-projection.ts` 的规范项目状态。Context 支持文本查询、预算、事实类别/状态/信任过滤、来源过滤及基线差异。Tasks 只输出符合服务规则的项目任务。客户端传入的 baseline 视为未验证的比较输入，不能修改服务端状态。

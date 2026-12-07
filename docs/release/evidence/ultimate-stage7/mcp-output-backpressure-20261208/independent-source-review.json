@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_static_mcp_output_backpressure_source_and_test_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T22:14:47.525058+00:00",
+  "conclusion": "NO_REMAINING_STATIC_BLOCKER_AFTER_INITIAL_STATE_FIX",
+  "runtimeAssessment": "NOT_EXECUTED_OR_REVIEWED_AT_STATIC_FREEZE; existing targeted runtime evidence will receive a separate review.",
+  "finalFiles": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "tests/mcp-output-gate.test.ts",
+      "bytes": 14083,
+      "sha256": "a5b7cbb9176687ce6f4a5d18b03c045f0c0a341da27ec61fd58f432f48d337eb"
+    }
+  ],
+  "findings": [],
+  "closedFindings": [
+    {
+      "severityAtDiscovery": "阻断",
+      "status": "CLOSED_BY_FINAL_SOURCE_AND_TEST_STATIC_REVIEW; runtime not yet executed",
+      "file": "cli/mcp-output-gate.ts",
+      "initialLocation": "64-65 and API return at initial line 133",
+      "serverLocation": "cli/mcp-server.ts:1234,1448-1449",
+      "initialBytes": 4793,
+      "initialSha256": "f4f83568ec163c7ce84b44077089873d32ff4aa5ab1dbc11d81563e5bd6eb7ad",
+      "description": "The initial factory installed future error/close observers but did not inspect preexisting terminal state. The server checked assertOpen only after acquiring its first input frame. If output had already closed and its event had passed while stdin stayed idle, onTerminal was not invoked and input iteration could wait indefinitely.",
+      "why": "This is already observable stream terminal state, not a claim about operating-system detection of an unobserved physical pipe disconnect.",
+      "fix": "Final gate line 133 calls observeState after installing persistent listeners and before returning. onTerminal can stop the owned input immediately at construction.",
+      "regressionAssertion": "Final test lines 131-142 destroy a real controlled Writable, await its actual close before gate construction, assert terminal callback count is already one before ready, then check fixed safe rejection and listener baseline after dispose.",
+      "finalSourceSha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f",
+      "finalTestSha256": "a5b7cbb9176687ce6f4a5d18b03c045f0c0a341da27ec61fd58f432f48d337eb",
+      "runtimeFailureRecorded": false,
+      "runtimeFailureExplanation": "Found and corrected by static review before authorized build/check/tests; no runtime failure or rerun is claimed."
+    }
+  ],
+  "productionReview": [
+    {
+      "file": "cli/mcp-output-gate.ts",
+      "lines": "23-36,54-65,133",
+      "assessment": "Persistent error/close listeners are installed before active stdio output; initial state is observed before return. First terminal state invokes onTerminal once, swallowing callback exceptions, then wakes all waiting operations. Errors exposed by gate methods use only the fixed safe Error text and never the original output cause."
+    },
+    {
+      "file": "cli/mcp-output-gate.ts",
+      "lines": "67-88",
+      "assessment": "ready checks terminal state first and waits only while writableNeedDrain is true. Its temporary drain listener is installed before rechecking the state flag, avoiding a lost early drain. A local settled flag prevents double settlement; both success and terminal rejection remove the drain listener and waiter."
+    },
+    {
+      "file": "cli/mcp-output-gate.ts",
+      "lines": "90-131",
+      "assessment": "finish memoizes one promise, waits readiness, asserts open, and schedules exactly one zero-byte write callback fence behind prior writes, including write(true) below the high-water mark. It never calls end() or destroys stdout. Callback failure and synchronous write failure mark terminal safely; the waiter resolves/rejects once."
+    },
+    {
+      "file": "cli/mcp-output-gate.ts",
+      "lines": "37-52,112-129,138-147",
+      "assessment": "dispose requests cleanup rather than unconditionally detaching. When a failed write callback precedes a delayed asynchronous _destroy error/close, observers remain until the terminal event or closed state. Cleanup rechecks on setImmediate, waits for finish settlement, and removes error/close observers. Exceptional input shutdown with an output write below drain threshold starts an internal fence before cleanup."
+    },
+    {
+      "file": "cli/mcp-server.ts",
+      "lines": "1234-1248,1448-1470",
+      "assessment": "The gate surrounds active stdio setup, logger and input processing, after the unchanged --check early-return branch. Its onTerminal stops only this server-owned stdin. Every acquired frame is checked before dispatch; normal, empty and oversized frames all reach ready before another dispatch. EOF awaits finish. Logger setup failures still reach final gate disposal."
+    },
+    {
+      "file": "cli/mcp-server.ts",
+      "lines": "1424-1433,1459-1470",
+      "assessment": "The business catch asserts output state before attempting a protocol error reply. Drain/input-abort/finish failures reach the outer catch; terminal state is replaced with the fixed gate error without another stdout error reply. Nested finally disposes the gate even if logger cleanup rejects."
+    },
+    {
+      "file": "cli/index.ts",
+      "lines": "426-438",
+      "assessment": "Unchanged CLI top-level handling uses a generic localized safe diagnostic for ordinary Error. The internal gate literal is not claimed as literal stderr output, and no index/CliError change is required."
+    },
+    {
+      "file": "cli/mcp-server.ts",
+      "lines": "1144-1232 and existing business handlers",
+      "assessment": "In-memory comparison with the existing fixed-fd84296 source ZIP, ignoring leading indentation, shows only the already reviewed input-framer change plus output-gate import/wrapper/guards/cleanup. Authentication refresh, exact project scope, write policies, response payloads, full legacy structured/text output and --check behavior remain unchanged. Help entry remains in unchanged index.ts."
+    }
+  ],
+  "testReview": {
+    "topLevelGroups": 3,
+    "cases": [
+      {
+        "file": "tests/mcp-output-gate.test.ts",
+        "lines": "57-128",
+        "assessment": "Real controlled Writable with low highWaterMark holds callbacks so the synthetic dispatch loop cannot start the next response before drain. It checks resume order, early drain before ready, zero-byte finish fence for pending write(true), no stdout end/destroy, terminal count zero and listener baselines."
+      },
+      {
+        "file": "tests/mcp-output-gate.test.ts",
+        "lines": "130-185",
+        "assessment": "Real already-closed construction case guards the static fix; error and close before ready and during drain assert fixed safe errors, terminal callback once, rejected ready/finish and cleaned listeners. An awaited event-loop turn puts finish inside its zero-byte callback fence before failing the current write; custom _destroy completes two setImmediate turns later, proving dispose must retain the observer for the later real error/close. No arbitrary sleep is used."
+      },
+      {
+        "file": "tests/mcp-output-gate.test.ts",
+        "lines": "223-269",
+        "assessment": "Actual coordinator-built CLI mixes normal ping, invalid JSON, oversized frame, no-response initialized notification, complete small legacy context and final unterminated Unicode ping. Exact response order/error codes/full fact statements, included IDs and projection index plus original synthetic file bytes/no extra files are asserted."
+      }
+    ],
+    "identityHistory": "An intermediate test freeze changed during coordination; reviewer reported identity mismatch and resumed only after root confirmed the final 14083-byte hash. No test execution, overwritten evidence or product failure occurred during review."
+  },
+  "scopeAndLimits": [
+    "This change provides cross-response backpressure: dispatch pauses when stdout requests drain. It does not bound one complete legacy response, each serialization allocation, an already supplied input chunk, every output path or whole-process heap/RSS.",
+    "ready intentionally has no timeout. A consumer that never drains and emits no terminal error/close can leave the server waiting; this is the authorized contract.",
+    "Observed stdout error/close and already-observable terminal state stop owned idle stdin. A remote consumer ceasing reads or physically disconnecting may not be detected by Node while no write occurs. Immediate detection of all operating-system pipe disconnects is not claimed.",
+    "Controlled Writable tests exercise helper state and asynchronous stream callback/event ordering. The actual built-CLI test reads output normally; actual-server slow-consumer dispatch blocking, idle local-stdout destruction and remote physical disconnect behavior have no runtime evidence in these three groups.",
+    "A custom Writable that is pre-errored, autoDestroy=false, closed=false and will never emit another error/close can retain gate observers under conservative cleanup. This is outside the active process.stdout owned-write lifecycle used here; retaining listeners protects the real delayed-error race and is not treated as a merge blocker.",
+    "Logger close can reject under an independent filesystem error and replace an earlier exception; gate disposal still runs and unchanged CLI top-level generic handling remains safe. No guarantee of preserving the internal transport literal through logger failure, or of direct literal stderr, is asserted.",
+    "Authorization, task coordination, client revocation and credentials are unchanged by static source comparison, not revalidated by these targeted synthetic tests. --check/help compatibility is static only here.",
+    "No product execution, build, type check, source test or Git command was performed by this reviewer. Runtime PASS is not inferred from static review.",
+    "Product remains INCOMPLETE and existing failures, NOT VERIFIED results and WorkBuddy P1 remain open."
+  ],
+  "reviewerExecution": {
+    "sourceModified": false,
+    "testsModified": false,
+    "productCommandsExecuted": 0,
+    "buildsExecuted": 0,
+    "testsExecuted": 0,
+    "gitCommandsExecuted": 0,
+    "onlyCreatedFile": "independent-source-review.json",
+    "comparisonMethod": "Read existing source ZIP entry in memory; no package/offline re-audit, archive extraction or Git command."
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "scope": "One targeted three-case source-helper and real built-CLI stdio run; synthetic isolated fixtures only.",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/tsx/dist/cli.mjs",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "tests/mcp-output-gate.test.ts"
+  ],
+  "workingDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "invocations": 1,
+  "startedAtUtc": "2026-12-07T22:16:24.620838+00:00",
+  "finishedAtUtc": "2026-12-07T22:16:25.899155+00:00",
+  "wrapperDurationSeconds": 1.2820000000065193,
+  "exitCode": 0,
+  "invocationErrorType": null,
+  "counts": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "testReporterDurationMs": 895.9731,
+  "recordedFileCount": 9,
+  "allRecordedFilesUnchanged": true,
+  "gitHeadUnchanged": true,
+  "sourceCommit": "d18bde236da96c2390464fee040cfa3d1b71bbf2",
+  "testData": "One temporary version-7 synthetic backup, an existing whitespace inbox, and real controlled Writable streams; no credentials or real client configuration.",
+  "boundaries": [
+    "No memory/RSS threshold or total-process memory claim.",
+    "No full suite, other OS, browser, provider, client registry, account, package or build command.",
+    "Temporary fixture bytes and no-extra-files assertions execute inside the real built-stdio case.",
+    "No environment variable modifications, retries, snapshots, traces or product-network commands."
+  ],
+  "logs": {
+    "test-run-1.stdout.txt": {
+      "bytes": 947,
+      "sha256": "347aa2788ad26766c57d767c549248011a343a16fa073145a821c4ef540eda2d"
+    },
+    "test-run-1.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "status": "PASSED"
+}

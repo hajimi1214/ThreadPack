@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: real Writable backpressure gates dispatch, handles early drain and fences pending write(true)
+ok 1 - real Writable backpressure gates dispatch, handles early drain and fences pending write(true)
+  ---
+  duration_ms: 14.9424
+  type: 'test'
+  ...
+# Subtest: real Writable error and close reject before or during drain with one safe terminal signal and listener cleanup
+ok 2 - real Writable error and close reject before or during drain with one safe terminal signal and listener cleanup
+  ---
+  duration_ms: 12.0895
+  type: 'test'
+  ...
+# Subtest: actual built MCP loop preserves mixed response order, final EOF and full legacy context without file writes
+ok 3 - actual built MCP loop preserves mixed response order, final EOF and full legacy context without file writes
+  ---
+  duration_ms: 223.678
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 895.9731

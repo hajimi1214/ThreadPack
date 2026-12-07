@@ -1,0 +1,75 @@
+{
+  "command": "npm run check",
+  "invocations": 1,
+  "startedAt": "2026-12-08T06:12:36.1883438+08:00",
+  "finishedAt": "2026-12-08T06:12:49.1864728+08:00",
+  "durationSeconds": 12.9828614,
+  "exitCode": 0,
+  "head": "d18bde236da96c2390464fee040cfa3d1b71bbf2",
+  "before": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "tests/mcp-output-gate.test.ts",
+      "bytes": 14083,
+      "sha256": "a5b7cbb9176687ce6f4a5d18b03c045f0c0a341da27ec61fd58f432f48d337eb"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    }
+  ],
+  "after": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "tests/mcp-output-gate.test.ts",
+      "bytes": 14083,
+      "sha256": "a5b7cbb9176687ce6f4a5d18b03c045f0c0a341da27ec61fd58f432f48d337eb"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    }
+  ],
+  "inputHashesStable": true,
+  "scope": "Shared TypeScript type check only; no browser, package, install, build or product test."
+}

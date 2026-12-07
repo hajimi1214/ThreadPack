@@ -157,3 +157,15 @@
 另有[只读运行证据独审](evidence/ultimate-stage7/mcp-input-framing-20261208/independent-runtime-evidence-review.json) **16/16**，原执行/TAP、构建/类型检查与冻结源码/产物身份一致，未重跑产品命令。五个选定 build/check 输入与八个测试记录文件是有限身份记录，不是完整依赖/主机证明；没有修复前运行复现或内存压力测量，原累积问题依据独立源码比较。
 
 阶段 7 仍 **IN PROGRESS**、产品仍 **INCOMPLETE**。原 Windows 286 passed/1 failed/1 POSIX skip、Firefox/WebKit 失败与中断、WorkBuddy P1、原生重新授权、cleanup refusal 和 Stage 9 外部阻断保持开放。
+
+## 后续 Stage 7 MCP 输出背压检查点 — 2026-12-08
+
+**源码已实现，定向测试 VERIFIED 3/3。** 基线 `d18bde236da96c2390464fee040cfa3d1b71bbf2` 之后的活动 stdio 新 gate 在每帧前检查输出、每帧后等待 `writableNeedDrain` 恢复，EOF 等待零字节写回调屏障；已观察终止状态/error/close 至多一次回调，停止服务拥有的 stdin。构造时已关闭状态和异步失败回调后的延迟 error/close 均有源码守卫。内部安全错误不等于顶层 stderr 字面文字；不 end/destroy stdout、不加超时、不改旧响应内容或权限。详见[契约](../architecture/mcp-output-backpressure.md)与[报告](phase-reports/ultimate-stage7-mcp-output-backpressure.md)。
+
+唯一一次 `npm run build:cli` exit 0、1.141479 秒、六输入稳定；CLI 388,721 字节 / `0a41919c10ad498d96011beb38b6c4dd8e45a3e087192cc70ee53fae3bfdf1f3`。唯一一次共享类型检查 exit 0、12.9828614 秒、六输入稳定；最终源码/三组测试静态审查无剩余 blocker。初版构造时终止检查遗漏由静态审查发现并在运行前修正，未出现运行失败。唯一一次定向测试 **3/3 通过**，exit 0、无 failed/cancelled/skipped/todo，Node 895.9731 ms、wrapper 1.282 秒，九个记录输入和 HEAD 稳定。[实际执行](evidence/ultimate-stage7/mcp-output-backpressure-20261208/test-execution-run-1.json)覆盖两组生产 gate/受控真实 Writable，以及一组正常读取 stdout 的真实构建 CLI 混合协议/EOF/小型旧完整上下文；合成 backup/inbox 原字节及目录内容不变。
+
+[运行证据独审](evidence/ultimate-stage7/mcp-output-backpressure-20261208/independent-runtime-evidence-review.json)无剩余 blocker、建议本增量可合入；核对 12 份既有证据及实际源码/测试/产物、六输入 build/check 与九输入测试记录的一致性，未执行产品命令或 Git。有限输入清单不证明全部依赖/主机环境，单次耗时不构成性能目标验收。
+
+受控 Writable 不代表真实服务慢消费者，正常读取的 CLI 用例不验证 idle stdout 销毁或远端物理断连；未发生写入时不保证立即探测未知 OS pipe 断连。旧完整响应、序列化分配和整体 RSS 未设限；无 drain/终止事件时可持续等待。预先 errored、autoDestroy=false/closed=false 且永不再发事件的自定义 Writable 可能保守保留观察器，不属于此处活动 stdout 生命周期。没有重打包，固定 `fd84296` 包不含本轮源码。
+
+阶段 7 仍 **IN PROGRESS**、产品仍 **INCOMPLETE**；所有历史 FAILED/NOT VERIFIED/BLOCKED、Windows 286/1/1 POSIX skip、Firefox/WebKit、WorkBuddy P1、原生重新授权与 cleanup refusal 均保留。

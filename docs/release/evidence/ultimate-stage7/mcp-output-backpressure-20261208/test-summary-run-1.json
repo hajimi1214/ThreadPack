@@ -1,0 +1,165 @@
+{
+  "status": "PASSED",
+  "scope": "One three-case targeted run: production gate with real controlled Writable streams, plus one actual built-CLI mixed stdio compatibility flow. No rerun or source/build command by this summary.",
+  "sourceCommitAtRun": "d18bde236da96c2390464fee040cfa3d1b71bbf2",
+  "sourceCommitBoundary": "The recorded commit predates the uncommitted output-gate increment. Exact tested production, test, build input and artifact hashes are bound in input snapshots; the later source commit is not invented here.",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/tsx/dist/cli.mjs",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "tests/mcp-output-gate.test.ts"
+  ],
+  "invocations": 1,
+  "exitCode": 0,
+  "counts": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "startedAtUtc": "2026-12-07T22:16:24.620838+00:00",
+  "finishedAtUtc": "2026-12-07T22:16:25.899155+00:00",
+  "wrapperDurationSeconds": 1.2820000000065193,
+  "testReporterDurationMs": 895.9731,
+  "caseAcceptanceMapping": [
+    {
+      "case": "real Writable backpressure gates dispatch, handles early drain and fences pending write(true)",
+      "durationMs": 14.9424,
+      "result": "PASSED",
+      "executionScope": "Real controlled Node Writable and a small test-owned dispatch loop calling the production gate; this is not a slow-consumer run of the built server.",
+      "criteria": [
+        "highWaterMark=1 with held actual write callback blocks the second dispatch across an event-loop turn; release permits the second dispatch.",
+        "The next held callback blocks until released; both writes then finish in exact order with one zero-byte callback fence.",
+        "Actual drain occurring before ready() does not hang or await a missed event.",
+        "A below-watermark write(true) still in flight does not satisfy finish(); finish waits until the actual write callback and zero-byte fence complete.",
+        "Normal disposal returns error/close/drain listener counts to baseline and does not end or destroy the output."
+      ]
+    },
+    {
+      "case": "real Writable error and close reject before or during drain with one safe terminal signal and listener cleanup",
+      "durationMs": 12.0895,
+      "result": "PASSED",
+      "executionScope": "Real controlled Node Writable stream lifecycle events; no artificial emit, private state mutation, external process or global stdout destruction.",
+      "criteria": [
+        "A stream actually destroyed and closed before factory construction synchronously calls onTerminal once without any new event or input request; ready rejects with the fixed error.",
+        "Real destroy(error) and destroy() close are each exercised before ready and while waiting for drain; ready/finish/assertOpen use only MCP output transport closed.",
+        "Error followed by close invokes the terminal callback once; deferred disposal removes temporary and persistent listeners.",
+        "An actual pending write(true) fails after finish has entered its zero-byte fence; custom _destroy delays its callback for two setImmediate turns. dispose after promise rejection retains the error observer until real error/close, avoiding unhandled original error.",
+        "The synthetic private error detail is not exposed in the asserted Error message. The gate never calls output.end()."
+      ]
+    },
+    {
+      "case": "actual built MCP loop preserves mixed response order, final EOF and full legacy context without file writes",
+      "durationMs": 223.678,
+      "result": "PASSED",
+      "executionScope": "Actual coordinator-built CLI spawned in read-only stdio mode against synthetic version-7 backup and existing whitespace inbox, with normal pipe consumer.",
+      "criteria": [
+        "Single stream includes ping, malformed JSON, one overlimit line, initialized notification, legacy full context, and final Chinese/emoji ping without LF.",
+        "Exactly five complete JSONL responses preserve ids [1,null,null,legacy,Chinese-final-id]; notification produces no response.",
+        "Malformed and oversized frames preserve existing fixed error shapes; next requests continue.",
+        "Legacy result retains exact statements, both full fact rows, includedFactIds, projectionIndex and text content for the small two-fact fixture.",
+        "Final unterminated request succeeds and output ends in LF before process exit0; stderr is empty.",
+        "Synthetic backup/inbox exact bytes remain unchanged and no lock or additional fixture files are created."
+      ]
+    }
+  ],
+  "recordedFileCount": 9,
+  "allRecordedFilesUnchanged": true,
+  "gitHeadUnchanged": true,
+  "testedInputs": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "tests/mcp-output-gate.test.ts",
+      "bytes": 14083,
+      "sha256": "a5b7cbb9176687ce6f4a5d18b03c045f0c0a341da27ec61fd58f432f48d337eb"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 388721,
+      "sha256": "0a41919c10ad498d96011beb38b6c4dd8e45a3e087192cc70ee53fae3bfdf1f3"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/mcp-output-backpressure-20261208/test-execute-run-1.py",
+      "bytes": 4619,
+      "sha256": "8477b289968be9177ad93ed45e8f65cb7543be1e11977dc9bac4b3dbbaa155a6"
+    }
+  ],
+  "existingEvidenceReadOnlyChecks": {
+    "singleInvocation": true,
+    "threeTestsPass": true,
+    "nineBoundInputsStable": true,
+    "emptyStderr": true,
+    "test-run-1.stdout.txtIdentity": true,
+    "test-run-1.stderr.txtIdentity": true
+  },
+  "evidence": [
+    {
+      "name": "test-execution-run-1.json",
+      "bytes": 1827,
+      "sha256": "408e84b9d6af4c9f555c338add04344e571f35f13300a71e73d8e7529f2b5bb8"
+    },
+    {
+      "name": "test-input-before-run-1.json",
+      "bytes": 1544,
+      "sha256": "0e8b901ce487f95f98a5bc641d0296c37ff3b662ac04af3c8c3e4b65274110cc"
+    },
+    {
+      "name": "test-input-after-run-1.json",
+      "bytes": 1544,
+      "sha256": "0e8b901ce487f95f98a5bc641d0296c37ff3b662ac04af3c8c3e4b65274110cc"
+    },
+    {
+      "name": "test-run-1.stdout.txt",
+      "bytes": 947,
+      "sha256": "347aa2788ad26766c57d767c549248011a343a16fa073145a821c4ef540eda2d"
+    },
+    {
+      "name": "test-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "uncoveredAndRisks": [
+    "Slow-consumer dispatch is established with the production gate inside a controlled test-owned loop. Built-server mixed compatibility is separately exercised; no OS pipe-capacity threshold or deliberately stalled real-client run is claimed.",
+    "onTerminal is exercised with real Writable lifecycle events, but stopping the server-owned stdin is covered by source review; an entirely silent idle peer closing its reader may not be detected until an output operation, and is not runtime verified.",
+    "Only local Windows Node gate and built CLI are run. No other OS, external MCP client/provider, browser, real account, credential registry, or user data.",
+    "No full suite, old ACL intermittent failure, write engine rollback, real disk failure or multihour stability is revalidated.",
+    "Backpressure controls subsequent dispatch; a single legacy response, stdout/stdin transport buffers, CPU saturation and total-process peak RSS remain outside this change.",
+    "No performance target is inferred from bounded failure deadlines or one observed duration.",
+    "No before-fix product reproduction was run; the ignored-write-return defect follows separately reviewed original source.",
+    "Overall acceptance and original historical FAILED/NOT VERIFIED/BLOCKED states remain unchanged."
+  ]
+}

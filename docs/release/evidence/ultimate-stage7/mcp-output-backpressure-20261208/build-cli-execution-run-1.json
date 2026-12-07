@@ -1,0 +1,80 @@
+{
+  "command": "npm run build:cli",
+  "invocations": 1,
+  "startedAt": "2026-12-08T06:11:27.2286722+08:00",
+  "finishedAt": "2026-12-08T06:11:28.3881712+08:00",
+  "durationSeconds": 1.141479,
+  "exitCode": 0,
+  "head": "d18bde236da96c2390464fee040cfa3d1b71bbf2",
+  "before": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    }
+  ],
+  "after": [
+    {
+      "path": "cli/mcp-output-gate.ts",
+      "bytes": 4811,
+      "sha256": "6195cff3db651daeb9fa1c05a569346f1559d5fd4308fcaec7d3aa32e5f5761f"
+    },
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103061,
+      "sha256": "c2472275998be85c54e77a6ddcdefcf5aef17e094049a53dc50b16ede1896983"
+    },
+    {
+      "path": "cli/mcp-input-framer.ts",
+      "bytes": 1588,
+      "sha256": "fbaf6f5fb1041e9e5871d35c865bed4a48a52c73a1c51b961848be305285aebe"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    }
+  ],
+  "inputHashesStable": true,
+  "artifact": {
+    "path": "dist-cli/threadpack.mjs",
+    "bytes": 388721,
+    "sha256": "0a41919c10ad498d96011beb38b6c4dd8e45a3e087192cc70ee53fae3bfdf1f3"
+  },
+  "scope": "CLI-only production build; shared TypeScript check recorded separately. No web build, package, install or product test invoked."
+}
