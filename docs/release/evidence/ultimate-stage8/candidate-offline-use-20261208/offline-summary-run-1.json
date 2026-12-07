@@ -1,0 +1,375 @@
+{
+  "status": "PASSED",
+  "recordedAt": "2026-12-08T04:01:45.473827+08:00",
+  "scope": "One authorized standalone candidate file:// Chromium workflow with two fresh nonpersistent contexts, offline=true, synthetic ordinary imports and an actual complete project backup download/restore. No server, source imports, provider, unsafe browser flags, storage stub or HTTP fallback.",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "candidateStatus": "INCOMPLETE",
+  "testCount": 1,
+  "passed": 1,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "browser": "chromium",
+  "workers": 1,
+  "retries": 0,
+  "freshContexts": 2,
+  "testDurationMs": 9418,
+  "playwrightDurationMs": 11348.001,
+  "runnerDurationSeconds": 14.1422515,
+  "startedAt": "2026-12-08T03:55:58.3694588+08:00",
+  "finishedAt": "2026-12-08T03:56:12.5614626+08:00",
+  "steps": [
+    {
+      "title": "standalone package identity and genuine file capabilities in empty context A",
+      "status": "PASSED",
+      "durationMs": 2056
+    },
+    {
+      "title": "ordinary import creates a project and saves the first conversation version",
+      "status": "PASSED",
+      "durationMs": 976
+    },
+    {
+      "title": "the revised ordinary import appends version two while preserving history",
+      "status": "PASSED",
+      "durationMs": 429
+    },
+    {
+      "title": "historical review memory has exact source binding and survives a file reload",
+      "status": "PASSED",
+      "durationMs": 1731
+    },
+    {
+      "title": "the actual complete v9 backup download passes independent integrity checks",
+      "status": "PASSED",
+      "durationMs": 874
+    },
+    {
+      "title": "empty context B restores that download with precise historical binding",
+      "status": "PASSED",
+      "durationMs": 3243
+    }
+  ],
+  "acceptanceCoverage": [
+    {
+      "case": "Candidate identity and file capabilities",
+      "criteria": "Candidate HTML and manifest exact hashes and source commit match; HTML is outside the source tree and has no adjacent source/dependency directories. Fresh context A opens file:// with real WebCrypto and IndexedDB reads.",
+      "status": "PASSED"
+    },
+    {
+      "case": "First ordinary conversation import",
+      "criteria": "Ten synthetic ordinary JSON messages import through the built product. UI project creation and explicit conversation save create one session and one revision.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Historical version append",
+      "criteria": "A second ordinary import with the same stable source conversation ID and revised body appends version 2; one session and both immutable history entries remain.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Historical needs-review memory and reload",
+      "criteria": "UI Save for review produces origin=user/status=needs-review with exact v1/message-3 quote, source provenance, v2 message fingerprint, revision/quote hashes, UTF-8 range and unverified/none relation. File reload retains the memory, sessions and revisions.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Complete real backup download",
+      "criteria": "The actual UI download is v9 with one session/two revisions/one memory. Independent Node checks validate all six JSONL records, header counts, revision-content hashes, memory fingerprint and final five-record manifest chain.",
+      "status": "PASSED"
+    },
+    {
+      "case": "Fresh context restore and citation editor",
+      "criteria": "Context B is empty before importing the downloaded bytes. Restore validates the v9 manifest and yields a distinct project ID, identical source revisions, original sourceProjectId and identical evidence except the target projectId. UI editor reopens v1/message-3/exact quote; needs-review remains and no confirmation is created.",
+      "status": "PASSED"
+    }
+  ],
+  "observed": {
+    "fileCapabilities": {
+      "A": {
+        "protocol": "file:",
+        "origin": "file://",
+        "secureContext": true,
+        "indexedDbApi": true,
+        "webCryptoDigest": "available",
+        "inlineWorkerApi": true,
+        "opfsApiPresent": true,
+        "showSaveFilePickerPresent": true,
+        "note": "OPFS and native picker presence only; no handle, permission request or replacement API."
+      },
+      "B": {
+        "protocol": "file:",
+        "origin": "file://",
+        "secureContext": true,
+        "indexedDbApi": true,
+        "webCryptoDigest": "available",
+        "inlineWorkerApi": true,
+        "opfsApiPresent": true,
+        "showSaveFilePickerPresent": true,
+        "note": "OPFS and native picker presence only; no handle, permission request or replacement API."
+      }
+    },
+    "emptyContextA": {
+      "projects": 0,
+      "actualIndexedDbRead": "passed"
+    },
+    "emptyContextB": {
+      "projects": 0,
+      "sessions": 0,
+      "memory": 0,
+      "isolationObserved": true
+    },
+    "history": {
+      "sessionCount": 1,
+      "currentVersion": 2,
+      "versions": [
+        1,
+        2
+      ],
+      "historicalBodyPreserved": true,
+      "revisedBodyDifferent": true
+    },
+    "reviewMemory": {
+      "status": "needs-review",
+      "origin": "user",
+      "version": 1,
+      "messageId": "message-3",
+      "bindingStatus": "source_matched",
+      "relation": "unverified",
+      "relationBasis": "none",
+      "quoteFingerprint": "3fe031479a3092612c412283ff6aec2d3f1682fcbe47eeb853f01eee04f9cce7",
+      "revisionFingerprint": "a569ff8036acc4acff01fd0a41eddd4bc6016cab302a7e75f77c75278f880242",
+      "reloadPersistence": true,
+      "confirmationEvents": 0
+    },
+    "ordinaryImportContract": "The citation ID is normalized message-3; its provenance.platformId is checked against the synthetic original source ID. This does not claim arbitrary raw import IDs become citation IDs unchanged.",
+    "backup": {
+      "bytes": 12504,
+      "sha256": "47a744fd70db84481733562c692bf50e1c72205094caa161a9b93def3b57e713",
+      "version": 9,
+      "recordCount": 6,
+      "recordCounts": {
+        "session": 1,
+        "revision": 2,
+        "memory": 1,
+        "update": 0,
+        "claim": 0,
+        "trust_state": 0,
+        "trust_event": 0,
+        "migration": 0
+      },
+      "manifestRecordCount": 5,
+      "chainHash": "4b8cc300d0b294ae3ccd9091534f89f4cfeb84d37303762baafe070186808ac7",
+      "revisionFingerprints": [
+        "a569ff8036acc4acff01fd0a41eddd4bc6016cab302a7e75f77c75278f880242",
+        "d481b40b613003c44879726b15f203316d4a74aa5eb8ea386ea6282475fe8073"
+      ],
+      "independentIntegrityPassed": true,
+      "suggestedFilenameMatches": true
+    },
+    "restored": {
+      "projectCount": 1,
+      "sessionCount": 1,
+      "revisionCount": 2,
+      "memoryCount": 1,
+      "newProjectScope": true,
+      "originalSourceProjectPreserved": true,
+      "completeBindingComparedExceptTargetProjectId": true,
+      "status": "needs-review",
+      "messageId": "message-3",
+      "version": 1,
+      "UIEditorVerified": true
+    },
+    "network": {
+      "httpAttempts": 0,
+      "blockedHttp": 0,
+      "unexpectedFileRequests": [],
+      "websocketAttempts": 0
+    },
+    "pageErrors": [],
+    "visibleAlerts": [
+      {
+        "context": "A",
+        "alerts": []
+      },
+      {
+        "context": "B",
+        "alerts": []
+      }
+    ]
+  },
+  "identity": {
+    "htmlBytes": 1501727,
+    "htmlSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+    "manifestBytes": 306270,
+    "manifestSha256": "b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c",
+    "recordedFileCount": 5,
+    "allRecordedFilesUnchanged": true,
+    "allControlledEnvironmentRestored": true,
+    "buildInvoked": false,
+    "webServer": false,
+    "frozenHarness": [
+      {
+        "name": "offline-browser.spec.ts",
+        "bytes": 27089,
+        "sha256": "9725d50e32b1610f62704a9ab7ee9e8eb9600dde4f389fff4d1f3dbc9d821aed"
+      },
+      {
+        "name": "offline-playwright.config.ts",
+        "bytes": 529,
+        "sha256": "898fbe53281582d05670243b2813ae976e82d1758556ca7e80f754cfbc5968f7"
+      },
+      {
+        "name": "offline-execute-run-1.ps1",
+        "bytes": 9349,
+        "sha256": "ed2ca9052af7aaf2297700f7ac978c3244db5f790f3c3e4541a3f11985d3d27f"
+      }
+    ]
+  },
+  "safety": {
+    "traceFiles": 0,
+    "errorContextFiles": 0,
+    "screenshotFiles": 0,
+    "videoFiles": 0,
+    "failureSnapshotControl": "PLAYWRIGHT_NO_COPY_PROMPT=1 for the child, then previous state restored in finally.",
+    "actualTextArtifactScans": [
+      {
+        "path": "offline-binding-run-1.json",
+        "bytes": 466,
+        "sha256": "27c6d87c38b15eaee93f5f64f7fd20ea8022a860d22bc0e236643e430f78250a",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-input-before-run-1.json",
+        "bytes": 1498,
+        "sha256": "c67d71b6b1994651690e5db96d97665ce5c26708a718d414a6ccec1a3668217e",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-input-after-run-1.json",
+        "bytes": 1498,
+        "sha256": "991d5f5360308246a9eff40260833ebe602abf6998a8334d028cf4ef327e7963",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-execution-run-1.json",
+        "bytes": 3203,
+        "sha256": "ea5edbcfc9a9ae4c2c7ea55cd3aa29d2df6343976ee663ea8dc1f0d2d100326d",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-results-run-1.json",
+        "bytes": 12201,
+        "sha256": "949c9dd8f6d9bcc6963d338c212c2c4992255c47b1a7ac8d5e7bb4195e5b49e1",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-run-1.stdout.txt",
+        "bytes": 300,
+        "sha256": "409da6cfeac27cebe65989b3d518dfc50ff1183ec000813c9ae5bd0934ee172f",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "offline-run-1.stderr.txt",
+        "bytes": 166,
+        "sha256": "3ed8c37ac803c0a4aa6f1763dff99e89dfc322aabd69752cf47660ef2c00df6d",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "playwright-output-run-1/.last-run.json",
+        "bytes": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "REVIEW_BEFORE_SELECTIVE_COMMIT"
+      },
+      {
+        "path": "local-run-1/observations.json",
+        "bytes": 5339,
+        "sha256": "b8c0f6e28a2726d46ee12b9beb20a090bfccadd6c144c1ebc0ff5c1e786c5023",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "LOCAL_ONLY_SYNTHETIC"
+      },
+      {
+        "path": "local-run-1/synthetic-context-a-v1.json",
+        "bytes": 6361,
+        "sha256": "f5ce786ac29f096c72dedfdacf35b60e6951e16f5d2fea8948eefc91545707da",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "LOCAL_ONLY_SYNTHETIC"
+      },
+      {
+        "path": "local-run-1/synthetic-context-a.json",
+        "bytes": 13622,
+        "sha256": "3bb9478a23ed834f9c70f70b5c30de279366d8bad9f42b3e8ec7cc787ca7d7ad",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "LOCAL_ONLY_SYNTHETIC"
+      },
+      {
+        "path": "local-run-1/synthetic-context-b.json",
+        "bytes": 14766,
+        "sha256": "448b09e490678de1f49fa4e23939b174c8a52a2570f0ebbac04d826b80e868e4",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "LOCAL_ONLY_SYNTHETIC"
+      },
+      {
+        "path": "local-run-1/synthetic-full-project-backup.jsonl",
+        "bytes": 12504,
+        "sha256": "47a744fd70db84481733562c692bf50e1c72205094caa161a9b93def3b57e713",
+        "containsPageSnapshotSection": false,
+        "containsSyntheticCredentialPrefix": false,
+        "retention": "LOCAL_ONLY_SYNTHETIC"
+      }
+    ],
+    "decodedObservationAttachment": {
+      "name": "synthetic-offline-observations",
+      "bytes": 4285,
+      "containsPageSnapshotSection": false,
+      "containsSyntheticCredentialPrefix": false
+    },
+    "scanScope": "The 13 listed actual runtime text artifacts, including the five LOCAL_ONLY synthetic backup/record/diagnostic files, and decoded observation attachment were checked for automatic Page snapshot and the earlier selector credential prefix. This limited text scan is not universal secret detection.",
+    "retention": "Keep local-run-1 backup, raw synthetic browser database records and diagnostics local. Raw report contains an encoded observation attachment. Only explicitly reviewed top-level summary/log evidence should be staged; no automatic staging is performed."
+  },
+  "runnerPresentationIssue": {
+    "status": "OBSERVED_COSMETIC_LIMITATION",
+    "actual": "The terminal Select-Object projection of the ordered execution dictionary printed four null values.",
+    "verification": "The original offline-execution-run-1.json has actual exitCode=0, durationSeconds=14.1422515, allRecordedFilesUnchanged=true and allControlledEnvironmentRestored=true. Browser report has 1 passed. Frozen runner and all original evidence are preserved; no edit or rerun was performed."
+  },
+  "evidence": {
+    "execution": "offline-execution-run-1.json",
+    "result": "offline-results-run-1.json",
+    "sourceBefore": "offline-input-before-run-1.json",
+    "sourceAfter": "offline-input-after-run-1.json",
+    "binding": "offline-binding-run-1.json",
+    "stdout": "offline-run-1.stdout.txt",
+    "stderr": "offline-run-1.stderr.txt",
+    "playwrightOutput": "playwright-output-run-1/",
+    "localOnly": "local-run-1/"
+  },
+  "notReached": [],
+  "limitations": [
+    "Only the bundled Chromium and this six-stage workflow were run once; no full suite, Firefox, WebKit, persistent installed browser profile or cross-machine run.",
+    "Both file contexts reported secureContext=true, IndexedDB API and WebCrypto digest available. The workflow exercised actual database save/read/reload/restore and inline-worker imports. OPFS and native picker were only observed as present; no access or permission was exercised.",
+    "Two new nonpersistent contexts demonstrate empty-context storage separation, not persistence after browser process restart or resilience to eviction, physical storage failure, power loss or disk exhaustion.",
+    "The project memory remains user needs-review with no trust records. Signed confirmation, revocation, real clients/providers and native shared-file integrations are outside this run.",
+    "The package source commit is fixed and hashes match, while its manifest remains INCOMPLETE; this bounded acceptance does not promote the overall product or complete the long-term goal.",
+    "CLI conversion is independently owned by devops and is not a result of this browser harness.",
+    "Backup recordCount=6 includes header and manifest; manifest.recordCount=5 excludes the manifest itself. The restore also creates its normal local migration bookkeeping, which is not represented as an extra source backup record."
+  ]
+}

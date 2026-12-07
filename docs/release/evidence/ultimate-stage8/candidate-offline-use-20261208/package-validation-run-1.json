@@ -1,0 +1,81 @@
+{
+  "recordedAt": "2026-12-07T19:46:40.133691+00:00",
+  "status": "VERIFIED",
+  "role": "devops-engineer",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "packageDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-fd84296-INCOMPLETE",
+  "sourceRawInputCount": 1418,
+  "packageFileCount": 7,
+  "manifestArtifactCount": 5,
+  "checksumEntryCount": 6,
+  "archive": {
+    "fixedCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+    "bytes": 4721212,
+    "sha256": "735a1889d5f95b891e4832d45bfbfa734ded5da143d4084198176f43b54b4b50",
+    "entryCount": 1515,
+    "testzipBadPath": null,
+    "exactFixedShaGitArchiveMatch": true
+  },
+  "checks": {
+    "commandExitZero": true,
+    "manifestSourceCommitTreeBranch": true,
+    "statusIncomplete": true,
+    "allRawTrackedInputsMatchBeforeAfterManifestCurrent": true,
+    "allFiveArtifactsMatchBytesAndHashes": true,
+    "allSixChecksumEntriesMatch": true,
+    "fourSourceArtifactsMatch": true,
+    "fixedFullShaSourceArchiveExactMatch": true,
+    "oldCandidateAllSevenFilesStable": true,
+    "newSevenFileIndependentCopyExact": true
+  },
+  "copyDirectory": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z",
+  "copyFiles": [
+    {
+      "name": "LICENSE.txt",
+      "bytes": 1080,
+      "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 528,
+      "sha256": "14988490b2f8223aee835d6a079b91698a55fbb52dd136afd3eb0cca371923f4"
+    },
+    {
+      "name": "ThreadPack-1.7.1-source.zip",
+      "bytes": 4721212,
+      "sha256": "735a1889d5f95b891e4832d45bfbfa734ded5da143d4084198176f43b54b4b50"
+    },
+    {
+      "name": "ThreadPack-1.7.1.html",
+      "bytes": 1501727,
+      "sha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf"
+    },
+    {
+      "name": "candidate-manifest.json",
+      "bytes": 306270,
+      "sha256": "b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c"
+    },
+    {
+      "name": "third-party-licenses.txt",
+      "bytes": 12198,
+      "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+    },
+    {
+      "name": "threadpack-1.7.1.mjs",
+      "bytes": 382913,
+      "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+    }
+  ],
+  "ancestorNodeModulesDirectoriesPresent": [],
+  "htmlAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\ThreadPack-1.7.1.html",
+  "htmlSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+  "cliAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\threadpack-1.7.1.mjs",
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "limitations": [
+    "Operator validation from preserved package bytes, not a claim of independent-reviewer completion.",
+    "Raw worktree inputs and normalized fixed-SHA archive are different byte scopes; equality is not asserted.",
+    "Copy is outside source tree with no archive extraction or global install; source access is not blocked by the OS.",
+    "No CLI conversion or browser runtime by this validation; product remains INCOMPLETE."
+  ]
+}

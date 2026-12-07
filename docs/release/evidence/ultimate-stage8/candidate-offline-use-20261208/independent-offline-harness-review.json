@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_read_only_offline_harness_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T19:49:46.2877825+00:00",
+  "authorizedSourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "authorizedSourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "files": [
+    {
+      "name": "offline-browser.spec.ts",
+      "sha256": "9725d50e32b1610f62704a9ab7ee9e8eb9600dde4f389fff4d1f3dbc9d821aed",
+      "bytes": 27089
+    },
+    {
+      "name": "offline-playwright.config.ts",
+      "sha256": "898fbe53281582d05670243b2813ae976e82d1758556ca7e80f754cfbc5968f7",
+      "bytes": 529
+    },
+    {
+      "name": "offline-execute-run-1.ps1",
+      "sha256": "ed2ca9052af7aaf2297700f7ac978c3244db5f790f3c3e4541a3f11985d3d27f",
+      "bytes": 9349
+    }
+  ],
+  "inputIdentity": "All three expected sizes and SHA-256 values independently matched; checked again before report creation.",
+  "conclusion": "NO_STATIC_BLOCKER",
+  "runtimeResult": "NOT_EXECUTED_BY_REVIEWER",
+  "findings": [],
+  "gates": [
+    {
+      "gate": "Independent standalone product and no source imports",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:1-10,230-247; runner:12-32",
+      "evidence": "Only Playwright and Node imports; file URL from exact HTML binding; realpath requires HTML outside repository; adjacent src/node_modules directories rejected; manifest and artifact bytes/hash rechecked."
+    },
+    {
+      "gate": "Ordinary browser security and no HTTP fallback or product/provider stub",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "config:13-15; spec:204-219,393-398",
+      "evidence": "No launch flags, init-script API replacements, provider calls or fulfilled route stubs. Two new nonpersistent contexts use offline=true and serviceWorkers=block. HTTP routes abort; HTTP request attempts, websocket events, unexpected file URLs and page errors must all be zero."
+    },
+    {
+      "gate": "Context isolation and genuine local capabilities",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:37-76,248-255,343-350",
+      "evidence": "Context A reads empty projects; separate new Context B reads empty projects/sessions/memory before restore. Genuine IndexedDB rows are read without mutation; genuine WebCrypto digest is invoked. OPFS/native picker are only typeof presence observations."
+    },
+    {
+      "gate": "Actual UI ordinary import and historical review memory",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:86-94,258-329",
+      "evidence": "UI imports v1 and v2 synthetic conversation files; one session retains two different revisions. UI saves user-origin needs-review historical v1 exact excerpt, not a confirmed memory. Reload compares stored memory/session/revision rows."
+    },
+    {
+      "gate": "Normalized message ID and provenance semantics",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:23-27,102-137,303-313",
+      "evidence": "Imported arbitrary platform ID is explicitly preserved under provenance.platformId while selected canonical ID is message-3. Exact quote, UTF-8 byte range, revision hash, v2 message hash/source scope, quote hash, source_matched and unverified relation are independently asserted; no confirmation event."
+    },
+    {
+      "gate": "Real backup download and independent v9 integrity",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:140-179,330-340",
+      "evidence": "Waits for actual browser download, verifies no failure and expected filename, reads saved bytes; independently checks v9 header, record types/counts, revision/data fingerprints and full manifest record hash chain without importing product code."
+    },
+    {
+      "gate": "Restore remapping and visible historical editor",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "spec:351-391",
+      "evidence": "Restores exact downloaded buffer through UI preflight; independently inspects two revisions and one memory in fresh B. Target project differs; source project and complete evidence binding are compared apart from target projectId; historical v1/message-3/exact excerpt are visible in actual edit form."
+    },
+    {
+      "gate": "Five-input runner binding, environment and overwrite protection",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "runner:34-87,93-124,155-160",
+      "evidence": "Refuses existing reserved evidence paths; constrains output paths; snapshots spec/config/runner/HTML/manifest bytes+hash before and after and fails successful exit on change. Child environment controls are restored in finally and independently checked. One worker, zero retries, forbidOnly, webServer undefined, no build/CLI operation."
+    },
+    {
+      "gate": "Failure-page snapshot controls",
+      "status": "STATIC_REVIEW_SUPPORTED",
+      "locations": "config:14; runner:83-113,148-151",
+      "evidence": "trace/screenshot/video off; installed Playwright child receives PLAYWRIGHT_NO_COPY_PROMPT=1, restored afterward. This controls automatic page snapshot portion, and does not claim error-context files can never exist."
+    }
+  ],
+  "limitations": [
+    "This is static harness/config/runner review only; no browser, package CLI, help command or build was executed by this reviewer.",
+    "No browser outcome is asserted. Stage status PASSED can only follow successful execution of the original assertions.",
+    "One Chromium file workflow with synthetic imports; no real providers, clients, credentials, physical storage faults, other browsers or native browser profile persistence.",
+    "OPFS and native file picker observations assert API presence only, not real handle creation or permission grants.",
+    "The test intentionally performs UI writes for project creation, two conversation saves, one review-memory save and restore; its database inspection helper uses readonly transactions.",
+    "Harness compares exact authorized HTML and manifest identities and no adjacent src/node_modules; full seven-file package/source ZIP/checksum/copy verification belongs to separate package review.",
+    "No screenshot, trace, image inspection or real-user database inspection performed."
+  ]
+}

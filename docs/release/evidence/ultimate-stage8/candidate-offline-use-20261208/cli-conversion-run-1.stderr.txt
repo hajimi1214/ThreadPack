@@ -1,0 +1,5 @@
+ThreadPack: exported 2 messages; 33 → 33 bytes of message text.
+Changes: 0 images, 0 trimmed outputs, 0 duplicates, 0 secrets, 0 emails, 0 custom replacements.
+Redaction: 0 custom rule matches; 0 replacement spans in total (overlapping matches are merged).
+Review needed: 1 parser/cleaner warnings.
+Warning: Redaction uses local patterns and exact custom values and can miss secrets or personal information. Review the export before sharing.

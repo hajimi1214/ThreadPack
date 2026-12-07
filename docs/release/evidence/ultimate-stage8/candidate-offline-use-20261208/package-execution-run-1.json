@@ -1,0 +1,43 @@
+{
+  "logicalCommand": "npm run package:candidate",
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "package:candidate"
+  ],
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "sourceBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "startedAt": "2026-12-07T19:41:20.040581+00:00",
+  "childEnvironmentConfiguredNames": [
+    "PATH",
+    "npm_config_offline",
+    "npm_config_audit",
+    "npm_config_fund",
+    "npm_config_update_notifier"
+  ],
+  "buildEnvironmentOverrideNames": [],
+  "installInvoked": false,
+  "prebuildInvoked": false,
+  "packageInvocations": 1,
+  "networkPolicy": "No network/install command; npm offline mode. No OS network sandbox or request tracing claimed.",
+  "stdout": "package-run-1.stdout.txt",
+  "stderr": "package-run-1.stderr.txt",
+  "newCandidateDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-fd84296-INCOMPLETE",
+  "oldCandidateDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-80e2f98-INCOMPLETE",
+  "exitCode": 0,
+  "durationSeconds": 32.362174900001264,
+  "finishedAt": "2026-12-07T19:41:52.402647+00:00",
+  "sourceIdentityAndAllRawInputsStable": true,
+  "oldSevenFilesStable": true,
+  "candidateDirectoryExistsAfter": true,
+  "status": "COMMAND_SUCCEEDED_PENDING_INDEPENDENT_VALIDATION",
+  "limitations": [
+    "Existing dependencies only; no clean install or cross-machine reproducibility proof.",
+    "No product suites, browser, real client, installation, help or conversion invoked by this runner.",
+    "Independent manifest/checksum/archive/copy/conversion checks are separate.",
+    "Product remains INCOMPLETE and prior FAILED/NOT VERIFIED/BLOCKED boundaries remain open."
+  ]
+}

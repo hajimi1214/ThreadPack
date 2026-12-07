@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_read_only_existing_offline_result_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T20:16:39.0613354+00:00",
+  "recordingMethod": "This new report records the 17 checks already completed against existing evidence in the preceding review. Recording did not repeat those checks or invoke any product command.",
+  "conclusion": "NO_BLOCKER_IN_EXISTING_OFFLINE_SUMMARY_AND_ACTUAL_EVIDENCE",
+  "checkCount": 17,
+  "allCompletedChecksPassed": true,
+  "source": {
+    "commit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+    "tree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "packageVersion": "1.7.1",
+    "candidateStatus": "INCOMPLETE"
+  },
+  "completedChecks": {
+    "frozenSummaryIdentity": true,
+    "oneExpectedNoUnexpectedFlakySkipped": true,
+    "exactlyOneTestOneActualPassingResultNoRetry": true,
+    "actualResultPassAndDurations": true,
+    "runnerExecutionSuccessAndFiveInputs": true,
+    "allSixStagesPassedMatchActualReportAndObservation": true,
+    "oneActualObservationAttachment": true,
+    "attachmentEqualsLocalObservation": true,
+    "actualNetworkAttemptsZero": true,
+    "twoFileContextsAndEmptyB": true,
+    "packageIdentityAcrossRunnerBindingSummaryObservation": true,
+    "boundActualPackageFilesMatch": true,
+    "allFiveActualInputsRemainStable": true,
+    "summaryAndActualHistoricBackupRestoreObservationsAgree": true,
+    "realPreservedBackupCurrentHashMatches": true,
+    "reviewMemoryNotPromotedToConfirmation": true,
+    "frozenHarnessMatchesSummary": true
+  },
+  "observedResult": {
+    "testCount": 1,
+    "passed": 1,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "actualResultCount": 1,
+    "passedStageCount": 6,
+    "notReached": [],
+    "browser": "chromium",
+    "workers": 1,
+    "retries": 0,
+    "freshNonpersistentContexts": 2,
+    "emptyContextBBeforeRestore": {
+      "projects": 0,
+      "sessions": 0,
+      "memory": 0
+    },
+    "protocol": "file:",
+    "testDurationMs": 9418,
+    "playwrightDurationMs": 11348.001,
+    "runnerDurationSeconds": 14.1422515,
+    "runnerExitCode": 0,
+    "allRecordedFilesUnchanged": true,
+    "allControlledEnvironmentRestored": true,
+    "httpAttempts": 0,
+    "blockedHttp": 0,
+    "websocketAttempts": 0,
+    "unexpectedFileRequests": [],
+    "pageErrors": [],
+    "actualObservationAttachmentEqualsLocalObservation": true,
+    "reviewMemory": {
+      "origin": "user",
+      "status": "needs-review",
+      "version": 1,
+      "messageId": "message-3",
+      "bindingStatus": "source_matched",
+      "relation": "unverified",
+      "relationBasis": "none",
+      "confirmationEvents": 0
+    },
+    "backup": {
+      "version": 9,
+      "recordCountIncludingHeaderAndManifest": 6,
+      "manifestRecordCountExcludingManifest": 5,
+      "sessionCount": 1,
+      "revisionCount": 2,
+      "memoryCount": 1
+    },
+    "restore": "Fresh context B has a new target project ID, original sourceProjectId, exact historical source revisions and evidence binding except target projectId. The UI editor shows v1/message-3/exact quote."
+  },
+  "stages": [
+    {
+      "title": "standalone package identity and genuine file capabilities in empty context A",
+      "status": "PASSED",
+      "reportDurationMs": 2056
+    },
+    {
+      "title": "ordinary import creates a project and saves the first conversation version",
+      "status": "PASSED",
+      "reportDurationMs": 976
+    },
+    {
+      "title": "the revised ordinary import appends version two while preserving history",
+      "status": "PASSED",
+      "reportDurationMs": 429
+    },
+    {
+      "title": "historical review memory has exact source binding and survives a file reload",
+      "status": "PASSED",
+      "reportDurationMs": 1731
+    },
+    {
+      "title": "the actual complete v9 backup download passes independent integrity checks",
+      "status": "PASSED",
+      "reportDurationMs": 874
+    },
+    {
+      "title": "empty context B restores that download with precise historical binding",
+      "status": "PASSED",
+      "reportDurationMs": 3243
+    }
+  ],
+  "boundEvidence": {
+    "offline-summary-run-1.json": {
+      "bytes": 15970,
+      "sha256": "abe38b8dba0a8b40776c5b1fd5d410c8eb178799300fb6c23330e2ddd3bb30bc"
+    },
+    "offline-results-run-1.json": {
+      "bytes": 12201,
+      "sha256": "949c9dd8f6d9bcc6963d338c212c2c4992255c47b1a7ac8d5e7bb4195e5b49e1"
+    },
+    "offline-execution-run-1.json": {
+      "bytes": 3203,
+      "sha256": "ea5edbcfc9a9ae4c2c7ea55cd3aa29d2df6343976ee663ea8dc1f0d2d100326d"
+    },
+    "offline-binding-run-1.json": {
+      "bytes": 466,
+      "sha256": "27c6d87c38b15eaee93f5f64f7fd20ea8022a860d22bc0e236643e430f78250a"
+    },
+    "offline-input-before-run-1.json": {
+      "bytes": 1498,
+      "sha256": "c67d71b6b1994651690e5db96d97665ce5c26708a718d414a6ccec1a3668217e"
+    },
+    "offline-input-after-run-1.json": {
+      "bytes": 1498,
+      "sha256": "991d5f5360308246a9eff40260833ebe602abf6998a8334d028cf4ef327e7963"
+    },
+    "local-run-1/observations.json": {
+      "bytes": 5339,
+      "sha256": "b8c0f6e28a2726d46ee12b9beb20a090bfccadd6c144c1ebc0ff5c1e786c5023",
+      "retention": "LOCAL_ONLY_SYNTHETIC"
+    },
+    "local-run-1/synthetic-full-project-backup.jsonl": {
+      "bytes": 12504,
+      "sha256": "47a744fd70db84481733562c692bf50e1c72205094caa161a9b93def3b57e713",
+      "retention": "LOCAL_ONLY_SYNTHETIC"
+    },
+    "offline-browser.spec.ts": {
+      "bytes": 27089,
+      "sha256": "9725d50e32b1610f62704a9ab7ee9e8eb9600dde4f389fff4d1f3dbc9d821aed"
+    },
+    "offline-playwright.config.ts": {
+      "bytes": 529,
+      "sha256": "898fbe53281582d05670243b2813ae976e82d1758556ca7e80f754cfbc5968f7"
+    },
+    "offline-execute-run-1.ps1": {
+      "bytes": 9349,
+      "sha256": "ed2ca9052af7aaf2297700f7ac978c3244db5f790f3c3e4541a3f11985d3d27f"
+    },
+    "independent-offline-harness-review.json": {
+      "bytes": 6329,
+      "sha256": "dc69879b5b4374611811742d18e83c334630cc51316b0c5476186a5a17a8115e",
+      "status": "FROZEN_UNMODIFIED"
+    },
+    "independent-package-review.json": {
+      "bytes": 10827,
+      "sha256": "f41e9a5d4be66cf90a870af51ee7df4c0d9ca08bc8087f44b9ef58a4e6f76531",
+      "status": "FROZEN_UNMODIFIED"
+    }
+  },
+  "boundPackage": {
+    "copyDirectory": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z",
+    "html": {
+      "name": "ThreadPack-1.7.1.html",
+      "bytes": 1501727,
+      "sha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf"
+    },
+    "manifest": {
+      "name": "candidate-manifest.json",
+      "bytes": 306270,
+      "sha256": "b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c"
+    }
+  },
+  "reviewerExecution": {
+    "evidenceOnly": true,
+    "browserInvocations": 0,
+    "cliInvocations": 0,
+    "buildInvocations": 0,
+    "packageCommandInvocations": 0,
+    "helpInvocations": 0,
+    "suiteInvocations": 0,
+    "repeatedCompletedChecksDuringRecording": 0,
+    "originalEvidenceModified": false,
+    "frozenReportsModified": false,
+    "onlyCreatedFile": "independent-offline-result-review.json"
+  },
+  "findings": [],
+  "scope": "Read-only independent agreement check of the existing standalone Chromium run summary, actual Playwright report/execution, decoded synthetic observation attachment, five-input snapshots and preserved downloaded backup identity. This records an existing run, not a reviewer rerun.",
+  "limitations": [
+    "One six-stage Chromium file workflow, run once by the authorized test operator. No full suite, other browser, process-restart profile persistence or cross-machine acceptance is asserted.",
+    "Two fresh nonpersistent contexts demonstrate empty-context storage separation. Eviction, disk exhaustion, power loss and physical storage failures were not exercised.",
+    "OPFS and native file picker were observed as API presence only; no real handle, permission grant or access was exercised.",
+    "The saved memory remains user-origin needs-review with an unverified relation and no confirmation event. Signed confirmation, revocation, real clients/providers and native shared-file integrations were not covered.",
+    "No unsafe flags, provider or HTTP fallback occur in the reviewed harness. Operating-system source/network access isolation or request tracing is not claimed.",
+    "Package consistency and the single existing CLI conversion have separate frozen independent review scope. This browser result review does not rerun or broaden their acceptance.",
+    "Raw browser records and the downloaded synthetic backup remain LOCAL_ONLY; binding their hashes in this report does not authorize staging them.",
+    "Product and candidate remain INCOMPLETE. Historical FAILED, NOT VERIFIED and BLOCKED evidence, and WorkBuddy P1, remain open.",
+    "No screenshots, traces, images, credentials, real user data or databases were inspected for this review."
+  ]
+}

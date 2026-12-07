@@ -1,0 +1,41 @@
+{
+  "recordedAt": "2026-12-07T19:41:20.039582+00:00",
+  "directory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-80e2f98-INCOMPLETE",
+  "files": [
+    {
+      "path": "LICENSE.txt",
+      "bytes": 1080,
+      "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 528,
+      "sha256": "77318185030bb1e881c97d6ccdc188e66260c18b9cf7e4b851fadb275b7c528d"
+    },
+    {
+      "path": "ThreadPack-1.7.1-source.zip",
+      "bytes": 4448145,
+      "sha256": "f6fb21f172960c0c8bca26654f1bf3d17795fa7747c21d6b3b490eed6562ca0e"
+    },
+    {
+      "path": "ThreadPack-1.7.1.html",
+      "bytes": 1509334,
+      "sha256": "d9b32f306626449bb6a1cf74093e0a9c9134bcceaabb34a53d0f79272d3bd5bc"
+    },
+    {
+      "path": "candidate-manifest.json",
+      "bytes": 275332,
+      "sha256": "eec5379499f86bbf64d8c100d9ab8dcaa2dfba482daed5546c7a36442a9fb19b"
+    },
+    {
+      "path": "third-party-licenses.txt",
+      "bytes": 12198,
+      "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+    },
+    {
+      "path": "threadpack-1.7.1.mjs",
+      "bytes": 382913,
+      "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+    }
+  ]
+}

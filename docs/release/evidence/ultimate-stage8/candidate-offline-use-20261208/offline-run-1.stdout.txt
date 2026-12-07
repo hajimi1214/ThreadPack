@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › docs\release\evidence\ultimate-stage8\candidate-offline-use-20261208\offline-browser.spec.ts:182:1 › a standalone candidate HTML preserves historical review memory through an offline backup into a fresh context (9.4s)
+
+  1 passed (11.3s)

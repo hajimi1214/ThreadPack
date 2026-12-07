@@ -1,0 +1,2 @@
+{"id":"message-1","role":"user","content":"PACKAGE_SMOKE_你好","provenance":{"platform":"generic","recordIndex":1,"conversationSourceId":"conversation-1","conversationSourceRecordCount":2,"conversationTitle":"synthetic.json","conversationSource":"Messages JSON"},"kind":"message"}
+{"id":"message-2","role":"assistant","content":"PACKAGE_REPLY","provenance":{"platform":"generic","recordIndex":2,"conversationSourceId":"conversation-1","conversationSourceRecordCount":2,"conversationTitle":"synthetic.json","conversationSource":"Messages JSON"},"kind":"message"}

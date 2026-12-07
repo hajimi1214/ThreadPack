@@ -4,6 +4,8 @@
 
 **总状态：INCOMPLETE。本文件是使命要求的最终验收入口的中期快照，不是最终独立整体验收通过报告。当前不得宣布 `THREADPACK DEVELOPMENT COMPLETE`。**
 
+2026-12-08 补充：固定源码 `fd842964d5d81ce76beee2cb27e9b044d3a663ad` 的新本地候选包已完成独立副本使用与一次离线备份/恢复验证，详见文末检查点。原中期快照和历史结果保留；该局部证据不改变本文件总状态或 Stage 9 阻断。
+
 本快照按长期使命原文的十阶段、最终标准 A–F 和真实用例 A–F 整理已有实现、报告和证据。使命来源为本次附件 `C:\Users\30317\.codex\attachments\4bb6dc6b-6131-4119-b2bd-74ef186b87fe\pasted-text-1.txt`；仓库内起点见[阶段 0 基线](ultimate-stage0-baseline.md)。本次只核对文档、Git 引用和既有证据，没有运行产品测试、读取真实用户数据库或凭据，也没有进行新的客户端调用。
 
 ## 1. 判定与证据范围
@@ -128,3 +130,20 @@
 上述中期整体结论不变；候选打包工程已有单独[实际结果](phase-reports/ultimate-stage8-candidate-packaging.md)：固定实现 commit `80e2f9874e255fd8390e94973dc1033a00a41493`、tree `082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab` 的一次真实生产构建/本地打包 **VERIFIED**，exit 0，用时 44.6039843 秒。十项约定独立校验覆盖 1,286 项输入、五个产物、六项 checksum、七个文件；包内 CLI 帮助仅调用一次，exit 0。原 fixture 来源门禁 FAILED，以及独立记录 9 VERIFIED/1 额外 P2 FAILED 均保留；[补充证据](evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-addendum-run-1.json)精确证明 42 处 CRLF→LF，区分 raw 输入与固定 Git ZIP 的字节范围。
 
 忽略目录 `release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE/` 留在本地，未上传、未安装、未正式发布；后续报告 HEAD 与独立开发的分页改动不进入此固定包或验证范围。阶段 8 仍 **IN PROGRESS**，产品仍 **INCOMPLETE**，原历史失败、WorkBuddy P1、真实客户端链路与正式交付缺口保持开放。
+
+## 后续候选包独立副本与离线使用检查点 — 2026-12-08
+
+本轮[报告](phase-reports/ultimate-stage8-candidate-offline-use.md)与[使用指导](../usage/local-candidate-package.md)补充最终标准 F 的局部工程证据：固定源码 commit `fd842964d5d81ce76beee2cb27e9b044d3a663ad`、tree `731dc2b6de1346aeee4cb82f8027223063df63bb` 的新包 `release/candidates/ThreadPack-1.7.1-fd84296-INCOMPLETE/` 已生成，唯一一次 `npm run package:candidate` exit 0，用时 32.3621749 秒。1,418 项 raw 输入、五产物、六项 checksum、七文件副本与固定 SHA 源码归档通过独立审查的 32 项检查。旧 `80e2f98` 包七文件不变；新包源码 SHA 与后续证据/文档提交 SHA 分开记录。
+
+| 本轮范围 | 真实结果与边界 |
+| --- | --- |
+| 独立副本 | 实际使用 checkout 外的 `C:\Users\30317\.cache\threadpack-candidate-fd84296-hugg8q6z`。HTML 为 1,501,727 字节 / `597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf`；manifest 为 306,270 字节 / `b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c`。[独立审查](evidence/ultimate-stage8/candidate-offline-use-20261208/independent-package-review.json)。这是复制文件实际运行，不是全局安装、源码访问 OS 隔离或跨机器复现。 |
+| 包内 CLI | 唯一一次小型合成 JSON→JSONL，实际 exit 0，0.2134335 秒，输出两条消息/564 字节。原 recorder 因大写 `Exported` 与正常小写 `exported` 的断言差异保持 **FAILED**；[只读补充 13/13](evidence/ultimate-stage8/candidate-offline-use-20261208/cli-conversion-addendum-run-1.json)和独立审查支持转换结果，不重跑、不改写原件。 |
+| `file://` Chromium | **VERIFIED 1/1、六阶段全部完成**，一 worker/零 retry；test 9.418 秒、Playwright report 11.348001 秒、runner 14.1422515 秒。两 fresh nonpersistent contexts 在 offline=true 下使用复制 HTML，实际完成普通导入、同来源 v2 追加、历史 v1 待审事实、reload、完整备份下载及空上下文恢复。HTTP/WS attempts 均 0，无本地 HTTP server、API stub 或不安全启动参数。[运行摘要](evidence/ultimate-stage8/candidate-offline-use-20261208/offline-summary-run-1.json)与[只读结果独审 17/17](evidence/ultimate-stage8/candidate-offline-use-20261208/independent-offline-result-review.json)分别记录原运行和证据一致性；独审未重跑。 |
+| 下载与恢复 | 合成 v9 备份 12,504 字节 / `47a744fd70db84481733562c692bf50e1c72205094caa161a9b93def3b57e713`，一 session/两 revision/一 memory；六 JSONL 记录含 header/manifest，manifest 计五条。独立指纹与链校验通过，恢复后目标 project ID 改变、原 source project 与历史引用完整保留。记忆仍为 user/needs-review，`source_matched` 与 `unverified` 关系并存，无确认事件。 |
+
+本轮没有取得真实历史用户备份、签名确认/撤销、真实 AI 客户端接续或原生共享文件授权；OPFS/picker 仅观察 API 存在。两个空上下文和页面 reload 不证明浏览器进程重启后的持久性、存储驱逐/断电/磁盘满恢复。仅新增一次 bundled Chromium 定向流程，未新增完整套件、Firefox/WebKit、安装配置文件或跨机器验收。包文件保持本地忽略状态，未上传、未全局安装、未发布；最终独立整体验收与第三方按文档验收尚未完成。
+
+**整体状态不变：阶段 0–1 PASS、2–5 CONDITIONAL PASS、6–8 IN PROGRESS、9 NOT STARTED，产品 INCOMPLETE。** 原 Windows 286 passed/1 failed/1 POSIX skip、Firefox/WebKit 失败与中断、首轮候选 fixture/P2 失败、WorkBuddy P1、原生重新授权、cleanup policy refusal 和 Stage 9 外部阻断全部保留。此处的合成备份恢复不将第 5 节真实用例 E 标为完成。
+
+本次变更说明：补充新包固定来源、独立副本实际使用、CLI recorder 误判与只读补充，以及单次离线六阶段的直接证据。文档修改没有重跑构建、打包、CLI 或浏览器，也没有更改源码、证据或历史判定。

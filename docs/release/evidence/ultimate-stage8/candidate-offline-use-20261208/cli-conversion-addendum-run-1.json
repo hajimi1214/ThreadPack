@@ -1,0 +1,62 @@
+{
+  "recordedAt": "2026-12-07T19:58:02.488270+00:00",
+  "kind": "read-only-cli-diagnostic-case-assertion-addendum",
+  "originalExecutionStatus": "FAILED; retained without modification",
+  "originalFailure": "Runner searched for uppercase byte literal Exported, while the legitimate English diagnostic is lowercase exported.",
+  "correctedAssessment": "VERIFIED",
+  "cliInvokedByThisAddendum": false,
+  "rerunPerformed": false,
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "checks": {
+    "onlyOneCliInvocationRecorded": true,
+    "cliExitZero": true,
+    "stdoutEmpty": true,
+    "stderrHasExactLowercaseExportDiagnostic": true,
+    "stderrOnlyStandardExportChangesRedactionAndKnownWarning": true,
+    "outputExactlyTwoMessages": true,
+    "roleOrderContentExact": true,
+    "unicodeExact": true,
+    "inputBytesUnchanged": true,
+    "actualOutputMatchesPreservedEvidence": true,
+    "copiedAndOriginalSevenFilePackagesRemainStable": true,
+    "oldSevenFilesAndAllTrackedInputsStableAtExecution": true,
+    "diagnosticCaseIsOnlyOriginalFailedCriterion": true
+  },
+  "boundEvidence": {
+    "cli-conversion-execution-run-1.json": {
+      "bytes": 3455,
+      "sha256": "60cfe7faede6103e4ca3df70a1f457fdb044d7fd2b75fd97e76ef80e6f83ece2"
+    },
+    "cli-conversion-execute-run-1.py": {
+      "bytes": 8977,
+      "sha256": "beee6dc4c4d872929f1fa8935a590695cec9f74715c927fb216f48c6e8f67a96"
+    },
+    "cli-conversion-run-1.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli-conversion-run-1.stderr.txt": {
+      "bytes": 444,
+      "sha256": "31305dd4bffc9ac5629e147a26625875793d3783d8df8856e1ee49801cb43183"
+    },
+    "cli-conversion-output-run-1.jsonl": {
+      "bytes": 564,
+      "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+    }
+  },
+  "inputAfter": {
+    "bytes": 111,
+    "sha256": "50d71b9e0ff193824915c5303c95d4c9942fbf97f76fe0a2f7ab6f8e6f7f6920"
+  },
+  "output": {
+    "bytes": 564,
+    "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+  },
+  "limitations": [
+    "One successful small synthetic copied-bundle conversion; original wrapper FAILED status is not rewritten.",
+    "This operator addendum does not replace the separate independent reviewer.",
+    "No OS block or trace of source checkout/network access, no full suite, browser, installation, global install, publication or real-client acceptance.",
+    "Package and product remain INCOMPLETE with historic failures and WorkBuddy P1 open."
+  ]
+}

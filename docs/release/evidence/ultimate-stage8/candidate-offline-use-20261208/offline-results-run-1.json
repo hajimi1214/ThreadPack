@@ -1,0 +1,184 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\offline-playwright.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--output",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\playwright-output-run-1"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\offline-playwright.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/candidate-offline-use-20261208",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/candidate-offline-use-20261208/playwright-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/candidate-offline-use-20261208",
+        "testIgnore": [],
+        "testMatch": [
+          "offline-browser.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\playwright-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208",
+        "testIgnore": [],
+        "testMatch": "offline-browser.spec.ts",
+        "timeout": 30000,
+        "use": {
+          "headless": true,
+          "trace": "off",
+          "screenshot": "off",
+          "video": "off",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "offline-browser.spec.ts",
+      "file": "offline-browser.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a standalone candidate HTML preserves historical review memory through an offline backup into a fresh context",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9418,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "standalone package identity and genuine file capabilities in empty context A",
+                      "duration": 2056
+                    },
+                    {
+                      "title": "ordinary import creates a project and saves the first conversation version",
+                      "duration": 976
+                    },
+                    {
+                      "title": "the revised ordinary import appends version two while preserving history",
+                      "duration": 429
+                    },
+                    {
+                      "title": "historical review memory has exact source binding and survives a file reload",
+                      "duration": 1731
+                    },
+                    {
+                      "title": "the actual complete v9 backup download passes independent integrity checks",
+                      "duration": 874
+                    },
+                    {
+                      "title": "empty context B restores that download with precise historical binding",
+                      "duration": 3243
+                    }
+                  ],
+                  "startTime": "2026-12-07T19:56:01.945Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "synthetic-offline-observations",
+                      "contentType": "application/json",
+                      "body": "eyJzdGF0dXMiOiJQQVNTRUQiLCJzdGFnZXMiOlt7InRpdGxlIjoic3RhbmRhbG9uZSBwYWNrYWdlIGlkZW50aXR5IGFuZCBnZW51aW5lIGZpbGUgY2FwYWJpbGl0aWVzIGluIGVtcHR5IGNvbnRleHQgQSIsInN0YXR1cyI6IlBBU1NFRCIsInN0YXJ0ZWRBdCI6IjIwMjYtMTItMDdUMTk6NTY6MDIuNzAxWiIsImR1cmF0aW9uTXMiOjIwNTN9LHsidGl0bGUiOiJvcmRpbmFyeSBpbXBvcnQgY3JlYXRlcyBhIHByb2plY3QgYW5kIHNhdmVzIHRoZSBmaXJzdCBjb252ZXJzYXRpb24gdmVyc2lvbiIsInN0YXR1cyI6IlBBU1NFRCIsInN0YXJ0ZWRBdCI6IjIwMjYtMTItMDdUMTk6NTY6MDQuNzU2WiIsImR1cmF0aW9uTXMiOjk3NH0seyJ0aXRsZSI6InRoZSByZXZpc2VkIG9yZGluYXJ5IGltcG9ydCBhcHBlbmRzIHZlcnNpb24gdHdvIHdoaWxlIHByZXNlcnZpbmcgaGlzdG9yeSIsInN0YXR1cyI6IlBBU1NFRCIsInN0YXJ0ZWRBdCI6IjIwMjYtMTItMDdUMTk6NTY6MDUuNzMyWiIsImR1cmF0aW9uTXMiOjQyN30seyJ0aXRsZSI6Imhpc3RvcmljYWwgcmV2aWV3IG1lbW9yeSBoYXMgZXhhY3Qgc291cmNlIGJpbmRpbmcgYW5kIHN1cnZpdmVzIGEgZmlsZSByZWxvYWQiLCJzdGF0dXMiOiJQQVNTRUQiLCJzdGFydGVkQXQiOiIyMDI2LTEyLTA3VDE5OjU2OjA2LjE2MVoiLCJkdXJhdGlvbk1zIjoxNzI5fSx7InRpdGxlIjoidGhlIGFjdHVhbCBjb21wbGV0ZSB2OSBiYWNrdXAgZG93bmxvYWQgcGFzc2VzIGluZGVwZW5kZW50IGludGVncml0eSBjaGVja3MiLCJzdGF0dXMiOiJQQVNTRUQiLCJzdGFydGVkQXQiOiIyMDI2LTEyLTA3VDE5OjU2OjA3Ljg5MloiLCJkdXJhdGlvbk1zIjo4NzN9LHsidGl0bGUiOiJlbXB0eSBjb250ZXh0IEIgcmVzdG9yZXMgdGhhdCBkb3dubG9hZCB3aXRoIHByZWNpc2UgaGlzdG9yaWNhbCBiaW5kaW5nIiwic3RhdHVzIjoiUEFTU0VEIiwic3RhcnRlZEF0IjoiMjAyNi0xMi0wN1QxOTo1NjowOC43NjdaIiwiZHVyYXRpb25NcyI6MzI0Mn1dLCJuZXR3b3JrIjp7Imh0dHBBdHRlbXB0cyI6MCwiYmxvY2tlZEh0dHAiOjAsInVuZXhwZWN0ZWRGaWxlUmVxdWVzdHMiOltdLCJ3ZWJzb2NrZXRBdHRlbXB0cyI6MH0sImNhcGFiaWxpdGllcyI6eyJBIjp7InByb3RvY29sIjoiZmlsZToiLCJvcmlnaW4iOiJmaWxlOi8vIiwic2VjdXJlQ29udGV4dCI6dHJ1ZSwiaW5kZXhlZERiQXBpIjp0cnVlLCJ3ZWJDcnlwdG9EaWdlc3QiOiJhdmFpbGFibGUiLCJpbmxpbmVXb3JrZXJBcGkiOnRydWUsIm9wZnNBcGlQcmVzZW50Ijp0cnVlLCJzaG93U2F2ZUZpbGVQaWNrZXJQcmVzZW50Ijp0cnVlLCJub3RlIjoiT1BGUyBhbmQgbmF0aXZlIHBpY2tlciBwcmVzZW5jZSBvbmx5OyBubyBoYW5kbGUsIHBlcm1pc3Npb24gcmVxdWVzdCBvciByZXBsYWNlbWVudCBBUEkuIn0sIkIiOnsicHJvdG9jb2wiOiJmaWxlOiIsIm9yaWdpbiI6ImZpbGU6Ly8iLCJzZWN1cmVDb250ZXh0Ijp0cnVlLCJpbmRleGVkRGJBcGkiOnRydWUsIndlYkNyeXB0b0RpZ2VzdCI6ImF2YWlsYWJsZSIsImlubGluZVdvcmtlckFwaSI6dHJ1ZSwib3Bmc0FwaVByZXNlbnQiOnRydWUsInNob3dTYXZlRmlsZVBpY2tlclByZXNlbnQiOnRydWUsIm5vdGUiOiJPUEZTIGFuZCBuYXRpdmUgcGlja2VyIHByZXNlbmNlIG9ubHk7IG5vIGhhbmRsZSwgcGVybWlzc2lvbiByZXF1ZXN0IG9yIHJlcGxhY2VtZW50IEFQSS4ifX0sInBhZ2VFcnJvcnMiOltdLCJsb2NhbE91dHB1dE9ubHkiOnRydWUsIm9yZGluYXJ5SW1wb3J0Ijp7Im1lc3NhZ2VJZCI6Im1lc3NhZ2UtMyIsInNvdXJjZVBsYXRmb3JtSWQiOiJzb3VyY2UvXCJtZXNzYWdlXCIvMzog5paH5qGjIn0sInBhY2thZ2UiOnsiaHRtbEJ5dGVzIjoxNTAxNzI3LCJodG1sU2hhMjU2IjoiNTk3YTM3YzFlZTA2NzQ1M2M4OGU0NjE3YjQxZWUzMmE4NWU3ZDE3MzQ3NzcyYjE5ZDUwMDdhODNkYTdmZjZjZiIsIm1hbmlmZXN0U2hhMjU2IjoiYjhjYWU2NzhhZDZmY2M1MzBkYzk1OGJmMWU3MWE5NzhlYmQwY2NiZDZmZGM2MTcxYmYyNDAzMjBjMDU2OTYyYyIsInNvdXJjZUNvbW1pdCI6ImZkODQyOTY0ZDVkODFjZTc2YmVlZTJjYjI3ZTliMDQ0ZDNhNjYzYWQiLCJzb3VyY2VUcmVlIjoiNzMxZGMyYjZkZTEzNDZhZWVlNGNiODJmODAyNzIyMzA2M2RmNjNiYiIsInBhY2thZ2VWZXJzaW9uIjoiMS43LjEiLCJzdGF0dXMiOiJJTkNPTVBMRVRFIiwibG9jYXRpb24iOiJJbmRlcGVuZGVudCBkaXJlY3Rvcnkgb3V0c2lkZSB0aGUgcmVwb3NpdG9yeTsgcHJvZHVjdCBoYXMgbm8gc291cmNlIGltcG9ydHMuIn0sImVtcHR5Q29udGV4dEEiOnsicHJvamVjdHMiOjAsImFjdHVhbEluZGV4ZWREYlJlYWQiOiJwYXNzZWQifSwiaGlzdG9yeSI6eyJzZXNzaW9uQ291bnQiOjEsImN1cnJlbnRWZXJzaW9uIjoyLCJ2ZXJzaW9ucyI6WzEsMl0sImhpc3RvcmljYWxCb2R5UHJlc2VydmVkIjp0cnVlLCJyZXZpc2VkQm9keURpZmZlcmVudCI6dHJ1ZX0sInJldmlld01lbW9yeSI6eyJzdGF0dXMiOiJuZWVkcy1yZXZpZXciLCJvcmlnaW4iOiJ1c2VyIiwidmVyc2lvbiI6MSwibWVzc2FnZUlkIjoibWVzc2FnZS0zIiwic291cmNlUGxhdGZvcm1JZCI6InNvdXJjZS9cIm1lc3NhZ2VcIi8zOiDmlofmoaMiLCJiaW5kaW5nU3RhdHVzIjoic291cmNlX21hdGNoZWQiLCJyZWxhdGlvbiI6InVudmVyaWZpZWQiLCJyZWxhdGlvbkJhc2lzIjoibm9uZSIsInF1b3RlRmluZ2VycHJpbnQiOiIzZmUwMzE0NzlhMzA5MjYxMmM0MTIyODNmZjZhZWMyZDNmMTY4MmZjYmU0N2VlYjg1M2YwMWVlZTA0ZjljY2U3IiwicmV2aXNpb25GaW5nZXJwcmludCI6ImE1NjlmZjgwMzZhY2M0YWNmZjAxZmQwYTQxZWRkZDRiYzYwMTZjYWIzMDJhN2U3NWY3N2M3NTI3OGY4ODAyNDIiLCJyZWxvYWRQZXJzaXN0ZW5jZSI6dHJ1ZSwiY29uZmlybWF0aW9uRXZlbnRzIjowfSwiYmFja3VwIjp7ImJ5dGVzIjoxMjUwNCwic2hhMjU2IjoiNDdhNzQ0ZmQ3MGRiODQ0ODE3MzM1NjJjNjkyYmY1MGUxYzcyMjA1MDk0Y2FhMTYxYTliOTNkZWYzYjU3ZTcxMyIsInZlcnNpb24iOjksInJlY29yZENvdW50Ijo2LCJyZWNvcmRDb3VudHMiOnsic2Vzc2lvbiI6MSwicmV2aXNpb24iOjIsIm1lbW9yeSI6MSwidXBkYXRlIjowLCJjbGFpbSI6MCwidHJ1c3Rfc3RhdGUiOjAsInRydXN0X2V2ZW50IjowLCJtaWdyYXRpb24iOjB9LCJtYW5pZmVzdFJlY29yZENvdW50Ijo1LCJjaGFpbkhhc2giOiI0YjhjYzMwMGQwYjI5NGFlM2NjZDkwOTE1MzRmODlmNGNmZWI4NGQzNzMwMzc2MmJhYWZlMDcwMTg2ODA4YWM3IiwicmV2aXNpb25GaW5nZXJwcmludHMiOlsiYTU2OWZmODAzNmFjYzRhY2ZmMDFmZDBhNDFlZGRkNGJjNjAxNmNhYjMwMmE3ZTc1Zjc3Yzc1Mjc4Zjg4MDI0MiIsImQ0ODFiNDBiNjEzMDAzYzQ0ODc5NzI2YjE1ZjIwMzMxNmQ0YTc0YWE1ZWI4ZWEzODZlYTYyODI0NzVmZTgwNzMiXSwiaW5kZXBlbmRlbnRJbnRlZ3JpdHlQYXNzZWQiOnRydWUsInN1Z2dlc3RlZEZpbGVuYW1lTWF0Y2hlcyI6dHJ1ZX0sImVtcHR5Q29udGV4dEIiOnsicHJvamVjdHMiOjAsInNlc3Npb25zIjowLCJtZW1vcnkiOjAsImlzb2xhdGlvbk9ic2VydmVkIjp0cnVlfSwicmVzdG9yZWQiOnsicHJvamVjdENvdW50IjoxLCJzZXNzaW9uQ291bnQiOjEsInJldmlzaW9uQ291bnQiOjIsIm1lbW9yeUNvdW50IjoxLCJuZXdQcm9qZWN0U2NvcGUiOnRydWUsIm9yaWdpbmFsU291cmNlUHJvamVjdFByZXNlcnZlZCI6dHJ1ZSwiY29tcGxldGVCaW5kaW5nQ29tcGFyZWRFeGNlcHRUYXJnZXRQcm9qZWN0SWQiOnRydWUsInN0YXR1cyI6Im5lZWRzLXJldmlldyIsIm1lc3NhZ2VJZCI6Im1lc3NhZ2UtMyIsInZlcnNpb24iOjEsIlVJRWRpdG9yVmVyaWZpZWQiOnRydWV9LCJ2aXNpYmxlQWxlcnRzIjpbeyJjb250ZXh0IjoiQSIsImFsZXJ0cyI6W119LHsiY29udGV4dCI6IkIiLCJhbGVydHMiOltdfV0sIm5vdFJlYWNoZWQiOltdLCJsaW1pdGF0aW9ucyI6WyJPbmUgQ2hyb21pdW0gZmlsZSB3b3JrZmxvdzsgbm8gcGh5c2ljYWwgc3RvcmFnZSBmYWlsdXJlIG9yIG90aGVyIGJyb3dzZXIuIiwiT1BGUy9uYXRpdmUgcGlja2VyIGZsYWdzIHJlcG9ydCBBUEkgcHJlc2VuY2Ugb25seS4iLCJGcmVzaCBub25wZXJzaXN0ZW50IGNvbnRleHRzIHByb3ZlIHN0b3JhZ2Ugc2VwYXJhdGlvbiwgbm90IGluc3RhbGxlZCBicm93c2VyIHByb2ZpbGUgcGVyc2lzdGVuY2UuIiwiVGhlIHBhY2thZ2UgdXNlcyBleGlzdGluZyBidWlsZCBkZXBlbmRlbmNpZXM7IHRoaXMgaGFybmVzcyBkb2VzIG5vdCBhdHRlc3QgcmVwcm9kdWNpYmxlIGJ1aWxkcyBvciBDTEkgb3BlcmF0aW9uLiJdfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "658d85b2742d9ad0d8c0-35440f6ebfcbe71afb13",
+          "file": "offline-browser.spec.ts",
+          "line": 182,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T19:56:01.071Z",
+    "duration": 11348.001,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

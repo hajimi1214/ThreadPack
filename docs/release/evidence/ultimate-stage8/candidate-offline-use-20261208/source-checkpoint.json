@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-12-08T03:37:04.4433663+08:00",
+  "kind": "root-independent-remote-source-check",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "remoteCandidate": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "protectedRefs": {
+    "main": "77a197696480e8edebdc9bde7bca43443d3a759b",
+    "oldStage8": "6d82d633d1fcb146d7ac24002871d5fbc387bfbc",
+    "stage5": "ac15da4b79e59776bfa3695250fc684c6a45f79a"
+  },
+  "commands": [
+    "git ls-remote --heads origin main release-candidate/stage8-continuation-2026-12-07 release-candidate/third-round-stage5-baseline",
+    "git ls-remote --heads origin *stage8*",
+    "git rev-parse HEAD HEAD^{tree}"
+  ],
+  "scope": "Root directly verified candidate commit/tree and protected remote references before authorizing one new local candidate package. Package, standalone CLI and offline-browser use were not yet verified at this checkpoint."
+}

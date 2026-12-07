@@ -1,0 +1,53 @@
+{
+  "recordedAtUtc": "2026-12-07T20:04:20.9615017Z",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "sourceBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "packageCommand": "npm run package:candidate",
+  "packageInvocations": 1,
+  "packageExitCode": 0,
+  "packageWrapperDurationSeconds": 32.362174900001264,
+  "sourceRawInputCount": 1418,
+  "allRawInputsStableAfterPackagingAndCli": true,
+  "oldSevenFilesStableAfterPackagingAndCli": true,
+  "packageDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-fd84296-INCOMPLETE",
+  "independentCopyDirectory": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z",
+  "packageFileCount": 7,
+  "artifactCount": 5,
+  "checksumEntryCount": 6,
+  "operatorPackageValidation": "VERIFIED",
+  "independentReviewStatus": "PENDING separate root REVIEW GO and reviewer; this summary does not certify it",
+  "htmlAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\ThreadPack-1.7.1.html",
+  "htmlBytes": 1501727,
+  "htmlSha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf",
+  "cliAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\threadpack-1.7.1.mjs",
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "cliInvocations": 1,
+  "cliWorkingDirectory": "C:\\Users\\30317\\.cache\\threadpack-cli-fd84296-6663a8_7",
+  "cliProcessExitCode": 0,
+  "cliDurationSeconds": 0.21343350000097416,
+  "cliOriginalWrapperStatus": "FAILED; original evidence preserved",
+  "cliOriginalWrapperFailure": "Case-sensitive uppercase Exported diagnostic assertion; actual normal diagnostic uses lowercase exported",
+  "cliReadOnlyAddendumAssessment": "VERIFIED",
+  "cliAddendumNoRerun": true,
+  "cliOutput": {
+    "bytes": 564,
+    "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+  },
+  "cliInputExactEvidence": {
+    "name": "cli-conversion-input-run-1.json",
+    "bytes": 111,
+    "sha256": "50d71b9e0ff193824915c5303c95d4c9942fbf97f76fe0a2f7ab6f8e6f7f6920"
+  },
+  "originalSyntheticInputEvidenceScope": "cli-conversion-synthetic-input.json is semantic pretty-printed JSON; cli-conversion-input-run-1.json preserves actual executed input bytes",
+  "sourceDependencyScope": "Separate copied bundle and empty cwd outside checkout, no node_modules in either ancestry, NODE_PATH/NODE_OPTIONS absent, source archive unextracted; no OS source access denial/tracing claimed",
+  "browserRuntimeStatus": "NOT RUN by devops; separate root BROWSER GO required",
+  "repositoryTrackedAndIndexState": "Clean at final read; no tracked source, docs or tests edited",
+  "publicationStatus": "Local INCOMPLETE candidate only; no global installation, tag, upload or release",
+  "evidenceNamesScope": "package-* and cli-* only; source-checkpoint/offline/browser/independent-review files owned by others",
+  "limitations": [
+    "Existing dependencies; no clean install or cross-machine reproducibility proof",
+    "No OS network sandbox or request trace; no network/install command executed",
+    "Historic FAILED/NOT VERIFIED/BLOCKED results and WorkBuddy P1 remain open"
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "independent_read_only_candidate_package_and_existing_cli_evidence_review",
+  "reviewerRole": "code-reviewer",
+  "recordedAt": "2026-12-07T20:08:11.985215+00:00",
+  "source": {
+    "commit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+    "tree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "packageVersion": "1.7.1",
+    "rawTrackedInputCount": 1418
+  },
+  "packageDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\release\\candidates\\ThreadPack-1.7.1-fd84296-INCOMPLETE",
+  "copyDirectory": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z",
+  "packageFiles": [
+    {
+      "name": "LICENSE.txt",
+      "bytes": 1080,
+      "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 528,
+      "sha256": "14988490b2f8223aee835d6a079b91698a55fbb52dd136afd3eb0cca371923f4"
+    },
+    {
+      "name": "ThreadPack-1.7.1-source.zip",
+      "bytes": 4721212,
+      "sha256": "735a1889d5f95b891e4832d45bfbfa734ded5da143d4084198176f43b54b4b50"
+    },
+    {
+      "name": "ThreadPack-1.7.1.html",
+      "bytes": 1501727,
+      "sha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf"
+    },
+    {
+      "name": "candidate-manifest.json",
+      "bytes": 306270,
+      "sha256": "b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c"
+    },
+    {
+      "name": "third-party-licenses.txt",
+      "bytes": 12198,
+      "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+    },
+    {
+      "name": "threadpack-1.7.1.mjs",
+      "bytes": 382913,
+      "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+    }
+  ],
+  "conclusion": "NO_PACKAGE_BLOCKER_WITH_RECORDED_RUNNER_DIAGNOSTIC_LIMIT",
+  "allIndependentChecksPassed": true,
+  "checkCount": 32,
+  "checks": {
+    "exactSevenRegularFilesInOriginal": true,
+    "manifestIdentityIncomplete": true,
+    "actualHtmlAuthorizedIdentity": true,
+    "actualCliAuthorizedIdentity": true,
+    "fiveManifestArtifactsMatch": true,
+    "sixChecksumEntriesMatch": true,
+    "fourArtifactSourceBytesMatch": true,
+    "sourceZipExactFixedFullShaGitArchive": true,
+    "sourceZipCrcAndPrefix": true,
+    "sourceZipEmbeddedCommitIdentity": true,
+    "sourceSnapshotsIdentityStable": true,
+    "beforeAfterManifestAll1418RawInputsExact": true,
+    "allTrackedPathsIncludedExactlyOnce": true,
+    "allCurrent1418RawInputsMatch": true,
+    "currentGitIdentityStable": true,
+    "oldSevenSnapshotsStable": true,
+    "oldSevenCurrentBytesUnchanged": true,
+    "copyOutsideRepository": true,
+    "copyExactlySevenRegularFiles": true,
+    "allCopiedSevenFilesExact": true,
+    "noCopyAncestorNodeModulesAndNoExtractedSource": true,
+    "operatorPackageEvidenceMatchesIndependentFacts": true,
+    "recordedOnePackageInvocationExitZero": true,
+    "cliExactlyTwoRealParsedMessageRecords": true,
+    "cliPreservedOutputMatchesActualOutput": true,
+    "cliActualInputMatchesSyntheticFixtureAndRecordedBytes": true,
+    "cliActualDiagnosticIsCompleteExpectedLowercase": true,
+    "cliOriginalFailedStatusPreservedAndCaseCriterionConfirmed": true,
+    "cliCommandExactCopiedBundleAndSeparateCwd": true,
+    "cliWorkingDirectoryContainsOnlySyntheticInputOutput": true,
+    "operatorReadOnlyAddendumAll13ChecksSupported": true,
+    "finalPackageAndCopyBytesStable": true
+  },
+  "archive": {
+    "bytes": 4721212,
+    "sha256": "735a1889d5f95b891e4832d45bfbfa734ded5da143d4084198176f43b54b4b50",
+    "entryCount": 1515,
+    "regularFileCount": 1418,
+    "embeddedCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+    "exactFixedFullShaGitArchiveBytes": true,
+    "reviewerCommand": "git archive --format=zip --prefix=ThreadPack-1.7.1/ fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+    "scope": "Archive was read in memory and compared to fixed-SHA Git archive output; not extracted or executed."
+  },
+  "sourceByteScopes": {
+    "rawWorktree": "1418 tracked regular files independently match recorded before/after snapshots and manifest and current bytes; CRLF raw bytes remain in this scope.",
+    "gitArchive": "ZIP is exact fixed commit Git archive, with normalized Git blob byte scope. Raw worktree file bytes are not asserted equal to normalized Git ZIP entry bytes."
+  },
+  "cliExistingEvidence": {
+    "assessment": "VERIFIED_SMALL_SYNTHETIC_CONVERSION_FROM_EXISTING_ARTIFACTS",
+    "actualRecordedExitCode": 0,
+    "actualRecordedDurationSeconds": 0.21343350000097416,
+    "actualInvocationsRecorded": 1,
+    "reviewerInvokedCli": false,
+    "originalExecutionStatusPreserved": "FAILED",
+    "originalFailure": "Operator runner line 104 searched for uppercase byte literal Exported; genuine stderr is lowercase ThreadPack: exported. The original FAILED record was not edited.",
+    "operatorAddendum": "cli-conversion-addendum-run-1.json",
+    "operatorAddendumChecks": 13,
+    "operatorAddendumAssessment": "VERIFIED",
+    "output": {
+      "bytes": 564,
+      "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+    },
+    "messageCount": 2,
+    "unicodeAndOrderedRolesContentMatched": true,
+    "sourceBoundary": "Copied bundle absolute path and separate synthetic working directory, with no node_modules ancestors or archive extraction; checkout/network access was not blocked or traced by the OS."
+  },
+  "findings": [
+    {
+      "severity": "提示",
+      "file": "docs/release/evidence/ultimate-stage8/candidate-offline-use-20261208/cli-conversion-execute-run-1.py",
+      "line": 104,
+      "description": "The preserved one-shot operator runner used a case-sensitive uppercase export diagnostic check; actual supported English diagnostic uses lowercase exported. This makes its aggregate FAILED status distinct from actual CLI conversion success.",
+      "why": "Rewriting FAILED or presenting that wrapper itself as passed would erase the diagnostic assertion failure. Existing exit code, exact output bytes, message semantics and lowercase diagnostic independently support only the small conversion assessment.",
+      "direction": "Keep original FAILED and current read-only addendum; use the addendum and independent evidence scope in reports. No rerun or evidence mutation is required."
+    }
+  ],
+  "boundEvidence": {
+    "package-execution-run-1.json": {
+      "bytes": 2028,
+      "sha256": "2fbcfe7bb358d20c0ba7c1d6c9be83b32d915ebb79ba74393f2b0d3d08d1b3f5"
+    },
+    "package-validation-run-1.json": {
+      "bytes": 3330,
+      "sha256": "837992d1a73b85d34e83e13ccb1311c82f972ca4d213784d66a3f6ef4f1021cc"
+    },
+    "package-source-before-run-1.json": {
+      "bytes": 304596,
+      "sha256": "bd5642f64a6d6ed8ad2ad4027e1bf01aa4fde7a5a64d8bf54de39f36d4f3d28b"
+    },
+    "package-source-after-run-1.json": {
+      "bytes": 304596,
+      "sha256": "4df1d05f5fc223a65ff987f837cd9f6b0c93e9d1ebafaf7eaa5f9ae0e7e3f815"
+    },
+    "package-old-before-run-1.json": {
+      "bytes": 1323,
+      "sha256": "840d2f66d4ee76ff865c2d5be36ba216441eba1d297fb3d1041c983265c04e42"
+    },
+    "package-old-after-run-1.json": {
+      "bytes": 1323,
+      "sha256": "13623aa4c918e41cbb3464615248ba986268a2b67d3dc141d6ef5df55e17bc91"
+    },
+    "source-checkpoint.json": {
+      "bytes": 983,
+      "sha256": "84fbd7e917f3f034450943291505f5dabba84e23e9ab17574702587a3b50f343"
+    },
+    "cli-conversion-execution-run-1.json": {
+      "bytes": 3455,
+      "sha256": "60cfe7faede6103e4ca3df70a1f457fdb044d7fd2b75fd97e76ef80e6f83ece2"
+    },
+    "cli-conversion-execute-run-1.py": {
+      "bytes": 8977,
+      "sha256": "beee6dc4c4d872929f1fa8935a590695cec9f74715c927fb216f48c6e8f67a96"
+    },
+    "cli-conversion-run-1.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli-conversion-run-1.stderr.txt": {
+      "bytes": 444,
+      "sha256": "31305dd4bffc9ac5629e147a26625875793d3783d8df8856e1ee49801cb43183"
+    },
+    "cli-conversion-output-run-1.jsonl": {
+      "bytes": 564,
+      "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+    },
+    "cli-conversion-synthetic-input.json": {
+      "bytes": 171,
+      "sha256": "71dc9f70d9280178d5ff9d367b0afb46509445dad78b57a660825e376686ddb6"
+    },
+    "cli-conversion-addendum-run-1.json": {
+      "bytes": 2635,
+      "sha256": "cc40342cab964075a41bfdcc0d591ffc778ff034c1f4bb2831230f99f7bc8c53"
+    },
+    "cli-conversion-review-addendum.py": {
+      "bytes": 6144,
+      "sha256": "6364363351f18546f5c95125e42f3c0cd2e57554403d8a497c23017c626ec00e"
+    },
+    "independent-offline-harness-review.json": {
+      "bytes": 6329,
+      "sha256": "dc69879b5b4374611811742d18e83c334630cc51316b0c5476186a5a17a8115e"
+    }
+  },
+  "reviewerExecution": {
+    "buildInvoked": false,
+    "packageCommandInvoked": false,
+    "cliInvoked": false,
+    "helpInvoked": false,
+    "browserInvoked": false,
+    "sourceTestsOrSuitesInvoked": false,
+    "sourceModified": false,
+    "onlyCreatedFile": "independent-package-review.json",
+    "readOnlyGitCommands": [
+      "rev-parse HEAD",
+      "rev-parse HEAD^{tree}",
+      "symbolic-ref --short HEAD",
+      "ls-files -z",
+      "archive --format=zip --prefix=ThreadPack-1.7.1/ fd842964d5d81ce76beee2cb27e9b044d3a663ad"
+    ],
+    "reviewScriptDiagnostic": "An initial in-memory comparison stopped on Windows Path ordering versus operator list ordering. Per-name bytes/hash mappings were equal. Comparator now uses name mappings; no package/product command was rerun and no evidence output was overwritten."
+  },
+  "limitations": [
+    "Candidate manifest and product remain INCOMPLETE. No full product acceptance, real clients/providers/credentials, historical failure closure or WorkBuddy P1 closure is asserted.",
+    "Original package/build exit status and single CLI invocation count come from preserved operator execution evidence; reviewer checked actual resulting package/input/output/log bytes and did not reexecute them.",
+    "Existing local dependencies and runtime are not independently attested. This is not a clean install, cross-machine reproducible build, supply-chain proof or hostile-process isolation.",
+    "Seven-file independent copy has no source extraction or node_modules ancestry; OS source/network access was not denied or traced.",
+    "Only one small synthetic JSON-to-JSONL conversion is supported by existing CLI artifacts. Other formats, MCP, installation/global install, real clients and help behavior remain outside this review.",
+    "Browser harness received a separate static review. Browser runtime result is not asserted in this package report.",
+    "No secrets, real user data, database or image data was read or logged."
+  ]
+}

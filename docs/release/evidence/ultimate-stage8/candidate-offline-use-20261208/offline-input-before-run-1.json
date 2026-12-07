@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-12-08T03:55:58.2611729+08:00",
+  "files": [
+    {
+      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\offline-browser.spec.ts",
+      "bytes": 27089,
+      "sha256": "9725d50e32b1610f62704a9ab7ee9e8eb9600dde4f389fff4d1f3dbc9d821aed"
+    },
+    {
+      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\offline-playwright.config.ts",
+      "bytes": 529,
+      "sha256": "898fbe53281582d05670243b2813ae976e82d1758556ca7e80f754cfbc5968f7"
+    },
+    {
+      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\candidate-offline-use-20261208\\offline-execute-run-1.ps1",
+      "bytes": 9349,
+      "sha256": "ed2ca9052af7aaf2297700f7ac978c3244db5f790f3c3e4541a3f11985d3d27f"
+    },
+    {
+      "path": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\ThreadPack-1.7.1.html",
+      "bytes": 1501727,
+      "sha256": "597a37c1ee067453c88e4617b41ee32a85e7d17347772b19d5007a83da7ff6cf"
+    },
+    {
+      "path": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\candidate-manifest.json",
+      "bytes": 306270,
+      "sha256": "b8cae678ad6fcc530dc958bf1e71a978ebd0ccbd6fdc6171bf240320c056962c"
+    }
+  ]
+}

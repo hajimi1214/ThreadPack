@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-12-07T19:52:26.022186+00:00",
+  "sourceCommit": "fd842964d5d81ce76beee2cb27e9b044d3a663ad",
+  "sourceTree": "731dc2b6de1346aeee4cb82f8027223063df63bb",
+  "command": [
+    "E:\\node\\node.exe",
+    "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\threadpack-1.7.1.mjs",
+    "synthetic.json",
+    "--format",
+    "jsonl",
+    "--out",
+    "converted.jsonl",
+    "--language",
+    "en"
+  ],
+  "cwd": "C:\\Users\\30317\\.cache\\threadpack-cli-fd84296-6663a8_7",
+  "cliAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z\\threadpack-1.7.1.mjs",
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "copyDirectory": "C:\\Users\\30317\\.cache\\threadpack-candidate-fd84296-hugg8q6z",
+  "inputAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-cli-fd84296-6663a8_7\\synthetic.json",
+  "outputAbsolutePath": "C:\\Users\\30317\\.cache\\threadpack-cli-fd84296-6663a8_7\\converted.jsonl",
+  "inputBefore": {
+    "bytes": 111,
+    "sha256": "50d71b9e0ff193824915c5303c95d4c9942fbf97f76fe0a2f7ab6f8e6f7f6920"
+  },
+  "stdout": "cli-conversion-run-1.stdout.txt",
+  "stderr": "cli-conversion-run-1.stderr.txt",
+  "removedEnvironmentOverrideNames": [],
+  "configuredEnvironmentNames": [
+    "PATH"
+  ],
+  "invocations": 1,
+  "helpInvoked": false,
+  "buildInvoked": false,
+  "installInvoked": false,
+  "networkPolicy": "No network command or provider request; no OS network sandbox/request trace claimed.",
+  "expectedMessages": [
+    {
+      "role": "user",
+      "content": "PACKAGE_SMOKE_你好"
+    },
+    {
+      "role": "assistant",
+      "content": "PACKAGE_REPLY"
+    }
+  ],
+  "exitCode": 0,
+  "durationSeconds": 0.21343350000097416,
+  "finishedAt": "2026-12-07T19:52:26.235740+00:00",
+  "inputAfter": {
+    "bytes": 111,
+    "sha256": "50d71b9e0ff193824915c5303c95d4c9942fbf97f76fe0a2f7ab6f8e6f7f6920"
+  },
+  "inputUnchanged": true,
+  "stdoutBytes": 0,
+  "stderrBytes": 444,
+  "stderrHasExportDiagnostic": false,
+  "output": {
+    "bytes": 564,
+    "sha256": "597eb25e9db0167bc37c3e4a2baf0672ca32b7fcead8d70d0f4c7dda644b98fd"
+  },
+  "outputJsonlParseable": true,
+  "outputRecordCount": 2,
+  "outputMessageCount": 2,
+  "exactRolesOrderAndContentsMatch": true,
+  "unicodePreserved": true,
+  "copiedPackageSevenFilesUnchanged": true,
+  "originalPackageSevenFilesUnchanged": true,
+  "oldCandidateSevenFilesUnchanged": true,
+  "all1418TrackedRawInputsUnchanged": true,
+  "sourceRawInputCount": 1418,
+  "workingDirectoryAncestorNodeModulesPresent": [],
+  "status": "FAILED",
+  "sourceDependencyBoundary": {
+    "cwdOutsideSourceTree": true,
+    "copiedBundleAbsolutePath": true,
+    "sourceArchiveUnextracted": true,
+    "noNodePathOrNodeOptions": true,
+    "noNodeModulesInRuntimeAncestry": true,
+    "result": "Observed real conversion uses copied bundle from a separate empty working directory; no source checkout path is a command input.",
+    "limitation": "Source checkout access was not blocked or traced by the OS; this is not hostile-process isolation."
+  },
+  "limitations": [
+    "One small synthetic JSON-to-JSONL conversion only; no help, other formats, MCP, real client, browser or product-suite acceptance.",
+    "Local Node runtime remains required; no global install, dependency install, source archive extraction, tag or publication.",
+    "Product and both candidate packages remain INCOMPLETE; historic failures and WorkBuddy P1 remain open."
+  ]
+}
