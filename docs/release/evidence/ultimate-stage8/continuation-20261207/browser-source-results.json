@@ -1,0 +1,17 @@
+[
+  {
+    "browser": "chromium",
+    "exitCode": 0,
+    "elapsedSeconds": 12.99
+  },
+  {
+    "browser": "firefox",
+    "exitCode": 0,
+    "elapsedSeconds": 18.67
+  },
+  {
+    "browser": "webkit",
+    "exitCode": 0,
+    "elapsedSeconds": 47.91
+  }
+]

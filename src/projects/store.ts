@@ -1413,6 +1413,24 @@ async function readEvidenceRevision(
     sourceIdentity: { platform: revision.platform, sourceName: revision.sourceName, sourceId: revision.sourceId }, messages };
 }
 
+type EvidenceRevisionReadCache = Map<string, ReturnType<typeof readEvidenceRevision>>;
+
+function readEvidenceRevisionForPreparation(
+  projectId: string, sessionId: string, version: number,
+  snapshots?: Map<string, EvidenceRevisionSnapshot>,
+  cache?: EvidenceRevisionReadCache,
+): ReturnType<typeof readEvidenceRevision> {
+  if (!cache) return readEvidenceRevision(projectId, sessionId, version, snapshots);
+
+  const key = JSON.stringify([projectId, sessionId, version]);
+  const cachedRead = cache.get(key);
+  if (cachedRead) return cachedRead;
+
+  const pendingRead = readEvidenceRevision(projectId, sessionId, version, snapshots);
+  cache.set(key, pendingRead);
+  return pendingRead;
+}
+
 function evidenceReader(scope: EvidenceScope, allowLocalAttestation = true): (evidence: MemoryEvidence, fact: ProjectMemoryFact) => Promise<MemoryEvidence & EvidenceAssessment> {
   let cached: { key: string; revision?: IndexedEvidenceRevision } | undefined;
   let trust: Promise<ProjectTrustSummary> | undefined;
@@ -1452,6 +1470,7 @@ function evidenceReader(scope: EvidenceScope, allowLocalAttestation = true): (ev
 
 async function prepareMemoryEvidence(
   projectId: string, input: MemoryEvidenceInput, snapshots?: Map<string, EvidenceRevisionSnapshot>,
+  revisionReadCache?: EvidenceRevisionReadCache,
 ): Promise<MemoryEvidence> {
   if (!input || !EVIDENCE_KINDS.includes(input.kind) || typeof input.reference !== 'string' || input.reference.length > 1000
     || typeof input.quote !== 'undefined' && (typeof input.quote !== 'string' || input.quote.length > 1000)
@@ -1462,7 +1481,7 @@ async function prepareMemoryEvidence(
   if (input.kind === 'conversation') {
     if (typeof input.sessionId !== 'string' || typeof input.messageId !== 'string'
       || !Number.isSafeInteger(input.version) || (input.version as number) < 1) throw new Error('Select a saved conversation message as evidence.');
-    const revision = await readEvidenceRevision(projectId, input.sessionId, input.version!, snapshots);
+    const revision = await readEvidenceRevisionForPreparation(projectId, input.sessionId, input.version!, snapshots, revisionReadCache);
     if (!revision) throw new Error('The selected evidence message is unavailable in that saved version.');
     const session = await withTransaction(['sessions'], 'readonly', transaction =>
       idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${projectId}\0${input.sessionId}`)));
@@ -1532,6 +1551,7 @@ async function readMemoryEvidenceSource(projectId: string, input: ProjectMemoryI
 
 async function prepareRetainedMemoryEvidence(
   projectId: string, evidence: MemoryEvidence, snapshots: Map<string, EvidenceRevisionSnapshot>,
+  revisionReadCache: EvidenceRevisionReadCache,
 ): Promise<MemoryEvidence> {
   if (!EVIDENCE_KINDS.includes(evidence.kind) || typeof evidence.reference !== 'string' || evidence.reference.length > 1000
     || typeof evidence.quote !== 'string' || evidence.quote.length > 1000 || !Number.isSafeInteger(evidence.recordedAt)) {
@@ -1576,7 +1596,7 @@ async function prepareRetainedMemoryEvidence(
       || evidence.quoteByteRange.start < 0 || evidence.quoteByteRange.end <= evidence.quoteByteRange.start)) {
     throw new Error('A retained conversation evidence entry has invalid source binding.');
   }
-  const revision = await readEvidenceRevision(projectId, evidence.sessionId, evidence.version!, snapshots);
+  const revision = await readEvidenceRevisionForPreparation(projectId, evidence.sessionId, evidence.version!, snapshots, revisionReadCache);
   if (!revision) throw new Error('The retained evidence message is unavailable in its saved version.');
   const assessed = await assessEvidenceBinding(evidence, { projectId, sourceProjectId: projectId }, revision);
   if (assessed.bindingStatus !== 'source_matched') {
@@ -2046,9 +2066,10 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
   if (input.evidence.length + retainedEvidence.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
   const evidenceInputs = input.evidence.length || retainedEvidence.length ? input.evidence : [{ kind: 'user' as const, reference: 'No source attached' }];
   const evidenceRevisions = new Map<string, EvidenceRevisionSnapshot>();
+  const evidenceRevisionReads: EvidenceRevisionReadCache = new Map();
   const evidence = await Promise.all([
-    ...evidenceInputs.map(item => prepareMemoryEvidence(projectId, item, evidenceRevisions)),
-    ...retainedEvidence.map(item => prepareRetainedMemoryEvidence(projectId, item, evidenceRevisions)),
+    ...evidenceInputs.map(item => prepareMemoryEvidence(projectId, item, evidenceRevisions, evidenceRevisionReads)),
+    ...retainedEvidence.map(item => prepareRetainedMemoryEvidence(projectId, item, evidenceRevisions, evidenceRevisionReads)),
   ]);
   if (input.origin === 'ai' && evidence.some(item => item.bindingStatus !== 'source_matched')) {
     throw new Error('Every AI suggestion must cite selected conversation evidence.');

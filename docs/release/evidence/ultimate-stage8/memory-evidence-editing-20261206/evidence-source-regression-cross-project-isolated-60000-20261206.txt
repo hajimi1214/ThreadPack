@@ -1,0 +1,9 @@
+
+Running 1 test using 1 worker
+
+(node:48644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:360:1 › rejects evidenceSource references scoped to a different project without writing a fact (31.9s)
+
+  1 passed (1.7m)
+PLAYWRIGHT_EXIT_CODE=0

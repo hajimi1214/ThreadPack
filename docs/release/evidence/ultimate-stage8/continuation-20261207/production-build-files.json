@@ -1,0 +1,50 @@
+[
+  {
+    "path": "dist/icons/icon-192.png",
+    "sha256": "9f7cc19aec5f16e01c96f5bea15f7e9b333504b6c0ecd91e35dd24d55a7923d5"
+  },
+  {
+    "path": "dist/icons/icon-512.png",
+    "sha256": "59bb67ef27b2e474e29a7cd9dbeb1d24853306a10fa47ad75bb8127eccdc5885"
+  },
+  {
+    "path": "dist/import-guide.html",
+    "sha256": "1a3af3f84e4b9e6f14ea3bdd4c0b47f2fa882559d49428b23a30f696dc69a387"
+  },
+  {
+    "path": "dist/index.html",
+    "sha256": "a589fc7b77bfc4ab0c7231b910294015924569cbc5c09bd0d867b01cdd91bd3c"
+  },
+  {
+    "path": "dist/manifest.webmanifest",
+    "sha256": "eaf9b1a7e107d1744a44e8da25a8d4e9ab0cc4978f335d962ee060f7214d0d39"
+  },
+  {
+    "path": "dist/robots.txt",
+    "sha256": "e906dcca282274cfe63d8ab98dbb4f2345d31ee107813394fcae3a5f7bb9d073"
+  },
+  {
+    "path": "dist/sitemap.xml",
+    "sha256": "9fd0be4c74dcd7e26f8a799160a136285d51e1f478ddb7a79195d224ae74ae4f"
+  },
+  {
+    "path": "dist/social-preview.png",
+    "sha256": "983e8a22df339d07ad66c34f628bc327ccf5086c958b1bcd3bf83b47ffc72ab9"
+  },
+  {
+    "path": "dist/social-preview.svg",
+    "sha256": "c7e66e742886c177d82a745dc0fdcf94cc111cf913aa6943cf00af8253efd6ea"
+  },
+  {
+    "path": "dist/sw.js",
+    "sha256": "0df6a63afa8408709061e8a13aa9766e13f79c377cda7ef8f074dbb19ef8e7e8"
+  },
+  {
+    "path": "dist/third-party-licenses.txt",
+    "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+  },
+  {
+    "path": "dist-cli/threadpack.mjs",
+    "sha256": "3a513b389b414477d7b3b893f1743c9b8fd8d1f1e2663a87e87141fd8bf40673"
+  }
+]

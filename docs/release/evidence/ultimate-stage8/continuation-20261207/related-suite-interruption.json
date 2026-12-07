@@ -1,0 +1,20 @@
+{
+  "reason": "User requested fewer tests and more parallel product implementation; stopped the running broad suite before completion.",
+  "chromium": {
+    "status": "VERIFIED",
+    "passed": 95,
+    "exitCode": 0,
+    "elapsedSeconds": 640.86
+  },
+  "firefox": {
+    "status": "NOT VERIFIED",
+    "completedPasses": 91,
+    "completedSkips": 1,
+    "interrupted": true,
+    "suiteExitCode": null
+  },
+  "webkit": {
+    "status": "NOT VERIFIED",
+    "started": false
+  }
+}

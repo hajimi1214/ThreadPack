@@ -1,0 +1,47 @@
+{
+  "base": "6d82d633d1fcb146d7ac24002871d5fbc387bfbc",
+  "scope": "Completed cache checkpoint checks predate parallel ACL and conflict-review changes. Store and new spec from copied stage; remaining runtime/UI files from base commit.",
+  "node": "v24.14.1",
+  "sourceFiles": [
+    {
+      "path": "src/projects/store.ts",
+      "gitBlob": "e517b1cc5e0e5f8d10688e12799703a28f481d23",
+      "sha256Canonical": "cb38746a7ea4aed65dac1148b0aebfda9842cb865e107cc07c6c53d72906b33c"
+    },
+    {
+      "path": "tests/browser/memory-evidence-source-regression.spec.ts",
+      "gitBlob": "37c99387652c35cfbe5454635a0898abfa95827b",
+      "sha256Canonical": "8428c7767dc706722daf3dd6da185f731ce4e245889f5dadb862b6c8907d61e7"
+    },
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "gitBlob": "aa087f2a36cf8b879b02e69dbe91c043f962bc58",
+      "sha256Canonical": "3e8dd1d998da0ec8fa6afc02fbc39057d581c3df6da37e2d724483bc7e126057"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "5cbe46cc90983d72339eef50e5f08a5795274bbf",
+      "sha256Canonical": "97cebb8ad6690f43b460ec5517edbc79f203bfd22f9e708f2047407684104a67"
+    },
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "gitBlob": "48370ed793fe5b5229b2b9b5635ba80e9cab7189",
+      "sha256Canonical": "f125a29aacbdbfd93cfeecadd02346752b9bf9c2784246bef8bff845fe1308b6"
+    },
+    {
+      "path": "tests/mcp.test.ts",
+      "gitBlob": "b5327b34a84fa2c2ad5f5a61cf5f62dd4cda8d52",
+      "sha256Canonical": "a0ffd1c7587bbaa9c0b0cdd390aea689e5f22644665b4ec2e7089337640d9178"
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlob": "2e7617fa1cfce7229635ea28db5bb06288caa229",
+      "sha256Canonical": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "playwright.config.ts",
+      "gitBlob": "2482e10031a9c1869a1a5db750e0850220320fea",
+      "sha256Canonical": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02"
+    }
+  ]
+}

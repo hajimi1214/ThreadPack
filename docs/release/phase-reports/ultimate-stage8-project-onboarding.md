@@ -539,3 +539,19 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 - **NOT VERIFIED** — Firefox 的点击、HTTP 响应及 busy 状态边界仍不能确定阻塞在证据读取、指纹计算、IndexedDB 提交或后续 `listProjectMemory`/刷新阶段，未取得 IndexedDB 请求或事务事件，也没有失败后读库快照。WebKit 五条全套失败的具体原因也未全部定位；现有 trace 不能证明这些状态断言均由 CSS 改动引起。浏览器并行稳定性、屏幕阅读器、全站辅助技术和完整阶段 8/9 验收仍未完成。
 
 浏览器日志、来源边界和哈希清单位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。Firefox 定向复跑命令、原始 CLI 输出和退出码记录在 `async-create-firefox-singleworker-20261206.txt`。Playwright trace 与错误上下文保留在本地 `test-results` 中，未纳入 Git。阶段 8 维持 **IN PROGRESS**。
+
+## 2026-12-06 同一 revision 读取缓存与 evidenceSource 拒绝回归
+
+`createProjectMemoryFact` 现在在单次事实创建操作内按 `(projectId, sessionId, version)` 复用 conversation revision 读取 Promise。新输入和保留证据准备流程共用该读取结果，避免同一操作中多次读取、计算 revision 内容摘要并解析同一保存版本。最终 readwrite transaction 仍重读并逐字比较此前记录的 session/revision 快照。缓存不跨创建操作或不同来源版本共享。
+
+新增的 `tests/browser/memory-evidence-source-regression.spec.ts` 通过同源页面直接调用现有 store API，并用真实 IndexedDB 验证重复工作计数和无效输入拒绝。
+
+- **DIAGNOSTIC** — 未优化基线的 Chromium 单 worker spec 首次通过 6/6，退出码 0。三条保留 conversation evidence 指向同一保存 revision 时，计数为 7 次 sessions get、7 次 revisions get、6 次 revision 内容 SHA-256、36 次消息行 JSON 解析。`createProjectMemoryFact` 单次计时为 24.5 ms。该耗时是一次观测，不代表整体性能验收。
+- **FAILED** — 缓存后的首次完整 Chromium spec 使用默认 30 秒逐用例预算，4 项通过、跨项目 `evidenceSource` 用例超时、最后一项未运行，退出码 1。trace 显示跨项目拒绝逻辑已返回预期错误，写入前后目标项目事实数均为 0；超时来自测试级预算耗尽，不是该功能断言失败。该失败及 trace 保留。
+- **VERIFIED** — 将跨项目诊断用例的逐项预算设为 60 秒后，单独复跑通过 1/1，退出码 0，观察耗时 31.9 秒。完整 Chromium spec 随后通过 6/6，退出码 0。
+- **VERIFIED** — 最终 spec 对相同三条引用记录 5 次 sessions get、5 次 revisions get、4 次 revision 内容 SHA-256 和 24 次消息行 JSON 解析。最终 `createProjectMemoryFact` 单次计时为 21.8 ms。与基线相比，主要验证结果是重复读取和解析计数下降。该毫秒值也是单次观测，未用于整体性能结论。最终事实计数为 2，冲突数为 0。
+- **VERIFIED** — 畸形 `evidenceSource`、重复选择的 retained evidence ID、来源事实中重复存储的 evidence ID、跨项目来源和 AI-origin `evidenceSource` 五种输入均被拒绝，每项均核对事实数量没有增加。
+- **VERIFIED** — `npm run check` 运行 `tsc --noEmit`，退出码 0。
+- **NOT VERIFIED** — 此批回归只在 Chromium 的定向 spec 中运行。未运行 Firefox、WebKit 或全项目浏览器/Node/MCP 套件。先前四文件 Firefox 和 WebKit 全套失败结果继续有效，不受本次定向通过覆盖；阶段 8 保持 **IN PROGRESS**。
+
+基线日志、30 秒超时日志、60 秒跨项目单项日志、完整 Chromium 日志与 TypeScript 日志分别为 `evidence-source-regression-chromium-baseline-20261206.txt`、`evidence-source-regression-chromium-final-20261206.txt`、`evidence-source-regression-cross-project-isolated-60000-20261206.txt`、`evidence-source-regression-chromium-complete-60000-20261206.txt` 和 `evidence-source-regression-typescript-check-20261206.txt`，均位于 `docs/release/evidence/ultimate-stage8/memory-evidence-editing-20261206/`。初始 30 秒失败及其本地 trace 保留，未以单项或完整 spec 后续通过覆盖。
