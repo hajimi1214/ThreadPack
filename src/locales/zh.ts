@@ -326,6 +326,8 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   memoryAIEnable: '启用本次 AI 提取', memoryAIEndpoint: 'Chat Completions 接口', memoryAIModel: '模型',
   memoryAIKey: 'API key · 仅保留在内存', memoryAIPrivacy: '请求会将项目状态、已确认事实摘要，以及你勾选的会话摘录发送到此接口。AI 结果在你审查前始终是待确认建议。',
   memoryAISelectSessions: '选择最多四段要发送的会话', memoryAIAnalyze: '提取建议', memoryAIAnalyzing: '正在分析所选证据…',
+  memoryAISessionSearch: '搜索会话标题', memoryAISessionPagination: 'AI 来源会话分页',
+  memoryAISelectedSessions: '已选会话', memoryAIRemoveSession: '取消选择「{title}」', memoryAINoSessionMatches: '没有匹配此搜索的会话标题。',
   memoryAIRequestFailed: 'AI 请求失败，请检查接口、模型、密钥和网络设置。',
   memoryAIRequestTimedOut: 'AI 请求超时或已取消。', memoryAIEmptyEvidence: '没有可发送的所选消息。',
   memoryAINoSuggestions: '模型没有返回带证据的建议。', memoryAISaved: '已保存 {count} 条 AI 建议，等待审查。',

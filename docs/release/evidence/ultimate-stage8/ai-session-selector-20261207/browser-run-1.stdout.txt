@@ -1,0 +1,36 @@
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › tests\browser\memory-ai-session-selector.spec.ts:176:1 › local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence (20.5s)
+
+
+  1) [chromium] › tests\browser\memory-ai-session-selector.spec.ts:176:1 › local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence › an explicit simulated-provider submit sends only selected sources and saves an unconfirmed proposal 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.project-dialog').locator('.memory-fact.proposed')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms
+      - waiting for locator('.project-dialog').locator('.memory-fact.proposed')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      422 |
+      423 |     const proposal = dialog.locator('.memory-fact.proposed');
+    > 424 |     await expect(proposal).toHaveCount(1);
+          |                            ^
+      425 |     await expect(proposal).toContainText(english.memoryStatusProposed);
+      426 |     await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(0);
+      427 |     await expect(query()).toBeEnabled();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-ai-session-selector.spec.ts:424:28
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-ai-session-selector.spec.ts:354:3
+
+    Error Context: docs\release\evidence\ultimate-stage8\ai-session-selector-20261207\browser-output-run-1\memory-ai-session-selector-4e9a0-ion-sends-selected-evidence-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\browser\memory-ai-session-selector.spec.ts:176:1 › local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence 

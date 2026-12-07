@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-07T22:59:47.9109683+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1518987,
+  "servedHtmlSha256": "db6a98215d74e23baf05b6fa5ac93031ea7c4ac233586d78b707b6d18fd51a4a",
+  "localHtmlBytes": 1518987,
+  "localHtmlSha256": "db6a98215d74e23baf05b6fa5ac93031ea7c4ac233586d78b707b6d18fd51a4a",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "0d92e10091509e102d8c8fb7b7a26ca5054fe55e",
+  "scope": "Existing production preview identity for the AI selector increment. Not browser, installation or real-client validation."
+}

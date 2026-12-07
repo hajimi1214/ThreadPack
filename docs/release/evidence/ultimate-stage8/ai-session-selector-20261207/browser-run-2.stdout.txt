@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\browser\memory-ai-session-selector.spec.ts:176:1 › local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence (12.3s)
+
+  1 passed (14.6s)

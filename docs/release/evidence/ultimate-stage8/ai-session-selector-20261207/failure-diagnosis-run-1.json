@@ -1,0 +1,42 @@
+{
+  "kind": "synthetic pure-function diagnosis and focused helper regression",
+  "executedAt": "2026-12-07T16:24:08.142Z",
+  "command": "E:\\node\\node.exe --import tsx docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/failure-diagnosis-run-1.mts",
+  "browserExecuted": false,
+  "storeExecuted": false,
+  "providerCalled": false,
+  "sourceIdentity": {
+    "panelSha256": "158b8bee8a1f2f8076c89035eed104da72bdfa9d0aa9686251ade30536850f4d",
+    "helperSha256": "60b961524104eb377ab7b198bf725c1eedcb3324dfb97104e74e64950612cec5",
+    "scriptSha256": "8b6074930e1f2b1fa45be4e4738538881240bf54e20dce79c488152424e03c4d"
+  },
+  "before": {
+    "path": "previous general-importer helper",
+    "chosenMessageId": "message-1",
+    "rawIndexedIds": [
+      "selector-message"
+    ],
+    "proposalCount": 1,
+    "claimedStatusRemoved": true,
+    "bindingStatus": null,
+    "bindingError": "The selected evidence message is unavailable in that saved version."
+  },
+  "after": {
+    "path": "fixed actual private production helper",
+    "chosenMessageId": "selector-message",
+    "rawIndexedIds": [
+      "selector-message"
+    ],
+    "proposalCount": 1,
+    "claimedStatusRemoved": true,
+    "bindingStatus": "source_matched",
+    "bindingError": null
+  },
+  "additionalAssertions": {
+    "wrappedAllHistoryIdsAndOrderPreserved": true,
+    "wrappedEventExcluded": true,
+    "exactContentAndTimestampPreserved": true,
+    "canonicalIdPreserved": true
+  },
+  "limit": "Uses the actual private helper body with TypeScript-only annotations erased, plus shared parser/response/binding functions. Does not execute React, IndexedDB, store transactions, HTTP or a browser. The original browser run remains failed; final runtime needs a new production build and the existing spec rerun with its original raw-ID fixture."
+}

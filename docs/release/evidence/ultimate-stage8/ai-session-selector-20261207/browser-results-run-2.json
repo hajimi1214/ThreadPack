@@ -1,0 +1,177 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "memory-ai-session-selector.spec.ts",
+      "--config",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-playwright-run-2.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--reporter=list,json",
+      "--output",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-output-run-2"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-playwright-run-2.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/browser-output-run-2",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-output-run-2",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "memory-ai-session-selector.spec.ts",
+      "file": "memory-ai-session-selector.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12299,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "thirty-one same-title sources and the unique oldest source are reachable through thirty-row pages",
+                      "duration": 571
+                    },
+                    {
+                      "title": "title search resets the page while four selections survive hidden results and remain removable",
+                      "duration": 2137
+                    },
+                    {
+                      "title": "five languages preserve source selections and keyboard navigation without narrow-screen overflow",
+                      "duration": 2496
+                    },
+                    {
+                      "title": "changing project clears source query, page, selection, synthetic key and an unsaved fact draft",
+                      "duration": 1450
+                    },
+                    {
+                      "title": "an explicit simulated-provider submit sends only selected sources and saves an unconfirmed proposal",
+                      "duration": 994
+                    }
+                  ],
+                  "startTime": "2026-12-07T16:37:47.722Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47fa6c8e0671edd4f653-74ddc5b18964244790aa",
+          "file": "memory-ai-session-selector.spec.ts",
+          "line": 176,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T16:37:46.676Z",
+    "duration": 14639.217999999999,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-08",
+  "kind": "independent-static-review-addendum-after-failed-browser-run",
+  "reviewerRole": "code-reviewer",
+  "reviewedInputs": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 86924,
+      "sha256": "158b8bee8a1f2f8076c89035eed104da72bdfa9d0aa9686251ade30536850f4d"
+    },
+    {
+      "path": "tests/browser/memory-ai-session-selector.spec.ts",
+      "bytes": 26189,
+      "sha256": "b766cb7e62402a2b579c3725034524465c2e2995e1715f7115ddf63fd52cb541"
+    },
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 275109,
+      "sha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772"
+    },
+    {
+      "path": "src/projects/memory-ai.ts",
+      "bytes": 5464,
+      "sha256": "61d477ecd9cb96170819d477485d406a50f09f0b58cd1f42901ee4a5d9677ffb"
+    },
+    {
+      "path": "src/projects/evidence-binding.ts",
+      "bytes": 15238,
+      "sha256": "0ca33b51b2c011d8cc5ff76fab56f87c870cf368b32a0b5a686be2a5e904b2ff"
+    },
+    {
+      "path": "src/core/parser.ts",
+      "bytes": 60662,
+      "sha256": "ba616c6fd271c06005553438f7caf59fff6021206af540ffd2ed79bcb1619f1a"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\failure-diagnosis-run-1.mts",
+      "bytes": 6702,
+      "sha256": "8b6074930e1f2b1fa45be4e4738538881240bf54e20dce79c488152424e03c4d"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\failure-diagnosis-run-1.json",
+      "bytes": 1818,
+      "sha256": "421c4def8baa89e7ae40f15166cac4fd13ca057a2345f09385f793661d2ecd6b"
+    }
+  ],
+  "remainingBlockingFindings": [],
+  "requiredChanges": [],
+  "originalRuntimeStatus": "Run1 FAILED and retained; this static review does not replace runtime evidence.",
+  "rootCause": "The generic display parser renumbered legitimate stored raw message IDs while evidence binding indexed original saved IDs. Store/save/restore contracts accept unique string IDs and do not require message-N.",
+  "fix": "Panel safeEvidenceMessages projects the shared indexEvidenceMessages map, retaining original IDs, role, string timestamp, exact content, order and all wrapped historical messages; generic parseInput import removed.",
+  "unchanged": "Store, binder and AI response parser have no diff against base HEAD; original raw-ID browser fixture unchanged.",
+  "diagnosticScope": "Synthetic pure-function old/corrected-helper comparison. Not a store transaction, React, IndexedDB, provider or browser validation.",
+  "privacyReview": {
+    "filesScanned": [
+      "browser-results-run-1.json",
+      "browser-run-1.stdout.txt",
+      "browser-run-1.stderr.txt",
+      "browser-output-run-1/*/error-context.md",
+      "failure-diagnosis-run-1.json"
+    ],
+    "syntheticKeyPrefixFound": false,
+    "bearerCredentialPatternFound": false,
+    "pageSnapshotSectionFound": false,
+    "traceZipCount": 0,
+    "errorContextExists": true,
+    "errorContextBytes": 9672,
+    "scope": "Only the five recorded files above, read by the independent reviewer. No contents or credential values reproduced."
+  },
+  "scope": "Final saved-message-ID fix and synthetic diagnostic evidence, with initial seven-file selector review retained separately. No new runtime test by the reviewer."
+}

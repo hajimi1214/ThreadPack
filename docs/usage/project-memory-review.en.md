@@ -201,6 +201,14 @@ A context pack is a snapshot at export time and does not sync automatically. MCP
 
 Optional AI extraction is off by default. A request is sent only after you enable it for the session, configure the endpoint and model, enter an API key, select conversations and choose **Extract suggestions**. The request includes selected, length-limited excerpts, project status and confirmed-fact summaries. Results remain review candidates. The API key stays in the current page's memory only.
 
+### Choose conversations for AI extraction
+
+After selecting **Enable AI suggestions for this session**, enter part of a saved title, such as `Deployment notes`, in **Search conversation titles**. This searches titles, not message bodies. Search ignores letter case and normalizes compatibility characters, such as full-width and half-width letters. Each page contains up to 30 choices; use **Previous** and **Next** to reach other conversations. Changing search returns to the first page.
+
+Select up to four conversations. Selection persists across pages and searches. Inspect every choice under **Selected conversations**, using its remove button to deselect an item hidden by the current results. An item showing only a conversation ID no longer has a title in the available list; remove it and choose an available source. After checking sources, configure the endpoint, model and API key, then select **Extract suggestions**. Browsing, searching and selecting do not submit an AI request. Search, source selection, paging and removal are unavailable while extraction is busy. Switching project clears this panel's selection, search, API key and unsaved drafts.
+
+This increment also repairs saved-message ID compatibility in the reader shared by AI extraction and evidence editing. The repaired production build and one targeted Chromium flow pass (1/1); the first failure remains retained. A simulated endpoint does not establish real AI-service acceptance. Unavailable-ID fallback and page shrinkage after refresh have static-review coverage only. See the [AI source selector report](../release/phase-reports/ultimate-stage8-ai-session-selector.md) for scope. The fixed `80e2f98` local candidate package does not include this change.
+
 ## Sources and verification scope
 
 Action labels and behavior follow the current [English UI text](../../src/locales/en.ts), [project memory panel](../../src/projects/ProjectMemoryPanel.tsx) and [project store](../../src/projects/store.ts). See the [trusted-memory model](../architecture/trusted-memory-model.md) and [trust boundary](../security/trust-boundary.md) for lifecycle and trust details, and the [Stage 6 report](../release/phase-reports/ultimate-stage6-client-ecosystem.md) for real-client limitations.

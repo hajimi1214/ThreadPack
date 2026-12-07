@@ -437,6 +437,8 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryAIEnable: 'Activar sugerencias de IA para esta sesión', memoryAIEndpoint: 'Punto de conexión Chat Completions', memoryAIModel: 'Modelo',
   memoryAIKey: 'Clave API · solo en memoria', memoryAIPrivacy: 'La solicitud envía el estado del proyecto, resúmenes de hechos confirmados y solo los fragmentos seleccionados. Los resultados de IA siguen pendientes hasta que los revises.',
   memoryAISelectSessions: 'Elige hasta cuatro conversaciones para enviar', memoryAIAnalyze: 'Extraer sugerencias', memoryAIAnalyzing: 'Analizando la evidencia seleccionada…',
+  memoryAISessionSearch: 'Buscar títulos de conversaciones', memoryAISessionPagination: 'Páginas de conversaciones de origen de IA',
+  memoryAISelectedSessions: 'Conversaciones seleccionadas', memoryAIRemoveSession: 'Quitar {title} de la selección', memoryAINoSessionMatches: 'Ningún título de conversación coincide con esta búsqueda.',
   memoryAIRequestFailed: 'Falló la solicitud de IA. Revisa el punto de conexión, el modelo, la clave y la red.',
   memoryAIRequestTimedOut: 'La solicitud de IA agotó el tiempo o se canceló.', memoryAIEmptyEvidence: 'No hay mensajes seleccionados para enviar.',
   memoryAINoSuggestions: 'El modelo no devolvió sugerencias con evidencia.', memoryAISaved: 'Se guardaron {count} sugerencias de IA para revisión.',

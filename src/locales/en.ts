@@ -327,6 +327,8 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryAIEnable: 'Enable AI suggestions for this session', memoryAIEndpoint: 'Chat Completions endpoint', memoryAIModel: 'Model',
   memoryAIKey: 'API key · held in memory only', memoryAIPrivacy: 'The request sends project status, confirmed fact summaries, and only the checked conversation excerpts to this endpoint. AI results stay proposals until you review them.',
   memoryAISelectSessions: 'Choose up to four conversations to send', memoryAIAnalyze: 'Extract suggestions', memoryAIAnalyzing: 'Analyzing selected evidence…',
+  memoryAISessionSearch: 'Search conversation titles', memoryAISessionPagination: 'AI source conversation pages',
+  memoryAISelectedSessions: 'Selected conversations', memoryAIRemoveSession: 'Remove {title} from selection', memoryAINoSessionMatches: 'No conversation titles match this search.',
   memoryAIRequestFailed: 'The AI request failed. Check the endpoint, model, key, and network settings.',
   memoryAIRequestTimedOut: 'The AI request timed out or was canceled.', memoryAIEmptyEvidence: 'No selected messages are available to send.',
   memoryAINoSuggestions: 'The model returned no evidence-backed suggestions.', memoryAISaved: '{count} AI suggestions saved for review.',

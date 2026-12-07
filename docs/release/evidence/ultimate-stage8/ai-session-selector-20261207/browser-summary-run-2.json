@@ -1,0 +1,151 @@
+{
+  "status": "PASSED",
+  "scope": "The single authorized run2 of the unchanged AI-session-selector Chromium spec against the verified run2 production preview. Targeted synthetic-fixture browser evidence only.",
+  "testCount": 1,
+  "passed": 1,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "testDurationMs": 12299,
+  "playwrightDurationMs": 14639.217999999999,
+  "runnerDurationSeconds": 17.8215285,
+  "startedAt": "2026-12-08T00:37:43.589748+08:00",
+  "finishedAt": "2026-12-08T00:38:01.9992753+08:00",
+  "workers": 1,
+  "retries": 0,
+  "browser": "chromium",
+  "steps": [
+    {
+      "title": "thirty-one same-title sources and the unique oldest source are reachable through thirty-row pages",
+      "status": "PASSED",
+      "durationMs": 571
+    },
+    {
+      "title": "title search resets the page while four selections survive hidden results and remain removable",
+      "status": "PASSED",
+      "durationMs": 2137
+    },
+    {
+      "title": "five languages preserve source selections and keyboard navigation without narrow-screen overflow",
+      "status": "PASSED",
+      "durationMs": 2496
+    },
+    {
+      "title": "changing project clears source query, page, selection, synthetic key and an unsaved fact draft",
+      "status": "PASSED",
+      "durationMs": 1450
+    },
+    {
+      "title": "an explicit simulated-provider submit sends only selected sources and saves an unconfirmed proposal",
+      "status": "PASSED",
+      "durationMs": 994
+    }
+  ],
+  "verified": [
+    "UI Restore imports the real v8 synthetic 32-session backup; exact-ID pages contain 30 and 2 sources, including a reachable/selectable 31st same-title source and unique oldest title.",
+    "Title-only search covers NFKC/case matching, zero results and page-zero reset. Four-selection maximum, cancellation and hidden selected-source removal hold across pages/search.",
+    "Five languages at 390px preserve selection, support Enter paging/Space selection and show no checked-component horizontal overflow.",
+    "Switching project clears source query/page/selection, the browser-generated synthetic credential and an unsaved fact draft.",
+    "Read-only selector navigation produces no network request, no IDB record mutation calls and unchanged all-store count/content-digest snapshots.",
+    "One explicit simulated-provider POST has the expected model and Authorization digest, contains exactly the selected source IDs/content, excludes all unselected source markers and excludes the synthetic credential from its body.",
+    "While the provider response is held, search/page/checkbox/remove controls cannot be changed, record-write counts remain zero and database fingerprints remain unchanged.",
+    "After releasing the simulated response that requests status=confirmed, exactly one proposed card appears with its proposed label, no confirmed card appears, and the searchbox is enabled.",
+    "The saved record has origin=ai, status=proposed, statusHistory=[proposed] and no confirmationEventId.",
+    "After submit, session/revision fingerprints are unchanged; the database scan and checked browser storage contain no synthetic credential.",
+    "The final observed request inventory contains exactly the simulated-provider POST and zero blocked external requests."
+  ],
+  "priorFailure": {
+    "summary": "browser-summary-run-1.json",
+    "status": "FAILED",
+    "note": "The original failed run is preserved. Its missing-proposal assertion now passes in run2 without changing any spec bytes; run2 does not relabel run1 as passed."
+  },
+  "safety": {
+    "provider": "Playwright route stub only at https://threadpack-selector.example.invalid/v1/chat/completions.",
+    "traceFiles": 0,
+    "errorContextFiles": 0,
+    "failureSnapshotControlRestored": true,
+    "failureSnapshotControl": "PLAYWRIGHT_NO_COPY_PROMPT=1 only for the test subprocess; previous value or absence restored in finally. The successful run produced no error-context.md.",
+    "recordedTextScans": [
+      {
+        "path": "browser-results-run-2.json",
+        "bytes": 6158,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-execution-run-2.json",
+        "bytes": 7575,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-run-2.stdout.txt",
+        "bytes": 257,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-run-2.stderr.txt",
+        "bytes": 166,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-source-before-run-2.json",
+        "bytes": 4450,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-source-after-run-2.json",
+        "bytes": 4450,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-output-run-2/.last-run.json",
+        "bytes": 45,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      }
+    ],
+    "scanScope": "Seven actual run2 result/execution/stdout/stderr/source/output text artifacts scanned for the fixed synthetic credential prefix. No credential, Authorization value, raw headers or provider payload was printed. This scan conclusion is limited to the listed artifacts."
+  },
+  "evidence": {
+    "execution": "browser-execution-run-2.json",
+    "result": "browser-results-run-2.json",
+    "stdout": "browser-run-2.stdout.txt",
+    "stderr": "browser-run-2.stderr.txt",
+    "output": "browser-output-run-2/",
+    "sourceBefore": "browser-source-before-run-2.json",
+    "sourceAfter": "browser-source-after-run-2.json",
+    "buildSnapshot": "build-source-after-run-2.json",
+    "previewIdentity": "production-preview-identity-run-2.json"
+  },
+  "identity": {
+    "verifiedBuildInputCount": 18,
+    "recordedFileCount": 23,
+    "allRecordedFilesUnchanged": true,
+    "headUnchanged": true,
+    "servedPreviewUnchanged": true,
+    "previewBytes": 1488286,
+    "previewSha256": "eef3771f28ae4fc5ec505da6dd4d06f21d92ab8380244882b2f45d309be0b944",
+    "buildInvokedDuringRun": false,
+    "frozenSpec": {
+      "path": "tests/browser/memory-ai-session-selector.spec.ts",
+      "bytes": 26189,
+      "sha256": "b766cb7e62402a2b579c3725034524465c2e2995e1715f7115ddf63fd52cb541"
+    },
+    "frozenRunner": {
+      "path": "docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/browser-execute-run-2.ps1",
+      "bytes": 8201,
+      "sha256": "233cb59cde52dd2e47b9f90353b45622cd7571d06545b498b1d931a324d0ea87"
+    }
+  },
+  "limitations": [
+    "Only this one Chromium spec was run, with one worker and zero retries; no Firefox/WebKit, full suite or extra build was run by this task.",
+    "The synthetic backup and simulated provider do not verify real-provider compatibility, real credentials, OS storage failures, real MCP/client interaction or packaged distribution installation.",
+    "Post-response enabling is asserted for the searchbox. The test does not individually assert that every other control is re-enabled.",
+    "Source fingerprints cover the recorded selected inputs/artifacts; they are not an exhaustive dependency inventory."
+  ]
+}

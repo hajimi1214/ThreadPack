@@ -1,0 +1,217 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "memory-ai-session-selector.spec.ts",
+      "--config",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-playwright-run-1.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--reporter=list,json",
+      "--output",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-output-run-1"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-playwright-run-1.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-output-run-1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "memory-ai-session-selector.spec.ts",
+      "file": "memory-ai-session-selector.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "local AI sources remain reachable after thirty and only explicit simulated extraction sends selected evidence",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 20456,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.project-dialog').locator('.memory-fact.proposed')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.project-dialog').locator('.memory-fact.proposed')\u001b[22m\n\u001b[2m    14 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.project-dialog').locator('.memory-fact.proposed')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.project-dialog').locator('.memory-fact.proposed')\u001b[22m\n\u001b[2m    14 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:424:28\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:354:3",
+                    "location": {
+                      "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts",
+                      "column": 28,
+                      "line": 424
+                    },
+                    "snippet": " \u001b[90m 422 |\u001b[39m\n \u001b[90m 423 |\u001b[39m     \u001b[36mconst\u001b[39m proposal \u001b[33m=\u001b[39m dialog\u001b[33m.\u001b[39mlocator(\u001b[32m'.memory-fact.proposed'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 424 |\u001b[39m     \u001b[36mawait\u001b[39m expect(proposal)\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 425 |\u001b[39m     \u001b[36mawait\u001b[39m expect(proposal)\u001b[33m.\u001b[39mtoContainText(english\u001b[33m.\u001b[39mmemoryStatusProposed)\u001b[33m;\u001b[39m\n \u001b[90m 426 |\u001b[39m     \u001b[36mawait\u001b[39m expect(dialog\u001b[33m.\u001b[39mlocator(\u001b[32m'.memory-fact.confirmed'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 427 |\u001b[39m     \u001b[36mawait\u001b[39m expect(query())\u001b[33m.\u001b[39mtoBeEnabled()\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts",
+                        "column": 28,
+                        "line": 424
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.project-dialog').locator('.memory-fact.proposed')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.project-dialog').locator('.memory-fact.proposed')\u001b[22m\n\u001b[2m    14 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n  422 |\n  423 |     const proposal = dialog.locator('.memory-fact.proposed');\n> 424 |     await expect(proposal).toHaveCount(1);\n      |                            ^\n  425 |     await expect(proposal).toContainText(english.memoryStatusProposed);\n  426 |     await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(0);\n  427 |     await expect(query()).toBeEnabled();\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:424:28\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:354:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "thirty-one same-title sources and the unique oldest source are reachable through thirty-row pages",
+                      "duration": 589
+                    },
+                    {
+                      "title": "title search resets the page while four selections survive hidden results and remain removable",
+                      "duration": 2066
+                    },
+                    {
+                      "title": "five languages preserve source selections and keyboard navigation without narrow-screen overflow",
+                      "duration": 2255
+                    },
+                    {
+                      "title": "changing project clears source query, page, selection, synthetic key and an unsaved fact draft",
+                      "duration": 1519
+                    },
+                    {
+                      "title": "an explicit simulated-provider submit sends only selected sources and saves an unconfirmed proposal",
+                      "duration": 5810,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.project-dialog').locator('.memory-fact.proposed')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.project-dialog').locator('.memory-fact.proposed')\u001b[22m\n\u001b[2m    14 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.project-dialog').locator('.memory-fact.proposed')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.project-dialog').locator('.memory-fact.proposed') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.project-dialog').locator('.memory-fact.proposed')\u001b[22m\n\u001b[2m    14 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:424:28\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts:354:3",
+                        "location": {
+                          "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts",
+                          "column": 28,
+                          "line": 424
+                        },
+                        "snippet": " \u001b[90m 422 |\u001b[39m\n \u001b[90m 423 |\u001b[39m     \u001b[36mconst\u001b[39m proposal \u001b[33m=\u001b[39m dialog\u001b[33m.\u001b[39mlocator(\u001b[32m'.memory-fact.proposed'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 424 |\u001b[39m     \u001b[36mawait\u001b[39m expect(proposal)\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 425 |\u001b[39m     \u001b[36mawait\u001b[39m expect(proposal)\u001b[33m.\u001b[39mtoContainText(english\u001b[33m.\u001b[39mmemoryStatusProposed)\u001b[33m;\u001b[39m\n \u001b[90m 426 |\u001b[39m     \u001b[36mawait\u001b[39m expect(dialog\u001b[33m.\u001b[39mlocator(\u001b[32m'.memory-fact.confirmed'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 427 |\u001b[39m     \u001b[36mawait\u001b[39m expect(query())\u001b[33m.\u001b[39mtoBeEnabled()\u001b[33m;\u001b[39m"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-07T15:22:59.007Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-output-run-1\\memory-ai-session-selector-4e9a0-ion-sends-selected-evidence-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-ai-session-selector.spec.ts",
+                    "column": 28,
+                    "line": 424
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "47fa6c8e0671edd4f653-74ddc5b18964244790aa",
+          "file": "memory-ai-session-selector.spec.ts",
+          "line": 176,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T15:22:57.787Z",
+    "duration": 25089.338,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

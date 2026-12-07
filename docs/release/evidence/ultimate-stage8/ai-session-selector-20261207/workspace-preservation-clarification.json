@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-07",
+  "kind": "read-only-preservation-hash-interpretation-correction",
+  "reviewerRole": "devops-engineer",
+  "sourceAgent": "/root/reading_expiry_sync",
+  "scope": "Existing private preservation manifest and checkpoint5 fields only; no workspace rescan, user-content read or file write in the clarification check.",
+  "currentManifestSha256": "1545e3e46fd10ce04f31974d4daa987e77b6065d60c455c0b96f34819bd00c24",
+  "currentManifestCreatedAndModifiedAtAsiaShanghai": "2026-12-07T10:43:06+08:00",
+  "checkpoint5RecordedAtAsiaShanghai": "2026-12-07T14:39:21+08:00",
+  "misinterpretedBaselineSha256": "99160d09ef5145c33cd21f8a9bf358f098f1c2b7c1c8ca748efe43e1d4e95ee9",
+  "correction": "The checkpoint5 baselineSha256 equals the old hash of main's existing night-progress document, not the whole preservation manifest. The earlier manifest mismatch conclusion is withdrawn because it compared different objects.",
+  "manifestHashStableWithinSyncRun": true,
+  "manifestWrittenBySyncRun": false,
+  "oldWholeManifestSha256": "NOT VERIFIED",
+  "manifestOriginalAuthor": "NOT VERIFIED",
+  "existingNightProgressChange": "Remains covered by checkpoint5's existing observation and matching private preservation copy; no user content is included here.",
+  "limitation": "This correction does not promote an unknown historical whole-manifest hash to VERIFIED and does not replace the existing workspace preservation evidence. No new root workspace rescan is claimed."
+}

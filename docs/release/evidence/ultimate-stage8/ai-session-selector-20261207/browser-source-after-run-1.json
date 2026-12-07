@@ -1,0 +1,118 @@
+{
+  "recordedAt": "2026-12-07T23:23:23.0757432+08:00",
+  "head": "0d92e10091509e102d8c8fb7b7a26ca5054fe55e",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "scope": "Verified integrated-build inputs, selector spec, base/isolated Playwright configuration, runner and HTML/CLI. Preview bytes fetched from port 4367. Not an exhaustive dependency inventory.",
+  "files": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 86867,
+      "sha256": "202e83406194feff8ff407a8c6b44dd824aa028b5140423e0cd74e95c3d385fa"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "bytes": 35583,
+      "sha256": "6e4e7a6d791677d86db106c2d96c5b0d856c4c5d23309afab351b0c053671634"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 50284,
+      "sha256": "ac7a7769ffffe9c534f3610926d3bc7e2c27a4305e596e73363a794bd3e59c52"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 48131,
+      "sha256": "c426fe816255cbe09ef50e1dde45a2f0837d5430c5a7aebc0d081db85d7157fa"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 63699,
+      "sha256": "8ddb24a447624087799786dd41001927c610914cb7fb0de0c6bf39dea2bd682b"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 58375,
+      "sha256": "2f6cd8da7825fe140e46767d17f2cdf2e8e2f1110d9fdf69fc44727dccc9932a"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 56752,
+      "sha256": "42525647790140c6a945caabf5b7cc5257b9eb50a91b98aff6b40063a09de7d5"
+    },
+    {
+      "path": "tests/browser/memory-ai-session-selector.spec.ts",
+      "bytes": 26189,
+      "sha256": "b766cb7e62402a2b579c3725034524465c2e2995e1715f7115ddf63fd52cb541"
+    },
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "bytes": 77701,
+      "sha256": "e89ac1419511ae22f52b09bffa9dd0c0cbf5d7ebfbcc7b02faf3ad1106cd1300"
+    },
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 275109,
+      "sha256": "7e457ef1a4488103d8aaff178996ff1155089c4e9374d031f0213468b7b49772"
+    },
+    {
+      "path": "src/projects/memory-ai.ts",
+      "bytes": 5464,
+      "sha256": "61d477ecd9cb96170819d477485d406a50f09f0b58cd1f42901ee4a5d9677ffb"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "playwright.config.ts",
+      "bytes": 1167,
+      "sha256": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/browser-playwright-run-1.config.ts",
+      "bytes": 389,
+      "sha256": "c540f1c537f7934396adf83620c64f65796f13bcbc840fb98833be892723e675"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/ai-session-selector-20261207/browser-execute-run-1.ps1",
+      "bytes": 8073,
+      "sha256": "cc99e026b39e72fcfe8201e0dce637c9a411e67861eeba51e2e10e72fcff2ee4"
+    },
+    {
+      "path": "dist/index.html",
+      "bytes": 1518987,
+      "sha256": "db6a98215d74e23baf05b6fa5ac93031ea7c4ac233586d78b707b6d18fd51a4a"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 382913,
+      "sha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2"
+    }
+  ],
+  "preview": {
+    "url": "http://127.0.0.1:4367/",
+    "bytes": 1518987,
+    "sha256": "db6a98215d74e23baf05b6fa5ac93031ea7c4ac233586d78b707b6d18fd51a4a"
+  }
+}

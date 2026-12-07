@@ -437,6 +437,8 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   memoryAIEnable: 'Activer les suggestions IA pour cette session', memoryAIEndpoint: 'Point de terminaison Chat Completions', memoryAIModel: 'Modèle',
   memoryAIKey: 'Clé API · mémoire uniquement', memoryAIPrivacy: 'La requête envoie l’état du projet, les résumés des faits confirmés et uniquement les extraits cochés. Les résultats IA restent des propositions jusqu’à vérification.',
   memoryAISelectSessions: 'Choisir jusqu’à quatre conversations à envoyer', memoryAIAnalyze: 'Extraire des suggestions', memoryAIAnalyzing: 'Analyse des preuves choisies…',
+  memoryAISessionSearch: 'Rechercher les titres des conversations', memoryAISessionPagination: 'Pages des conversations sources IA',
+  memoryAISelectedSessions: 'Conversations sélectionnées', memoryAIRemoveSession: 'Retirer {title} de la sélection', memoryAINoSessionMatches: 'Aucun titre de conversation ne correspond à cette recherche.',
   memoryAIRequestFailed: 'Échec de la requête IA. Vérifiez le point de terminaison, le modèle, la clé et le réseau.',
   memoryAIRequestTimedOut: 'La requête IA a expiré ou a été annulée.', memoryAIEmptyEvidence: 'Aucun message sélectionné à envoyer.',
   memoryAINoSuggestions: 'Le modèle n’a fourni aucune suggestion étayée.', memoryAISaved: '{count} suggestions IA enregistrées pour vérification.',

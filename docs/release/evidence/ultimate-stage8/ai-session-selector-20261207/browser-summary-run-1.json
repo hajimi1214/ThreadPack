@@ -1,0 +1,132 @@
+{
+  "status": "FAILED",
+  "scope": "The first and only Chromium run of tests/browser/memory-ai-session-selector.spec.ts against the verified existing production preview. This is targeted synthetic-fixture browser evidence; no real provider call, packaging/install validation or complete browser suite.",
+  "testCount": 1,
+  "passed": 0,
+  "failed": 1,
+  "flaky": 0,
+  "testDurationMs": 20456,
+  "runnerDurationSeconds": 28.107215,
+  "workers": 1,
+  "retries": 0,
+  "browser": "chromium",
+  "steps": [
+    {
+      "title": "thirty-one same-title sources and the unique oldest source are reachable through thirty-row pages",
+      "status": "PASSED",
+      "durationMs": 589
+    },
+    {
+      "title": "title search resets the page while four selections survive hidden results and remain removable",
+      "status": "PASSED",
+      "durationMs": 2066
+    },
+    {
+      "title": "five languages preserve source selections and keyboard navigation without narrow-screen overflow",
+      "status": "PASSED",
+      "durationMs": 2255
+    },
+    {
+      "title": "changing project clears source query, page, selection, synthetic key and an unsaved fact draft",
+      "status": "PASSED",
+      "durationMs": 1519
+    },
+    {
+      "title": "an explicit simulated-provider submit sends only selected sources and saves an unconfirmed proposal",
+      "status": "FAILED",
+      "durationMs": 5810
+    }
+  ],
+  "failure": {
+    "location": "tests/browser/memory-ai-session-selector.spec.ts:424:28",
+    "expected": "One visible .memory-fact.proposed after the explicit simulated provider response.",
+    "actual": "Zero .memory-fact.proposed elements until the 5000ms assertion timeout.",
+    "reproduction": [
+      "Import the synthetic 32-session v8 fixture through Restore backup and keep the initial empty project B.",
+      "Complete the local selector navigation/search/selection/language/project-reset steps.",
+      "Select selector-031 and selector-001; submit to the exact reserved .invalid route stub with the browser-generated synthetic credential.",
+      "The held stub receives the selected-source request; all pre-response assertions complete. Release the stub response containing a source-backed fact with status=confirmed.",
+      "Observe that the expected proposed memory card does not appear before the assertion timeout."
+    ],
+    "classification": "Root cause unconfirmed. Independent debugger owns diagnosis; the test failure is not relabeled as a product defect or a harness defect yet."
+  },
+  "verifiedBeforeFailure": [
+    "30/2 exact-ID paging and selection of the 31st same-title conversation.",
+    "Title-only search, NFKC and case matching, zero results, query reset to page zero.",
+    "Maximum four selections, selected checkbox remains cancellable, hidden selected rows removable across pages/search.",
+    "Five languages at 390px, Enter page navigation, Space selection and no checked horizontal overflow.",
+    "Project switch clears AI query/page/selection/synthetic credential and unsaved fact draft.",
+    "Navigation stages assert no network request, zero IDBObjectStore add/put/delete/clear calls and unchanged all-store count/content-digest snapshots.",
+    "Exact simulated-provider request count/model/selected IDs/content and Authorization digest were validated in memory; no unselected body marker or synthetic credential in provider body.",
+    "During held response, search/page/checkbox/remove controls cannot be changed, record-write counts remain zero and database fingerprints remain unchanged."
+  ],
+  "notReached": [
+    "The expected proposal card, status label and no-confirmed-card assertions.",
+    "Post-response re-enabled control assertions.",
+    "Saved memory origin/status/history/no-confirmation-event verification.",
+    "Post-submit session/revision fingerprints and synthetic credential persistence checks.",
+    "Final exact request inventory and blocked-external-request count assertion after submit."
+  ],
+  "safety": {
+    "provider": "Playwright route stub only at https://threadpack-selector.example.invalid/v1/chat/completions.",
+    "traceFiles": 0,
+    "failureSnapshotControlRestored": true,
+    "contextNote": "error-context.md exists and contains failure details plus a static test-source excerpt. PLAYWRIGHT_NO_COPY_PROMPT suppresses the automatic page aria snapshot portion, not the complete context file. Do not claim the context file was not generated.",
+    "recordedTextScans": [
+      {
+        "path": "browser-results-run-1.json",
+        "bytes": 14951,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-run-1.stdout.txt",
+        "bytes": 2116,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-run-1.stderr.txt",
+        "bytes": 166,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-output-run-1/.last-run.json",
+        "bytes": 96,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      },
+      {
+        "path": "browser-output-run-1/memory-ai-session-selector-4e9a0-ion-sends-selected-evidence-chromium/error-context.md",
+        "bytes": 9672,
+        "containsSyntheticKeyPrefix": false,
+        "containsPageSnapshotSection": false
+      }
+    ],
+    "scanScope": "Every observed text result/stdout/stderr/output artifact scanned for the fixed synthetic credential prefix; no full credential or Authorization value was printed. Absence of the prefix is limited to these recorded text artifacts."
+  },
+  "evidence": {
+    "execution": "browser-execution-run-1.json",
+    "result": "browser-results-run-1.json",
+    "stdout": "browser-run-1.stdout.txt",
+    "stderr": "browser-run-1.stderr.txt",
+    "output": "browser-output-run-1/",
+    "sourceBefore": "browser-source-before-run-1.json",
+    "sourceAfter": "browser-source-after-run-1.json"
+  },
+  "identity": {
+    "recordedFileCount": 21,
+    "allRecordedFilesUnchanged": true,
+    "headUnchanged": true,
+    "servedPreviewUnchanged": true,
+    "previewBytes": 1518987,
+    "previewSha256": "db6a98215d74e23baf05b6fa5ac93031ea7c4ac233586d78b707b6d18fd51a4a",
+    "buildInvokedDuringRun": false
+  },
+  "limitations": [
+    "Only Chromium and this one spec were run; no Firefox/WebKit or full suite.",
+    "Synthetic backup fixture and simulated provider do not verify a real provider, real credential, OS storage failure, real MCP/client or packaged distribution.",
+    "Four completed steps do not make the combined test pass. The failed original run and frozen source are preserved without automatic retries or edits."
+  ]
+}

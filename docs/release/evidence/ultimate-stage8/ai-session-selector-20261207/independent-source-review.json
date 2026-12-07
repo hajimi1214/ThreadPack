@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-07",
+  "kind": "independent-static-source-review-summary",
+  "reviewerRole": "code-reviewer",
+  "scope": "Seven frozen production files, new browser spec, isolated config and final execution runner. No runtime tests were performed by this review.",
+  "reviewedInputs": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 86867,
+      "sha256": "202e83406194feff8ff407a8c6b44dd824aa028b5140423e0cd74e95c3d385fa"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "bytes": 35583,
+      "sha256": "6e4e7a6d791677d86db106c2d96c5b0d856c4c5d23309afab351b0c053671634"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 50284,
+      "sha256": "ac7a7769ffffe9c534f3610926d3bc7e2c27a4305e596e73363a794bd3e59c52"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 48131,
+      "sha256": "c426fe816255cbe09ef50e1dde45a2f0837d5430c5a7aebc0d081db85d7157fa"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 63699,
+      "sha256": "8ddb24a447624087799786dd41001927c610914cb7fb0de0c6bf39dea2bd682b"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 58375,
+      "sha256": "2f6cd8da7825fe140e46767d17f2cdf2e8e2f1110d9fdf69fc44727dccc9932a"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 56752,
+      "sha256": "42525647790140c6a945caabf5b7cc5257b9eb50a91b98aff6b40063a09de7d5"
+    },
+    {
+      "path": "tests/browser/memory-ai-session-selector.spec.ts",
+      "bytes": 26189,
+      "sha256": "b766cb7e62402a2b579c3725034524465c2e2995e1715f7115ddf63fd52cb541"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-playwright-run-1.config.ts",
+      "bytes": 389,
+      "sha256": "c540f1c537f7934396adf83620c64f65796f13bcbc840fb98833be892723e675"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage8\\ai-session-selector-20261207\\browser-execute-run-1.ps1",
+      "bytes": 8073,
+      "sha256": "cc99e026b39e72fcfe8201e0dce637c9a411e67861eeba51e2e10e72fcff2ee4"
+    }
+  ],
+  "remainingBlockingFindings": [],
+  "requiredChanges": [],
+  "preExecutionFinding": {
+    "severity": "BLOCKER",
+    "status": "FIXED BEFORE BROWSER EXECUTION",
+    "location": "browser-execute-run-1.ps1:74",
+    "problem": "Playwright automatic error-context AI-mode aria snapshots can include input values even when tracing is off.",
+    "evidence": "Reviewer read the installed Playwright snapshot implementation and final runner; no browser reproduction was started.",
+    "fix": "Set PLAYWRIGHT_NO_COPY_PROMPT=1 only while running the Playwright child; finally restore the previous value or previous absence without recording its contents.",
+    "boundary": "Not a browser test failure and no observed real credential disclosure."
+  },
+  "conclusions": [
+    "Full title index searched with NFKC and locale lowercase before 30-row paging; query reset and result-shrink clamp.",
+    "Selected IDs remain independent with maximum four and visible removal for hidden/unavailable choices.",
+    "New navigation, selection and remove controls and handlers are guarded while AI is busy.",
+    "Project-key remount, JSX title escaping and existing AI request/parser/trust/limits retained.",
+    "Spec uses only exact reserved .invalid route stub; no persisted raw headers/body/Authorization; trace, screenshot and video are off; isolated config does not build."
+  ],
+  "staticOnlyBoundaries": [
+    "Unavailable-source ID fallback and page shrink after refresh are source-reviewed, without claimed browser coverage.",
+    "Title filtering still scans the complete loaded title index; no performance acceptance.",
+    "No complete suite, other browser/OS, installation or real-client validation."
+  ]
+}

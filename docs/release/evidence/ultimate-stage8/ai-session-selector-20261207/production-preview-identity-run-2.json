@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-08T00:30:32.1213772+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "servedHtmlBytes": 1488286,
+  "servedHtmlSha256": "eef3771f28ae4fc5ec505da6dd4d06f21d92ab8380244882b2f45d309be0b944",
+  "localHtmlBytes": 1488286,
+  "localHtmlSha256": "eef3771f28ae4fc5ec505da6dd4d06f21d92ab8380244882b2f45d309be0b944",
+  "exactHtmlMatch": true,
+  "cliSha256": "d7c4f7273158b76368aa28eed8f9cde666272d2d78a261da9dd299a5f7ce70e2",
+  "sourceHead": "0d92e10091509e102d8c8fb7b7a26ca5054fe55e",
+  "scope": "Reused production preview identity after the saved-message-ID compatibility fix. Not runtime, installation or real-client validation."
+}

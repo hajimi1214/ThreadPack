@@ -1,0 +1,20 @@
+{
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build"
+  ],
+  "logicalCommand": "npm run build",
+  "cwd": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "startedAt": "2026-12-07T22:48:08.200728+08:00",
+  "finishedAt": "2026-12-07T22:48:39.400897+08:00",
+  "elapsedSeconds": 30.82846189999691,
+  "exitCode": 0,
+  "sourceHeadBefore": "0d92e10091509e102d8c8fb7b7a26ca5054fe55e",
+  "sourceHeadAfter": "0d92e10091509e102d8c8fb7b7a26ca5054fe55e",
+  "inputHashesStable": true,
+  "stdout": "integrated-build-run-1.stdout.txt",
+  "stderr": "integrated-build-run-1.stderr.txt",
+  "scope": "TypeScript --noEmit plus production Web and CLI build on the frozen uncommitted AI-selector increment. The base HEAD does not identify these edits. No runtime/product suite or real clients are executed by this command."
+}

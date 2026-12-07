@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownToLine, Check, Clipboard, Download, KeyRound, LoaderCircle, Plus, Search, ShieldAlert, Sparkles, X } from 'lucide-react';
-import { parseInput } from '../core';
 import type { Message } from '../core';
 import type { Lang, TranslationKey } from '../i18n';
 import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from './store';
@@ -10,7 +9,7 @@ import {
   revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
-import { canAttestEvidenceRelation } from './evidence-binding';
+import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
@@ -36,6 +35,7 @@ interface Props {
 }
 
 const MAX_AI_SESSIONS = 4;
+const AI_SESSION_PAGE_SIZE = 30;
 const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
@@ -130,10 +130,11 @@ function memoryStatusEventTrust(change: MemoryStatusChange,
 }
 
 function safeEvidenceMessages(content: string): Message[] {
-  const archive = parseInput(content, 'threadpack-session.jsonl');
-  const conversation = archive.conversations[0];
-  if (!conversation) return [];
-  return conversation.history?.messages ?? conversation.messages;
+  // Saved evidence IDs must match the binding index; the general importer
+  // renumbers messages and cannot preserve every supported backup's IDs.
+  return [...indexEvidenceMessages(content)].map(([id, message]) => ({
+    id, ...message, role: message.role as Message['role'],
+  }));
 }
 
 async function readBoundedResponse(response: Response, maxBytes: number): Promise<string> {
@@ -240,6 +241,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [aiModel, setAiModel] = useState('gpt-4.1-mini');
   const [aiKey, setAiKey] = useState('');
   const [selectedAISessions, setSelectedAISessions] = useState<string[]>([]);
+  const [aiSessionQuery, setAISessionQuery] = useState('');
+  const [aiSessionPage, setAISessionPage] = useState(0);
   const [aiBusy, setAiBusy] = useState(false);
   const aiController = useRef<AbortController | null>(null);
   const aiUserCancelled = useRef(false);
@@ -256,6 +259,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     return [...byId.values()];
   }, [sessionStates, sessions]);
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
+  const aiSessionNumberFormatter = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const filteredAISessions = useMemo(() => {
+    const normalizedQuery = aiSessionQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
+    return normalizedQuery ? sessionChoices.filter(session =>
+      session.title.normalize('NFKC').toLocaleLowerCase(lang).includes(normalizedQuery)) : sessionChoices;
+  }, [aiSessionQuery, lang, sessionChoices]);
+  const aiSessionPageCount = Math.max(1, Math.ceil(filteredAISessions.length / AI_SESSION_PAGE_SIZE));
+  const currentAISessionPage = Math.min(aiSessionPage, aiSessionPageCount - 1);
+  const visibleAISessions = filteredAISessions.slice(currentAISessionPage * AI_SESSION_PAGE_SIZE,
+    (currentAISessionPage + 1) * AI_SESSION_PAGE_SIZE);
+  // Keep the clamped page after a refresh so later results do not reopen an obsolete page.
+  useEffect(() => { setAISessionPage(page => Math.min(page, aiSessionPageCount - 1)); }, [aiSessionPageCount]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, projectionAsOf, project.id), [facts, project.id, projectionAsOf]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
@@ -774,6 +789,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   function toggleAISession(sessionId: string) {
+    if (aiBusy) return;
     setSelectedAISessions(current => current.includes(sessionId)
       ? current.filter(id => id !== sessionId)
       : current.length < MAX_AI_SESSIONS ? [...current, sessionId] : current);
@@ -1111,7 +1127,37 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <label><span>{t.memoryAIEndpoint}</span><input autoComplete="url" maxLength={2000} value={aiEndpoint} onChange={event => setAiEndpoint(event.target.value)} /></label>
         <label><span>{t.memoryAIModel}</span><input autoComplete="off" maxLength={200} value={aiModel} onChange={event => setAiModel(event.target.value)} /></label>
         <label><span>{t.memoryAIKey}</span><input type="password" autoComplete="new-password" maxLength={5000} value={aiKey} onChange={event => setAiKey(event.target.value)} /></label>
-        <fieldset className="memory-ai-sessions"><legend>{t.memoryAISelectSessions}</legend>{sessionChoices.slice(0, 30).map(session => <label key={session.id}><input type="checkbox" checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS} /><span>{session.title} · v{session.currentVersion}</span></label>)}</fieldset>
+        <div className="memory-ai-session-selector">
+          <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy} onChange={event => { if (aiBusy) return; setAISessionQuery(event.target.value); setAISessionPage(0); }} /></label>
+          <fieldset className="memory-ai-sessions" disabled={aiBusy}>
+            <legend>{t.memoryAISelectSessions}</legend>
+            {visibleAISessions.map(session => <label key={session.id} data-session-id={session.id}>
+              <input type="checkbox" data-session-id={session.id} checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={aiBusy || (!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS)} />
+              <span>{session.title} · v{session.currentVersion}</span>
+            </label>)}
+            {!visibleAISessions.length && <p className="memory-ai-session-empty">{aiSessionQuery.trim() ? t.memoryAINoSessionMatches : t.projectNoSessions}</p>}
+          </fieldset>
+          <p className="memory-ai-session-range" role="status">{t.projectSessionRange
+            .replace('{start}', aiSessionNumberFormatter.format(filteredAISessions.length ? currentAISessionPage * AI_SESSION_PAGE_SIZE + 1 : 0))
+            .replace('{end}', aiSessionNumberFormatter.format(currentAISessionPage * AI_SESSION_PAGE_SIZE + visibleAISessions.length))
+            .replace('{total}', aiSessionNumberFormatter.format(filteredAISessions.length))}</p>
+          {aiSessionPageCount > 1 && <nav className="memory-ai-session-pagination" aria-label={t.memoryAISessionPagination}>
+            <button className="button secondary small" disabled={aiBusy || currentAISessionPage === 0} onClick={() => { if (!aiBusy) setAISessionPage(currentAISessionPage - 1); }}>{t.prev}</button>
+            <span>{t.projectSessionPage.replace('{page}', aiSessionNumberFormatter.format(currentAISessionPage + 1))
+              .replace('{pages}', aiSessionNumberFormatter.format(aiSessionPageCount))}</span>
+            <button className="button secondary small" disabled={aiBusy || currentAISessionPage + 1 >= aiSessionPageCount} onClick={() => { if (!aiBusy) setAISessionPage(currentAISessionPage + 1); }}>{t.next}</button>
+          </nav>}
+          {selectedAISessions.length > 0 && <div className="memory-ai-selected-sessions">
+            <h4>{t.memoryAISelectedSessions} · {aiSessionNumberFormatter.format(selectedAISessions.length)} / {aiSessionNumberFormatter.format(MAX_AI_SESSIONS)}</h4>
+            <ul aria-label={t.memoryAISelectedSessions}>{selectedAISessions.map(sessionId => {
+              const session = currentProjectSession.get(sessionId);
+              const title = session?.title ?? sessionId;
+              return <li key={sessionId} data-session-id={sessionId}><span>{title}{session && ` · v${session.currentVersion}`}</span>
+                <button className="icon-button muted" aria-label={t.memoryAIRemoveSession.replace('{title}', title)} title={t.memoryAIRemoveSession.replace('{title}', title)} disabled={aiBusy} onClick={() => toggleAISession(sessionId)}><X size={13} /></button>
+              </li>;
+            })}</ul>
+          </div>}
+        </div>
         <button className="button secondary small" disabled={aiBusy || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
       </div>}
     </details>

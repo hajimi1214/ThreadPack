@@ -329,6 +329,8 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryAIEnable: 'このセッションで AI 提案を有効にする', memoryAIEndpoint: 'Chat Completions エンドポイント', memoryAIModel: 'モデル',
   memoryAIKey: 'API キー · メモリ内のみ', memoryAIPrivacy: 'プロジェクトの状態、確認済み事実の要約、選択した会話の抜粋だけをこのエンドポイントへ送信します。AI の結果は確認されるまで提案です。',
   memoryAISelectSessions: '送信する会話を最大 4 件選択', memoryAIAnalyze: '提案を抽出', memoryAIAnalyzing: '選択した証拠を分析中…',
+  memoryAISessionSearch: '会話のタイトルを検索', memoryAISessionPagination: 'AI ソース会話のページ',
+  memoryAISelectedSessions: '選択した会話', memoryAIRemoveSession: '「{title}」の選択を解除', memoryAINoSessionMatches: '検索に一致する会話のタイトルはありません。',
   memoryAIRequestFailed: 'AI リクエストに失敗しました。エンドポイント、モデル、キー、ネットワークを確認してください。',
   memoryAIRequestTimedOut: 'AI リクエストがタイムアウトまたはキャンセルされました。', memoryAIEmptyEvidence: '送信できるメッセージがありません。',
   memoryAINoSuggestions: '証拠付きの提案は返されませんでした。', memoryAISaved: 'AI の提案 {count} 件を確認待ちで保存しました。',
