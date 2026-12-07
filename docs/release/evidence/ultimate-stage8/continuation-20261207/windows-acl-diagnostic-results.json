@@ -1,0 +1,42 @@
+{
+  "originalFullSuite": {
+    "passed": 286,
+    "exitCode": 1,
+    "rootCause": "NOT VERIFIED",
+    "failed": 1,
+    "skipped": 1
+  },
+  "originalFocusedDiagnostic": {
+    "passed": 1,
+    "exitCode": 0,
+    "failed": 0
+  },
+  "faultBefore": {
+    "passed": 0,
+    "exitCode": 1,
+    "failed": 3
+  },
+  "faultFinal": {
+    "exitCode": 0,
+    "includes": "Real execFileSync child stderr capture using synthetic marker",
+    "failed": 0,
+    "passed": 4
+  },
+  "realAclAfterClassification": {
+    "passed": 1,
+    "exitCode": 0,
+    "scope": "Before final stdio:pipe-only addition",
+    "failed": 0
+  },
+  "initialTypecheck": {
+    "reason": "Mock overload cast subsequently corrected",
+    "exitCode": 2
+  },
+  "lastTypecheck": {
+    "reason": "Concurrent conflict UI locale key additions missing in es/fr/ja; no CLI/test diagnostics",
+    "exitCode": 2
+  },
+  "subprocessTimeoutMs": 5000,
+  "subprocessStderr": "Captured with explicit pipe; never included in sanitized errors",
+  "fullSuiteRerun": "NOT RUN"
+}

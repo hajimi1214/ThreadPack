@@ -25,6 +25,10 @@ The generated token is a bearer secret. The MCP server accepts it through an env
 
 The registry is a local authorization file, not a cryptographically signed trust root. A malicious process running as the same OS user may be able to read the client configuration or alter the registry. This design does not provide remote transport, cross-user authorization, network revocation, or OS sandboxing. External MCP client metadata received in `initialize` remains untrusted and is recorded separately from the authenticated local principal.
 
+Windows ACL checks have a 5000 ms subprocess limit and fail closed. Errors distinguish a timeout, supported process-launch error codes, an exit code and invalid output, while retaining the registry security error prefix. Raw PowerShell stdout/stderr, script text and local paths are not included in those diagnostics; explicit piped stdio also prevents Node from forwarding raw child stderr. A timeout can be retried after the device is less busy. A process-launch error calls for checking Windows PowerShell availability. Neither condition permits skipping the ACL check or relaxing directory permissions.
+
 ## Evidence
 
 `tests/mcp.test.ts` covers one-time issue output, hash-only registry storage, hidden token material in list output, exact project scoping, write-grant enforcement, token rotation, revocation, live-session revocation, unchanged project backups, and Windows ACL broadening rejection on Windows. The actual WorkBuddy, Codex, and Claude Code configuration and model behavior must be verified separately for each supported client version.
+
+`tests/mcp-registry-acl-errors.test.ts` covers safe failure categories, invalid-output rejection, actual failed-child stderr containment, refusal to cache failed checks and cleanup after credential-protection failure. The latest complete-suite intermittent ACL failure remains recorded separately from passing focused diagnostics in `docs/release/phase-reports/ultimate-stage7-windows-acl-diagnostics.md`.

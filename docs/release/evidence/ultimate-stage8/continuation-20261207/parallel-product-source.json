@@ -1,0 +1,55 @@
+{
+  "scope": "Production build and Chromium conflict-review flow executed on these source blobs. ACL four-case final targeted results recorded separately.",
+  "sourceFiles": [
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "gitBlob": "e4fdebf119c66e7c43205bc83adc60aefd52283d",
+      "sha256Canonical": "cac029d44c7f5d1236c80e399927e1efb6f6077c18f78b8ceb73b9b485534c2a"
+    },
+    {
+      "path": "tests/mcp-registry-acl-errors.test.ts",
+      "gitBlob": "09c164558da38d2f2ac8759b46a8d96b4c2fd413",
+      "sha256Canonical": "1766274a53ab4bf6ea45b3e9ff784b35bfd9b5c29e4b65cc712908ae252caa00"
+    },
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "gitBlob": "27cbd15be8fc9ce504ad4e688775ecba41233363",
+      "sha256Canonical": "cbdc69f3b4de3f874479d8fe5b209f9e4663c73e631d0e5e8b5a657e19712c39"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "7f7f492b9e14989a0c88a17e712ab4bb5f5f3bbd",
+      "sha256Canonical": "0d886656cef6020b3bc65fb4557de517eb483b31fd7ae7ee9b44f9ee39e89ebe"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "gitBlob": "3b5a452783dc8201737feef1704d26aff26121f6",
+      "sha256Canonical": "dffb90db9bbac1516911a80dacaac639424f1126d6b25c1bd23b051ba1e73cf1"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "gitBlob": "13bba65c259640e21029277aefafd8d34f69e9df",
+      "sha256Canonical": "e6511811694abbf139ed9a512ce13a38229d3b551f8caf28e4ec11ce0e85de5e"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "gitBlob": "15822a0cc8dfd43baec8809ba0040e5f142311a0",
+      "sha256Canonical": "b19af551b6a29a421b88a3ad25738f084b1871fff61912cea3164994d23522dc"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "gitBlob": "b0a7a1c5f760c4bde35d2461afda8cc727f09100",
+      "sha256Canonical": "b61774659cb0e9450f7a8c58960f26e179d0239fd5b3db9424c1ab1536542850"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "gitBlob": "89d0fec04d824287339fd116fb07c19d7082c6fa",
+      "sha256Canonical": "903c3b6d693e76cd49454c951dc358e8499302242adc1813c8360717c226ebdb"
+    },
+    {
+      "path": "tests/browser/memory-conflict-review.spec.ts",
+      "gitBlob": "80c48de96a31e9d002ce7baedda68ec5a7c0c6f8",
+      "sha256Canonical": "4258066fc952f870dafaf19f2a84668c1d71281cd233ada369d3f355619cb9c4"
+    }
+  ]
+}

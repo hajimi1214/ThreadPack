@@ -1,0 +1,22 @@
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1372,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1259,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1136,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1253,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1239,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1360,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1512,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1447,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1280,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1149,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1163,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1353,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+ACL_PROCESS_DIAGNOSTIC {"durationMs":1605,"outcome":"completed","code":null,"status":null,"signal":null,"stdoutBytes":null,"stderrBytes":null}
+✔ Windows MCP client registries reject ACL grants to other accounts (19255.2223ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19743.2931

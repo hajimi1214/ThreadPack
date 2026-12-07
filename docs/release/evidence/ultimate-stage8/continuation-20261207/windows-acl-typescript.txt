@@ -1,0 +1,6 @@
+
+> threadpack@1.7.1 check
+> tsc --noEmit
+
+tests/mcp-registry-acl-errors.test.ts(24,23): error TS2352: Conversion of type '() => string' to type '{ (file: string): NonSharedBuffer; (file: string, options: ExecFileSyncOptionsWithStringEncoding): string; (file: string, options: ExecFileSyncOptionsWithBufferEncoding): NonSharedBuffer; (file: string, options?: ExecFileSyncOptions | undefined): string | NonSharedBuffer; (file: string, args: readonly string[]): Non...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'string' is not comparable to type 'NonSharedBuffer'.

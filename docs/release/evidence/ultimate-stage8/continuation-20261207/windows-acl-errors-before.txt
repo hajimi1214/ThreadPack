@@ -1,0 +1,84 @@
+✖ Windows ACL subprocess failures remain actionable through registry reads without leaking output (15.013ms)
+✖ Windows ACL invalid output remains content-free and cannot grant registry access (7.9981ms)
+✖ Windows ACL protection timeout rejects issuance and removes the temporary registry and lock (15.0131ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 542.8496
+
+✖ failing tests:
+
+test at artifacts\mcp-registry-acl-errors-before.test.ts:1:1194
+✖ Windows ACL subprocess failures remain actionable through registry reads without leaking output (15.013ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Error'
+  - 'WindowsRegistryAclError'
+  
+      at Object.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:53:18)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.rejects (node:assert:769:3)
+      at async <anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:51:9)
+      at async withFaultDirectory (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:16:5)
+      at async TestContext.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:42:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Error',
+    expected: 'WindowsRegistryAclError',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at artifacts\mcp-registry-acl-errors-before.test.ts:1:2496
+✖ Windows ACL invalid output remains content-free and cannot grant registry access (7.9981ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Windows ACL check returned invalid data/. Input:
+  
+  'The MCP client registry is invalid or cannot be accessed securely.'
+  
+      at Object.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:76:18)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.rejects (node:assert:769:3)
+      at async <anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:74:9)
+      at async withFaultDirectory (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:16:5)
+      at async TestContext.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:70:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The MCP client registry is invalid or cannot be accessed securely.',
+    expected: /Windows ACL check returned invalid data/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at artifacts\mcp-registry-acl-errors-before.test.ts:1:3077
+✖ Windows ACL protection timeout rejects issuance and removes the temporary registry and lock (15.0131ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /timed out after 5000 ms/. Input:
+  
+  'The MCP client registry is invalid or cannot be accessed securely.'
+  
+      at Object.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:109:16)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.rejects (node:assert:769:3)
+      at async <anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:106:7)
+      at async withFaultDirectory (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:16:5)
+      at async TestContext.<anonymous> (C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\artifacts\mcp-registry-acl-errors-before.test.ts:89:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The MCP client registry is invalid or cannot be accessed securely.',
+    expected: /timed out after 5000 ms/,
+    operator: 'match',
+    diff: 'simple'
+  }

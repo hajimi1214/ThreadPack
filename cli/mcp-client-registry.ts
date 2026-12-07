@@ -13,7 +13,15 @@ const MAX_CLIENTS = 256;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const WINDOWS_ACL_TIMEOUT_MS = 5_000;
 const windowsAclVerifiedPaths = new Map<string, { dev: number; ino: number; ctimeMs: number }>();
+
+class WindowsRegistryAclError extends Error {
+  constructor(detail: string) {
+    super(`The MCP client registry is invalid or cannot be accessed securely. ${detail}`);
+    this.name = 'WindowsRegistryAclError';
+  }
+}
 
 export interface McpClientPermissions {
   readProject: true;
@@ -65,21 +73,27 @@ function runWindowsRegistryAclScript(path: string, script: string): Record<strin
   try {
     const output = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text', '-EncodedCommand',
       Buffer.from(script, 'utf16le').toString('base64')], {
-      encoding: 'utf8', timeout: 5_000, windowsHide: true,
+      encoding: 'utf8', timeout: WINDOWS_ACL_TIMEOUT_MS, windowsHide: true, stdio: 'pipe',
       env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_REGISTRY_ACL_PATH: resolve(path) },
     });
     let result: unknown;
     try { result = JSON.parse(output) as unknown; }
-    catch { throw new Error(`The Windows MCP client registry ACL check returned invalid data (${JSON.stringify(output.slice(0, 120))}).`); }
-    if (!isRecord(result)) throw registryError();
+    catch { throw new WindowsRegistryAclError('The Windows ACL check returned invalid data.'); }
+    if (!isRecord(result)) throw new WindowsRegistryAclError('The Windows ACL check returned invalid data.');
     return result;
   } catch (cause) {
-    if (cause instanceof SyntaxError) throw new Error('The Windows MCP client registry ACL check returned invalid data.');
-    if (cause instanceof Error && cause.message.startsWith('The Windows MCP client registry ACL check returned invalid data (')) throw cause;
-    if (isRecord(cause) && typeof cause.status === 'number') {
-      throw new Error(`The Windows MCP client registry ACL check failed with exit code ${cause.status}.`);
+    if (cause instanceof WindowsRegistryAclError) throw cause;
+    if (isRecord(cause) && cause.code === 'ETIMEDOUT') {
+      throw new WindowsRegistryAclError(`The Windows ACL check timed out after ${WINDOWS_ACL_TIMEOUT_MS} ms. Retry when the device is less busy.`);
     }
-    throw registryError();
+    if (isRecord(cause) && Number.isSafeInteger(cause.status)) {
+      throw new WindowsRegistryAclError(`The Windows ACL check failed with exit code ${cause.status}.`);
+    }
+    if (isRecord(cause) && typeof cause.code === 'string'
+      && ['ENOENT', 'EACCES', 'EPERM', 'EAGAIN', 'ENOMEM', 'EMFILE', 'ENFILE'].includes(cause.code)) {
+      throw new WindowsRegistryAclError(`The Windows ACL check could not start (${cause.code}). Check that Windows PowerShell is available and retry.`);
+    }
+    throw new WindowsRegistryAclError('The Windows ACL check did not complete. Retry the operation.');
   }
 }
 
@@ -216,6 +230,7 @@ async function readRegistryBytes(path: string): Promise<Buffer> {
     return bytes;
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code === 'ENOENT') throw cause;
+    if (cause instanceof WindowsRegistryAclError) throw cause;
     if (cause instanceof Error && cause.message === 'The MCP client registry is invalid or cannot be accessed securely.') throw cause;
     throw registryError();
   } finally {
@@ -230,6 +245,7 @@ async function readRegistry(path: string, allowMissing: boolean): Promise<McpCli
     return validateRegistry(JSON.parse(text) as unknown);
   } catch (cause) {
     if (allowMissing && (cause as NodeJS.ErrnoException).code === 'ENOENT') return emptyRegistry();
+    if (cause instanceof WindowsRegistryAclError) throw cause;
     if (cause instanceof Error && cause.message === 'The MCP client registry is invalid or cannot be accessed securely.') throw cause;
     throw registryError();
   }

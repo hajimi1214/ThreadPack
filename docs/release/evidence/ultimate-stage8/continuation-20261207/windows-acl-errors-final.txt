@@ -1,0 +1,12 @@
+✔ Windows ACL subprocess failures remain actionable through registry reads without leaking output (19.5242ms)
+✔ Windows ACL invalid output remains content-free and cannot grant registry access (6.763ms)
+✔ Windows ACL wrapper captures real subprocess stderr before reporting a safe error (427.3781ms)
+✔ Windows ACL protection timeout rejects issuance and removes the temporary registry and lock (12.5563ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 925.1376
