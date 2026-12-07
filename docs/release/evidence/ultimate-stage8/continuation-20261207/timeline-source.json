@@ -1,0 +1,91 @@
+{
+  "recordedAt": "2026-12-07T05:10:47.119Z",
+  "baseCommit": "6dbaafa70b7603c6767cff4e2617a4e1473304ed",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob",
+  "validation": {
+    "productionBuild": {
+      "command": "npm run build",
+      "exitCode": 0,
+      "evidence": "memory-timeline-build.txt",
+      "scope": "Production UI/CLI and TypeScript. UI source unchanged afterward; only browser-fixture code was revised."
+    },
+    "finalTypecheck": {
+      "command": "npm run check",
+      "exitCode": 0,
+      "evidence": "memory-timeline-typecheck.txt"
+    },
+    "chromium": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-timeline.spec.ts --workers=1 --reporter=list,json",
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-12-07T05:07:18.477Z",
+        "duration": 13441.915,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-memory-timeline.txt",
+        "memory-timeline-results.json"
+      ]
+    },
+    "failedAttempts": [
+      "attempt1: global clock advancement caused the existing store expiration path to persist expiry before the projection assertion",
+      "attempt2: the English dialog accessible name did not match after selecting Chinese",
+      "attempt3: removed the snapshot fixture before the asynchronous locale-triggered memory reread finished"
+    ],
+    "projectionBoundary": "The passing fixture changes expiresAt only in returned read-only IndexedDB index results after restoring an actual synthetic backup. Direct objectStore reads compare persisted bytes unchanged. This does not validate real-time automatic expiration."
+  },
+  "sources": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "gitBlob": "8954e85957f4aff70a111f22e81b17d737f099e3",
+      "sha256": "37eb43a4649856a166c301449033cd8df2fb0f932d0a0c2c5147bbe6068285e3",
+      "bytes": 80401
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "0a027b4a45105c9eb1565f6afc67edc732cde77b",
+      "sha256": "aa9ed54c7502cf100ea07b2916e8e4d96a3ad205067aacfa4c9e9c00a332a977",
+      "bytes": 30999
+    },
+    {
+      "path": "src/locales/en.ts",
+      "gitBlob": "b2840b9ab971130219bcecb2660ae046d63af227",
+      "sha256": "22024119ad30fa96549c69d127d5427892d9b355dc1126fb3eddd31f18086d48",
+      "bytes": 41886
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "gitBlob": "b1f668e590f3ae316701096e59d8d256e8ded24c",
+      "sha256": "76a7294946b8c01be1cbc385b98a2505076d02e6314f4aa74c398e1223d0b740",
+      "bytes": 40316
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "gitBlob": "caf035e8a723e46db69a39efde0874c173833ee7",
+      "sha256": "1e7bdada41c10772d57093e9143b85ed7fcaa83c04786e818381ae5e3b841697",
+      "bytes": 52900
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "gitBlob": "18ac66f71cd2fc0a2519fc05cf8ca87e8507e10f",
+      "sha256": "b973bdc49b159aa454aa267a38cff922e803411d243d2f1d576f08b15fb3b8e6",
+      "bytes": 48604
+    },
+    {
+      "path": "src/locales/es.ts",
+      "gitBlob": "4d2dc9396c22dfe743aa9f01a829d2c038610660",
+      "sha256": "fc6825ec28730c46811ff5befba72cdd3551f52c4f520840ceab734f9920dc0c",
+      "bytes": 47372
+    },
+    {
+      "path": "tests/browser/memory-timeline.spec.ts",
+      "gitBlob": "a718199ca8ffd00f82412bb534824997a8e535ae",
+      "sha256": "864f074599489a2b812542d2ec3135f6fd48fa245ffe048d4e8c0de24c35c86f",
+      "bytes": 14601
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+(node:8292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters (9.7s)
+
+
+  1) [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()
+    Expected substring: "Projected from the expiration date"
+    Received string:    "Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first() with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()
+        14 × locator resolved to <li data-history-index="1" data-timeline-fact-id="projected-expiry">…</li>
+           - unexpected value "Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact"
+
+
+      135 |   await expect(events).toHaveCount(50);
+      136 |   await expect(events.first()).toHaveAttribute('data-timeline-fact-id', 'projected-expiry');
+    > 137 |   await expect(events.first()).toContainText('Projected from the expiration date');
+          |                                ^
+      138 |   await expect(events.first()).toContainText('Status event is not authenticated on this device');
+      139 |   await expect(events.nth(2)).toHaveAttribute('data-timeline-fact-id', 'fallback-initial');
+      140 |   await expect(events.nth(3)).toHaveAttribute('data-timeline-fact-id', 'terminal-rejected');
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-timeline.spec.ts:137:32
+
+    Error Context: test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters 

@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+(node:14728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters (34.7s)
+
+
+  1) [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('.memory-timeline-count')
+    Expected: "60 条状态事件"
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('.memory-timeline-count') with timeout 30000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('.memory-timeline-count')
+
+
+      126 |   }, fixtureTime + 56_250);
+      127 |   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: '简体中文' });
+    > 128 |   await expect(timeline.locator('.memory-timeline-count')).toHaveText('60 条状态事件', { timeout: 30_000 });
+          |                                                            ^
+      129 |   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+      130 |   await expect(timeline.locator('.memory-timeline-count')).toHaveText('60 status events', { timeout: 30_000 });
+      131 |   await page.evaluate(() => (window as Window & { __restoreTimelineRead?: () => void }).__restoreTimelineRead?.());
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-timeline.spec.ts:128:60
+
+    Error Context: test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-timeline.spec.ts:87:1 › project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters 

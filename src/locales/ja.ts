@@ -248,6 +248,7 @@ const ja: Record<TranslationKey, string> = {
   memoryFactRejected: 'メモリーの提案を却下しました。', memoryFactNeedsReview: '事実を確認待ちにしました。',
   memoryConflictAlert: '同じトピックで内容が異なる事実があります。確認するか、以前の事実を明示的に置き換えてください。',
   memoryReviewConflicts: '競合を確認', memoryBrowseConflictsOnly: '未解決の競合のみ', memoryConflictQueueCount: '競合する事実 {total} 件中 {shown} 件を表示。', memoryConflictQueueEmpty: '未解決の競合はありません。', memoryBrowseAll: 'すべての記憶を表示',
+  memoryTimelineTitle: 'プロジェクト記憶のタイムライン', memoryTimelineHint: 'このプロジェクトに記録された状態変更です。トピックと分類は現在の事実を示し、この履歴は主張を独立に検証するものではありません。', memoryTimelineCount: '状態イベント {count} 件', memoryTimelineEmpty: '記憶の状態イベントはまだありません。', memoryTimelineViewFact: '事実を表示', memoryTimelinePagination: '記憶タイムラインのページ', memoryTimelinePage: '{pages} ページ中 {page} ページ',
   memoryPotentialConflict: '競合の可能性', memoryConflictDetails: '関連する事実を比較（{count}）', memoryConflictMissing: '関連する競合記録 {count} 件を読み込めませんでした。', memoryLinkedFactUnavailable: '関連する事実を利用できません', memorySupersedes: '置き換えた事実', memorySupersededBy: '置き換え先', memoryStaleEvidence: '以前の会話バージョンの証拠',
   memoryEvidenceMatched: '抜粋は保存済みメッセージと一致', memoryEvidenceUserRecorded: 'ユーザー記録 · 個別検証なし',
   memoryEvidenceBinding: '出典の紐付け', memoryEvidenceRelation: '証拠との関係', memoryEvidenceRelationHint: '出典一致はテキストの位置を示すだけです。関係の選択はユーザーの確認を記録し、独立検証を意味しません。',

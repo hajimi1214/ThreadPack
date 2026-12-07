@@ -559,3 +559,7 @@ Playwright 首次运行因 webServer 子进程退出码 `3221226505` 未运行�
 ## 冲突审阅队列 — 2026-12-07
 
 冲突告警新增“审阅冲突”，进入后清除可能隐藏冲突的筛选，仅展示当前事实中有冲突关联的记录并展开比较。普通待审与终结历史不会仅因状态入队；操作失败保留冲突卡片和错误，重试成功后显示空状态及“查看全部记忆”。五语言、项目切换隔离、失败保留与重试解决的综合 Chromium 流程 1/1 通过，退出码 0。整合 TypeScript 与生产 Web/CLI 构建通过，独立代码审查未发现合入阻断项。中文操作指南为 `docs/usage/project-memory-review.md`。本次未重跑完整套件或 Firefox/WebKit 新流程，完整阶段 8/9、人工无障碍及既有外部客户端 P1 仍未完成。报告：`docs/release/phase-reports/ultimate-stage8-conflict-review-queue.md`。
+
+## Stage 8 project memory timeline — 2026-12-07
+
+A default-collapsed read-only timeline aggregates current and terminal fact status history, displays 50 events per page, preserves per-event authentication disclosure and locates facts after clearing browse filters. Five languages, keyboard navigation, a 390px viewport, project reset and a real signed refresh pass one integrated Chromium flow (1/1, exit 0; 13.44 seconds). TypeScript and production Web/CLI build pass; independent review found no blocking issue. Three failed fixture/locator attempts remain retained. Expiration projection display uses a returned read-only fixture snapshot and does not verify real-time automatic expiry. Firefox/WebKit and broad reruns are NOT VERIFIED. Stage 8/9, historical suite failures and WorkBuddy's P1 remain open. Report: `docs/release/phase-reports/ultimate-stage8-memory-timeline.md`; source and evidence: `timeline-source.json`, `timeline-SHA256SUMS.txt` in the continuation evidence directory. Next product increment: exact saved evidence source viewing.

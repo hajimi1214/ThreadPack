@@ -1,0 +1,189 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/browser/memory-timeline.spec.ts",
+      "--workers=1",
+      "--reporter=list,json"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\playwright.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run build:web && npm run preview -- --port 4367",
+      "url": "http://127.0.0.1:4367",
+      "reuseExistingServer": true,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "memory-timeline.spec.ts",
+      "file": "memory-timeline.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "project memory timeline orders and pages events, preserves trust boundaries and locates facts across filters",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9736,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\nExpected substring: \u001b[32m\"Projected from the expiration date\"\u001b[39m\nReceived string:    \u001b[31m\"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\u001b[22m\n\u001b[2m    14 × locator resolved to <li data-history-index=\"1\" data-timeline-fact-id=\"projected-expiry\">…</li>\u001b[22m\n\u001b[2m       - unexpected value \"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\nExpected substring: \u001b[32m\"Projected from the expiration date\"\u001b[39m\nReceived string:    \u001b[31m\"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\u001b[22m\n\u001b[2m    14 × locator resolved to <li data-history-index=\"1\" data-timeline-fact-id=\"projected-expiry\">…</li>\u001b[22m\n\u001b[2m       - unexpected value \"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[22m\n\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-timeline.spec.ts:137:32",
+                    "location": {
+                      "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-timeline.spec.ts",
+                      "column": 32,
+                      "line": 137
+                    },
+                    "snippet": " \u001b[90m 135 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events)\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m50\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-timeline-fact-id'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'projected-expiry'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 137 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoContainText(\u001b[32m'Projected from the expiration date'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 138 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoContainText(\u001b[32m'Status event is not authenticated on this device'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 139 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events\u001b[33m.\u001b[39mnth(\u001b[35m2\u001b[39m))\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-timeline-fact-id'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'fallback-initial'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 140 |\u001b[39m   \u001b[36mawait\u001b[39m expect(events\u001b[33m.\u001b[39mnth(\u001b[35m3\u001b[39m))\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-timeline-fact-id'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'terminal-rejected'\u001b[39m)\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-timeline.spec.ts",
+                        "column": 32,
+                        "line": 137
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\nExpected substring: \u001b[32m\"Projected from the expiration date\"\u001b[39m\nReceived string:    \u001b[31m\"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-timeline').locator('ol > li').first()\u001b[22m\n\u001b[2m    14 × locator resolved to <li data-history-index=\"1\" data-timeline-fact-id=\"projected-expiry\">…</li>\u001b[22m\n\u001b[2m       - unexpected value \"Timeline projected-expiryDecisions & completed workExpiredStatus event is not authenticated on this deviceJan 2, 2026, 8:00 PMView fact\"\u001b[22m\n\n\n  135 |   await expect(events).toHaveCount(50);\n  136 |   await expect(events.first()).toHaveAttribute('data-timeline-fact-id', 'projected-expiry');\n> 137 |   await expect(events.first()).toContainText('Projected from the expiration date');\n      |                                ^\n  138 |   await expect(events.first()).toContainText('Status event is not authenticated on this device');\n  139 |   await expect(events.nth(2)).toHaveAttribute('data-timeline-fact-id', 'fallback-initial');\n  140 |   await expect(events.nth(3)).toHaveAttribute('data-timeline-fact-id', 'terminal-rejected');\n    at C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-timeline.spec.ts:137:32"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:47:58.515Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\test-results\\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\test-results\\memory-timeline-project-me-88866-ocates-facts-across-filters-chromium\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser\\memory-timeline.spec.ts",
+                    "column": 32,
+                    "line": 137
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "10af0f1f7a3111944b46-95d397d8df8fecaac5e5",
+          "file": "memory-timeline.spec.ts",
+          "line": 87,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T04:47:47.664Z",
+    "duration": 22844.52,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

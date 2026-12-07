@@ -38,6 +38,7 @@ const MAX_AI_SESSIONS = 4;
 const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
+const MEMORY_TIMELINE_PAGE_SIZE = 50;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
@@ -217,6 +218,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
   const focusConflictFilter = useRef(false);
+  const [timelinePage, setTimelinePage] = useState(0);
+  const [focusFactId, setFocusFactId] = useState('');
+  const factCards = useRef(new Map<string, HTMLElement>());
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(12000);
   const [filterCategory, setFilterCategory] = useState<MemoryCategory | 'all'>('all');
@@ -252,6 +256,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
+    const history = fact.statusHistory.length ? fact.statusHistory : [{ status: fact.status, changedAt: fact.createdAt }];
+    return history.map((change, historyIndex) => ({ fact, change, historyIndex, timestamp: new Date(change.changedAt).getTime() }));
+  }).sort((first, second) => {
+    const firstValid = !Number.isNaN(first.timestamp);
+    const secondValid = !Number.isNaN(second.timestamp);
+    if (firstValid !== secondValid) return firstValid ? -1 : 1;
+    return (firstValid ? second.timestamp - first.timestamp : 0)
+      || first.fact.id.localeCompare(second.fact.id) || first.historyIndex - second.historyIndex;
+  }), [projectedFacts]);
+  const timelinePageCount = Math.max(1, Math.ceil(timelineEvents.length / MEMORY_TIMELINE_PAGE_SIZE));
+  const currentTimelinePage = Math.min(timelinePage, timelinePageCount - 1);
+  const visibleTimelineEvents = timelineEvents.slice(currentTimelinePage * MEMORY_TIMELINE_PAGE_SIZE,
+    (currentTimelinePage + 1) * MEMORY_TIMELINE_PAGE_SIZE);
   // A review candidate without linked conflicts is not part of the conflict queue.
   const conflictingFacts = useMemo(() => projection.currentFacts.filter(fact => fact.conflictsWith.length > 0), [projection]);
   const visibleMemoryFacts = useMemo(() => {
@@ -309,6 +327,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseConflictsOnly(false);
   }
+
+  function showTimelineFact(factId: string) {
+    showAllMemories();
+    setFocusFactId(factId);
+  }
+
+  useLayoutEffect(() => {
+    if (!focusFactId) return;
+    const card = factCards.current.get(focusFactId);
+    if (!card) return;
+    card.scrollIntoView({ block: 'nearest' });
+    card.focus({ preventScroll: true });
+    setFocusFactId('');
+  }, [focusFactId, visibleMemoryFacts]);
 
   useLayoutEffect(() => {
     if (browseConflictsOnly && focusConflictFilter.current) conflictFilterInput.current?.focus();
@@ -879,6 +911,34 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
+    <details className="memory-timeline">
+      <summary>{t.memoryTimelineTitle}</summary>
+      <p>{t.memoryTimelineHint}</p>
+      <p className="memory-timeline-count" role="status" aria-live="polite">{t.memoryTimelineCount
+        .replace('{count}', new Intl.NumberFormat(lang).format(timelineEvents.length))}</p>
+      {!timelineEvents.length ? <p>{t.memoryTimelineEmpty}</p> : <>
+        <ol>{visibleTimelineEvents.map(({ fact, change, historyIndex }) => {
+          const time = memoryStatusChangeTime(change.changedAt, statusHistoryDateFormatter, t);
+          const projectedExpiry = change.status === 'expired' && fact.lifecycleTrust === 'inactive' && fact.expiredAt !== undefined;
+          return <li key={`${fact.id}-${historyIndex}`} data-timeline-fact-id={fact.id} data-history-index={historyIndex}>
+            <div className="memory-timeline-event">
+              <strong>{fact.topic}</strong>
+              <div><span>{memoryCategoryLabel(fact.category, t)}</span><span className={`memory-status ${change.status}`}>{memoryStatusLabel(change.status, t)}</span></div>
+              <small>{memoryStatusEventTrust(change, fact.id, trust, t) ?? t.memoryStatusHistoryUnverifiedEvent}</small>
+              {projectedExpiry && <small>{t.memoryStatusHistoryProjectedExpiry}</small>}
+              <time dateTime={time.dateTime}>{time.label}</time>
+            </div>
+            <button className="text-button" onClick={() => showTimelineFact(fact.id)}>{t.memoryTimelineViewFact}</button>
+          </li>;
+        })}</ol>
+        <nav className="memory-timeline-pagination" aria-label={t.memoryTimelinePagination}>
+          <button className="text-button" disabled={!currentTimelinePage} onClick={() => setTimelinePage(currentTimelinePage - 1)}>{t.prev}</button>
+          <span>{t.memoryTimelinePage.replace('{page}', new Intl.NumberFormat(lang).format(currentTimelinePage + 1))
+            .replace('{pages}', new Intl.NumberFormat(lang).format(timelinePageCount))}</span>
+          <button className="text-button" disabled={currentTimelinePage + 1 === timelinePageCount} onClick={() => setTimelinePage(currentTimelinePage + 1)}>{t.next}</button>
+        </nav>
+      </>}
+    </details>
     {!!facts.length && <section className="memory-browse" aria-label={t.memoryBrowseTitle}>
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
@@ -913,7 +973,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
-      return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id}>
+      return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id} tabIndex={-1}
+        ref={element => { if (element) factCards.current.set(fact.id, element); else factCards.current.delete(fact.id); }}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
