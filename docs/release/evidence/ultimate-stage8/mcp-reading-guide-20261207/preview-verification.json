@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-12-07T18:07:16.5736024+08:00",
+  "url": "http://127.0.0.1:4367/",
+  "httpBytes": 1486746,
+  "distBytes": 1486746,
+  "httpSha256": "de1c88b88df8183834b3b92013237a5243387ed6eee256abdb9ff3fb8e2329af",
+  "distSha256": "de1c88b88df8183834b3b92013237a5243387ed6eee256abdb9ff3fb8e2329af",
+  "exactBytesMatch": true
+}

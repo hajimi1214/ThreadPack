@@ -46,7 +46,7 @@ async function openGuide(dialog: Locator): Promise<Locator> {
   const guide = dialog.locator('.mcp-setup-guide');
   await expect(guide).toHaveCount(1);
   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
-    await guide.locator('summary').click();
+    await guide.locator(':scope > summary').click();
   }
   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toBeVisible();
   return guide;

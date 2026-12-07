@@ -1,0 +1,22 @@
+{
+  "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-expiry-clock.spec.ts --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/final-output --reporter=list",
+  "startedAt": "2026-12-07T18:09:11.5708679+08:00",
+  "finishedAt": "2026-12-07T18:09:23.3732412+08:00",
+  "exitCode": 0,
+  "elapsedSeconds": 11.802,
+  "previewMatchesDistBeforeRun": true,
+  "note": "Reused existing production preview on port 4367. No build requested by this command. One Chromium test, workers=1, retries=0.",
+  "tests": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "browser": "chromium",
+    "workers": 1,
+    "testSeconds": 7.0,
+    "runnerSeconds": 9.1
+  },
+  "sourcesUnchangedDuringRun": true,
+  "previewMatchesDistAfterRun": true
+}

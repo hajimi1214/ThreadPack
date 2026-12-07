@@ -162,6 +162,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
+  const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
   const memoryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
@@ -255,7 +256,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     return [...byId.values()];
   }, [sessionStates, sessions]);
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
-  const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
+  const projection = useMemo(() => createProjectMemoryProjection(facts, projectionAsOf, project.id), [facts, project.id, projectionAsOf]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
     const history = fact.statusHistory.length ? fact.statusHistory : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -459,6 +460,40 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
   }, [project.id, reloadKey, t.memoryLoadFailed]);
+
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    const wake = () => {
+      if (!active) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      const now = Date.now();
+      setProjectionAsOf(now);
+      const nextExpiry = facts.reduce((next, fact) => !isTerminalMemoryStatus(fact.status)
+        && typeof fact.expiresAt === 'number' && Number.isFinite(fact.expiresAt) && fact.expiresAt > now
+        ? Math.min(next, fact.expiresAt) : next, Number.POSITIVE_INFINITY);
+      // Only the read projection advances here. Persisting expiration and its
+      // signed lifecycle event remains part of the existing store operations.
+      if (Number.isFinite(nextExpiry)) {
+        timer = window.setTimeout(wake, Math.min(2_147_483_647, Math.max(1, nextExpiry - now + 1)));
+      }
+    };
+    const wakeWhenVisible = () => { if (document.visibilityState === 'visible') wake(); };
+    wake();
+    window.addEventListener('focus', wake);
+    document.addEventListener('visibilitychange', wakeWhenVisible);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener('focus', wake);
+      document.removeEventListener('visibilitychange', wakeWhenVisible);
+    };
+  }, [facts, project.id]);
+
+  useEffect(() => {
+    setGenerated(current => current && current.projectionStateKey !== projection.stateKey ? null : current);
+  }, [projection.stateKey]);
 
   useEffect(() => {
     if (!createOpen || evidenceKind !== 'conversation' || !evidenceSessionId) return;

@@ -1,0 +1,7 @@
+{
+  "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/mcp-reading-guide.spec.ts --project=chromium --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/mcp-reading-guide-20261207/browser-output-run-1 --reporter=list",
+  "startedAt": "2026-12-07T18:07:29.1325727+08:00",
+  "finishedAt": "2026-12-07T18:07:42.3762801+08:00",
+  "exitCode": 0,
+  "scope": "One MCP reading guide Chromium test; existing preview reused without build; retries=0."
+}

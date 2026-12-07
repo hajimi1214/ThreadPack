@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "sha256": "9d55127652a9494bc2477c582fb5ae422f933d9d18f60f95d5057399072b8468",
+      "bytes": 82869,
+      "modifiedAt": "2026-12-07T09:43:43.5935992Z"
+    },
+    {
+      "path": "tests/browser/memory-expiry-clock.spec.ts",
+      "sha256": "3d0da3fc4830eb740f96009f3d29e355be822c6d323d2d0001bcee1f64e1c9b0",
+      "bytes": 9383,
+      "modifiedAt": "2026-12-07T09:52:58.2091318Z"
+    },
+    {
+      "path": "dist/index.html",
+      "sha256": "d9455cd5385e2602a6eb086a4238a2f4802d52e6f00f108dffada9aee6a71939",
+      "bytes": 1472507,
+      "modifiedAt": "2026-12-07T08:37:40.3498509Z"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "044a926d76e58538e6e08e93c5ad95849028a3ce47fbbbe47e5e6b2d5f21c3a8",
+      "bytes": 381988,
+      "modifiedAt": "2026-12-07T08:37:41.3649353Z"
+    }
+  ],
+  "note": "Captured immediately after the old-preview baseline; current Panel working-tree source already contains the unfuilt fix, while dist/index.html is the old preview artifact. Exact modified times retained.",
+  "capturedAt": "2026-12-07T17:54:48.3438792+08:00",
+  "baseline": {
+    "finishedAt": "2026-12-07T17:53:57.6464633+08:00",
+    "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-expiry-clock.spec.ts --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/baseline-output --reporter=list",
+    "exitCode": 1,
+    "startedAt": "2026-12-07T17:53:29.1093534+08:00",
+    "expectedScope": "One exploratory baseline run only; not final validation.",
+    "expectedBehavior": "Old preview should fail to project the saved fact as expired within 5 seconds after virtual time crosses expiresAt."
+  },
+  "baselineExpectedFailure": "5s timerFact expired assertion: received memory-fact confirmed"
+}

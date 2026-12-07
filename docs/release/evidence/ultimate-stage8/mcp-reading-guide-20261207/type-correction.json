@@ -1,0 +1,18 @@
+{
+  "stage": "TypeScript test harness correction",
+  "recordedAt": "2026-12-07T17:59:28.9595450+08:00",
+  "buildCommand": "npm run build",
+  "buildExitCode": 2,
+  "buildResult": "integrated-build-result.json",
+  "buildLog": "integrated-build.txt",
+  "diagnostics": [
+    "TS2352 at tests/browser/mcp-reading-guide.spec.ts:44",
+    "TS2352 at tests/browser/mcp-reading-guide.spec.ts:171",
+    "TS2352 at tests/browser/mcp-reading-guide.spec.ts:172",
+    "TS2352 at tests/browser/mcp-reading-guide.spec.ts:187"
+  ],
+  "cause": "Window was directly asserted to a test instrumentation interface with required properties not present on Window.",
+  "correction": "Added explicit unknown bridge at the four test-only assertions; no business assertions or production source changed.",
+  "specSha256AfterCorrection": "81990ce7f14bd2882ac9ef83273a2c8d5956e077ea144e76579f9062b2779d0e",
+  "validationStatus": "NOT RUN: waiting for shared production build GO"
+}

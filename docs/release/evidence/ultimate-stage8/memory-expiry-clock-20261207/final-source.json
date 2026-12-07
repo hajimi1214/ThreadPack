@@ -1,0 +1,85 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:21:44+08:00",
+  "baseCommit": "42f5bb456cb372dc6830325fd9ff3c86533cdf93",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob; text uses repository LF attributes. Individual execution-time raw-byte hashes remain unchanged and keep their documented scope.",
+  "validation": {
+    "baseline": {
+      "passed": 0,
+      "failed": 1,
+      "exitCode": 1,
+      "expectedFailure": true,
+      "evidence": "baseline-execution.json",
+      "scope": "Old production preview; confirmed card stayed unchanged after saved expiry. Later assertions were not reached."
+    },
+    "finalChromium": {
+      "passed": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "workers": 1,
+      "retries": 0,
+      "evidence": "final-execution.json",
+      "scope": "Controlled browser clock crossing saved deadlines in real IndexedDB; timer and dispatched-focus recovery, context invalidation, drafts/focus and record-snapshot preservation."
+    },
+    "sharedBuild": "../mcp-reading-guide-20261207/integrated-build-result-run-2.json",
+    "independentReview": "No blocking source defect reported; no new storage access or signing in the clock. Snapshot equality is not evidence of no reads.",
+    "notVerified": [
+      "Visibility-change recovery",
+      "Project-switch and unmount cleanup at runtime",
+      "Clock rollback",
+      "Native background scheduling and long-duration timers",
+      "Other browser engines and full regression suite",
+      "Complete Stage 8/9 acceptance"
+    ]
+  },
+  "sources": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "gitBlob": "ba3b18961b70820fe70ad67a5bcd58dd098e30a7",
+      "sha256": "9d55127652a9494bc2477c582fb5ae422f933d9d18f60f95d5057399072b8468",
+      "bytes": 82869
+    },
+    {
+      "path": "tests/browser/memory-expiry-clock.spec.ts",
+      "gitBlob": "30e160ca71042868ec1be9d9ca75a01a611c18df",
+      "sha256": "3d0da3fc4830eb740f96009f3d29e355be822c6d323d2d0001bcee1f64e1c9b0",
+      "bytes": 9383
+    },
+    {
+      "path": "docs/release/phase-reports/ultimate-stage8-memory-expiry-clock.md",
+      "gitBlob": "9e8ddaeba84cefefe251f3c1bc41a20a1358fe54",
+      "sha256": "ae66d455567b76a831ca5ce6382791ba57401d8b7a88064b7cfdcfabfab623d7",
+      "bytes": 7085
+    },
+    {
+      "path": "docs/release/phase-reports/ultimate-stage8-memory-timeline.md",
+      "gitBlob": "4dacf6e5f9f3c14f954c0f06a06e18ced46e37e3",
+      "sha256": "4c6886b0c37a5d97242fcdfcd4d6ca1ed906124ce64a4f6cf9c70ac519da8ad6",
+      "bytes": 4699
+    },
+    {
+      "path": "docs/roadmap/ultimate-product-roadmap.md",
+      "gitBlob": "0768d8b8cb1151300bcd15516f37dbe42ca35abc",
+      "sha256": "b5747d41c4997b313c4423f5ae3739f2b91cc75a21029ad6e21a1a3f77f41427",
+      "bytes": 58152
+    },
+    {
+      "path": "docs/testing/acceptance-matrix.md",
+      "gitBlob": "0a757345f44f05e868e26c41f88c0adb3e8f5eb4",
+      "sha256": "8d5d63dc81e44dcbeb4b9bcde9fd8f03f770e68f0123399c053ce1220995fc37",
+      "bytes": 88911
+    },
+    {
+      "path": "docs/usage/project-memory-review.en.md",
+      "gitBlob": "aeb1c3a15490c468a8309af7c2326a1639c3a27f",
+      "sha256": "b67815eeb5f027fe402348aeb92caf16ee5efc181d215a734d2bb51c5734c8da",
+      "bytes": 23026
+    },
+    {
+      "path": "docs/usage/project-memory-review.md",
+      "gitBlob": "3a8ce05b5cc9895239672c0e9692be68b7730951",
+      "sha256": "6d5c70c83bac33723a2c3e4cc3e14c9ac35e0d860524202a4e1b59e76e59d136",
+      "bytes": 20681
+    }
+  ]
+}

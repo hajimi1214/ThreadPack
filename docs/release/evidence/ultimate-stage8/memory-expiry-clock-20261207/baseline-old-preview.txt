@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+(node:41876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\memory-expiry-clock.spec.ts:70:1 › memory expiry clock updates only projections, invalidates old context and preserves drafts and stored trust (16.1s)
+
+
+  1) [chromium] › tests\browser\memory-expiry-clock.spec.ts:70:1 › memory expiry clock updates only projections, invalidates old context and preserves drafts and stored trust 
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact[data-fact-id="timer-expiry"]')
+    Expected pattern: /expired/
+    Received string:  "memory-fact confirmed"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveClass" getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact[data-fact-id="timer-expiry"]') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact[data-fact-id="timer-expiry"]')
+        14 × locator resolved to <article tabindex="-1" data-fact-id="timer-expiry" class="memory-fact confirmed">…</article>
+           - unexpected value "memory-fact confirmed"
+
+
+      126 |   // leaving the panel open. There is no reload, locale switch or store read.
+      127 |   await page.clock.fastForward(firstDeadline - await page.evaluate(() => Date.now()) + 100);
+    > 128 |   await expect(timerFact).toHaveClass(/expired/, { timeout: 5000 });
+          |                           ^
+      129 |   await expect(focusFact).toHaveClass(/confirmed/);
+      130 |   await expect(rejectedFact).toHaveClass(/rejected/);
+      131 |   await expect(output).toHaveCount(0);
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-expiry-clock.spec.ts:128:27
+
+    Error Context: docs\release\evidence\ultimate-stage8\memory-expiry-clock-20261207\baseline-output\memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    docs\release\evidence\ultimate-stage8\memory-expiry-clock-20261207\baseline-output\memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\release\evidence\ultimate-stage8\memory-expiry-clock-20261207\baseline-output\memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-expiry-clock.spec.ts:70:1 › memory expiry clock updates only projections, invalidates old context and preserves drafts and stored trust 

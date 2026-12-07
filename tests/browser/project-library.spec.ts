@@ -962,7 +962,7 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
     await languagePicker.selectOption({ label: locale.label });
     dialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
     const guide = dialog.locator('.mcp-setup-guide');
-    const summary = guide.locator('summary');
+    const summary = guide.locator(':scope > summary');
     await expect(summary).toHaveText(locale.title);
     await summary.focus();
     await page.keyboard.press('Enter');
@@ -989,7 +989,7 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
 
   const guide = dialog.locator('.mcp-setup-guide');
-  await guide.locator('summary').click();
+  await guide.locator(':scope > summary').click();
   const log = [
     { format: 'threadpack_mcp_connection_log', version: 1, event: 'server_started', timestamp: '2001-01-01T00:00:00.000Z' },
     { format: 'threadpack_mcp_connection_log', version: 1, event: 'client_initialize_received', timestamp: '2001-01-01T00:00:01.000Z', clientName: 'private-client-sentinel' },

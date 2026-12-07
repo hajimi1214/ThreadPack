@@ -123,6 +123,34 @@
 
 例如，拒绝一条待审记录后，可展开时间线查看它的待审与拒绝记录，再点击「查看事实」核对卡片及证据。时间线是项目内已保存状态的浏览入口，不是完整审计日志，也不是独立核实结果。
 
+## 记忆状态的自动到期显示
+
+当前候选会在项目记忆面板保持打开时，按保存的有效期更新时间线和只读记忆状态。窗口重新获得焦点或标签页恢复可见时也会重新检查。投影状态变化后，已经生成的旧上下文会清除，请重新生成；若状态没有变化，普通焦点恢复不会清除仍有效的上下文。
+
+「根据有效期推导的状态」表示日期投影，不是后台新增的签名事件。时钟不会读取或写入项目存储，也不会清除正在编辑的草稿。后续明确的存储操作仍按原流程记录到期。后台标签页的定时可能被浏览器延迟，系统时间调整也会影响显示时点。见[到期时钟报告](../release/phase-reports/ultimate-stage8-memory-expiry-clock.md)，其中记录了实际运行验证范围。
+
+## 在已配置的 MCP 客户端中读取
+
+在项目的「MCP 客户端配置引导」中展开「连接后读取项目记忆」，可选择两个只读 JSON 请求示例。此面板只提供说明，不会发送请求或证明客户端已连接。请在已配置并授权的 MCP 客户端中调用工具。
+
+有界读取上下文的最小请求：
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"threadpack_project_context_bounded","arguments":{"maxBytes":24576}}}
+```
+
+`maxBytes` 默认为 24,576，范围为 4,096–262,144。它限制包含末尾 LF 的完整 JSON-RPC 响应行的 UTF-8 字节数，不是模型 token 数。检查响应中的 `coverage`；因预算而省略记录不代表记录不存在。授权项目由服务器启动配置确定，请勿额外传入 `projectId` 参数。
+
+需要完整索引时，可从独立首页开始：
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"threadpack_project_index_page","arguments":{"maxBytes":24576,"offset":0,"limit":100}}}
+```
+
+若要将索引绑定到上面的上下文读取，发送首页前把上下文响应返回的完整真实 `snapshot` 放入 `arguments.snapshot`。后续页使用返回的 `nextOffset` 和同一快照；不要编造快照指纹或混合不同快照的页面。只有快照匹配、偏移连续、ID 唯一、累计行数符合 `totalCount` 且末页返回 `complete:true`，才能组装完整 baseline。收到 `SNAPSHOT_CHANGED` 时丢弃当前页面组并重新读取。部分索引不能作为完整 baseline。
+
+快照只检查读取版本一致性，不认证身份或证明记忆主张真实。详见[MCP 读取引导报告](../release/phase-reports/ultimate-stage8-mcp-reading-guide.md)和[接口契约](../architecture/mcp-bounded-response.md)。
+
 ## 恢复保存的会话版本
 
 在项目的已保存会话旁打开「版本历史」，找到目标版本并点击「恢复」。确认区会显示目标会话和版本；核对后点击「确认恢复」，或点击「取消」。首次打开确认区不会写入，取消也不会恢复。
@@ -162,6 +190,10 @@
 
 本次冲突队列已有一条 Chromium 综合定向流程通过，覆盖五语言文案、筛选重置、项目隔离、失败保留及重试解决，见 [测试实现](../../tests/browser/memory-conflict-review.spec.ts) 与 [执行记录](../release/evidence/ultimate-stage8/continuation-20261207/chromium-conflict-review.txt)。这不是全平台或完整产品验收。本指南按代码与现有执行证据核对，未另行执行一轮人工操作验收。
 
-时间线的 Chromium 定向流程已通过（1/1，退出码 0），构建和类型检查均通过；范围见 [时间线报告](../release/phase-reports/ultimate-stage8-memory-timeline.md) 与 [测试实现](../../tests/browser/memory-timeline.spec.ts)。过期投影断言使用真实导入后返回的只读 fixture，并非真实定时到期验收；不据此声称自动到期、长期计时或故障恢复已通过。
+时间线的 Chromium 定向流程已通过（1/1，退出码 0），构建和类型检查均通过；范围见 [时间线报告](../release/phase-reports/ultimate-stage8-memory-timeline.md) 与 [测试实现](../../tests/browser/memory-timeline.spec.ts)。该时间线测试的过期投影断言使用真实导入后返回的只读 fixture，不据此声称自动到期、长期计时或故障恢复已通过。
+
+后续[到期时钟流程](../release/phase-reports/ultimate-stage8-memory-expiry-clock.md)已单独通过一项 Chromium 测试（1/1，退出码 0，单 worker、零重试）。它在真实 IndexedDB 中读取已保存的有效期，用受控浏览器时钟越过到期点，再以派发的焦点事件检查时间跳变后的恢复，覆盖状态和时间线更新、旧上下文失效、草稿与输入焦点保留。各对象存储的记录快照相等，证明受测过程未观察到记录修改；时钟不读取存储的结论来自源码审查。标签页可见性事件、切项目或卸载清理、时间回拨、真实后台节流和长期计时未作运行验收。
+
+[MCP 读取引导流程](../release/phase-reports/ultimate-stage8-mcp-reading-guide.md)也单独通过一项 Chromium 测试（1/1，退出码 0，单 worker、零重试），覆盖五语言、键盘操作、390px 布局、两个合法 JSON 示例、读取过程无额外请求或选择器调用、项目数据和原配置复制行为。剪贴板和 picker API 使用测试桩，未向真实 MCP 客户端或服务器发请求，也未验证原生权限。这两项复用同一生产预览、分别执行；首次共享构建的四处测试类型 TS2352 失败已保留，仅修正测试断言类型后第二次构建通过。它们不等于完整套件、多浏览器或真实跨 AI 接续验收。
 
 原文查看依据已接入面板的 [只读预览组件](../../src/projects/EvidenceSourceViewer.tsx) 和 [历史来源读取逻辑](../../src/projects/evidence-source-view.ts)。[来源读取 helper 测试](../../tests/evidence-source-view.test.ts) 已通过 9/9，Chromium 集成浏览器流程通过 1/1，构建通过；范围和保留的首次失败见 [原文查看报告](../release/phase-reports/ultimate-stage8-saved-evidence-source.md)。其他浏览器、完整套件和人工辅助技术验收未运行，不能将定向通过作为完整产品验收。

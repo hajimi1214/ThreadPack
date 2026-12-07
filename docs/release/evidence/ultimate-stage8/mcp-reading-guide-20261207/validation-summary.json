@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-12-07T18:10:18.1132057+08:00",
+  "buildAttempts": [
+    {
+      "result": "integrated-build-result.json",
+      "exitCode": 2,
+      "status": "FAIL: four test-only TS2352 assertions"
+    },
+    {
+      "result": "integrated-build-result-run-2.json",
+      "exitCode": 0,
+      "status": "PASS after explicit unknown bridges"
+    }
+  ],
+  "browserAttempts": [
+    {
+      "result": "browser-execution-run-1.json",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "browser": "chromium",
+      "retries": 0,
+      "workers": 1
+    }
+  ],
+  "specSha256": "81990ce7f14bd2882ac9ef83273a2c8d5956e077ea144e76579f9062b2779d0e",
+  "sourceAndBuildArtifactsUnchanged": true,
+  "coverage": [
+    "Five supported UI languages",
+    "390px viewport and page horizontal-overflow assertion",
+    "Keyboard open/close and full text selection",
+    "Two exact valid read-only JSON-RPC examples",
+    "No new network, clipboard, picker or filechooser calls from guide",
+    "Project IndexedDB equality before/after reading",
+    "Original default permissions and successful original configuration copy"
+  ],
+  "limits": [
+    "One Chromium test only; no Firefox/WebKit or full regression suite",
+    "Static UI examples are parsed and compared; no real MCP client/server call is performed",
+    "Browser clipboard and picker APIs are instrumented stubs; this does not prove OS clipboard or chooser behavior",
+    "Does not prove full assistive-technology accessibility or actual third-party client acceptance"
+  ]
+}

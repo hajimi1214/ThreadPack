@@ -123,6 +123,34 @@ Select **View fact** to clear the memory list's search and all browsing filters,
 
 For example, after rejecting a review candidate, expand the timeline to inspect its review and rejection entries, then select **View fact** to inspect the card and evidence. The timeline browses saved project status; it is not a complete audit log or an independent investigation.
 
+## Automatic display of memory expiration
+
+In the current candidate, leaving the project memory panel open updates the read-only memory status and timeline at saved expiration dates. Returning focus to the window or making the tab visible also rechecks the time. A changed projection clears an old generated context; build it again. A focus wake that leaves state unchanged preserves valid context.
+
+**Projected from the expiration date** identifies a date-derived view, not a new background signature. The clock does not read or write project storage or clear an editing draft. Later explicit storage operations retain the existing expiration-recording flow. Browsers may delay timers in background tabs, and system-clock changes can affect when the display updates. See the [expiration-clock report](../release/phase-reports/ultimate-stage8-memory-expiry-clock.md) for runtime verification scope.
+
+## Read through a configured MCP client
+
+In the project's **MCP client setup guide**, expand **Read project memory after connecting** to select either read-only JSON request example. This panel provides instructions; it does not send requests or prove a connection. Invoke tools through a client you have already configured and authorized.
+
+Minimal bounded-context request:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"threadpack_project_context_bounded","arguments":{"maxBytes":24576}}}
+```
+
+`maxBytes` defaults to 24,576 and accepts 4,096–262,144. It limits the complete JSON-RPC response line in UTF-8 bytes, including the final LF; it is not a model-token count. Check the response's `coverage`: omission to fit the budget does not mean a record is absent. The server launch configuration selects the authorized project; do not add a `projectId` argument.
+
+To start an independent complete-index read, request its first page:
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"threadpack_project_index_page","arguments":{"maxBytes":24576,"offset":0,"limit":100}}}
+```
+
+To bind that index to the preceding context, put the context response's complete, actual `snapshot` in `arguments.snapshot` before sending the first page. Continue with the returned `nextOffset` and same snapshot; do not invent a fingerprint or combine pages from different snapshots. Assemble a complete baseline only after snapshots match, offsets are continuous, IDs are unique, accumulated rows match `totalCount` and the final page returns `complete:true`. On `SNAPSHOT_CHANGED`, discard the current page group and reread. A partial index is not a complete baseline.
+
+A snapshot checks read-version consistency; it does not authenticate identity or prove a claim true. See the [MCP reading-guide report](../release/phase-reports/ultimate-stage8-mcp-reading-guide.md) and the [interface contract](../architecture/mcp-bounded-response.md).
+
 ## Restore a saved conversation version
 
 Open **Version history** beside a saved conversation, find the target version and select **Restore**. Check the conversation and version in the prompt, then choose **Confirm restore** or **Cancel**. Opening or cancelling the prompt does not write anything.
@@ -162,6 +190,10 @@ Action labels and behavior follow the current [English UI text](../../src/locale
 
 One comprehensive targeted Chromium conflict-queue flow passed. It covers five-language labels, filter reset, project isolation, failure retention and retry resolution; see the [test](../../tests/browser/memory-conflict-review.spec.ts) and [execution record](../release/evidence/ultimate-stage8/continuation-20261207/chromium-conflict-review.txt). This is not acceptance for all platforms or the whole product. This guide was checked against code and existing execution evidence; no separate manual walkthrough was performed.
 
-The targeted Chromium timeline flow passed (1/1, exit 0), as did the build and type check. See the [timeline report](../release/phase-reports/ultimate-stage8-memory-timeline.md) and [test](../../tests/browser/memory-timeline.spec.ts) for scope. The expiration-projection assertion uses a returned read-only fixture after a real import; it is not acceptance of real timed expiration. It does not establish automatic expiry, long-running timers or failure recovery.
+The targeted Chromium timeline flow passed (1/1, exit 0), as did the build and type check. See the [timeline report](../release/phase-reports/ultimate-stage8-memory-timeline.md) and [test](../../tests/browser/memory-timeline.spec.ts) for scope. That timeline test's expiration-projection assertion uses a returned read-only fixture after a real import. It does not establish automatic expiry, long-running timers or failure recovery.
+
+The later [expiration-clock flow](../release/phase-reports/ultimate-stage8-memory-expiry-clock.md) separately passed one Chromium test (1/1, exit 0, one worker, zero retries). It reads saved deadlines from real IndexedDB, crosses a deadline with a controlled browser clock, and dispatches focus after a system-time jump. It covers card/timeline updates, stale-context invalidation and retained draft text/input focus. All object-store record snapshots compare equal, supporting no observed record modification during the tested flow; the absence of clock-driven storage reads comes from source review. Visibility-change events, project-switch/unmount cleanup, clock rollback, native background throttling and long timers were not accepted at runtime.
+
+The [MCP reading-guide flow](../release/phase-reports/ultimate-stage8-mcp-reading-guide.md) separately passed one Chromium test (1/1, exit 0, one worker, zero retries), covering five languages, keyboard use, a 390px layout, two valid JSON examples, no additional requests or picker calls while reading, unchanged project data and original configuration copying. Clipboard and picker APIs use test stubs; no real MCP client/server call or native permission check was performed. These two flows reused the same production preview but ran separately. The first shared build's four TS2352 test-type failures remain retained; after correcting only the assertion types, the second build passed. These results are not full-suite, multiple-browser or real cross-AI handoff acceptance.
 
 Saved-source viewing follows the integrated [read-only viewer](../../src/projects/EvidenceSourceViewer.tsx) and [historical-source reader](../../src/projects/evidence-source-view.ts). The [source-reader helper tests](../../tests/evidence-source-view.test.ts) passed 9/9, the integrated Chromium flow passed 1/1, and the build passed. The [saved-source report](../release/phase-reports/ultimate-stage8-saved-evidence-source.md) records scope and the retained first failure. Other browsers, complete suites and manual assistive-technology acceptance were not run; these focused passes do not establish complete product acceptance.

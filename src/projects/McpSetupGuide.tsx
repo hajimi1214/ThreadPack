@@ -6,6 +6,15 @@ import McpConnectionLogPanel from './McpConnectionLogPanel';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
+const boundedContextRequest = JSON.stringify({
+  jsonrpc: '2.0', id: 1, method: 'tools/call',
+  params: { name: 'threadpack_project_context_bounded', arguments: { maxBytes: 24576 } },
+}, null, 2);
+const indexFirstPageRequest = JSON.stringify({
+  jsonrpc: '2.0', id: 2, method: 'tools/call',
+  params: { name: 'threadpack_project_index_page', arguments: { maxBytes: 24576, offset: 0, limit: 100 } },
+}, null, 2);
+
 interface Props {
   projectId: string;
   t: Record<TranslationKey, string>;
@@ -172,6 +181,25 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
+      <details className="mcp-reading-guide">
+        <summary>{t.mcpReadingTitle}</summary>
+        <div className="mcp-reading-content">
+          <p>{t.mcpReadingIntro}</p>
+          <p>{t.mcpReadingBudget}</p>
+          <label className="mcp-setup-output-label"><span>{t.mcpReadingContextExample}</span><textarea aria-label={t.mcpReadingContextExample} readOnly wrap="soft" value={boundedContextRequest} rows={12} /></label>
+          <p>{t.mcpReadingCoverage}</p>
+          <p>{t.mcpReadingIndexIndependent}</p>
+          <label className="mcp-setup-output-label"><span>{t.mcpReadingIndexExample}</span><textarea aria-label={t.mcpReadingIndexExample} readOnly wrap="soft" value={indexFirstPageRequest} rows={14} /></label>
+          <ol>
+            <li>{t.mcpReadingSnapshot}</li>
+            <li>{t.mcpReadingNextPage}</li>
+            <li>{t.mcpReadingComplete}</li>
+            <li>{t.mcpReadingRestart}</li>
+            <li>{t.mcpReadingRetry}</li>
+          </ol>
+          <p>{t.mcpReadingTrust}</p>
+        </div>
+      </details>
       <McpConnectionLogPanel t={t} lang={lang} />
     </div>
   </details>;

@@ -1,0 +1,8 @@
+{
+  "finishedAt": "2026-12-07T17:53:57.6464633+08:00",
+  "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-expiry-clock.spec.ts --workers=1 --retries=0 --output=docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/baseline-output --reporter=list",
+  "exitCode": 1,
+  "startedAt": "2026-12-07T17:53:29.1093534+08:00",
+  "expectedScope": "One exploratory baseline run only; not final validation.",
+  "expectedBehavior": "Old preview should fail to project the saved fact as expired within 5 seconds after virtual time crosses expiresAt."
+}

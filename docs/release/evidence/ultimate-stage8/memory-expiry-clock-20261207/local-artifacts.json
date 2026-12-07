@@ -1,0 +1,12 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:21:44+08:00",
+  "artifacts": [
+    {
+      "path": "baseline-output/memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium/trace.zip",
+      "bytes": 2865696,
+      "sha256": "58051add23b8b1ba4fa5630236ec4df10a49077c4259d9afdf3da62936e0b5b5",
+      "includedInGit": false,
+      "reason": "Local retained Playwright trace for the expected old-preview baseline failure; text assertion context and execution log are committed."
+    }
+  ]
+}

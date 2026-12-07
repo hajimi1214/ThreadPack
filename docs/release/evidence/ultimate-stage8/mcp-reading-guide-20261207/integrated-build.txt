@@ -1,0 +1,12 @@
+
+> threadpack@1.7.1 build
+> tsc --noEmit && vite build && npm run build:cli
+
+tests/browser/mcp-reading-guide.spec.ts(44,19): error TS2352: Conversion of type 'Window & typeof globalThis' to type 'ReadingGuideWindow' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Window & typeof globalThis' is missing the following properties from type 'ReadingGuideWindow': __readingGuideClipboardWrites, __readingGuidePickerCalls
+tests/browser/mcp-reading-guide.spec.ts(171,37): error TS2352: Conversion of type 'Window & typeof globalThis' to type 'ReadingGuideWindow' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Window & typeof globalThis' is missing the following properties from type 'ReadingGuideWindow': __readingGuideClipboardWrites, __readingGuidePickerCalls
+tests/browser/mcp-reading-guide.spec.ts(172,37): error TS2352: Conversion of type 'Window & typeof globalThis' to type 'ReadingGuideWindow' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Window & typeof globalThis' is missing the following properties from type 'ReadingGuideWindow': __readingGuideClipboardWrites, __readingGuidePickerCalls
+tests/browser/mcp-reading-guide.spec.ts(187,37): error TS2352: Conversion of type 'Window & typeof globalThis' to type 'ReadingGuideWindow' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'Window & typeof globalThis' is missing the following properties from type 'ReadingGuideWindow': __readingGuideClipboardWrites, __readingGuidePickerCalls

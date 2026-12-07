@@ -1,0 +1,8 @@
+{
+  "command": "npm run build",
+  "startedAt": "2026-12-07T18:04:05.4020077+08:00",
+  "finishedAt": "2026-12-07T18:04:36.6613912+08:00",
+  "exitCode": 0,
+  "scope": "TypeScript and production Web/CLI for reading guide and read-only expiry projection clock",
+  "priorAttempt": "integrated-build-result.json"
+}

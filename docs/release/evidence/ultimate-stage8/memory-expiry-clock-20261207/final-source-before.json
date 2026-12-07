@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-12-07T18:09:11.5048275+08:00",
+  "files": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "sha256": "9d55127652a9494bc2477c582fb5ae422f933d9d18f60f95d5057399072b8468",
+      "bytes": 82869,
+      "modifiedAt": "2026-12-07T09:43:43.5935992Z"
+    },
+    {
+      "path": "tests/browser/memory-expiry-clock.spec.ts",
+      "sha256": "3d0da3fc4830eb740f96009f3d29e355be822c6d323d2d0001bcee1f64e1c9b0",
+      "bytes": 9383,
+      "modifiedAt": "2026-12-07T09:52:58.2091318Z"
+    },
+    {
+      "path": "dist/index.html",
+      "sha256": "de1c88b88df8183834b3b92013237a5243387ed6eee256abdb9ff3fb8e2329af",
+      "bytes": 1486746,
+      "modifiedAt": "2026-12-07T10:04:35.4804089Z"
+    },
+    {
+      "path": "dist-cli/threadpack.mjs",
+      "sha256": "044a926d76e58538e6e08e93c5ad95849028a3ce47fbbbe47e5e6b2d5f21c3a8",
+      "bytes": 381988,
+      "modifiedAt": "2026-12-07T10:04:36.5895442Z"
+    }
+  ],
+  "preview": {
+    "url": "http://127.0.0.1:4367/",
+    "sha256": "de1c88b88df8183834b3b92013237a5243387ed6eee256abdb9ff3fb8e2329af",
+    "bytes": 1486746,
+    "matchesDist": true
+  },
+  "sharedBuildEvidence": "docs/release/evidence/ultimate-stage8/mcp-reading-guide-20261207/integrated-build-result-run-2.json"
+}

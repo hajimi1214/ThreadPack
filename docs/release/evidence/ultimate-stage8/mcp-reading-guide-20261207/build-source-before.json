@@ -1,0 +1,74 @@
+[
+  {
+    "path": "src/projects/McpSetupGuide.tsx",
+    "sha256": "94d846a8295458a5c797a94e216f8cabea68ee9ace920f0e6976659ea2bb960f",
+    "bytes": 12168,
+    "modifiedAt": "2026-12-07T17:39:29.4543587+08:00"
+  },
+  {
+    "path": "src/projects/ProjectMemoryPanel.tsx",
+    "sha256": "9d55127652a9494bc2477c582fb5ae422f933d9d18f60f95d5057399072b8468",
+    "bytes": 82869,
+    "modifiedAt": "2026-12-07T17:43:43.5935992+08:00"
+  },
+  {
+    "path": "src/projects/projects.css",
+    "sha256": "e4e284d05cb22d72321b790b083b35418e7fe762f657489d5bb276a1fb2ccb42",
+    "bytes": 32711,
+    "modifiedAt": "2026-12-07T17:39:29.4585187+08:00"
+  },
+  {
+    "path": "src/locales/en.ts",
+    "sha256": "a15cbb45cdad2c0d2dd18966b2af361ef9bdf5d0216bcb898e9e71051b58c434",
+    "bytes": 46308,
+    "modifiedAt": "2026-12-07T17:39:29.4613421+08:00"
+  },
+  {
+    "path": "src/locales/zh.ts",
+    "sha256": "3f8a2adab47abd0584159cdd61439b56497c28aa5aecf008b39c7cec1f379d40",
+    "bytes": 44428,
+    "modifiedAt": "2026-12-07T17:39:29.4643218+08:00"
+  },
+  {
+    "path": "src/locales/ja.ts",
+    "sha256": "8f1733f8a65d9018e4c4e81cecdd495bf5ee5fd00ab51e2a74a9deb59f432d93",
+    "bytes": 58594,
+    "modifiedAt": "2026-12-07T17:39:29.4665395+08:00"
+  },
+  {
+    "path": "src/locales/fr.ts",
+    "sha256": "4f1368efa82fc78044746e10041e5e2d3c4c776b59e753420c5cc2abfaff1488",
+    "bytes": 53847,
+    "modifiedAt": "2026-12-07T17:39:29.4695324+08:00"
+  },
+  {
+    "path": "src/locales/es.ts",
+    "sha256": "5c4bab0440e1a3bc17b6fba2ce02a05151abee20f6bd46f8198e16d377e5f7db",
+    "bytes": 52441,
+    "modifiedAt": "2026-12-07T17:39:29.4727677+08:00"
+  },
+  {
+    "path": "tests/browser/mcp-reading-guide.spec.ts",
+    "sha256": "67a876f17863174e72a77868adf485a6b3d34d1076a42349754c606f65533ace",
+    "bytes": 10588,
+    "modifiedAt": "2026-12-07T17:45:59.2384109+08:00"
+  },
+  {
+    "path": "tests/browser/memory-expiry-clock.spec.ts",
+    "sha256": "3d0da3fc4830eb740f96009f3d29e355be822c6d323d2d0001bcee1f64e1c9b0",
+    "bytes": 9383,
+    "modifiedAt": "2026-12-07T17:52:58.2091318+08:00"
+  },
+  {
+    "path": "tests/browser/mcp-setup-isolation.spec.ts",
+    "sha256": "dafa8b5d6bb70fcae55bcb41da77beac6665acd427c19442cedba6d81573c1d7",
+    "bytes": 18165,
+    "modifiedAt": "2026-12-07T17:45:59.2364731+08:00"
+  },
+  {
+    "path": "tests/browser/project-library.spec.ts",
+    "sha256": "1270d26aceb977b852c3e8e952fc0712b3e8ba91350bc26ef2ec46ec81a52a65",
+    "bytes": 81511,
+    "modifiedAt": "2026-12-07T17:43:20.9503848+08:00"
+  }
+]

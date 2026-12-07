@@ -1,0 +1,46 @@
+{
+  "recordedAtAsiaShanghai": "2026-12-07T18:21:44+08:00",
+  "candidateBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "candidateBefore": "42f5bb456cb372dc6830325fd9ff3c86533cdf93",
+  "protectedRemoteReferences": {
+    "main": "77a197696480e8edebdc9bde7bca43443d3a759b",
+    "release-candidate/stage8-ui-followup-2026-12-03": "6d82d633d1fcb146d7ac24002871d5fbc387bfbc",
+    "release-candidate/third-round-stage5-baseline": "ac15da4b79e59776bfa3695250fc684c6a45f79a"
+  },
+  "protectedWorkspaces": [
+    {
+      "label": "original-main",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 21,
+      "totalFiles": 22,
+      "onlyDifferenceMatchesPriorPrivateObservation": true
+    },
+    {
+      "label": "stage5-baseline",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 4,
+      "totalFiles": 4
+    },
+    {
+      "label": "old-stage8",
+      "headMatchesPrivateSnapshot": true,
+      "branchMatchesPrivateSnapshot": true,
+      "matchedFiles": 14,
+      "totalFiles": 14
+    }
+  ],
+  "localTraceArtifactsExcluded": 3,
+  "stagingMode": "Explicit file paths; no recursive add of evidence directories. Existing storage traces and the expiration-clock baseline trace remain local.",
+  "whitespaceReview": {
+    "fullStagedDiffCheckExitCode": 2,
+    "maintainedSourceAndDocumentationDiffCheckExitCode": 0,
+    "evidenceOnlyWarningPaths": [
+      "docs/release/evidence/ultimate-stage8/mcp-reading-guide-20261207/integrated-build-run-2.txt",
+      "docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/baseline-old-preview.txt",
+      "docs/release/evidence/ultimate-stage8/memory-expiry-clock-20261207/baseline-output/memory-expiry-clock-memory-d4369-ves-drafts-and-stored-trust-chromium/error-context.md"
+    ],
+    "disposition": "Raw build output and failed Playwright assertion/error-context bytes are retained unchanged; known generated-output trailing whitespace and final blank lines are not product source defects."
+  }
+}
