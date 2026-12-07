@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+(node:6608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\browser\memory-evidence-source-view.spec.ts:168:1 › saved source stays historical, read-only, bounded and project-isolated with localized retry (2.5m)
+
+
+  1) [chromium] › tests\browser\memory-evidence-source-view.spec.ts:168:1 › saved source stays historical, read-only, bounded and project-isolated with localized retry 
+
+    Test timeout of 150000ms exceeded.
+
+    Error: locator.click: Test timeout of 150000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Local project library', exact: true }).locator('.memory-fact[data-fact-id="historical-source-fact"]').locator('.memory-evidence-source').getByRole('button', { name: '查看保存原文', exact: true })
+
+
+      209 |     const labels = dictionary(locale.code) as Record<string, string>;
+      210 |     await page.getByLabel('Language / 语言', { exact: true }).selectOption(locale.code);
+    > 211 |     await viewer.getByRole('button', { name: labels.memoryEvidenceSourceOpen!, exact: true }).click();
+          |                                                                                               ^
+      212 |     await expect(sourceText).toHaveText(originalMessage.slice(0, 12_000), { useInnerText: false });
+      213 |     await expect(viewer).toContainText(labels.memoryEvidenceSourceHint!);
+      214 |     await expect(viewer.getByRole('button', { name: labels.memoryEvidenceSourceShowMore!, exact: true })).toBeVisible();
+        at C:\Users\30317\.codex\worktrees\threadpack-stage8-continuation\ThreadPack\tests\browser\memory-evidence-source-view.spec.ts:211:95
+
+    Error Context: test-results\evidence-source-viewer\memory-evidence-source-vie-69279-olated-with-localized-retry-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\evidence-source-viewer\memory-evidence-source-vie-69279-olated-with-localized-retry-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\evidence-source-viewer\memory-evidence-source-vie-69279-olated-with-localized-retry-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-evidence-source-view.spec.ts:168:1 › saved source stays historical, read-only, bounded and project-isolated with localized retry 

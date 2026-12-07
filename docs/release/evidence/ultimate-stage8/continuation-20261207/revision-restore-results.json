@@ -1,0 +1,155 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node\\node.exe",
+      "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/browser/project-revision-restore-confirmation.spec.ts",
+      "--workers=1",
+      "--reporter=list,json",
+      "--output=test-results/revision-restore-confirmation"
+    ],
+    "configFile": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\playwright.config.ts",
+    "rootDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/test-results/revision-restore-confirmation",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\test-results\\revision-restore-confirmation",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "snapshotDir": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4367",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run build:web && npm run preview -- --port 4367",
+      "url": "http://127.0.0.1:4367",
+      "reuseExistingServer": true,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "project-revision-restore-confirmation.spec.ts",
+      "file": "project-revision-restore-confirmation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "historical revision restore requires a scoped confirmation and preserves existing history and trust",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13686,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T05:56:42.810Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f81165f8ddad4007887-2784f22eef967284eaf7",
+          "file": "project-revision-restore-confirmation.spec.ts",
+          "line": 98,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T05:56:41.625Z",
+    "duration": 15879.327000000001,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

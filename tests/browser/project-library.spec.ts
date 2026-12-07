@@ -638,6 +638,7 @@ test('project history survives reloads, deduplicates imports, restores versions 
   await expect(history).toContainText('Version 1');
   await expect(history).toContainText('Version 2');
   await history.getByRole('button', { name: 'Restore', exact: true }).click();
+  await history.getByRole('button', { name: 'Confirm restore', exact: true }).click();
   await expect(dialog.locator('.project-session-item')).toContainText('Version 3');
 
   const download = page.waitForEvent('download');

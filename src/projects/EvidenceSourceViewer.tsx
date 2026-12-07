@@ -1,0 +1,102 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { Lang } from '../i18n';
+import type { MemoryEvidence } from './memory-types';
+import { loadEvidenceSource } from './evidence-source-view';
+import type { EvidenceSourceSnapshot } from './evidence-source-view';
+
+export interface EvidenceSourceViewerLabels {
+  open: string;
+  close: string;
+  loading: string;
+  unavailable: string;
+  retry: string;
+  sourceHint: string;
+  legacyHint: string;
+  version: string;
+  message: string;
+  role: string;
+  roles: Record<EvidenceSourceSnapshot['role'], string>;
+  showMore: string;
+  progress: string;
+  timeUnavailable: string;
+}
+
+interface Props {
+  projectId: string;
+  evidence: MemoryEvidence;
+  labels: EvidenceSourceViewerLabels;
+  lang: Lang;
+}
+
+type SourceView =
+  | { state: 'closed' | 'loading' | 'unavailable' }
+  | { state: 'ready'; source: EvidenceSourceSnapshot; shown: number };
+
+const SOURCE_CHUNK_CHARACTERS = 12_000;
+
+export default function EvidenceSourceViewer(props: Props) {
+  const { projectId, evidence } = props;
+  // Remounting clears both visible content and outstanding requests when a citation changes project or source.
+  const identity = JSON.stringify([projectId, evidence.id, evidence.kind, evidence.projectId, evidence.sessionId,
+    evidence.version, evidence.messageId, evidence.revisionFingerprint]);
+  return <EvidenceSourceView key={identity} {...props} />;
+}
+
+function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
+  const [view, setView] = useState<SourceView>({ state: 'closed' });
+  const requestSequence = useRef(0);
+  const panelId = useId();
+  useEffect(() => () => { ++requestSequence.current; }, []);
+
+  async function openSource() {
+    const request = ++requestSequence.current;
+    setView({ state: 'loading' });
+    try {
+      const source = await loadEvidenceSource(projectId, evidence);
+      if (request === requestSequence.current) setView({ state: 'ready', source,
+        shown: Math.min(SOURCE_CHUNK_CHARACTERS, source.content.length) });
+    } catch {
+      if (request === requestSequence.current) setView({ state: 'unavailable' });
+    }
+  }
+
+  function closeSource() {
+    ++requestSequence.current;
+    setView({ state: 'closed' });
+  }
+
+  const open = view.state !== 'closed';
+  const timestamp = view.state === 'ready' && view.source.timestamp ? new Date(view.source.timestamp) : null;
+  const validTimestamp = timestamp !== null && !Number.isNaN(timestamp.getTime());
+  const timestampLabel = validTimestamp
+    ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp!)
+    : labels.timeUnavailable;
+
+  return <div className="memory-evidence-source">
+    <button type="button" className="text-button" aria-expanded={open} aria-controls={panelId}
+      onClick={() => open ? closeSource() : void openSource()}>{open ? labels.close : labels.open}</button>
+    {open && <div className="memory-evidence-source-panel" id={panelId} role="region" aria-label={labels.open}>
+      {view.state === 'loading' && <p role="status">{labels.loading}</p>}
+      {view.state === 'unavailable' && <>
+        <p role="alert">{labels.unavailable}</p>
+        <button type="button" className="text-button" onClick={() => void openSource()}>{labels.retry}</button>
+      </>}
+      {view.state === 'ready' && <>
+        <p>{labels.sourceHint}</p>
+        {!view.source.revisionFingerprintMatched && <p>{labels.legacyHint}</p>}
+        <p>{view.source.sourceName}</p>
+        <p>{labels.version.replace('{version}', String(view.source.version))}
+          {' · '}{labels.message.replace('{messageId}', view.source.messageId)}
+          {' · '}{labels.role}: {labels.roles[view.source.role]}</p>
+        {view.source.timestamp && <p>{validTimestamp
+          ? <time dateTime={timestamp!.toISOString()}>{timestampLabel}</time>
+          : labels.timeUnavailable}</p>}
+        <pre className="memory-evidence-source-content" tabIndex={0}>{view.source.content.slice(0, view.shown)}</pre>
+        <p aria-live="polite">{labels.progress.replace('{shown}', String(view.shown)).replace('{total}', String(view.source.content.length))}</p>
+        {view.shown < view.source.content.length && <button type="button" className="text-button" onClick={() => {
+          setView({ ...view, shown: Math.min(view.shown + SOURCE_CHUNK_CHARACTERS, view.source.content.length) });
+        }}>{labels.showMore}</button>}
+      </>}
+    </div>}
+  </div>;
+}

@@ -21,6 +21,7 @@ import { buildProjectContextPackage } from './memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
+import EvidenceSourceViewer from './EvidenceSourceViewer';
 
 interface SessionState { id: string; title: string; currentVersion: number }
 interface RevisionChoice { version: number; current: boolean }
@@ -1017,6 +1018,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
         {evidence.quote && <blockquote>{evidence.quote}</blockquote>}
+        {evidence.kind === 'conversation' && <EvidenceSourceViewer projectId={project.id} evidence={evidence} lang={lang} labels={{
+          open: t.memoryEvidenceSourceOpen, close: t.memoryEvidenceSourceClose, loading: t.memoryEvidenceSourceLoading,
+          unavailable: t.memoryEvidenceSourceUnavailable, retry: t.memoryEvidenceSourceRetry,
+          sourceHint: t.memoryEvidenceSourceHint, legacyHint: t.memoryEvidenceSourceLegacyHint,
+          version: t.memoryEvidenceSourceVersion, message: t.memoryEvidenceSourceMessage, role: t.memoryEvidenceSourceRole,
+          roles: { system: t.system, user: t.user, assistant: t.assistant, tool: t.tool },
+          showMore: t.memoryEvidenceSourceShowMore, progress: t.memoryEvidenceSourceProgress,
+          timeUnavailable: t.memoryStatusHistoryTimeUnavailable,
+        }} />}
         <small>{evidence.verification === 'source-matched' ? t.memoryEvidenceMatched : evidence.verification === 'user-recorded' ? t.memoryEvidenceUserRecorded : t.memoryEvidenceUnattached}</small>
         <small>{t.memoryEvidenceBinding}: {evidence.bindingStatus === 'source_matched' ? t.memoryBindingMatched : evidence.bindingStatus === 'invalid' ? `${t.memoryBindingInvalid}${evidence.bindingIssue ? ` · ${evidence.bindingIssue}` : ''}` : t.memoryBindingUnverified}</small>
         <label className="memory-evidence-relation"><span>{t.memoryEvidenceRelation}</span><select aria-label={`${t.memoryEvidenceRelation}: ${evidence.reference}`} value={evidence.relation ?? 'unverified'} disabled={!!working || !trust.readyForConfirmations || !canAttestEvidenceRelation(evidence)} onChange={event => void reviewEvidenceRelation(fact, evidence.id, event.target.value as EvidenceRelation)}>

@@ -1,0 +1,74 @@
+{
+  "recordedAt": "2026-12-07T05:53:03.432625+00:00",
+  "baseCommit": "96a9b1ba72b8489312b4d4d359167d146c5b6e08",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "scope": "Shared final production source for saved-evidence viewer and revision-restore confirmation. Build includes TypeScript, Web and CLI; focused browser results are recorded separately.",
+  "build": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "evidence": "source-restore-build.txt"
+  },
+  "canonicalization": "Git canonical blob bytes via hash-object --path and cat-file blob",
+  "sources": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "gitBlob": "a4e4c5a8eacac7669da049af70a1a3d81ae671cc",
+      "sha256": "5a030a82bdd3611584a339418ece0e32e518807c7767fa463d54f86cfb0582ce",
+      "bytes": 81291
+    },
+    {
+      "path": "src/projects/projects.css",
+      "gitBlob": "ffa0b1b53cd8c84edd7c147ae2a16fe106a2763b",
+      "sha256": "a45f1872bb17e2182577cb40bb4f25ea85b34c90ed6e7e3b97aabbbadd19bfd1",
+      "bytes": 31628
+    },
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "gitBlob": "9e564c62d3206d31b563a97e1ba2e097ed91f86a",
+      "sha256": "b28b22e011b7e7f257c4eb9dddf2869ece8bb12ca8fcc53867a9e955f59260e9",
+      "bytes": 66782
+    },
+    {
+      "path": "src/projects/evidence-source-view.ts",
+      "gitBlob": "8000c344d9defa3b228b8f57f8b3d5d281ad9be9",
+      "sha256": "46f05a4f0b8e31505d493c5d120828c8591b59040a09cf2984a719947f4da7a7",
+      "bytes": 2760
+    },
+    {
+      "path": "src/projects/EvidenceSourceViewer.tsx",
+      "gitBlob": "4f4ff0ebdba488e1ec498dffd8cadfdfb9b48709",
+      "sha256": "844ece6266ef29e9a7f7307f6401466e9b1b4310d3d0aa083ba8394564f98bb1",
+      "bytes": 4456
+    },
+    {
+      "path": "src/locales/en.ts",
+      "gitBlob": "81b13e326d602993d7c7a30e872ef82fbb49de07",
+      "sha256": "294c489b21864d985dcc138503df8f571724f53a6315152587fbf56e90b19ca3",
+      "bytes": 43079
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "gitBlob": "86542fb6312e6721c88670a23525b7fe8da5f13f",
+      "sha256": "50c0356b43cc260169fe59fa90b561a6e9536b0062c2a0327a8c6e743599cd6d",
+      "bytes": 41445
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "gitBlob": "68d968a1b0b733acd2971fcc79fec3952d43e7fb",
+      "sha256": "22b705e92f3e9a6c4371a735f9400d96c954aa8d0985edd01d505d61aa59b95e",
+      "bytes": 54293
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "gitBlob": "9bcf2d20bf89ca7657879854f0deb46ff679f249",
+      "sha256": "84494d66d1994aecc7f1fba593a483bb81b8d681236802079323bc4224a1adb7",
+      "bytes": 50018
+    },
+    {
+      "path": "src/locales/es.ts",
+      "gitBlob": "15e3487e6b6059bc96509ffd425583a22417ccf2",
+      "sha256": "772e285953b09f3aa7819edf0e8a2cb26057b033b9fc24946dea297f046da95b",
+      "bytes": 48695
+    }
+  ]
+}

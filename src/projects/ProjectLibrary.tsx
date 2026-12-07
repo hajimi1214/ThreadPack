@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
@@ -44,6 +44,12 @@ interface BackupCompletionSummary {
   recordCounts: ProjectBackupPreflightResult['recordCounts'];
   manifestVerified: boolean;
 }
+interface RevisionRestoreConfirmation {
+  projectId: string;
+  sessionId: string;
+  sessionTitle: string;
+  version: number;
+}
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
@@ -75,6 +81,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [importantNotes, setImportantNotes] = useState('');
   const [historySessionId, setHistorySessionId] = useState('');
   const [history, setHistory] = useState<ProjectRevisionSummary[]>([]);
+  const [revisionRestoreConfirmation, setRevisionRestoreConfirmation] = useState<RevisionRestoreConfirmation | null>(null);
+  const revisionRestoreQuestionId = useId();
+  const revisionRestoreCancel = useRef<HTMLButtonElement>(null);
+  const revisionRestoreTrigger = useRef<HTMLButtonElement | null>(null);
+  const restoreRevisionTriggerFocus = useRef(false);
+  const revisionRestoreInFlight = useRef(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setErrorState] = useState('');
@@ -300,6 +312,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return () => { active = false; };
   }, [selectedProjectId, historySessionId, projectReload, t.projectStorageError]);
 
+  useEffect(() => {
+    setRevisionRestoreConfirmation(null);
+    revisionRestoreTrigger.current = null;
+    restoreRevisionTriggerFocus.current = false;
+  }, [selectedProjectId, historySessionId]);
+
+  useLayoutEffect(() => {
+    if (busy) return;
+    if (revisionRestoreConfirmation?.projectId === selectedProjectId
+      && revisionRestoreConfirmation.sessionId === historySessionId) {
+      revisionRestoreCancel.current?.focus();
+    } else if (restoreRevisionTriggerFocus.current && revisionRestoreTrigger.current?.isConnected) {
+      revisionRestoreTrigger.current.focus();
+    }
+    restoreRevisionTriggerFocus.current = false;
+  }, [busy, revisionRestoreConfirmation, selectedProjectId, historySessionId]);
+
   async function run(action: string, operation: () => Promise<void>): Promise<void> {
     if (busy) return;
     setBusy(action); setError('');
@@ -476,13 +505,36 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  function restoreRevision(sessionId: string, version: number) {
-    if (!selectedProject) return;
+  function beginRevisionRestore(sessionId: string, version: number, trigger: HTMLButtonElement) {
+    if (!selectedProject || busy || revisionRestoreInFlight.current || historySessionId !== sessionId) return;
+    const session = sessions.find(candidate => candidate.id === sessionId);
+    if (!session || !history.some(revision => revision.version === version && !revision.current)) return;
+    revisionRestoreTrigger.current = trigger;
+    setError('');
+    setRevisionRestoreConfirmation({ projectId: selectedProject.id, sessionId, version,
+      sessionTitle: session.title || session.sourceName });
+  }
+
+  function closeRevisionRestore() {
+    if (busy || revisionRestoreInFlight.current) return;
+    restoreRevisionTriggerFocus.current = true;
+    setRevisionRestoreConfirmation(null);
+  }
+
+  function restoreRevision() {
+    const target = revisionRestoreConfirmation;
+    if (!target || busy || revisionRestoreInFlight.current || target.projectId !== selectedProjectId
+      || target.sessionId !== historySessionId) return;
+    // React may not disable the button until the next render. Keep synchronous
+    // repeated activation from starting a second restoration in that interval.
+    revisionRestoreInFlight.current = true;
     void run('restore-revision', async () => {
-      await restoreProjectRevision(selectedProject.id, sessionId, version);
-      await refreshProjects(selectedProject.id);
-      notify(t.projectRevisionRestored);
-    });
+      const result = await restoreProjectRevision(target.projectId, target.sessionId, target.version);
+      await refreshProjects(target.projectId);
+      restoreRevisionTriggerFocus.current = true;
+      setRevisionRestoreConfirmation(null);
+      notify(result.duplicate ? t.projectRestoreRevisionDuplicateHint : t.projectRevisionRestored);
+    }).finally(() => { revisionRestoreInFlight.current = false; });
   }
 
   function removeSelectedProject() {
@@ -924,9 +976,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p className="project-empty">{query ? t.projectNoMatches : t.projectNoSessions}</p>
           {!query && !activeSession && <><p className="project-empty-next-step">{t.projectNoSessionsNextStep}</p><button className="text-button" onClick={close}>{t.projectReturnToWorkbench}</button></>}
         </div>}
-        <div className="project-session-list">{sessions.map(session => <article key={session.id} className="project-session-item"><div className="project-session-copy"><strong>{session.title || session.sourceName}</strong><small>{session.platform} · {session.messageCount.toLocaleString()} · {t.projectVersion} {session.currentVersion} · {formatDate(session.updatedAt)}</small>{session.matchedText && <small>{t.projectTextMatch}</small>}</div><button className="button secondary small" disabled={!!busy} onClick={() => openSavedSession(session.id)}>{t.projectOpenSession}</button><button className="icon-button muted" aria-label={t.projectHistory} title={t.projectHistory} disabled={!!busy} onClick={() => setHistorySessionId(historySessionId === session.id ? '' : session.id)}><Clock3 size={15} /></button></article>)}</div>
+        <div className="project-session-list">{sessions.map(session => <article key={session.id} className="project-session-item" data-session-id={session.id}><div className="project-session-copy"><strong>{session.title || session.sourceName}</strong><small>{session.platform} · {session.messageCount.toLocaleString()} · {t.projectVersion} {session.currentVersion} · {formatDate(session.updatedAt)}</small>{session.matchedText && <small>{t.projectTextMatch}</small>}</div><button className="button secondary small" disabled={!!busy} onClick={() => openSavedSession(session.id)}>{t.projectOpenSession}</button><button className="icon-button muted" aria-label={t.projectHistory} title={t.projectHistory} disabled={!!busy} onClick={() => setHistorySessionId(historySessionId === session.id ? '' : session.id)}><Clock3 size={15} /></button></article>)}</div>
         {sessionTotal > sessions.length && <p className="project-list-limit">{t.projectListLimit.replace('{shown}', String(sessions.length)).replace('{total}', String(sessionTotal))}</p>}
-        {historySessionId && <div className="project-history" aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy} onClick={() => restoreRevision(historySessionId, revision.version)}>{t.projectRestoreRevision}</button>}</div>)}</div>}
+        {historySessionId && <div className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>)}
+          {revisionRestoreConfirmation?.projectId === selectedProjectId && revisionRestoreConfirmation.sessionId === historySessionId
+            && <div className="project-confirm project-revision-restore-confirmation" role="group" aria-labelledby={revisionRestoreQuestionId}
+              onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeRevisionRestore(); } }}>
+              <span id={revisionRestoreQuestionId}><strong>{revisionRestoreConfirmation.sessionTitle}</strong><br />
+                {t.projectRevisionRestoreQuestion.replace('{version}', String(revisionRestoreConfirmation.version))}<br />
+                <small>{t.projectRestoreRevisionDuplicateHint}</small></span>
+              <button className="button primary small" disabled={!!busy} onClick={restoreRevision}>{t.projectRestoreRevisionConfirm}</button>
+              <button ref={revisionRestoreCancel} className="button secondary small" disabled={!!busy} onClick={closeRevisionRestore}>{t.cancel}</button>
+            </div>}
+        </div>}
       </section>}
     </div>
     <p className="project-library-footnote"><FileJson size={14} />{t.projectLocalPrivacy}</p>

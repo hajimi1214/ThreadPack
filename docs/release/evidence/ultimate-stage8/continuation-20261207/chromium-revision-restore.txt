@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:32620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\browser\project-revision-restore-confirmation.spec.ts:98:1 › historical revision restore requires a scoped confirmation and preserves existing history and trust (13.7s)
+
+  1 passed (15.9s)

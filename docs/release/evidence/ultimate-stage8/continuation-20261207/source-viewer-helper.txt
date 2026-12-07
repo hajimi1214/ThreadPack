@@ -1,0 +1,17 @@
+✔ source viewer reads only the exact cited historical version and preserves plain source text (9.6703ms)
+✔ restored citation uses its current local project rather than the original source project (2.6946ms)
+✔ malformed, non-conversation and cross-project references fail before any read (1.6212ms)
+✔ returned project, session or version mismatch fails closed without trying another revision (0.4589ms)
+✔ citation fingerprint rejects a rewritten revision even if its database fingerprint was also replaced (2.4275ms)
+✔ legacy citation without a retained revision fingerprint remains explicitly unbound (0.3224ms)
+✔ missing messages, duplicate IDs and malformed revision records are unavailable (2.0217ms)
+✔ wrapped session messages use the existing strict message index (0.8192ms)
+✔ deleted or corrupt saved revisions expose a fixed error without fallback or raw read diagnostics (0.6351ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 639.4204

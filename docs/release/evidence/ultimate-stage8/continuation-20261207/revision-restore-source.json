@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-12-07T06:00:05.341Z",
+  "baseCommit": "96a9b1ba72b8489312b4d4d359167d146c5b6e08",
+  "canonicalization": "Git canonical blob bytes via git hash-object --path and git cat-file blob",
+  "sources": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "gitBlob": "9e564c62d3206d31b563a97e1ba2e097ed91f86a",
+      "sha256": "b28b22e011b7e7f257c4eb9dddf2869ece8bb12ca8fcc53867a9e955f59260e9",
+      "bytes": 66782
+    },
+    {
+      "path": "tests/browser/project-revision-restore-confirmation.spec.ts",
+      "gitBlob": "803d567e30baee8b2e7955332bd4f30a2fc1e824",
+      "sha256": "a31ba7033f625fe5ae60519067eb9550ad1fa9f6a7762a7bc881410d0fb814fc",
+      "bytes": 14738
+    }
+  ],
+  "validation": {
+    "sharedBuild": {
+      "command": "npm run build",
+      "exitCode": 0,
+      "evidence": "source-restore-build.txt",
+      "owner": "root"
+    },
+    "chromium": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/project-revision-restore-confirmation.spec.ts --workers=1 --reporter=list,json --output=test-results/revision-restore-confirmation",
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-12-07T05:56:41.625Z",
+        "duration": 15879.327000000001,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-revision-restore.txt",
+        "revision-restore-results.json"
+      ]
+    },
+    "legacyProjectLibrarySuite": "NOT VERIFIED: existing project-library.spec.ts only adapted with the confirmation click; suite not run",
+    "firefoxAndWebkit": "NOT VERIFIED: not run"
+  }
+}

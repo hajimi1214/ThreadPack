@@ -1,0 +1,81 @@
+{
+  "recordedAt": "2026-12-07T06:30:43.750385+00:00",
+  "baseCommit": "96a9b1ba72b8489312b4d4d359167d146c5b6e08",
+  "canonicalization": "Git canonical blob bytes via hash-object --path and cat-file blob",
+  "sources": [
+    {
+      "path": "src/projects/evidence-source-view.ts",
+      "gitBlob": "8000c344d9defa3b228b8f57f8b3d5d281ad9be9",
+      "sha256": "46f05a4f0b8e31505d493c5d120828c8591b59040a09cf2984a719947f4da7a7",
+      "bytes": 2760
+    },
+    {
+      "path": "src/projects/EvidenceSourceViewer.tsx",
+      "gitBlob": "4f4ff0ebdba488e1ec498dffd8cadfdfb9b48709",
+      "sha256": "844ece6266ef29e9a7f7307f6401466e9b1b4310d3d0aa083ba8394564f98bb1",
+      "bytes": 4456
+    },
+    {
+      "path": "tests/evidence-source-view.test.ts",
+      "gitBlob": "a31a3918506bcb753c0529c98ad997ea24740946",
+      "sha256": "a915ebb43660e5e60515f4e4ede83495537de173854b241880c201890467e1bf",
+      "bytes": 6292
+    },
+    {
+      "path": "tests/browser/memory-evidence-source-view.spec.ts",
+      "gitBlob": "f99a977fd12887d46fa39557fc715a15c699acb6",
+      "sha256": "2dee706f05a086155587e9307404127e28b141b04bdb8dad6b0d7c6584c47468",
+      "bytes": 16779
+    },
+    {
+      "path": "tests/browser/project-library.spec.ts",
+      "gitBlob": "34012b342f97ee90b1f2486a98dd2fcaad39d763",
+      "sha256": "43590a1df23060e63f1b0d993c1fa88593f7e5a57591e46edf36a7a4d5b4a995",
+      "bytes": 81493
+    }
+  ],
+  "validation": {
+    "sharedBuild": "source-restore-build.txt and source-restore-build-source.json; exit 0",
+    "helper": {
+      "exitCode": 0,
+      "passed": 9,
+      "total": 9,
+      "evidence": "source-viewer-helper.txt",
+      "reproducibleCommand": "npx tsx --test tests/evidence-source-view.test.ts"
+    },
+    "chromium": {
+      "command": "THREADPACK_TEST_PORT=4367 THREADPACK_BROWSER=chromium npx playwright test tests/browser/memory-evidence-source-view.spec.ts --workers=1 --reporter=list,json --output=test-results/evidence-source-viewer-retry",
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-12-07T06:08:37.283Z",
+        "duration": 14799.78,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-source-viewer.txt",
+        "source-viewer-results.json"
+      ]
+    },
+    "failedAttempt": {
+      "stats": {
+        "startTime": "2026-12-07T05:55:27.977Z",
+        "duration": 156555.23200000002,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "evidence": [
+        "chromium-source-viewer-attempt1.txt",
+        "source-viewer-attempt1-results.json"
+      ],
+      "reason": "English dialog accessible-name locator stopped matching after locale change; the final fixture explicitly reselects project A after the existing locale-triggered selection reset. Production source did not change for this repair."
+    },
+    "scope": "Production UI with synthetic backup and real IndexedDB. Deferred real revision callbacks and one injected revision-read failure exercise close/switch/retry paths. Five-language narrow layout and persisted memory/trust equality are scoped browser evidence, not real-client acceptance.",
+    "legacyProjectLibrary": "NOT VERIFIED: confirmation-click assertion adapted, whole file not run",
+    "otherBrowsers": "NOT VERIFIED: not run"
+  }
+}
