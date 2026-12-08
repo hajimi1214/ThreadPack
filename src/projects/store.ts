@@ -23,6 +23,7 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 export const PROJECT_SESSION_PAGE_SIZE = 100;
+export const PROJECT_MEMORY_SESSION_PAGE_SIZE = 30;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
 const RESTORE_LEASE_DURATION = 2 * 60 * 1000;
@@ -1290,6 +1291,160 @@ export async function listProjectSessionStates(projectId: string): Promise<{ id:
       .getAll(IDBKeyRange.only(projectId)));
     return sessions.sort((a, b) => b.updatedAt - a.updatedAt).map(({ id, title, currentVersion }) => ({ id, title, currentVersion }));
   });
+}
+
+export interface ProjectSessionChoice {
+  id: string;
+  title: string;
+  currentVersion: number;
+  updatedAt: number;
+}
+
+export interface ProjectSessionChoicePage {
+  choices: ProjectSessionChoice[];
+  /** Selected choices outside this page, deduplicated against `choices`. */
+  selected: ProjectSessionChoice[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+function normalizeSessionChoiceSearch(value: string, locale?: string): string {
+  const normalized = value.normalize('NFKC');
+  try { return locale ? normalized.toLocaleLowerCase(locale) : normalized.toLocaleLowerCase(); }
+  catch { return normalized.toLowerCase(); }
+}
+
+/**
+ * Read a single page of lightweight session metadata without opening the revisions store.
+ * Filtering and totals scan the project session index because substring title search is not
+ * indexable in IndexedDB; only the requested page and explicitly selected off-page choices
+ * are retained in the returned value.
+ */
+export async function listProjectSessionChoices(
+  projectId: string,
+  query = '',
+  page = 0,
+  selectedIds: readonly string[] = [],
+  locale?: string,
+): Promise<ProjectSessionChoicePage> {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 200
+    || typeof query !== 'string' || query.length > 1000
+    || !Number.isSafeInteger(page) || page < 0 || page > Math.floor(Number.MAX_SAFE_INTEGER / PROJECT_MEMORY_SESSION_PAGE_SIZE)
+    || !Array.isArray(selectedIds) || selectedIds.length > 64
+    || selectedIds.some(id => typeof id !== 'string' || !id || id.length > 200)
+    || locale !== undefined && (typeof locale !== 'string' || locale.length > 40)) {
+    throw new Error('A valid project session choice query is required.');
+  }
+  const normalizedQuery = normalizeSessionChoiceSearch(query.trim(), locale);
+  const selected = [...new Set(selectedIds)];
+  const selectedSet = new Set(selected);
+  const matches = (session: ProjectSessionRecord) => !normalizedQuery
+    || normalizeSessionChoiceSearch(session.title, locale).includes(normalizedQuery);
+  return withTransaction(['sessions'], 'readonly', transaction => new Promise((resolve, reject) => {
+    const sessions = transaction.objectStore('sessions');
+    const index = sessions.index('projectUpdatedAt');
+    const range = IDBKeyRange.bound([projectId, 0], [projectId, Number.MAX_SAFE_INTEGER]);
+    const selectedChoices = new Map<string, ProjectSessionChoice>();
+    let total = 0;
+    let choices: ProjectSessionChoice[] = [];
+
+    const scanPage = (offset: number, onComplete: () => void) => {
+      let matched = 0;
+      const result: ProjectSessionChoice[] = [];
+      const cursorRequest = index.openCursor(range, 'prev');
+      cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('Could not read project session choices.'));
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) { choices = result; onComplete(); return; }
+        const session = cursor.value as ProjectSessionRecord;
+        if (selectedSet.has(session.id)) {
+          selectedChoices.set(session.id, { id: session.id, title: session.title,
+            currentVersion: session.currentVersion, updatedAt: session.updatedAt });
+        }
+        if (matches(session)) {
+          if (matched >= offset && result.length < PROJECT_MEMORY_SESSION_PAGE_SIZE) {
+            result.push({ id: session.id, title: session.title, currentVersion: session.currentVersion, updatedAt: session.updatedAt });
+          }
+          matched++;
+        }
+        cursor.continue();
+      };
+    };
+
+    const cursorRequest = index.openCursor(range, 'prev');
+    cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('Could not read project session choices.'));
+    cursorRequest.onsuccess = () => {
+      const cursor = cursorRequest.result;
+      if (!cursor) {
+        const pageCount = Math.max(1, Math.ceil(total / PROJECT_MEMORY_SESSION_PAGE_SIZE));
+        const effectivePage = Math.min(page, pageCount - 1);
+        const finish = () => {
+          const pageIds = new Set(choices.map(choice => choice.id));
+          const selectedChoicesOnOtherPages = selected
+            .map(id => selectedChoices.get(id))
+            .filter((choice): choice is ProjectSessionChoice => !!choice && !pageIds.has(choice.id));
+          resolve({ choices, selected: selectedChoicesOnOtherPages, total, page: effectivePage, pageCount });
+        };
+        if (effectivePage === page) { finish(); return; }
+        scanPage(effectivePage * PROJECT_MEMORY_SESSION_PAGE_SIZE, finish);
+        return;
+      }
+      const session = cursor.value as ProjectSessionRecord;
+      if (selectedSet.has(session.id)) {
+        selectedChoices.set(session.id, { id: session.id, title: session.title,
+          currentVersion: session.currentVersion, updatedAt: session.updatedAt });
+      }
+      if (matches(session)) {
+        if (total >= page * PROJECT_MEMORY_SESSION_PAGE_SIZE && choices.length < PROJECT_MEMORY_SESSION_PAGE_SIZE) {
+          choices.push({ id: session.id, title: session.title, currentVersion: session.currentVersion, updatedAt: session.updatedAt });
+        }
+        total++;
+      }
+      cursor.continue();
+    };
+  }));
+}
+
+/** Load only requested session metadata for context generation and export. */
+export async function getProjectSessionStates(
+  projectId: string,
+  sessionIds: readonly string[],
+): Promise<{ id: string; title: string; currentVersion: number }[]> {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 200
+    || !Array.isArray(sessionIds) || sessionIds.length > 10_000
+    || sessionIds.some(id => typeof id !== 'string' || !id || id.length > 200)) {
+    throw new Error('A valid project session selection is required.');
+  }
+  const ids = [...new Set(sessionIds)];
+  if (!ids.length) return [];
+  return withTransaction(['sessions'], 'readonly', transaction => new Promise((resolve, reject) => {
+    const sessions = transaction.objectStore('sessions');
+    const records = new Map<string, { id: string; title: string; currentVersion: number }>();
+    let offset = 0;
+    const scheduleBatch = () => {
+      const batch = ids.slice(offset, offset + 64);
+      offset += batch.length;
+      if (!batch.length) {
+        resolve(ids.flatMap(id => records.has(id) ? [records.get(id)!] : []));
+        return;
+      }
+      let remaining = batch.length;
+      for (const id of batch) {
+        const request = sessions.get(`${projectId}\0${id}`);
+        request.onerror = () => reject(request.error ?? new Error('Could not read requested project session states.'));
+        request.onsuccess = () => {
+          const session = request.result as ProjectSessionRecord | undefined;
+          if (session?.projectId === projectId && session.id === id) {
+            records.set(id, { id, title: session.title, currentVersion: session.currentVersion });
+          }
+          remaining--;
+          if (!remaining) scheduleBatch();
+        };
+      }
+    };
+    scheduleBatch();
+  }));
 }
 
 export async function getProjectSession(projectId: string, sessionId: string, version?: number): Promise<ProjectSessionContent> {

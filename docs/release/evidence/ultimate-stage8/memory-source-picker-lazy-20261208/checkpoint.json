@@ -1,0 +1,50 @@
+{
+  "status": "FOCUSED_PASS_LIMITED",
+  "baseCommit": "07a9edcfd47a3e0b2c439042fa79921dc8e49d4c",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "check": {
+    "exitCode": 0,
+    "rawLog": "type-check.txt",
+    "command": "npm run check"
+  },
+  "browser": {
+    "exitCode": 0,
+    "source": "observed exec session 62555 tool output",
+    "command": "THREADPACK_BROWSER=chromium npm run test:e2e -- tests/browser/project-session-pagination.spec.ts -g \"memory source selectors paginate independently and retain full historical context\"",
+    "failed": 0,
+    "rawLogRetained": false,
+    "passed": 1,
+    "elapsed": "46.6s"
+  },
+  "retainedFailure": {
+    "rawLogRetained": false,
+    "exitCode": 1,
+    "reason": "clamped page includes oldest selection in choices, so selected is empty; assertion expected duplicate off-page selected",
+    "session": 62436
+  },
+  "independentReview": "NOT VERIFIED: typed agent launches rejected due unsupported inherited reasoning effort",
+  "product": "INCOMPLETE",
+  "stage8": "IN PROGRESS",
+  "files": [
+    {
+      "path": "src/projects/store.ts",
+      "sha256": "713741d044364e399a7e26e15cc35888028880e2ecb7d253ee3b958133f4a518",
+      "bytes": 289263
+    },
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "sha256": "fe7633178894ddc374cdd8f46e7a1b1a20e028a8a95977a399e69c71f544dfc9",
+      "bytes": 107563
+    },
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "sha256": "b156449a9380594eb4f8aae5419a11ab40df924189d51b0e239bf3442abf46a0",
+      "bytes": 93259
+    },
+    {
+      "path": "tests/browser/project-session-pagination.spec.ts",
+      "sha256": "ba826c6ca25a995e0d20f3efa5019a62af30c03b8a2ecd580345f85818de5b09",
+      "bytes": 37760
+    }
+  ]
+}

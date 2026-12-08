@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { build } from 'esbuild';
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { strFromU8, unzipSync } from 'fflate';
 import { dictionary, SUPPORTED_LANGUAGES } from '../../src/i18n';
 import type { Lang } from '../../src/i18n';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../../src/projects/evidence-binding';
@@ -23,6 +27,8 @@ interface PaginationReadWindow extends Window {
   __paginationReadTransactionComplete?: boolean;
   __paginationReadDelivered?: boolean;
   __releasePaginationRead?: () => void;
+  __pickerStoreReads?: string[][];
+  __restorePickerTransactions?: () => void;
 }
 
 const sha256 = (content: string) => createHash('sha256').update(content, 'utf8').digest('hex');
@@ -132,11 +138,11 @@ async function expectMemoryPickerPage(select: Locator, navigation: Locator, lang
   page: number, totalPages: number, visibleSessions: number): Promise<void> {
   const t = dictionary(lang);
   const number = new Intl.NumberFormat(lang);
+  await expect(select.locator('xpath=../..')).toHaveAttribute('aria-busy', 'false');
   // Both source selects include one permanent "all/choose" option; an off-page
   // controlled value adds one explicit fallback option.
   const selectedFallbacks = await select.locator('option[data-selected-fallback="true"]').count();
-  const optionCount = await select.locator('option').count();
-  expect(optionCount).toBe(visibleSessions + 1 + selectedFallbacks);
+  await expect(select.locator('option')).toHaveCount(visibleSessions + 1 + selectedFallbacks);
   await expect(navigation).toContainText(t.projectSessionPage
     .replace('{page}', number.format(page + 1)).replace('{pages}', number.format(totalPages)));
   if (page === 0) await expect(navigation.getByRole('button', { name: t.prev, exact: true })).toBeDisabled();
@@ -429,6 +435,51 @@ test('memory source selectors paginate independently and retain full historical 
   const project = dialog.locator('.project-list-item').filter({ hasText: projectName });
   await expect(project).toHaveClass(/active/, { timeout: 30_000 });
 
+  const restoredProjectId = await project.getAttribute('data-project-id');
+  expect(restoredProjectId).toBeTruthy();
+  const storeBundle = await build({ entryPoints: [resolve('src/projects/store.ts')], bundle: true, write: false,
+    format: 'iife', globalName: 'ThreadPackStore', platform: 'browser', target: 'es2022', minify: true });
+  await page.addScriptTag({ content: storeBundle.outputFiles[0]!.text });
+  const storeContract = await page.evaluate(async ({ projectId, oldId }) => {
+    interface StoreApi {
+      listProjectSessionChoices(projectId: string, query?: string, page?: number, selectedIds?: string[], locale?: string): Promise<{
+        choices: { id: string; title: string; currentVersion: number; updatedAt: number }[];
+        selected: { id: string; title: string; currentVersion: number; updatedAt: number }[];
+        total: number; page: number; pageCount: number;
+      }>;
+    }
+    const runtime = window as unknown as Window & { ThreadPackStore: StoreApi; __choiceTransactions?: string[][] };
+    const api = runtime.ThreadPackStore;
+    const observedTransactions: string[][] = [];
+    const originalTransaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function(this: IDBDatabase, storeNames: string | string[], mode?: IDBTransactionMode, options?: IDBTransactionOptions) {
+      observedTransactions.push((Array.isArray(storeNames) ? storeNames : [storeNames]).map(String));
+      return Reflect.apply(originalTransaction, this, [storeNames, mode, options]);
+    } as typeof IDBDatabase.prototype.transaction;
+    try {
+      const firstPage = await api.listProjectSessionChoices(projectId, '', 0, [oldId], 'en');
+      const titleMatch = await api.listProjectSessionChoices(projectId, 'conversation 104', 0, [], 'en');
+      const clamped = await api.listProjectSessionChoices(projectId, '', 20, [oldId], 'en');
+      const isolated = await api.listProjectSessionChoices('missing-project', '', 0, [oldId], 'en');
+      return { firstPage, titleMatch, clamped, isolated, observedTransactions };
+    } finally { IDBDatabase.prototype.transaction = originalTransaction; }
+  }, { projectId: restoredProjectId!, oldId: oldSessionId });
+  expect(storeContract.firstPage).toMatchObject({ total: 105, page: 0, pageCount: 4,
+    choices: expect.arrayContaining([expect.objectContaining({ id: 'pagination-104' })]),
+    selected: [{ id: oldSessionId, title: 'Saved pagination conversation 000', currentVersion: 2 }] });
+  expect(storeContract.firstPage.choices).toHaveLength(30);
+  expect(storeContract.titleMatch).toMatchObject({ total: 1, page: 0, pageCount: 1,
+    choices: [{ id: 'pagination-104', title: 'Saved pagination conversation 104' }] });
+  expect(storeContract.clamped).toMatchObject({ total: 105, page: 3, pageCount: 4 });
+  expect(storeContract.clamped.choices).toHaveLength(15);
+  expect(storeContract.clamped.choices).toContainEqual(expect.objectContaining({
+    id: oldSessionId, title: 'Saved pagination conversation 000', currentVersion: 2,
+  }));
+  expect(storeContract.clamped.selected).toEqual([]);
+  expect(storeContract.isolated).toMatchObject({ choices: [], selected: [], total: 0, page: 0, pageCount: 1 });
+  expect(storeContract.observedTransactions.length).toBeGreaterThan(0);
+  expect(storeContract.observedTransactions.every(names => names.length === 1 && names[0] === 'sessions')).toBe(true);
+
   const english = dictionary('en');
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
@@ -464,13 +515,31 @@ test('memory source selectors paginate independently and retain full historical 
     await expect(evidenceFallback).toHaveCount(1);
     await expect(evidenceFallback).toContainText('Saved pagination conversation 000');
 
-    await evidenceSearch.fill('Saved pagination conversation 104');
-    await expect(evidenceSelect).toHaveValue(oldSessionId);
-    await expect(evidenceSelect.locator(`option[value="pagination-104"]`)).toHaveCount(1);
-    await expect(evidenceSelect.locator(`option[value="${oldSessionId}"]`)).toContainText('Saved pagination conversation 000');
-    // One matching result plus the permanent choice and selected fallback proves
-    // the search returned to its first page while preserving the selected ID.
-    await expect(evidenceSelect.locator('option')).toHaveCount(3);
+    await expect(form.locator('.memory-source-session-picker').first()).toHaveAttribute('aria-busy', 'false');
+    await page.evaluate(() => {
+      const runtime = window as PaginationReadWindow;
+      const originalTransaction = IDBDatabase.prototype.transaction;
+      runtime.__pickerStoreReads = [];
+      runtime.__restorePickerTransactions = () => { IDBDatabase.prototype.transaction = originalTransaction; };
+      IDBDatabase.prototype.transaction = function(this: IDBDatabase, storeNames: string | string[], mode?: IDBTransactionMode, options?: IDBTransactionOptions) {
+        runtime.__pickerStoreReads!.push((Array.isArray(storeNames) ? storeNames : [storeNames]).map(String));
+        return Reflect.apply(originalTransaction, this, [storeNames, mode, options]);
+      } as typeof IDBDatabase.prototype.transaction;
+    });
+    try {
+      await evidenceSearch.fill('Saved pagination conversation 104');
+      await expect(evidenceSelect).toHaveValue(oldSessionId);
+      await expect(evidenceSelect.locator('option[value="pagination-104"]')).toHaveCount(1);
+      await expect(evidenceSelect.locator(`option[value="${oldSessionId}"]`)).toContainText('Saved pagination conversation 000');
+      // One matching result plus the permanent choice and selected fallback proves
+      // the full-title search returns one result without evicting its selected source.
+      await expect(evidenceSelect.locator('option')).toHaveCount(3);
+      const pickerTransactions = await page.evaluate(() => (window as PaginationReadWindow).__pickerStoreReads ?? []);
+      expect(pickerTransactions.length).toBeGreaterThan(0);
+      expect(pickerTransactions.every(names => names.length === 1 && names[0] === 'sessions')).toBe(true);
+    } finally {
+      await page.evaluate(() => (window as PaginationReadWindow).__restorePickerTransactions?.());
+    }
     await expect(contextSearch).toHaveValue('');
     await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
   });
@@ -526,5 +595,22 @@ test('memory source selectors paginate independently and retain full historical 
     expect(generated).toContain('v1 / pagination-message');
     expect(generated).toContain('historical version');
     expect(generated).toContain(historicalMarker);
+  });
+
+  await test.step('context package retains the selected historical citation after lazy loading', async () => {
+    const downloadPromise = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: english.memoryContextPackage, exact: true }).click();
+    const download = await downloadPromise;
+    const archive = unzipSync(new Uint8Array(await readFile(await download.path())));
+    const contextFile = strFromU8(archive['PROJECT_CONTEXT.md']!);
+    const memoryFile = JSON.parse(strFromU8(archive['threadpack-memory.json']!)) as {
+      facts: { evidence: { sessionId?: string; sessionTitle?: string; version?: number }[] }[];
+    };
+    expect(contextFile).toContain('Saved pagination conversation 000');
+    expect(contextFile).toContain('v1 / pagination-message');
+    expect(contextFile).toContain(historicalMarker);
+    expect(memoryFile.facts.flatMap(fact => fact.evidence)).toContainEqual(expect.objectContaining({
+      sessionId: oldSessionId, sessionTitle: 'Saved pagination conversation 000', version: 1,
+    }));
   });
 });

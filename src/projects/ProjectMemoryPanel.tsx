@@ -2,11 +2,12 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { AlertCircle, ArrowDownToLine, Check, Clipboard, Download, KeyRound, LoaderCircle, Plus, Search, ShieldAlert, Sparkles, X } from 'lucide-react';
 import type { Message } from '../core';
 import type { Lang, TranslationKey } from '../i18n';
-import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from './store';
+import type { ProjectRecord, ProjectSessionChoice, ProjectSessionChoicePage, ProjectTrustSummary } from './store';
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
-  listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
-  revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  getProjectSessionStates, listProjectMemory, listProjectRevisions, listProjectSessionChoices, retrustProjectDevice,
+  rotateProjectTrustKey, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  PROJECT_MEMORY_SESSION_PAGE_SIZE,
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
@@ -22,15 +23,20 @@ import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 
-interface SessionState { id: string; title: string; currentVersion: number }
 interface RevisionChoice { version: number; current: boolean }
 type EvidenceReadResult<T> = { scopeKey: string; state: 'ready'; items: T[] }
   | { scopeKey: string; state: 'loading' | 'error' };
 interface EvidenceMessagePage { scopeKey: string; query: string; page: number }
+interface StaleEvidenceRead {
+  projectId: string;
+  reloadKey: number;
+  facts: ProjectMemoryFact[];
+  state: 'loading' | 'ready' | 'error';
+  factIds: Set<string>;
+}
 interface Props {
   project: ProjectRecord;
   reloadKey: number;
-  sessions: ProjectSessionSummary[];
   t: Record<TranslationKey, string>;
   lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
@@ -38,8 +44,6 @@ interface Props {
 }
 
 const MAX_AI_SESSIONS = 4;
-const AI_SESSION_PAGE_SIZE = 30;
-const MEMORY_SOURCE_SESSION_PAGE_SIZE = 30;
 const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
@@ -48,10 +52,58 @@ const EVIDENCE_MESSAGE_PAGE_SIZE = 100;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
+interface SessionChoiceReadState {
+  scopeKey: string;
+  pinnedIds: readonly string[];
+  state: 'loading' | 'ready' | 'error';
+  page?: ProjectSessionChoicePage;
+}
+
+function useProjectSessionChoicePage(projectId: string, query: string, page: number, selectedIds: readonly string[],
+  locale: Lang, reloadKey: number, enabled = true) {
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 180);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const baseScopeKey = JSON.stringify([projectId, debouncedQuery, page, locale, reloadKey, enabled]);
+  const [read, setRead] = useState<SessionChoiceReadState>({ scopeKey: '', pinnedIds: [], state: 'loading' });
+  const previousPageReady = read.scopeKey === baseScopeKey && read.state === 'ready' && !!read.page;
+  const pinnedIds = previousPageReady
+    ? [...new Set([...read.pinnedIds.filter(id => selectedIds.includes(id)),
+      ...selectedIds.filter(id => !read.page!.choices.some(choice => choice.id === id))])]
+    : selectedIds;
+  const pinnedIdsKey = pinnedIds.join('\0');
+  const scopeKey = JSON.stringify([baseScopeKey, pinnedIdsKey]);
+  const readSequence = useRef(0);
+
+  useEffect(() => {
+    if (!enabled) { setRead({ scopeKey: baseScopeKey, pinnedIds: [], state: 'loading' }); return; }
+    const sequence = ++readSequence.current;
+    setRead({ scopeKey: baseScopeKey, pinnedIds, state: 'loading' });
+    void listProjectSessionChoices(projectId, debouncedQuery, page, pinnedIds, locale).then(result => {
+      if (sequence === readSequence.current) setRead({ scopeKey: baseScopeKey, pinnedIds, state: 'ready', page: result });
+    }).catch(() => {
+      if (sequence === readSequence.current) setRead({ scopeKey: baseScopeKey, pinnedIds, state: 'error' });
+    });
+    return () => { if (sequence === readSequence.current) readSequence.current++; };
+  }, [scopeKey, baseScopeKey, projectId, debouncedQuery, page, pinnedIdsKey, locale, enabled]);
+
+  const current = read.scopeKey === baseScopeKey;
+  return {
+    page: enabled && query === debouncedQuery && current && read.state === 'ready' ? read.page : undefined,
+    loading: enabled && (query !== debouncedQuery || !current || read.state === 'loading'),
+    failed: enabled && current && read.state === 'error',
+  };
+}
+
 interface SessionChoicePickerProps {
-  choices: SessionState[];
+  projectId: string;
+  reloadKey: number;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, choice?: ProjectSessionChoice) => void;
+  onSelectedChoiceChange?: (choice?: ProjectSessionChoice) => void;
+  autoSelectFirst?: boolean;
   disabled?: boolean;
   label: string;
   placeholder: string;
@@ -62,48 +114,66 @@ interface SessionChoicePickerProps {
   t: Record<TranslationKey, string>;
 }
 
-function SessionChoicePicker({ choices, value, onChange, disabled = false, label, placeholder, searchLabel,
-  paginationLabel, unavailableLabel, locale, t }: SessionChoicePickerProps) {
+function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelectedChoiceChange, autoSelectFirst = false,
+  disabled = false, label, placeholder, searchLabel, paginationLabel, unavailableLabel, locale, t }: SessionChoicePickerProps) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
-    return normalizedQuery ? choices.filter(choice =>
-      choice.title.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery)) : choices;
-  }, [choices, locale, query]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / MEMORY_SOURCE_SESSION_PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const visible = filtered.slice(currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE,
-    (currentPage + 1) * MEMORY_SOURCE_SESSION_PAGE_SIZE);
-  const selectedChoice = value ? choices.find(choice => choice.id === value) : undefined;
+  const selectedIds = useMemo(() => value ? [value] : [], [value]);
+  const read = useProjectSessionChoicePage(projectId, query, page, selectedIds, locale, reloadKey);
+  const result = read.page;
+  const visible = result?.choices ?? [];
+  const currentPage = result?.page ?? page;
+  const pageCount = result?.pageCount ?? 1;
+  const total = result?.total ?? 0;
+  const selectedChoice = value
+    ? visible.find(choice => choice.id === value) ?? result?.selected.find(choice => choice.id === value)
+    : undefined;
+  const autoSelectScope = `${projectId}\0${reloadKey}`;
+  const lastAutoSelection = useRef('');
 
   useEffect(() => {
-    if (page !== currentPage) setPage(currentPage);
-  }, [currentPage, page]);
+    if (result && page !== result.page) setPage(result.page);
+  }, [page, result]);
 
-  return <div className="memory-source-session-picker">
+  useEffect(() => {
+    if (!read.loading) onSelectedChoiceChange?.(selectedChoice);
+  }, [onSelectedChoiceChange, read.loading, selectedChoice?.id, selectedChoice?.title, selectedChoice?.currentVersion, selectedChoice?.updatedAt]);
+
+  useEffect(() => {
+    if (!autoSelectFirst) { lastAutoSelection.current = ''; return; }
+    if (disabled || read.loading || value || !visible.length || lastAutoSelection.current === autoSelectScope) return;
+    lastAutoSelection.current = autoSelectScope;
+    onChange(visible[0]!.id, visible[0]);
+  }, [autoSelectFirst, autoSelectScope, disabled, onChange, read.loading, value, visible]);
+
+  return <div className="memory-source-session-picker" aria-busy={read.loading}>
     <label className="memory-source-session-search"><span>{searchLabel}</span><input type="search" maxLength={1000} value={query} disabled={disabled}
       onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
-    <label><span>{label}</span><select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+    <label><span>{label}</span><select value={value} disabled={disabled || read.loading} onChange={event => {
+      const nextValue = event.target.value;
+      const choice = visible.find(item => item.id === nextValue) ?? result?.selected.find(item => item.id === nextValue);
+      onChange(nextValue, choice);
+    }}>
       <option value="">{placeholder}</option>
       {visible.map(choice => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
       {value && !visible.some(choice => choice.id === value) && <option value={value} data-selected-fallback="true">
         {selectedChoice?.title ?? `${value} · ${unavailableLabel}`}
       </option>}
     </select></label>
+    {read.failed && <p role="alert" className="project-error">{t.memoryLoadFailed}</p>}
     <div className="memory-source-session-range memory-wide" role="status" aria-live="polite">
       {t.projectSessionRange
-        .replace('{start}', number.format(filtered.length ? currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE + 1 : 0))
-        .replace('{end}', number.format(currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE + visible.length))
-        .replace('{total}', number.format(filtered.length))}
+        .replace('{start}', number.format(total ? currentPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + 1 : 0))
+        .replace('{end}', number.format(currentPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + visible.length))
+        .replace('{total}', number.format(total))}
     </div>
     {pageCount > 1 && <nav className="memory-source-session-pagination memory-wide" aria-label={paginationLabel}>
-      <button type="button" className="button secondary small" disabled={disabled || currentPage === 0}
+      <button type="button" className="button secondary small" disabled={disabled || read.loading || currentPage === 0}
         onClick={() => setPage(currentPage - 1)}>{t.prev}</button>
       <span aria-live="polite">{t.projectSessionPage
         .replace('{page}', number.format(currentPage + 1)).replace('{pages}', number.format(pageCount))}</span>
-      <button type="button" className="button secondary small" disabled={disabled || currentPage + 1 >= pageCount}
+      <button type="button" className="button secondary small" disabled={disabled || read.loading || currentPage + 1 >= pageCount}
         onClick={() => setPage(currentPage + 1)}>{t.next}</button>
     </nav>}
   </div>;
@@ -203,6 +273,40 @@ function safeEvidenceMessages(content: string): Message[] {
   }));
 }
 
+function citedSessionIds(facts: readonly { evidence: readonly { sessionId?: string }[] }[]): string[] {
+  return [...new Set(facts.flatMap(fact => fact.evidence
+    .map(evidence => evidence.sessionId).filter((sessionId): sessionId is string => !!sessionId)))];
+}
+
+async function findStaleEvidenceFactIds(projectId: string, facts: readonly ProjectMemoryFact[]): Promise<Set<string>> {
+  const factsBySession = new Map<string, { factId: string; versions: number[] }[]>();
+  for (const fact of facts) {
+    const versionsBySession = new Map<string, number[]>();
+    for (const evidence of fact.evidence) {
+      if (evidence.kind !== 'conversation' || !evidence.sessionId || !Number.isSafeInteger(evidence.version)) continue;
+      const versions = versionsBySession.get(evidence.sessionId) ?? [];
+      versions.push(evidence.version!);
+      versionsBySession.set(evidence.sessionId, versions);
+    }
+    for (const [sessionId, versions] of versionsBySession) {
+      const linkedFacts = factsBySession.get(sessionId) ?? [];
+      linkedFacts.push({ factId: fact.id, versions });
+      factsBySession.set(sessionId, linkedFacts);
+    }
+  }
+  const sessionIds = [...factsBySession.keys()];
+  const staleFacts = new Set<string>();
+  for (let offset = 0; offset < sessionIds.length; offset += 64) {
+    const sessions = await getProjectSessionStates(projectId, sessionIds.slice(offset, offset + 64));
+    for (const session of sessions) {
+      for (const linkedFact of factsBySession.get(session.id) ?? []) {
+        if (linkedFact.versions.some(version => version < session.currentVersion)) staleFacts.add(linkedFact.factId);
+      }
+    }
+  }
+  return staleFacts;
+}
+
 async function readBoundedResponse(response: Response, maxBytes: number): Promise<string> {
   const announced = Number(response.headers.get('content-length'));
   if (Number.isFinite(announced) && announced > maxBytes) throw new Error('The AI response is too large to review.');
@@ -227,13 +331,13 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
   } finally { reader.releaseLock(); }
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
+  const [staleEvidenceRead, setStaleEvidenceRead] = useState<StaleEvidenceRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
   const memoryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
-  const [sessionStates, setSessionStates] = useState<SessionState[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
   const [recoveryPassphrase, setRecoveryPassphrase] = useState('');
@@ -298,11 +402,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [filterTrust, setFilterTrust] = useState<'all' | 'authenticated' | 'unverified' | 'ai-proposal'>('all');
   const [filterFactId, setFilterFactId] = useState('');
   const [filterSession, setFilterSession] = useState('');
+  const [filterSessionChoice, setFilterSessionChoice] = useState<ProjectSessionChoice>();
   const [filterVersion, setFilterVersion] = useState<number | undefined>();
   const [filterSourceKind, setFilterSourceKind] = useState<MemoryProjectionFilters['sourceKind'] | 'all'>('all');
   const [filterSourceReference, setFilterSourceReference] = useState('');
   const [filterUpdatedAfter, setFilterUpdatedAfter] = useState('');
   const [generated, setGenerated] = useState<ReturnType<typeof generateProjectContext> | null>(null);
+  const [contextBusy, setContextBusy] = useState(false);
+  const contextActionSequence = useRef(0);
+  const contextSessionSnapshot = useRef(new Map<string, { id: string; title: string; currentVersion: number }>());
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiEndpoint, setAiEndpoint] = useState('https://api.openai.com/v1/chat/completions');
   const [aiModel, setAiModel] = useState('gpt-4.1-mini');
@@ -318,14 +426,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [projectionBaselineError, setProjectionBaselineError] = useState('');
   const [deltaOnly, setDeltaOnly] = useState(false);
   const categoryOptions: MemoryCategory[] = ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'];
-  const sessionChoices = useMemo(() => {
-    const byId = new Map<string, SessionState>(sessions.map(session => [session.id, {
-      id: session.id, title: session.title, currentVersion: session.currentVersion,
-    }]));
-    for (const session of sessionStates) if (!byId.has(session.id)) byId.set(session.id, session);
-    return [...byId.values()];
-  }, [sessionStates, sessions]);
-  const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const evidenceScopeKey = JSON.stringify([project.id, evidenceKind, evidenceSessionId, evidenceVersion,
     evidenceDraftSequence, reloadKey, createOpen]);
   const evidenceScope = useRef(evidenceScopeKey);
@@ -338,17 +438,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const evidenceMessagesFailed = evidenceMessageRead?.scopeKey === evidenceScopeKey && evidenceMessageRead.state === 'error';
   const evidenceControlsBusy = !!working || refreshing || aiBusy;
   const aiSessionNumberFormatter = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const filteredAISessions = useMemo(() => {
-    const normalizedQuery = aiSessionQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
-    return normalizedQuery ? sessionChoices.filter(session =>
-      session.title.normalize('NFKC').toLocaleLowerCase(lang).includes(normalizedQuery)) : sessionChoices;
-  }, [aiSessionQuery, lang, sessionChoices]);
-  const aiSessionPageCount = Math.max(1, Math.ceil(filteredAISessions.length / AI_SESSION_PAGE_SIZE));
-  const currentAISessionPage = Math.min(aiSessionPage, aiSessionPageCount - 1);
-  const visibleAISessions = filteredAISessions.slice(currentAISessionPage * AI_SESSION_PAGE_SIZE,
-    (currentAISessionPage + 1) * AI_SESSION_PAGE_SIZE);
-  // Keep the clamped page after a refresh so later results do not reopen an obsolete page.
-  useEffect(() => { setAISessionPage(page => Math.min(page, aiSessionPageCount - 1)); }, [aiSessionPageCount]);
+  const aiSessionChoiceRead = useProjectSessionChoicePage(project.id, aiSessionQuery, aiSessionPage,
+    selectedAISessions, lang, reloadKey, aiEnabled);
+  const aiSessionChoicePage = aiSessionChoiceRead.page;
+  const aiSessionPageCount = aiSessionChoicePage?.pageCount ?? 1;
+  const currentAISessionPage = aiSessionChoicePage?.page ?? aiSessionPage;
+  const visibleAISessions = aiSessionChoicePage?.choices ?? [];
+  const aiSessionChoicesById = useMemo(() => new Map([
+    ...(aiSessionChoicePage?.choices ?? []), ...(aiSessionChoicePage?.selected ?? []),
+  ].map(session => [session.id, session])), [aiSessionChoicePage]);
+  useEffect(() => {
+    if (aiSessionChoicePage && aiSessionPage !== aiSessionChoicePage.page) setAISessionPage(aiSessionChoicePage.page);
+  }, [aiSessionChoicePage, aiSessionPage]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, projectionAsOf, project.id), [facts, project.id, projectionAsOf]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
@@ -392,21 +493,32 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function refreshMemory() {
     const readSequence = ++memoryReadSequence.current;
+    contextActionSequence.current++;
+    setContextBusy(false);
     setRefreshing(true);
     setGenerated(null);
+    contextSessionSnapshot.current.clear();
     setError('');
     let source = 'memory records';
     try {
-      const [nextFacts, nextSessions, nextTrust] = await Promise.all([
-        listProjectMemory(project.id), listProjectSessionStates(project.id), getProjectTrustSummary(project.id),
-      ]);
+      const [nextFacts, nextTrust] = await Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)]);
       if (readSequence !== memoryReadSequence.current) return;
-      source = 'session index';
+      source = 'trust summary';
       setFacts(nextFacts);
-      setSessionStates(nextSessions);
       setTrust(nextTrust);
+      setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading', factIds: new Set() });
+      source = 'session freshness';
+      const staleFactIds = await findStaleEvidenceFactIds(project.id, nextFacts);
+      if (readSequence !== memoryReadSequence.current) return;
+      setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', factIds: staleFactIds });
     } catch (value) {
-      if (readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+      if (readSequence === memoryReadSequence.current) {
+        if (source === 'session freshness') {
+          setStaleEvidenceRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
+            ? { ...current, state: 'error' } : current);
+        }
+        setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+      }
     } finally {
       if (readSequence === memoryReadSequence.current) setRefreshing(false);
     }
@@ -541,15 +653,30 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   useEffect(() => {
     let active = true;
     const readSequence = ++memoryReadSequence.current;
+    contextActionSequence.current++;
+    setContextBusy(false);
     setGenerated(null);
+    contextSessionSnapshot.current.clear();
     let source = 'memory records';
-    void Promise.all([listProjectMemory(project.id), listProjectSessionStates(project.id), getProjectTrustSummary(project.id)])
-      .then(([nextFacts, nextSessions, nextTrust]) => {
+    void Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)])
+      .then(async ([nextFacts, nextTrust]) => {
         if (active && readSequence === memoryReadSequence.current) {
-          setFacts(nextFacts); setSessionStates(nextSessions); setTrust(nextTrust); setError('');
+          setFacts(nextFacts); setTrust(nextTrust); setError('');
+          setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading', factIds: new Set() });
+          try {
+            const staleFactIds = await findStaleEvidenceFactIds(project.id, nextFacts);
+            if (active && readSequence === memoryReadSequence.current) {
+              setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', factIds: staleFactIds });
+            }
+          } catch (value) {
+            if (active && readSequence === memoryReadSequence.current) {
+              setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'error', factIds: new Set() });
+              setError(`${t.memoryLoadFailed} (session freshness) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+            }
+          }
         }
       }).catch(value => {
-        if (active && readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+        if (active && readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}/trust summary) · ${diagnosticMessage(value, 'Unknown storage error')}`);
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
   }, [project.id, reloadKey, t.memoryLoadFailed]);
@@ -630,13 +757,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceScopeKey]);
 
   useEffect(() => {
-    if (createOpen && !evidenceSourceFact && evidenceKind === 'conversation' && !evidenceSessionId && sessionChoices[0]) {
-      setEvidenceSessionId(sessionChoices[0].id);
-      setEvidenceVersion(sessionChoices[0].currentVersion);
-    }
-  }, [createOpen, evidenceSourceFact, evidenceKind, evidenceSessionId, sessionChoices]);
-
-  useEffect(() => { setGenerated(null); }, [query, budget, contextFilters]);
+    contextActionSequence.current++;
+    setContextBusy(false);
+    setGenerated(null);
+  }, [query, budget, contextFilters]);
 
   useLayoutEffect(() => {
     if (createOpen) topicInput.current?.focus();
@@ -722,9 +846,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setMessageSearch(''); resetEvidenceReads(); setError('');
   }
 
-  function selectEvidenceSession(sessionId: string) {
+  function selectEvidenceSession(sessionId: string, choice?: ProjectSessionChoice) {
     if (evidenceControlsBusy || sessionId === evidenceSessionId) return;
-    setEvidenceSessionId(sessionId); setEvidenceVersion(currentProjectSession.get(sessionId)?.currentVersion ?? 1);
+    setEvidenceSessionId(sessionId); setEvidenceVersion(choice?.currentVersion ?? 1);
     setEvidenceMessageId(''); setEvidenceQuote(''); resetEvidenceReads();
     setEvidenceDraftSequence(sequence => sequence + 1); setMessageSearch(''); setError('');
   }
@@ -854,15 +978,28 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setReconsidersId(fact.id); openFactForm(trigger);
   }
 
-  function generateContext() {
-    if (working || refreshing) return;
+  async function generateContext() {
+    if (working || refreshing || contextBusy) return;
+    const action = ++contextActionSequence.current;
+    const projectId = project.id;
+    setContextBusy(true);
+    setGenerated(null);
+    contextSessionSnapshot.current.clear();
+    setError('');
     try {
+      const sessions = await getProjectSessionStates(projectId, citedSessionIds(facts));
+      if (action !== contextActionSequence.current) return;
       const currentProjection = createProjectMemoryProjection(facts, Date.now(), project.id);
       const delta = projectionBaseline ? createProjectMemoryDelta(projectionBaseline, currentProjection) : undefined;
-      setGenerated(generateProjectContext({ project, projectId: project.id, facts, sessions: sessionStates, query, budget,
-        filters: contextFilters, projection: currentProjection, delta, deltaOnly }));
+      const nextGenerated = generateProjectContext({ project, projectId: project.id, facts, sessions, query, budget,
+        filters: contextFilters, projection: currentProjection, delta, deltaOnly });
+      const generatedCitationIds = new Set(citedSessionIds(nextGenerated.projectedFacts));
+      contextSessionSnapshot.current = new Map(sessions.filter(session => generatedCitationIds.has(session.id))
+        .map(session => [session.id, session]));
+      setGenerated(nextGenerated);
       setError('');
     } catch (value) { setError(value instanceof Error ? value.message : t.memoryContextFailed); }
+    finally { if (action === contextActionSequence.current) setContextBusy(false); }
   }
 
   async function importProjectionBaseline(file?: File) {
@@ -918,23 +1055,44 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  function downloadContextPackage() {
-    if (!generated) return;
-    const currentProjection = createProjectMemoryProjection(facts, generated.projectionAsOf, project.id);
-    if (currentProjection.projectionVersion !== generated.projectionVersion
-      || currentProjection.stateKey !== generated.projectionStateKey
-      || generated.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
-        && currentProjectSession.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
-    }
-    let pack: ReturnType<typeof buildProjectContextPackage>;
-    try { pack = buildProjectContextPackage({ project, facts, sessions: sessionChoices, generated, projection: currentProjection, createdAt: currentProjection.asOf }); }
-    catch (value) { setGenerated(null); setError(diagnosticMessage(value, t.memoryContextFailed)); return; }
-    const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
-    const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = pack.filename;
-    document.body.append(anchor); anchor.click(); anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  async function downloadContextPackage() {
+    if (!generated || contextBusy || working || refreshing) return;
+    const action = ++contextActionSequence.current;
+    const projectId = project.id;
+    setContextBusy(true);
+    setError('');
+    try {
+      const currentProjection = createProjectMemoryProjection(facts, generated.projectionAsOf, project.id);
+      if (currentProjection.projectionVersion !== generated.projectionVersion
+        || currentProjection.stateKey !== generated.projectionStateKey) {
+        setGenerated(null); setError(t.memoryContextFailed); return;
+      }
+      const generationSnapshot = contextSessionSnapshot.current;
+      const citationIds = citedSessionIds(generated.projectedFacts);
+      if (citationIds.some(id => !generationSnapshot.has(id))) {
+        setGenerated(null); contextSessionSnapshot.current.clear(); setError(t.memoryContextFailed); return;
+      }
+      const sessionStates = await getProjectSessionStates(projectId, citationIds);
+      if (action !== contextActionSequence.current) return;
+      const currentSessions = new Map(sessionStates.map(session => [session.id, session]));
+      if (generated.projectedFacts.some(fact => fact.evidence.some(evidence => {
+        if (!evidence.sessionId) return false;
+        const previous = generationSnapshot.get(evidence.sessionId);
+        const current = currentSessions.get(evidence.sessionId);
+        return !previous || !current || previous.title !== current.title || previous.currentVersion !== current.currentVersion
+          || current.title !== evidence.sessionTitle;
+      }))) {
+        setGenerated(null); contextSessionSnapshot.current.clear(); setError(t.memoryContextFailed); return;
+      }
+      const pack = buildProjectContextPackage({ project, facts, sessions: sessionStates, generated,
+        projection: currentProjection, createdAt: currentProjection.asOf });
+      const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = pack.filename;
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (value) { setGenerated(null); setError(diagnosticMessage(value, t.memoryContextFailed)); }
+    finally { if (action === contextActionSequence.current) setContextBusy(false); }
   }
 
   function toggleAISession(sessionId: string) {
@@ -942,6 +1100,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setSelectedAISessions(current => current.includes(sessionId)
       ? current.filter(id => id !== sessionId)
       : current.length < MAX_AI_SESSIONS ? [...current, sessionId] : current);
+  }
+
+  function updateAISessionPage(page: number) {
+    if (aiBusy || !Number.isInteger(page) || page < 0 || page >= aiSessionPageCount) return;
+    setAISessionPage(page);
+  }
+
+  function updateAISessionQuery(value: string) {
+    if (aiBusy) return;
+    setAISessionQuery(value);
+    setAISessionPage(0);
   }
 
   async function analyzeWithAI() {
@@ -1012,10 +1181,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
-  const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(evidence => {
-    const current = evidence.sessionId ? currentProjectSession.get(evidence.sessionId)?.currentVersion : undefined;
-    return current !== undefined && evidence.version !== undefined && evidence.version < current;
-  });
+  const staleEvidenceCurrent = staleEvidenceRead?.projectId === project.id && staleEvidenceRead.reloadKey === reloadKey
+    && staleEvidenceRead.facts === facts;
+  const staleCount = (fact: ProjectMemoryFact) => staleEvidenceCurrent && staleEvidenceRead.state === 'ready'
+    && staleEvidenceRead.factIds.has(fact.id);
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading">
@@ -1071,7 +1240,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
       {evidenceKind === 'conversation' && <>
-        <SessionChoicePicker choices={sessionChoices} value={evidenceSessionId} onChange={selectEvidenceSession}
+        <SessionChoicePicker projectId={project.id} reloadKey={reloadKey} value={evidenceSessionId}
+          onChange={selectEvidenceSession}
+          autoSelectFirst={createOpen && !evidenceSourceFact && evidenceKind === 'conversation'}
           disabled={evidenceControlsBusy} label={t.memorySession} placeholder={t.memoryChooseSession}
           searchLabel={t.memoryEvidenceSessionSearch} paginationLabel={t.memoryEvidenceSessionPagination}
           unavailableLabel={t.memoryEvidenceUnavailable} locale={lang} t={t} />
@@ -1294,29 +1465,31 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <label><span>{t.memoryAIModel}</span><input autoComplete="off" maxLength={200} value={aiModel} onChange={event => setAiModel(event.target.value)} /></label>
         <label><span>{t.memoryAIKey}</span><input type="password" autoComplete="new-password" maxLength={5000} value={aiKey} onChange={event => setAiKey(event.target.value)} /></label>
         <div className="memory-ai-session-selector">
-          <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy} onChange={event => { if (aiBusy) return; setAISessionQuery(event.target.value); setAISessionPage(0); }} /></label>
-          <fieldset className="memory-ai-sessions" disabled={aiBusy}>
+          <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy} onChange={event => updateAISessionQuery(event.target.value)} /></label>
+          <fieldset className="memory-ai-sessions" disabled={aiBusy || aiSessionChoiceRead.loading}>
             <legend>{t.memoryAISelectSessions}</legend>
             {visibleAISessions.map(session => <label key={session.id} data-session-id={session.id}>
-              <input type="checkbox" data-session-id={session.id} checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={aiBusy || (!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS)} />
+              <input type="checkbox" data-session-id={session.id} checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={aiBusy || aiSessionChoiceRead.loading || (!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS)} />
               <span>{session.title} · v{session.currentVersion}</span>
             </label>)}
-            {!visibleAISessions.length && <p className="memory-ai-session-empty">{aiSessionQuery.trim() ? t.memoryAINoSessionMatches : t.projectNoSessions}</p>}
+            {!visibleAISessions.length && !aiSessionChoiceRead.loading && <p className="memory-ai-session-empty">
+              {aiSessionChoiceRead.failed ? t.memoryLoadFailed : aiSessionQuery.trim() ? t.memoryAINoSessionMatches : t.projectNoSessions}
+            </p>}
           </fieldset>
           <p className="memory-ai-session-range" role="status">{t.projectSessionRange
-            .replace('{start}', aiSessionNumberFormatter.format(filteredAISessions.length ? currentAISessionPage * AI_SESSION_PAGE_SIZE + 1 : 0))
-            .replace('{end}', aiSessionNumberFormatter.format(currentAISessionPage * AI_SESSION_PAGE_SIZE + visibleAISessions.length))
-            .replace('{total}', aiSessionNumberFormatter.format(filteredAISessions.length))}</p>
+            .replace('{start}', aiSessionNumberFormatter.format(aiSessionChoicePage?.total ? currentAISessionPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + 1 : 0))
+            .replace('{end}', aiSessionNumberFormatter.format(currentAISessionPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + visibleAISessions.length))
+            .replace('{total}', aiSessionNumberFormatter.format(aiSessionChoicePage?.total ?? 0))}</p>
           {aiSessionPageCount > 1 && <nav className="memory-ai-session-pagination" aria-label={t.memoryAISessionPagination}>
-            <button className="button secondary small" disabled={aiBusy || currentAISessionPage === 0} onClick={() => { if (!aiBusy) setAISessionPage(currentAISessionPage - 1); }}>{t.prev}</button>
+            <button className="button secondary small" disabled={aiBusy || aiSessionChoiceRead.loading || currentAISessionPage === 0} onClick={() => updateAISessionPage(currentAISessionPage - 1)}>{t.prev}</button>
             <span>{t.projectSessionPage.replace('{page}', aiSessionNumberFormatter.format(currentAISessionPage + 1))
               .replace('{pages}', aiSessionNumberFormatter.format(aiSessionPageCount))}</span>
-            <button className="button secondary small" disabled={aiBusy || currentAISessionPage + 1 >= aiSessionPageCount} onClick={() => { if (!aiBusy) setAISessionPage(currentAISessionPage + 1); }}>{t.next}</button>
+            <button className="button secondary small" disabled={aiBusy || aiSessionChoiceRead.loading || currentAISessionPage + 1 >= aiSessionPageCount} onClick={() => updateAISessionPage(currentAISessionPage + 1)}>{t.next}</button>
           </nav>}
           {selectedAISessions.length > 0 && <div className="memory-ai-selected-sessions">
             <h4>{t.memoryAISelectedSessions} · {aiSessionNumberFormatter.format(selectedAISessions.length)} / {aiSessionNumberFormatter.format(MAX_AI_SESSIONS)}</h4>
             <ul aria-label={t.memoryAISelectedSessions}>{selectedAISessions.map(sessionId => {
-              const session = currentProjectSession.get(sessionId);
+              const session = aiSessionChoicesById.get(sessionId);
               const title = session?.title ?? sessionId;
               return <li key={sessionId} data-session-id={sessionId}><span>{title}{session && ` · v${session.currentVersion}`}</span>
                 <button className="icon-button muted" aria-label={t.memoryAIRemoveSession.replace('{title}', title)} title={t.memoryAIRemoveSession.replace('{title}', title)} disabled={aiBusy} onClick={() => toggleAISession(sessionId)}><X size={13} /></button>
@@ -1330,18 +1503,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
     <section className="memory-context-builder" aria-labelledby="memory-context-heading">
       <div className="project-sessions-heading"><h3 id="memory-context-heading">{t.memoryContextTitle}</h3></div>
-      <div className="memory-context-controls"><label className="project-search"><Search size={14} /><input aria-label={t.memoryContextQuery} maxLength={1000} value={query} placeholder={t.memoryContextQuery} onChange={event => setQuery(event.target.value)} /></label><label><span>{t.memoryContextBudget}</span><select value={budget} onChange={event => setBudget(Number(event.target.value))}>{[4000, 8000, 12000, 24000, 48000, 100000].map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}</select></label><button className="button primary small" disabled={!!working || refreshing} onClick={generateContext}>{t.memoryContextGenerate}</button></div>
+      <div className="memory-context-controls"><label className="project-search"><Search size={14} /><input aria-label={t.memoryContextQuery} maxLength={1000} value={query} placeholder={t.memoryContextQuery} onChange={event => setQuery(event.target.value)} /></label><label><span>{t.memoryContextBudget}</span><select value={budget} onChange={event => setBudget(Number(event.target.value))}>{[4000, 8000, 12000, 24000, 48000, 100000].map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}</select></label><button className="button primary small" disabled={!!working || refreshing || contextBusy} onClick={() => void generateContext()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : null}{contextBusy ? t.projectWorking : t.memoryContextGenerate}</button></div>
       <div className="memory-context-filters">
         <label><span>{t.memoryContextCategoryFilter}</span><select value={filterCategory} onChange={event => setFilterCategory(event.target.value as MemoryCategory | 'all')}><option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(category => <option key={category} value={category}>{memoryCategoryLabel(category, t)}</option>)}</select></label>
         <label><span>{t.memoryContextStatusFilter}</span><select value={filterStatus ?? 'all'} onChange={event => setFilterStatus(event.target.value as MemoryProjectionFilters['status'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="active">{t.memoryFilterActive}</option><option value="terminal">{t.memoryFilterTerminal}</option>{(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'] as MemoryStatus[]).map(status => <option key={status} value={status}>{memoryStatusLabel(status, t)}</option>)}</select></label>
         <label><span>{t.memoryContextTrustFilter}</span><select value={filterTrust} onChange={event => setFilterTrust(event.target.value as typeof filterTrust)}><option value="all">{t.memoryFilterAll}</option><option value="authenticated">{t.memoryTrustAuthenticated}</option><option value="unverified">{t.memoryTrustUnverified}</option><option value="ai-proposal">{t.memoryTrustAIProposal}</option></select></label>
         <label><span>{t.memoryContextFactFilter}</span><input maxLength={200} value={filterFactId} onChange={event => setFilterFactId(event.target.value.trim())} /></label>
-        <SessionChoicePicker choices={sessionChoices} value={filterSession}
-          onChange={sessionId => { setFilterSession(sessionId); setFilterVersion(undefined); }}
+        <SessionChoicePicker projectId={project.id} reloadKey={reloadKey} value={filterSession}
+          onChange={(sessionId, choice) => { setFilterSession(sessionId); setFilterSessionChoice(choice); setFilterVersion(undefined); }}
+          onSelectedChoiceChange={choice => setFilterSessionChoice(choice)}
           label={t.memoryContextSourceFilter} placeholder={t.memoryFilterAll}
           searchLabel={t.memoryContextSessionSearch} paginationLabel={t.memoryContextSessionPagination}
           unavailableLabel={t.memoryEvidenceUnavailable} locale={lang} t={t} />
-        {filterSession && <label><span>{t.memoryContextVersionFilter}</span><select value={filterVersion ?? ''} onChange={event => setFilterVersion(event.target.value ? Number(event.target.value) : undefined)}><option value="">{t.memoryFilterAll}</option>{Array.from({ length: currentProjectSession.get(filterSession)?.currentVersion ?? 1 }, (_, index) => index + 1).map(version => <option key={version} value={version}>v{version}</option>)}</select></label>}
+        {filterSession && <label><span>{t.memoryContextVersionFilter}</span><select value={filterVersion ?? ''} onChange={event => setFilterVersion(event.target.value ? Number(event.target.value) : undefined)}><option value="">{t.memoryFilterAll}</option>{Array.from({ length: filterSessionChoice?.currentVersion ?? 1 }, (_, index) => index + 1).map(version => <option key={version} value={version}>v{version}</option>)}</select></label>}
         <label><span>{t.memoryContextSourceKind}</span><select value={filterSourceKind} onChange={event => setFilterSourceKind(event.target.value as MemoryProjectionFilters['sourceKind'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option></select></label>
         <label><span>{t.memoryContextSourceReference}</span><input maxLength={1000} value={filterSourceReference} onChange={event => setFilterSourceReference(event.target.value)} /></label>
         <label><span>{t.memoryContextUpdatedAfter}</span><input type="date" value={filterUpdatedAfter} onChange={event => setFilterUpdatedAfter(event.target.value)} /></label>
@@ -1353,7 +1527,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
       {projectionBaselineError && <p role="alert" className="project-error">{projectionBaselineError}</p>}
-      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
+      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing || contextBusy} onClick={() => void downloadContextPackage()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : <Download size={13} />}{contextBusy ? t.projectWorking : t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
     </section>
   </section>;
 }

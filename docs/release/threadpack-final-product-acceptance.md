@@ -243,3 +243,11 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 该结果仅说明这次单项未重现历史问题。保留的 Windows 完整 Node/MCP **FAILED**（286 通过、1 失败、1 项 POSIX-only 跳过）仍有效：失败发生在首次合成 `issueMcpClient()` 的临时注册表 ACL 保护，早于宽 ACL 拒绝断言，耗时 7.895 秒，只有通用安全异常可复核。原 PowerShell 异常与输出无法恢复，因此历史根因 **仍 NOT VERIFIED**。本次没有运行 `npm run check`、完整 Node/MCP、生产 build 或浏览器套件。
 
 复现证据提交 `d3681cfce303e120b04a0ec45599d00134337684` 已推送至候选分支。详见[阶段诊断报告](phase-reports/ultimate-stage7-windows-acl-diagnostics.md)和[单项复现证据](evidence/ultimate-stage7/windows-acl-reproduction-20261208/)。Stage 7 保持 **IN PROGRESS**，已知 WorkBuddy P1 和真实 Stage 9 外部阻断保持开放；总状态仍 **INCOMPLETE**，本定向通过不改变上述结论。
+
+## 后续 Stage 8 存储层来源分页检查点 — 2026-12-08
+
+记忆来源选择器已从内存全量列表改为存储层分页：每页 30 个轻量标题项，标题搜索和页码各自独立，页外已选项继续保留；上下文、ZIP 和过期证据提示按引用 ID 读取会话状态。精确总数及标题子串查询仍线性扫描 `sessions` 元数据，不读取 revisions，不声明 O(页大小) 存储读取性能。ZIP 导出新增上下文生成时与当前会话标题/版本一致性检查。
+
+`npm run check` **PASSED，退出 0**；单条 Chromium 合成 105 会话流程最终 **PASSED 1/1**，覆盖存储 API 页码夹紧、标题搜索、项目隔离、仅 sessions 事务、两个选择器独立性和历史 v1 上下文 ZIP 引用。首次检查报出 5 个 TypeScript 错误后修复；首次浏览器执行因测试错误期待夹紧末页的已选项还出现在页外列表而 FAILED，修正为验证页内存在且不重复固定后通过。Playwright 预览命令同时执行 `npm run build:web`。独立审查子代理因模型 reasoning 配置被环境拒绝启动，本轮独审 **NOT VERIFIED**；其他浏览器、完整套件、人工辅助技术、真实客户端及包含本改动的新包均未验证。见[报告补充](phase-reports/ultimate-stage8-memory-source-picker-pagination.md)。
+
+阶段 8 仍 **IN PROGRESS**，产品仍 **INCOMPLETE**，阶段 9 真实外部阻断及所有历史失败保持开放。
