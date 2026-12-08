@@ -350,6 +350,7 @@ const fr: Record<TranslationKey, string> = {
   projectPersistenceRequesting: 'Demande de stockage persistant…',
   projectPersistenceScope: 'Cette demande concerne tous les projets ThreadPack stockés par ce site dans ce navigateur.',
   projectPersistenceBackupHint: 'Le stockage persistant ne restaure pas les données du site effacées ni un profil de navigateur perdu. Conservez une sauvegarde séparée.',
+  projectPersistenceBackupAction: 'Télécharger la sauvegarde du projet sélectionné',
   projectPersistenceGranted: 'Le navigateur indique maintenant que le stockage de ce site est persistant. Conservez une sauvegarde séparée.',
   projectPersistenceDenied: 'Le navigateur n’a pas accordé le stockage persistant. Vous pourrez réessayer plus tard.',
   projectPersistenceUnsupported: 'Les demandes de stockage persistant ne sont pas prises en charge dans ce navigateur.',

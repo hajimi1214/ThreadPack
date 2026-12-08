@@ -62,11 +62,12 @@ interface SessionChoiceReadState {
 function useProjectSessionChoicePage(projectId: string, query: string, page: number, selectedIds: readonly string[],
   locale: Lang, reloadKey: number, enabled = true) {
   const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const [retryNonce, setRetryNonce] = useState(0);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query), 180);
     return () => window.clearTimeout(timer);
   }, [query]);
-  const baseScopeKey = JSON.stringify([projectId, debouncedQuery, page, locale, reloadKey, enabled]);
+  const baseScopeKey = JSON.stringify([projectId, debouncedQuery, page, locale, reloadKey, enabled, retryNonce]);
   const [read, setRead] = useState<SessionChoiceReadState>({ scopeKey: '', pinnedIds: [], state: 'loading' });
   const previousPageReady = read.scopeKey === baseScopeKey && read.state === 'ready' && !!read.page;
   const pinnedIds = previousPageReady
@@ -94,6 +95,7 @@ function useProjectSessionChoicePage(projectId: string, query: string, page: num
     page: enabled && query === debouncedQuery && current && read.state === 'ready' ? read.page : undefined,
     loading: enabled && (query !== debouncedQuery || !current || read.state === 'loading'),
     failed: enabled && current && read.state === 'error',
+    retry: () => setRetryNonce(value => value + 1),
   };
 }
 
@@ -161,7 +163,10 @@ function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelected
         {selectedChoice?.title ?? `${value} · ${unavailableLabel}`}
       </option>}
     </select></label>
-    {read.failed && <p role="alert" className="project-error">{t.memoryLoadFailed}</p>}
+    {read.failed && <>
+      <p role="alert" className="project-error">{t.memoryLoadFailed}</p>
+      <button type="button" className="button secondary small" onClick={read.retry}>{t.projectSessionRetry}</button>
+    </>}
     <div className="memory-source-session-range memory-wide" role="status" aria-live="polite">
       {t.projectSessionRange
         .replace('{start}', number.format(total ? currentPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + 1 : 0))

@@ -1283,6 +1283,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {persistenceRequestFeedback(persistenceRequestStatus)}
         </p>}
         <p className="project-persistence-scope">{t.projectPersistenceScope} {t.projectPersistenceBackupHint}</p>
+        <button className="button secondary small project-persistence-request" type="button"
+          disabled={!selectedProject || !!busy} onClick={downloadBackup}>
+          <ArrowDownToLine size={14} />{t.projectPersistenceBackupAction}
+        </button>
         <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
         <p>{t.projectDiagnosticPrivacy}</p>
         <section className="project-support-events" aria-labelledby="project-support-events-heading">

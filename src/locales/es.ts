@@ -350,6 +350,7 @@ const es: Record<TranslationKey, string> = {
   projectPersistenceRequesting: 'Solicitando almacenamiento persistente…',
   projectPersistenceScope: 'Esta solicitud se aplica a todos los proyectos de ThreadPack que este sitio guarda en este navegador.',
   projectPersistenceBackupHint: 'El almacenamiento persistente no recupera los datos del sitio borrados ni un perfil de navegador perdido. Conserva una copia de seguridad aparte.',
+  projectPersistenceBackupAction: 'Descargar la copia del proyecto seleccionado',
   projectPersistenceGranted: 'El navegador ahora indica que el almacenamiento de este sitio es persistente. Conserva una copia de seguridad aparte.',
   projectPersistenceDenied: 'El navegador no concedió el almacenamiento persistente. Puedes intentarlo más tarde.',
   projectPersistenceUnsupported: 'Este navegador no admite solicitudes de almacenamiento persistente.',

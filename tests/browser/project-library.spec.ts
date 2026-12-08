@@ -413,6 +413,38 @@ test('missing storage estimate API is reported unsupported in diagnostics', asyn
   await expect(storageEstimate).toHaveAttribute('data-status', 'unsupported');
 });
 
+test('diagnostics downloads a backup of the selected project', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Selected backup project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const selectedProject = dialog.locator('.project-list-item').filter({ hasText: 'Selected backup project' });
+  const selectedProjectId = await selectedProject.getAttribute('data-project-id');
+  expect(selectedProjectId).toBeTruthy();
+
+  await dialog.locator('.project-create-row input').fill('Other backup project');
+  await dialog.locator('.project-create-row').getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await selectedProject.click();
+
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  const backupButton = diagnostics.getByRole('button', { name: 'Download backup of selected project', exact: true });
+  await expect(backupButton).toBeEnabled();
+  const downloadPromise = page.waitForEvent('download');
+  await backupButton.click();
+  const backupPath = await (await downloadPromise).path();
+  expect(backupPath).toBeTruthy();
+  const backupText = await readFile(backupPath!, 'utf8');
+  const backupProject = JSON.parse(backupText.split('\n')[0]!) as {
+    type: string; projectId: string; project: { name: string };
+  };
+
+  expect(backupProject).toMatchObject({
+    type: 'threadpack_project', projectId: selectedProjectId, project: { name: 'Selected backup project' },
+  });
+});
+
 test('project-history search exposes a visible grouped focus indicator', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

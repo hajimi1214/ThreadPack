@@ -570,10 +570,14 @@ test('memory source selectors paginate independently and retain full historical 
     await expect(evidenceSelect).toHaveValue(oldSessionId);
   });
 
-  await test.step('a failed context source read retains the resolved version filter', async () => {
+  await test.step('a failed context source read can retry without losing picker state', async () => {
     const versionFilter = dialog.getByRole('combobox', { name: english.memoryContextVersionFilter, exact: true });
     await expect(versionFilter.locator('option')).toHaveCount(3);
     await versionFilter.selectOption('2');
+    await contextSearch.fill('');
+    await contextNavigation.getByRole('button', { name: english.next, exact: true }).click();
+    await contextNavigation.getByRole('button', { name: english.next, exact: true }).click();
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 2, 4, 30);
     await page.evaluate(() => {
       const original = IDBIndex.prototype.openCursor;
       let injected = false;
@@ -586,15 +590,26 @@ test('memory source selectors paginate independently and retain full historical 
         return original.apply(this, args);
       };
     });
-    await contextSearch.fill('Synthetic transient failure');
+    await contextNavigation.getByRole('button', { name: english.next, exact: true }).click();
     const contextPicker = contextSearch.locator('xpath=../..');
     await expect(contextPicker).toHaveAttribute('aria-busy', 'false');
     await expect(contextPicker.getByRole('alert')).toBeVisible();
+    await expect(project).toHaveClass(/active/);
+    await expect(contextSearch).toHaveValue('');
+    await expect(contextSelect).toHaveValue(oldSessionId);
     await expect(versionFilter).toHaveValue('2');
     await expect(versionFilter.locator('option[value="1"]')).toHaveCount(1);
     await expect(versionFilter.locator('option[value="2"]')).toHaveCount(1);
-    await contextSearch.fill('');
-    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+
+    await contextPicker.getByRole('button', { name: english.projectSessionRetry, exact: true }).click();
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 3, 4, 15);
+    await expect(contextPicker.getByRole('alert')).toHaveCount(0);
+    await expect(contextSearch).toHaveValue('');
+    await expect(contextSelect).toHaveValue(oldSessionId);
+    await expect(contextSelect.locator(`option[value="${oldSessionId}"]`)).toContainText('Saved pagination conversation 000');
+    await expect(versionFilter).toHaveValue('2');
+    await expect(versionFilter.locator('option[value="1"]')).toHaveCount(1);
+    await expect(versionFilter.locator('option[value="2"]')).toHaveCount(1);
   });
 
   await test.step('switching projects clears both selector queries and pages', async () => {
