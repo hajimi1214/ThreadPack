@@ -154,7 +154,7 @@ const zh: Record<TranslationKey, string> = {
   projectArchiveRestored: '项目已恢复到活动列表。', projectArchiveNote: '归档只会将项目移出活动列表，不会撤销已连接 MCP 文件的访问。',
   mcpSetupTitle: 'MCP 客户端配置引导', mcpSetupIntro: '为此项目生成本地 stdio 配置片段。ThreadPack 不会读取或修改客户端配置。',
   mcpSetupStepsHeading: '应用并检查此配置', mcpSetupStepInstall: '安装 Node.js 20.19+，在 ThreadPack 源码仓库根目录运行 npm ci、npm run build:cli，然后运行 npm link。请确保客户端运行环境能找到链接后的 threadpack 命令。',
-  mcpSetupStepPaths: '选择本地备份路径。需要提交候选更新时再填写收件箱，需要元数据诊断时再启用连接日志。',
+  mcpSetupStepPaths: '先在项目库使用连接实时本地状态文件功能连接一个文件，再在此为 MCP 客户端填写同一文件的完整路径。下载的备份是静态快照；项目变更后需重新导出。仅在需要提交候选更新时填写收件箱，需要元数据诊断时再设置连接日志。',
   mcpSetupStepApply: '将配置片段复制到所选客户端的 MCP 配置中，保存并重启客户端。请保护配置文件和其中的令牌。',
   mcpSetupStepCheck: '使用相同参数运行 threadpack mcp --check 检查本地设置。此检查不能证明客户端已连接或调用过工具。',
   mcpSetupClient: '客户端格式', mcpSetupCommand: 'ThreadPack CLI 命令', mcpSetupBackup: '共享备份完整路径',

@@ -296,3 +296,7 @@ The read-only desktop registry panel now gives localized, actionable guidance wh
 ## Stage 8 CLI setup instructions — 2026-12-09
 
 The MCP setup guide now explains the repository-supported CLI source install in five locales (Node.js 20.19+, `npm ci`, `npm run build:cli`, `npm link`) and requires the MCP client environment to resolve `threadpack`. It does not imply a published npm package or installer. `npm run check` passed; runtime and client connectivity remain unverified. See [focused report](../release/phase-reports/ultimate-stage8-cli-setup-instructions.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 shared-file MCP setup guidance — 2026-12-09
+
+The five-locale MCP guide now explains that users connect the live local-state file in the project library, enter that same file's full path for the client, and re-export a downloaded static snapshot after project changes. It keeps the browser path-privacy limit and optional inbox/log purposes explicit. `npm run check` passed; runtime/client connectivity remain unverified. See [focused report](../release/phase-reports/ultimate-stage8-shared-file-client-setup.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
