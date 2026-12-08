@@ -1,0 +1,24 @@
+{
+  "evidenceType": "packaged-cli-help-execution",
+  "candidate": "ThreadPack-1.7.1-6dcc6bd-INCOMPLETE",
+  "sourceCommit": "6dcc6bd259cc3afdd77315838d0efca6c7be8319",
+  "command": "node threadpack-1.7.1.mjs --help",
+  "workingDirectory": "release/candidates/ThreadPack-1.7.1-6dcc6bd-INCOMPLETE",
+  "nodePath": "E:\\node\\node.exe",
+  "nodeVersion": "v24.14.1",
+  "cliSha256": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3",
+  "timeoutSeconds": 30,
+  "exitCode": 0,
+  "stdout": {
+    "bytes": 5368,
+    "sha256": "75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6",
+    "file": "packaged-cli-help.stdout.txt"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "file": "packaged-cli-help.stderr.txt"
+  },
+  "recordedAt": "2026-12-08T15:00:21.8894424+08:00",
+  "result": "OBSERVED_EXIT_ZERO"
+}
