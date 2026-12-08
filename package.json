@@ -54,7 +54,9 @@
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:e2e": "playwright test",
     "check": "tsc --noEmit",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "desktop": "electron desktop/main.cjs",
+    "test:desktop": "node --test desktop/security.test.cjs"
   },
   "dependencies": {
     "fflate": "0.8.3",
@@ -72,6 +74,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "45.6.1",
     "esbuild": "^0.25.0",
     "tsx": "^4.19.0",
     "typescript": "~5.7.3",

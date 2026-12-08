@@ -1,5 +1,7 @@
 # Application-side local client management contract
 
+> Update 2026-12-09: an optional Windows Electron host is now being implemented on the candidate branch; see [host decision](windows-desktop-host.md). The management adapter, registry mutations and secret delivery below remain design only. The first host increment must report management unavailable.
+
 Status: **DESIGN ONLY**, 2026-12-07. Source checkpoint: `1e9eaf5ec265cf542a55b994c3d352bff836c9ba`. No management adapter, native host, new transport or product verification is delivered by this document. The existing [command guide](mcp-client-command-guide.md) remains the supported manual path.
 
 ## 1. Architecture overview
