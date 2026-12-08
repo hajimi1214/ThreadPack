@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {
   APP_URL,
+  MANAGEMENT_CAPABILITY_CHANNEL,
   contentSecurityPolicy,
+  createManagementCapabilityHandler,
   isAllowedAppUrl,
   unavailableManagementCapability,
 } = require('./security.cjs');
@@ -36,4 +38,35 @@ test('management capability stays unavailable until its adapter exists', () => {
     status: 'unavailable',
     reason: 'management-adapter-not-implemented',
   });
+});
+
+test('management capability accepts only the trusted application main frame without arguments', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const handle = createManagementCapabilityHandler(webContents);
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+
+  assert.equal(MANAGEMENT_CAPABILITY_CHANNEL, 'threadpack:management:get-capability');
+  const capability = handle(trustedEvent);
+  assert.deepEqual(capability, unavailableManagementCapability());
+  assert.equal(Object.isFrozen(capability), true);
+
+  const rejectedEvents = [
+    { sender: {}, senderFrame: mainFrame },
+    { sender: webContents, senderFrame: { url: APP_URL } },
+    { sender: webContents, senderFrame: null },
+  ];
+
+  for (const event of rejectedEvents) {
+    assert.throws(() => handle(event), /Unauthorized management capability request/);
+  }
+  assert.throws(() => handle(trustedEvent, undefined), /Unauthorized management capability request/);
+
+  const wrongUrlMainFrame = { url: 'threadpack://app/other.html' };
+  const wrongUrlWebContents = { mainFrame: wrongUrlMainFrame };
+  const wrongUrlHandle = createManagementCapabilityHandler(wrongUrlWebContents);
+  assert.throws(
+    () => wrongUrlHandle({ sender: wrongUrlWebContents, senderFrame: wrongUrlMainFrame }),
+    /Unauthorized management capability request/,
+  );
 });

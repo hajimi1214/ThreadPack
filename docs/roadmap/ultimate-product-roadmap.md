@@ -276,3 +276,7 @@ A scoped Node project-memory run passed **27/27** (`node --import tsx --test --t
 ## Stage 8 Help privacy disclosure — 2026-12-09
 
 The Help dialog's privacy notice now matches the AI memory request's existing disclosure: project status, confirmed-fact summaries and only selected conversation excerpts go to the configured endpoint, and AI results remain proposals until reviewed. Local-storage behavior remains stated. The text is updated across five locales; `npm run check` passed. Runtime rendering remains unverified in the [focused report](../release/phase-reports/ultimate-stage8-help-privacy-disclosure.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 desktop IPC capability gate — 2026-12-09
+
+The desktop capability query now uses one fixed main-process IPC handler. It accepts only the trusted application window's exact main-frame URL, rejects supplied arguments, and continues to return `unavailable` until the complete management adapter exists. The narrow handler adds no generic process, filesystem, shell, registry or credential access. Its focused check and remaining runtime boundaries are recorded in the [report](../release/phase-reports/ultimate-stage8-desktop-ipc-capability-gate.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.

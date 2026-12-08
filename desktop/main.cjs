@@ -1,9 +1,11 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { app, BrowserWindow, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const {
   APP_URL,
+  MANAGEMENT_CAPABILITY_CHANNEL,
   contentSecurityPolicy,
+  createManagementCapabilityHandler,
   isAllowedAppUrl,
 } = require('./security.cjs');
 
@@ -80,6 +82,11 @@ async function createWindow() {
       webviewTag: false,
     },
   });
+
+  ipcMain.handle(
+    MANAGEMENT_CAPABILITY_CHANNEL,
+    createManagementCapabilityHandler(mainWindow.webContents),
+  );
 
   denyExternalNavigation(mainWindow);
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));

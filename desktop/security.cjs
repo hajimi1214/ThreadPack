@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 
 const APP_URL = 'threadpack://app/index.html';
+const MANAGEMENT_CAPABILITY_CHANNEL = 'threadpack:management:get-capability';
 
 function isAllowedAppUrl(value) {
   try {
@@ -36,4 +37,24 @@ function unavailableManagementCapability() {
   return Object.freeze({ status: 'unavailable', reason: 'management-adapter-not-implemented' });
 }
 
-module.exports = { APP_URL, contentSecurityPolicy, isAllowedAppUrl, unavailableManagementCapability };
+function createManagementCapabilityHandler(trustedWebContents) {
+  return (event, ...args) => {
+    if (
+      args.length > 0
+      || event?.sender !== trustedWebContents
+      || event.senderFrame !== trustedWebContents.mainFrame
+      || event.senderFrame?.url !== APP_URL
+    ) throw new Error('Unauthorized management capability request');
+
+    return unavailableManagementCapability();
+  };
+}
+
+module.exports = {
+  APP_URL,
+  MANAGEMENT_CAPABILITY_CHANNEL,
+  contentSecurityPolicy,
+  createManagementCapabilityHandler,
+  isAllowedAppUrl,
+  unavailableManagementCapability,
+};
