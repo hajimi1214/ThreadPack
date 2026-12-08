@@ -143,11 +143,26 @@ test('memory expiry clock updates only projections, invalidates old context and 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(output).toHaveValue(afterTimerOutput);
 
-  // A wall-clock jump does not itself fire scheduled timers. Restoring focus
-  // must compensate for a deadline crossed while callbacks were suspended.
-  await page.clock.setSystemTime(new Date(secondDeadline + 100));
+  // A wall-clock jump does not itself fire scheduled timers. A hidden page
+  // must remain unchanged until visibility is restored.
   await draftTopic.focus();
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.setSystemTime(new Date(secondDeadline + 100));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(focusFact).toHaveClass(/confirmed/);
+  await expect(output).toHaveValue(afterTimerOutput);
+  await expect(draftTopic).toHaveValue('UNSAVED_DRAFT_TOPIC');
+  await expect(draftStatement).toHaveValue('UNSAVED_DRAFT_STATEMENT');
+  await expect(draftTopic).toBeFocused();
+  expect(await storedState(page)).toEqual(before);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await expect(focusFact).toHaveClass(/expired/);
   await expect(output).toHaveCount(0);
   await expect(draftTopic).toHaveValue('UNSAVED_DRAFT_TOPIC');

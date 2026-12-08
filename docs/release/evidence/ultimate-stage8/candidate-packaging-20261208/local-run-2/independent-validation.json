@@ -1,0 +1,154 @@
+{
+  "status": "FAILED",
+  "source": {
+    "repositoryTop": "C:/Users/30317/.codex/worktrees/threadpack-stage8-continuation/ThreadPack",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "commit": "371435478a371a878a3c15bf2fd31ef5061d1f20",
+    "tree": "2c69494dd14293af7d3148a5906383756cae1841"
+  },
+  "candidatePath": "release/candidates/ThreadPack-1.7.1-3714354-INCOMPLETE",
+  "candidateManifestSha256": "2ada7fec4179fa2c2f889c5ec93c34d7c711b9ce0c8ba662ae7dca3f5f35d19a",
+  "checkCount": 10,
+  "failedCheckCount": 1,
+  "findings": [
+    "checksum manifest"
+  ],
+  "checks": [
+    {
+      "name": "source identity",
+      "status": "VERIFIED",
+      "detail": {
+        "commit": "371435478a371a878a3c15bf2fd31ef5061d1f20",
+        "tree": "2c69494dd14293af7d3148a5906383756cae1841",
+        "branch": "release-candidate/stage8-continuation-2026-12-07",
+        "manifestCommit": "371435478a371a878a3c15bf2fd31ef5061d1f20",
+        "manifestTree": "2c69494dd14293af7d3148a5906383756cae1841",
+        "manifestBranch": "release-candidate/stage8-continuation-2026-12-07"
+      }
+    },
+    {
+      "name": "tracked worktree clean",
+      "status": "VERIFIED",
+      "detail": {
+        "porcelainBytes": 0
+      }
+    },
+    {
+      "name": "candidate status",
+      "status": "VERIFIED",
+      "detail": {
+        "status": "INCOMPLETE",
+        "packageVersion": "1.7.1"
+      }
+    },
+    {
+      "name": "build record",
+      "status": "VERIFIED",
+      "detail": {
+        "command": "npm run build",
+        "exitCode": 0,
+        "node": "v24.14.1",
+        "npm": "11.11.0",
+        "dependencies": "Existing local node_modules; no clean install was performed."
+      }
+    },
+    {
+      "name": "tracked input inventory and hashes",
+      "status": "VERIFIED",
+      "detail": {
+        "trackedInputCount": 1629,
+        "manifestInputCount": 1629,
+        "validInputs": 1629,
+        "invalidInputs": 0,
+        "exactPathSet": true
+      }
+    },
+    {
+      "name": "package file set",
+      "status": "VERIFIED",
+      "detail": {
+        "fileCount": 7,
+        "fileNames": [
+          "LICENSE.txt",
+          "SHA256SUMS.txt",
+          "ThreadPack-1.7.1-source.zip",
+          "ThreadPack-1.7.1.html",
+          "candidate-manifest.json",
+          "third-party-licenses.txt",
+          "threadpack-1.7.1.mjs"
+        ]
+      }
+    },
+    {
+      "name": "manifest artifact hashes",
+      "status": "VERIFIED",
+      "detail": {
+        "artifactCount": 5,
+        "validArtifacts": 5,
+        "files": [
+          {
+            "name": "ThreadPack-1.7.1.html",
+            "bytes": 1520647,
+            "sha256": "7df47c85b6c64d2943d9b7ce9f6b7cc17745bba81a627b29355fd5d9eeba5156"
+          },
+          {
+            "name": "threadpack-1.7.1.mjs",
+            "bytes": 390002,
+            "sha256": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3"
+          },
+          {
+            "name": "LICENSE.txt",
+            "bytes": 1080,
+            "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+          },
+          {
+            "name": "third-party-licenses.txt",
+            "bytes": 12198,
+            "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+          },
+          {
+            "name": "ThreadPack-1.7.1-source.zip",
+            "bytes": 5315610,
+            "sha256": "68c021a9c5495712ade4784faf38ac701107e13d41aa66f5c0efeb80b2397161"
+          }
+        ]
+      }
+    },
+    {
+      "name": "checksum manifest",
+      "status": "FAILED",
+      "detail": {
+        "checksumEntries": 6,
+        "manifestChecksum": "2ada7fec4179fa2c2f889c5ec93c34d7c711b9ce0c8ba662ae7dca3f5f35d19a",
+        "matches": false
+      }
+    },
+    {
+      "name": "source archive equality",
+      "status": "VERIFIED",
+      "detail": {
+        "archiveBytes": 5315610,
+        "archiveSha256": "68c021a9c5495712ade4784faf38ac701107e13d41aa66f5c0efeb80b2397161",
+        "gitArchiveBytes": 5315610,
+        "gitArchiveSha256": "68c021a9c5495712ade4784faf38ac701107e13d41aa66f5c0efeb80b2397161"
+      }
+    },
+    {
+      "name": "packaged CLI help",
+      "status": "VERIFIED",
+      "detail": {
+        "command": "node threadpack-1.7.1.mjs --help",
+        "exitCode": 0,
+        "spawnError": null,
+        "stdoutBytes": 5368,
+        "stdoutSha256": "75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6",
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "limitations": [
+    "Uses existing local node_modules; no clean install or dependency provenance verification.",
+    "Validates local source/package consistency and CLI --help only; no product acceptance, cross-machine reproducibility, deployment, or release publication."
+  ]
+}

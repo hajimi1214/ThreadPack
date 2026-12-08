@@ -130,3 +130,13 @@ A new local candidate was built from `d7fd2db67874ef8aa76af0e105213835e1d490c0`,
 | Product/package status | Candidate remains **INCOMPLETE**. No install, upload, release, deployment, clean-install, cross-machine reproduction or real-client flow was performed. |
 
 The [execution summary](../evidence/ultimate-stage8/candidate-packaging-20261208/current-head-run-1/execution-summary.md) records the observed outer command exit and the missing raw terminal capture. This package includes the lazy source choices and post-review error-state fix because both are in its fixed source commit. Stage 8 remains **IN PROGRESS**; overall product acceptance remains **INCOMPLETE**.
+
+## Current-head candidate evidence — 2026-12-08, source 3714354
+
+A second local candidate was built from the exact pushed source commit `371435478a371a878a3c15bf2fd31ef5061d1f20` and remains `INCOMPLETE`: `release/candidates/ThreadPack-1.7.1-3714354-INCOMPLETE/`. The outer `npm run package:candidate` command exited 0. Its build ran TypeScript, Vite web and CLI production builds once using existing local dependencies.
+
+The corrected independent validator reports **VERIFIED_LIMITED, 10 checks, 0 failures**: it checked all 1,629 tracked input paths and raw-byte hashes, the seven package files, five artifact hashes, six checksum entries, exact source ZIP equality with a separate `git archive` of the fixed commit, and packaged CLI `--help` (exit 0). The first validator attempt is retained as a **FAILED checksum-manifest comparison**. Its initial verifier implementation was not retained, so the cause of that failure is not independently established. The corrected verifier reports the checksum check as passed; package bytes and packaging source were unchanged. Raw build streams, verifier and summaries are retained in [local-run-2 evidence](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-2/evidence-index.md).
+
+No clean install, cross-machine reproduction, full product acceptance, deployment or upload was performed. This package does not include later test-only commit(s); its source boundary is exactly `3714354…`. The package remains local and `INCOMPLETE`.
+
+**Whitespace check exception:** The preserved raw `package-candidate.stdout.txt` contains one trailing space in a Vite plugin line. `git diff --cached --check` reports this one line; the captured log is kept byte-identical. The remaining staged files have no whitespace errors, so the aggregate whitespace check is not reported as clean.
