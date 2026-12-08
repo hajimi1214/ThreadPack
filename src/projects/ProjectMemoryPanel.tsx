@@ -375,6 +375,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [evidenceVersion, setEvidenceVersion] = useState(1);
   const [evidenceRevisionRead, setEvidenceRevisionRead] = useState<EvidenceReadResult<RevisionChoice> | null>(null);
   const [evidenceMessageRead, setEvidenceMessageRead] = useState<EvidenceReadResult<Message> | null>(null);
+  const [evidenceRevisionReadRetry, setEvidenceRevisionReadRetry] = useState(0);
+  const [evidenceMessageReadRetry, setEvidenceMessageReadRetry] = useState(0);
   const evidenceRevisionReadSequence = useRef(0);
   const evidenceMessageReadSequence = useRef(0);
   const [evidenceMessageId, setEvidenceMessageId] = useState('');
@@ -739,7 +741,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       }
     });
     return () => { active = false; };
-  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceScopeKey]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceScopeKey, evidenceRevisionReadRetry]);
 
   useEffect(() => {
     const readSequence = ++evidenceMessageReadSequence.current;
@@ -752,7 +754,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (!isCurrent()) return;
       const messages = safeEvidenceMessages(saved.content);
       setEvidenceMessageRead({ scopeKey: evidenceScopeKey, state: 'ready', items: messages });
-      setEvidenceMessageId(current => current || messages[0]?.id || '');
+      if (evidenceMessageReadRetry === 0) setEvidenceMessageId(current => current || messages[0]?.id || '');
     }).catch(() => {
       if (isCurrent()) {
         recordSupportEvent('project_memory.operation_error');
@@ -760,7 +762,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       }
     });
     return () => { active = false; };
-  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceScopeKey]);
+  }, [createOpen, evidenceKind, project.id, evidenceSessionId, evidenceVersion, evidenceScopeKey, evidenceMessageReadRetry]);
 
   useEffect(() => {
     contextActionSequence.current++;
@@ -829,6 +831,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function resetEvidenceReads() {
     ++evidenceRevisionReadSequence.current;
     ++evidenceMessageReadSequence.current;
+    setEvidenceRevisionReadRetry(0); setEvidenceMessageReadRetry(0);
     setEvidenceRevisionRead(null); setEvidenceMessageRead(null);
     setEvidenceMessagePage({ scopeKey: '', query: '', page: 0 });
   }
@@ -1256,7 +1259,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           {evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}
           {!evidenceRevisions.some(revision => revision.version === evidenceVersion) && <option value={evidenceVersion}>{t.projectVersion} {evidenceVersion} · {evidenceRevisionsFailed ? t.memoryEvidenceFailed : evidenceRevisionsReady ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
         </select></label>
-        {evidenceRevisionsFailed && <p className="memory-unverified-note memory-wide" role="alert">{t.memoryEvidenceFailed} {t.memoryEvidenceUnavailableHint}</p>}
+        {evidenceRevisionsFailed && <><p className="memory-unverified-note memory-wide" role="alert">{t.memoryEvidenceFailed} {t.memoryEvidenceUnavailableHint}</p><button type="button" className="button secondary small memory-wide" disabled={evidenceControlsBusy} onClick={() => setEvidenceRevisionReadRetry(retry => retry + 1)}>{t.projectSessionRetry}</button></>}
         <label className="memory-wide"><span>{t.memoryFindMessage}</span><input value={messageSearch} maxLength={300} disabled={evidenceControlsBusy || !evidenceMessagesReady} onChange={event => searchEvidenceMessages(event.target.value)} /></label>
         <label className="memory-wide memory-evidence-message-select"><span>{t.memoryMessage}</span><select value={evidenceMessageId} disabled={evidenceControlsBusy || !evidenceMessagesReady} onChange={event => selectEvidenceMessage(event.target.value)}>
           {!evidenceMessageId && <option value="">{t.memorySelectCitation}</option>}
@@ -1267,7 +1270,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           </option>}
         </select></label>
         {evidenceSessionId && !evidenceMessagesReady && !evidenceMessagesFailed && <p className="memory-evidence-message-status memory-wide" role="status">{t.memoryEvidenceMessagesLoading}</p>}
-        {evidenceMessagesFailed && <p className="memory-evidence-message-status memory-wide" role="alert">{t.memoryEvidenceMessagesFailed} {t.memoryEvidenceUnavailableHint}</p>}
+        {evidenceMessagesFailed && <><p className="memory-evidence-message-status memory-wide" role="alert">{t.memoryEvidenceMessagesFailed} {t.memoryEvidenceUnavailableHint}</p><button type="button" className="button secondary small memory-wide" disabled={evidenceControlsBusy} onClick={() => setEvidenceMessageReadRetry(retry => retry + 1)}>{t.projectSessionRetry}</button></>}
         {evidenceMessagesReady && <>
           {!filteredMessages.length && <p className="memory-evidence-message-status memory-wide" role="status">{messageSearch ? t.memoryEvidenceNoMessageMatches : t.memoryEvidenceNoMessages}</p>}
           <p className="memory-evidence-message-range memory-wide" role="status">{t.memoryEvidenceMessageRange

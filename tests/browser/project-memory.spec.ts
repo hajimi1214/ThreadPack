@@ -211,6 +211,101 @@ async function clearLifecycleTransactionFault(page: Page) {
     .__clearThreadpackLifecycleFault?.());
 }
 
+async function abortNextEvidenceRead(page: Page,
+  failurePoint: 'revision-directory' | 'message-read', projectId: string, sessionId: string, version: number) {
+  await page.evaluate(({ point, project, session, selectedVersion }) => {
+    const testWindow = window as Window & { __threadpackEvidenceReadFault?: string };
+    delete testWindow.__threadpackEvidenceReadFault;
+    if (point === 'revision-directory') {
+      const prototype = IDBIndex.prototype;
+      const originalGetAll = prototype.getAll;
+      prototype.getAll = function (...args: Parameters<typeof originalGetAll>) {
+        const request = Reflect.apply(originalGetAll, this, args) as IDBRequest<unknown[]>;
+        if (this.name === 'projectSession' && this.objectStore.name === 'revisions'
+          && document.querySelector('.memory-form')) {
+          const transaction = this.objectStore.transaction;
+          request.addEventListener('success', () => {
+            prototype.getAll = originalGetAll;
+            testWindow.__threadpackEvidenceReadFault = point;
+            transaction.abort();
+          }, { once: true });
+        }
+        return request;
+      };
+      return;
+    }
+
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+    prototype.get = function (query: IDBValidKey | IDBKeyRange) {
+      const request = originalGet.call(this, query);
+      if (this.name === 'revisions' && Array.isArray(query)
+        && query[0] === project && query[1] === session && query[2] === selectedVersion
+        && document.querySelector('.memory-form')) {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          prototype.get = originalGet;
+          testWindow.__threadpackEvidenceReadFault = point;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  }, { point: failurePoint, project: projectId, session: sessionId, selectedVersion: version });
+}
+
+async function createConversationEvidenceFact(page: Page) {
+  await page.goto('/');
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  await importConversation(page, 'evidence-read-retry.json', 'The citation survives a local read retry.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  const topic = 'Evidence read retry';
+  const statement = 'Keep the citation while the evidence editor retries.';
+  const quote = 'The citation survives a local read retry.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('input').nth(0).fill(topic);
+  await form.locator('textarea').nth(0).fill(statement);
+  const sessionSelect = form.locator('select').nth(2);
+  await expect(sessionSelect).toContainText('Runtime decisions');
+  await sessionSelect.selectOption({ label: 'Runtime decisions' });
+  const sessionId = await sessionSelect.inputValue();
+  const versionSelect = form.locator('select').nth(3);
+  await expect(versionSelect.locator('option[value="1"]')).toBeAttached();
+  await versionSelect.selectOption('1');
+  const messageSelect = form.locator('select').nth(4);
+  await expect(messageSelect.locator('option[data-message-id="message-1"]')).toBeAttached();
+  await messageSelect.selectOption('message-1');
+  await form.locator('textarea').nth(1).fill(quote);
+  const saveButton = form.getByRole('button', { name: 'Save for review', exact: true });
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+
+  const fact = dialog.locator('.memory-fact').filter({ hasText: statement });
+  await expect(fact).toContainText(quote);
+  return { dialog, fact, projectId: projectId!, sessionId, topic, statement, quote };
+}
+
+async function readEvidenceRetrySnapshot(page: Page, projectId: string) {
+  return {
+    projectMemory: await readProjectMemorySnapshot(page, projectId),
+    projectRecords: await readProjectRecordCounts(page, projectId),
+  };
+}
+
+async function expectEvidenceDraft(form: Locator, sessionId: string, topic: string, statement: string, quote: string) {
+  await expect(form.locator('input').nth(0)).toHaveValue(topic);
+  await expect(form.locator('textarea').nth(0)).toHaveValue(statement);
+  await expect(form.locator('select').nth(2)).toHaveValue(sessionId);
+  await expect(form.locator('select').nth(3)).toHaveValue('1');
+  await expect(form.locator('select').nth(4)).toHaveValue('message-1');
+  await expect(form.locator('textarea').nth(1)).toHaveValue(quote);
+}
+
 async function restoreBackup(page: Page, dialog: Locator, name: string, contents: string | Buffer) {
   await selectBackupForReview(page, dialog, name, contents);
   await confirmBackupRestore(dialog);
@@ -4083,4 +4178,78 @@ test('missing source revisions remain visible as unverified without breaking pro
   const damagedFact = damagedDialog.locator('.memory-fact').filter({ hasText: 'Keep a citation when its source is removed.' });
   await expect(damagedFact).toContainText('Invalid source binding');
   await expect(damagedFact).toContainText('revision_integrity');
+});
+
+test('revision directory read failure retries in place and preserves the evidence draft', async ({ page }) => {
+  const fixture = await createConversationEvidenceFact(page);
+  const before = await readEvidenceRetrySnapshot(page, fixture.projectId);
+  await abortNextEvidenceRead(page, 'revision-directory', fixture.projectId, fixture.sessionId, 1);
+  await fixture.fact.locator('.memory-fact-actions').getByRole('button', { name: 'Correct or replace', exact: true }).click();
+
+  const form = fixture.dialog.locator('.memory-form');
+  await expect(form.getByRole('alert')).toContainText('Could not load the selected evidence.');
+  await expect(form.getByRole('button', { name: 'Retry loading', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackEvidenceReadFault?: string })
+    .__threadpackEvidenceReadFault)).toBe('revision-directory');
+
+  const draft = { topic: 'Edited topic before retry', statement: 'Edited statement before retry.', quote: 'Edited citation excerpt before retry.' };
+  await form.locator('input').nth(0).fill(draft.topic);
+  await form.locator('textarea').nth(0).fill(draft.statement);
+  await form.locator('textarea').nth(1).fill(draft.quote);
+  await expectEvidenceDraft(form, fixture.sessionId, draft.topic, draft.statement, draft.quote);
+  await form.getByRole('button', { name: 'Retry loading', exact: true }).click();
+
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(form.locator('select').nth(3).locator('option[value="1"]')).toContainText('Current');
+  await expectEvidenceDraft(form, fixture.sessionId, draft.topic, draft.statement, draft.quote);
+  expect(await readEvidenceRetrySnapshot(page, fixture.projectId)).toEqual(before);
+});
+
+test('saved message retry preserves an empty choice while first read auto-selects', async ({ page }) => {
+  const fixture = await createConversationEvidenceFact(page);
+  const before = await readEvidenceRetrySnapshot(page, fixture.projectId);
+  const addFact = fixture.dialog.getByRole('button', { name: 'Add fact', exact: true });
+
+  await addFact.click();
+  const form = fixture.dialog.locator('.memory-form');
+  const messageSelect = form.locator('select').nth(4);
+  await expect(messageSelect).toHaveValue('message-1');
+  await addFact.click();
+
+  await abortNextEvidenceRead(page, 'message-read', fixture.projectId, fixture.sessionId, 1);
+  await addFact.click();
+  await expect(form.getByRole('alert')).toContainText('Could not load the saved messages.');
+  await expect(messageSelect).toHaveValue('');
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackEvidenceReadFault?: string })
+    .__threadpackEvidenceReadFault)).toBe('message-read');
+
+  await form.getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(messageSelect.locator('option[data-message-id="message-1"]')).toBeAttached();
+  await expect(messageSelect).toHaveValue('');
+  expect(await readEvidenceRetrySnapshot(page, fixture.projectId)).toEqual(before);
+});
+test('saved message read failure retries in place and preserves the evidence draft', async ({ page }) => {
+  const fixture = await createConversationEvidenceFact(page);
+  const before = await readEvidenceRetrySnapshot(page, fixture.projectId);
+  await abortNextEvidenceRead(page, 'message-read', fixture.projectId, fixture.sessionId, 1);
+  await fixture.fact.locator('.memory-fact-actions').getByRole('button', { name: 'Correct or replace', exact: true }).click();
+
+  const form = fixture.dialog.locator('.memory-form');
+  await expect(form.getByRole('alert')).toContainText('Could not load the saved messages.');
+  await expect(form.getByRole('button', { name: 'Retry loading', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackEvidenceReadFault?: string })
+    .__threadpackEvidenceReadFault)).toBe('message-read');
+
+  const draft = { topic: 'Edited topic before retry', statement: 'Edited statement before retry.', quote: 'Edited citation excerpt before retry.' };
+  await form.locator('input').nth(0).fill(draft.topic);
+  await form.locator('textarea').nth(0).fill(draft.statement);
+  await form.locator('textarea').nth(1).fill(draft.quote);
+  await expectEvidenceDraft(form, fixture.sessionId, draft.topic, draft.statement, draft.quote);
+  await form.getByRole('button', { name: 'Retry loading', exact: true }).click();
+
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(form.locator('select').nth(4).locator('option[data-message-id="message-1"]')).toBeAttached();
+  await expectEvidenceDraft(form, fixture.sessionId, draft.topic, draft.statement, draft.quote);
+  expect(await readEvidenceRetrySnapshot(page, fixture.projectId)).toEqual(before);
 });
