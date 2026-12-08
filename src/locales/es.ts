@@ -264,7 +264,7 @@ const es: Record<TranslationKey, string> = {
   projectArchivedList: 'Proyectos archivados', projectArchivedOn: 'Archivado', projectArchiveRestore: 'Restaurar',
   projectArchiveRestored: 'Proyecto restaurado a la lista activa.', projectArchiveNote: 'Archivar lo oculta de la lista activa, pero no revoca archivos MCP conectados.',
   mcpSetupTitle: 'Guía de configuración del cliente MCP', mcpSetupIntro: 'Genera un ejemplo de configuración stdio local para este proyecto. ThreadPack no leerá ni modificará los ajustes del cliente.',
-  mcpSetupStepsHeading: 'Aplica y comprueba esta configuración', mcpSetupStepInstall: 'Instala ThreadPack CLI en el entorno donde se ejecutará el cliente MCP y comprueba que allí esté disponible el comando threadpack.',
+  mcpSetupStepsHeading: 'Aplica y comprueba esta configuración', mcpSetupStepInstall: 'Instala Node.js 20.19+ y, en la raíz del repositorio del código fuente de ThreadPack, ejecuta npm ci, npm run build:cli y después npm link. Configura el cliente para ejecutar threadpack en un entorno donde ese enlace esté disponible.',
   mcpSetupStepPaths: 'Elige una ruta local para la copia. Añade una bandeja solo si enviarás actualizaciones candidatas y un registro solo si necesitas diagnósticos de metadatos.',
   mcpSetupStepApply: 'Copia el fragmento en la configuración MCP del cliente elegido, guarda el archivo y reinicia el cliente. Protege la configuración y cualquier token.',
   mcpSetupStepCheck: 'Ejecuta threadpack mcp --check con las mismas opciones. Comprueba la configuración local, pero no demuestra que el cliente se conectó o llamó una herramienta.',

@@ -154,7 +154,7 @@ const en = {
   projectArchivedList: 'Archived projects', projectArchivedOn: 'Archived', projectArchiveRestore: 'Restore',
   projectArchiveRestored: 'Project restored to the active list.', projectArchiveNote: 'Archiving hides it from the active list but does not revoke connected MCP files.',
   mcpSetupTitle: 'MCP client setup guide', mcpSetupIntro: 'Create a local stdio configuration snippet for this project. ThreadPack will not read or change client settings.',
-  mcpSetupStepsHeading: 'Apply and check this configuration', mcpSetupStepInstall: 'Install the ThreadPack CLI where the MCP client will run, then verify that the threadpack command is available there.',
+  mcpSetupStepsHeading: 'Apply and check this configuration', mcpSetupStepInstall: 'Install Node.js 20.19+ and, from the ThreadPack source repository, run npm ci, npm run build:cli, then npm link. Configure the client to run threadpack in an environment where that link is available.',
   mcpSetupStepPaths: 'Choose a local backup path. Add an inbox only when you need candidate updates, and a connection log only when you need metadata diagnostics.',
   mcpSetupStepApply: 'Copy the snippet into the selected client’s MCP configuration, save it, and restart that client. Protect the configuration and any token.',
   mcpSetupStepCheck: 'Run threadpack mcp --check with the same options. This checks the local setup but does not prove the client connected or called a tool.',

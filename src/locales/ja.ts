@@ -156,7 +156,7 @@ const ja: Record<TranslationKey, string> = {
   projectArchivedList: 'アーカイブ済みプロジェクト', projectArchivedOn: 'アーカイブ日', projectArchiveRestore: '復元',
   projectArchiveRestored: 'プロジェクトをアクティブ一覧に復元しました。', projectArchiveNote: 'アーカイブは一覧から隠すだけで、接続済み MCP ファイルのアクセスは取り消しません。',
   mcpSetupTitle: 'MCP クライアント設定ガイド', mcpSetupIntro: 'このプロジェクト用のローカル stdio 設定例を生成します。ThreadPack がクライアント設定を読み書きすることはありません。',
-  mcpSetupStepsHeading: '設定の適用と確認', mcpSetupStepInstall: 'MCP クライアントを実行する環境に ThreadPack CLI をインストールし、threadpack コマンドが使えることを確認してください。',
+  mcpSetupStepsHeading: '設定の適用と確認', mcpSetupStepInstall: 'Node.js 20.19 以降をインストールし、ThreadPack ソースリポジトリのルートで npm ci、npm run build:cli、npm link の順に実行します。リンク先を参照できる環境でクライアントが threadpack を実行するよう設定してください。',
   mcpSetupStepPaths: 'ローカルバックアップのパスを選びます。候補更新を送信するときだけ受信箱を、メタデータ診断が必要なときだけ接続ログを設定してください。',
   mcpSetupStepApply: '生成した設定を選択したクライアントの MCP 設定にコピーして保存し、クライアントを再起動します。設定ファイルとトークンを保護してください。',
   mcpSetupStepCheck: '同じオプションで threadpack mcp --check を実行します。これはローカル設定を確認するもので、クライアントの接続やツール呼び出しを証明しません。',

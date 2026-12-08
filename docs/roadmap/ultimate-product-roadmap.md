@@ -292,3 +292,7 @@ The Electron registry view now offers revocation for active clients. A 60-second
 ## Stage 8 registry read error guidance — 2026-12-09
 
 The read-only desktop registry panel now gives localized, actionable guidance when the selected file cannot be safely read: verify it is a valid ThreadPack client registry and that the current account can access it, then reselect. It does not expose local paths or ACL diagnostics. `npm run check` and `git diff --check` passed. This improves error recovery but does not verify Electron runtime behavior or complete Stage 8.
+
+## Stage 8 CLI setup instructions — 2026-12-09
+
+The MCP setup guide now explains the repository-supported CLI source install in five locales (Node.js 20.19+, `npm ci`, `npm run build:cli`, `npm link`) and requires the MCP client environment to resolve `threadpack`. It does not imply a published npm package or installer. `npm run check` passed; runtime and client connectivity remain unverified. See [focused report](../release/phase-reports/ultimate-stage8-cli-setup-instructions.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
