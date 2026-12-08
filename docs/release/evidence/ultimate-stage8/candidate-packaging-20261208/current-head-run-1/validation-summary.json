@@ -1,0 +1,81 @@
+{
+  "status": "VERIFIED_LIMITED",
+  "source": {
+    "commit": "d7fd2db67874ef8aa76af0e105213835e1d490c0",
+    "tree": "468db97673c0b2d9f0606acfe69fa969967a59f1",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "packageVersion": "1.7.1"
+  },
+  "build": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "startedAt": "2026-12-08T09:51:09.354Z",
+    "finishedAt": "2026-12-08T09:51:38.327Z",
+    "node": "v24.14.1",
+    "npm": "11.11.0",
+    "dependencies": "Existing local node_modules; no clean install was performed."
+  },
+  "candidateStatus": "INCOMPLETE",
+  "packageDirectory": "release/candidates/ThreadPack-1.7.1-d7fd2db-INCOMPLETE",
+  "files": [
+    {
+      "name": "LICENSE.txt",
+      "bytes": 1080,
+      "sha256": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 528,
+      "sha256": "61c175f002141868b583b67cdb7cba1634afa92f12f78852d26406836715861f"
+    },
+    {
+      "name": "ThreadPack-1.7.1-source.zip",
+      "bytes": 5307231,
+      "sha256": "a414b248ab960db512afb0418bfafeb4fb64fe68283d02517f78ade3587f3bb3"
+    },
+    {
+      "name": "ThreadPack-1.7.1.html",
+      "bytes": 1520647,
+      "sha256": "7df47c85b6c64d2943d9b7ce9f6b7cc17745bba81a627b29355fd5d9eeba5156"
+    },
+    {
+      "name": "candidate-manifest.json",
+      "bytes": 353748,
+      "sha256": "9940f923a82fd00a730860b2d62d92f45d1c3c7d5290d3d5acd37b6a4ee8dd47"
+    },
+    {
+      "name": "third-party-licenses.txt",
+      "bytes": 12198,
+      "sha256": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b"
+    },
+    {
+      "name": "threadpack-1.7.1.mjs",
+      "bytes": 390002,
+      "sha256": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3"
+    }
+  ],
+  "checksumEntries": 6,
+  "manifestHash": "9940f923a82fd00a730860b2d62d92f45d1c3c7d5290d3d5acd37b6a4ee8dd47",
+  "inputCount": 1624,
+  "inputFailures": [],
+  "archiveMatchesFixedCommit": true,
+  "archiveBytes": 5307231,
+  "archiveSha256": "a414b248ab960db512afb0418bfafeb4fb64fe68283d02517f78ade3587f3bb3",
+  "cliHelp": {
+    "exitCode": 0,
+    "stdoutBytes": 5368,
+    "stdoutSha256": "75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6",
+    "stderrBytes": 0,
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "validatorRetries": [
+    {
+      "status": "FAILED",
+      "reason": "initial verifier incorrectly attempted to validate SHA256SUMS.txt against a non-existent self-entry"
+    },
+    {
+      "status": "FAILED",
+      "reason": "git archive verifier child maxBuffer default was too small; retried with 64 MiB buffer"
+    }
+  ]
+}

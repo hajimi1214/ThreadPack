@@ -255,3 +255,7 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 ## Stage 8 lazy-choice review follow-up — 2026-12-08
 
 Independent code review found no blocker and recommended retaining the context source's last resolved session/version when a later selector read errors. The callback now updates only after a successful read. `npm run check` passed again and the focused Chromium flow passed 1/1 again after this correction. The test does not inject that specific read error, so that failure-state display remains runtime-unverified. Stage 8 IN PROGRESS and product INCOMPLETE remain unchanged.
+
+## Stage 8 current-head candidate packaging — 2026-12-08
+
+`npm run package:candidate` completed with observed exit 0 from source commit `d7fd2db67874ef8aa76af0e105213835e1d490c0`. The local candidate is marked **INCOMPLETE**. Independent validation verified all 1,624 tracked input hashes, seven artifacts/files, six checksum entries and source ZIP equality to the fixed Git commit; packaged CLI `--help` exited 0. Raw outer-command output was not retained, and no install, cross-machine or real-client verification was done. Full bounded evidence: [current-head package report](phase-reports/ultimate-stage8-candidate-packaging.md#current-head-candidate-evidence--2026-12-08). Stage 8 remains IN PROGRESS; product remains INCOMPLETE.

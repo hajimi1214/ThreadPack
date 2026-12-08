@@ -116,3 +116,17 @@ The historical Windows ACL/full-suite failures, browser failures, WorkBuddy loca
 ## Change note
 
 Records the verified real local production build and INCOMPLETE package at source `80e2f987…`, plus the 2026-12-08 follow-up package evidence for source `6dcc6bd…` and its packaged CLI help execution. The follow-up outer package-command status is only REPORTED, while the inner build, artifact/checksum/archive checks and help invocation have their own verified scopes. Retains the original fixture source-gate failure and independent P2 inequality, with the precise line-ending addendum. Product, installed-package, real-client and formal release acceptance remain open; the tag release workflow is unchanged.
+
+## Current-head candidate evidence — 2026-12-08
+
+A new local candidate was built from `d7fd2db67874ef8aa76af0e105213835e1d490c0`, after the memory-source picker lazy-loading and review-fix commits were pushed. It remains `INCOMPLETE` and local-only at `release/candidates/ThreadPack-1.7.1-d7fd2db-INCOMPLETE/`.
+
+| Check | Result and boundary |
+| --- | --- |
+| `npm run package:candidate` | **VERIFIED exit 0** from the live command result. The tool announced the new local `INCOMPLETE` path. The inner `npm run build` exit 0 and Node/npm versions are also recorded in the package manifest. The complete outer stdout/stderr was not preserved as a raw file. |
+| Independent package validation | **VERIFIED_LIMITED**: all 1,624 tracked input lengths/hashes match with zero failures; seven regular package files; six checksum entries validate; source ZIP matches `git archive` bytes for fixed commit `d7fd2db…`. Full details and hashes are in [validation summary](../evidence/ultimate-stage8/candidate-packaging-20261208/current-head-run-1/validation-summary.json). |
+| Packaged CLI `--help` | **VERIFIED** for the fixed packaged CLI: exit 0, 5,368 stdout bytes and empty stderr. Output files and hashes are retained alongside the summary. This does not validate other CLI behavior or installation. |
+| Validator attempts | The initial independent validator failed because it incorrectly expected a checksum self-entry; its next attempt exceeded the child process default archive buffer. Both verifier failures are retained in the summary. The corrected validator passed its scoped checks. |
+| Product/package status | Candidate remains **INCOMPLETE**. No install, upload, release, deployment, clean-install, cross-machine reproduction or real-client flow was performed. |
+
+The [execution summary](../evidence/ultimate-stage8/candidate-packaging-20261208/current-head-run-1/execution-summary.md) records the observed outer command exit and the missing raw terminal capture. This package includes the lazy source choices and post-review error-state fix because both are in its fixed source commit. Stage 8 remains **IN PROGRESS**; overall product acceptance remains **INCOMPLETE**.
