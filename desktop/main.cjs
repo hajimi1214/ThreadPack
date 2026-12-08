@@ -1,9 +1,12 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, protocol } = require('electron');
+const { pathToFileURL } = require('node:url');
+const { app, BrowserWindow, dialog, ipcMain, protocol } = require('electron');
+const { createManagementRegistryHandler } = require('./management-adapter.cjs');
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_REGISTRY_CHANNEL,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
@@ -17,6 +20,8 @@ protocol.registerSchemesAsPrivileged([{
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
 let mainWindow;
 let smokeTimeout;
+const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desktop', 'management-registry.mjs')).href;
+let registryModule;
 
 if (smokeMode) {
   const profilePath = process.env.THREADPACK_DESKTOP_PROFILE;
@@ -87,6 +92,19 @@ async function createWindow() {
     MANAGEMENT_CAPABILITY_CHANNEL,
     createManagementCapabilityHandler(mainWindow.webContents),
   );
+  ipcMain.handle(MANAGEMENT_REGISTRY_CHANNEL, createManagementRegistryHandler({
+    trustedWebContents: mainWindow.webContents,
+    selectRegistry: () => dialog.showOpenDialog(mainWindow, {
+      title: 'Select MCP client registry',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON files', extensions: ['json'] }],
+    }),
+    listMcpClients: async (registryPath, projectId) => {
+      registryModule ??= import(registryModuleUrl);
+      const { listMcpClients } = await registryModule;
+      return listMcpClients(registryPath, projectId);
+    },
+  }));
 
   denyExternalNavigation(mainWindow);
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));

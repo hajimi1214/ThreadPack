@@ -55,8 +55,9 @@
     "test:e2e": "playwright test",
     "check": "tsc --noEmit",
     "prepack": "npm run build",
-    "desktop": "electron desktop/main.cjs",
-    "test:desktop": "node --test desktop/security.test.cjs"
+    "build:desktop": "node scripts/build-desktop.mjs",
+    "desktop": "npm run build:web && npm run build:desktop && electron desktop/main.cjs",
+    "test:desktop": "node --test desktop/*.test.cjs"
   },
   "dependencies": {
     "fflate": "0.8.3",

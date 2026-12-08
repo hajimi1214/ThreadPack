@@ -281,6 +281,23 @@
 .mcp-setup-steps h3{margin:0 0 5px;font-size:10px;font-weight:600;color:#4d627d;}
 .mcp-setup-steps ol{display:grid;gap:5px;margin:0;padding-left:20px;font-size:9px;line-height:1.6;color:#71839b;}
 .mcp-setup-steps li{padding-left:2px;overflow-wrap:anywhere;}
+.mcp-project-client-registry{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid #e4eaf2;border-radius:5px;background:#fff;}
+.mcp-project-client-registry-heading,.mcp-registry-client-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.mcp-project-client-registry-heading>div{display:grid;gap:3px;min-width:0;}
+.mcp-project-client-registry h3{margin:0;font-size:10px;font-weight:600;color:#4d627d;}
+.mcp-project-client-registry p{margin:0;font-size:9px;line-height:1.55;color:#71839b;}
+.mcp-registry-message{overflow-wrap:anywhere;}
+.mcp-registry-list{display:grid;gap:6px;margin:0;padding:0;list-style:none;}
+.mcp-registry-client{display:grid;gap:6px;min-width:0;padding:8px;border:1px solid #e4eaf2;border-radius:4px;background:#fbfcfe;font-size:9px;}
+.mcp-registry-client-heading strong{min-width:0;overflow-wrap:anywhere;color:#344b68;}
+.mcp-registry-status{flex:0 0 auto;padding:2px 6px;border-radius:10px;background:#e7f3ed;color:#376d51;font-size:8px;}
+.mcp-registry-status.is-revoked{background:#f6e9e9;color:#8c4b4b;}
+.mcp-registry-permissions{display:flex;flex-wrap:wrap;gap:4px;}
+.mcp-registry-permissions span{padding:3px 5px;border:1px solid #e4eaf2;border-radius:3px;color:#5a6d86;overflow-wrap:anywhere;}
+.mcp-registry-times{display:flex;flex-wrap:wrap;gap:5px 12px;margin:0;}
+.mcp-registry-times>div{display:flex;flex-wrap:wrap;gap:3px;min-width:0;}
+.mcp-registry-times dt{color:#71839b;}
+.mcp-registry-times dd{margin:0;color:#53657d;overflow-wrap:anywhere;}
 .project-support-events{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid #e4eaf2;border-radius:5px;background:#fff;}
 .project-support-events h4,.project-support-events p{margin:0;font-size:9px;line-height:1.6;color:#71839b;}
 .project-support-events h4{font-weight:600;color:#4d627d;}

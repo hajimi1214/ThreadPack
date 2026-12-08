@@ -2,6 +2,12 @@ const crypto = require('node:crypto');
 
 const APP_URL = 'threadpack://app/index.html';
 const MANAGEMENT_CAPABILITY_CHANNEL = 'threadpack:management:get-capability';
+const MANAGEMENT_REGISTRY_CHANNEL = 'threadpack:management:select-client-registry';
+const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
+
+function isExactProjectId(value) {
+  return typeof value === 'string' && PROJECT_ID.test(value) && !/[\r\n\u2028\u2029]$/.test(value);
+}
 
 function isAllowedAppUrl(value) {
   try {
@@ -34,7 +40,7 @@ function contentSecurityPolicy(html) {
 }
 
 function unavailableManagementCapability() {
-  return Object.freeze({ status: 'unavailable', reason: 'management-adapter-not-implemented' });
+  return Object.freeze({ status: 'unavailable', reason: 'credential-lifecycle-not-implemented' });
 }
 
 function createManagementCapabilityHandler(trustedWebContents) {
@@ -50,11 +56,25 @@ function createManagementCapabilityHandler(trustedWebContents) {
   };
 }
 
+function assertTrustedManagementRegistryRequest(event, trustedWebContents, args) {
+  if (
+    !Array.isArray(args)
+    || args.length !== 1
+    || !isExactProjectId(args[0])
+    || event?.sender !== trustedWebContents
+    || event.senderFrame !== trustedWebContents.mainFrame
+    || event.senderFrame?.url !== APP_URL
+  ) throw new Error('Unauthorized management registry request');
+}
+
 module.exports = {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_REGISTRY_CHANNEL,
+  assertTrustedManagementRegistryRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
+  isExactProjectId,
   isAllowedAppUrl,
   unavailableManagementCapability,
 };

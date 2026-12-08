@@ -4,8 +4,11 @@ const crypto = require('node:crypto');
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_REGISTRY_CHANNEL,
+  assertTrustedManagementRegistryRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
+  isExactProjectId,
   isAllowedAppUrl,
   unavailableManagementCapability,
 } = require('./security.cjs');
@@ -33,10 +36,10 @@ test('CSP hashes packaged inline scripts without enabling inline script executio
   assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline/);
 });
 
-test('management capability stays unavailable until its adapter exists', () => {
+test('credential lifecycle capability stays unavailable until its flows exist', () => {
   assert.deepEqual(unavailableManagementCapability(), {
     status: 'unavailable',
-    reason: 'management-adapter-not-implemented',
+    reason: 'credential-lifecycle-not-implemented',
   });
 });
 
@@ -69,4 +72,34 @@ test('management capability accepts only the trusted application main frame with
     () => wrongUrlHandle({ sender: wrongUrlWebContents, senderFrame: wrongUrlMainFrame }),
     /Unauthorized management capability request/,
   );
+});
+
+test('management registry IPC requires the trusted main frame and one exact project ID', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+
+  assert.equal(MANAGEMENT_REGISTRY_CHANNEL, 'threadpack:management:select-client-registry');
+  assert.equal(isExactProjectId('project:one'), true);
+  assert.equal(isExactProjectId('a'.repeat(200)), true);
+  assert.equal(isExactProjectId('a'.repeat(201)), false);
+  assert.equal(isExactProjectId('project:one\n'), false);
+  assert.equal(isExactProjectId('project:one\r'), false);
+  assert.equal(isExactProjectId(''), false);
+  assert.equal(isExactProjectId({ value: 'project:one' }), false);
+
+  assert.doesNotThrow(() => assertTrustedManagementRegistryRequest(trustedEvent, webContents, ['project:one']));
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['project:one']],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['project:one']],
+    [trustedEvent, []],
+    [trustedEvent, ['project:one', 'extra']],
+    [trustedEvent, ['project:one\n']],
+    [trustedEvent, [null]],
+  ]) {
+    assert.throws(
+      () => assertTrustedManagementRegistryRequest(event, webContents, args),
+      /Unauthorized management registry request/,
+    );
+  }
 });

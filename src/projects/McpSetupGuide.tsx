@@ -22,6 +22,58 @@ interface Props {
   lang: Lang;
 }
 
+interface ProjectClientSummary {
+  maskedId: string;
+  readProject: boolean;
+  candidateUpdates: boolean;
+  taskCoordination: boolean;
+  createdAt: number;
+  updatedAt: number;
+  revokedAt: number | null;
+}
+
+interface ProjectClientRegistryState {
+  projectId: string;
+  status: 'loading' | 'ready' | 'error';
+  clients: ProjectClientSummary[];
+}
+
+interface DesktopManagementHost {
+  listProjectClients?: (projectId: string) => Promise<unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function projectClientSummaries(value: unknown, projectId: string): ProjectClientSummary[] {
+  const rows = Array.isArray(value) ? value
+    : isRecord(value) && Array.isArray(value.clients) ? value.clients : null;
+  if (!rows || rows.length > 256) throw new Error('Invalid client registry response');
+
+  return rows.flatMap(row => {
+    if (!isRecord(row) || row.projectId !== projectId) return [];
+    const permissions = row.permissions;
+    if (typeof row.maskedId !== 'string' || !/^(?:••••|[a-z0-9][a-z0-9._-]?)••••[a-z0-9._-]{0,2}$/.test(row.maskedId)
+      || !isRecord(permissions) || permissions.readProject !== true
+      || typeof permissions.candidateUpdates !== 'boolean' || typeof permissions.taskCoordination !== 'boolean'
+      || !Number.isSafeInteger(row.createdAt) || !Number.isSafeInteger(row.updatedAt)
+      || row.revokedAt !== null && !Number.isSafeInteger(row.revokedAt)) {
+      throw new Error('Invalid client registry response');
+    }
+
+    return [{
+      maskedId: row.maskedId,
+      readProject: true,
+      candidateUpdates: permissions.candidateUpdates,
+      taskCoordination: permissions.taskCoordination,
+      createdAt: row.createdAt as number,
+      updatedAt: row.updatedAt as number,
+      revokedAt: row.revokedAt as number | null,
+    }];
+  });
+}
+
 function jsonConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
   return JSON.stringify({ mcpServers: { threadpack: {
     command,
@@ -61,6 +113,10 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [allowCandidates, setAllowCandidates] = useState(false);
   const [allowTaskCoordination, setAllowTaskCoordination] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
+  const registryRequest = useRef(0);
+  const currentProjectId = useRef(projectId);
+  currentProjectId.current = projectId;
   const mounted = useRef(false);
   const copyPending = useRef(false);
   const copyGeneration = useRef(0);
@@ -91,6 +147,11 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const copyContext = JSON.stringify([projectId, ready, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
+  const registryHost = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+  const registryAvailable = typeof registryHost?.listProjectClients === 'function';
+  const visibleRegistryState = registryState?.projectId === projectId ? registryState : null;
+  const registryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang,
+    { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
   useEffect(() => {
     mounted.current = true;
@@ -102,12 +163,37 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     };
   }, []);
   useEffect(() => {
+    ++registryRequest.current;
+    setRegistryState(null);
+    return () => { ++registryRequest.current; };
+  }, [projectId]);
+  useEffect(() => {
     ++copyGeneration.current;
     copyPending.current = false;
     if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
     resetCopyTimer.current = null;
     setCopyState('idle');
   }, [copyContext]);
+
+  async function selectClientRegistry() {
+    const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    if (typeof host?.listProjectClients !== 'function') return;
+    const request = ++registryRequest.current;
+    setRegistryState({ projectId, status: 'loading', clients: [] });
+    try {
+      const clients = projectClientSummaries(await host.listProjectClients(projectId), projectId);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      setRegistryState({ projectId, status: 'ready', clients });
+    } catch {
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      setRegistryState({ projectId, status: 'error', clients: [] });
+    }
+  }
+
+  function formatRegistryTime(value: number): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? t.mcpRegistryTimeUnavailable : registryDateFormatter.format(date);
+  }
 
   async function copyConfiguration() {
     if (!ready || copyPending.current) return;
@@ -161,6 +247,44 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
       </div>
       <p className="mcp-setup-note">{t.mcpSetupPathNote} <code>{projectId}</code></p>
+      <section className="mcp-project-client-registry" aria-labelledby="mcp-project-client-registry-title">
+        <div className="mcp-project-client-registry-heading">
+          <div>
+            <h3 id="mcp-project-client-registry-title">{t.mcpRegistryTitle}</h3>
+            <p>{t.mcpRegistryDescription}</p>
+            <p>{t.mcpRegistryReadOnly}</p>
+          </div>
+          {registryAvailable && <button className="button secondary small" type="button"
+            aria-busy={visibleRegistryState?.status === 'loading'} disabled={visibleRegistryState?.status === 'loading'}
+            onClick={() => void selectClientRegistry()}>
+            {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading : t.mcpRegistrySelect}
+          </button>}
+        </div>
+        {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
+        {visibleRegistryState?.status === 'loading' && <p className="mcp-registry-message" role="status">{t.mcpRegistryLoading}</p>}
+        {visibleRegistryState?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryFailed}</p>}
+        {visibleRegistryState?.status === 'ready' && (visibleRegistryState.clients.length === 0
+          ? <p className="mcp-registry-message" role="status">{t.mcpRegistryEmpty}</p>
+          : <ul className="mcp-registry-list">{visibleRegistryState.clients.map((client, index) => <li
+            className="mcp-registry-client" key={`${client.maskedId}-${index}`}>
+            <div className="mcp-registry-client-heading">
+              <strong>{t.mcpRegistryClient}: {client.maskedId}</strong>
+              <span className={`mcp-registry-status${client.revokedAt === null ? '' : ' is-revoked'}`}>
+                {client.revokedAt === null ? t.mcpRegistryActive : t.mcpRegistryRevoked}
+              </span>
+            </div>
+            <div className="mcp-registry-permissions" aria-label={t.mcpRegistryPermissions}>
+              <span>{t.mcpRegistryReadPermission}: {client.readProject ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+              <span>{t.mcpRegistryCandidatePermission}: {client.candidateUpdates ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+              <span>{t.mcpRegistryTaskPermission}: {client.taskCoordination ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+            </div>
+            <dl className="mcp-registry-times">
+              <div><dt>{t.mcpRegistryCreated}</dt><dd>{formatRegistryTime(client.createdAt)}</dd></div>
+              <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
+              {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
+            </dl>
+          </li>)}</ul>)}
+      </section>
       <fieldset className="mcp-setup-permissions">
         <legend>{t.mcpSetupIdentity}</legend>
         <label><input type="checkbox" checked={authenticateClient} onChange={event => setAuthenticateClient(event.target.checked)} />{t.mcpSetupUseIdentity}</label>
