@@ -227,3 +227,11 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 阶段 5 仍 **CONDITIONAL PASS**，产品仍 **INCOMPLETE**。既有全套失败、WorkBuddy P1、真实客户端授权限制与 Stage 9 阻断均保留；本检查点不改变任何历史状态，也不代表完整产品验收通过。
 
 **暂存 whitespace 检查例外：** `git diff --cached --check` 在哈希绑定的原始 `check-run-1.stdout.txt` 和 `check-run-2.stdout.txt` 各发现一个 EOF 空白行。为保留原始输出和记录的日志哈希，这两份 stdout 字节未作修改。其余所有暂存文件均无 whitespace 问题；因此整体暂存检查仍有这两项，不得表述为无警告通过。
+
+## 后续 Stage 8 记忆来源选择器分页检查点 — 2026-12-08
+
+实现提交 `8a3f31b510e665c405d0c8b9c7c475b5c13fb7ae` 与证据元数据更正提交 `5ee718e913aa93aed5670339e97b99f7425171aa` 已推送至候选分支 `release-candidate/stage8-continuation-2026-12-07`。本检查点只补充记忆证据来源和上下文来源筛选器的客户端搜索与分页，**不改变本快照的整体验收状态**。
+
+`npm run check` 通过；一个 Chromium 定向流程最终通过 **1/1**。首次运行失败在测试辅助断言未计入设计要求保留的跨页已选项，修正断言后同一用例通过。Playwright 配置启动预览时也执行了 `npm run build:web`；没有独立运行包含 CLI 的 `npm run build`。独立代码审查未发现阻断。合成的 105 会话流程验证两个控件各自 30 项分页、查询和翻页状态独立、搜索/分页后已选项保留、切换项目后重置，以及生成上下文仍可引用最旧会话的历史 v1 证据。数据减少后的页码夹紧未单独运行；Firefox/WebKit、完整套件、人工辅助技术检查和真实客户端仍未验证。分页仅限制控件渲染的选项数，不减少读取或内存占用。详见[阶段报告](phase-reports/ultimate-stage8-memory-source-picker-pagination.md)及[证据](evidence/ultimate-stage8/memory-source-picker-pagination-20261208/)。
+
+**当前总状态仍为 INCOMPLETE；阶段 8 仍为 IN PROGRESS，阶段 9 仍未完成。本检查点不是整体验收通过，也不允许宣布 `THREADPACK DEVELOPMENT COMPLETE`。**
