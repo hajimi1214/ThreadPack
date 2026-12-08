@@ -259,3 +259,7 @@ Independent code review found no blocker and recommended retaining the context s
 ## Stage 8 current-head candidate packaging — 2026-12-08
 
 `npm run package:candidate` completed with observed exit 0 from source commit `d7fd2db67874ef8aa76af0e105213835e1d490c0`. The local candidate is marked **INCOMPLETE**. Independent validation verified all 1,624 tracked input hashes, seven artifacts/files, six checksum entries and source ZIP equality to the fixed Git commit; packaged CLI `--help` exited 0. Raw outer-command output was not retained, and no install, cross-machine or real-client verification was done. Full bounded evidence: [current-head package report](phase-reports/ultimate-stage8-candidate-packaging.md#current-head-candidate-evidence--2026-12-08). Stage 8 remains IN PROGRESS; product remains INCOMPLETE.
+
+## Stage 8 context picker transient read error — 2026-12-08
+
+The focused Chromium flow now injects a single real `IDBIndex.openCursor` failure for the context source picker and verifies that the selected v2 filter, v1/v2 options, and recovery after clearing search all remain correct. The first test attempt failed because its CSS wrapper selector did not exist; the corrected picker-relative locator passed 1/1. `npm run check` also passed. Full project-memory suites and Firefox/WebKit remain NOT VERIFIED. See the updated memory source picker report and evidence checkpoint.

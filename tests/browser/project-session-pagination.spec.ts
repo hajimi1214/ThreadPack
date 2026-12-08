@@ -570,6 +570,33 @@ test('memory source selectors paginate independently and retain full historical 
     await expect(evidenceSelect).toHaveValue(oldSessionId);
   });
 
+  await test.step('a failed context source read retains the resolved version filter', async () => {
+    const versionFilter = dialog.getByRole('combobox', { name: english.memoryContextVersionFilter, exact: true });
+    await expect(versionFilter.locator('option')).toHaveCount(3);
+    await versionFilter.selectOption('2');
+    await page.evaluate(() => {
+      const original = IDBIndex.prototype.openCursor;
+      let injected = false;
+      IDBIndex.prototype.openCursor = function(this: IDBIndex, ...args: Parameters<IDBIndex['openCursor']>) {
+        if (!injected && this.objectStore.name === 'sessions' && this.name === 'projectUpdatedAt') {
+          injected = true;
+          IDBIndex.prototype.openCursor = original;
+          throw new DOMException('Synthetic session-choice read failure.', 'UnknownError');
+        }
+        return original.apply(this, args);
+      };
+    });
+    await contextSearch.fill('Synthetic transient failure');
+    const contextPicker = contextSearch.locator('xpath=../..');
+    await expect(contextPicker).toHaveAttribute('aria-busy', 'false');
+    await expect(contextPicker.getByRole('alert')).toBeVisible();
+    await expect(versionFilter).toHaveValue('2');
+    await expect(versionFilter.locator('option[value="1"]')).toHaveCount(1);
+    await expect(versionFilter.locator('option[value="2"]')).toHaveCount(1);
+    await contextSearch.fill('');
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+  });
+
   await test.step('switching projects clears both selector queries and pages', async () => {
     await otherProject.click();
     await expect(otherProject).toHaveClass(/active/);

@@ -53,8 +53,16 @@
     "typeCheckExitCode": 0,
     "focusedChromiumExitCode": 0,
     "focusedChromiumPassed": 1,
-    "errorPathInjected": false,
+    "errorPathInjected": true,
     "review": "NO_BLOCKERS",
-    "commit": "e2ddfbd336d6cc6537a4e902ca9487a6c1e54713 was already pushed before this follow-up correction"
+    "commit": "e2ddfbd336d6cc6537a4e902ca9487a6c1e54713 was already pushed before this follow-up correction",
+    "testRun": "Focused Chromium 1/1 after a first locator-only test failure; failing locator attempt did not reach product assertions",
+    "assertions": {
+      "selectorReadErrorVisible": true,
+      "selectedVersionPreserved": "2",
+      "v1OptionPresent": true,
+      "v2OptionPresent": true,
+      "recoveredAfterClearingQuery": true
+    }
   }
 }
