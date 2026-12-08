@@ -284,3 +284,7 @@ The desktop capability query now uses one fixed main-process IPC handler. It acc
 ## Stage 8 read-only desktop client registry — 2026-12-09
 
 The Electron MCP setup guide now lets a user select a local client registry and see masked, read-only registration summaries filtered to the current project. The main process reuses the existing validated registry service and returns only whitelisted fields; project changes clear stale results. `npm run test:desktop` passed 10/10, `npm run check`, `npm run build:desktop`, and `git diff --check` passed. Electron runtime integration remains NOT VERIFIED, and registry entries do not establish live connectivity or online status. Credential issue/rotation/revocation remain incomplete. See the [focused report](../release/phase-reports/ultimate-stage8-readonly-client-registry.md) and [Windows desktop host decision](../architecture/windows-desktop-host.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 registry read error guidance — 2026-12-09
+
+The read-only desktop registry panel now gives localized, actionable guidance when the selected file cannot be safely read: verify it is a valid ThreadPack client registry and that the current account can access it, then reselect. It does not expose local paths or ACL diagnostics. `npm run check` and `git diff --check` passed. This improves error recovery but does not verify Electron runtime behavior or complete Stage 8.

@@ -286,7 +286,7 @@ const es: Record<TranslationKey, string> = {
   mcpRegistryDescription: 'Elige un registro para consultar los clientes de este proyecto. Los ID se muestran parcialmente ocultos; nunca se muestran tokens ni rutas completas.',
   mcpRegistryReadOnly: 'Vista de solo lectura. Esta página no modifica ni revoca credenciales de clientes.',
   mcpRegistrySelect: 'Elegir registro', mcpRegistryLoading: 'Leyendo el registro…',
-  mcpRegistryUnavailable: 'El acceso al registro local no está disponible en este entorno.', mcpRegistryFailed: 'No se pudo leer el registro. Vuelve a seleccionarlo para reintentar.',
+  mcpRegistryUnavailable: 'El acceso al registro local no está disponible en este entorno.', mcpRegistryFailed: 'No se pudo leer este registro. Comprueba que sea un registro de clientes de ThreadPack válido y que tu cuenta pueda acceder, y vuelve a seleccionarlo.',
   mcpRegistryEmpty: 'No hay clientes registrados para este proyecto.', mcpRegistryClient: 'ID de cliente',
   mcpRegistryPermissions: 'Permisos', mcpRegistryReadPermission: 'Leer proyecto', mcpRegistryCandidatePermission: 'Actualizaciones candidatas',
   mcpRegistryTaskPermission: 'Coordinación de tareas', mcpRegistryAllowed: 'Permitido', mcpRegistryNotGranted: 'No concedido',

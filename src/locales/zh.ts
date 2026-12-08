@@ -175,7 +175,7 @@ const zh: Record<TranslationKey, string> = {
   mcpRegistryDescription: '选择注册表以查看当前项目的客户端。客户端 ID 会部分隐藏，页面不会显示令牌或完整文件路径。',
   mcpRegistryReadOnly: '此处为只读视图，不会修改或撤销客户端凭据。',
   mcpRegistrySelect: '选择注册表', mcpRegistryLoading: '正在读取注册表…',
-  mcpRegistryUnavailable: '当前环境无法读取本地注册表。', mcpRegistryFailed: '无法读取注册表，请重新选择后重试。',
+  mcpRegistryUnavailable: '当前环境无法读取本地注册表。', mcpRegistryFailed: '无法读取此注册表。请确认它是有效的 ThreadPack 客户端注册表文件且当前账户有权访问，然后重新选择。',
   mcpRegistryEmpty: '此项目尚未登记客户端。', mcpRegistryClient: '客户端 ID',
   mcpRegistryPermissions: '权限', mcpRegistryReadPermission: '读取项目', mcpRegistryCandidatePermission: '提交候选更新',
   mcpRegistryTaskPermission: '任务协调', mcpRegistryAllowed: '已授权', mcpRegistryNotGranted: '未授权',
