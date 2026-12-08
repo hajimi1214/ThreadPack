@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "head": "0ff8deefa9dd745eaa5dff14d56aa23c83900beb",
+  "scenario": "Chromium persistent-profile restart and backup restore resume",
+  "checkpointRecordCount": 2,
+  "checkpointChainHash": "1c0104a67b4d76d2e48d874a37d600af1b420b80bf92b4f5034006854f6ee412",
+  "stageId": "09feda9e-512d-49a6-9ac6-dc9f9272687d"
+}

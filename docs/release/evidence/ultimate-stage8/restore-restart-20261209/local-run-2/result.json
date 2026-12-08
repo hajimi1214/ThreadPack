@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "head": "0ff8deefa9dd745eaa5dff14d56aa23c83900beb",
+  "scenario": "Chromium persistent-profile restart and backup restore resume",
+  "checkpointRecordCount": null,
+  "checkpointChainHash": null,
+  "stageId": null
+}

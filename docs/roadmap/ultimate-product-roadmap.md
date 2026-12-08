@@ -260,3 +260,7 @@ A focused Chromium run now covers the existing memory-expiry `visibilitychange` 
 ## Stage 8 storage-estimate diagnostic status — 2026-12-08
 
 A missing `navigator.storage.estimate()` now reports `unsupported`; a rejected call reports `unavailable`, consistently in the UI and downloaded support report. Focused Chromium coverage passed 2/2. No full suite, cross-browser behavior or real storage-eviction guarantee was verified. Stage 8 and product acceptance remain IN PROGRESS / INCOMPLETE.
+
+## Stage 8 persistent-profile restore restart/resume — 2026-12-09
+
+One synthetic Chromium run passed after closing the browser process and reopening the same persistent profile: it recovered the same two-record checkpoint and stage ID, then completed with 2 projects, 1 session, 1 revision and 1 migration. Two earlier harness attempts stopped before checkpoint creation because empty-library selectors were wrong; the corrected harness passed. This does not verify arbitrary crashes, power loss, disk exhaustion or other browsers. Desktop Electron remains unverified. See the [checkpoint report](../release/phase-reports/ultimate-stage8-restore-process-restart.md) and [successful run evidence](../release/evidence/ultimate-stage8/restore-restart-20261209/local-run-2/run-MFoD9A/).
