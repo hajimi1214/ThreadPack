@@ -1,0 +1,13 @@
+{
+  "command": "node threadpack-1.7.1.mjs --help",
+  "startedAt": "2026-12-08T13:47:23.922Z",
+  "finishedAt": "2026-12-08T13:47:24.131Z",
+  "exitCode": 0,
+  "spawnError": null,
+  "stdoutBytes": 5368,
+  "stdoutSha256": "75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6",
+  "stderrBytes": 0,
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "executable": "E:\\node\\node.exe",
+  "packagedCliSha256": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3"
+}

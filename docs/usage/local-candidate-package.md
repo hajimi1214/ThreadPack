@@ -2,7 +2,7 @@
 
 本文说明如何使用已复制的候选包，以及如何在受控的 `release-candidate/*` 源码 checkout 生成包。打包入口把一次本地生产构建、完整受跟踪输入清单、源码归档和产物哈希关联起来。它不发布版本，产物状态始终为 **INCOMPLETE**。[产品验收快照](../release/threadpack-final-product-acceptance.md)中的未完成项继续有效。
 
-**最新本地候选：`ThreadPack-1.7.1-fd84296-INCOMPLETE`，固定源码 commit `fd842964d5d81ce76beee2cb27e9b044d3a663ad`、tree `731dc2b6de1346aeee4cb82f8027223063df63bb`。一次构建/打包 exit 0；七文件独立副本校验通过，已从该副本完成一次真实 `file://` Chromium 六步骤流程及一小份 JSON→JSONL 转换。包与产品仍为 INCOMPLETE；这不是全局安装或 Stage 9 验收。命令、哈希、CLI 原始 recorder 失败与只读补充结论见[离线使用报告](../release/phase-reports/ultimate-stage8-candidate-offline-use.md)。**
+**已验证离线使用的历史候选：`ThreadPack-1.7.1-fd84296-INCOMPLETE`，固定源码 commit `fd842964d5d81ce76beee2cb27e9b044d3a663ad`、tree `731dc2b6de1346aeee4cb82f8027223063df63bb`。一次构建/打包 exit 0；七文件独立副本校验通过，已从该副本完成一次真实 `file://` Chromium 六步骤流程及一小份 JSON→JSONL 转换。包与产品仍为 INCOMPLETE；这不是全局安装或 Stage 9 验收。命令、哈希、CLI 原始 recorder 失败与只读补充结论见[离线使用报告](../release/phase-reports/ultimate-stage8-candidate-offline-use.md)。较新的本地候选 `3ffd312` 的打包记录见[候选打包报告](../release/phase-reports/ultimate-stage8-candidate-packaging.md)；该包尚未进行 checkout 外独立副本的真实 UI 使用。**
 
 首轮历史记录：Windows 冻结 fixture 3/3 和一次真实本地生产构建/打包均已 VERIFIED。旧包固定来源为 `80e2f9874e255fd8390e94973dc1033a00a41493`，tree 为 `082b256ba7681aa92dd1cd91dfdf4ef5aeb942ab`；命令退出码 0，用时 44.6039843 秒，十项约定包校验已完成。首轮 fixture 的来源门禁 FAILED，以及独立检查项 P2 的额外字节相等断言 FAILED 均保留，未改写为通过。范围和原始证据见[阶段报告](../release/phase-reports/ultimate-stage8-candidate-packaging.md)。旧包七文件在本轮打包与 CLI 使用后保持不变。
 
@@ -63,15 +63,15 @@ npm run package:candidate
 release/candidates/ThreadPack-<version>-<commit前7位>-INCOMPLETE/
 ```
 
-上方是名称格式。最新已验证目录 `release/candidates/ThreadPack-1.7.1-fd84296-INCOMPLETE/` 包含 1,418 项输入记录、五个产物、六项 checksum、共七个文件；首轮 `release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE/` 包含 1,286 项输入记录。目录名只有短 SHA；核对来源必须读取 manifest 内的完整 `source.commit`。只有保留了命令**退出码 0** 的记录，且 `candidate-manifest.json` 与 `SHA256SUMS.txt` 同时存在、各项字节数和 SHA-256 匹配，才算**本地打包完成**；仍不代表产品验收完成。两个目录均被 Git 忽略，包本身未上传、未全局安装、未正式发布；新包已有上述独立副本使用证据。
+上方是名称格式。已完成离线使用的历史目录 `release/candidates/ThreadPack-1.7.1-fd84296-INCOMPLETE/` 包含 1,418 项输入记录、五个产物、六项 checksum、共七个文件；首轮 `release/candidates/ThreadPack-1.7.1-80e2f98-INCOMPLETE/` 包含 1,286 项输入记录。目录名只有短 SHA；核对来源必须读取 manifest 内的完整 `source.commit`。只有保留了命令**退出码 0** 的记录，且 `candidate-manifest.json` 与 `SHA256SUMS.txt` 同时存在、各项字节数和 SHA-256 匹配，才算**本地打包完成**；仍不代表产品验收完成。两个目录均被 Git 忽略，包本身未上传、未全局安装、未正式发布；独立副本离线使用证据仅对应 `fd84296`。`3ffd312` 的打包与验证范围见[候选打包报告](../release/phase-reports/ultimate-stage8-candidate-packaging.md)，尚无 checkout 外独立副本真实 UI 使用验证。
 
-首轮从旧包 CLI 实际执行过一次以下帮助命令，退出码 0，stdout 5,368 字节、stderr 0 字节；这只验证旧包帮助输出，不是本轮新包转换结果：
+首轮从旧包 CLI 实际执行过一次以下帮助命令，退出码 0，stdout 5,368 字节、stderr 0 字节；这只验证 `80e2f98` 旧包帮助输出，不是 `fd84296` 的 JSONL 转换，也不代表 `3ffd312` 已有独立副本真实 UI 使用：
 
 ```powershell
 node .\release\candidates\ThreadPack-1.7.1-80e2f98-INCOMPLETE\threadpack-1.7.1.mjs --help
 ```
 
-已有候选目录不能覆盖重跑。包的来源不会随工作区或报告 HEAD 更新；分页等后续改动不在旧 `80e2f98` 包内。新包来源固定为 `fd842964d5d81ce76beee2cb27e9b044d3a663ad`，本轮稍后提交的运行证据和本文档不在该源码 ZIP 中，不能把证据提交 SHA 当作包源码 SHA。
+已有候选目录不能覆盖重跑。包的来源不会随工作区或报告 HEAD 更新；分页等后续改动不在旧 `80e2f98` 包内。本节 `fd84296` 包的来源固定为 `fd842964d5d81ce76beee2cb27e9b044d3a663ad`，本轮稍后提交的运行证据和本文档不在该源码 ZIP 中，不能把证据提交 SHA 当作包源码 SHA。
 
 ## 运行前检查
 
@@ -102,7 +102,7 @@ node .\release\candidates\ThreadPack-1.7.1-80e2f98-INCOMPLETE\threadpack-1.7.1.m
 
 源码 ZIP 只包含 Git 归档所选提交中的内容，遵循仓库的 archive 行为；现有 `node_modules`、忽略的构建目录、私有未跟踪材料不会因为存在本地就被复制进去。manifest 的 `inputs` 列表覆盖全部受跟踪普通文件，包括测试和文档；它记录本机工作区实际字节，不把它与 Git 的换行转换后 blob 字节混为一谈。
 
-首轮独立检查原记录为 9 项 VERIFIED、额外检查项 P2 FAILED，因为它还要求 raw worktree 与 ZIP 字节相等。后续补充证据精确证明一份历史 JSON 的 42 处 CRLF→LF 转换解释了全部差异：原始 1,446 字节，固定 Git blob 与 ZIP 均为 1,404 字节。原失败记录保留；十项约定校验分别核对全部 raw 输入和固定 SHA 归档，并未把这个额外断言改写为通过。详见[原记录](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-run-1.json)、[补充解释](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-addendum-run-1.json)与[最终范围摘要](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-validation-summary.json)。新包的 1,418 项 raw 输入与固定 Git 归档仍是两种字节范围；[本轮独立审查](../release/evidence/ultimate-stage8/candidate-offline-use-20261208/independent-package-review.json)分别校验两者，32 项检查全部成立。
+首轮独立检查原记录为 9 项 VERIFIED、额外检查项 P2 FAILED，因为它还要求 raw worktree 与 ZIP 字节相等。后续补充证据精确证明一份历史 JSON 的 42 处 CRLF→LF 转换解释了全部差异：原始 1,446 字节，固定 Git blob 与 ZIP 均为 1,404 字节。原失败记录保留；十项约定校验分别核对全部 raw 输入和固定 SHA 归档，并未把这个额外断言改写为通过。详见[原记录](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-run-1.json)、[补充解释](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-independent-validation-addendum-run-1.json)与[最终范围摘要](../release/evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-validation-summary.json)。`fd84296` 包的 1,418 项 raw 输入与固定 Git 归档仍是两种字节范围；[本轮独立审查](../release/evidence/ultimate-stage8/candidate-offline-use-20261208/independent-package-review.json)分别校验两者，32 项检查全部成立。
 
 ## 核对与失败处理
 

@@ -1,0 +1,12 @@
+{
+  "command": "npm run package:candidate",
+  "runner": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c",
+  "startedAt": "2026-12-08T13:45:18.061Z",
+  "finishedAt": "2026-12-08T13:45:52.401Z",
+  "exitCode": 0,
+  "spawnError": null,
+  "stdoutBytes": 759,
+  "stdoutSha256": "9bcc3615c250642ee95fd251e4775dfdc2928ceec171a585f60a0f08a9cd3da5",
+  "stderrBytes": 0,
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

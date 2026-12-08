@@ -1,0 +1,119 @@
+{
+  "format": "threadpack_candidate_packaging_validation",
+  "version": 1,
+  "status": "FAILED",
+  "scope": "Local packaging and fixed-source artifact integrity only; not product acceptance.",
+  "validatedAt": "2026-12-08T13:47:24.133Z",
+  "candidate": "release/candidates/ThreadPack-1.7.1-3ffd312-INCOMPLETE",
+  "source": {
+    "commit": "3ffd312278781456150ee9ea4a66be1b0b1e3c05",
+    "tree": "db4caea0d90524274d906806ef493e7ed42504f1",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "packageVersion": "1.7.1",
+    "trackedInputCount": 1643,
+    "node": "v24.14.1",
+    "npm": "11.11.0",
+    "buildCommand": "npm run build",
+    "buildExitCode": 0,
+    "buildStartedAt": "2026-12-08T13:45:21.622Z",
+    "buildFinishedAt": "2026-12-08T13:45:45.931Z"
+  },
+  "packagingCommand": {
+    "command": "npm run package:candidate",
+    "runner": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c",
+    "startedAt": "2026-12-08T13:45:18.061Z",
+    "finishedAt": "2026-12-08T13:45:52.401Z",
+    "exitCode": 0,
+    "spawnError": null,
+    "stdoutBytes": 759,
+    "stdoutSha256": "9bcc3615c250642ee95fd251e4775dfdc2928ceec171a585f60a0f08a9cd3da5",
+    "stderrBytes": 0,
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "checks": [
+    {
+      "name": "candidate file set and regular-file shape",
+      "status": "VERIFIED",
+      "actualFileCount": 7,
+      "expectedFileCount": 7
+    },
+    {
+      "name": "fixed source identity",
+      "status": "VERIFIED",
+      "commit": "3ffd312278781456150ee9ea4a66be1b0b1e3c05",
+      "tree": "db4caea0d90524274d906806ef493e7ed42504f1",
+      "branch": "release-candidate/stage8-continuation-2026-12-07",
+      "manifestStatus": "INCOMPLETE"
+    },
+    {
+      "name": "outer packaging command record",
+      "status": "VERIFIED",
+      "exitCode": 0,
+      "stdoutBytes": 759,
+      "stdoutSha256": "9bcc3615c250642ee95fd251e4775dfdc2928ceec171a585f60a0f08a9cd3da5",
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "tracked input path, size and SHA-256 inventory",
+      "status": "FAILED",
+      "trackedInputCount": 1643,
+      "manifestInputCount": 1643,
+      "failures": 0
+    },
+    {
+      "name": "five manifest artifact byte counts and hashes",
+      "status": "VERIFIED",
+      "artifactCount": 5,
+      "verifiedArtifactCount": 5,
+      "sha256": {
+        "ThreadPack-1.7.1.html": "e21f43c9479ca946977e994e7a8222f5215df1c009650dd24daf9fec891fa520",
+        "threadpack-1.7.1.mjs": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3",
+        "LICENSE.txt": "93335d00fd5127ab0c5c6f0741cd04fb334c167566bc05cf02a1d7dedafcc0f2",
+        "third-party-licenses.txt": "60f0e4d420a31c5213727e28ebace68d2090de595ff1b34208b7993f5c6f725b",
+        "ThreadPack-1.7.1-source.zip": "7672f86db9d7cc099930fb19567b8a6193591e382df37262631e0b759d0cd655"
+      }
+    },
+    {
+      "name": "six SHA256SUMS entries",
+      "status": "VERIFIED",
+      "checksumEntryCount": 6,
+      "manifestSha256": "be7bd2337b950c903dfb65df0aa332236576935ee9d93fb418fd4a75577dc5f1",
+      "checksumFileSha256": "c4653b22a0e9d8c6311b43a812a7da4d3b3986adf5373dfb951faee285cd681e"
+    },
+    {
+      "name": "source ZIP equals independent fixed-commit git archive",
+      "status": "VERIFIED",
+      "archiveBytes": 5341208,
+      "archiveSha256": "7672f86db9d7cc099930fb19567b8a6193591e382df37262631e0b759d0cd655",
+      "independentArchiveSha256": "7672f86db9d7cc099930fb19567b8a6193591e382df37262631e0b759d0cd655"
+    },
+    {
+      "name": "four packaged build/source artifacts match expected inputs",
+      "status": "VERIFIED",
+      "verifiedArtifactCount": 4
+    },
+    {
+      "name": "packaged CLI --help",
+      "status": "VERIFIED",
+      "command": "node threadpack-1.7.1.mjs --help",
+      "startedAt": "2026-12-08T13:47:23.922Z",
+      "finishedAt": "2026-12-08T13:47:24.131Z",
+      "exitCode": 0,
+      "spawnError": null,
+      "stdoutBytes": 5368,
+      "stdoutSha256": "75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6",
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "executable": "E:\\node\\node.exe",
+      "packagedCliSha256": "9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3"
+    }
+  ],
+  "limitations": [
+    "Local repository/source consistency only; not an isolated or cross-machine reproducible build.",
+    "Dependencies, user npm configuration and all other host/environment inputs are not independently attested.",
+    "No unit, browser, installed-package, real-client or complete product acceptance is run by this command.",
+    "Known FAILED, NOT VERIFIED and BLOCKED results and the WorkBuddy P1 remain open; see the product acceptance checkpoint.",
+    "No tag, upload, GitHub Release, deployment or stable release is created."
+  ]
+}
