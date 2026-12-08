@@ -7,6 +7,13 @@ import McpConnectionLogPanel from './McpConnectionLogPanel';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
+const configurationLocationKeys: Record<ClientTarget, TranslationKey> = {
+  codex: 'mcpSetupLocationCodex',
+  'claude-code': 'mcpSetupLocationClaudeCode',
+  workbuddy: 'mcpSetupLocationWorkBuddy',
+  generic: 'mcpSetupLocationGeneric',
+};
+
 const boundedContextRequest = JSON.stringify({
   jsonrpc: '2.0', id: 1, method: 'tools/call',
   params: { name: 'threadpack_project_context_bounded', arguments: { maxBytes: 24576 } },
@@ -373,6 +380,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
           <option value="workbuddy">WorkBuddy · mcp.json</option>
           <option value="generic">Generic · mcpServers JSON</option>
         </select></label>
+        <p className="mcp-setup-note" role="note">{t.mcpSetupLocationTitle} {t[configurationLocationKeys[target]]}</p>
         <label><span>{t.mcpSetupCommand}</span><input value={command} onChange={event => setCommand(event.target.value)} autoComplete="off" /></label>
         <label><span>{t.mcpSetupBackup}</span><input value={backupPath} onChange={event => setBackupPath(event.target.value)} placeholder={t.mcpSetupBackupPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupInbox}</span><input value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>

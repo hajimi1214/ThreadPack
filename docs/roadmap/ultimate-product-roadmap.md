@@ -304,3 +304,6 @@ The five-locale MCP guide now explains that users connect the live local-state f
 ## Stage 8 first-client connection observation guidance — 2026-12-09
 
 The five-locale MCP setup flow now explains optional metadata-only connection logging, restarting the client and selecting the log in the existing activity panel to review initialization/tool events. It states that historical entries do not prove a live connection. `npm run check` and `git diff --check` passed; no external client/runtime was tested. See [focused report](../release/phase-reports/ultimate-stage8-first-client-connection-observation.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+## Stage 8 MCP client configuration locations — 2026-12-09
+
+The five-locale setup guide now shows where to place or add MCP configuration for the selected client. Codex and Claude Code guidance includes documented paths/commands; WorkBuddy and generic guidance avoids claiming an unverified path. `npm run check` and `git diff --check` passed. No browser, external client, or Electron runtime was tested. See [focused report](../release/phase-reports/ultimate-stage8-mcp-config-locations.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
