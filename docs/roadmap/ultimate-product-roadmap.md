@@ -300,3 +300,7 @@ The MCP setup guide now explains the repository-supported CLI source install in 
 ## Stage 8 shared-file MCP setup guidance — 2026-12-09
 
 The five-locale MCP guide now explains that users connect the live local-state file in the project library, enter that same file's full path for the client, and re-export a downloaded static snapshot after project changes. It keeps the browser path-privacy limit and optional inbox/log purposes explicit. `npm run check` passed; runtime/client connectivity remain unverified. See [focused report](../release/phase-reports/ultimate-stage8-shared-file-client-setup.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 first-client connection observation guidance — 2026-12-09
+
+The five-locale MCP setup flow now explains optional metadata-only connection logging, restarting the client and selecting the log in the existing activity panel to review initialization/tool events. It states that historical entries do not prove a live connection. `npm run check` and `git diff --check` passed; no external client/runtime was tested. See [focused report](../release/phase-reports/ultimate-stage8-first-client-connection-observation.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.

@@ -159,7 +159,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupStepsHeading: '設定の適用と確認', mcpSetupStepInstall: 'Node.js 20.19 以降をインストールし、ThreadPack ソースリポジトリのルートで npm ci、npm run build:cli、npm link の順に実行します。リンク先を参照できる環境でクライアントが threadpack を実行するよう設定してください。',
   mcpSetupStepPaths: 'まずプロジェクトライブラリでローカル状態ファイルを接続し、同じファイルの完全なパスをここに入力します。ダウンロードしたバックアップは静的なスナップショットです。プロジェクトを変更した後は再エクスポートしてください。受信箱は候補更新を送る場合のみ、接続ログはメタデータ診断が必要な場合のみ設定します。',
   mcpSetupStepApply: '生成した設定を選択したクライアントの MCP 設定にコピーして保存し、クライアントを再起動します。設定ファイルとトークンを保護してください。',
-  mcpSetupStepCheck: '同じオプションで threadpack mcp --check を実行します。これはローカル設定を確認するもので、クライアントの接続やツール呼び出しを証明しません。',
+  mcpSetupStepCheck: '同じオプションで threadpack mcp --check を実行してローカル設定を確認します。クライアントの接続やツール呼び出しを証明するものではありません。確認後、クライアント設定に接続ログのパスを任意で追加してクライアントを再起動し、下でそのログを選択すると初期化やツールのイベントを確認できます。これは過去の観測であり、現在の接続を証明するものではありません。',
   mcpSetupClient: 'クライアント形式', mcpSetupCommand: 'ThreadPack CLI コマンド', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',

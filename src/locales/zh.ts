@@ -156,7 +156,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupStepsHeading: '应用并检查此配置', mcpSetupStepInstall: '安装 Node.js 20.19+，在 ThreadPack 源码仓库根目录运行 npm ci、npm run build:cli，然后运行 npm link。请确保客户端运行环境能找到链接后的 threadpack 命令。',
   mcpSetupStepPaths: '先在项目库使用连接实时本地状态文件功能连接一个文件，再在此为 MCP 客户端填写同一文件的完整路径。下载的备份是静态快照；项目变更后需重新导出。仅在需要提交候选更新时填写收件箱，需要元数据诊断时再设置连接日志。',
   mcpSetupStepApply: '将配置片段复制到所选客户端的 MCP 配置中，保存并重启客户端。请保护配置文件和其中的令牌。',
-  mcpSetupStepCheck: '使用相同参数运行 threadpack mcp --check 检查本地设置。此检查不能证明客户端已连接或调用过工具。',
+  mcpSetupStepCheck: '使用相同参数运行 threadpack mcp --check 检查本地设置；该检查不能证明客户端已连接或调用过工具。本地检查后，可在客户端配置中填写连接日志路径并重启客户端，再在下方选择该日志查看初始化或工具事件。这些是历史观测，不能证明当前仍已连接。',
   mcpSetupClient: '客户端格式', mcpSetupCommand: 'ThreadPack CLI 命令', mcpSetupBackup: '共享备份完整路径',
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',
