@@ -45,6 +45,11 @@ interface McpClientRegistry {
   clients: RegisteredMcpClient[];
 }
 
+export interface McpClientRegistrySnapshot {
+  clients: Omit<RegisteredMcpClient, 'tokenHash'>[];
+  revision: string;
+}
+
 export interface AuthenticatedMcpClient {
   id: string;
   projectId: string;
@@ -337,6 +342,14 @@ function assertClientProject(client: RegisteredMcpClient | undefined, projectId:
   }
 }
 
+function registryRevision(registry: McpClientRegistry): string {
+  const canonical = {
+    ...registry,
+    clients: [...registry.clients].sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+  };
+  return createHash('sha256').update(JSON.stringify(canonical), 'utf8').digest('hex');
+}
+
 function issueToken(): string {
   return randomBytes(32).toString('base64url');
 }
@@ -387,7 +400,12 @@ export async function rotateMcpClientToken(registryPath: string, id: string, pro
   });
 }
 
-export async function revokeMcpClient(registryPath: string, id: string, projectId?: string): Promise<RegisteredMcpClient> {
+export async function revokeMcpClient(
+  registryPath: string,
+  id: string,
+  projectId?: string,
+  expectedRevision?: string,
+): Promise<RegisteredMcpClient> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
   validateOptionalProjectId(projectId);
   return withRegistryLock(registryPath, async () => {
@@ -395,6 +413,9 @@ export async function revokeMcpClient(registryPath: string, id: string, projectI
     const client = registry.clients.find(candidate => candidate.id === id);
     assertClientProject(client, projectId);
     if (!client) throw new Error('The MCP client does not exist.');
+    if (expectedRevision !== undefined && registryRevision(registry) !== expectedRevision) {
+      throw new Error('The MCP client registry changed after it was read.');
+    }
     if (client.revokedAt === null) {
       client.revokedAt = Date.now();
       client.updatedAt = client.revokedAt;
@@ -409,6 +430,19 @@ export async function listMcpClients(registryPath: string, projectId?: string): 
   const registry = await readRegistry(registryPath, true);
   return registry.clients.filter(client => projectId === undefined || client.projectId === projectId)
     .map(({ tokenHash: _tokenHash, ...client }) => client);
+}
+
+export async function listMcpClientsWithRevision(
+  registryPath: string,
+  projectId: string,
+): Promise<McpClientRegistrySnapshot> {
+  validateOptionalProjectId(projectId);
+  const registry = await readRegistry(registryPath, true);
+  return {
+    clients: registry.clients.filter(client => client.projectId === projectId)
+      .map(({ tokenHash: _tokenHash, ...client }) => client),
+    revision: registryRevision(registry),
+  };
 }
 
 export async function authenticateMcpClient(options: {

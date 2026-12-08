@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rmdir, unlink } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import {
-  authenticateMcpClient, issueMcpClient, listMcpClients, revokeMcpClient, rotateMcpClientToken,
+  authenticateMcpClient, issueMcpClient, listMcpClients, listMcpClientsWithRevision,
+  revokeMcpClient, rotateMcpClientToken,
 } from '../cli/mcp-client-registry';
 
 const mismatch = 'The MCP client does not belong to the requested project.';
+const staleRevision = 'The MCP client registry changed after it was read.';
 let folder: string;
 
 before(async () => {
@@ -101,6 +104,48 @@ test('optional project guards protect the locked registry and preserve legacy li
   assert.ok(!(await readdir(folder)).some(name => name.endsWith('.lock')), 'All completed operations must release their temporary locks.');
 });
 
+test('registry revisions reject stale revocation after any scoped or secret change', async () => {
+  const registryPath = join(folder, 'revision-registry.json');
+  const projectA = 'revision-project-a';
+  await issue(registryPath, 'client-a', projectA);
+  await issue(registryPath, 'client-b', 'revision-project-b');
+
+  const initial = await listMcpClientsWithRevision(registryPath, projectA);
+  assert.deepEqual(initial.clients.map(client => client.id), ['client-a']);
+  assert.ok(initial.clients.every(client => !('tokenHash' in client)), 'Revision snapshots must not expose token hashes.');
+  assert.match(initial.revision, /^[a-f0-9]{64}$/);
+
+  const registry = JSON.parse(await readFile(registryPath, 'utf8')) as {
+    clients: Array<{ id: string; projectId: string; tokenHash: string; updatedAt: number }>;
+  };
+  const otherProjectClient = registry.clients.find(client => client.id === 'client-b');
+  assert.ok(otherProjectClient);
+  const unchangedUpdatedAt = otherProjectClient.updatedAt;
+  otherProjectClient.tokenHash = createHash('sha256').update('replacement synthetic token').digest('hex');
+  const afterTokenHashChange = `${JSON.stringify(registry, null, 2)}\n`;
+  await writeFile(registryPath, afterTokenHashChange, 'utf8');
+  const tokenHashChangedBytes = await readFile(registryPath);
+  assert.equal(otherProjectClient.updatedAt, unchangedUpdatedAt);
+  await assert.rejects(revokeMcpClient(registryPath, 'client-a', projectA, initial.revision), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(tokenHashChangedBytes), 'A stale refusal must not change registry bytes.');
+
+  const afterHashSnapshot = await listMcpClientsWithRevision(registryPath, projectA);
+  assert.notEqual(afterHashSnapshot.revision, initial.revision);
+  const changedProjectRegistry = JSON.parse(await readFile(registryPath, 'utf8')) as typeof registry;
+  const changedClient = changedProjectRegistry.clients.find(client => client.id === 'client-b');
+  assert.ok(changedClient);
+  changedClient.projectId = 'revision-project-c';
+  await writeFile(registryPath, `${JSON.stringify(changedProjectRegistry, null, 2)}\n`, 'utf8');
+  const projectChangedBytes = await readFile(registryPath);
+  await assert.rejects(revokeMcpClient(registryPath, 'client-a', projectA, afterHashSnapshot.revision), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(projectChangedBytes), 'A stale refusal after a project change must not save the registry.');
+
+  const current = await listMcpClientsWithRevision(registryPath, projectA);
+  assert.notEqual(current.revision, afterHashSnapshot.revision);
+  const revoked = await revokeMcpClient(registryPath, 'client-a', projectA, current.revision);
+  assert.ok(revoked.revokedAt !== null, 'A matching revision must allow the requested revocation.');
+});
+
 test('CLI project guards scope client lists, reject cross-project writes without stdout, and retain old commands', async () => {
   const registryPath = join(folder, 'cli-registry.json');
   const token = await issue(registryPath, 'cli-a', 'cli-project-a');
@@ -163,6 +208,7 @@ test('explicit empty or invalid project IDs fail before registry access in APIs 
   const missingRegistry = join(folder, 'not-created.json');
   for (const invalid of ['', ' project-a', 'project-a ', 'project/a', 'project\n-a', 'project-a\n', 'project-a\r']) {
     await assert.rejects(listMcpClients(missingRegistry, invalid), { message: 'Use a valid exact project ID.' });
+    await assert.rejects(listMcpClientsWithRevision(missingRegistry, invalid), { message: 'Use a valid exact project ID.' });
     await assert.rejects(rotateMcpClientToken(missingRegistry, 'client-a', invalid), { message: 'Use a valid exact project ID.' });
     await assert.rejects(revokeMcpClient(missingRegistry, 'client-a', invalid), { message: 'Use a valid exact project ID.' });
   }

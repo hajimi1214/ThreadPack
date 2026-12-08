@@ -5,7 +5,9 @@ const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
+  MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   assertTrustedManagementRegistryRequest,
+  assertTrustedProjectClientRevokeRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,
@@ -102,4 +104,23 @@ test('management registry IPC requires the trusted main frame and one exact proj
       /Unauthorized management registry request/,
     );
   }
+});
+
+test('client revoke IPC accepts exactly a trusted project ID and an opaque handle', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+  const handle = 'a'.repeat(43);
+
+  assert.equal(MANAGEMENT_REVOKE_CLIENT_CHANNEL, 'threadpack:management:revoke-client');
+  assert.doesNotThrow(() => assertTrustedProjectClientRevokeRequest(trustedEvent, webContents, ['project:one', handle]));
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['project:one', handle]],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['project:one', handle]],
+    [trustedEvent, ['project:one']],
+    [trustedEvent, ['project:one', handle, 'extra']],
+    [trustedEvent, ['project:one\n', handle]],
+    [trustedEvent, ['project:one', 'codex']],
+    [trustedEvent, ['project:one', { handle }]],
+  ]) assert.throws(() => assertTrustedProjectClientRevokeRequest(event, webContents, args), /Unauthorized management revoke request/);
 });

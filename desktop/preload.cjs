@@ -4,6 +4,9 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
   listProjectClients: async (projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:management:select-client-registry', projectId),
   ),
+  revokeProjectClient: async (projectId, clientHandle) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:management:revoke-client', projectId, clientHandle),
+  ),
   getManagementCapability: async () => Object.freeze(
     await ipcRenderer.invoke('threadpack:management:get-capability'),
   ),

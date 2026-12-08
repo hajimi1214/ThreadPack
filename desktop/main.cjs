@@ -2,11 +2,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, dialog, ipcMain, protocol } = require('electron');
-const { createManagementRegistryHandler } = require('./management-adapter.cjs');
+const { createManagementRegistryHandlers } = require('./management-adapter.cjs');
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
+  MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
@@ -92,19 +93,39 @@ async function createWindow() {
     MANAGEMENT_CAPABILITY_CHANNEL,
     createManagementCapabilityHandler(mainWindow.webContents),
   );
-  ipcMain.handle(MANAGEMENT_REGISTRY_CHANNEL, createManagementRegistryHandler({
+  const managementHandlers = createManagementRegistryHandlers({
     trustedWebContents: mainWindow.webContents,
     selectRegistry: () => dialog.showOpenDialog(mainWindow, {
       title: 'Select MCP client registry',
       properties: ['openFile'],
       filters: [{ name: 'JSON files', extensions: ['json'] }],
     }),
-    listMcpClients: async (registryPath, projectId) => {
+    listMcpClientsWithRevision: async (registryPath, projectId) => {
       registryModule ??= import(registryModuleUrl);
-      const { listMcpClients } = await registryModule;
-      return listMcpClients(registryPath, projectId);
+      const { listMcpClientsWithRevision } = await registryModule;
+      return listMcpClientsWithRevision(registryPath, projectId);
     },
-  }));
+    revokeMcpClient: async (registryPath, id, projectId, expectedRevision) => {
+      registryModule ??= import(registryModuleUrl);
+      const { revokeMcpClient } = await registryModule;
+      return revokeMcpClient(registryPath, id, projectId, expectedRevision);
+    },
+    confirmRevoke: async (maskedId) => {
+      const result = await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        title: 'Revoke MCP client access?',
+        message: `Revoke access for ${maskedId}?`,
+        detail: 'This takes effect immediately. Reconfigure the client to restore access.',
+        buttons: ['Cancel', 'Revoke access'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+      });
+      return result.response === 1;
+    },
+  });
+  ipcMain.handle(MANAGEMENT_REGISTRY_CHANNEL, managementHandlers.listProjectClients);
+  ipcMain.handle(MANAGEMENT_REVOKE_CLIENT_CHANNEL, managementHandlers.revokeProjectClient);
 
   denyExternalNavigation(mainWindow);
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
