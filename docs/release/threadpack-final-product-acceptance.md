@@ -251,3 +251,7 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 `npm run check` **PASSED，退出 0**；单条 Chromium 合成 105 会话流程最终 **PASSED 1/1**，覆盖存储 API 页码夹紧、标题搜索、项目隔离、仅 sessions 事务、两个选择器独立性和历史 v1 上下文 ZIP 引用。首次检查报出 5 个 TypeScript 错误后修复；首次浏览器执行因测试错误期待夹紧末页的已选项还出现在页外列表而 FAILED，修正为验证页内存在且不重复固定后通过。Playwright 预览命令同时执行 `npm run build:web`。独立审查子代理因模型 reasoning 配置被环境拒绝启动，本轮独审 **NOT VERIFIED**；其他浏览器、完整套件、人工辅助技术、真实客户端及包含本改动的新包均未验证。见[报告补充](phase-reports/ultimate-stage8-memory-source-picker-pagination.md)。
 
 阶段 8 仍 **IN PROGRESS**，产品仍 **INCOMPLETE**，阶段 9 真实外部阻断及所有历史失败保持开放。
+
+## Stage 8 lazy-choice review follow-up — 2026-12-08
+
+Independent code review found no blocker and recommended retaining the context source's last resolved session/version when a later selector read errors. The callback now updates only after a successful read. `npm run check` passed again and the focused Chromium flow passed 1/1 again after this correction. The test does not inject that specific read error, so that failure-state display remains runtime-unverified. Stage 8 IN PROGRESS and product INCOMPLETE remain unchanged.

@@ -46,5 +46,15 @@
       "sha256": "ba826c6ca25a995e0d20f3efa5019a62af30c03b8a2ecd580345f85818de5b09",
       "bytes": 37760
     }
-  ]
+  ],
+  "postReview": {
+    "finding": "Preserve last successful selected session/version when picker read errors",
+    "disposition": "fixed",
+    "typeCheckExitCode": 0,
+    "focusedChromiumExitCode": 0,
+    "focusedChromiumPassed": 1,
+    "errorPathInjected": false,
+    "review": "NO_BLOCKERS",
+    "commit": "e2ddfbd336d6cc6537a4e902ca9487a6c1e54713 was already pushed before this follow-up correction"
+  }
 }

@@ -36,7 +36,12 @@ This follow-up replaces the earlier in-memory picker implementation described ab
 | Focused browser flow | **PASSED 1/1** in Chromium: `tests/browser/project-session-pagination.spec.ts -g "memory source selectors paginate independently and retain full historical context"`. Playwright's preview command also ran `npm run build:web`. The synthetic 105-session fixture verifies the 30-item limit, title search, page clamping, off-page selection behavior, project isolation, sessions-only transactions, independent picker state and historical v1 context-package citation. |
 | Initial focused attempt | **FAILED 0/1** because the test expected the clamped last page's oldest selected conversation in the off-page list, even though it was present in the visible page. The assertion now verifies it is in `choices` and absent from duplicate `selected`; the rerun passed. This failure is retained as a test expectation correction, not a product defect. |
 | `git diff --check` | **PASSED** with no whitespace errors. |
-| Independent code review | **NOT VERIFIED** in this continuation: agent launches were rejected by the environment because the inherited model does not accept the configured reasoning effort. |
+| Independent code review | **NO BLOCKERS**. Review confirmed project scoping, sessions-only transactions, page clamping, selected-item de-duplication, stale-response protection and referenced-session-only context/export reads. It flagged that a temporary selector read failure cleared the parsed session version for a filter menu; the callback now preserves its last successful choice on read error. |
 | Not verified | Firefox/WebKit, broader project-memory suites, manual assistive technology, real client behavior, and a newly packaged candidate containing this change. No claim is made that the complete stage or product passes. |
 
 The earlier report's statement that pagination leaves all sessions loaded is historical and is superseded by this implementation. Stage 8 remains **IN PROGRESS**, and overall acceptance remains **INCOMPLETE**.
+
+
+## Post-review correction — 2026-12-08
+
+The independent review suggestion was applied so a transient session-choice read error does not clear the context filter's last successfully resolved session version. `npm run check` passed again, and the same focused Chromium flow passed 1/1 again after the correction. This focused flow does not directly force a session-choice read error, so that narrow failure-state rendering remains statically reviewed rather than runtime-injected. The fix is committed separately after the initial lazy-loading commit; no new candidate package was built.

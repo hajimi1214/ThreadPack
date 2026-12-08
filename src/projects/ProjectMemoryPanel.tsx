@@ -137,7 +137,7 @@ function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelected
   }, [page, result]);
 
   useEffect(() => {
-    if (!read.loading) onSelectedChoiceChange?.(selectedChoice);
+    if (!read.loading && !read.failed) onSelectedChoiceChange?.(selectedChoice);
   }, [onSelectedChoiceChange, read.loading, selectedChoice?.id, selectedChoice?.title, selectedChoice?.currentVersion, selectedChoice?.updatedAt]);
 
   useEffect(() => {
