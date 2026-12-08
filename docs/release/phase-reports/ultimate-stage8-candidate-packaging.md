@@ -160,3 +160,19 @@ No packaging, build or CLI command was rerun after the initial run. The candidat
 The captured package and CLI-help stdout files match their execution-record byte counts and SHA-256 values. Trailing spaces in the Vite/help output are preserved as captured.
 
 A small read-only comparison of the two recorded paths reproduces the reported order difference. This confirms the sort-order observation, not the unavailable validator implementation or an overall passing verdict; the original validation summary remains **FAILED**.
+
+## Current-head candidate evidence — 2026-12-08, source 6e44b6f
+
+The current pushed source was packaged once from commit `6e44b6fdf667aedb1bf83f91989438b5766d99b6`, tree `127dfca21046b5c9930f3a9a11d07e27df1a80bf`, on `release-candidate/stage8-continuation-2026-12-07`. The new local candidate is `release/candidates/ThreadPack-1.7.1-6e44b6f-INCOMPLETE/`; it remains ignored/local and was not installed, uploaded, published or deployed. The run followed the MCP output-wait deadline change and its pushed report.
+
+| Check | Result and boundary |
+| --- | --- |
+| `npm run package:candidate` | **VERIFIED exit 0** from the live command session. The inner `npm run build` recorded exit 0; TypeScript, Vite web and CLI production builds completed once with existing local dependencies (Node `v24.14.1`, npm `11.11.0`; no clean install). |
+| Independent tracked-input check | **VERIFIED_LIMITED**: all 1,652 manifest input paths match the current fixed source worktree's raw byte counts and SHA-256 values; zero mismatches. The source boundary is the manifest's full commit SHA above. |
+| Package contents and source archive | **VERIFIED_LIMITED**: six artifact checksum entries validate with zero mismatches; the source ZIP is byte-identical to `git archive --format=zip --prefix=ThreadPack-1.7.1/` of the fixed commit. The output directory contains the manifest, checksum file and five artifacts. |
+| Verification attempt note | An initial ad-hoc archive comparison used the wrong archive format and the default child-process output buffer was too small. The corrected comparison used the packager's ZIP format/prefix and a larger buffer; it passed. These were verifier setup errors, not a package-command failure. |
+| Product use | **NOT VERIFIED** for this new package: no independent-copy browser use, install, full CLI behavior, clean-install, cross-machine reproduction or real-client flow was performed. Package and product remain **INCOMPLETE**. |
+
+This advances the local candidate artifact only. Stage 8 remains **IN PROGRESS**; Stage 9 remains blocked on the external client/authorization and real-file review conditions in the [product acceptance snapshot](../threadpack-final-product-acceptance.md#6-外部阻断与历史结果必须保留). No package upload, release or deployment occurred.
+
+The packaged CLI `threadpack-1.7.1.mjs` was copied without modification to a unique temporary directory outside the checkout and invoked as `node <copy> --help` from a separate empty working directory. The source package hash, copied-file hash and post-run source hash were identical (`a46f7eed…`); exit code was 0, stdout was 5,368 bytes, stderr was empty. This verifies the copied CLI help path only; no npm installation, global registration, filesystem conversion, browser use or MCP session was exercised.
