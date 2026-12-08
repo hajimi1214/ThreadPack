@@ -1,0 +1,372 @@
+{
+  "cases": [
+    {
+      "caseId": "A",
+      "status": "passed"
+    },
+    {
+      "caseId": "B",
+      "status": "passed"
+    }
+  ],
+  "completedCases": 2,
+  "expectedCases": 2,
+  "observations": {
+    "scope": "Actual reused built CLI tools plus test-only source-store bundle, real Chromium IDB/OPFS/WebCrypto.",
+    "clock": "Only browser Date.now advances after actual MCP tools generated the inbox. CLI event timestamps and hashes are not edited in A.",
+    "authenticationBoundary": "Local configured test identity and history integrity do not authenticate the external event author.",
+    "activeCase": "B",
+    "A": {
+      "projectId": "6da2ce9d-cf28-493c-9c62-2e462d25112e",
+      "observedAt": 1796692591493,
+      "before": {
+        "projectUpdatedAt": 1796691679982,
+        "cursor": 0,
+        "claims": [],
+        "claimsHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "updatesHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "updates": [],
+        "facts": [
+          {
+            "id": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "status": "confirmed",
+            "taskState": "not-started",
+            "expiresAt": null
+          }
+        ]
+      },
+      "after": {
+        "projectUpdatedAt": 1796692591493,
+        "cursor": 2333,
+        "claims": [
+          {
+            "id": "claim-event-aac6c20b3b6a46104d8b0f5847c185ef6ae88941",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-claim",
+            "action": "claimed",
+            "createdAt": 1796691688433,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692588433
+          },
+          {
+            "id": "claim-event-5f03a5b69a1d1a0c9464ba15cd5cb462b11576a1",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-renew",
+            "action": "renewed",
+            "createdAt": 1796691690493,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692590493
+          }
+        ],
+        "claimsHash": "81c0bdaa48ed113743e8b967684071bad9f90e1ff17d0281f6eface8a5d204a3",
+        "updatesHash": "5164736f699e1feae146fbd59b6c218c3ad4e5da7e4d076acac148622bca6768",
+        "updates": [
+          {
+            "id": "mcp-0a10296e689ebd58997cce0db2666c0639bd2ae4",
+            "status": "pending",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskState": "done",
+            "createdAt": 1796691692697
+          }
+        ],
+        "facts": [
+          {
+            "id": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "status": "confirmed",
+            "taskState": "not-started",
+            "expiresAt": null
+          }
+        ]
+      },
+      "current": [
+        {
+          "projectId": "6da2ce9d-cf28-493c-9c62-2e462d25112e",
+          "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+          "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+          "client": "synthetic-delayed-renewal-client",
+          "action": "renewed",
+          "state": "expired",
+          "active": false,
+          "claimedAt": 1796691690493,
+          "leaseSeconds": 900,
+          "expiresAt": 1796692590493,
+          "taskTopic": "Synthetic leased task",
+          "taskStatement": "Verify the synthetic delayed lease import."
+        },
+        {
+          "projectId": "6da2ce9d-cf28-493c-9c62-2e462d25112e",
+          "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+          "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+          "client": "synthetic-delayed-renewal-client",
+          "action": "claimed",
+          "state": "superseded",
+          "active": false,
+          "claimedAt": 1796691688433,
+          "leaseSeconds": 900,
+          "expiresAt": 1796692588433,
+          "taskTopic": "Synthetic leased task",
+          "taskStatement": "Verify the synthetic delayed lease import."
+        }
+      ],
+      "roundTrip": {
+        "backup": {
+          "bytes": 9181,
+          "sha256": "56ec07b8d43e91126d14aae60704b10780281e576badcb95b26512dbcb9d063a"
+        },
+        "preflight": {
+          "manifestVerified": true,
+          "recordCounts": {
+            "session": 1,
+            "revision": 1,
+            "memory": 1,
+            "update": 1,
+            "claim": 2,
+            "trust_state": 1,
+            "trust_event": 1,
+            "migration": 0
+          }
+        },
+        "restored": {
+          "projectId": "6f83a6d0-7f06-4397-940d-676c13060289",
+          "alreadyImported": false,
+          "snapshot": {
+            "projectUpdatedAt": 1796692591493,
+            "cursor": 0,
+            "claims": [
+              {
+                "id": "claim-event-aac6c20b3b6a46104d8b0f5847c185ef6ae88941",
+                "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+                "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+                "client": "synthetic-delayed-renewal-client",
+                "idempotencyKey": "delayed-claim",
+                "action": "claimed",
+                "createdAt": 1796691688433,
+                "leaseSeconds": 900,
+                "expiresAt": 1796692588433
+              },
+              {
+                "id": "claim-event-5f03a5b69a1d1a0c9464ba15cd5cb462b11576a1",
+                "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+                "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+                "client": "synthetic-delayed-renewal-client",
+                "idempotencyKey": "delayed-renew",
+                "action": "renewed",
+                "createdAt": 1796691690493,
+                "leaseSeconds": 900,
+                "expiresAt": 1796692590493
+              }
+            ],
+            "claimsHash": "57303a9b5bb340b7572ce49607de18290fb1f11f8a82586ff6ca48a7ec8d5bb8",
+            "updatesHash": "c01284b5d93767a26428637fe8a681d9e032ff32524a5c311873feccb54c51f1",
+            "updates": [
+              {
+                "id": "mcp-0a10296e689ebd58997cce0db2666c0639bd2ae4",
+                "status": "pending",
+                "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+                "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+                "taskState": "done",
+                "createdAt": 1796691692697
+              }
+            ],
+            "facts": [
+              {
+                "id": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+                "status": "confirmed",
+                "taskState": "not-started",
+                "expiresAt": null
+              }
+            ]
+          },
+          "claims": [
+            {
+              "projectId": "6f83a6d0-7f06-4397-940d-676c13060289",
+              "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+              "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+              "client": "synthetic-delayed-renewal-client",
+              "action": "renewed",
+              "state": "expired",
+              "active": false,
+              "claimedAt": 1796691690493,
+              "leaseSeconds": 900,
+              "expiresAt": 1796692590493,
+              "taskTopic": "Synthetic leased task",
+              "taskStatement": "Verify the synthetic delayed lease import."
+            },
+            {
+              "projectId": "6f83a6d0-7f06-4397-940d-676c13060289",
+              "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+              "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+              "client": "synthetic-delayed-renewal-client",
+              "action": "claimed",
+              "state": "superseded",
+              "active": false,
+              "claimedAt": 1796691688433,
+              "leaseSeconds": 900,
+              "expiresAt": 1796692588433,
+              "taskTopic": "Synthetic leased task",
+              "taskStatement": "Verify the synthetic delayed lease import."
+            }
+          ]
+        }
+      },
+      "inboxBytes": 2333,
+      "inboxSha256": "739b83471bdf6937bbb6d90e167a638db24b6b9b6838cef0bda14cfcb270a6e1",
+      "leaseOrdering": {
+        "claimCreatedAt": 1796691688433,
+        "claimExpiresAt": 1796692588433,
+        "renewCreatedAt": 1796691690493,
+        "renewExpiresAt": 1796692590493,
+        "candidateCreatedAt": 1796691692697
+      }
+    },
+    "B": {
+      "batch": {
+        "equality": true,
+        "eventCreatedAt": 1796692590493,
+        "previousExpiresAt": 1796692590493,
+        "candidateId": "mcp-2a10e50fb02a3fc9395934455060e39898f1e1a2",
+        "freshClaimId": "claim-cb94cb5afa8ef4a740da9170c8b8d5fad45f56fd",
+        "freshClaimEventId": "claim-event-7b63d3bc3fb8d554d0c9dee77f7e7fa1c5e50451",
+        "claimCreatedAt": 1796692590493,
+        "appendedBytes": 2419,
+        "construction": "Correct deterministic identities and SHA-256 envelopes; valid candidate then new valid claim precede invalid old-claim boundary renewal. Import queues claims.add for the new claim before rejecting the expired renewal."
+      },
+      "before": {
+        "projectUpdatedAt": 1796692591493,
+        "cursor": 2333,
+        "claims": [
+          {
+            "id": "claim-event-aac6c20b3b6a46104d8b0f5847c185ef6ae88941",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-claim",
+            "action": "claimed",
+            "createdAt": 1796691688433,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692588433
+          },
+          {
+            "id": "claim-event-5f03a5b69a1d1a0c9464ba15cd5cb462b11576a1",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-renew",
+            "action": "renewed",
+            "createdAt": 1796691690493,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692590493
+          }
+        ],
+        "claimsHash": "81c0bdaa48ed113743e8b967684071bad9f90e1ff17d0281f6eface8a5d204a3",
+        "updatesHash": "5164736f699e1feae146fbd59b6c218c3ad4e5da7e4d076acac148622bca6768",
+        "updates": [
+          {
+            "id": "mcp-0a10296e689ebd58997cce0db2666c0639bd2ae4",
+            "status": "pending",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskState": "done",
+            "createdAt": 1796691692697
+          }
+        ],
+        "facts": [
+          {
+            "id": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "status": "confirmed",
+            "taskState": "not-started",
+            "expiresAt": null
+          }
+        ]
+      },
+      "after": {
+        "projectUpdatedAt": 1796692591493,
+        "cursor": 2333,
+        "claims": [
+          {
+            "id": "claim-event-aac6c20b3b6a46104d8b0f5847c185ef6ae88941",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-claim",
+            "action": "claimed",
+            "createdAt": 1796691688433,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692588433
+          },
+          {
+            "id": "claim-event-5f03a5b69a1d1a0c9464ba15cd5cb462b11576a1",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "client": "synthetic-delayed-renewal-client",
+            "idempotencyKey": "delayed-renew",
+            "action": "renewed",
+            "createdAt": 1796691690493,
+            "leaseSeconds": 900,
+            "expiresAt": 1796692590493
+          }
+        ],
+        "claimsHash": "81c0bdaa48ed113743e8b967684071bad9f90e1ff17d0281f6eface8a5d204a3",
+        "updatesHash": "5164736f699e1feae146fbd59b6c218c3ad4e5da7e4d076acac148622bca6768",
+        "updates": [
+          {
+            "id": "mcp-0a10296e689ebd58997cce0db2666c0639bd2ae4",
+            "status": "pending",
+            "taskId": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "claimId": "claim-a147f99204f6de103bfb7a30a951a5974f3510ba",
+            "taskState": "done",
+            "createdAt": 1796691692697
+          }
+        ],
+        "facts": [
+          {
+            "id": "e9bc5b0a-bb4e-48e6-92df-6979d4dded4a",
+            "status": "confirmed",
+            "taskState": "not-started",
+            "expiresAt": null
+          }
+        ]
+      },
+      "error": "This task claim has expired. Claim the task again before renewing it."
+    }
+  },
+  "toolCalls": [
+    {
+      "name": "threadpack_project_claim_task",
+      "exitCode": 0,
+      "errorCode": null,
+      "stdoutBytes": 618,
+      "stderrBytes": 164,
+      "stdoutSha256": "036931ea27a44a552a16fcf132c452c3bb397de191756255440d06b200f098c0"
+    },
+    {
+      "name": "threadpack_project_claim_task",
+      "exitCode": 0,
+      "errorCode": null,
+      "stdoutBytes": 618,
+      "stderrBytes": 164,
+      "stdoutSha256": "50ab117eb84c39e28745706a725280b70a19b82a98dc136066ecbc93057ae05c"
+    },
+    {
+      "name": "threadpack_project_submit_update",
+      "exitCode": 0,
+      "errorCode": null,
+      "stdoutBytes": 431,
+      "stderrBytes": 164,
+      "stdoutSha256": "7656d854a945b139160c08b1b0d88005ff4cd0e3da1d13113bcb0c7ceaa4c3b8"
+    }
+  ],
+  "browserVersion": "159.0.8154.6",
+  "retry": 0,
+  "boundaries": [
+    "Built CLI is reused with recorded identity; no external real-client authentication claim.",
+    "A uses actual CLI timestamps; B is a synthetic correctly hashed boundary envelope.",
+    "Task fact has no expiration; independent entry expiry performs no fixture mutation.",
+    "Source-store runtime, not built UI buttons or full-product acceptance."
+  ]
+}

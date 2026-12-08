@@ -1,0 +1,16 @@
+
+> threadpack@1.7.1 build:web
+> tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2096 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-vZOf9nnl.js
+[plugin vite:singlefile] Inlining: style-BzGdk3R0.css
+computing gzip size...
+dist/sw.js           2.84 kB
+dist/index.html  1,504.69 kB │ gzip: 448.57 kB
+✓ built in 7.01s

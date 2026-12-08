@@ -1,0 +1,1 @@
+{"scope":"Test-only source-store bundle","inputCount":9,"warnings":0}

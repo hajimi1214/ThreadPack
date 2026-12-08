@@ -189,3 +189,11 @@
 [只读运行证据独审](evidence/ultimate-stage7/backup-snapshot-consistency-20261208/independent-runtime-evidence-review.json)无剩余 blocker、建议本候选增量可合入；核对 94 个去重当前文件身份、七个 Web 输入、88 条前后精确相同的测试输入、九个源图输入及 summary 的十项证据引用。九个源图输入中八个实际贡献产物字节；94 不是测试数。未追加产品/build/test/browser/CLI/Git 执行，单次耗时不构成性能验收。
 
 最终检查后仍可编辑；stamp 不是全库单事务、恶意 IDB 写入隔离或资源上界。入口到期治理独立；完整 Blob 与最多三次重建没有新增峰值内存保证。生产 UI、原生 picker、外部客户端、跨浏览器/OS、完整套件与长期资源尚未验证。未重打包，固定 `fd84296` 包不含本轮源码；Stage 7 IN PROGRESS、产品 INCOMPLETE，全部历史失败、Windows 286/1/1 POSIX skip、Firefox/WebKit、WorkBuddy P1、原生授权/清理拒绝与 Stage 9 外部阻断保留。
+
+## 后续 Stage 5 延迟任务续租导入检查点 — 2026-12-08
+
+**Web 构建/类型检查 VERIFIED，Chromium VERIFIED 1/1、两阶段通过；静态与运行证据独审对本增量无剩余 blocker。** 基线 `bdb92a9` 后，inbox 续租按 `event.createdAt` 校验历史，当前 active 仍用 `Date.now()`，不会复活过期租约；恰在旧 `expiresAt` 续租仍无效。冻结 store 282,180 字节 / `a7ba16100f59e11c78ca86becca6ee2d4eaa2b7b2e9f7ef0cfe00aaf91827352`，见[短报告](phase-reports/ultimate-stage5-delayed-task-renewal-import.md)。问题来自静审，没有 before-fix runtime reproduction。
+
+唯一 Web 构建 exit 0、21.219197 秒，七输入/HEAD 稳定；[构建记录](evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-execution-run-1.json)。[静审](evidence/ultimate-stage5/delayed-task-renewal-import-20261208/independent-source-review.json)无剩余 blocker。[唯一实际运行](evidence/ultimate-stage5/delayed-task-renewal-import-20261208/test-execution-run-1.json)使用复用 built CLI 三个工具与真实 OPFS/store：2,333 字节 inbox 导入 3 条、1 条 pending，当前无 active claim，正式任务仍 not-started，重复导入 0，manifest 预检及新项目恢复成功。第二阶段先排队合法新 claim，再因临界旧续租拒绝，状态/行 hash/stamp/游标不变，新 claim/候选均未落库。Playwright 15.355756 秒、wrapper 16.359 秒，零失败/跳过/重试，101 输入/HEAD/bundle 稳定；原 stderr 162 字节颜色环境警告保留。CLI 原构建 HEAD `d18bde…` 与复用对比提交 `238c5a…` 分开记录，未重构建 CLI。
+
+运行证据独审[已完成](evidence/ultimate-stage5/delayed-task-renewal-import-20261208/independent-runtime-evidence-review.json)，核对 101 条记录输入、9 个 bundle 图输入及当前 106 个输入/产物/日志身份；结论为本候选增量可合入。浏览器仅推进 `Date.now()`，没有实际等待或关闭 UI 的端到端流程；不宣称外部作者认证、恢复后本地信任认证、生产 UI、跨平台/完整套件通过。CLI 子进程 stderr 仅记录 164 字节计数且未保留内容，不作分类；浏览器 162 字节颜色环境警告已保留。入口 expiry 治理独立，本夹具任务无到期时间。未重打包，固定 `fd84296` 包不含本轮源码；历史失败、WorkBuddy P1、授权/清理拒绝和 Stage 9 阻断全部保留，整体产品 INCOMPLETE。

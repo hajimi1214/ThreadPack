@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent source and planned-test review",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "NO_REMAINING_STATIC_BLOCKER_RUNTIME_PENDING",
+  "mergeRecommendation": "静态审查通过；建议允许唯一一次计划内 harness 构建与 Chromium 两阶段测试。运行证据通过前不标为可合入。",
+  "overallProductAcceptance": "INCOMPLETE",
+  "findings": [],
+  "finalFiles": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282180,
+      "sha256": "a7ba16100f59e11c78ca86becca6ee2d4eaa2b7b2e9f7ef0cfe00aaf91827352"
+    },
+    {
+      "path": "tests/browser/delayed-task-renewal-import.spec.ts",
+      "bytes": 11782,
+      "sha256": "f425f5bc7e950eecddeb385b746a994e0cd39e1b839b0f8819267cd9b7949219"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/test-browser-harness.ts",
+      "bytes": 9521,
+      "sha256": "9c7558a081ac36a9c436e545ac13a6078ffff34267d6b16f1d771a67e5e8bca1"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/test-playwright.config.ts",
+      "bytes": 898,
+      "sha256": "c1e4a1af309944288d8907df5bbd648603ae5e10cf3d0ec5a523b023c2aa305c"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/test-build-harness.mjs",
+      "bytes": 901,
+      "sha256": "ccdaca9f733849ea9c70eeee8dca328fb14f8e26a5ff76af7d1aa9dc30fb20aa"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/test-execute-run-1.py",
+      "bytes": 8428,
+      "sha256": "4b6bc37beaf41dd7c2529f5afcee74237da432c444595cf4a3395f1f86d5194c"
+    }
+  ],
+  "soleProductionChange": {
+    "path": "src/projects/store.ts",
+    "line": 3033,
+    "before": "validateTaskClaimTransition(event, claimEvents, now);",
+    "after": "validateTaskClaimTransition(event, claimEvents, event.createdAt);",
+    "independentByteProof": {
+      "reverseReplacementCount": 1,
+      "reconstructedBytes": 282168,
+      "reconstructedSha256": "1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8",
+      "matchesPrecedingFrozenSource": true
+    },
+    "intent": "Accept an on-time historical renewal when browser import happens after lease expiry, without changing current-time lease activity."
+  },
+  "audit": {
+    "timeValidity": "store.ts:2823 still rejects renewed when prior expiresAt <= event.createdAt, including exact equality. Historical import now matches CLI transition time at cli/mcp-server.ts:1006 and restore at store.ts:4410. Event schema at 2757 retains safe integers, 60–900 second leases and exact expiresAt=createdAt+leaseSeconds*1000.",
+    "currentLeaseSafety": "store.ts:2835 and deriveProjectTaskClaimState:2797 still use current Date.now and mark expiry independently. CLI writes at 1003 use max(Date.now(), previousTaskEventAt+1), and result submission at 1064 still rejects a currently expired lease. Importing history does not extend expiresAt or automatically accept a pending candidate.",
+    "security": "Project/task/client identity, event fingerprint, deterministic event ID and idempotency conflict checks at store.ts:2975–2982/3022–3031 are unchanged. These are integrity/local configured-client checks; inbox envelopes do not authenticate an external event author.",
+    "ordering": "Normal CLI appends use per-task increasing timestamps (1002–1003). Import consumes claim candidates in inbox order and rejects a missing predecessor, released predecessor or task/client mismatch (2819–2824). It does not reorder arbitrary suffixes or promise acceptance/security for manually backdated, future-dated or reordered hostile histories.",
+    "atomicity": "store.ts:2991 uses one readwrite transaction over updates/claims/projects/shared/memory. It checks connection generations and project availability before guarded mutation, then adds claims before proposals and updates the cursor only after successful validation. withTransaction:429 aborts on failure, rolling back queued claims, review recovery and cursor/project writes. Entry expiry before this transaction remains independent governance.",
+    "performance": "Only a scalar timestamp argument changes; transaction count, history scans, hash work and storage shape are unchanged. No performance benchmark or RSS claim.",
+    "maintainability": "The one-line change aligns the import call site with the existing CLI and restore call sites. No new helper, schema or dependency is needed."
+  },
+  "plannedRuntime": {
+    "status": "NOT_EXECUTED_BY_REVIEWER; evidence pending",
+    "shape": "One test-only source-store bundle, one Chromium top-level test with two sequential stages and zero retries; actual reused built CLI invokes claim/renew/submit once each.",
+    "A": "Actual store fixture creates a saved session, confirmed non-expiring task and synthetic trust identity. Actual MCP tools generate claim, on-time renewal and task-result candidate without timestamp/hash edits. Browser Date.now advances beyond both lease expiries; actual OPFS import must import three records with one pending candidate, leave the task unchanged, expose no active claim, repeat with imported=0, and preserve claim/update projections through actual export/preflight/restore.",
+    "B": "Synthetic correctly hashed appended suffix contains a valid candidate, a fresh valid claim on the now-expired task lease, then an old-claim renewal created exactly at prior expiry. Product grouping processes the fresh claim first and queues claims.add; the next renewal must hit the exact expiry error. Assertions require full raw row hashes, cursor, task projection and project stamp unchanged, with the fresh claim and candidate absent.",
+    "clockBoundary": "Only browser Date.now is advanced after actual CLI generation and reset in finally. Task has no fact expiry, so independent entry expiry is inert in this fixture. No store API/IDB result is mocked.",
+    "resolvedDesignConcern": "Initial B had no queued write before rejection because claims are processed before proposals. Final B adds a valid fresh claim before the invalid renewal, making rollback observable without another stage/run.",
+    "runner": "Final runner preserves run-1 evidence, allows no retries/implicit webServer/CLI rebuild, captures input and bundle identities, and stops if reused CLI provenance or comparison scope changes."
+  },
+  "existingBuildAssociations": {
+    "identities": [
+      {
+        "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-execute-run-1.py",
+        "bytes": 2811,
+        "sha256": "7df1308eaab9c0af6514281fb7ce6db99ea2246dca8380e9b319c3f899de8a47"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-execution-run-1.json",
+        "bytes": 3640,
+        "sha256": "7e113b20f17d9257979f4ac17ec1a878076548d10625fcb37cbbc3ebde14f0cc"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage7/mcp-output-backpressure-20261208/build-cli-execution-run-1.json",
+        "bytes": 2562,
+        "sha256": "a7b13df70f78d54429a1678adea0f57e57685bca47cc852a9292b17cdbfce8a1"
+      }
+    ],
+    "web": {
+      "exitCode": 0,
+      "durationSeconds": 21.219196699996246,
+      "recordedHead": "bdb92a9aa61c1cdd7df2b2b6f738c07356c5da7d",
+      "selectedInputs": 7,
+      "selectedInputsBeforeAfterMatch": true,
+      "currentSelectedInputsArtifactAndLogsMatch": true,
+      "artifact": {
+        "path": "dist/index.html",
+        "bytes": 1504685,
+        "sha256": "433ad6461bbad30add974cbe1d22ee2c3e155bda38bf7a3578fac1e9770b9a3c"
+      },
+      "boundary": "Existing root-owned build:web includes tsc. Browser operations will use the source-store test bundle; built HTML is associated only with this separate build."
+    },
+    "cli": {
+      "actualBuildExecutionHead": "d18bde236da96c2390464fee040cfa3d1b71bbf2",
+      "reuseComparisonCommit": "238c5a06242f8ea325a7f84206b2e3e661b4d361",
+      "artifact": {
+        "path": "dist-cli/threadpack.mjs",
+        "bytes": 388721,
+        "sha256": "0a41919c10ad498d96011beb38b6c4dd8e45a3e087192cc70ee53fae3bfdf1f3"
+      },
+      "originalSelectedInputs": 6,
+      "originalSelectedInputsBeforeAfterMatch": true,
+      "currentSelectedInputsAndArtifactAllMatch": true,
+      "sourceBoundary": "The original build record has execution HEAD d18bde with then-uncommitted output-gate sources; 238c5a is the finalized comparison commit. Inspected local imports and reexports do not reach store.ts. Runner verifies only store.ts changed since that comparison before executing; reviewer ran no Git command."
+    }
+  },
+  "limits": [
+    "Runtime evidence remains pending; no before-fix reproduction, UI journey, full suite, external real client or whole-product acceptance is claimed.",
+    "Boundary B covers exact expiry and queued claim rollback, not every malformed/out-of-order/future-clock or concurrent-connection scenario.",
+    "Historical FAILED/NOT VERIFIED/BLOCKED and WorkBuddy P1 remain unchanged."
+  ],
+  "reviewerExecution": {
+    "tests": 0,
+    "builds": 0,
+    "browserActions": 0,
+    "cliCommands": 0,
+    "gitCommands": 0,
+    "existingFilesModified": 0,
+    "newReport": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/independent-source-review.json"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "scope": "One production Web build including tsc; no CLI build or product test.",
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build:web"
+  ],
+  "startedAtUtc": "2026-12-08T00:40:57.397006+00:00",
+  "durationSeconds": 21.219196699996246,
+  "exitCode": 0,
+  "headBefore": "bdb92a9aa61c1cdd7df2b2b6f738c07356c5da7d",
+  "headAfter": "bdb92a9aa61c1cdd7df2b2b6f738c07356c5da7d",
+  "before": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282180,
+      "sha256": "a7ba16100f59e11c78ca86becca6ee2d4eaa2b7b2e9f7ef0cfe00aaf91827352"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-execute-run-1.py",
+      "bytes": 2811,
+      "sha256": "7df1308eaab9c0af6514281fb7ce6db99ea2246dca8380e9b319c3f899de8a47"
+    }
+  ],
+  "after": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282180,
+      "sha256": "a7ba16100f59e11c78ca86becca6ee2d4eaa2b7b2e9f7ef0cfe00aaf91827352"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-execute-run-1.py",
+      "bytes": 2811,
+      "sha256": "7df1308eaab9c0af6514281fb7ce6db99ea2246dca8380e9b319c3f899de8a47"
+    }
+  ],
+  "inputHashesStable": true,
+  "gitHeadUnchanged": true,
+  "artifact": {
+    "path": "dist/index.html",
+    "bytes": 1504685,
+    "sha256": "433ad6461bbad30add974cbe1d22ee2c3e155bda38bf7a3578fac1e9770b9a3c"
+  },
+  "logs": [
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-run-1.stdout.txt",
+      "bytes": 419,
+      "sha256": "6104eacecb5a0b502d47f82107a7539035da9fccb08e4303f828b2945ba877ec"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/build-web-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "boundaries": [
+    "Limited input identities, not a complete dependency or host attestation.",
+    "Build success does not establish UI or whole-product acceptance."
+  ]
+}

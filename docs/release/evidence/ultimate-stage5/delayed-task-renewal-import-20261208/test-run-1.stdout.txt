@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\browser\delayed-task-renewal-import.spec.ts:22:1 › delayed valid renewal history imports as expired while exact-expiry renewal rolls back its batch (13.6s)
+
+  1 passed (15.4s)

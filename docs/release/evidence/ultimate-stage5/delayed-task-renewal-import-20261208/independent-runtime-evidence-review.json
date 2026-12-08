@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent review of existing runtime evidence only",
+  "conclusion": "SCOPED_RUNTIME_EVIDENCE_VERIFIED_NO_REMAINING_BLOCKER",
+  "mergeRecommendation": "可合入：本次延迟续期导入增量的冻结源码与两个限定运行阶段吻合。",
+  "overallProductAcceptance": "INCOMPLETE",
+  "findings": [],
+  "evidenceDirectory": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/",
+  "evidenceIdentities": [
+    {
+      "file": "independent-source-review.json",
+      "bytes": 9397,
+      "sha256": "2073b8398b3cc55b29b581811628315178fa8abd505f9641a16cd69ca382345b"
+    },
+    {
+      "file": "test-execution-run-1.json",
+      "bytes": 20939,
+      "sha256": "3b990ed098851ab963494b3ac9c62a8e043f45dd08d036eec934ec0330c9018b"
+    },
+    {
+      "file": "test-playwright-report-run-1.json",
+      "bytes": 5382,
+      "sha256": "31fac5e0e0040e7c7331dd41a0d571390faee78b252e89d1c383909ba06e2e53"
+    },
+    {
+      "file": "test-browser-observations-run-1.json",
+      "bytes": 14348,
+      "sha256": "785e9fd2b346892bd05c5c8a032c7cb0db81497137a3f2e93cd377a3f00a05c9"
+    },
+    {
+      "file": "local-run-1/metafile.json",
+      "bytes": 3632,
+      "sha256": "c8d156d4f06f997b2a69faaabdd16b8451af50f83511d56add4248878dd1f3b1"
+    }
+  ],
+  "sourceBoundary": {
+    "recordedExecutionHead": "bdb92a9aa61c1cdd7df2b2b6f738c07356c5da7d",
+    "filesystemHeadMatchesRecordedHead": true,
+    "detail": "This HEAD precedes the uncommitted increment. The frozen source review and input hashes identify the reviewed files; this report makes no commit/push claim."
+  },
+  "identityVerification": {
+    "recordedInputs": 101,
+    "currentInputsBundleAndLogsChecked": 106,
+    "allCurrentIdentitiesMatch": true,
+    "frozenSixInputsMatchRuntimeRecord": true,
+    "runnerReportsInputsHeadAndBundleStable": true,
+    "metafileInputs": 9,
+    "allMetafileInputIdentitiesMatch": true,
+    "bundle": {
+      "path": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/local-run-1/test-browser-harness.js",
+      "bytes": 263798,
+      "sha256": "493902f29927f05bf1b393b459d048ce5383c84a0730ac58fa4a2350bd290657"
+    },
+    "detail": "Current bytes were independently hashed. Before/after stability is the inspected runner comparison recorded in execution; a separate after-input list is not saved. Metafile includes nine graph inputs and eight contributing output inputs."
+  },
+  "execution": {
+    "harnessBuildExitCode": 0,
+    "harnessBuildSeconds": 0.34399999999732245,
+    "browserExitCode": 0,
+    "browserWrapperSeconds": 16.359000000011292,
+    "playwrightDurationMs": 15355.756000000001,
+    "testBodyDurationMs": 13561,
+    "browserVersion": "159.0.8154.6",
+    "counts": {
+      "passedTests": 1,
+      "completedStages": 2,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "retry": 0,
+      "resultCount": 1
+    },
+    "stepDurationsMs": [
+      13119,
+      36
+    ],
+    "actualCliCalls": [
+      {
+        "name": "threadpack_project_claim_task",
+        "exitCode": 0,
+        "stderrBytes": 164
+      },
+      {
+        "name": "threadpack_project_claim_task",
+        "exitCode": 0,
+        "stderrBytes": 164
+      },
+      {
+        "name": "threadpack_project_submit_update",
+        "exitCode": 0,
+        "stderrBytes": 164
+      }
+    ],
+    "errors": [],
+    "stderr": {
+      "harnessBuildBytes": 0,
+      "browserBytes": 162,
+      "browserContent": "Original preserved stderr contains only the Node NO_COLOR/FORCE_COLOR warning.",
+      "childCliBoundary": "Each of the three CLI calls records 164 stderr bytes. Their contents were not retained, so this review does not classify those bytes or claim empty CLI stderr."
+    }
+  },
+  "verifiedCases": {
+    "A": {
+      "status": "VERIFIED",
+      "leaseOrdering": {
+        "claimCreatedAt": 1796691688433,
+        "claimExpiresAt": 1796692588433,
+        "renewCreatedAt": 1796691690493,
+        "renewExpiresAt": 1796692590493,
+        "candidateCreatedAt": 1796691692697
+      },
+      "observedAt": 1796692591493,
+      "inbox": {
+        "bytes": 2333,
+        "sha256": "739b83471bdf6937bbb6d90e167a638db24b6b9b6838cef0bda14cfcb270a6e1",
+        "localBytesAndAllThreeEnvelopeHashesVerified": true
+      },
+      "result": "Executed passing assertions require imported=3/pending=1/changed=true, followed by imported=0/pending=1/changed=false. Raw snapshots contain two historical claim events and one pending task-result candidate; the confirmed task stays not-started. Current states are expired and superseded with no active claim.",
+      "roundTrip": {
+        "backup": {
+          "bytes": 9181,
+          "sha256": "56ec07b8d43e91126d14aae60704b10780281e576badcb95b26512dbcb9d063a"
+        },
+        "manifestVerified": true,
+        "claimCount": 2,
+        "updateCount": 1,
+        "newProject": true,
+        "claimAndUpdateProjectionsMatch": true,
+        "leaseRemainsInactive": true
+      },
+      "independentObservationChecksPassed": true
+    },
+    "B": {
+      "status": "VERIFIED",
+      "renewCreatedAt": 1796692590493,
+      "priorExpiry": 1796692590493,
+      "appendedBytes": 2419,
+      "error": "This task claim has expired. Claim the task again before renewing it.",
+      "beforeAndAfterSnapshotsIdentical": true,
+      "cursorBefore": 2333,
+      "cursorAfter": 2333,
+      "projectStampBefore": 1796692591493,
+      "projectStampAfter": 1796692591493,
+      "freshClaimAndCandidateAbsent": true,
+      "rollbackReasoning": "The frozen fixture puts a new valid claim before the invalid old-claim renewal. Product import processes claims in that order, queues claims.add for the fresh claim, then rejects renewed at exact expiry. Matching raw claim/update hashes, unchanged cursor/task/project stamp and absent fresh claim support rollback of that queued claim write. The candidate is never added because proposal processing follows claims.",
+      "independentObservationChecksPassed": true
+    }
+  },
+  "buildBoundary": {
+    "web": "The separate root-owned Web build, including tsc, was already verified and bound in the frozen source review. Built HTML is not the browser business runtime in this test.",
+    "cli": "The reused 388721-byte CLI artifact is bound by the execution record to its original build record and six selected inputs. Actual build execution HEAD d18bde is distinct from finalized reuse comparison commit 238c5a. No CLI rebuild occurred."
+  },
+  "scopeAndLimits": [
+    "A uses actual MCP tool-generated timestamps/envelopes copied into real OPFS. Only browser Date.now advances beyond expiry; this is controlled observation time, not an elapsed fifteen-minute wait. B envelopes are synthetic with canonical IDs and valid hashes.",
+    "Local configured test credentials and hash integrity do not authenticate an external event author. Restored trust authentication was not independently asserted in this test.",
+    "No built Web UI journey, external real client, arbitrary out-of-order/backdated/future event history, project isolation, concurrent connection race, crash recovery, other browser, full suite or performance/RSS claim.",
+    "No before-fix runtime reproduction or closure of historical FAILED/NOT VERIFIED/BLOCKED and WorkBuddy P1 is claimed. Overall product acceptance remains INCOMPLETE."
+  ],
+  "reviewerExecution": {
+    "productRuns": 0,
+    "tests": 0,
+    "builds": 0,
+    "browserActions": 0,
+    "cliCommands": 0,
+    "gitCommands": 0,
+    "existingFilesModified": 0,
+    "newReport": "docs/release/evidence/ultimate-stage5/delayed-task-renewal-import-20261208/independent-runtime-evidence-review.json"
+  }
+}

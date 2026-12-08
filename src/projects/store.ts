@@ -3030,7 +3030,7 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
         || task.taskState === 'done' || task.taskState === 'blocked')) {
         throw new Error('Only confirmed, conflict-free, unfinished tasks can be claimed.');
       }
-      validateTaskClaimTransition(event, claimEvents, now);
+      validateTaskClaimTransition(event, claimEvents, event.createdAt);
       claims.add(event);
       claimEvents.push(event);
       imported++;
