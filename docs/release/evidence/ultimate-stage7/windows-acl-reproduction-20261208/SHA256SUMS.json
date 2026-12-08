@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-12-08T14:26:11.5979243+08:00",
+  "candidateHead": "fb2c2c44430c6e7073a71027a483e94638d1d4d0",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "files": [
+    {
+      "path": "docs/release/evidence/ultimate-stage7/windows-acl-reproduction-20261208/reproduction-run-1.json",
+      "sha256": "a77e68a068cb9cd96d16828be4263af8ffb4a0ef2d156760db9803e63d5055e1",
+      "bytes": 1650
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/windows-acl-reproduction-20261208/checkpoint-note.md",
+      "sha256": "33d94351da8ab2bb1b6352d7845f4f26b31ae09ef95000dcd2d1ff9fbe267518",
+      "bytes": 1249
+    }
+  ],
+  "historicalFailure": "FAILED 286 passed / 1 failed / 1 POSIX-only skipped; original cause NOT VERIFIED",
+  "focusedResult": "PASSED 1/1; exit 0; synthetic only; does not supersede full-suite failure"
+}
