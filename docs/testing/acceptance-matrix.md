@@ -439,3 +439,5 @@ Current Stage 8 candidate source `d7fd2db67874ef8aa76af0e105213835e1d490c0`: pac
 The Stage 8 context-source selector now has a focused injected `IDBIndex.openCursor` failure assertion. The version filter stays on v2, v1/v2 options remain, and clearing search recovers. Final focused Chromium passed 1/1; an initial invalid locator attempt is retained as a test setup failure. `npm run check` passed. Firefox/WebKit and broader suites remain NOT VERIFIED.
 
 Current Stage 8 checkpoint: visibility recovery passed in one Chromium spec (synthetic visibility event; native background suspension and cross-browser behavior remain unverified). A local INCOMPLETE candidate built from source 371435478a371a878a3c15bf2fd31ef5061d1f20 passed 10 scoped package checks; no install or release occurred.
+
+Stage 8 diagnostic status correction: storage-estimate API absence and call failure are now distinct (`unsupported` vs `unavailable`). Two focused Chromium cases passed, including the downloaded report value for rejection. The full suite and other browser engines remain NOT VERIFIED.

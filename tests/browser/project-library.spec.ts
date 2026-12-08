@@ -375,6 +375,44 @@ test('support diagnostics download capability results without project content or
   expect(stagingProjectStillExists).toBe(true);
 });
 
+test('storage estimate rejection is reported unavailable in diagnostics and support report', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.storage, 'estimate', {
+      configurable: true,
+      value: async () => { throw new Error('Injected storage estimate rejection.'); },
+    });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  const storageEstimate = diagnostics.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong');
+  await expect.soft(storageEstimate).toHaveAttribute('data-status', 'unavailable');
+
+  await diagnostics.getByRole('textbox', { name: 'Issue summary', exact: true }).fill('Storage estimate rejects');
+  await diagnostics.getByRole('textbox', { name: 'Steps to reproduce', exact: true }).fill('Open system diagnostics with storage estimate rejecting.');
+  const download = page.waitForEvent('download');
+  await diagnostics.getByRole('button', { name: 'Download support report', exact: true }).click();
+  const reportPath = await (await download).path();
+  expect(reportPath).toBeTruthy();
+  const report = JSON.parse(await readFile(reportPath!, 'utf8')) as {
+    diagnostics: { checks: Record<string, string> };
+  };
+  expect.soft(report.diagnostics.checks.storageEstimate).toBe('unavailable');
+});
+
+test('missing storage estimate API is reported unsupported in diagnostics', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.storage, 'estimate', { configurable: true, value: undefined });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  const storageEstimate = diagnostics.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong');
+  await expect(storageEstimate).toHaveAttribute('data-status', 'unsupported');
+});
+
 test('project-history search exposes a visible grouped focus indicator', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

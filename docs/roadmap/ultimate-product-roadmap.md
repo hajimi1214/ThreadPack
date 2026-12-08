@@ -256,3 +256,7 @@ The selector read-error behavior is now runtime-covered: one injected IndexedDB 
 ## Stage 8 visibility recovery and current-head candidate — 2026-12-08
 
 A focused Chromium run now covers the existing memory-expiry `visibilitychange` handler: while hidden, a crossed saved deadline leaves the current projection intact; after visible recovery, the fact is projected expired and stale context is cleared while the draft, focus and IndexedDB snapshots remain unchanged. The single browser spec passed 1/1 with its web build and TypeScript check. Visibility was simulated in-page; native background suspension, other engines and full suites remain unverified. The candidate packager also built source `371435478a371a878a3c15bf2fd31ef5061d1f20`; all 10 independent package checks passed, including source archive equality and packaged CLI help. The `INCOMPLETE` package is local only. See the expiry-clock and candidate-packaging reports. Stage 8 stays IN PROGRESS and product acceptance stays INCOMPLETE.
+
+## Stage 8 storage-estimate diagnostic status — 2026-12-08
+
+A missing `navigator.storage.estimate()` now reports `unsupported`; a rejected call reports `unavailable`, consistently in the UI and downloaded support report. Focused Chromium coverage passed 2/2. No full suite, cross-browser behavior or real storage-eviction guarantee was verified. Stage 8 and product acceptance remain IN PROGRESS / INCOMPLETE.

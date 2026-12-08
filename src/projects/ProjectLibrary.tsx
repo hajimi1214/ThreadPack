@@ -982,14 +982,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       let usageBytes: number | null = null;
       let quotaBytes: number | null = null;
       let persistent: boolean | null = null;
-      let storageEstimateAvailable = false;
-      if (browserStorage?.estimate) {
+      let storageEstimateStatus: DiagnosticStatus = 'unsupported';
+      if (typeof browserStorage?.estimate === 'function') {
+        storageEstimateStatus = 'unavailable';
         try {
           const estimate = await browserStorage.estimate();
           usageBytes = Number.isFinite(estimate.usage) ? estimate.usage! : null;
           quotaBytes = Number.isFinite(estimate.quota) ? estimate.quota! : null;
-          storageEstimateAvailable = usageBytes !== null || quotaBytes !== null;
-        } catch { storageEstimateAvailable = false; }
+          if (usageBytes !== null || quotaBytes !== null) storageEstimateStatus = 'available';
+        } catch { storageEstimateStatus = 'unavailable'; }
       }
       if (typeof browserStorage?.persisted === 'function') {
         try {
@@ -1010,7 +1011,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           secureContext: window.isSecureContext ? 'available' : 'unavailable',
           sharedFileAccess: sharedFileAvailable ? 'available' : 'unsupported',
           inboxFileAccess: inboxFileAvailable ? 'available' : 'unsupported',
-          storageEstimate: storageEstimateAvailable ? 'available' : 'unsupported',
+          storageEstimate: storageEstimateStatus,
         },
         originStorageEstimate: { usageBytes, quotaBytes, persistent },
         runtimeEvents: getSupportEventSnapshot(),
