@@ -115,15 +115,23 @@ test('project-mismatched handles are rejected and remain bound to their original
   assert.deepEqual(await handlers.revokeProjectClient(event, 'project:one', client.clientHandle), { status: 'revoked', maskedId: 'co••••ex', revokedAt: 10 });
 });
 
-test('native confirmation cancellation consumes the handle without reread or mutation', async () => {
-  const handlers = createHandlers({ confirmRevoke: async () => false });
+test('native confirmation cancellation returns a usable replacement handle without mutating the registry', async () => {
+  const confirmations = [false, true];
+  let confirmationCalls = 0;
+  const handlers = createHandlers({ confirmRevoke: async () => { confirmationCalls += 1; return confirmations.shift(); } });
   const client = await listOneClient(handlers);
-  const result = await handlers.revokeProjectClient(event, 'project:one', client.clientHandle);
-  assert.equal(result.status, 'cancelled');
-  assert.match(result.clientHandle, /^[A-Za-z0-9_-]{43}$/);
+  const cancelled = await handlers.revokeProjectClient(event, 'project:one', client.clientHandle);
+  assert.equal(cancelled.status, 'cancelled');
+  assert.match(cancelled.clientHandle, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(handlers.calls.list.length, 1);
   assert.equal(handlers.calls.revoke.length, 0);
   await assert.rejects(handlers.revokeProjectClient(event, 'project:one', client.clientHandle), /could not be revoked safely/);
+
+  const retried = await handlers.revokeProjectClient(event, 'project:one', cancelled.clientHandle);
+  assert.deepEqual(retried, { status: 'revoked', maskedId: 'co••••ex', revokedAt: 10 });
+  assert.equal(confirmationCalls, 2);
+  assert.equal(handlers.calls.list.length, 2);
+  assert.equal(handlers.calls.revoke.length, 1);
 });
 
 test('successful revoke confirms the masked ID, checks full revision and returns only sanitized status', async () => {
