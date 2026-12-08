@@ -63,6 +63,7 @@ export interface IssueMcpClientOptions {
   projectId: string;
   allowCandidateUpdates: boolean;
   allowTaskCoordination: boolean;
+  expectedRevision?: string;
 }
 
 const emptyRegistry = (): McpClientRegistry => ({ type: REGISTRY_TYPE, version: REGISTRY_VERSION, clients: [] });
@@ -350,6 +351,12 @@ function registryRevision(registry: McpClientRegistry): string {
   return createHash('sha256').update(JSON.stringify(canonical), 'utf8').digest('hex');
 }
 
+function assertExpectedRevision(registry: McpClientRegistry, expectedRevision: string | undefined): void {
+  if (expectedRevision !== undefined && registryRevision(registry) !== expectedRevision) {
+    throw new Error('The MCP client registry changed after it was read.');
+  }
+}
+
 function issueToken(): string {
   return randomBytes(32).toString('base64url');
 }
@@ -358,6 +365,7 @@ export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ 
   validateIdentity(options.id, options.projectId);
   return withRegistryLock(options.registryPath, async () => {
     const registry = await readRegistry(options.registryPath, true);
+    assertExpectedRevision(registry, options.expectedRevision);
     if (registry.clients.length >= MAX_CLIENTS) throw new Error('The MCP client registry has reached its 256-client limit.');
     if (registry.clients.some(client => client.id === options.id)) throw new Error('That MCP client ID already exists. Use rotate or revoke.');
     const token = issueToken();
@@ -382,11 +390,17 @@ export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ 
   });
 }
 
-export async function rotateMcpClientToken(registryPath: string, id: string, projectId?: string): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
+export async function rotateMcpClientToken(
+  registryPath: string,
+  id: string,
+  projectId?: string,
+  expectedRevision?: string,
+): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
   validateOptionalProjectId(projectId);
   return withRegistryLock(registryPath, async () => {
     const registry = await readRegistry(registryPath, false);
+    assertExpectedRevision(registry, expectedRevision);
     const client = registry.clients.find(candidate => candidate.id === id);
     // Compare the same locked snapshot that will be changed, before issuing a replacement secret.
     assertClientProject(client, projectId);

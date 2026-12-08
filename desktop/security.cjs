@@ -4,7 +4,10 @@ const APP_URL = 'threadpack://app/index.html';
 const MANAGEMENT_CAPABILITY_CHANNEL = 'threadpack:management:get-capability';
 const MANAGEMENT_REGISTRY_CHANNEL = 'threadpack:management:select-client-registry';
 const MANAGEMENT_REVOKE_CLIENT_CHANNEL = 'threadpack:management:revoke-client';
+const MANAGEMENT_ISSUE_CLIENT_CHANNEL = 'threadpack:management:issue-client';
+const MANAGEMENT_ROTATE_CLIENT_CHANNEL = 'threadpack:management:rotate-client';
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
+const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const CLIENT_HANDLE = /^[A-Za-z0-9_-]{43}$/;
 
 function isExactProjectId(value) {
@@ -41,11 +44,7 @@ function contentSecurityPolicy(html) {
   ].join('; ');
 }
 
-function unavailableManagementCapability() {
-  return Object.freeze({ status: 'unavailable', reason: 'credential-lifecycle-not-implemented' });
-}
-
-function createManagementCapabilityHandler(trustedWebContents) {
+function createManagementCapabilityHandler(trustedWebContents, nativeSecretDeliveryAvailable = false) {
   return (event, ...args) => {
     if (
       args.length > 0
@@ -54,7 +53,11 @@ function createManagementCapabilityHandler(trustedWebContents) {
       || event.senderFrame?.url !== APP_URL
     ) throw new Error('Unauthorized management capability request');
 
-    return unavailableManagementCapability();
+    return Object.freeze({
+      status: 'available',
+      nativeSecretDeliveryAvailable: nativeSecretDeliveryAvailable === true,
+      runtimeValidated: false,
+    });
   };
 }
 
@@ -82,16 +85,47 @@ function assertTrustedProjectClientRevokeRequest(event, trustedWebContents, args
   ) throw new Error('Unauthorized management revoke request');
 }
 
+function assertTrustedProjectClientIssueRequest(event, trustedWebContents, args) {
+  if (
+    !Array.isArray(args)
+    || args.length !== 4
+    || !isExactProjectId(args[0])
+    || typeof args[1] !== 'string'
+    || !CLIENT_ID.test(args[1])
+    || typeof args[2] !== 'boolean'
+    || typeof args[3] !== 'boolean'
+    || event?.sender !== trustedWebContents
+    || event.senderFrame !== trustedWebContents.mainFrame
+    || event.senderFrame?.url !== APP_URL
+  ) throw new Error('Unauthorized management issue request');
+}
+
+function assertTrustedProjectClientRotateRequest(event, trustedWebContents, args) {
+  if (
+    !Array.isArray(args)
+    || args.length !== 2
+    || !isExactProjectId(args[0])
+    || typeof args[1] !== 'string'
+    || !CLIENT_HANDLE.test(args[1])
+    || event?.sender !== trustedWebContents
+    || event.senderFrame !== trustedWebContents.mainFrame
+    || event.senderFrame?.url !== APP_URL
+  ) throw new Error('Unauthorized management rotate request');
+}
+
 module.exports = {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_ISSUE_CLIENT_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
+  MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   assertTrustedManagementRegistryRequest,
+  assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
+  assertTrustedProjectClientRotateRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,
   isAllowedAppUrl,
-  unavailableManagementCapability,
 };

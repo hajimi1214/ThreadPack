@@ -2,47 +2,47 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const {
   assertTrustedManagementRegistryRequest,
+  assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
-  isExactProjectId,
+  assertTrustedProjectClientRotateRequest,
 } = require('./security.cjs');
 
 const CLIENT_HANDLE_TTL_MS = 60_000;
+const ACTION_INTENT_TTL_MS = 60_000;
+const CLIENT_HANDLE = /^[A-Za-z0-9_-]{43}$/;
+const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const REGISTRY_REVISION = /^[a-f0-9]{64}$/;
+const OUTCOME_UNKNOWN = Object.freeze({ status: 'OUTCOME_UNKNOWN' });
 
 function maskClientId(id) {
   return id.length < 5 ? '••••' : `${id.slice(0, 2)}••••${id.slice(-2)}`;
 }
 
-function sanitizeProjectClients(clients, projectId) {
-  if (!Array.isArray(clients) || clients.length > 256) {
-    throw new Error('The MCP client registry returned an invalid client list.');
+function sanitizeClient(client, projectId) {
+  const permissions = client?.permissions;
+  if (typeof client?.id !== 'string'
+    || client.projectId !== projectId
+    || permissions?.readProject !== true
+    || typeof permissions.candidateUpdates !== 'boolean'
+    || typeof permissions.taskCoordination !== 'boolean'
+    || !Number.isSafeInteger(client.createdAt)
+    || !Number.isSafeInteger(client.updatedAt)
+    || client.revokedAt !== null && !Number.isSafeInteger(client.revokedAt)) {
+    throw new Error('The MCP client registry returned an invalid client record.');
   }
 
-  return clients.filter((client) => client && client.projectId === projectId).map((client) => {
-    const permissions = client.permissions;
-    if (typeof client.id !== 'string'
-      || permissions?.readProject !== true
-      || typeof permissions.candidateUpdates !== 'boolean'
-      || typeof permissions.taskCoordination !== 'boolean'
-      || !Number.isSafeInteger(client.createdAt)
-      || !Number.isSafeInteger(client.updatedAt)
-      || client.revokedAt !== null && !Number.isSafeInteger(client.revokedAt)) {
-      throw new Error('The MCP client registry returned an invalid client record.');
-    }
-
-    // Keep the renderer contract explicit so future registry fields cannot cross IPC accidentally.
-    return Object.freeze({
-      maskedId: maskClientId(client.id),
-      projectId,
-      permissions: Object.freeze({
-        readProject: true,
-        candidateUpdates: permissions.candidateUpdates,
-        taskCoordination: permissions.taskCoordination,
-      }),
-      createdAt: client.createdAt,
-      updatedAt: client.updatedAt,
-      revokedAt: client.revokedAt,
-    });
+  return Object.freeze({
+    maskedId: maskClientId(client.id),
+    projectId,
+    permissions: Object.freeze({
+      readProject: true,
+      candidateUpdates: permissions.candidateUpdates,
+      taskCoordination: permissions.taskCoordination,
+    }),
+    createdAt: client.createdAt,
+    updatedAt: client.updatedAt,
+    revokedAt: client.revokedAt,
   });
 }
 
@@ -55,12 +55,31 @@ function safeRevokeError() {
   return new Error('The MCP client could not be revoked safely. Refresh the registry and try again.');
 }
 
+function safeIssueError() {
+  return new Error('The MCP client could not be issued safely. Refresh the registry and try again.');
+}
+
+function safeRotateError() {
+  return new Error('The MCP client could not be rotated safely. Refresh the registry and try again.');
+}
+
+function samePermissions(left, right) {
+  return left?.readProject === right?.readProject
+    && left?.candidateUpdates === right?.candidateUpdates
+    && left?.taskCoordination === right?.taskCoordination;
+}
+
 function createManagementRegistryHandlers({
   trustedWebContents,
   selectRegistry,
   listMcpClientsWithRevision,
   revokeMcpClient,
   confirmRevoke,
+  issueMcpClient,
+  rotateMcpClientToken,
+  confirmCredentialAction,
+  deliverSecret,
+  nativeSecretDeliveryAvailable = false,
   now = () => Number(process.hrtime.bigint() / 1_000_000n),
   createClientHandle = () => crypto.randomBytes(32).toString('base64url'),
 }) {
@@ -71,6 +90,22 @@ function createManagementRegistryHandlers({
   }
 
   const clientHandles = new Map();
+  const actionIntents = new Map();
+  let activeProjectId;
+  let selectedRegistry;
+  const canDeliverSecret = nativeSecretDeliveryAvailable === true
+    && typeof issueMcpClient === 'function'
+    && typeof rotateMcpClientToken === 'function'
+    && typeof confirmCredentialAction === 'function'
+    && typeof deliverSecret === 'function';
+
+  function activateProject(projectId) {
+    if (activeProjectId === projectId) return;
+    clientHandles.clear();
+    actionIntents.clear();
+    selectedRegistry = undefined;
+    activeProjectId = projectId;
+  }
 
   function invalidateProjectHandles(projectId) {
     const timestamp = now();
@@ -79,9 +114,54 @@ function createManagementRegistryHandlers({
     }
   }
 
+  function readSnapshot(registryPath, projectId, safeError) {
+    return Promise.resolve().then(() => listMcpClientsWithRevision(registryPath, projectId)).then((snapshot) => {
+      if (!validRegistrySnapshot(snapshot)) throw new Error('Invalid registry snapshot.');
+      return snapshot;
+    }).catch(() => { throw safeError(); });
+  }
+
+  function createHandle(client, registryPath, projectId, revision) {
+    const summary = sanitizeClient(client, projectId);
+    const clientHandle = createClientHandle();
+    if (typeof clientHandle !== 'string' || !CLIENT_HANDLE.test(clientHandle)) throw new Error('Invalid client handle.');
+    clientHandles.set(clientHandle, Object.freeze({
+      registryPath,
+      projectId,
+      id: client.id,
+      updatedAt: client.updatedAt,
+      maskedId: summary.maskedId,
+      permissions: summary.permissions,
+      revision,
+      expiresAt: now() + CLIENT_HANDLE_TTL_MS,
+    }));
+    return Object.freeze({ ...summary, clientHandle });
+  }
+
+  function createIntent(data) {
+    const intentHandle = createClientHandle();
+    if (typeof intentHandle !== 'string' || !CLIENT_HANDLE.test(intentHandle)) throw new Error('Invalid action intent.');
+    actionIntents.set(intentHandle, Object.freeze({
+      ...data,
+      expiresAt: now() + ACTION_INTENT_TTL_MS,
+    }));
+    return intentHandle;
+  }
+
+  function consumeIntent(intentHandle, operation, projectId) {
+    const intent = actionIntents.get(intentHandle);
+    actionIntents.delete(intentHandle);
+    if (!intent || intent.operation !== operation || intent.projectId !== projectId || intent.expiresAt <= now()) {
+      throw operation === 'issue' ? safeIssueError() : safeRotateError();
+    }
+    return intent;
+  }
+
   async function listProjectClients(event, ...args) {
     assertTrustedManagementRegistryRequest(event, trustedWebContents, args);
     const [projectId] = args;
+    activateProject(projectId);
+    selectedRegistry = undefined;
     invalidateProjectHandles(projectId);
     let selection;
     try {
@@ -99,26 +179,14 @@ function createManagementRegistryHandlers({
     }
 
     try {
-      const snapshot = await listMcpClientsWithRevision(registryPath, projectId);
-      if (!validRegistrySnapshot(snapshot)) throw new Error('Invalid registry snapshot.');
+      const snapshot = await readSnapshot(registryPath, projectId, () => new Error('Invalid snapshot.'));
       const projectClients = snapshot.clients.filter((entry) => entry && entry.projectId === projectId);
-      const clients = sanitizeProjectClients(projectClients, projectId).map((client, index) => {
-        const source = projectClients[index];
-        const clientHandle = createClientHandle();
-        clientHandles.set(clientHandle, Object.freeze({
-          registryPath,
-          projectId,
-          id: source.id,
-          updatedAt: source.updatedAt,
-          maskedId: client.maskedId,
-          revision: snapshot.revision,
-          expiresAt: now() + CLIENT_HANDLE_TTL_MS,
-        }));
-        return Object.freeze({ ...client, clientHandle });
-      });
+      if (projectClients.length > 256) throw new Error('Invalid client list.');
+      selectedRegistry = Object.freeze({ registryPath, projectId });
+      const clients = projectClients.map((client) => createHandle(client, registryPath, projectId, snapshot.revision));
       return Object.freeze({ status: 'selected', clients: Object.freeze(clients) });
     } catch {
-      // Registry errors can contain local details; keep the renderer result path-free.
+      selectedRegistry = undefined;
       throw new Error('The selected MCP client registry could not be read safely.');
     }
   }
@@ -126,6 +194,7 @@ function createManagementRegistryHandlers({
   async function revokeProjectClient(event, ...args) {
     assertTrustedProjectClientRevokeRequest(event, trustedWebContents, args);
     const [projectId, clientHandle] = args;
+    activateProject(projectId);
     const entry = clientHandles.get(clientHandle);
     if (!entry || entry.projectId !== projectId || entry.expiresAt <= now()) {
       if (entry?.expiresAt <= now()) clientHandles.delete(clientHandle);
@@ -141,20 +210,19 @@ function createManagementRegistryHandlers({
       throw safeRevokeError();
     }
     if (!confirmed) {
-      const renewedHandle = createClientHandle();
-      clientHandles.set(renewedHandle, Object.freeze({ ...entry, expiresAt: now() + CLIENT_HANDLE_TTL_MS }));
+      const renewedHandle = createHandleFromEntry(entry);
       return Object.freeze({ status: 'cancelled', clientHandle: renewedHandle });
     }
 
     try {
-      const snapshot = await listMcpClientsWithRevision(entry.registryPath, projectId);
-      if (!validRegistrySnapshot(snapshot) || snapshot.revision !== entry.revision) throw safeRevokeError();
-      const client = snapshot.clients.find((candidate) => candidate?.id === entry.id
-        && candidate.projectId === projectId);
+      const snapshot = await readSnapshot(entry.registryPath, projectId, safeRevokeError);
+      if (snapshot.revision !== entry.revision) throw safeRevokeError();
+      const client = snapshot.clients.find((candidate) => candidate?.id === entry.id && candidate.projectId === projectId);
       if (!client || client.revokedAt !== null || client.updatedAt !== entry.updatedAt) throw safeRevokeError();
 
       const revoked = await revokeMcpClient(entry.registryPath, entry.id, projectId, entry.revision);
       if (!Number.isSafeInteger(revoked?.revokedAt)) throw safeRevokeError();
+      invalidateProjectHandles(projectId);
       return Object.freeze({ status: 'revoked', maskedId: entry.maskedId, revokedAt: revoked.revokedAt });
     } catch {
       // Do not forward IDs, paths, ACL diagnostics, hashes or core error text to renderer.
@@ -162,11 +230,164 @@ function createManagementRegistryHandlers({
     }
   }
 
-  return Object.freeze({ listProjectClients, revokeProjectClient });
+  function createHandleFromEntry(entry) {
+    const clientHandle = createClientHandle();
+    if (typeof clientHandle !== 'string' || !CLIENT_HANDLE.test(clientHandle)) throw safeRevokeError();
+    clientHandles.set(clientHandle, Object.freeze({ ...entry, expiresAt: now() + CLIENT_HANDLE_TTL_MS }));
+    return clientHandle;
+  }
+
+  async function issueProjectClient(event, ...args) {
+    assertTrustedProjectClientIssueRequest(event, trustedWebContents, args);
+    const [projectId, clientId, candidateUpdates, taskCoordination] = args;
+    activateProject(projectId);
+    if (!canDeliverSecret) throw new Error('Native secret delivery is unavailable.');
+    if (!selectedRegistry || selectedRegistry.projectId !== projectId) {
+      throw safeIssueError();
+    }
+
+    const { registryPath } = selectedRegistry;
+    const snapshot = await readSnapshot(registryPath, projectId, safeIssueError);
+    if (snapshot.clients.some((client) => client?.id === clientId && client.projectId === projectId)) throw safeIssueError();
+    const permissions = Object.freeze({ readProject: true, candidateUpdates, taskCoordination });
+    const intentHandle = createIntent({
+      operation: 'issue', registryPath, projectId, clientId, permissions, revision: snapshot.revision,
+    });
+
+    let confirmed;
+    try {
+      confirmed = await confirmCredentialAction({
+        operation: 'issue', maskedId: maskClientId(clientId), permissions,
+      });
+    } catch {
+      actionIntents.delete(intentHandle);
+      throw safeIssueError();
+    }
+    if (!confirmed) {
+      actionIntents.delete(intentHandle);
+      return Object.freeze({ status: 'cancelled' });
+    }
+
+    const intent = consumeIntent(intentHandle, 'issue', projectId);
+    let issued;
+    try {
+      issued = await issueMcpClient({
+        registryPath: intent.registryPath,
+        id: intent.clientId,
+        projectId: intent.projectId,
+        allowCandidateUpdates: intent.permissions.candidateUpdates,
+        allowTaskCoordination: intent.permissions.taskCoordination,
+        expectedRevision: intent.revision,
+      });
+    } catch {
+      throw safeIssueError();
+    }
+
+    invalidateProjectHandles(projectId);
+    if (!TOKEN.test(issued?.token ?? '')) return OUTCOME_UNKNOWN;
+    try {
+      await deliverSecret(issued.token, Object.freeze({ operation: 'issue', maskedId: maskClientId(clientId) }));
+    } catch {
+      return OUTCOME_UNKNOWN;
+    }
+
+    try {
+      const updated = await readSnapshot(registryPath, projectId, safeIssueError);
+      const client = updated.clients.find((entry) => entry?.id === clientId && entry.projectId === projectId);
+      if (!client || client.revokedAt !== null || client.updatedAt !== issued.client?.updatedAt) return OUTCOME_UNKNOWN;
+      const result = createHandle(client, registryPath, projectId, updated.revision);
+      return Object.freeze({ status: 'issued', client: result });
+    } catch {
+      return OUTCOME_UNKNOWN;
+    }
+  }
+
+  async function rotateProjectClient(event, ...args) {
+    assertTrustedProjectClientRotateRequest(event, trustedWebContents, args);
+    const [projectId, clientHandle] = args;
+    activateProject(projectId);
+    if (!canDeliverSecret) throw new Error('Native secret delivery is unavailable.');
+    const entry = clientHandles.get(clientHandle);
+    if (!entry || entry.projectId !== projectId || entry.expiresAt <= now()) {
+      if (entry?.expiresAt <= now()) clientHandles.delete(clientHandle);
+      throw safeRotateError();
+    }
+
+    clientHandles.delete(clientHandle);
+    const snapshot = await readSnapshot(entry.registryPath, projectId, safeRotateError);
+    const current = snapshot.clients.find((client) => client?.id === entry.id && client.projectId === projectId);
+    if (snapshot.revision !== entry.revision || !current || current.revokedAt !== null
+      || current.updatedAt !== entry.updatedAt || !samePermissions(current.permissions, entry.permissions)) {
+      throw safeRotateError();
+    }
+
+    const intentHandle = createIntent({
+      operation: 'rotate',
+      registryPath: entry.registryPath,
+      projectId,
+      clientId: entry.id,
+      maskedId: entry.maskedId,
+      permissions: entry.permissions,
+      revision: snapshot.revision,
+    });
+    let confirmed;
+    try {
+      confirmed = await confirmCredentialAction({
+        operation: 'rotate', maskedId: entry.maskedId, permissions: entry.permissions,
+      });
+    } catch {
+      actionIntents.delete(intentHandle);
+      throw safeRotateError();
+    }
+    if (!confirmed) {
+      actionIntents.delete(intentHandle);
+      return Object.freeze({ status: 'cancelled', clientHandle: createHandleFromEntry(entry) });
+    }
+
+    const intent = consumeIntent(intentHandle, 'rotate', projectId);
+    let rotated;
+    try {
+      rotated = await rotateMcpClientToken(
+        intent.registryPath, intent.clientId, intent.projectId, intent.revision,
+      );
+    } catch {
+      throw safeRotateError();
+    }
+
+    invalidateProjectHandles(projectId);
+    if (!TOKEN.test(rotated?.token ?? '')) return OUTCOME_UNKNOWN;
+    try {
+      await deliverSecret(rotated.token, Object.freeze({ operation: 'rotate', maskedId: entry.maskedId }));
+    } catch {
+      return OUTCOME_UNKNOWN;
+    }
+
+    try {
+      const updated = await readSnapshot(entry.registryPath, projectId, safeRotateError);
+      const client = updated.clients.find((candidate) => candidate?.id === entry.id && candidate.projectId === projectId);
+      if (!client || client.revokedAt !== null || client.updatedAt !== rotated.client?.updatedAt
+        || !samePermissions(client.permissions, entry.permissions)) return OUTCOME_UNKNOWN;
+      return Object.freeze({
+        status: 'rotated',
+        client: createHandle(client, entry.registryPath, projectId, updated.revision),
+      });
+    } catch {
+      return OUTCOME_UNKNOWN;
+    }
+  }
+
+  return Object.freeze({
+    listProjectClients,
+    revokeProjectClient,
+    issueProjectClient,
+    rotateProjectClient,
+    nativeSecretDeliveryAvailable: canDeliverSecret,
+  });
 }
 
 module.exports = {
+  ACTION_INTENT_TTL_MS,
   CLIENT_HANDLE_TTL_MS,
   createManagementRegistryHandlers,
-  sanitizeProjectClients,
+  sanitizeClient,
 };

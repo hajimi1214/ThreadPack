@@ -4,15 +4,18 @@ const crypto = require('node:crypto');
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_ISSUE_CLIENT_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
+  MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   assertTrustedManagementRegistryRequest,
+  assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
+  assertTrustedProjectClientRotateRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,
   isAllowedAppUrl,
-  unavailableManagementCapability,
 } = require('./security.cjs');
 
 test('only the exact packaged application URL is allowed', () => {
@@ -38,23 +41,21 @@ test('CSP hashes packaged inline scripts without enabling inline script executio
   assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline/);
 });
 
-test('credential lifecycle capability stays unavailable until its flows exist', () => {
-  assert.deepEqual(unavailableManagementCapability(), {
-    status: 'unavailable',
-    reason: 'credential-lifecycle-not-implemented',
-  });
-});
-
-test('management capability accepts only the trusted application main frame without arguments', () => {
+test('management capability reports native secret delivery separately from runtime validation', () => {
   const mainFrame = { url: APP_URL };
   const webContents = { mainFrame };
-  const handle = createManagementCapabilityHandler(webContents);
+  const handle = createManagementCapabilityHandler(webContents, true);
   const trustedEvent = { sender: webContents, senderFrame: mainFrame };
 
   assert.equal(MANAGEMENT_CAPABILITY_CHANNEL, 'threadpack:management:get-capability');
   const capability = handle(trustedEvent);
-  assert.deepEqual(capability, unavailableManagementCapability());
+  assert.deepEqual(capability, {
+    status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false,
+  });
   assert.equal(Object.isFrozen(capability), true);
+  assert.deepEqual(createManagementCapabilityHandler(webContents, false)(trustedEvent), {
+    status: 'available', nativeSecretDeliveryAvailable: false, runtimeValidated: false,
+  });
 
   const rejectedEvents = [
     { sender: {}, senderFrame: mainFrame },
@@ -69,7 +70,7 @@ test('management capability accepts only the trusted application main frame with
 
   const wrongUrlMainFrame = { url: 'threadpack://app/other.html' };
   const wrongUrlWebContents = { mainFrame: wrongUrlMainFrame };
-  const wrongUrlHandle = createManagementCapabilityHandler(wrongUrlWebContents);
+  const wrongUrlHandle = createManagementCapabilityHandler(wrongUrlWebContents, false);
   assert.throws(
     () => wrongUrlHandle({ sender: wrongUrlWebContents, senderFrame: wrongUrlMainFrame }),
     /Unauthorized management capability request/,
@@ -123,4 +124,45 @@ test('client revoke IPC accepts exactly a trusted project ID and an opaque handl
     [trustedEvent, ['project:one', 'codex']],
     [trustedEvent, ['project:one', { handle }]],
   ]) assert.throws(() => assertTrustedProjectClientRevokeRequest(event, webContents, args), /Unauthorized management revoke request/);
+});
+
+test('client issue IPC accepts only an exact project, lowercase client ID and explicit grant booleans', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+
+  assert.equal(MANAGEMENT_ISSUE_CLIENT_CHANNEL, 'threadpack:management:issue-client');
+  assert.doesNotThrow(() => assertTrustedProjectClientIssueRequest(
+    trustedEvent, webContents, ['project:one', 'codex-1', false, true],
+  ));
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['project:one', 'codex-1', false, true]],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['project:one', 'codex-1', false, true]],
+    [trustedEvent, ['project:one', 'codex-1', false]],
+    [trustedEvent, ['project:one', 'codex-1', false, true, 'extra']],
+    [trustedEvent, ['project:one\n', 'codex-1', false, true]],
+    [trustedEvent, ['project:one', 'Codex', false, true]],
+    [trustedEvent, ['project:one', 'codex-1\n', false, true]],
+    [trustedEvent, ['project:one', 'codex-1', 0, true]],
+    [trustedEvent, ['project:one', 'codex-1', false, undefined]],
+  ]) assert.throws(() => assertTrustedProjectClientIssueRequest(event, webContents, args), /Unauthorized management issue request/);
+});
+
+test('client rotate IPC accepts only an exact project and an opaque row handle', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+  const handle = 'a'.repeat(43);
+
+  assert.equal(MANAGEMENT_ROTATE_CLIENT_CHANNEL, 'threadpack:management:rotate-client');
+  assert.doesNotThrow(() => assertTrustedProjectClientRotateRequest(trustedEvent, webContents, ['project:one', handle]));
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['project:one', handle]],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['project:one', handle]],
+    [trustedEvent, ['project:one']],
+    [trustedEvent, ['project:one', handle, 'extra']],
+    [trustedEvent, ['project:one\n', handle]],
+    [trustedEvent, ['project:one', 'codex']],
+    [trustedEvent, ['project:one', { handle }]],
+  ]) assert.throws(() => assertTrustedProjectClientRotateRequest(event, webContents, args), /Unauthorized management rotate request/);
 });

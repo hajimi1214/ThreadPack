@@ -6,8 +6,10 @@ const { createManagementRegistryHandlers } = require('./management-adapter.cjs')
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_ISSUE_CLIENT_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
+  MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
@@ -91,7 +93,7 @@ async function createWindow() {
 
   ipcMain.handle(
     MANAGEMENT_CAPABILITY_CHANNEL,
-    createManagementCapabilityHandler(mainWindow.webContents),
+    createManagementCapabilityHandler(mainWindow.webContents, typeof dialog.showMessageBox === 'function'),
   );
   const managementHandlers = createManagementRegistryHandlers({
     trustedWebContents: mainWindow.webContents,
@@ -110,6 +112,48 @@ async function createWindow() {
       const { revokeMcpClient } = await registryModule;
       return revokeMcpClient(registryPath, id, projectId, expectedRevision);
     },
+    issueMcpClient: async (options) => {
+      registryModule ??= import(registryModuleUrl);
+      const { issueMcpClient } = await registryModule;
+      return issueMcpClient(options);
+    },
+    rotateMcpClientToken: async (registryPath, id, projectId, expectedRevision) => {
+      registryModule ??= import(registryModuleUrl);
+      const { rotateMcpClientToken } = await registryModule;
+      return rotateMcpClientToken(registryPath, id, projectId, expectedRevision);
+    },
+    nativeSecretDeliveryAvailable: typeof dialog.showMessageBox === 'function',
+    confirmCredentialAction: async ({ operation, maskedId, permissions }) => {
+      const isIssue = operation === 'issue';
+      const grants = [
+        'Read project data',
+        ...(permissions.candidateUpdates ? ['Create candidate updates'] : []),
+        ...(permissions.taskCoordination ? ['Coordinate tasks'] : []),
+      ].join('\n');
+      const result = await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        title: isIssue ? 'Issue MCP client access?' : 'Rotate MCP client token?',
+        message: isIssue ? `Issue access for ${maskedId}?` : `Replace the token for ${maskedId}?`,
+        detail: isIssue
+          ? `The client will receive these grants:\n${grants}`
+          : `The existing token becomes invalid immediately. Existing grants are preserved:\n${grants}`,
+        buttons: ['Cancel', isIssue ? 'Issue access' : 'Rotate token'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+      });
+      return result.response === 1;
+    },
+    deliverSecret: async (token, { operation, maskedId }) => dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'One-time MCP client token',
+      message: `${operation === 'issue' ? 'Issued' : 'Rotated'} token for ${maskedId}`,
+      detail: token,
+      buttons: ['Close'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    }),
     confirmRevoke: async (maskedId) => {
       const result = await dialog.showMessageBox(mainWindow, {
         type: 'warning',
@@ -126,6 +170,8 @@ async function createWindow() {
   });
   ipcMain.handle(MANAGEMENT_REGISTRY_CHANNEL, managementHandlers.listProjectClients);
   ipcMain.handle(MANAGEMENT_REVOKE_CLIENT_CHANNEL, managementHandlers.revokeProjectClient);
+  ipcMain.handle(MANAGEMENT_ISSUE_CLIENT_CHANNEL, managementHandlers.issueProjectClient);
+  ipcMain.handle(MANAGEMENT_ROTATE_CLIENT_CHANNEL, managementHandlers.rotateProjectClient);
 
   denyExternalNavigation(mainWindow);
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));

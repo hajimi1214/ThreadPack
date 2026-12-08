@@ -42,6 +42,9 @@ interface ProjectClientRegistryState {
 interface DesktopManagementHost {
   listProjectClients?: (projectId: string) => Promise<unknown>;
   revokeProjectClient?: (projectId: string, clientHandle: string) => Promise<unknown>;
+  issueProjectClient?: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
+  rotateProjectClient?: (projectId: string, clientHandle: string) => Promise<unknown>;
+  getManagementCapability?: () => Promise<unknown>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,6 +122,11 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
+  const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
+  const [managedClientId, setManagedClientId] = useState('');
+  const [managedCandidateUpdates, setManagedCandidateUpdates] = useState(false);
+  const [managedTaskCoordination, setManagedTaskCoordination] = useState(false);
+  const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate'; status: 'pending' | 'success' | 'unknown' | 'error' } | null>(null);
   const registryActionPending = useRef(false);
   const registryRequest = useRef(0);
   const currentProjectId = useRef(projectId);
@@ -161,6 +169,16 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
   useEffect(() => {
+    let active = true;
+    const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    void host?.getManagementCapability?.().then(capability => {
+      if (active) setNativeSecretDeliveryAvailable(isRecord(capability)
+        && capability.nativeSecretDeliveryAvailable === true);
+    }).catch(() => { if (active) setNativeSecretDeliveryAvailable(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -173,6 +191,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     ++registryRequest.current;
     setRegistryState(null);
     setRegistryAction(null);
+    setCredentialAction(null);
     return () => { ++registryRequest.current; };
   }, [projectId]);
   useEffect(() => {
@@ -189,8 +208,10 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     const request = ++registryRequest.current;
     setRegistryState({ projectId, status: 'loading', clients: [] });
     try {
-      const clients = projectClientSummaries(await host.listProjectClients(projectId), projectId);
+      const response = await host.listProjectClients(projectId);
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      if (isRecord(response) && response.status === 'cancelled') { setRegistryState(null); return; }
+      const clients = projectClientSummaries(response, projectId);
       setRegistryState({ projectId, status: 'ready', clients });
     } catch {
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
@@ -198,6 +219,77 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     }
   }
 
+  function applyManagedClientResult(result: unknown, expectedStatus: 'issued' | 'rotated') {
+    if (!isRecord(result) || result.status !== expectedStatus || !isRecord(result.client)) throw new Error('Invalid client lifecycle response');
+    const [client] = projectClientSummaries({ clients: [result.client] }, projectId);
+    if (!client) throw new Error('Invalid client lifecycle summary');
+    // Any registry mutation invalidates every handle from the previous revision.
+    setRegistryState(null);
+  }
+
+  async function issueManagedClient() {
+    const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    if (!nativeSecretDeliveryAvailable || typeof host?.issueProjectClient !== 'function'
+      || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(managedClientId) || registryActionPending.current) return;
+    const request = registryRequest.current;
+    registryActionPending.current = true;
+    setCredentialAction({ projectId, operation: 'issue', status: 'pending' });
+    try {
+      const result: unknown = await host.issueProjectClient(projectId, managedClientId, managedCandidateUpdates, managedTaskCoordination);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      if (isRecord(result) && result.status === 'cancelled') { setCredentialAction(null); return; }
+      if (isRecord(result) && result.status === 'OUTCOME_UNKNOWN') {
+        setRegistryState(null);
+        setCredentialAction({ projectId, operation: 'issue', status: 'unknown' });
+        return;
+      }
+      applyManagedClientResult(result, 'issued');
+      setCredentialAction({ projectId, operation: 'issue', status: 'success' });
+      setManagedClientId('');
+    } catch {
+      if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setCredentialAction({ projectId, operation: 'issue', status: 'error' });
+      }
+    } finally {
+      registryActionPending.current = false;
+    }
+  }
+
+  async function rotateManagedClient(client: ProjectClientSummary) {
+    const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    if (!nativeSecretDeliveryAvailable || typeof host?.rotateProjectClient !== 'function'
+      || client.revokedAt !== null || registryActionPending.current) return;
+    const request = registryRequest.current;
+    registryActionPending.current = true;
+    setCredentialAction({ projectId, operation: 'rotate', status: 'pending' });
+    try {
+      const result: unknown = await host.rotateProjectClient(projectId, client.clientHandle);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      if (isRecord(result) && result.status === 'cancelled'
+        && typeof result.clientHandle === 'string' && /^[A-Za-z0-9_-]{43}$/.test(result.clientHandle)) {
+        setRegistryState(current => current?.projectId === projectId && current.status === 'ready'
+          ? { ...current, clients: current.clients.map(row => row.clientHandle === client.clientHandle
+            ? { ...row, clientHandle: result.clientHandle as string }
+            : row) }
+          : current);
+        setCredentialAction(null);
+        return;
+      }
+      if (isRecord(result) && result.status === 'OUTCOME_UNKNOWN') {
+        setRegistryState(null);
+        setCredentialAction({ projectId, operation: 'rotate', status: 'unknown' });
+        return;
+      }
+      applyManagedClientResult(result, 'rotated');
+      setCredentialAction({ projectId, operation: 'rotate', status: 'success' });
+    } catch {
+      if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setCredentialAction({ projectId, operation: 'rotate', status: 'error' });
+      }
+    } finally {
+      registryActionPending.current = false;
+    }
+  }
   async function revokeProjectClient(client: ProjectClientSummary) {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
     if (typeof host?.revokeProjectClient !== 'function' || client.revokedAt !== null || registryActionPending.current) return;
@@ -219,12 +311,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       }
       if (!isRecord(result) || result.status !== 'revoked' || result.maskedId !== client.maskedId
         || !Number.isSafeInteger(result.revokedAt)) throw new Error('Invalid client revoke response');
-      const revokedAt = result.revokedAt as number;
-      setRegistryState(current => current?.projectId === projectId && current.status === 'ready'
-        ? { ...current, clients: current.clients.map(row => row.clientHandle === client.clientHandle
-          ? { ...row, updatedAt: revokedAt, revokedAt }
-          : row) }
-        : current);
+      setRegistryState(null);
       setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
@@ -305,7 +392,13 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
             {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading : t.mcpRegistrySelect}
           </button>}
         </div>
-        {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
+        {nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready' && <div className="mcp-registry-issue">
+          <label><span>{t.mcpRegistryNewClientId}</span><input value={managedClientId} onChange={event => setManagedClientId(event.target.value)} autoComplete="off" maxLength={64} /></label>
+          <label><input type="checkbox" checked={managedCandidateUpdates} onChange={event => setManagedCandidateUpdates(event.target.checked)} />{t.mcpRegistryCandidatePermission}</label>
+          <label><input type="checkbox" checked={managedTaskCoordination} onChange={event => setManagedTaskCoordination(event.target.checked)} />{t.mcpRegistryTaskPermission}</label>
+          <button className="button secondary small" type="button" disabled={registryActionPending.current || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(managedClientId)} onClick={() => void issueManagedClient()}>{credentialAction?.status === 'pending' && credentialAction.operation === 'issue' ? t.mcpRegistryIssuing : t.mcpRegistryIssue}</button>
+          <p className="mcp-registry-revoke-warning">{t.mcpRegistrySecretDeliveryNotice}</p>
+        </div>}        {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
         {visibleRegistryState?.status === 'loading' && <p className="mcp-registry-message" role="status">{t.mcpRegistryLoading}</p>}
         {visibleRegistryState?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryFailed}</p>}
         {visibleRegistryState?.status === 'ready' && (visibleRegistryState.clients.length === 0
@@ -328,6 +421,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
               <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
               {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
             </dl>
+            {client.revokedAt === null && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && <button
+              className="button secondary small mcp-registry-revoke" type="button" disabled={registryActionPending.current}
+              onClick={() => void rotateManagedClient(client)}>{credentialAction?.status === 'pending' && credentialAction.operation === 'rotate' ? t.mcpRegistryRotating : t.mcpRegistryRotate}</button>}
             {client.revokedAt === null && typeof registryHost?.revokeProjectClient === 'function' && <button
               className="button secondary small mcp-registry-revoke" type="button"
               disabled={visibleRegistryAction?.status === 'pending'}
@@ -340,6 +436,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
         {registryAvailable && <p className="mcp-registry-revoke-warning">{t.mcpRegistryRevokeWarning}</p>}
         {visibleRegistryAction?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryRevokeFailed}</p>}
         {visibleRegistryAction?.status === 'success' && <p className="mcp-registry-message" role="status">{t.mcpRegistryRevokeSuccess}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'success' && <p className="mcp-registry-message" role="status">{t.mcpRegistryCredentialSuccess}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'unknown' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryOutcomeUnknown}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryCredentialFailed}</p>}
       </section>
       <fieldset className="mcp-setup-permissions">
         <legend>{t.mcpSetupIdentity}</legend>

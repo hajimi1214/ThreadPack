@@ -146,6 +146,37 @@ test('registry revisions reject stale revocation after any scoped or secret chan
   assert.ok(revoked.revokedAt !== null, 'A matching revision must allow the requested revocation.');
 });
 
+test('issue and rotate require the matching locked registry revision before changing credentials', async () => {
+  const registryPath = join(folder, 'issue-rotate-revision-registry.json');
+  const projectId = 'issue-rotate-project';
+  const existing = await issueMcpClient({ registryPath, id: 'existing', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const initial = await listMcpClientsWithRevision(registryPath, projectId);
+  await issue(registryPath, 'concurrent', projectId);
+  const changedBytes = await readFile(registryPath);
+
+  await assert.rejects(issueMcpClient({ registryPath, id: 'candidate', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false, expectedRevision: initial.revision }), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(changedBytes), 'A stale issue must preserve registry bytes.');
+  await assert.rejects(rotateMcpClientToken(registryPath, 'existing', projectId, initial.revision), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(changedBytes), 'A stale rotation must preserve registry bytes.');
+
+  const current = await listMcpClientsWithRevision(registryPath, projectId);
+  const issued = await issueMcpClient({ registryPath, id: 'candidate', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false, expectedRevision: current.revision });
+  await authenticate(registryPath, 'candidate', projectId, issued.token);
+  const afterIssue = await listMcpClientsWithRevision(registryPath, projectId);
+  const beforeDuplicate = await readFile(registryPath);
+  await assert.rejects(issueMcpClient({ registryPath, id: 'candidate', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false, expectedRevision: afterIssue.revision }),
+  { message: 'That MCP client ID already exists. Use rotate or revoke.' });
+  assert.ok((await readFile(registryPath)).equals(beforeDuplicate), 'Duplicate issue must preserve registry bytes.');
+
+  const rotated = await rotateMcpClientToken(registryPath, 'existing', projectId, afterIssue.revision);
+  await assert.rejects(authenticate(registryPath, 'existing', projectId, existing.token), /credential is invalid/);
+  await authenticate(registryPath, 'existing', projectId, rotated.token);
+});
+
 test('CLI project guards scope client lists, reject cross-project writes without stdout, and retain old commands', async () => {
   const registryPath = join(folder, 'cli-registry.json');
   const token = await issue(registryPath, 'cli-a', 'cli-project-a');
