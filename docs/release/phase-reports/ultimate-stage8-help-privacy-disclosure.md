@@ -4,7 +4,7 @@ Status: **IMPLEMENTED; runtime rendering NOT VERIFIED.** Stage 8 remains **IN PR
 
 ## Change
 
-The Help dialog privacy notice now explains this across the five supported locales to preserve the existing local-storage explanation and disclose that an AI memory request sends project status, confirmed-fact summaries and only explicitly selected conversation excerpts to the configured endpoint. It also states that AI results remain proposals until reviewed. These details were already shown beside the AI memory request; surfacing them in Help makes the Stage 8 privacy/safety explanation available before that workflow is used.
+The Help dialog privacy notice preserves the local-storage explanation and now also discloses that an AI memory request sends project status, confirmed-fact summaries and only explicitly selected conversation excerpts to the configured endpoint. It also states that AI results remain proposals until reviewed. These details were already shown beside the AI memory request; surfacing them in Help makes the Stage 8 privacy/safety explanation available before that workflow is used.
 
 ## Verification
 
