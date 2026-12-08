@@ -1,0 +1,12 @@
+{
+  "format": "threadpack_candidate_inventory_recheck",
+  "version": 1,
+  "observedAt": "2026-12-08T13:51:54.432Z",
+  "sourceCommit": "3ffd312278781456150ee9ea4a66be1b0b1e3c05",
+  "manifestCommit": "3ffd312278781456150ee9ea4a66be1b0b1e3c05",
+  "trackedInputCount": 1643,
+  "manifestInputCount": 1643,
+  "exactPathSet": true,
+  "rawContentMismatches": 0,
+  "statement": "This repeat inventory check only re-evaluates tracked input paths and raw-byte hashes. It does not overwrite or change the prior candidate-validation-summary.json status."
+}
