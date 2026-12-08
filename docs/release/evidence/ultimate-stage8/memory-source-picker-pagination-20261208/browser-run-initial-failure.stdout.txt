@@ -1,0 +1,8 @@
+Running 1 test using 1 worker
+x 1 [chromium] > tests/browser/project-session-pagination.spec.ts:408:1 > memory source selectors paginate independently and retain full historical context (15.1s)
+
+FAILED in step: each selector exposes thirty sessions per page and four pages
+Assertion expected 16 options, received 17.
+The extra option was the selected off-page session retained by SessionChoicePicker. The test helper was corrected to count an explicit data-selected-fallback option; implementation behavior matched the intended retention requirement.
+
+Exit code: 1

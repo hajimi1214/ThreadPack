@@ -1,0 +1,11 @@
+> threadpack@1.7.1 test:e2e
+> playwright test --grep memory source selectors paginate independently
+
+Running 1 test using 1 worker
+ok 1 [chromium] > tests/browser/project-session-pagination.spec.ts:411:1 > memory source selectors paginate independently and retain full historical context (12.5s)
+1 passed (59.9s)
+
+Exit code: 0
+THREADPACK_BROWSER=chromium
+THREADPACK_TEST_PORT=4319
+Retries: 0 (CI unset)

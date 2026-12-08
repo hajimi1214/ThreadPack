@@ -39,6 +39,7 @@ interface Props {
 
 const MAX_AI_SESSIONS = 4;
 const AI_SESSION_PAGE_SIZE = 30;
+const MEMORY_SOURCE_SESSION_PAGE_SIZE = 30;
 const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
@@ -46,6 +47,67 @@ const MEMORY_TIMELINE_PAGE_SIZE = 50;
 const EVIDENCE_MESSAGE_PAGE_SIZE = 100;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
+
+interface SessionChoicePickerProps {
+  choices: SessionState[];
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  label: string;
+  placeholder: string;
+  searchLabel: string;
+  paginationLabel: string;
+  unavailableLabel: string;
+  locale: Lang;
+  t: Record<TranslationKey, string>;
+}
+
+function SessionChoicePicker({ choices, value, onChange, disabled = false, label, placeholder, searchLabel,
+  paginationLabel, unavailableLabel, locale, t }: SessionChoicePickerProps) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const filtered = useMemo(() => {
+    const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
+    return normalizedQuery ? choices.filter(choice =>
+      choice.title.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery)) : choices;
+  }, [choices, locale, query]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / MEMORY_SOURCE_SESSION_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = filtered.slice(currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE,
+    (currentPage + 1) * MEMORY_SOURCE_SESSION_PAGE_SIZE);
+  const selectedChoice = value ? choices.find(choice => choice.id === value) : undefined;
+
+  useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [currentPage, page]);
+
+  return <div className="memory-source-session-picker">
+    <label className="memory-source-session-search"><span>{searchLabel}</span><input type="search" maxLength={1000} value={query} disabled={disabled}
+      onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
+    <label><span>{label}</span><select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+      <option value="">{placeholder}</option>
+      {visible.map(choice => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
+      {value && !visible.some(choice => choice.id === value) && <option value={value} data-selected-fallback="true">
+        {selectedChoice?.title ?? `${value} · ${unavailableLabel}`}
+      </option>}
+    </select></label>
+    <div className="memory-source-session-range memory-wide" role="status" aria-live="polite">
+      {t.projectSessionRange
+        .replace('{start}', number.format(filtered.length ? currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE + 1 : 0))
+        .replace('{end}', number.format(currentPage * MEMORY_SOURCE_SESSION_PAGE_SIZE + visible.length))
+        .replace('{total}', number.format(filtered.length))}
+    </div>
+    {pageCount > 1 && <nav className="memory-source-session-pagination memory-wide" aria-label={paginationLabel}>
+      <button type="button" className="button secondary small" disabled={disabled || currentPage === 0}
+        onClick={() => setPage(currentPage - 1)}>{t.prev}</button>
+      <span aria-live="polite">{t.projectSessionPage
+        .replace('{page}', number.format(currentPage + 1)).replace('{pages}', number.format(pageCount))}</span>
+      <button type="button" className="button secondary small" disabled={disabled || currentPage + 1 >= pageCount}
+        onClick={() => setPage(currentPage + 1)}>{t.next}</button>
+    </nav>}
+  </div>;
+}
 
 function diagnosticMessage(value: unknown, fallback: string): string {
   if (value instanceof Error) return value.message;
@@ -1009,10 +1071,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
       {evidenceKind === 'conversation' && <>
-        <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} disabled={evidenceControlsBusy} onChange={event => selectEvidenceSession(event.target.value)}>
-          <option value="">{t.memoryChooseSession}</option>{sessionChoices.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
-          {evidenceSessionId && !currentProjectSession.has(evidenceSessionId) && <option value={evidenceSessionId}>{evidenceSessionId} · {t.memoryEvidenceUnavailable}</option>}
-        </select></label>
+        <SessionChoicePicker choices={sessionChoices} value={evidenceSessionId} onChange={selectEvidenceSession}
+          disabled={evidenceControlsBusy} label={t.memorySession} placeholder={t.memoryChooseSession}
+          searchLabel={t.memoryEvidenceSessionSearch} paginationLabel={t.memoryEvidenceSessionPagination}
+          unavailableLabel={t.memoryEvidenceUnavailable} locale={lang} t={t} />
         <label><span>{t.memoryVersion}</span><select value={evidenceVersion} disabled={evidenceControlsBusy || !evidenceRevisionsReady} onChange={event => selectEvidenceVersion(Number(event.target.value))}>
           {evidenceRevisions.map(revision => <option key={revision.version} value={revision.version}>{t.projectVersion} {revision.version}{revision.current ? ` · ${t.projectCurrent}` : ''}</option>)}
           {!evidenceRevisions.some(revision => revision.version === evidenceVersion) && <option value={evidenceVersion}>{t.projectVersion} {evidenceVersion} · {evidenceRevisionsFailed ? t.memoryEvidenceFailed : evidenceRevisionsReady ? t.memoryEvidenceUnavailable : t.projectWorking}</option>}
@@ -1274,7 +1336,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <label><span>{t.memoryContextStatusFilter}</span><select value={filterStatus ?? 'all'} onChange={event => setFilterStatus(event.target.value as MemoryProjectionFilters['status'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="active">{t.memoryFilterActive}</option><option value="terminal">{t.memoryFilterTerminal}</option>{(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'] as MemoryStatus[]).map(status => <option key={status} value={status}>{memoryStatusLabel(status, t)}</option>)}</select></label>
         <label><span>{t.memoryContextTrustFilter}</span><select value={filterTrust} onChange={event => setFilterTrust(event.target.value as typeof filterTrust)}><option value="all">{t.memoryFilterAll}</option><option value="authenticated">{t.memoryTrustAuthenticated}</option><option value="unverified">{t.memoryTrustUnverified}</option><option value="ai-proposal">{t.memoryTrustAIProposal}</option></select></label>
         <label><span>{t.memoryContextFactFilter}</span><input maxLength={200} value={filterFactId} onChange={event => setFilterFactId(event.target.value.trim())} /></label>
-        <label><span>{t.memoryContextSourceFilter}</span><select value={filterSession} onChange={event => { setFilterSession(event.target.value); setFilterVersion(undefined); }}><option value="">{t.memoryFilterAll}</option>{sessionChoices.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}</select></label>
+        <SessionChoicePicker choices={sessionChoices} value={filterSession}
+          onChange={sessionId => { setFilterSession(sessionId); setFilterVersion(undefined); }}
+          label={t.memoryContextSourceFilter} placeholder={t.memoryFilterAll}
+          searchLabel={t.memoryContextSessionSearch} paginationLabel={t.memoryContextSessionPagination}
+          unavailableLabel={t.memoryEvidenceUnavailable} locale={lang} t={t} />
         {filterSession && <label><span>{t.memoryContextVersionFilter}</span><select value={filterVersion ?? ''} onChange={event => setFilterVersion(event.target.value ? Number(event.target.value) : undefined)}><option value="">{t.memoryFilterAll}</option>{Array.from({ length: currentProjectSession.get(filterSession)?.currentVersion ?? 1 }, (_, index) => index + 1).map(version => <option key={version} value={version}>v{version}</option>)}</select></label>}
         <label><span>{t.memoryContextSourceKind}</span><select value={filterSourceKind} onChange={event => setFilterSourceKind(event.target.value as MemoryProjectionFilters['sourceKind'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option></select></label>
         <label><span>{t.memoryContextSourceReference}</span><input maxLength={1000} value={filterSourceReference} onChange={event => setFilterSourceReference(event.target.value)} /></label>

@@ -1,0 +1,82 @@
+{
+  "recordedAt": "2026-12-08T13:52:21.8751107+08:00",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "baseHead": "2650cb6bbf1eae01d70c8db54c93f0fd26cca0b8",
+  "remote": "https://github.com/hajimi1214/ThreadPack.git",
+  "verification": {
+    "browser": {
+      "passed": 1,
+      "exitCode": 0,
+      "testDuration": "12.5s",
+      "playwrightDuration": "59.9s",
+      "result": "PASSED",
+      "workers": 1,
+      "failed": 0,
+      "command": "$env:THREADPACK_BROWSER='chromium'; $env:THREADPACK_TEST_PORT='4319'; npm run test:e2e -- --grep \"memory source selectors paginate independently\""
+    },
+    "typescriptCheck": {
+      "result": "PASSED",
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    "firstBrowserAttempt": {
+      "cause": "Test helper expected only visible options; picker correctly retained the selected off-page value as an additional fallback option. Updated the helper to count the explicit fallback.",
+      "result": "FAILED",
+      "sameTest": true,
+      "passed": 0,
+      "failed": 1
+    }
+  },
+  "review": {
+    "agentType": "code-reviewer",
+    "result": "No blocking findings",
+    "note": "Suggested wrapper layout was addressed with explicit CSS for memory-form, memory-context-filters and narrow viewport."
+  },
+  "unverified": [
+    "Data-reduction page clamp was not separately exercised.",
+    "Firefox/WebKit and full browser suite were not run.",
+    "Production build, manual assistive-technology review and real-client validation were not run."
+  ],
+  "inputs": [
+    {
+      "path": "src/projects/ProjectMemoryPanel.tsx",
+      "bytes": 98504,
+      "sha256": "0655958522755c7b492fe5826486aacd3f565d3b619ed53cbcfac4bdd15e85b7"
+    },
+    {
+      "path": "src/projects/projects.css",
+      "bytes": 38573,
+      "sha256": "f4d5ac33b0aefc8bd8459c1098b83dd31a81cee058712782b6ff9f249d9863aa"
+    },
+    {
+      "path": "tests/browser/project-session-pagination.spec.ts",
+      "bytes": 31755,
+      "sha256": "1dd968ef1cf7847336f5ce93db99d93f92e7477ffc0e92a0021b80e1a12e39d4"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51799,
+      "sha256": "bec0598e48f9a25b2c641b22301c9b8ab35944f3d7f577fcc87bbb24440181fa"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49558,
+      "sha256": "597ea6add9c8fda5669962ad850a9b8ba3a4d1b03d828ffea26be5e52b1d1b5b"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 65576,
+      "sha256": "23bb1f81558e937eeaa7ae82d7c9e83abc09bf6a7d5350e6db976db9bb2e1dbc"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 60122,
+      "sha256": "92a2d8c8af53431f7df5460a543cfbe3e70eaaad72b2b7ca6693308742dda707"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 58443,
+      "sha256": "de8069cab2ddb8f9497671b7207cc8799e4e73abd45080cbe36b49c8da9d81d1"
+    }
+  ]
+}

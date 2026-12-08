@@ -1,0 +1,5 @@
+warning: in the working copy of 'src/locales/en.ts', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/locales/es.ts', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/locales/fr.ts', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/locales/ja.ts', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/locales/zh.ts', CRLF will be replaced by LF the next time Git touches it

@@ -1,0 +1,1 @@
+initial targeted Chromium run: 0 passed, 1 failed, exit 1; helper expected only visible options and did not count the intentional selected fallback.

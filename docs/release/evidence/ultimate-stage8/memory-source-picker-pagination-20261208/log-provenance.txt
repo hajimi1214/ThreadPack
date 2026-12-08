@@ -1,0 +1,1 @@
+These short text files preserve the actual Playwright command outcomes as presented by the command runner. Full process output and warning lines are retained in the parent task transcript; no trace or browser screenshots were retained for the final passing run.

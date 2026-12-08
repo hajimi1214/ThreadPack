@@ -123,6 +123,28 @@ async function expectPage(dialog: Locator, lang: Lang, page: number, total: numb
   else await expect(navigation.getByRole('button', { name: t.next, exact: true })).toBeEnabled();
 }
 
+function localizedPickerLabel(lang: Lang, key: string): string {
+  const value = (dictionary(lang) as unknown as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : key;
+}
+
+async function expectMemoryPickerPage(select: Locator, navigation: Locator, lang: Lang,
+  page: number, totalPages: number, visibleSessions: number): Promise<void> {
+  const t = dictionary(lang);
+  const number = new Intl.NumberFormat(lang);
+  // Both source selects include one permanent "all/choose" option; an off-page
+  // controlled value adds one explicit fallback option.
+  const selectedFallbacks = await select.locator('option[data-selected-fallback="true"]').count();
+  const optionCount = await select.locator('option').count();
+  expect(optionCount).toBe(visibleSessions + 1 + selectedFallbacks);
+  await expect(navigation).toContainText(t.projectSessionPage
+    .replace('{page}', number.format(page + 1)).replace('{pages}', number.format(totalPages)));
+  if (page === 0) await expect(navigation.getByRole('button', { name: t.prev, exact: true })).toBeDisabled();
+  else await expect(navigation.getByRole('button', { name: t.prev, exact: true })).toBeEnabled();
+  if (page + 1 >= totalPages) await expect(navigation.getByRole('button', { name: t.next, exact: true })).toBeDisabled();
+  else await expect(navigation.getByRole('button', { name: t.next, exact: true })).toBeEnabled();
+}
+
 // Delay only delivery of a genuine successful IDB result. Data and transaction completion stay real.
 async function holdNextRead(page: Page, kind: 'sessions' | 'history'): Promise<void> {
   await page.evaluate(mode => {
@@ -383,5 +405,126 @@ test('saved project conversations page beyond 100 without stale results or chang
     await query.fill('');
     await expectPage(dialog, 'en', 0, 100, allIds.slice(0, 100));
     expect(await storedSnapshot(page)).toEqual(afterRefresh);
+  });
+});
+
+test('memory source selectors paginate independently and retain full historical context', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.locator('.project-dialog');
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await dialog.getByRole('textbox', { name: 'Project name', exact: true }).first().fill(otherProjectName);
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const otherProject = dialog.locator('.project-list-item').filter({ hasText: otherProjectName });
+  await expect(otherProject).toHaveClass(/active/);
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'synthetic-session-pagination.jsonl', mimeType: 'application/x-ndjson',
+    buffer: Buffer.from(await paginationBackup()) });
+  const restore = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true })
+    .getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(restore).toBeEnabled({ timeout: 30_000 });
+  await restore.click();
+  const project = dialog.locator('.project-list-item').filter({ hasText: projectName });
+  await expect(project).toHaveClass(/active/, { timeout: 30_000 });
+
+  const english = dictionary('en');
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const evidenceSelect = form.getByRole('combobox', { name: english.memorySession, exact: true });
+  const evidenceSearch = form.getByLabel(localizedPickerLabel('en', 'memoryEvidenceSessionSearch'), { exact: true });
+  const evidenceNavigation = form.getByRole('navigation', {
+    name: localizedPickerLabel('en', 'memoryEvidenceSessionPagination'), exact: true,
+  });
+  const contextSelect = dialog.getByRole('combobox', { name: english.memoryContextSourceFilter, exact: true });
+  const contextSearch = dialog.getByLabel(localizedPickerLabel('en', 'memoryContextSessionSearch'), { exact: true });
+  const contextNavigation = dialog.getByRole('navigation', {
+    name: localizedPickerLabel('en', 'memoryContextSessionPagination'), exact: true,
+  });
+
+  await test.step('each selector exposes thirty sessions per page and four pages', async () => {
+    await expectMemoryPickerPage(evidenceSelect, evidenceNavigation, 'en', 0, 4, 30);
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+
+    for (let index = 0; index < 3; index++) {
+      await evidenceNavigation.getByRole('button', { name: english.next, exact: true }).click();
+    }
+    await expectMemoryPickerPage(evidenceSelect, evidenceNavigation, 'en', 3, 4, 15);
+    // Moving the evidence picker does not move the independent context picker.
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+  });
+
+  await test.step('the evidence picker keeps an off-page selection through paging and search', async () => {
+    await evidenceSelect.selectOption(oldSessionId);
+    await expect(evidenceSelect).toHaveValue(oldSessionId);
+    await evidenceNavigation.getByRole('button', { name: english.prev, exact: true }).click();
+    await expectMemoryPickerPage(evidenceSelect, evidenceNavigation, 'en', 2, 4, 30);
+    const evidenceFallback = evidenceSelect.locator(`option[value="${oldSessionId}"]`);
+    await expect(evidenceFallback).toHaveCount(1);
+    await expect(evidenceFallback).toContainText('Saved pagination conversation 000');
+
+    await evidenceSearch.fill('Saved pagination conversation 104');
+    await expect(evidenceSelect).toHaveValue(oldSessionId);
+    await expect(evidenceSelect.locator(`option[value="pagination-104"]`)).toHaveCount(1);
+    await expect(evidenceSelect.locator(`option[value="${oldSessionId}"]`)).toContainText('Saved pagination conversation 000');
+    // One matching result plus the permanent choice and selected fallback proves
+    // the search returned to its first page while preserving the selected ID.
+    await expect(evidenceSelect.locator('option')).toHaveCount(3);
+    await expect(contextSearch).toHaveValue('');
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+  });
+
+  await test.step('the context picker has its own page and query and keeps its selected fallback', async () => {
+    for (let index = 0; index < 3; index++) {
+      await contextNavigation.getByRole('button', { name: english.next, exact: true }).click();
+    }
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 3, 4, 15);
+    // The evidence picker remains filtered independently on its single result.
+    await expect(evidenceSearch).toHaveValue('Saved pagination conversation 104');
+    await expect(evidenceSelect).toHaveValue(oldSessionId);
+
+    await contextSelect.selectOption(oldSessionId);
+    await expect(contextSelect).toHaveValue(oldSessionId);
+    await contextNavigation.getByRole('button', { name: english.prev, exact: true }).click();
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 2, 4, 30);
+    const contextFallback = contextSelect.locator(`option[value="${oldSessionId}"]`);
+    await expect(contextFallback).toHaveCount(1);
+    await expect(contextFallback).toContainText('Saved pagination conversation 000');
+
+    await contextSearch.fill('Saved pagination conversation 001');
+    await expect(contextSelect).toHaveValue(oldSessionId);
+    await expect(contextSelect.locator('option[value="pagination-001"]')).toHaveCount(1);
+    await expect(contextSelect.locator(`option[value="${oldSessionId}"]`)).toContainText('Saved pagination conversation 000');
+    await expect(contextSelect.locator('option')).toHaveCount(3);
+    await expect(evidenceSearch).toHaveValue('Saved pagination conversation 104');
+    await expect(evidenceSelect).toHaveValue(oldSessionId);
+  });
+
+  await test.step('switching projects clears both selector queries and pages', async () => {
+    await otherProject.click();
+    await expect(otherProject).toHaveClass(/active/);
+    await expect(contextSearch).toHaveValue('');
+    await expect(contextSelect).toHaveValue('');
+
+    await project.click();
+    await expect(project).toHaveClass(/active/);
+    await expect(contextSearch).toHaveValue('');
+    await expect(contextSelect).toHaveValue('');
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    await expect(evidenceSearch).toHaveValue('');
+    await expectMemoryPickerPage(evidenceSelect, evidenceNavigation, 'en', 0, 4, 30);
+  });
+
+  await test.step('context generation still resolves the oldest historical source', async () => {
+    await dialog.getByRole('button', { name: english.memoryContextGenerate, exact: true }).click();
+    const output = dialog.getByRole('textbox', { name: english.memoryContextTitle, exact: true });
+    await expect(output).toBeVisible();
+    const generated = await output.inputValue();
+    expect(generated).toContain('Saved pagination conversation 000');
+    expect(generated).toContain('v1 / pagination-message');
+    expect(generated).toContain('historical version');
+    expect(generated).toContain(historicalMarker);
   });
 });
