@@ -177,7 +177,7 @@ const fr: Record<TranslationKey, string> = {
   help3Title: "03 / Exporter",
   help3: "Téléchargez la conversation nettoyée ou ajoutez des notes pour créer un dossier de reprise.",
   helpPrivacy: "Traitement local",
-  helpPrivacyText: "Le texte reste dans cet onglet, sauf si vous l’enregistrez explicitement dans la bibliothèque locale.",
+  helpPrivacyText: "Le texte reste dans cet onglet, sauf si vous l’enregistrez explicitement dans la bibliothèque locale. Si vous utilisez la mémoire IA, l’état du projet, les résumés des faits confirmés et uniquement les extraits sélectionnés sont envoyés au point de terminaison configuré ; les résultats de l’IA restent des propositions jusqu’à vérification.",
   helpLimits: "Avant de partager",
   helpLimitsText: 'Le masquage peut manquer des identifiants. Une URL sans données d’image ne permet pas de récupérer celle-ci. Les exports nettoyés omettent les images supprimées et le texte coupé ; téléchargez l’original pour conserver ses octets.',
   processing: "Application du nettoyage…",

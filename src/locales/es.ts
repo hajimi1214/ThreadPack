@@ -177,7 +177,7 @@ const es: Record<TranslationKey, string> = {
   help3Title: "03 / Exportar",
   help3: "Descarga la conversación limpia o añade notas para crear un traspaso.",
   helpPrivacy: "Procesamiento local",
-  helpPrivacyText: "El texto permanece en esta pestaña, salvo que lo guardes explícitamente en la biblioteca local de proyectos.",
+  helpPrivacyText: "El texto permanece en esta pestaña, salvo que lo guardes explícitamente en la biblioteca local de proyectos. Si usas la memoria de IA, se envían al endpoint configurado el estado del proyecto, los resúmenes de hechos confirmados y solo los fragmentos de conversación que selecciones; los resultados siguen siendo propuestas hasta que los revises.",
   helpLimits: "Antes de compartir",
   helpLimitsText: 'La ocultación puede pasar por alto credenciales. Las referencias URL sin datos de imagen no permiten recuperar la imagen. Las exportaciones limpias omiten las imágenes eliminadas y el texto recortado; descarga el original para conservar sus bytes.',
   processing: "Aplicando la limpieza…",
