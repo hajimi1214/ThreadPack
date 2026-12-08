@@ -11,7 +11,7 @@ Status: **SOURCE CANDIDATE; Stage 8 remains IN PROGRESS and product acceptance r
 ## Verification and limits
 
 - Desktop security tests: **PASSED 3/3**; `npm run build:web`: **PASSED**. These earlier results were supplied by the main agent and were not rerun for this report.
-- Electron startup and React smoke: **NOT VERIFIED**. The latest artifact check found no `node_modules/electron/dist`, `electron.exe` or `resources/default_app.asar`; the download did not produce an executable. The main agent terminated the hanging smoke/install process. This is an environment/runtime-artifact block, not a test failure or a pass.
+- Electron startup and React smoke: **NOT VERIFIED**. The latest artifact check found no `node_modules/electron/dist`, `electron.exe` or `resources/default_app.asar`. npm logs contained no runtime-download failure; the official 45.6.1 binary and checksum URLs returned HTTP 200, but the checksum response had no matching `45.6.1 win32-x64` entry, and the official GitHub release API returned HTTP 403 rate-limit exceeded. No runtime archive was downloaded without a matching checksum; the available local Electron cache was for 35.7.5 and was not used. The hanging smoke/install process was terminated. This is an unresolved verified-runtime-artifact boundary, not a test failure or a pass.
 - The candidate is a source-run Windows host, **not a signed installer**. Signing, installer/update/uninstall behavior, clean installation, cross-machine use, Linux/macOS and desktop/browser data migration are not verified.
 - Real-client use, WorkBuddy authorization and the remaining external acceptance belong to separate acceptance work. This host does not provide credential management or establish external-client interoperability.
 
