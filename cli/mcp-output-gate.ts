@@ -8,7 +8,8 @@ export interface McpOutputGate {
 }
 
 /** Observe output failure and pause dispatch while its stream requests a drain. */
-export function createMcpOutputGate(output: Writable, onTerminal: () => void): McpOutputGate {
+export function createMcpOutputGate(output: Writable, onTerminal: () => void,
+  waitTimeoutMs = 60_000): McpOutputGate {
   let terminal = false;
   let terminalEventObserved = false;
   let disposed = false;
@@ -19,6 +20,12 @@ export function createMcpOutputGate(output: Writable, onTerminal: () => void): M
   let finishPromise: Promise<void> | undefined;
   const waiters = new Set<() => void>();
   const transportError = () => new Error('MCP output transport closed.');
+  const timeoutOutput = () => {
+    markTerminal();
+    if (!output.destroyed) {
+      try { output.destroy(); } catch { /* Keep timeout failures behind the safe transport error. */ }
+    }
+  };
 
   const markTerminal = () => {
     if (terminal) return;
@@ -69,12 +76,14 @@ export function createMcpOutputGate(output: Writable, onTerminal: () => void): M
     if (!output.writableNeedDrain) return;
     await new Promise<void>((resolve, reject) => {
       let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const check = () => {
         if (settled) return;
         let failure: Error | undefined;
         try { assertOpen(); } catch { failure = transportError(); }
         if (!failure && output.writableNeedDrain) return;
         settled = true;
+        if (timer) clearTimeout(timer);
         output.off('drain', check);
         waiters.delete(check);
         if (failure) reject(failure);
@@ -82,6 +91,7 @@ export function createMcpOutputGate(output: Writable, onTerminal: () => void): M
       };
       output.on('drain', check);
       waiters.add(check);
+      timer = setTimeout(timeoutOutput, waitTimeoutMs);
       // Drain can precede registration; the flag, rather than a past event,
       // decides whether there is still backpressure to wait for.
       check();
@@ -94,18 +104,21 @@ export function createMcpOutputGate(output: Writable, onTerminal: () => void): M
       await new Promise<void>((resolve, reject) => {
         assertOpen();
         let settled = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const settle = () => {
           if (settled) return;
           let failure: Error | undefined;
           try { assertOpen(); } catch { failure = transportError(); }
           if (!failure && fencePending) return;
           settled = true;
+          if (timer) clearTimeout(timer);
           waiters.delete(settle);
           if (failure) reject(failure);
           else resolve();
         };
         waiters.add(settle);
         fencePending = true;
+        timer = setTimeout(timeoutOutput, waitTimeoutMs);
         try {
           // The zero-byte callback runs after our preceding writes, including
           // writes below the high-water mark that never requested a drain.

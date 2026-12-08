@@ -24,13 +24,13 @@ function deadline<T>(operation: Promise<T>, label: string, timeoutMs = 8_000): P
   });
 }
 
-function controlledOutput(highWaterMark: number, deferredDestroy = false) {
+function controlledOutput(highWaterMark: number, deferredDestroy = false, holdFenceCallback = false) {
   const callbacks: Array<(cause?: Error | null) => void> = [];
   const writes: string[] = [];
   const output = new Writable({ highWaterMark,
     write(value: Buffer, _encoding, callback) {
       writes.push(value.toString('utf8'));
-      if (value.length === 0) queueMicrotask(callback);
+      if (value.length === 0 && !holdFenceCallback) queueMicrotask(callback);
       else callbacks.push(callback);
     },
     destroy(cause, callback) {
@@ -125,6 +125,55 @@ test('real Writable backpressure gates dispatch, handles early drain and fences 
   assert.equal(pending.output.writableEnded, false);
   assert.equal(pending.output.destroyed, false);
   assert.equal(terminalCalls, 0);
+});
+
+test('output wait deadline terminates never-draining output and a hung finish callback', { timeout: 10_000 }, async () => {
+  const neverDrain = controlledOutput(1);
+  const neverDrainBaseline = listeners(neverDrain.output);
+  let inputStopped = false;
+  let terminalCalls = 0;
+  const drainGate = createMcpOutputGate(neverDrain.output, () => {
+    inputStopped = true;
+    terminalCalls++;
+  }, 35);
+  assert.equal(neverDrain.output.write('blocked'), false);
+  await assert.rejects(deadline(drainGate.ready(), 'never-draining output', 2_000),
+    { name: 'Error', message: terminalMessage });
+  assert.equal(inputStopped, true, 'The service terminal callback stops stdin.');
+  assert.equal(neverDrain.output.destroyed, true, 'A drain timeout destroys stdout.');
+  assert.equal(terminalCalls, 1);
+  assert.equal(listeners(neverDrain.output).error, neverDrainBaseline.error + 1);
+  assert.equal(listeners(neverDrain.output).close, neverDrainBaseline.close + 1,
+    'Terminal observers remain installed until stdout closes.');
+  drainGate.dispose();
+  await nextTurn();
+  assert.deepEqual(listeners(neverDrain.output), neverDrainBaseline);
+
+  const hungFence = controlledOutput(64, false, true);
+  const hungFenceBaseline = listeners(hungFence.output);
+  let fenceInputStopped = false;
+  const fenceGate = createMcpOutputGate(hungFence.output, () => { fenceInputStopped = true; }, 35);
+  assert.equal(hungFence.output.write('before-fence'), true);
+  const closed = new Promise<void>(resolveClosed => hungFence.output.once('close', resolveClosed));
+  const finish = fenceGate.finish();
+  await nextTurn();
+  assert.deepEqual(hungFence.writes, ['before-fence']);
+  hungFence.release();
+  await nextTurn();
+  assert.deepEqual(hungFence.writes, ['before-fence', '']);
+  assert.equal(hungFence.output.destroyed, false, 'The finish fence remains pending until its deadline.');
+  await assert.rejects(deadline(finish, 'hung finish callback', 2_000),
+    { name: 'Error', message: terminalMessage });
+  assert.equal(fenceInputStopped, true, 'The finish timeout stops stdin through the terminal callback.');
+  assert.equal(hungFence.output.destroyed, true, 'A finish callback timeout destroys stdout.');
+  assert.equal(listeners(hungFence.output).error, hungFenceBaseline.error + 1);
+  assert.equal(listeners(hungFence.output).close, hungFenceBaseline.close + 1,
+    'Terminal observers remain installed until stdout closes.');
+  fenceGate.dispose();
+  await deadline(closed, 'stdout termination after finish timeout');
+  await nextTurn();
+  assert.deepEqual(listeners(hungFence.output), hungFenceBaseline,
+    'Error and close observers remain until stdout terminates, then detach.');
 });
 
 test('real Writable error and close reject before or during drain with one safe terminal signal and listener cleanup', { timeout: 10_000 }, async () => {

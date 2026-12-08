@@ -1,6 +1,6 @@
 # MCP stdio 输出背压与终止契约
 
-状态：**已实现，定向测试 3/3 通过**。来源为 [output gate](../../cli/mcp-output-gate.ts) 与 [服务集成](../../cli/mcp-server.ts)；构建、类型检查和运行边界见[阶段报告](../release/phase-reports/ultimate-stage7-mcp-output-backpressure.md)。
+状态：**已实现；2026-12-08 等待期限跟进的定向测试 4/4 通过**。生产等待期限固定为 60 秒。来源为 [output gate](../../cli/mcp-output-gate.ts) 与 [服务集成](../../cli/mcp-server.ts)；构建、类型检查和运行边界见[阶段报告](../release/phase-reports/ultimate-stage7-mcp-output-backpressure.md)。
 
 ## 对接方需要知道什么
 
@@ -16,22 +16,24 @@
 {"jsonrpc":"2.0","id":1,"result":{}}
 ```
 
-当 stdout 的 `writableNeedDrain` 为 true，服务会等待输出恢复，再分派下一输入帧。客户端停止读取但没有触发可观察的 error/close 时，等待可以持续；本契约没有超时。关闭 stdin 后，服务等待先前输出的写回调完成；它不会为此调用 stdout 的 `end()` 或销毁 stdout。
+当 stdout 的 `writableNeedDrain` 为 true，服务会等待输出恢复，再分派下一输入帧；单次 drain 等待最多 60 秒。关闭 stdin 后，服务等待先前输出的写回调完成；EOF 写回调屏障也最多等待 60 秒。任一输出等待超时都会使传输进入终止态、销毁 stdout，并通过服务的 terminal 回调销毁 stdin。超时错误使用与其他终止状态相同的安全文本。
+
+期限只约束 `ready()` 的 drain 等待和 `finish()` 的写回调屏障，不覆盖业务处理、文件/日志 I/O、mutation 或其他计算。60 秒不是请求总时限，也不表示对端应用已经解析或保存响应。
 
 这项行为应用于活动 MCP stdio 循环。现有 `--check` 提前返回、CLI help、认证、写权限及协议响应内容未改；[输入分帧上限](mcp-input-framing.md)继续独立生效。
 
 ## 内部 API 与服务调用顺序
 
-`createMcpOutputGate(output: Writable, onTerminal: () => void)` 接收服务拥有写入生命周期的输出流，返回以下内部方法。它不是新的 MCP 工具或客户端配置参数。
+`createMcpOutputGate(output: Writable, onTerminal: () => void, waitTimeoutMs = 60_000)` 接收服务拥有写入生命周期的输出流，返回以下内部方法。第三个参数仅供内部测试注入短期限，不是 MCP 工具或客户端配置参数；生产调用使用固定 60 秒。
 
 | 方法 | 契约 |
 | --- | --- |
 | `assertOpen(): void` | 检查已观察的终止标志以及 `errored`、`closed`、`destroyed`、`writableEnded`。终止时抛出固定安全 Error。 |
-| `ready(): Promise<void>` | 先检查终止状态；仅在 `writableNeedDrain` 仍为 true 时等待。注册 drain 监听后重新检查标志，避免漏掉较早发生的 drain；成功或拒绝均清理该等待项。 |
-| `finish(): Promise<void>` | 复用同一个 Promise，先等待 ready，再追加一次零字节写回调屏障，等待先前输出回调，包括返回 true、未触发 drain 的写入。屏障不表示对端应用已经解析或保存响应。 |
-| `dispose(): void` | 幂等地请求清理。必要时为仍待完成的较小写入安排屏障，保留 error/close 观察到异步错误或 close/closed 状态，再延后移除 gate 监听。它不直接 end/destroy 输出流。 |
+| `ready(): Promise<void>` | 先检查终止状态；仅在 `writableNeedDrain` 仍为 true 时等待，最多 60 秒。注册 drain 监听后重新检查标志，避免漏掉较早发生的 drain；成功或拒绝均清理该等待项。测试可通过内部参数注入短期限。 |
+| `finish(): Promise<void>` | 复用同一个 Promise，先等待 ready，再追加一次零字节写回调屏障，最多等待 60 秒；它会等待先前输出回调，包括返回 true、未触发 drain 的写入。屏障不表示对端应用已经解析或保存响应。 |
+| `dispose(): void` | 幂等地请求清理。必要时为仍待完成的较小写入安排屏障，保留 error/close 观察到 stdout 终止，再延后移除 gate 监听。普通 disposal 本身不 end/destroy 输出流；它安排的等待若超时，仍按超时终止规则销毁输出。 |
 
-服务在 logger/stdin 活动前创建 gate，并让首次 terminal 回调销毁该服务拥有的 stdin。构造时先安装 error/close 观察，再检查已有终止状态；不需要等下一条请求才能发现已经 closed 的流。terminal 回调至多一次，回调异常不逃出事件监听器，所有等待者会被唤醒。
+服务在 logger/stdin 活动前创建 gate，并让首次 terminal 回调销毁该服务拥有的 stdin。gate 的等待超时还会销毁 stdout。构造时先安装 error/close 观察，再检查已有终止状态；不需要等下一条请求才能发现已经 closed 的流。terminal 回调至多一次，回调异常不逃出事件监听器，所有等待者会被唤醒。超时或已观察的传输终止都会拒绝为固定安全错误 `MCP output transport closed.`。
 
 每个取得的输入帧分派前调用 `assertOpen()`；普通、空白和超限帧处理后都 `await ready()`，然后才继续下一帧。正常 EOF 调用 `finish()`。业务错误准备写协议错误前也先检查输出，避免在已终止的传输上再写错误响应。外层 catch 重新检查 gate，将相关输入 AbortError/流详情替换为安全错误；finally 保留 logger 清理并保证 gate disposal。
 
@@ -39,7 +41,7 @@
 
 gate 暴露的内部错误固定为 `MCP output transport closed.`，不透出原始 Writable error 文本。顶层 [CLI 错误处理](../../cli/index.ts)仍使用现有通用本地化诊断，不能把该内部文字当作实际 stderr 的固定字面值。logger 清理遇到独立文件错误时仍可能替换先前异常，gate disposal 依然执行。
 
-失败写回调可以早于异步 `_destroy` 的 error/close 事件。`dispose()` 不会在这个间隙过早卸除观察器；它等 finish settled 和相应事件/closed 条件满足后，在下一事件循环检查后移除监听。对于构造前已 errored、`autoDestroy: false`、`closed: false` 且永不再发 error/close 的自定义 Writable，保守清理可能一直保留观察器；这种对象不属于此处活动 `process.stdout` 的拥有写入生命周期。
+失败写回调可以早于异步 `_destroy` 的 error/close 事件。超时触发销毁后，`dispose()` 不会在 stdout 终止前卸除 error/close 观察器；收到相应事件或观察到 closed 后，再延后移除 gate 监听。对于构造前已 errored、`autoDestroy: false`、`closed: false` 且永不再发 error/close 的自定义 Writable，保守清理可能一直保留观察器；这种对象不属于此处活动 `process.stdout` 的拥有写入生命周期。
 
 没有写入时，远端物理管道断连未必立即成为 Node 可观察状态；本契约不保证即时探测所有 OS pipe 断连。它只对已可观察的终止状态/error/close 作出上述保证。
 
