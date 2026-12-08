@@ -1,0 +1,147 @@
+{
+  "scope": "One new test-only actual-store bundle and one Chromium test with two sequential manual-backup cases; real IDB/OPFS/WebCrypto.",
+  "productRuntimeBoundary": "dist/index.html associates only the separate root-owned Web build/check artifact; these business operations use the test-only source-store bundle.",
+  "workingDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "sourceCommit": "13ab4f40a6d226bf4766ee70245726d50683cfff",
+  "harnessBuildInvocations": 1,
+  "browserTestInvocations": 1,
+  "harnessBuild": {
+    "command": [
+      "E:\\node\\node.exe",
+      "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-build-harness.mjs"
+    ],
+    "exitCode": 0,
+    "invocationErrorType": null,
+    "startedAtUtc": "2026-12-07T23:55:27.739222+00:00",
+    "finishedAtUtc": "2026-12-07T23:55:28.064377+00:00",
+    "wrapperDurationSeconds": 0.32800000000861473
+  },
+  "browserTest": {
+    "command": [
+      "E:\\node\\node.exe",
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-playwright.config.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0"
+    ],
+    "exitCode": 0,
+    "invocationErrorType": null,
+    "startedAtUtc": "2026-12-07T23:55:28.069375+00:00",
+    "finishedAtUtc": "2026-12-07T23:55:31.860476+00:00",
+    "wrapperDurationSeconds": 3.7969999999913853
+  },
+  "playwrightStats": {
+    "startTime": "2026-12-07T23:55:29.093Z",
+    "duration": 2727.396,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "completedCases": 2,
+  "expectedCases": 2,
+  "caseResults": [
+    {
+      "caseId": "A",
+      "status": "passed",
+      "detail": "Actual accepted proposal and signed fact revoked between captured facts and later reads; two attempts, one Blob, matching revoked pair and manifest, successful preflight and separate actual restore."
+    },
+    {
+      "caseId": "B",
+      "status": "passed",
+      "detail": "Actual updateProject writes advanced the project stamp in all three attempts; exactly three header digests, fixed concurrency rejection and no returned Blob."
+    }
+  ],
+  "allRecordedFilesUnchanged": true,
+  "gitHeadUnchanged": true,
+  "harnessArtifactsUnchangedDuringBrowserTest": true,
+  "harnessArtifacts": [
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/local-run-1/test-browser-harness.js",
+      "bytes": 277625,
+      "sha256": "d84ad71250bea92db2cb6f420cb80361ec18e60ec5130a7ae060db5758700d2e"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness-metafile-run-1.json",
+      "bytes": 3634,
+      "sha256": "2bc39af2f58e42cf4b77408f2e3a131ef5d147d7d5908ddcb045f982286f6251"
+    }
+  ],
+  "actuallyBundledInputs": [
+    {
+      "path": "src/preview.ts",
+      "bytes": 1009,
+      "sha256": "0827ed709ede6738d8f2fc08a48216b2c98e51009ba713f047a3ce44d09ffee7"
+    },
+    {
+      "path": "src/handoff-draft.ts",
+      "bytes": 3589,
+      "sha256": "6ec1197b3072032a0275bb83ad217c24451f0685445eba05d88f0ac39a8e25ed"
+    },
+    {
+      "path": "src/projects/evidence-binding.ts",
+      "bytes": 15238,
+      "sha256": "0ca33b51b2c011d8cc5ff76fab56f87c870cf368b32a0b5a686be2a5e904b2ff"
+    },
+    {
+      "path": "src/projects/memory-lifecycle.ts",
+      "bytes": 1349,
+      "sha256": "afc507b8d61d63440cc28e62c2ef0b1353afd5f82fea1a4458e261578ec3991f"
+    },
+    {
+      "path": "src/projects/trust-crypto.ts",
+      "bytes": 17807,
+      "sha256": "6f4b26e86395592a5d8f9ffb9d3bc70c05032abf089629033005aeee4e86cc1f"
+    },
+    {
+      "path": "src/projects/limits.ts",
+      "bytes": 911,
+      "sha256": "88347729a19bcd14539d80abde13cfc0e0663a5af36750d28cc6a47f07fbde7f"
+    },
+    {
+      "path": "src/projects/backup-format.ts",
+      "bytes": 7401,
+      "sha256": "1286a1e1fea644ffc7ad300df9d3bb3d5d6721840584c7f88664e4d1a216fd46"
+    },
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282168,
+      "sha256": "1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness.ts",
+      "bytes": 15657,
+      "sha256": "e35d3ed7ae416edf3dc1c0532d37e1322bffaa0d3710e85b3800401febb81893"
+    }
+  ],
+  "boundaries": [
+    "Only one test-owned esbuild build; no product build, check, CLI rebuild, implicit webServer, retry or full suite.",
+    "Actual native digest is paused then invoked; no store API, IDB value, project stamp or permission is mocked.",
+    "Only synthetic allowlisted state projections and backup hashes are saved; full backups, recovery bundles and private keys stay in isolated browser storage/memory.",
+    "No built Web UI button flow or full product acceptance claim.",
+    "No runtime coverage of stable corruption, project deletion, restore-in-progress, arbitrary crashes, memory/RSS or individual intermediate review-write races.",
+    "Actual revoke API results are fact revoked/update revoked; design wording was corrected before execution, not a runtime failure."
+  ],
+  "logs": {
+    "test-harness-build-run-1.stdout.txt": {
+      "bytes": 641,
+      "sha256": "546851c4bfd80bdfbbb455a826341d7d183440641c8e1ce5ea31c93334f9ef91"
+    },
+    "test-harness-build-run-1.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test-run-1.stdout.txt": {
+      "bytes": 248,
+      "sha256": "05a0620e703c334b879a2f26b782753f47097839d69c04df606bdf2b24f28570"
+    },
+    "test-run-1.stderr.txt": {
+      "bytes": 164,
+      "sha256": "5df5d2acad434702a7271925c9b4e401078fd3ca3595993b7781bb012a00978e"
+    }
+  },
+  "status": "PASSED"
+}

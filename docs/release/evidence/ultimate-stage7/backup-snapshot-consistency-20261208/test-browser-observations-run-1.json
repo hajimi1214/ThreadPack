@@ -1,0 +1,379 @@
+{
+  "caseResults": [
+    {
+      "caseId": "A",
+      "status": "passed",
+      "detail": "Actual accepted proposal and signed fact revoked between captured facts and later reads; two attempts, one Blob, matching revoked pair and manifest, successful preflight and separate actual restore."
+    },
+    {
+      "caseId": "B",
+      "status": "passed",
+      "detail": "Actual updateProject writes advanced the project stamp in all three attempts; exactly three header digests, fixed concurrency rejection and no returned Blob."
+    }
+  ],
+  "observations": {
+    "scope": "Test-only bundle of real source store in same-origin Chromium pages, with real IDB/OPFS and native WebCrypto.",
+    "runtimeBoundary": "These business operations do not execute built Web UI button flows.",
+    "dataBoundary": "Only allowlisted synthetic state projections and backup hashes leave the browser; no complete backup, database, recovery bundle or private key is written as evidence.",
+    "designCorrection": "The actual revokeAcceptedProjectUpdate API yields fact revoked and update revoked; a rejected fact was not the runtime expectation.",
+    "activeCase": "B",
+    "A": {
+      "fixture": {
+        "projectId": "b81ce657-0aed-4828-be74-e713bc94118e",
+        "proposalId": "mcp-18c9c655c862af0de2e1bc97d9cf782ab1699784",
+        "factId": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+        "snapshot": {
+          "project": {
+            "id": "b81ce657-0aed-4828-be74-e713bc94118e",
+            "updatedAt": 1796687731326,
+            "summary": "",
+            "restoring": false,
+            "migrations": 0
+          },
+          "facts": [
+            {
+              "id": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+              "status": "confirmed",
+              "revision": 2,
+              "hasSignedConfirmation": true,
+              "hasSignedRevocation": false,
+              "statusHistory": [
+                "needs-review",
+                "confirmed"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "mcp-18c9c655c862af0de2e1bc97d9cf782ab1699784",
+              "status": "accepted",
+              "acceptedFactId": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+              "statusHistory": [
+                "pending",
+                "reviewing",
+                "accepted"
+              ],
+              "auditActions": [
+                "submitted",
+                "review-started",
+                "accepted"
+              ]
+            }
+          ],
+          "counts": {
+            "facts": 1,
+            "updates": 1,
+            "sessions": 1,
+            "revisions": 1,
+            "trustEvents": 1
+          }
+        },
+        "trustReady": true,
+        "fixtureType": "Actual session, trust identity, OPFS proposal import and accepted review."
+      },
+      "revoked": {
+        "project": {
+          "id": "b81ce657-0aed-4828-be74-e713bc94118e",
+          "updatedAt": 1796687731377,
+          "summary": "",
+          "restoring": false,
+          "migrations": 0
+        },
+        "facts": [
+          {
+            "id": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+            "status": "revoked",
+            "revision": 3,
+            "hasSignedConfirmation": true,
+            "hasSignedRevocation": true,
+            "statusHistory": [
+              "needs-review",
+              "confirmed",
+              "revoked"
+            ]
+          }
+        ],
+        "updates": [
+          {
+            "id": "mcp-18c9c655c862af0de2e1bc97d9cf782ab1699784",
+            "status": "revoked",
+            "acceptedFactId": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+            "statusHistory": [
+              "pending",
+              "reviewing",
+              "accepted",
+              "reviewing",
+              "revoked"
+            ],
+            "auditActions": [
+              "submitted",
+              "review-started",
+              "accepted",
+              "review-started",
+              "revoked"
+            ]
+          }
+        ],
+        "counts": {
+          "facts": 1,
+          "updates": 1,
+          "sessions": 1,
+          "revisions": 1,
+          "trustEvents": 2
+        }
+      },
+      "completed": {
+        "outcome": {
+          "ok": true,
+          "deliveredBlob": true,
+          "bytes": 12340
+        },
+        "deliveredCount": 1,
+        "gate": {
+          "mode": "saved-revision",
+          "matches": 2,
+          "pauses": 1,
+          "events": [
+            {
+              "match": 1,
+              "inputBytes": 105,
+              "kind": "saved-revision"
+            },
+            {
+              "match": 2,
+              "inputBytes": 105,
+              "kind": "saved-revision"
+            }
+          ]
+        },
+        "privateBlobAvailable": true
+      },
+      "backup": {
+        "bytes": 12340,
+        "sha256": "7c0d40af933fe3d3b252999c7f7cd81ef68cfefcb1970f51ea8ee5035662a274",
+        "version": 9,
+        "projectId": "b81ce657-0aed-4828-be74-e713bc94118e",
+        "projectUpdatedAt": 1796687731377,
+        "fact": {
+          "id": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+          "status": "revoked",
+          "revision": 3
+        },
+        "update": {
+          "id": "mcp-18c9c655c862af0de2e1bc97d9cf782ab1699784",
+          "status": "revoked",
+          "acceptedFactId": "99fa43cf-587b-4a7f-9032-dc3975d10268"
+        },
+        "manifest": {
+          "type": "manifest",
+          "recordCount": 8,
+          "recordChainHash": "a556f5d4ad180e19ce92a557f9fab17b1c73bc09063c37f64a3185a51abc6162",
+          "recordCounts": {
+            "session": 1,
+            "revision": 1,
+            "memory": 1,
+            "update": 1,
+            "claim": 0,
+            "trust_state": 1,
+            "trust_event": 2,
+            "migration": 0
+          }
+        },
+        "actualRecordCountBeforeManifest": 8
+      },
+      "checked": {
+        "preflight": {
+          "version": 9,
+          "targetVersion": 9,
+          "manifestVerified": true,
+          "sourceChainHash": "a556f5d4ad180e19ce92a557f9fab17b1c73bc09063c37f64a3185a51abc6162",
+          "totalRecords": 9,
+          "recordCounts": {
+            "session": 1,
+            "revision": 1,
+            "memory": 1,
+            "update": 1,
+            "claim": 0,
+            "trust_state": 1,
+            "trust_event": 2,
+            "migration": 0
+          },
+          "memoryPreviewEntries": 1
+        },
+        "restore": {
+          "projectId": "b5d1ea49-22f3-4253-9576-4b04f711c1b9",
+          "alreadyImported": false,
+          "resumed": false,
+          "snapshot": {
+            "project": {
+              "id": "b5d1ea49-22f3-4253-9576-4b04f711c1b9",
+              "updatedAt": 1796687731466,
+              "summary": "",
+              "restoring": false,
+              "migrations": 1
+            },
+            "facts": [
+              {
+                "id": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+                "status": "revoked",
+                "revision": 3,
+                "hasSignedConfirmation": true,
+                "hasSignedRevocation": true,
+                "statusHistory": [
+                  "needs-review",
+                  "confirmed",
+                  "revoked"
+                ]
+              }
+            ],
+            "updates": [
+              {
+                "id": "mcp-18c9c655c862af0de2e1bc97d9cf782ab1699784",
+                "status": "revoked",
+                "acceptedFactId": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+                "statusHistory": [
+                  "pending",
+                  "reviewing",
+                  "accepted",
+                  "reviewing",
+                  "revoked"
+                ],
+                "auditActions": [
+                  "submitted",
+                  "review-started",
+                  "accepted",
+                  "review-started",
+                  "revoked"
+                ]
+              }
+            ],
+            "counts": {
+              "facts": 1,
+              "updates": 1,
+              "sessions": 1,
+              "revisions": 1,
+              "trustEvents": 2
+            }
+          },
+          "projection": [
+            {
+              "id": "99fa43cf-587b-4a7f-9032-dc3975d10268",
+              "status": "revoked",
+              "confirmationTrust": "inactive",
+              "lifecycleTrust": "legacy-unverified",
+              "evidenceBindings": [
+                "source_matched"
+              ]
+            }
+          ],
+          "trust": {
+            "trusted": false,
+            "readyForConfirmations": false,
+            "trustStatus": "untrusted-import",
+            "events": 2,
+            "issue": null
+          }
+        }
+      }
+    },
+    "B": {
+      "fixture": {
+        "projectId": "b4f59db0-b8cd-4c45-8519-4fe5c5340bb4",
+        "snapshot": {
+          "project": {
+            "id": "b4f59db0-b8cd-4c45-8519-4fe5c5340bb4",
+            "updatedAt": 1796687731491,
+            "summary": "",
+            "restoring": false,
+            "migrations": 0
+          },
+          "facts": [],
+          "updates": [],
+          "counts": {
+            "facts": 0,
+            "updates": 0,
+            "sessions": 0,
+            "revisions": 0,
+            "trustEvents": 0
+          }
+        }
+      },
+      "mutations": [
+        {
+          "attempt": 1,
+          "before": 1796687731491,
+          "after": 1796687731506
+        },
+        {
+          "attempt": 2,
+          "before": 1796687731506,
+          "after": 1796687731525
+        },
+        {
+          "attempt": 3,
+          "before": 1796687731525,
+          "after": 1796687731544
+        }
+      ],
+      "completed": {
+        "outcome": {
+          "ok": false,
+          "deliveredBlob": false,
+          "error": "Project changed while creating the backup. Wait for editing to finish and retry."
+        },
+        "deliveredCount": 0,
+        "gate": {
+          "mode": "header",
+          "matches": 3,
+          "pauses": 3,
+          "events": [
+            {
+              "match": 1,
+              "inputBytes": 399,
+              "kind": "header"
+            },
+            {
+              "match": 2,
+              "inputBytes": 438,
+              "kind": "header"
+            },
+            {
+              "match": 3,
+              "inputBytes": 438,
+              "kind": "header"
+            }
+          ]
+        },
+        "privateBlobAvailable": false
+      },
+      "final": {
+        "project": {
+          "id": "b4f59db0-b8cd-4c45-8519-4fe5c5340bb4",
+          "updatedAt": 1796687731544,
+          "summary": "Synthetic edit during backup attempt 3.",
+          "restoring": false,
+          "migrations": 0
+        },
+        "facts": [],
+        "updates": [],
+        "counts": {
+          "facts": 0,
+          "updates": 0,
+          "sessions": 0,
+          "revisions": 0,
+          "trustEvents": 0
+        }
+      }
+    }
+  },
+  "completedCases": 2,
+  "expectedCases": 2,
+  "browserVersion": "159.0.8154.6",
+  "retry": 0,
+  "boundaries": [
+    "Source-store bundle business runtime; no built UI button flow or full-product acceptance.",
+    "Only native crypto is temporarily paused; no store API, IDB read/write result, project stamp or permission is mocked.",
+    "No stable corruption, project deletion, restoration-in-progress, arbitrary crash, memory/RSS or external-client runtime claim.",
+    "The two intermediate review writes execute during actual fixture creation but their individual stamp races are not separately gated."
+  ]
+}

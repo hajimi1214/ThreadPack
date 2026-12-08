@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "INDEPENDENT_STATIC_SOURCE_AND_TEST_REVIEW",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "NO_REMAINING_STATIC_BLOCKER_RUNTIME_PENDING",
+  "mergeRecommendation": "STATIC_REVIEW_CLEAR; required authorized build and runtime evidence pending",
+  "runtimeAssessment": "No product, build, test or Git command executed by this reviewer; no runtime pass asserted.",
+  "overallProductAcceptance": "INCOMPLETE; historical FAILED, NOT VERIFIED, BLOCKED and external WorkBuddy P1 remain unchanged.",
+  "scope": "Read-only review of the manual-backup source increment and the new spec, harness, builder, configuration and single-run runner. Only this new independent report is created. Generated bundle identity must be bound after the authorized execution.",
+  "finalFiles": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282168,
+      "sha256": "1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8"
+    },
+    {
+      "path": "tests/browser/backup-snapshot-consistency.spec.ts",
+      "bytes": 9803,
+      "sha256": "de0ed26ea38419c72abc9dbe1e3e21fd189f41ff79cb6e2b0664177f8d9af5aa"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness.ts",
+      "bytes": 15657,
+      "sha256": "e35d3ed7ae416edf3dc1c0532d37e1322bffaa0d3710e85b3800401febb81893"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-playwright.config.ts",
+      "bytes": 1073,
+      "sha256": "a98e01a4e1f47d48b063a6d649d754ace5d4f0778ac52c7e43bd7de97b76fdca"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-build-harness.mjs",
+      "bytes": 992,
+      "sha256": "419ebdecb64712ebdecf0bfd48abc3faf2d8124d52d25907519169ec04e12d98"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-execute-run-1.py",
+      "bytes": 8639,
+      "sha256": "e9d3b7456af646adfdb91d41d3119f99db0991335380289adff2b9a277018151"
+    }
+  ],
+  "findings": [],
+  "reviewDimensions": {
+    "security": "No new permission or trust bypass found. Backup records, trust material and validation retain their existing format and checks. The browser harness keeps full backup, database and recovery material inside isolated browser memory or OPFS; evidence returns allowlisted synthetic projections and hashes.",
+    "correctness": "No remaining static blocker. A complete backup Blob stays private until an available project has the same monotonic updatedAt as the captured header. Both previously unstamped intermediate review writes now touch the project in their own atomic transaction.",
+    "performance": "Export makes at most three sequential attempts. Retries may rebuild a complete backup and allocate private Blob storage; this is not a peak-memory bound or throughput claim. No new unbounded retry or long-lived multi-store write transaction was introduced.",
+    "maintainability": "The change is localized to captured backup header, export validation and two review-write transactions. Stable errors are preserved rather than reclassified as concurrency failures. Existing backup serialization and validation remain in place."
+  },
+  "productionHunksReviewed": [
+    {
+      "file": "src/projects/store.ts",
+      "line": 2552,
+      "assessment": "backupLines receives the captured ProjectRecord and uses it for header and migration history instead of independently rereading the project. Its remaining serialized record reads retain existing behavior."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2640,
+      "assessment": "Each of at most three attempts performs independent expiry governance, captures an available project, consumes the full backup into a private Blob and then rereads project availability and updatedAt. A changed version discards the attempt; only a stable successful Blob is returned."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2661,
+      "assessment": "The iterator.return finally covers successful completion, Response/blob failure and pull/encoding/iteration errors. The cancel handler also closes the iterator; a repeated return on a completed generator is harmless. The generator does not keep a native filesystem reader or an active IDB transaction across serialized yields."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2664,
+      "assessment": "A build failure is retained as the original thrown value. The subsequent project read retries only if the stamp changed. A stable failure is rethrown unchanged; missing/restoring projects use the existing unavailable error. Failure of the state read itself is not silently retried."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 2674,
+      "assessment": "Three invalidated attempts terminate with one fixed safe concurrency diagnostic; no partial Blob has reached the caller."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3106,
+      "assessment": "The pending-to-reviewing transition reads project availability and updates the project stamp in the same projects+updates readwrite transaction as proposal status/history/audit changes. It does not include signing or other external awaits inside this transaction."
+    },
+    {
+      "file": "src/projects/store.ts",
+      "line": 3135,
+      "assessment": "The intermediate acceptedFactId write similarly checks project availability and touches the project in the same projects+updates transaction. Existing proposal status/reviewingSince concurrency checks are retained."
+    }
+  ],
+  "stampCoverageAssessment": {
+    "basis": "Reviewed mutation bodies and their caller transactions, not only occurrence counts of put or touchProject. The consistency guarantee applies to supported published-state store mutations.",
+    "monotonicStamp": "touchProject uses max(timestamp, previous updatedAt + 1), so supported concurrent writes cannot return the available project to a prior stamp.",
+    "publishedPayloadPaths": [
+      "Project notes, archive and unarchive update the project itself with touchProject.",
+      "Session import, duplicate-content session/revision edits and history restoration write sessions/revisions with a project touch in the same transaction.",
+      "Memory creation, lifecycle changes, expiry, evidence relations and conflict changes touch the project in their own atomic transaction or signed trust-event transaction.",
+      "Trust identity creation, recovery acknowledgement and signed event/state/fact/proposal mutations update the owning project stamp in the same transaction.",
+      "Inbox proposal and claim import, stale-review recovery, proposal edits, final review decisions, review error recovery and accepted-proposal revocation include the project stamp when the project is available.",
+      "The two intermediate review writes were the identified missing published-payload stamp paths and are now covered."
+    ],
+    "excludedMetadata": "Shared handle bindings, generations, inbox read cursor and sync stamps are not serialized into the project backup payload. Writes to those fields do not need to invalidate this export.",
+    "hiddenRestore": "Restore staging/checkpoint/lease writes may omit a published-state touch while restoringSince is present. Such a project is unavailable to export; publication is handled separately.",
+    "noAdditionalMissingPublishedStampFound": true
+  },
+  "restoreAbaAssessment": {
+    "conclusion": "No supported same-ID replacement of an already exportable project with a prior updatedAt was found.",
+    "headerWhitelist": "validateBackupHeader at line 3556 reconstructs header.project from name, summary, importantNotes, createdAt and updatedAt only. It does not preserve a supplied id, so the generated staging ID cannot be overwritten by header fields.",
+    "newRestore": "restoreProjectBackup has no target-project-ID parameter. acquireRestoreStage creates a generated project ID with projects.add when it is not resuming an existing hidden stage.",
+    "resume": "acquireRestoreStage only reuses a row with restoringSince and matching source-chain identity. The lease/checkpoint path cannot select an already available project.",
+    "publication": "Publication validates the hidden stage, removes its restore markers and writes its completed state. The newly available row did not participate in an available-project export before publication.",
+    "duplicateImport": "A duplicate completed import returns the already published project instead of overwriting its payload. If it was archived, unarchive advances its project stamp.",
+    "deleteAndReimport": "Deletion removes the project and related rows. A subsequent supported create/import generates a new local ID. Arbitrary direct IDB mutation, hostile timestamp replacement or corrupted storage is outside this guard's contract."
+  },
+  "testReview": {
+    "shape": "One Chromium test with two sequential test.step stages. Execution has not yet been assessed; neither stage is marked runtime-passed here.",
+    "realImplementation": "The harness directly imports actual source-store APIs and uses real same-origin IndexedDB, OPFS and WebCrypto on two browser pages. No store API return value, project stamp, IDB value or permission is replaced.",
+    "stageASetup": "Actual project/session creation, trust identity and recovery acknowledgement, OPFS proposal import and accepted review produce a signed confirmed fact and accepted proposal. Full recovery material stays inside isolated browser storage.",
+    "stageAGate": "A digest wrapper matches the exact synthetic saved-revision content. In listProjectMemory, facts have already been read before evidenceReader hashes that content; backupLines has not yet read updates. Expiry and trust-chain digest inputs do not match this raw content. The wrapper resumes by calling the original native digest with unchanged arguments.",
+    "stageAMutation": "The second page invokes the real revokeAcceptedProjectUpdate API. Correct expected states are fact revoked and proposal revoked. The initial rejected wording was corrected before execution; no failed runtime is inferred.",
+    "stageAAssertions": "Two matching revision digests indicate a second complete attempt. Exactly one Blob reaches the export caller. The delivered header stamp matches the revoked project; fact/update states and manifest counts agree. Actual preflight and restore must succeed into a separate project with matching terminal-state projections and untrusted-import trust disposition.",
+    "stageBGate": "The wrapper matches the actual serialized threadpack_project header digest for the selected project. Each of three attempts pauses once while the second page performs a real updateProject write and advances its stamp.",
+    "stageBAssertions": "Exactly three header matches and real edits lead to the fixed concurrency error, deliveredCount zero and no delivered Blob. This counts caller-visible delivery, not internal Blob allocations or peak RSS.",
+    "cleanup": "finishExport restores the original crypto descriptor; test finally invokes cleanup on both pages to restore and release pending gates. No arbitrary sleep or forced retry is used.",
+    "evidenceBoundary": "Only allowlisted synthetic state projections, record counts, manifest fields, IDs and backup hashes are written as observations. Full backup text, raw DB contents, private keys and recovery bundles are not exported as evidence.",
+    "runnerAndConfig": "The config targets the new spec only, one Chromium worker and zero retries. Screenshots, video and trace are off, service workers are blocked and there is no webServer build hook. The runner refuses existing run evidence, records one test-owned esbuild invocation and one browser invocation, and binds before/after inputs, generated artifacts and actual metafile inputs. Its final source-input-only adjustment also binds vite configuration, the PWA build script and the separately generated Web-build runner/report/raw logs; it does not invoke a product build.",
+    "runtimeArtifact": "The generated source-store IIFE stays in local-run-1/test-browser-harness.js. It is not the production Web UI artifact and must be bound by raw hash after the authorized single execution."
+  },
+  "scopeAndLimits": [
+    "Static clearance is not build, typecheck or runtime success. Authorized execution evidence is pending.",
+    "Consistency depends on supported published-payload mutations updating the project stamp atomically. It is not a multi-store read transaction, hostile-IDB defense or filesystem/process lock.",
+    "The final version read establishes the accepted state boundary. Edits after that read can make the delivered coherent backup older than the newest project state.",
+    "Initial expiry is independent governance and runs on each attempt. Export is not a promise of zero database writes.",
+    "Stable corruption, project deletion, restoration-in-progress, cleanup fault injection and each intermediate review-write race are reviewed statically only in the planned two-stage run.",
+    "At most three attempts does not establish memory/RSS bounds, cancellation deadlines, crash recovery or a performance target.",
+    "The test uses the real source store through a test-owned browser bundle, not built Web UI buttons. It does not establish native picker, external client, other browser/OS, full-suite or long-duration acceptance.",
+    "No before-fix runtime reproduction or historical failure closure is claimed. Existing overall product and WorkBuddy status remain unchanged."
+  ],
+  "finalRunnerIdentityBoundary": "The reviewer directly read the preceding 8416-byte runner. Its final 8639-byte identity and the sole source-input-list delta were supplied by the test engineer after the coordinator requested no further exec. The quoted delta was reviewed; final on-disk byte/hash equality is to be checked by the coordinator and later runtime evidence review. The other five final file identities match the reviewer's direct reads.",
+  "reviewerExecution": {
+    "tests": 0,
+    "builds": 0,
+    "gitCommands": 0,
+    "existingFilesModified": 0,
+    "newReport": "Exclusive creation of this independent-source-review.json only."
+  }
+}

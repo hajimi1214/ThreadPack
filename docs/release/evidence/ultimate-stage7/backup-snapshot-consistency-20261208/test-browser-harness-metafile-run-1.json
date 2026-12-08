@@ -1,0 +1,137 @@
+{
+  "inputs": {
+    "src/preview.ts": {
+      "bytes": 1009,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/handoff-draft.ts": {
+      "bytes": 3589,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/projects/evidence-binding.ts": {
+      "bytes": 15238,
+      "imports": [
+        {
+          "path": "src/handoff-draft.ts",
+          "kind": "import-statement",
+          "original": "../handoff-draft"
+        }
+      ],
+      "format": "esm"
+    },
+    "src/projects/memory-lifecycle.ts": {
+      "bytes": 1349,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/projects/trust-crypto.ts": {
+      "bytes": 17807,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/projects/limits.ts": {
+      "bytes": 911,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/projects/backup-format.ts": {
+      "bytes": 7401,
+      "imports": [
+        {
+          "path": "src/handoff-draft.ts",
+          "kind": "import-statement",
+          "original": "../handoff-draft"
+        }
+      ],
+      "format": "esm"
+    },
+    "src/projects/store.ts": {
+      "bytes": 282168,
+      "imports": [
+        {
+          "path": "src/preview.ts",
+          "kind": "import-statement",
+          "original": "../preview"
+        },
+        {
+          "path": "src/handoff-draft.ts",
+          "kind": "import-statement",
+          "original": "../handoff-draft"
+        },
+        {
+          "path": "src/projects/evidence-binding.ts",
+          "kind": "import-statement",
+          "original": "./evidence-binding"
+        },
+        {
+          "path": "src/projects/memory-lifecycle.ts",
+          "kind": "import-statement",
+          "original": "./memory-lifecycle"
+        },
+        {
+          "path": "src/projects/trust-crypto.ts",
+          "kind": "import-statement",
+          "original": "./trust-crypto"
+        },
+        {
+          "path": "src/projects/limits.ts",
+          "kind": "import-statement",
+          "original": "./limits"
+        },
+        {
+          "path": "src/projects/backup-format.ts",
+          "kind": "import-statement",
+          "original": "./backup-format"
+        }
+      ],
+      "format": "esm"
+    },
+    "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness.ts": {
+      "bytes": 15657,
+      "imports": [
+        {
+          "path": "src/projects/store.ts",
+          "kind": "import-statement",
+          "original": "../../../../../src/projects/store"
+        }
+      ],
+      "format": "esm"
+    }
+  },
+  "outputs": {
+    "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/local-run-1/test-browser-harness.js": {
+      "imports": [],
+      "exports": [],
+      "entryPoint": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness.ts",
+      "inputs": {
+        "src/handoff-draft.ts": {
+          "bytesInOutput": 282
+        },
+        "src/projects/evidence-binding.ts": {
+          "bytesInOutput": 13036
+        },
+        "src/projects/memory-lifecycle.ts": {
+          "bytesInOutput": 796
+        },
+        "src/projects/trust-crypto.ts": {
+          "bytesInOutput": 11993
+        },
+        "src/projects/limits.ts": {
+          "bytesInOutput": 836
+        },
+        "src/projects/backup-format.ts": {
+          "bytesInOutput": 5390
+        },
+        "src/projects/store.ts": {
+          "bytesInOutput": 230796
+        },
+        "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-browser-harness.ts": {
+          "bytesInOutput": 14130
+        }
+      },
+      "bytes": 277625
+    }
+  }
+}

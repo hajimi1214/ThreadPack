@@ -1,0 +1,115 @@
+{
+  "scope": "One production Web build, including its existing TypeScript check; no CLI build or product test.",
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build:web"
+  ],
+  "workingDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "invocations": 1,
+  "startedAtUtc": "2026-12-07T23:41:48.227920+00:00",
+  "finishedAtUtc": "2026-12-07T23:42:10.601468+00:00",
+  "durationSeconds": 22.373909999994794,
+  "exitCode": 0,
+  "headBefore": "13ab4f40a6d226bf4766ee70245726d50683cfff",
+  "headAfter": "13ab4f40a6d226bf4766ee70245726d50683cfff",
+  "before": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282168,
+      "sha256": "1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8"
+    },
+    {
+      "path": "tests/browser/backup-snapshot-consistency.spec.ts",
+      "bytes": 9803,
+      "sha256": "de0ed26ea38419c72abc9dbe1e3e21fd189f41ff79cb6e2b0664177f8d9af5aa"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/build-web-execute-run-1.py",
+      "bytes": 3565,
+      "sha256": "b9138510f111b699ba7b6c0badbd48494aa28db6c252051a54f1d7dc3430728e"
+    }
+  ],
+  "after": [
+    {
+      "path": "src/projects/store.ts",
+      "bytes": 282168,
+      "sha256": "1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8"
+    },
+    {
+      "path": "tests/browser/backup-snapshot-consistency.spec.ts",
+      "bytes": 9803,
+      "sha256": "de0ed26ea38419c72abc9dbe1e3e21fd189f41ff79cb6e2b0664177f8d9af5aa"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/build-web-execute-run-1.py",
+      "bytes": 3565,
+      "sha256": "b9138510f111b699ba7b6c0badbd48494aa28db6c252051a54f1d7dc3430728e"
+    }
+  ],
+  "inputHashesStable": true,
+  "gitHeadUnchanged": true,
+  "artifact": {
+    "path": "dist/index.html",
+    "bytes": 1504675,
+    "sha256": "945f777fab6d289d67596f4d02d301d293f5db6b669adb3825c2576893a7982d"
+  },
+  "logs": [
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/build-web-run-1.stdout.txt",
+      "bytes": 419,
+      "sha256": "f30730ece7fd233ffaa76383e17b25f61a669a4e1adea75476d84dce08c8414d"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/build-web-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "boundaries": [
+    "Selected input hashes are a limited record, not a complete dependency or host attestation.",
+    "A successful build is not browser or whole-product acceptance.",
+    "The separate browser test uses a test-only bundle of the real store, not this built UI artifact."
+  ]
+}

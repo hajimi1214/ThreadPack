@@ -2549,10 +2549,7 @@ export async function updateProjectMemoryStatus(
 }
 
 
-async function* backupLines(projectId: string): AsyncGenerator<string> {
-  const project = await withTransaction(['projects'], 'readonly', async transaction =>
-    idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
-  if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+async function* backupLines(projectId: string, project: ProjectRecord): AsyncGenerator<string> {
   const sessions = await withTransaction(['sessions'], 'readonly', async transaction =>
     idbRequest<ProjectSessionRecord[]>(transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId))));
   const facts = await listProjectMemory(projectId);
@@ -2641,18 +2638,40 @@ async function* backupLines(projectId: string): AsyncGenerator<string> {
 }
 
 export async function exportProjectBackup(projectId: string): Promise<Blob> {
-  const iterator = backupLines(projectId);
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await expireProjectMemoryFacts(projectId);
+    const project = await withTransaction(['projects'], 'readonly', async transaction =>
+      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+    if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+    const iterator = backupLines(projectId, project);
+    let result: { blob: Blob } | { error: unknown };
+    try {
       try {
-        const next = await iterator.next();
-        if (next.done) controller.close();
-        else controller.enqueue(encoder.encode(next.value));
-      } catch (error) { controller.error(error); }
-    },
-    async cancel() { await iterator.return(undefined); },
-  });
-  return new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson;charset=utf-8' } }).blob();
+        const stream = new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            try {
+              const next = await iterator.next();
+              if (next.done) controller.close();
+              else controller.enqueue(encoder.encode(next.value));
+            } catch (error) { controller.error(error); }
+          },
+          async cancel() { await iterator.return(undefined); },
+        });
+        result = { blob: await new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson;charset=utf-8' } }).blob() };
+      } finally {
+        await iterator.return(undefined);
+      }
+    } catch (error) { result = { error }; }
+    // Records and their hashes are read across transactions. Keep the completed
+    // blob private until the project stamp confirms that they share one version.
+    const latest = await withTransaction(['projects'], 'readonly', async transaction =>
+      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+    if (!latest || latest.restoringSince) throw new Error('This project is unavailable.');
+    if (latest.updatedAt !== project.updatedAt) continue;
+    if ('error' in result) throw result.error;
+    return result.blob;
+  }
+  throw new Error('Project changed while creating the backup. Wait for editing to finish and retry.');
 }
 
 async function sharedProjectStatus(projectId: string): Promise<{ project: ProjectRecord | undefined; shared: SharedProjectBackupRecord | undefined }> {
@@ -3084,7 +3103,10 @@ export async function reconnectSharedProjectInbox(projectId: string): Promise<Pr
 export async function reviewProjectUpdateProposal(projectId: string, proposalId: string, decision: 'accepted' | 'rejected'): Promise<MemoryStatus | undefined> {
   await expireProjectMemoryFacts(projectId);
   const now = Date.now();
-  const proposal = await withTransaction(['updates'], 'readwrite', async transaction => {
+  const proposal = await withTransaction(['projects', 'updates'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+    if (!project || project.restoringSince) throw new Error('This project is unavailable.');
     const updates = transaction.objectStore('updates');
     const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(`${projectId}\0${proposalId}`));
     if (!current || current.status !== 'pending') throw new Error('This project update is already being reviewed or has been closed.');
@@ -3093,6 +3115,8 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
     current.statusHistory.push({ status: 'reviewing', changedAt: now });
     appendProposalAudit(current, 'review-started', 'user', now);
     updates.put(current);
+    touchProject(project, now);
+    projects.put(project);
     return current;
   });
   try {
@@ -3108,12 +3132,17 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
       });
       acceptedFactStatus = acceptedFact.status;
       acceptedFactId = acceptedFact.id;
-      await withTransaction(['updates'], 'readwrite', async transaction => {
+      await withTransaction(['projects', 'updates'], 'readwrite', async transaction => {
+        const projects = transaction.objectStore('projects');
+        const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+        if (!project || project.restoringSince) throw new Error('This project is unavailable.');
         const updates = transaction.objectStore('updates');
         const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(proposal.key));
         if (!current || current.status !== 'reviewing' || current.reviewingSince !== now) throw new Error('This project update changed during review.');
         current.acceptedFactId = acceptedFact.id;
         updates.put(current);
+        touchProject(project);
+        projects.put(project);
       });
     }
     await withTransaction(['updates', 'projects'], 'readwrite', async transaction => {

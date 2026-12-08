@@ -1,0 +1,175 @@
+{
+  "status": "PASSED_WITH_SCOPED_COVERAGE",
+  "caseList": [
+    {
+      "caseId": "A",
+      "acceptance": "A manual export that spans a real project mutation discards the changed attempt and returns a consistent backup that can be preflighted and restored.",
+      "type": [
+        "normal",
+        "exception",
+        "regression"
+      ],
+      "fixture": "Actual saved session, synthetic trust identity and acknowledgement, real OPFS inbox proposal import and accepted review. No raw database state injection.",
+      "gate": "Pause native SHA-256 only when the input exactly equals the unique 105-byte synthetic saved revision. The first match occurs inside listProjectMemory after facts getAll and during evidenceReader revision-integrity validation, before backupLines reads updates. Native digest is invoked after release.",
+      "mutation": "Page B calls actual revokeAcceptedProjectUpdate while page A is paused; real fact, proposal, trust events and project stamp change.",
+      "observed": {
+        "savedRevisionDigestMatches": 2,
+        "pauses": 1,
+        "deliveredBlobCount": 1,
+        "factStatus": "revoked",
+        "updateStatus": "revoked",
+        "backupBytes": 12340,
+        "backupSha256": "7c0d40af933fe3d3b252999c7f7cd81ef68cfefcb1970f51ea8ee5035662a274",
+        "headerMatchesMutatedProjectStamp": true,
+        "manifestVerified": true,
+        "restoredToDifferentProject": true,
+        "restoredFactAndUpdateProjectionsMatch": true,
+        "restoreTrust": {
+          "trusted": false,
+          "readyForConfirmations": false,
+          "trustStatus": "untrusted-import",
+          "events": 2,
+          "issue": null
+        },
+        "restoredEvidenceBindings": [
+          "source_matched"
+        ]
+      },
+      "designCorrection": "Actual revoke API yields revoked/revoked; the earlier rejected wording was corrected before runtime and is not a failed execution.",
+      "status": "PASSED"
+    },
+    {
+      "caseId": "B",
+      "acceptance": "If all three complete attempts span real project edits, manual export stops with the fixed concurrency error and delivers no Blob.",
+      "type": [
+        "boundary",
+        "exception",
+        "regression"
+      ],
+      "gate": "Pause each actual threadpack_project header-record digest for this synthetic project, one per attempt; native digest runs after release.",
+      "mutation": "The second same-origin page calls actual updateProject with a distinct synthetic summary once per paused attempt. No raw stamp writes.",
+      "observed": {
+        "actualMutations": 3,
+        "allProjectStampsAdvanced": true,
+        "headerDigestMatches": 3,
+        "pauses": 3,
+        "error": "Project changed while creating the backup. Wait for editing to finish and retry.",
+        "deliveredBlobCount": 0,
+        "privateBlobAvailableToHarness": false
+      },
+      "status": "PASSED"
+    }
+  ],
+  "executionReport": {
+    "scope": "One new test-only actual-store bundle and one Chromium test with two sequential manual-backup cases; real IDB/OPFS/WebCrypto.",
+    "productRuntimeBoundary": "dist/index.html associates only the separate root-owned Web build/check artifact; these business operations use the test-only source-store bundle.",
+    "sourceCommit": "13ab4f40a6d226bf4766ee70245726d50683cfff",
+    "browserVersion": "159.0.8154.6",
+    "playwrightVersion": "1.65.1",
+    "harnessBuildInvocations": 1,
+    "browserTestInvocations": 1,
+    "testCounts": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "retried": 0
+    },
+    "caseCounts": {
+      "passed": 2,
+      "failed": 0,
+      "unreached": 0
+    },
+    "harnessBuildExitCode": 0,
+    "browserExitCode": 0,
+    "testBodyDurationMs": 1066,
+    "playwrightDurationMs": 2727.396,
+    "browserWrapperDurationSeconds": 3.7969999999913853,
+    "stepDurations": [
+      {
+        "title": "A: revoke after facts capture, discard changed attempt, then preflight and restore the consistent backup",
+        "duration": 506
+      },
+      {
+        "title": "B: three real edits invalidate three attempts and deliver no Blob",
+        "duration": 72
+      }
+    ],
+    "recordedInputsAndHeadStable": true,
+    "harnessArtifactsUnchangedDuringBrowserTest": true,
+    "stderr": {
+      "harnessBuildBytes": 0,
+      "browserBytes": 164,
+      "explanation": "The original Node warning says NO_COLOR is ignored because FORCE_COLOR is set. The original stderr is retained; no test error was reported."
+    },
+    "evidence": [
+      {
+        "path": "test-execution-run-1.json",
+        "bytes": 5868,
+        "sha256": "512c170a43fe945c087a47bc7e6196488da15205f325bfce80f42c8f7a11d55a"
+      },
+      {
+        "path": "test-browser-observations-run-1.json",
+        "bytes": 11529,
+        "sha256": "dfe7b0e6a9f42e082473a0ee745c9dcef693bc24f2d08688b27b42bc11e7e7ae"
+      },
+      {
+        "path": "test-playwright-report-run-1.json",
+        "bytes": 5486,
+        "sha256": "98a994b5fdd1c756ddbed880ec24dfb7e6e334d07f9fffcfc000db649511e508"
+      },
+      {
+        "path": "test-input-before-run-1.json",
+        "bytes": 14709,
+        "sha256": "a82c6595f39736099c716cc96f273097571e0a7b7cdc77fdb68bdd91bdffabf1"
+      },
+      {
+        "path": "test-input-after-run-1.json",
+        "bytes": 14709,
+        "sha256": "a82c6595f39736099c716cc96f273097571e0a7b7cdc77fdb68bdd91bdffabf1"
+      },
+      {
+        "path": "test-harness-build-run-1.stdout.txt",
+        "bytes": 641,
+        "sha256": "546851c4bfd80bdfbbb455a826341d7d183440641c8e1ce5ea31c93334f9ef91"
+      },
+      {
+        "path": "test-harness-build-run-1.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "test-run-1.stdout.txt",
+        "bytes": 248,
+        "sha256": "05a0620e703c334b879a2f26b782753f47097839d69c04df606bdf2b24f28570"
+      },
+      {
+        "path": "test-run-1.stderr.txt",
+        "bytes": 164,
+        "sha256": "5df5d2acad434702a7271925c9b4e401078fd3ca3595993b7781bb012a00978e"
+      },
+      {
+        "path": "test-browser-harness-metafile-run-1.json",
+        "bytes": 3634,
+        "sha256": "2bc39af2f58e42cf4b77408f2e3a131ef5d147d7d5908ddcb045f982286f6251"
+      }
+    ],
+    "runtimeBundle": {
+      "path": "docs/release/evidence/ultimate-stage7/backup-snapshot-consistency-20261208/local-run-1/test-browser-harness.js",
+      "bytes": 277625,
+      "sha256": "d84ad71250bea92db2cb6f420cb80361ec18e60ec5130a7ae060db5758700d2e"
+    },
+    "dataHandling": "Allowlisted synthetic state projections and backup hashes only. No complete backup, recovery bundle, device private key, browser profile or database dump was saved as evidence.",
+    "failures": []
+  },
+  "uncoveredItemsAndRisks": [
+    "This proves the two scoped manual-export behaviors in a test-only bundle of the actual source store with real Chromium IDB/OPFS/WebCrypto. It is not full-product acceptance or a built Web UI button-flow runtime result.",
+    "The root-owned sole product Web build/check is recorded separately and bound through its inputs, execution record, original logs and dist hash; that built HTML did not execute these business operations.",
+    "The accepted review fixture executes both newly stamped intermediate review writes, but their individual race windows are not separately gated or accepted as independently proven by this test.",
+    "Stable build errors/corrupt history, project deletion, restore-in-progress, direct hostile database mutation, arbitrary crashes, other browsers, memory/RSS limits and external clients were not runtime-tested.",
+    "The final version check bounds the returned snapshot; later edits after that check belong to later project state. This run does not promise a permanently current backup.",
+    "The actual restore preserves terminal revoked state and evidence binding while importing trust as untrusted-import. No authenticated local trust is claimed for that restored project.",
+    "Only the native digest completion timing is controlled. No store API result, IDB read/write result, permission state or project timestamp is mocked.",
+    "No full suite, retry, screenshot, trace, additional product build, CLI rebuild or native picker flow was executed after this passing run."
+  ]
+}

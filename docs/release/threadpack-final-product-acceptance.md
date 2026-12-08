@@ -179,3 +179,13 @@
 [只读运行证据独审](evidence/ultimate-stage7/shared-connection-generation-20261208/independent-runtime-evidence-review.json)无剩余 blocker、建议本增量可合入；核对 16 份既有证据、七个 Web 输入、82 条测试输入及九个实际 bundle 输入身份，未执行产品命令。C 的新文件文本相等来自实际 spec 断言，未导出原文供独审逐字节再比较；四案例没有逐个暂停全部 pre-write/pre-close 窗口。
 
 已在途文件 close 不能撤销；代次不是权限或文件锁，最近数据库状态投影不保证跨 await 线性化或替换句柄权限重核。手动 backup 跨事务快照一致性仍未修复，作为下一入口。未重打包，固定 `fd84296` 包不含本轮源码；Stage 7 IN PROGRESS、产品 INCOMPLETE，全部历史失败、WorkBuddy P1、原生授权/清理拒绝及 Stage 9 外部阻断保留。
+
+## 后续 Stage 7 手动备份快照一致性检查点 — 2026-12-08
+
+**源码已实现，单次 Web 构建/类型检查 VERIFIED，单次 Chromium 定向运行 VERIFIED 1/1、两阶段完成。** 基线 `13ab4f40a6d226bf4766ee70245726d50683cfff` 后，手动导出捕获项目 header，完整 Blob 保持私有直至最终项目 stamp 检查；变化时重试，最多三次，稳定构建错误原样抛出。两处审核中间写入同事务推进项目 stamp。冻结 store 为 282,168 字节 / `1d38503661dd0d8644952564c3b51ee61388e0095cd4a2ae4398566bf45939d8`。[契约](../architecture/backup-snapshot-consistency.md)与[报告](phase-reports/ultimate-stage7-backup-snapshot-consistency.md)。
+
+唯一一次 `npm run build:web`（含 tsc）exit 0、22.37391 秒，七个所选输入与 HEAD 稳定；HTML 1,504,675 字节 / `945f777fab6d289d67596f4d02d301d293f5db6b669adb3825c2576893a7982d`。[构建记录](evidence/ultimate-stage7/backup-snapshot-consistency-20261208/build-web-execution-run-1.json)。[静态独审](evidence/ultimate-stage7/backup-snapshot-consistency-20261208/independent-source-review.json)无剩余 static blocker。唯一测试专用 store bundle 构建 exit 0；一个 Chromium 测试使用同 context 两同源空白页面、真实 IDB/OPFS，实际撤销触发两次尝试、只交付一个一致 revoked/revoked Blob，manifest 预检与新项目恢复成功；三次真实编辑触发固定拒绝、未交付 Blob。[实际执行](evidence/ultimate-stage7/backup-snapshot-consistency-20261208/test-execution-run-1.json)。Playwright report 2.727396 秒、wrapper 3.797 秒，一 worker/零 retry，无 unexpected/skipped/flaky；记录输入/HEAD/生成 bundle 稳定。业务未执行 built UI；恢复信任保留 `untrusted-import`，不能写成本地认证。
+
+[只读运行证据独审](evidence/ultimate-stage7/backup-snapshot-consistency-20261208/independent-runtime-evidence-review.json)无剩余 blocker、建议本候选增量可合入；核对 94 个去重当前文件身份、七个 Web 输入、88 条前后精确相同的测试输入、九个源图输入及 summary 的十项证据引用。九个源图输入中八个实际贡献产物字节；94 不是测试数。未追加产品/build/test/browser/CLI/Git 执行，单次耗时不构成性能验收。
+
+最终检查后仍可编辑；stamp 不是全库单事务、恶意 IDB 写入隔离或资源上界。入口到期治理独立；完整 Blob 与最多三次重建没有新增峰值内存保证。生产 UI、原生 picker、外部客户端、跨浏览器/OS、完整套件与长期资源尚未验证。未重打包，固定 `fd84296` 包不含本轮源码；Stage 7 IN PROGRESS、产品 INCOMPLETE，全部历史失败、Windows 286/1/1 POSIX skip、Firefox/WebKit、WorkBuddy P1、原生授权/清理拒绝与 Stage 9 外部阻断保留。
