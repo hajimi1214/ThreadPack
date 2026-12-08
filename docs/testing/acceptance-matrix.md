@@ -409,6 +409,7 @@ The project-scoped accepted-update confirmation, readonly snapshot recheck and f
 
 | Check | Result and boundary |
 | --- | --- |
+| Implementation/evidence commit | `aaeeaeba89c385bf7f9b278a37ffe68f9dc20b8e`, pushed to `release-candidate/stage8-continuation-2026-12-07`. |
 | Independent source review | **NO_STATIC_BLOCKER** for the current comparator and one new top-level regression. It confirms the request and derived evidence-binding fields, including required quote-range endpoints, optional `sourceId` normalization and unknown-key rejection. |
 | Filtered MCP test | **VERIFIED 1/1**, exit 0. Same-binding retry returns `already-submitted` and preserves the full inbox UTF-8 text; a valid synthetic v5 backup with a changed unquoted message/revision is rejected under the same idempotency key, and the inbox text remains equal. The assertion checks the generic JSON-RPC error and exact comparator reason in MCP child stderr. It is not a raw-byte inbox comparison. |
 | Final TypeScript check | **VERIFIED**, `npm run check`, exit 0 in 21.110 seconds, with stable final source/test hashes; see `check-run-2.json`. |

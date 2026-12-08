@@ -216,6 +216,8 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 
 ## 后续 Stage 5 证据绑定幂等检查点 — 2026-12-08
 
+实现与证据提交为 `aaeeaeba89c385bf7f9b278a37ffe68f9dc20b8e`，并已推送到候选分支 `release-candidate/stage8-continuation-2026-12-07`。本段为后续验收快照文档更新。
+
 **单项 MCP 定向回归和最终源码类型检查 VERIFIED；源码独立审查无静态阻断；运行证据独审为 RUNTIME_EVIDENCE_LIMITED。** 在候选 HEAD `756bb1483d8b5cb7083c5fb305b1ce63a207ba3c` 上，MCP 候选重试现比较当前有效备份派生出的项目、消息、修订、引用指纹和来源身份。相同绑定的重试保留 `already-submitted`；有效 v5 备份里未引用消息变化并同步更新指纹后，相同幂等键被拒绝。可选 `sourceId: undefined` 与 JSON 持久化时省略该键会先归一化，未知对象键仍拒绝，引用范围的 `start/end` 仍必需。原有 `taskId`/`claimId` 检查保持。
 
 最终过滤用例 `MCP update retry rejects changed evidence binding` **VERIFIED 1/1**，exit 0、30.592 秒；测试检查现有泛化 JSON-RPC 错误、子进程 stderr 中的比较器拒绝原因，并确认收件箱完整 UTF-8 文本不变。`npm run check` **VERIFIED** 于最终两份源码输入，exit 0、21.110 秒。之前另两次该用例失败分别暴露可选来源键归一化缺陷及测试对 MCP 错误输出通道的误预期；两次都保留在[结构化失败记录](evidence/ultimate-stage5/evidence-binding-idempotency-20261208/prior-failed-attempts.json)，但其原始 stdout/stderr 没有单独存档、不可恢复其原始字节。早先的第一轮类型检查也保留为历史记录，它的测试哈希早于最终断言；最终检查见 [check-run-2](evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.json)。
