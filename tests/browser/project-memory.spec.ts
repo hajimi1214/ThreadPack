@@ -4197,7 +4197,10 @@ test('revision directory read failure retries in place and preserves the evidenc
   await form.locator('textarea').nth(0).fill(draft.statement);
   await form.locator('textarea').nth(1).fill(draft.quote);
   await expectEvidenceDraft(form, fixture.sessionId, draft.topic, draft.statement, draft.quote);
-  await form.getByRole('button', { name: 'Retry loading', exact: true }).click();
+  const retryButton = form.getByRole('button', { name: 'Retry loading', exact: true });
+  await retryButton.focus();
+  await expect(retryButton).toBeFocused();
+  await retryButton.press('Enter');
 
   await expect(form.getByRole('alert')).toHaveCount(0);
   await expect(form.locator('select').nth(3).locator('option[value="1"]')).toContainText('Current');
