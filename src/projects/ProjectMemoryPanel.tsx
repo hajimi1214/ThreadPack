@@ -473,6 +473,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     (currentTimelinePage + 1) * MEMORY_TIMELINE_PAGE_SIZE);
   // A review candidate without linked conflicts is not part of the conflict queue.
   const conflictingFacts = useMemo(() => projection.currentFacts.filter(fact => fact.conflictsWith.length > 0), [projection]);
+  const hasMemoryBrowseFilters = !!browseQuery.trim() || browseCategory !== 'all' || browseStatus !== 'all' || browseTaskState !== 'all';
   const visibleMemoryFacts = useMemo(() => {
     const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
     return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
@@ -1356,6 +1357,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
       {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
     </p>}
+    {!visibleMemoryFacts.length && !!facts.length && !browseConflictsOnly && hasMemoryBrowseFilters
+      && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
     <div className="memory-fact-list">{visibleMemoryFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))

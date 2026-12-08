@@ -1200,6 +1200,64 @@ test('project memory browse filters combine task progress, lifecycle, category a
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
 });
 
+test('project memory empty filters can reset to the full browse list', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+
+  const addReviewFact = async (category: 'task' | 'preference', topic: string, statement: string,
+    taskState?: 'in-progress' | 'blocked') => {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    const selects = form.locator('select');
+    await selects.nth(0).selectOption(category);
+    await form.locator('input').nth(0).fill(topic);
+    await form.locator('textarea').nth(0).fill(statement);
+    let evidenceSelectIndex = 1;
+    if (taskState) {
+      await selects.nth(1).selectOption(taskState);
+      evidenceSelectIndex++;
+    }
+    await selects.nth(evidenceSelectIndex).selectOption('user');
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    await expect(dialog.locator('.memory-fact.needs-review > p').getByText(statement, { exact: true })).toBeVisible();
+  };
+
+  await addReviewFact('task', 'Release handoff', 'Retain the signed release archive.', 'blocked');
+  await addReviewFact('task', 'Release handoff', 'Delete the signed release archive.', 'in-progress');
+  await addReviewFact('preference', 'Reply style', 'Keep replies concise.');
+
+  const projectId = await dialog.locator('.project-list-item').first().getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const beforeRecovery = await readProjectMemorySnapshot(page, projectId!);
+  expect(beforeRecovery.facts).toHaveLength(3);
+
+  const browse = dialog.getByRole('region', { name: 'Browse project memory', exact: true });
+  const search = browse.locator('input[type="search"]');
+  const filters = browse.locator('select');
+  const conflictMode = browse.locator('.memory-browse-conflicts input');
+  await filters.nth(0).selectOption('preference');
+  await filters.nth(1).selectOption('confirmed');
+  await filters.nth(2).selectOption('done');
+  await search.fill('no matching memory');
+  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No entries match these filters.');
+
+  const recoverButton = dialog.getByRole('button', { name: 'View all memories', exact: true });
+  await expect(recoverButton).toBeVisible();
+  await recoverButton.click();
+
+  await expect(search).toHaveValue('');
+  await expect(filters.nth(0)).toHaveValue('all');
+  await expect(filters.nth(1)).toHaveValue('all');
+  await expect(filters.nth(2)).toHaveValue('all');
+  await expect(conflictMode).not.toBeChecked();
+  await expect(browse.getByRole('status')).toHaveText('Showing 3 of 3 entries.');
+  await expect(dialog.locator('.memory-fact-list .memory-fact')).toHaveCount(3);
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Retain the signed release archive.');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Delete the signed release archive.');
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Keep replies concise.');
+  await expect(await readProjectMemorySnapshot(page, projectId!)).toEqual(beforeRecovery);
+});
+
 test('rejected-claim duplicate protection is scoped to its project', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
