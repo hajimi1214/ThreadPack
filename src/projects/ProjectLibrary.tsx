@@ -71,6 +71,11 @@ interface SessionPageResult {
   sessions: ProjectSessionSummary[];
   total: number;
 }
+interface ProjectSelectionScope { projectId: string; generation: number }
+interface ScopedRead<T> extends ProjectSelectionScope {
+  phase: 'loading' | 'ready' | 'failed';
+  data?: T;
+}
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
@@ -112,6 +117,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const selectedProjectIdRef = useRef(selectedProjectId);
+  const selectionScopeRef = useRef<ProjectSelectionScope>({ projectId: '', generation: 0 });
+  const [selectionGeneration, setSelectionGeneration] = useState(0);
+  const sharedStatusRequestRef = useRef(0);
+  const taskClaimsRequestRef = useRef(0);
+  const [coordinationReload, setCoordinationReload] = useState(0);
   const [projectReload, setProjectReload] = useState(0);
   const [query, setQuery] = useState('');
   const [sessionPageSelection, setSessionPageSelection] = useState<SessionPageSelection>({ projectId: '', query: '', page: 0 });
@@ -155,7 +165,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
-  const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
+  const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [proposalRevokeConfirmation, setProposalRevokeConfirmation] = useState<ProposalRevokeConfirmation | null>(null);
   const proposalRevokeQuestionId = useId();
@@ -164,7 +174,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalHistoryRows = useRef(new Map<string, HTMLElement>());
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
-  const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
+  const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
   const [editingProposalId, setEditingProposalId] = useState('');
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
   const [editingProposalStatement, setEditingProposalStatement] = useState('');
@@ -175,6 +185,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const sharedStatusRecord = sharedStatusRead?.projectId === selectedProjectId
+    && sharedStatusRead.generation === selectionGeneration ? sharedStatusRead : null;
+  const sharedStatus = sharedStatusRecord?.phase === 'ready' ? sharedStatusRecord.data : undefined;
+  const taskClaimsRecord = taskClaimsRead?.projectId === selectedProjectId
+    && taskClaimsRead.generation === selectionGeneration ? taskClaimsRead : null;
+  const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
+  const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const scopedProposals = proposals.filter(proposal => proposal.projectId === selectedProjectId);
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
@@ -302,23 +319,85 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const sharedFileAvailable = supportsLocalFilePicker('showSaveFilePicker');
   const inboxFileAvailable = supportsLocalFilePicker('showOpenFilePicker');
 
+  function currentSelection(scope: ProjectSelectionScope): boolean {
+    return selectionScopeRef.current.projectId === scope.projectId
+      && selectionScopeRef.current.generation === scope.generation;
+  }
+
+  function updateSelectedProject(projectId: string) {
+    if (selectionScopeRef.current.projectId !== projectId) {
+      const scope = { projectId, generation: selectionScopeRef.current.generation + 1 };
+      // Invalidate reads before the next effect, including a quick A → B → A.
+      selectionScopeRef.current = scope;
+      selectedProjectIdRef.current = projectId;
+      sharedStatusRequestRef.current++;
+      taskClaimsRequestRef.current++;
+      setSelectionGeneration(scope.generation);
+      setError('');
+    }
+    setSelectedProjectId(projectId);
+  }
+
+  function showSharedStatus(scope: ProjectSelectionScope, status: SharedProjectBackupStatus) {
+    if (!currentSelection(scope)) return;
+    sharedStatusRequestRef.current++;
+    setSharedStatusRead({ ...scope, phase: 'ready', data: status });
+  }
+
+  function showTaskClaims(scope: ProjectSelectionScope, claims: ProjectTaskClaim[]) {
+    if (!currentSelection(scope)) return;
+    taskClaimsRequestRef.current++;
+    setTaskClaimsRead({ ...scope, phase: 'ready', data: claims });
+  }
+
+  async function refreshTaskClaims(scope: ProjectSelectionScope): Promise<ProjectTaskClaim[]> {
+    const request = ++taskClaimsRequestRef.current;
+    try {
+      const claims = await listProjectTaskClaims(scope.projectId);
+      if (currentSelection(scope) && taskClaimsRequestRef.current === request) {
+        setTaskClaimsRead({ ...scope, phase: 'ready', data: claims });
+      }
+      return claims;
+    } catch (value) {
+      if (currentSelection(scope) && taskClaimsRequestRef.current === request) {
+        setTaskClaimsRead({ ...scope, phase: 'failed' });
+      }
+      throw value;
+    }
+  }
+
+  function retryCoordinationRead() {
+    if (busy || !selectedProjectId) return;
+    setError('');
+    const scope = selectionScopeRef.current;
+    sharedStatusRequestRef.current++;
+    taskClaimsRequestRef.current++;
+    setSharedStatusRead({ ...scope, phase: 'loading' });
+    setTaskClaimsRead({ ...scope, phase: 'loading' });
+    setCoordinationReload(value => value + 1);
+  }
+
   async function refreshProjects(preferredId = selectedProjectId) {
+    const previousScope = selectionScopeRef.current;
     const [next, archived] = await Promise.all([listProjects(), listArchivedProjects()]);
+    if (!currentSelection(previousScope)) return;
     setProjects(next);
     setArchivedProjects(archived);
     const nextId = next.some(project => project.id === preferredId) ? preferredId : next[0]?.id ?? '';
-    setSelectedProjectId(nextId);
+    updateSelectedProject(nextId);
     setProjectReload(value => value + 1);
-    setSharedStatus(nextId ? await syncSharedProjectBackup(nextId) : { connected: false, state: 'disconnected' });
+    const scope = selectionScopeRef.current;
+    if (nextId) showSharedStatus(scope, await syncSharedProjectBackup(nextId));
   }
 
   async function refreshProjectMetadata(projectId: string) {
+    const scope = selectionScopeRef.current;
     const [next, archived] = await Promise.all([listProjects(), listArchivedProjects()]);
+    if (!currentSelection(scope) || scope.projectId !== projectId) return;
     setProjects(next);
     setArchivedProjects(archived);
-    if (next.some(project => project.id === projectId)) setSelectedProjectId(projectId);
     setProjectReload(value => value + 1);
-    setSharedStatus(await syncSharedProjectBackup(projectId));
+    showSharedStatus(scope, await syncSharedProjectBackup(projectId));
   }
 
   useEffect(() => {
@@ -327,8 +406,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (active) {
         setProjects(activeProjects);
         setArchivedProjects(archived);
-        setSelectedProjectId(current => activeProjects.some(project => project.id === current)
-          ? current : activeProjects[0]?.id ?? '');
+        const current = selectionScopeRef.current.projectId;
+        updateSelectedProject(activeProjects.some(project => project.id === current) ? current : activeProjects[0]?.id ?? '');
       }
     })
       .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); })
@@ -337,50 +416,81 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [t.projectStorageError]);
 
   useEffect(() => {
-    if (!selectedProjectId) { setSharedStatus({ connected: false, state: 'disconnected' }); return; }
+    if (!selectedProjectId) return;
+    const scope = { projectId: selectedProjectId, generation: selectionGeneration };
+    const request = ++sharedStatusRequestRef.current;
     let active = true;
-    void getSharedProjectBackupStatus(selectedProjectId).then(async current => {
+    const stillCurrent = () => active && currentSelection(scope) && sharedStatusRequestRef.current === request;
+    setSharedStatusRead({ ...scope, phase: 'loading' });
+    void getSharedProjectBackupStatus(scope.projectId).then(async current => {
+      if (!stillCurrent()) return;
       let latest = current.connected && current.state === 'out-of-date'
-        ? await syncSharedProjectBackup(selectedProjectId) : current;
-      const recovered = await recoverStaleProjectUpdateReviews(selectedProjectId);
+        ? await syncSharedProjectBackup(scope.projectId) : current;
+      if (!stillCurrent()) return;
+      const recovered = await recoverStaleProjectUpdateReviews(scope.projectId);
+      if (!stillCurrent()) return;
       if (recovered) {
-        if (current.connected) latest = await syncSharedProjectBackup(selectedProjectId);
+        if (current.connected) latest = await syncSharedProjectBackup(scope.projectId);
+        if (!stillCurrent()) return;
         const [nextProjects, nextProposals] = await Promise.all([
-          listProjects(), listProjectUpdateProposals(selectedProjectId),
+          listProjects(), listProjectUpdateProposals(scope.projectId),
         ]);
-        if (active) { setProjects(nextProjects); setProposals(nextProposals); }
+        if (!stillCurrent()) return;
+        setProjects(nextProjects); setProposals(nextProposals);
       }
-      if (active) setSharedStatus(latest);
-    }).catch(() => { if (active) setSharedStatus({ connected: true, state: 'error' }); });
+      if (stillCurrent()) setSharedStatusRead({ ...scope, phase: 'ready', data: latest });
+    }).catch(() => { if (stillCurrent()) setSharedStatusRead({ ...scope, phase: 'failed' }); });
     return () => { active = false; };
-  }, [selectedProjectId]);
+  }, [selectedProjectId, selectionGeneration, coordinationReload]);
 
   useEffect(() => {
     if (!selectedProjectId) { setProposals([]); return; }
+    const scope = { projectId: selectedProjectId, generation: selectionGeneration };
     let active = true;
+    setTaskClaimsRead({ ...scope, phase: 'loading' });
     const load = async () => {
-      const result = sharedStatus.inboxConnected
-        ? await importSharedProjectUpdates(selectedProjectId)
-        : { imported: 0, pending: 0, changed: false };
-      const next = await listProjectUpdateProposals(selectedProjectId);
-      const nextTaskClaims = await listProjectTaskClaims(selectedProjectId);
-      if (active) {
+      const request = ++taskClaimsRequestRef.current;
+      const stillCurrent = () => active && currentSelection(scope) && taskClaimsRequestRef.current === request;
+      let claimsLoaded = false;
+      try {
+        // An unread connection is unknown, so it must never authorize an import.
+        const result = sharedStatus?.inboxConnected
+          ? await importSharedProjectUpdates(scope.projectId)
+          : { imported: 0, pending: 0, changed: false };
+        if (!stillCurrent()) return;
+        const next = await listProjectUpdateProposals(scope.projectId);
+        if (!stillCurrent()) return;
+        const nextTaskClaims = await listProjectTaskClaims(scope.projectId);
+        if (!stillCurrent()) return;
         setProposals(next);
-        setTaskClaims(nextTaskClaims);
+        setTaskClaimsRead({ ...scope, phase: 'ready', data: nextTaskClaims });
+        claimsLoaded = true;
         if (result.changed) {
-          const status = await syncSharedProjectBackup(selectedProjectId);
-          setSharedStatus(status);
-          setProjects(await listProjects());
+          let status: SharedProjectBackupStatus;
+          try { status = await syncSharedProjectBackup(scope.projectId); }
+          catch (value) {
+            if (stillCurrent()) setSharedStatusRead({ ...scope, phase: 'failed' });
+            throw value;
+          }
+          if (!stillCurrent()) return;
+          showSharedStatus(scope, status);
+          const nextProjects = await listProjects();
+          if (stillCurrent()) setProjects(nextProjects);
         }
+      } catch (value) {
+        if (!stillCurrent()) return;
+        if (!claimsLoaded) setTaskClaimsRead({ ...scope, phase: 'failed' });
+        setError(value instanceof Error ? value.message : t.projectStorageError);
       }
     };
-    void load().catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
-    const timer = sharedStatus.inboxConnected ? window.setInterval(() => { void load().catch(() => {}); }, 2000) : undefined;
+    void load();
+    const timer = sharedStatus?.inboxConnected ? window.setInterval(() => { void load(); }, 2000) : undefined;
     return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
-  }, [selectedProjectId, sharedStatus.inboxConnected, projectReload, t.projectStorageError]);
+  }, [selectedProjectId, selectionGeneration, sharedStatus?.inboxConnected, projectReload, coordinationReload, t.projectStorageError]);
 
   useEffect(() => {
     if (!selectedProjectId) return;
+    const scope = { projectId: selectedProjectId, generation: selectionGeneration };
     const nextExpiry = taskClaims
       .filter((claim): claim is ProjectTaskClaim & { expiresAt: number } =>
         claim.projectId === selectedProjectId && claim.state === 'active' && typeof claim.expiresAt === 'number')
@@ -390,14 +500,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     let active = true;
     const delay = Math.max(0, nextExpiry - Date.now() + 1);
     const timer = window.setTimeout(() => {
-      void listProjectTaskClaims(selectedProjectId).then(next => {
-        if (active) setTaskClaims(next);
+      const request = ++taskClaimsRequestRef.current;
+      void listProjectTaskClaims(scope.projectId).then(next => {
+        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request) {
+          setTaskClaimsRead({ ...scope, phase: 'ready', data: next });
+        }
       }).catch(value => {
-        if (active) setError(value instanceof Error ? value.message : t.projectStorageError);
+        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request) {
+          setTaskClaimsRead({ ...scope, phase: 'failed' });
+          setError(value instanceof Error ? value.message : t.projectStorageError);
+        }
       });
     }, Math.min(delay, 2_147_483_647));
     return () => { active = false; window.clearTimeout(timer); };
-  }, [selectedProjectId, taskClaims, t.projectStorageError]);
+  }, [selectedProjectId, selectionGeneration, taskClaims, t.projectStorageError]);
 
   useEffect(() => {
     if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
@@ -500,7 +616,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectProject(projectId: string) {
     if (busy || projectId === selectedProjectId) return;
-    setSelectedProjectId(projectId);
+    updateSelectedProject(projectId);
     setSessionReadVersion(value => value + 1);
   }
 
@@ -530,6 +646,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function connectSharedFile() {
     if (!selectedProject) return;
+    const scope = { ...selectionScopeRef.current };
+    if (scope.projectId !== selectedProject.id || !sharedStatus) return;
     const picker = (window as Window & {
       showSaveFilePicker?: (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle>;
     }).showSaveFilePicker;
@@ -542,33 +660,36 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('shared-connect', async () => {
       const handle = await picker.call(window, { suggestedName, types: [{ description: 'ThreadPack project state', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
       const status = await connectSharedProjectBackup(projectId, handle as SharedProjectFileHandle);
-      setSharedStatus(status);
+      showSharedStatus(scope, status);
       if (status.state !== 'current') setError(t.projectSharedFailed);
       else notify(t.projectSharedCurrent);
     });
   }
 
   function reconnectSharedFile() {
-    if (!selectedProject) return;
+    if (!selectedProject || !sharedStatus) return;
+    const scope = { ...selectionScopeRef.current };
     void run('shared-reconnect', async () => {
-      const status = await reconnectSharedProjectBackup(selectedProject.id);
-      setSharedStatus(status);
+      const status = await reconnectSharedProjectBackup(scope.projectId);
+      showSharedStatus(scope, status);
       if (status.state !== 'current') setError(status.state === 'permission-required' ? t.projectSharedPermission : t.projectSharedFailed);
       else notify(t.projectSharedCurrent);
     });
   }
 
   function disconnectSharedFile() {
-    if (!selectedProject) return;
+    if (!selectedProject || !sharedStatus) return;
+    const scope = { ...selectionScopeRef.current };
     void run('shared-disconnect', async () => {
-      await disconnectSharedProjectBackup(selectedProject.id);
-      setSharedStatus({ connected: false, state: 'disconnected' });
+      await disconnectSharedProjectBackup(scope.projectId);
+      showSharedStatus(scope, { connected: false, state: 'disconnected' });
       notify(t.projectSharedDisconnected);
     });
   }
 
   function connectUpdateInbox() {
-    if (!selectedProject) return;
+    if (!selectedProject || !sharedStatus?.connected) return;
+    const scope = { ...selectionScopeRef.current };
     const picker = (window as Window & {
       showOpenFilePicker?: (options: { multiple?: boolean; types?: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle[]>;
     }).showOpenFilePicker;
@@ -576,22 +697,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('inbox-connect', async () => {
       const [handle] = await picker.call(window, { multiple: false, types: [{ description: 'ThreadPack update inbox', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
       if (!handle) return;
-      const result = await connectSharedProjectInbox(selectedProject.id, handle as SharedProjectFileHandle);
-      setSharedStatus(current => ({ ...current, inboxConnected: true, inboxFilename: handle.name, pendingUpdates: result.pending }));
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
-      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
-      await refreshProjectMetadata(selectedProject.id);
+      const result = await connectSharedProjectInbox(scope.projectId, handle as SharedProjectFileHandle);
+      if (!currentSelection(scope)) return;
+      showSharedStatus(scope, { ...sharedStatus!, inboxConnected: true, inboxFilename: handle.name, pendingUpdates: result.pending });
+      setProposals(await listProjectUpdateProposals(scope.projectId));
+      await refreshTaskClaims(scope);
+      await refreshProjectMetadata(scope.projectId);
     });
   }
 
   function reviewProposal(proposal: ProjectUpdateProposal, decision: 'accepted' | 'rejected') {
     if (!selectedProject || busy || proposal.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'pending') return;
+    const scope = { ...selectionScopeRef.current };
     void run('proposal-review', async () => {
-      const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision);
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
-      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
-      await refreshProjectMetadata(selectedProject.id);
+      const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision);
+      if (!currentSelection(scope)) return;
+      setProposals(await listProjectUpdateProposals(scope.projectId));
+      await refreshTaskClaims(scope);
+      await refreshProjectMetadata(scope.projectId);
       notify(decision === 'accepted'
         ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
         : t.projectUpdateRejected);
@@ -646,12 +770,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const target = proposalRevokeConfirmation;
     if (!target || busy || proposalRevokeInFlight.current || target.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== target.projectId || !proposalRevokeTarget) return;
+    const scope = { ...selectionScopeRef.current };
     // Guard before React can render busy buttons, including repeated activation
     // during the read-only check of the user's reviewed snapshot.
     proposalRevokeInFlight.current = true;
     void run('proposal-revoke', async () => {
       const latest = await listProjectUpdateProposals(target.projectId);
-      if (selectedProjectIdRef.current !== target.projectId) return;
+      if (!currentSelection(scope)) return;
       const current = latest.find(proposal => proposal.id === target.proposalId && proposal.projectId === target.projectId);
       if (!current || !matchesProposalRevoke(current, target)) {
         setProposals(latest);
@@ -667,33 +792,37 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const [nextProposals, nextClaims] = await Promise.all([
         listProjectUpdateProposals(target.projectId), listProjectTaskClaims(target.projectId),
       ]);
-      if (selectedProjectIdRef.current !== target.projectId) return;
+      if (!currentSelection(scope)) return;
       setProposals(nextProposals);
-      setTaskClaims(nextClaims);
+      showTaskClaims(scope, nextClaims);
       await refreshProjectMetadata(target.projectId);
       notify(t.projectUpdateRevoked);
     }).finally(() => { proposalRevokeInFlight.current = false; });
   }
 
   function checkUpdateInbox() {
-    if (!selectedProject) return;
+    if (!selectedProject || !sharedStatus?.inboxConnected) return;
+    const scope = { ...selectionScopeRef.current };
     void run('inbox-check', async () => {
-      const result = await importSharedProjectUpdates(selectedProject.id);
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
-      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
-      await refreshProjectMetadata(selectedProject.id);
+      const result = await importSharedProjectUpdates(scope.projectId);
+      if (!currentSelection(scope)) return;
+      setProposals(await listProjectUpdateProposals(scope.projectId));
+      await refreshTaskClaims(scope);
+      await refreshProjectMetadata(scope.projectId);
       if (!result.imported) notify(t.projectUpdateNoNewUpdates);
     });
   }
 
   function reconnectUpdateInbox() {
-    if (!selectedProject) return;
+    if (!selectedProject || !sharedStatus?.inboxConnected) return;
+    const scope = { ...selectionScopeRef.current };
     void run('inbox-reconnect', async () => {
-      await reconnectSharedProjectInbox(selectedProject.id);
-      setSharedStatus(await getSharedProjectBackupStatus(selectedProject.id));
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
-      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
-      await refreshProjectMetadata(selectedProject.id);
+      await reconnectSharedProjectInbox(scope.projectId);
+      if (!currentSelection(scope)) return;
+      showSharedStatus(scope, await getSharedProjectBackupStatus(scope.projectId));
+      setProposals(await listProjectUpdateProposals(scope.projectId));
+      await refreshTaskClaims(scope);
+      await refreshProjectMetadata(scope.projectId);
     });
   }
 
@@ -1196,25 +1325,39 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </section>
       {selectedProject && <section className="project-detail">
         <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={downloadBackup}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>
-        <div className="project-shared-state" aria-label={t.projectSharedConnect}>
-          <div><strong><Link2 size={13} />{t.projectSharedConnect}</strong><small>{sharedStatus.connected
-            ? sharedStatus.state === 'current' ? t.projectSharedCurrent : sharedStatus.state === 'out-of-date' ? t.projectSharedOutOfDate : sharedStatus.state === 'permission-required' ? t.projectSharedPermission : t.projectSharedFailed
-            : sharedFileAvailable ? t.projectSharedHint : t.projectSharedUnsupported}</small>{sharedStatus.filename && <small>{sharedStatus.filename}</small>}</div>
-          {sharedStatus.connected
-            ? <><button className="button secondary small" disabled={!!busy || sharedStatus.state === 'current'} onClick={reconnectSharedFile}><RefreshCw size={13} />{t.projectSharedReconnect}</button><button className="icon-button muted" aria-label={t.projectSharedDisconnect} title={t.projectSharedDisconnect} disabled={!!busy} onClick={disconnectSharedFile}><Unlink size={14} /></button></>
-            : <button className="button secondary small" disabled={!!busy || !sharedFileAvailable} onClick={connectSharedFile}><Link2 size={13} />{t.projectSharedConnect}</button>}
+        <div className="project-shared-state" aria-label={t.projectSharedConnect}
+          aria-busy={!sharedStatusRecord || sharedStatusRecord.phase === 'loading'}>
+          <div><strong><Link2 size={13} />{t.projectSharedConnect}</strong>{sharedStatus
+            ? <><small>{sharedStatus.connected
+              ? sharedStatus.state === 'current' ? t.projectSharedCurrent : sharedStatus.state === 'out-of-date' ? t.projectSharedOutOfDate : sharedStatus.state === 'permission-required' ? t.projectSharedPermission : t.projectSharedFailed
+              : sharedFileAvailable ? t.projectSharedHint : t.projectSharedUnsupported}</small>{sharedStatus.filename && <small>{sharedStatus.filename}</small>}</>
+            : <small role={sharedStatusRecord?.phase === 'failed' ? 'alert' : 'status'} data-testid={sharedStatusRecord?.phase === 'failed' ? 'project-shared-status-failed' : 'project-shared-status-loading'}>
+              {sharedStatusRecord?.phase === 'failed' ? t.projectSharedStatusLoadFailed : t.projectSharedStatusLoading}
+            </small>}</div>
+          {sharedStatus
+            ? sharedStatus.connected
+              ? <><button className="button secondary small" disabled={!!busy || sharedStatus.state === 'current'} onClick={reconnectSharedFile}><RefreshCw size={13} />{t.projectSharedReconnect}</button><button className="icon-button muted" aria-label={t.projectSharedDisconnect} title={t.projectSharedDisconnect} disabled={!!busy} onClick={disconnectSharedFile}><Unlink size={14} /></button></>
+              : <button className="button secondary small" disabled={!!busy || !sharedFileAvailable} onClick={connectSharedFile}><Link2 size={13} />{t.projectSharedConnect}</button>
+            : sharedStatusRecord?.phase === 'failed' && <button className="button secondary small" data-testid="project-shared-status-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>}
         </div>
         <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox}>
-          <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected
+          <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong>{sharedStatus && <small>{sharedStatus.inboxConnected
             ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${scopedProposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
-            : t.projectUpdateInboxHint}</small></div>
-          {sharedStatus.inboxConnected && <button className="button secondary small" disabled={!!busy} onClick={sharedStatus.inboxPermissionRequired ? reconnectUpdateInbox : checkUpdateInbox}>
+            : t.projectUpdateInboxHint}</small>}</div>
+          {sharedStatus?.inboxConnected && <button className="button secondary small" disabled={!!busy} onClick={sharedStatus.inboxPermissionRequired ? reconnectUpdateInbox : checkUpdateInbox}>
             <RefreshCw size={13} />{sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxReconnect : t.projectUpdateCheck}
           </button>}
-          <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
+          {sharedStatus && <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>}
         </div>
         <McpSetupGuide key={`mcp-setup-${selectedProject.id}`} projectId={selectedProject.id} t={t} lang={lang} />
-        {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
+        {taskClaimsLoading && <section className="project-update-list" aria-label={t.projectTaskCoordination} aria-busy="true">
+          <h4>{t.projectTaskCoordination}</h4><p role="status" data-testid="project-task-claims-loading">{t.projectTaskClaimsLoading}</p>
+        </section>}
+        {taskClaimsRecord?.phase === 'failed' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
+          <h4>{t.projectTaskCoordination}</h4><p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
+          <button className="button secondary small" data-testid="project-task-claims-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>
+        </section>}
+        {taskClaimsRecord?.phase === 'ready' && !!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
             <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>

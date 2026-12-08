@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\browser\project-coordination-project-switch.spec.ts:13:1 › project coordination reads stay scoped during A→B→A selection, abort and retry (4.7s)
+
+  1 passed (6.7s)

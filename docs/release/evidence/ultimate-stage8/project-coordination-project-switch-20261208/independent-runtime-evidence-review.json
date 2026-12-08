@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent single-run build and Chromium evidence review",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "RUNTIME_EVIDENCE_CLEAR",
+  "mergeRecommendation": "单次生产 Web 构建与限定 Chromium 运行的证据链一致；仅证明本次聚焦 UI 场景，整体产品和十阶段验收仍未完成。",
+  "overallProductAcceptance": "INCOMPLETE",
+  "findings": [],
+  "build": {
+    "status": "PASSED",
+    "scope": "One production Web build including tsc; no CLI build or product test.",
+    "durationSeconds": 32.058742299996084,
+    "exitCode": 0,
+    "headBefore": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+    "headAfter": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+    "inputHashesStable": true,
+    "gitHeadUnchanged": true,
+    "inputCount": 16,
+    "artifact": {
+      "path": "dist/index.html",
+      "bytes": 1510112,
+      "sha256": "f4b7caf38df39a38113eba31768d3b9c663ca590a1651b1ef0ad32744812a92d"
+    },
+    "stdout": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stdout.txt",
+      "bytes": 420,
+      "sha256": "f0c9540a73b9fef85bb8455b780bad5d67b7523c14d928aacd41e0d97fab53ff"
+    },
+    "stderr": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderrEmpty": true
+  },
+  "browserRun": {
+    "status": "PASSED",
+    "sourceCommit": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "exitCode": 0,
+    "invocationErrorType": null,
+    "wrapperDurationSeconds": 8.171999999991385,
+    "browserTestInvocations": 1,
+    "productBuildInvocations": 0,
+    "testHarnessBuildInvocations": 0,
+    "browser": [
+      "chromium"
+    ],
+    "workers": 1,
+    "retries": [
+      0
+    ],
+    "webServerConfigured": false,
+    "stats": {
+      "startTime": "2026-12-08T02:34:38.583Z",
+      "duration": 6675.898999999999,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "oneTestResult": {
+      "workerIndex": 0,
+      "parallelIndex": 0,
+      "status": "passed",
+      "duration": 4736,
+      "errors": [],
+      "stdout": [],
+      "stderr": [],
+      "retry": 0,
+      "startTime": "2026-12-08T02:34:39.524Z",
+      "annotations": [],
+      "attachments": []
+    },
+    "completedCases": 4,
+    "expectedCases": 4,
+    "caseResults": [
+      "A and B render their own real stored synthetic task/claim fixtures",
+      "B unknown connection hides A files, inbox controls and claims while its real claim transaction aborts",
+      "B retry replaces its explicit failure with only its own claim",
+      "late A1 claim and connection callbacks do not overwrite A2 after A1→B→A2"
+    ],
+    "testPlaywrightReport": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright-report-run-1.json",
+      "bytes": 5064,
+      "sha256": "eab85117c946619d15e8eedd29fe29dee2cb759ff3237d9c45bc66299d4b2e04"
+    },
+    "testExecutionReport": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execution-run-1.json",
+      "bytes": 2747,
+      "sha256": "c7d507f96a7d8719f6ce34075e221dd5cbba208bfceddab972834e0bc36c64eb"
+    },
+    "rawStdout": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-run-1.stdout.txt",
+      "bytes": 230,
+      "sha256": "43b17ac04a08f902b3d23b7f16d8bea54c945262daa654559dd368b984a6e700"
+    },
+    "rawStderr": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-run-1.stderr.txt",
+      "bytes": 164,
+      "sha256": "b30eee7e2fa41fd648036ca6a7da047c37aca4485f73d00a272be7788c94593a"
+    }
+  },
+  "observed": {
+    "gates": [
+      {
+        "id": "coordination-gate-1",
+        "reached": true,
+        "transactionCompleted": true,
+        "delivered": true,
+        "allTrue": true
+      },
+      {
+        "id": "coordination-gate-2",
+        "reached": true,
+        "transactionCompleted": true,
+        "delivered": true,
+        "allTrue": true
+      },
+      {
+        "id": "coordination-gate-3",
+        "reached": true,
+        "transactionCompleted": true,
+        "delivered": true,
+        "allTrue": true
+      }
+    ],
+    "bClaimAbortCount": 1,
+    "bUiRetryCount": 1,
+    "pageErrors": [],
+    "finalSyntheticFile": "synthetic-a2-shared.jsonl",
+    "finalSyntheticClient": "synthetic-client-a2",
+    "productUi": "Production dist/index.html",
+    "observationsFile": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-observations-run-1.json",
+      "bytes": 1157,
+      "sha256": "fcf19b614b05688e6152ce36307a0b0248fd5fbd35e7cc0e4d8f1aea5f486351"
+    }
+  },
+  "identityConsistency": {
+    "headBefore": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+    "headAfter": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+    "branchBefore": "release-candidate/stage8-continuation-2026-12-07",
+    "branchAfter": "release-candidate/stage8-continuation-2026-12-07",
+    "recordedInputCount": 27,
+    "beforeAfterManifestIdentical": true,
+    "buildInputHashesStable": true,
+    "gitHeadAndBranchUnchanged": true,
+    "productionPreviewUnchanged": true,
+    "servedBytesAndHashMatchBuiltArtifact": true,
+    "rawLogHashesMatchRunReports": true,
+    "allRecordedBuildAndTestInputsMatchCurrentFiles": true,
+    "verifiedInputCount": 27,
+    "verifiedInputFiles": [
+      {
+        "path": "src/projects/ProjectLibrary.tsx",
+        "bytes": 93279,
+        "sha256": "f0c7eee70c21aef86057e4c9cfe21e80847edb56dcaf637b91afaec30f488c5e"
+      },
+      {
+        "path": "src/locales/en.ts",
+        "bytes": 51531,
+        "sha256": "69d042f8bffc1c85595e50c13244b8812741f0a8d7001cdd055d53b0ff541ec5"
+      },
+      {
+        "path": "src/locales/es.ts",
+        "bytes": 58144,
+        "sha256": "9fde76a12dca4ae424821c14d74508b1cd64b7a98ce59614923e26b0f0e00c39"
+      },
+      {
+        "path": "src/locales/fr.ts",
+        "bytes": 59814,
+        "sha256": "12c1681c9d4f723852e187aef1095c0f46f6b68c17c7d4db5dfc91a2a77522c7"
+      },
+      {
+        "path": "src/locales/ja.ts",
+        "bytes": 65291,
+        "sha256": "d9a8e9bcb945be918dc609358ea70e3abc5ba435ac71fff17207bd38a91f70a4"
+      },
+      {
+        "path": "src/locales/zh.ts",
+        "bytes": 49318,
+        "sha256": "117bf5a2d231bdb2e1d9778b53d0401606ba7b20d139f90ece2d6af73b0c2ad3"
+      },
+      {
+        "path": "tests/browser/project-coordination-project-switch.spec.ts",
+        "bytes": 7041,
+        "sha256": "efe55d6815eb1808b2b5d06e21fe92d434359eee1a618d12535545f6fc98813b"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+        "bytes": 11413,
+        "sha256": "0b9a16d7a183588abe33d4d89e3e60ab4582723ad44af9a862a873d9e71e55ce"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright.config.ts",
+        "bytes": 950,
+        "sha256": "278f27a9c5bd456ce8f7acf45fae9126d20814efc9fdedc366ce07f489ac4ff3"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execute-run-1.py",
+        "bytes": 7931,
+        "sha256": "3c4b2e6d5d4f133ee1c585684fd08b2a402119df4201882126619ca1b25cf5a8"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-execute-run-1.py",
+        "bytes": 3128,
+        "sha256": "0bd2275dbe99941ebd8e61ecf49be50c7ffba3527b5f4ea84c6ff7202b916c5b"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2089,
+        "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 139367,
+        "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 561,
+        "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+      },
+      {
+        "path": "vite.config.ts",
+        "bytes": 522,
+        "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+      },
+      {
+        "path": "scripts/pwa-plugin.ts",
+        "bytes": 3867,
+        "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+      },
+      {
+        "path": "src/projects/store.ts",
+        "bytes": 282180,
+        "sha256": "a7ba16100f59e11c78ca86becca6ee2d4eaa2b7b2e9f7ef0cfe00aaf91827352"
+      },
+      {
+        "path": "src/projects/memory-types.ts",
+        "bytes": 11944,
+        "sha256": "8c3751afa7483fc833dc5af2a3018428ce057d2864dc0d576fef8ab710daa52d"
+      },
+      {
+        "path": "playwright.config.ts",
+        "bytes": 1167,
+        "sha256": "dd4fdeec0a7b7d7db5f85df45332ff83318ac2d15be9f06748f41cd7782f2c02"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/independent-source-review.json",
+        "bytes": 8861,
+        "sha256": "78f1f613655ca024ab4f7658297979726e5d9a8778b857eb2bf2f7278f2d2fb3"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-execution-run-1.json",
+        "bytes": 7051,
+        "sha256": "cc42ac2c788a748f78c2051aee1fe3c23171988b834d3e2888054b2423bb9a01"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stdout.txt",
+        "bytes": 420,
+        "sha256": "f0c9540a73b9fef85bb8455b780bad5d67b7523c14d928aacd41e0d97fab53ff"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "node_modules/@playwright/test/package.json",
+        "bytes": 754,
+        "sha256": "72ff26856a8b26394f293275b6b485e85823218524f41a9c65c62615cd783542"
+      },
+      {
+        "path": "node_modules/playwright-core/package.json",
+        "bytes": 876,
+        "sha256": "8243ae9fe675146825391eba8e2b06db88ea5ec94b8291a7394525965f3e7a32"
+      },
+      {
+        "path": "node_modules/playwright-core/browsers.json",
+        "bytes": 1135,
+        "sha256": "38368519e09a8a988fdfdcc5b352d269bee040d4536c1cbd0ede48ffa8dde4a4"
+      },
+      {
+        "path": "dist/index.html",
+        "bytes": 1510112,
+        "sha256": "f4b7caf38df39a38113eba31768d3b9c663ca590a1651b1ef0ad32744812a92d"
+      }
+    ],
+    "preview": {
+      "url": "http://127.0.0.1:4367/",
+      "bytes": 1510112,
+      "sha256": "f4b7caf38df39a38113eba31768d3b9c663ca590a1651b1ef0ad32744812a92d"
+    },
+    "testBeforeManifest": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-input-before-run-1.json",
+      "bytes": 5279,
+      "sha256": "3ba2b81b38556738defa606728bf4a0263af23a8d28b482998f40afd1d0590bf"
+    },
+    "testAfterManifest": {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-input-after-run-1.json",
+      "bytes": 5279,
+      "sha256": "3ba2b81b38556738defa606728bf4a0263af23a8d28b482998f40afd1d0590bf"
+    }
+  },
+  "reviewNotes": [
+    {
+      "severity": "提示",
+      "file": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+      "line": 177,
+      "description": "bClaimAbortCount=1 is an injected-abort attempt count. The harness increments it before scheduling transaction.abort() and does not count a native abort event.",
+      "why": "The failed-claims UI and successful retry were observed, but this metric alone does not prove the native abort completed.",
+      "direction": "Keep it described as an injection-attempt count; use the failure and retry assertions as UI evidence."
+    }
+  ],
+  "securityAndIsolation": {
+    "unknownStatus": "The browser test passed checks that A file/inbox/client/claim data and the four connection controls were absent while B shared status remained loading/unknown.",
+    "sharedStatusFailed": "Not separately injected; source-reviewed only.",
+    "inboxImportCount": "Not instrumented; no exact call-count claim.",
+    "fixtureMarkerScan": [
+      {
+        "marker": "__coordinationSwitchTest",
+        "present": false
+      },
+      {
+        "marker": "test-browser-harness",
+        "present": false
+      },
+      {
+        "marker": "coordination-gate-",
+        "present": false
+      },
+      {
+        "marker": "Synthetic coordination project A",
+        "present": false
+      },
+      {
+        "marker": "synthetic-client-a2",
+        "present": false
+      }
+    ],
+    "scanLimit": "Exact marker checks only, not full source or supply-chain attestation."
+  },
+  "limits": [
+    "One Chromium test was invoked; the four cases are sequential assertions inside that test, not four independent test invocations.",
+    "Synthetic fixtures do not establish real-client identity, trust-signature authenticity or task-eligibility enforcement.",
+    "The OPFS fixture substitutes real browser handles for native picker interaction; external disk handles, permission revocation, Firefox and WebKit are outside this run.",
+    "Shared-status failed rendering and inbox-import call counts remain source-reviewed only.",
+    "Selected inputs are bound; this is not a complete dependency, host or supply-chain attestation.",
+    "This is not whole-product or ten-stage acceptance."
+  ],
+  "reviewerExecution": {
+    "builds": 0,
+    "tests": 0,
+    "browserActions": 0,
+    "cliCommands": 0,
+    "gitCommands": 0,
+    "activity": "Read-only evidence inspection and SHA-256 comparison; only this new report was written.",
+    "newFile": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/independent-runtime-evidence-review.json"
+  },
+  "runEvidenceFiles": [
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-execution-run-1.json",
+      "bytes": 7051,
+      "sha256": "cc42ac2c788a748f78c2051aee1fe3c23171988b834d3e2888054b2423bb9a01"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stdout.txt",
+      "bytes": 420,
+      "sha256": "f0c9540a73b9fef85bb8455b780bad5d67b7523c14d928aacd41e0d97fab53ff"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execution-run-1.json",
+      "bytes": 2747,
+      "sha256": "c7d507f96a7d8719f6ce34075e221dd5cbba208bfceddab972834e0bc36c64eb"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright-report-run-1.json",
+      "bytes": 5064,
+      "sha256": "eab85117c946619d15e8eedd29fe29dee2cb759ff3237d9c45bc66299d4b2e04"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-observations-run-1.json",
+      "bytes": 1157,
+      "sha256": "fcf19b614b05688e6152ce36307a0b0248fd5fbd35e7cc0e4d8f1aea5f486351"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-input-before-run-1.json",
+      "bytes": 5279,
+      "sha256": "3ba2b81b38556738defa606728bf4a0263af23a8d28b482998f40afd1d0590bf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-input-after-run-1.json",
+      "bytes": 5279,
+      "sha256": "3ba2b81b38556738defa606728bf4a0263af23a8d28b482998f40afd1d0590bf"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-run-1.stdout.txt",
+      "bytes": 230,
+      "sha256": "43b17ac04a08f902b3d23b7f16d8bea54c945262daa654559dd368b984a6e700"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-run-1.stderr.txt",
+      "bytes": 164,
+      "sha256": "b30eee7e2fa41fd648036ca6a7da047c37aca4485f73d00a272be7788c94593a"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/independent-source-review.json",
+      "bytes": 8861,
+      "sha256": "78f1f613655ca024ab4f7658297979726e5d9a8778b857eb2bf2f7278f2d2fb3"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/local-run-1/playwright-output/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    }
+  ]
+}

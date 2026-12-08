@@ -1,0 +1,67 @@
+{
+  "scope": "One Chromium case against root's production UI, with four sequential coordination read assertions; real IDB and OPFS.",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "--config",
+    "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright.config.ts",
+    "--project=chromium",
+    "--workers=1",
+    "--retries=0"
+  ],
+  "workingDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "sourceCommit": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+  "startedAtUtc": "2026-12-08T02:34:37.362862+00:00",
+  "finishedAtUtc": "2026-12-08T02:34:45.543080+00:00",
+  "durationSeconds": 8.171999999991385,
+  "exitCode": 0,
+  "invocationErrorType": null,
+  "browserTestInvocations": 1,
+  "productBuildInvocations": 0,
+  "testHarnessBuildInvocations": 0,
+  "playwrightStats": {
+    "startTime": "2026-12-08T02:34:38.583Z",
+    "duration": 6675.898999999999,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "completedCases": 4,
+  "expectedCases": 4,
+  "caseResults": [
+    "A and B render their own real stored synthetic task/claim fixtures",
+    "B unknown connection hides A files, inbox controls and claims while its real claim transaction aborts",
+    "B retry replaces its explicit failure with only its own claim",
+    "late A1 claim and connection callbacks do not overwrite A2 after A1→B→A2"
+  ],
+  "allRecordedFilesUnchanged": true,
+  "gitHeadUnchanged": true,
+  "gitBranchUnchanged": true,
+  "productionPreviewUnchanged": true,
+  "recordedFileCount": 27,
+  "preview": {
+    "url": "http://127.0.0.1:4367/",
+    "bytes": 1510112,
+    "sha256": "f4b7caf38df39a38113eba31768d3b9c663ca590a1651b1ef0ad32744812a92d"
+  },
+  "boundaries": [
+    "Synthetic task/claim fixture records are not proof of real-client identity, trust signatures or task eligibility enforcement.",
+    "Real OPFS handles replace native picker interaction; external disk handles, permission revocation, Firefox and WebKit are not covered.",
+    "Only selected source/dependency identities are recorded; this is not a complete dependency or host attestation.",
+    "No Web/CLI build, provider call, real client, screenshot, video, trace or automatic failure page snapshot is invoked by this runner.",
+    "This focused case is not whole-product or ten-stage acceptance."
+  ],
+  "logs": {
+    "test-run-1.stdout.txt": {
+      "bytes": 230,
+      "sha256": "43b17ac04a08f902b3d23b7f16d8bea54c945262daa654559dd368b984a6e700"
+    },
+    "test-run-1.stderr.txt": {
+      "bytes": 164,
+      "sha256": "b30eee7e2fa41fd648036ca6a7da047c37aca4485f73d00a272be7788c94593a"
+    }
+  },
+  "status": "PASSED"
+}

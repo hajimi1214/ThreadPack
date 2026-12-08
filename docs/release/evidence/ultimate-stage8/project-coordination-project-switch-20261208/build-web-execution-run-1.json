@@ -1,0 +1,201 @@
+{
+  "scope": "One production Web build including tsc; no CLI build or product test.",
+  "command": [
+    "E:\\node\\node.exe",
+    "E:\\node\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build:web"
+  ],
+  "startedAtUtc": "2026-12-08T02:30:52.283578+00:00",
+  "durationSeconds": 32.058742299996084,
+  "exitCode": 0,
+  "headBefore": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+  "headAfter": "a1ec9f5ce08ad2fdb6d82ced01a9f71cb9ba9d4d",
+  "before": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "bytes": 93279,
+      "sha256": "f0c7eee70c21aef86057e4c9cfe21e80847edb56dcaf637b91afaec30f488c5e"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51531,
+      "sha256": "69d042f8bffc1c85595e50c13244b8812741f0a8d7001cdd055d53b0ff541ec5"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 58144,
+      "sha256": "9fde76a12dca4ae424821c14d74508b1cd64b7a98ce59614923e26b0f0e00c39"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 59814,
+      "sha256": "12c1681c9d4f723852e187aef1095c0f46f6b68c17c7d4db5dfc91a2a77522c7"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 65291,
+      "sha256": "d9a8e9bcb945be918dc609358ea70e3abc5ba435ac71fff17207bd38a91f70a4"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49318,
+      "sha256": "117bf5a2d231bdb2e1d9778b53d0401606ba7b20d139f90ece2d6af73b0c2ad3"
+    },
+    {
+      "path": "tests/browser/project-coordination-project-switch.spec.ts",
+      "bytes": 7041,
+      "sha256": "efe55d6815eb1808b2b5d06e21fe92d434359eee1a618d12535545f6fc98813b"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+      "bytes": 11413,
+      "sha256": "0b9a16d7a183588abe33d4d89e3e60ab4582723ad44af9a862a873d9e71e55ce"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright.config.ts",
+      "bytes": 950,
+      "sha256": "278f27a9c5bd456ce8f7acf45fae9126d20814efc9fdedc366ce07f489ac4ff3"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execute-run-1.py",
+      "bytes": 7931,
+      "sha256": "3c4b2e6d5d4f133ee1c585684fd08b2a402119df4201882126619ca1b25cf5a8"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-execute-run-1.py",
+      "bytes": 3128,
+      "sha256": "0bd2275dbe99941ebd8e61ecf49be50c7ffba3527b5f4ea84c6ff7202b916c5b"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    }
+  ],
+  "after": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "bytes": 93279,
+      "sha256": "f0c7eee70c21aef86057e4c9cfe21e80847edb56dcaf637b91afaec30f488c5e"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51531,
+      "sha256": "69d042f8bffc1c85595e50c13244b8812741f0a8d7001cdd055d53b0ff541ec5"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 58144,
+      "sha256": "9fde76a12dca4ae424821c14d74508b1cd64b7a98ce59614923e26b0f0e00c39"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 59814,
+      "sha256": "12c1681c9d4f723852e187aef1095c0f46f6b68c17c7d4db5dfc91a2a77522c7"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 65291,
+      "sha256": "d9a8e9bcb945be918dc609358ea70e3abc5ba435ac71fff17207bd38a91f70a4"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49318,
+      "sha256": "117bf5a2d231bdb2e1d9778b53d0401606ba7b20d139f90ece2d6af73b0c2ad3"
+    },
+    {
+      "path": "tests/browser/project-coordination-project-switch.spec.ts",
+      "bytes": 7041,
+      "sha256": "efe55d6815eb1808b2b5d06e21fe92d434359eee1a618d12535545f6fc98813b"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+      "bytes": 11413,
+      "sha256": "0b9a16d7a183588abe33d4d89e3e60ab4582723ad44af9a862a873d9e71e55ce"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright.config.ts",
+      "bytes": 950,
+      "sha256": "278f27a9c5bd456ce8f7acf45fae9126d20814efc9fdedc366ce07f489ac4ff3"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execute-run-1.py",
+      "bytes": 7931,
+      "sha256": "3c4b2e6d5d4f133ee1c585684fd08b2a402119df4201882126619ca1b25cf5a8"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-execute-run-1.py",
+      "bytes": 3128,
+      "sha256": "0bd2275dbe99941ebd8e61ecf49be50c7ffba3527b5f4ea84c6ff7202b916c5b"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 522,
+      "sha256": "9d7bbd6e6c18712bcb1437c8a62e358c955d36de6246c9188e33a557536d50db"
+    },
+    {
+      "path": "scripts/pwa-plugin.ts",
+      "bytes": 3867,
+      "sha256": "b19569d840c19e4f67b9c3c3a7e2e5a556009dcddcd3fc87d06613291a6eeddf"
+    }
+  ],
+  "inputHashesStable": true,
+  "gitHeadUnchanged": true,
+  "artifact": {
+    "path": "dist/index.html",
+    "bytes": 1510112,
+    "sha256": "f4b7caf38df39a38113eba31768d3b9c663ca590a1651b1ef0ad32744812a92d"
+  },
+  "logs": [
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stdout.txt",
+      "bytes": 420,
+      "sha256": "f0c9540a73b9fef85bb8455b780bad5d67b7523c14d928aacd41e0d97fab53ff"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/build-web-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "boundaries": [
+    "Selected input identities, not a complete dependency or host attestation.",
+    "Build success does not establish UI or whole-product acceptance."
+  ]
+}

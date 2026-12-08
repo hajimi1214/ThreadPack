@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent production and final test source review",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "CLEAR_STATIC_SOURCE_REVIEW",
+  "mergeRecommendation": "生产源码和冻结测试资产无静态阻断；可执行已授权的一次限定验证。运行前不将浏览器行为或整体产品验收标为通过。",
+  "overallProductAcceptance": "INCOMPLETE",
+  "findings": [],
+  "frozenProductionFiles": [
+    {
+      "path": "src/projects/ProjectLibrary.tsx",
+      "bytes": 93279,
+      "sha256": "f0c7eee70c21aef86057e4c9cfe21e80847edb56dcaf637b91afaec30f488c5e"
+    },
+    {
+      "path": "src/locales/en.ts",
+      "bytes": 51531,
+      "sha256": "69d042f8bffc1c85595e50c13244b8812741f0a8d7001cdd055d53b0ff541ec5"
+    },
+    {
+      "path": "src/locales/es.ts",
+      "bytes": 58144,
+      "sha256": "9fde76a12dca4ae424821c14d74508b1cd64b7a98ce59614923e26b0f0e00c39"
+    },
+    {
+      "path": "src/locales/fr.ts",
+      "bytes": 59814,
+      "sha256": "12c1681c9d4f723852e187aef1095c0f46f6b68c17c7d4db5dfc91a2a77522c7"
+    },
+    {
+      "path": "src/locales/ja.ts",
+      "bytes": 65291,
+      "sha256": "d9a8e9bcb945be918dc609358ea70e3abc5ba435ac71fff17207bd38a91f70a4"
+    },
+    {
+      "path": "src/locales/zh.ts",
+      "bytes": 49318,
+      "sha256": "117bf5a2d231bdb2e1d9778b53d0401606ba7b20d139f90ece2d6af73b0c2ad3"
+    }
+  ],
+  "scope": {
+    "selection": "The only selected project state write is updateSelectedProject; it synchronously changes selected id ref and a monotonically incremented generation before React effects. Initial selection and refresh-driven selection also use it. This fences A→B→A stale results.",
+    "reads": "Shared status and claim snapshots carry projectId+generation. Render accepts only matching scope and ready data. Effects and expiry timers also check their request generation and component lifecycle after asynchronous reads; timers are cleared on cleanup.",
+    "failureRecovery": "Unknown and loading state are explicit. Failed status/claim reads show an alert and retry. Retry clears the old operation error, invalidates outstanding requests, marks both reads loading and starts a fresh read. Post-claim successful reads remain ready if the later shared-backup sync fails.",
+    "inboxAuthorization": "Inbox import runs only after a scoped shared status explicitly reports a connected inbox. Unknown/failed state does not display as disconnected or authorize importing. Connect/check actions require a ready scoped status.",
+    "actions": "Coordination actions capture the current selection scope, use scoped project ids, and guard asynchronous read results before publishing them. The project selector is unavailable while a mutating action is busy.",
+    "locales": "Four new loading/failure keys are present in en/es/fr/ja/zh.",
+    "reviewLimits": "No product runtime was executed by this reviewer. UI race behavior and expected failure/retry callbacks still require the planned browser test and runtime evidence."
+  },
+  "testDesignReview": {
+    "status": "CLEAR_STATIC_REVIEW",
+    "runtimeStatus": "NOT_EXECUTED_BY_REVIEWER",
+    "frozenTestFiles": [
+      {
+        "path": "tests/browser/project-coordination-project-switch.spec.ts",
+        "bytes": 7041,
+        "sha256": "efe55d6815eb1808b2b5d06e21fe92d434359eee1a618d12535545f6fc98813b"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+        "bytes": 11413,
+        "sha256": "0b9a16d7a183588abe33d4d89e3e60ab4582723ad44af9a862a873d9e71e55ce"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-playwright.config.ts",
+        "bytes": 950,
+        "sha256": "278f27a9c5bd456ce8f7acf45fae9126d20814efc9fdedc366ce07f489ac4ff3"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-execute-run-1.py",
+        "bytes": 7931,
+        "sha256": "3c4b2e6d5d4f133ee1c585684fd08b2a402119df4201882126619ca1b25cf5a8"
+      }
+    ],
+    "findings": [],
+    "coverage": [
+      {
+        "case": "A/B synthetic fixtures",
+        "detail": "Real UI project clicks render stored synthetic task/claim data for A and B; fixtures use real IDB and OPFS file handles."
+      },
+      {
+        "case": "B unknown shared status and failed claims",
+        "detail": "B shared read remains gated until its native transaction completes; a matching B claims transaction is scheduled for abort; UI must show explicit failure, loading shared status, no A file/inbox/client/statement and no four connection action buttons."
+      },
+      {
+        "case": "B retry",
+        "detail": "The test allows B claims reads, clicks the production retry button once and waits for B claim statement."
+      },
+      {
+        "case": "A1→B→A2 delayed delivery",
+        "detail": "A1 shared/claim success callbacks are held until their native transactions complete. A2 fixture is written and rendered before old callbacks are delivered; the final UI must retain only A2 file/client/statement."
+      }
+    ],
+    "securityDefaultReview": {
+      "status": "STATIC_CLEAR",
+      "productSource": "src/projects/ProjectLibrary.tsx:188-190, 446-489, 1329-1358",
+      "detail": "Only ready data with matching projectId and selection generation becomes sharedStatus. Claims effect authorizes inbox import only when that scoped status explicitly reports inboxConnected. Unknown/failed status has no sharedStatus; normal connection and inbox actions are not rendered. The failed-state retry action is separate.",
+      "runtimeBoundary": "The focused test asserts hidden connection actions while shared status is unknown. It does not inject shared-status failed or instrument inbox-import calls; those properties remain source-reviewed only."
+    },
+    "fixtureIsolation": {
+      "status": "STATIC_CLEAR",
+      "detail": "The harness is imported only by the browser spec. No __coordinationSwitchTest, test-browser-harness or increment-directory reference was found in src; the production Vite entry/config does not import this test fixture. TypeScript may check test imports without bundling them into the Web application.",
+      "artifactBoundary": "Actual production bundle identity and absence of test-control markers still require the recorded build artifact check."
+    },
+    "runnerReview": {
+      "status": "STATIC_CLEAR",
+      "detail": "Config selects only the frozen Chromium spec with one worker, no retry, no webServer, and trace/video/screenshots off. Runner reuses and verifies production dist preview bytes; verifies successful stable build and recorded inputs; records before/after hashes and refuses overwrite/rerun when run-1 outputs exist. No build is invoked by the browser runner.",
+      "failureSnapshot": "PLAYWRIGHT_NO_COPY_PROMPT=1 suppresses automatic page snapshot in the installed Playwright implementation; its source was read only.",
+      "dataBoundary": "Runner uses synthetic records and limited allowlisted observations. No provider call or credential handling appears in the four reviewed test assets."
+    },
+    "reviewNotes": [
+      {
+        "severity": "提示",
+        "file": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/test-browser-harness.ts",
+        "line": 177,
+        "description": "abortCount is incremented when a matching read is selected for fault injection, before transaction.abort() runs; a caught abort exception would still leave the count incremented.",
+        "why": "The number alone measures injection attempts rather than native abort events. The visible B failure assertion supplies separate evidence of the intended product error path.",
+        "direction": "Describe it as an injected-abort attempt count in runtime reports; use the raw UI failure and retry assertions alongside it. A future test can count the native abort event if exact successful abort totals are needed."
+      }
+    ],
+    "limits": [
+      "No browser, build, CLI or Git operation was executed by this reviewer.",
+      "Single focused Chromium test design, not complete product or ten-stage acceptance.",
+      "Synthetic task/claim records bypass real authoring/trust verification; no identity authenticity or task eligibility enforcement claim.",
+      "OPFS handles replace native picker interaction; external disk handles, permission revocation and other browsers are not covered."
+    ]
+  },
+  "reviewerExecution": {
+    "tests": 0,
+    "builds": 0,
+    "browserActions": 0,
+    "cliCommands": 0,
+    "gitCommands": 0,
+    "existingFilesModified": 1,
+    "modifiedFile": "docs/release/evidence/ultimate-stage8/project-coordination-project-switch-20261208/independent-source-review.json"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "completedCases": 4,
+  "expectedCases": 4,
+  "caseResults": [
+    "A and B render their own real stored synthetic task/claim fixtures",
+    "B unknown connection hides A files, inbox controls and claims while its real claim transaction aborts",
+    "B retry replaces its explicit failure with only its own claim",
+    "late A1 claim and connection callbacks do not overwrite A2 after A1→B→A2"
+  ],
+  "gates": [
+    {
+      "id": "coordination-gate-1",
+      "reached": true,
+      "transactionCompleted": true,
+      "delivered": true
+    },
+    {
+      "id": "coordination-gate-2",
+      "reached": true,
+      "transactionCompleted": true,
+      "delivered": true
+    },
+    {
+      "id": "coordination-gate-3",
+      "reached": true,
+      "transactionCompleted": true,
+      "delivered": true
+    }
+  ],
+  "bClaimAbortCount": 1,
+  "bUiRetryCount": 1,
+  "pageErrors": [],
+  "finalSyntheticFile": "synthetic-a2-shared.jsonl",
+  "finalSyntheticClient": "synthetic-client-a2",
+  "productUi": "Production dist/index.html",
+  "fixture": "Synthetic task and claim records in real IDB; real OPFS handles; no identity or trust authenticity assertion."
+}
