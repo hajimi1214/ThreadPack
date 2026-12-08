@@ -1084,8 +1084,26 @@ async function appendInboxRecord(path: string, projectId: string, envelope: Inbo
 
 function updateMatchesRetry(existing: InboxEnvelope, proposal: Record<string, unknown>): boolean {
   if (!isRecord(existing.proposal)) return false;
-  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement', 'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote']
-    .every(key => existing.proposal![key] === proposal[key]);
+  const existingProposal = existing.proposal;
+  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement',
+    'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote', 'sourceProjectId', 'messageFingerprint',
+    'messageFingerprintVersion', 'revisionFingerprint', 'quoteFingerprint']
+    .every(key => existingProposal[key] === proposal[key])
+    && structuredRetryFieldsMatch(existingProposal.quoteByteRange, proposal.quoteByteRange, ['start', 'end'], ['start', 'end'])
+    && structuredRetryFieldsMatch(existingProposal.sourceIdentity, proposal.sourceIdentity, ['platform', 'sourceName', 'sourceId']);
+}
+
+function structuredRetryFieldsMatch(existing: unknown, proposal: unknown, fields: readonly string[], requiredFields: readonly string[] = []): boolean {
+  if (!isRecord(existing) || !isRecord(proposal)) return false;
+  const allowedFields = new Set(fields);
+  const allKeys = [...Object.keys(existing), ...Object.keys(proposal)];
+  if (allKeys.some(key => !allowedFields.has(key))) return false;
+  const existingKeys = Object.keys(existing).filter(key => existing[key] !== undefined).sort();
+  const proposalKeys = Object.keys(proposal).filter(key => proposal[key] !== undefined).sort();
+  return existingKeys.length === proposalKeys.length
+    && existingKeys.every((key, index) => key === proposalKeys[index])
+    && requiredFields.every(key => existingKeys.includes(key))
+    && fields.every(key => existing[key] === proposal[key]);
 }
 
 function taskClaimMatchesRetry(existing: InboxEnvelope, event: Record<string, unknown>): boolean {

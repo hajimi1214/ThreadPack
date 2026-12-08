@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent static source review for MCP evidence-binding retry idempotency",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "NO_STATIC_BLOCKER",
+  "reviewedBaseCommit": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+  "reviewedFiles": [
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 104345,
+      "sha256": "51cceae168e91578db20b8760c71088a7ed1e7f27609dc8b5075886aa456a2de"
+    },
+    {
+      "path": "tests/mcp.test.ts",
+      "bytes": 98677,
+      "sha256": "6e9f1f04b810f76fef9b7fdaed8e983479ffcefb51014c0bd9578141b0fcae5e"
+    }
+  ],
+  "reviewMode": "Read-only diff and call-path review; no source or test edits.",
+  "findings": [],
+  "checks": {
+    "retryComparator": {
+      "userFieldsStillCompared": [
+        "id", "projectId", "idempotencyKey", "client", "category", "taskState", "taskId", "claimId",
+        "topic", "statement", "sessionId", "sessionVersion", "messageId", "evidenceReference", "evidenceQuote"
+      ],
+      "derivedBindingFieldsCompared": [
+        "sourceProjectId", "messageFingerprint", "messageFingerprintVersion", "revisionFingerprint", "quoteFingerprint",
+        "quoteByteRange.start", "quoteByteRange.end", "sourceIdentity.platform", "sourceIdentity.sourceName", "sourceIdentity.sourceId"
+      ],
+      "unknownStructuredKeys": "Rejected before optional-field normalization.",
+      "optionalUndefinedKeys": "Allowed structured keys with undefined values are omitted from normalized key-set comparison, preserving equality across JSON serialization; field values are then compared.",
+      "requiredQuoteByteRangeKeys": ["start", "end"],
+      "result": "Existing same-binding retries retain already-submitted behavior; changes to revision/source binding fail the comparator."
+    },
+    "regressionAssertions": {
+      "sameBindingRetry": "Expects already-submitted and unchanged inbox text.",
+      "changedBindingRetry": "Changes an unreferenced message in a valid v5 backup while keeping request fields and cited message unchanged, recomputes the revision hash, then expects the generic JSON-RPC error plus the specific comparator error on the MCP child stderr.",
+      "inboxPreservation": "Compares UTF-8-decoded inbox strings before and after the rejected retry.",
+      "comparisonBoundary": "String equality after UTF-8 decoding is not a raw-byte comparison."
+    },
+    "rpcErrorSurface": {
+      "protocolResponse": "The MCP handler intentionally returns the generic message 'ThreadPack could not read the authorized project context.' with code -32000.",
+      "childStderr": "The MCP child writes the underlying comparator message 'This idempotency key was reused for different update content.' to stderr; runMcpProcess captures that child stderr separately from the test runner TAP stderr.",
+      "result": "The revised assertions target the correct two output streams."
+    }
+  },
+  "runtimeVerification": {
+    "status": "NOT_ASSESSED_BY_THIS_STATIC_REVIEW",
+    "testInvocationsByReviewer": 0,
+    "buildInvocationsByReviewer": 0,
+    "checkInvocationsByReviewer": 0
+  },
+  "notes": [
+    "The test's exact inbox comparison is UTF-8 text equality, not a byte-buffer equality assertion.",
+    "This source review does not convert any runtime result into PASS; focused test execution and its evidence remain separate."
+  ]
+}

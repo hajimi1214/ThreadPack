@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "recordKind": "Structured facts recovered from two prior failed filtered-test tool records",
+  "recordedByRole": "test-engineer",
+  "source": "This agent's historical exec_command/write_stdin tool records for the two executions. No test was rerun to create this file.",
+  "workingDirectory": "ThreadPack candidate worktree on release-candidate/stage8-continuation-2026-12-07",
+  "selectedTestName": "MCP update retry rejects changed evidence binding",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/tsx/dist/cli.mjs",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "--test-name-pattern=^MCP update retry rejects changed evidence binding$",
+    "tests/mcp.test.ts"
+  ],
+  "executionMethod": "PowerShell ProcessStartInfo invoked the Node command with ArgumentList, redirected stdout/stderr to memory, waited for exit, and printed the child exit code, stopwatch duration, stdout and stderr to the tool output.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "FAILED",
+      "commandMatchesSharedCommand": true,
+      "selectedTestInvocations": 1,
+      "toolSessionId": 68541,
+      "executionStartToolChunkId": "2bf524",
+      "resultToolChunkId": "bb5df8",
+      "childExitCode": 1,
+      "outerPowerShellExitCode": 0,
+      "stopwatchDurationSeconds": 20.418,
+      "tapDurationMilliseconds": 19751.7253,
+      "selectedTestDurationMilliseconds": 18729.6947,
+      "tapCounts": {
+        "tests": 1,
+        "suites": 0,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "failure": {
+        "failureType": "testCodeFailure",
+        "code": "ERR_ASSERTION",
+        "name": "AssertionError",
+        "operator": "strictEqual",
+        "location": "tests/mcp.test.ts:948:10",
+        "phase": "Unchanged backup and request retried with the original idempotency key.",
+        "expected": "already-submitted",
+        "actualType": "undefined",
+        "actualValueDescription": "The optional structuredContent.status expression evaluated to JavaScript undefined.",
+        "laterAssertionsReached": false,
+        "laterAssertionsNotReached": [
+          "Unchanged-retry inbox UTF-8 text equality after the status assertion.",
+          "Changed-evidence retry RPC rejection and inbox UTF-8 text equality."
+        ]
+      },
+      "logPreservation": {
+        "stdoutReturnedInToolRecord": true,
+        "stderrReturnedInToolRecord": true,
+        "stderrObservedEmpty": true,
+        "rawStdoutFilePreserved": false,
+        "rawStderrFilePreserved": false,
+        "rawBytesRecoverableByThisRecord": false,
+        "stdoutByteCount": null,
+        "stderrByteCount": null,
+        "stdoutSha256": null,
+        "stderrSha256": null,
+        "gap": "The child streams were captured in memory and printed to the tool record, but were not written to standalone raw log files before the shell exited. This JSON summarizes observed facts and does not reconstruct or claim raw stdout/stderr bytes."
+      }
+    },
+    {
+      "attempt": 2,
+      "status": "FAILED",
+      "commandMatchesSharedCommand": true,
+      "selectedTestInvocations": 1,
+      "toolSessionId": 36731,
+      "executionStartToolChunkId": "ac162b",
+      "resultToolChunkId": "c0bf1d",
+      "childExitCode": 1,
+      "outerPowerShellExitCode": 0,
+      "stopwatchDurationSeconds": 34.2,
+      "tapDurationMilliseconds": 33505.1796,
+      "selectedTestDurationMilliseconds": 32824.0597,
+      "tapCounts": {
+        "tests": 1,
+        "suites": 0,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "failure": {
+        "failureType": "testCodeFailure",
+        "code": "ERR_ASSERTION",
+        "name": "AssertionError",
+        "operator": "strictEqual",
+        "location": "tests/mcp.test.ts:969:10",
+        "phase": "Changed-evidence retry error-message assertion.",
+        "expected": "This idempotency key was reused for different update content.",
+        "actual": "ThreadPack could not read the authorized project context.",
+        "precedingAssertionsReachedAndPassed": [
+          "The unchanged retry returned already-submitted.",
+          "The unchanged retry preserved the inbox UTF-8 text.",
+          "The changed-evidence retry returned JSON-RPC error code -32000."
+        ],
+        "laterAssertionsReached": false,
+        "laterAssertionsNotReached": [
+          "Changed-evidence retry inbox UTF-8 text equality after the error-message assertion."
+        ]
+      },
+      "logPreservation": {
+        "stdoutReturnedInToolRecord": true,
+        "stderrReturnedInToolRecord": true,
+        "stderrObservedEmpty": true,
+        "rawStdoutFilePreserved": false,
+        "rawStderrFilePreserved": false,
+        "rawBytesRecoverableByThisRecord": false,
+        "stdoutByteCount": null,
+        "stderrByteCount": null,
+        "stdoutSha256": null,
+        "stderrSha256": null,
+        "gap": "The parent requested raw log files while this command was running, but the shell completed without persisting the captured streams. The streams exist only in the tool record. Requested test-run-1.stdout.txt and test-run-1.stderr.txt were not generated by this attempt. No second invocation was made to recreate them."
+      }
+    }
+  ],
+  "evidenceLimits": [
+    "Both executions failed. Later passes, if any, do not replace these failed-attempt facts.",
+    "No before/after source or artifact hash snapshots were recorded by these execution commands; this historical summary does not establish exact source-byte identity for either attempt.",
+    "TAP assertion locations are historical line numbers from each execution.",
+    "Tool output is not a substitute for independently preserved raw stream files or their byte hashes.",
+    "The selected test's file-level before hook builds a temporary current-source CLI bundle; this is not execution evidence for a separately built production dist-cli artifact.",
+    "These filtered synthetic test attempts establish no full-suite, real-client, provider, or overall-product acceptance result."
+  ],
+  "recordCreation": {
+    "testInvocations": 0,
+    "buildInvocations": 0,
+    "checkInvocations": 0,
+    "sourceFilesModified": false,
+    "gitModified": false,
+    "onlyOwnedFile": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/prior-failed-attempts.json"
+  }
+}

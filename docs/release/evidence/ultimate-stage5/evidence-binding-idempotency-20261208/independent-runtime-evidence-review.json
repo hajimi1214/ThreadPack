@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent read-only runtime evidence review for MCP evidence-binding retry idempotency",
+  "reviewerRole": "test-engineer",
+  "conclusion": "RUNTIME_EVIDENCE_LIMITED",
+  "reviewedAt": "2026-12-08",
+  "reviewedBaseCommit": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+  "reviewedBranch": "release-candidate/stage8-continuation-2026-12-07",
+  "scope": "Validated consistency and bounds of supplied focused test, typecheck, failure summary, and static-review records. No test, build, or check command was executed by this review.",
+  "evidenceFiles": [
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\test-run-1.json",
+      "bytes": 1445,
+      "sha256": "ab10cf1c71eef1754f028bbbcbc4a1ef11b72215ab292d617eeb8f836788c5a3"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\test-run-1.stdout.txt",
+      "bytes": 290,
+      "sha256": "b899199a5d3ab3b22e9d2b202075e9d1976bdad273daa271542997cb20a07a69"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\test-run-1.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\prior-failed-attempts.json",
+      "bytes": 6439,
+      "sha256": "5cf30f366d0951681f8deebd69d5bfa42d527a00397cb3dc2088b0dd4f87444a"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\check-run-1.json",
+      "bytes": 1104,
+      "sha256": "d2b09e03889f90aadac99a66ca3358ccf7f97fb921c4482470368d70768d609a"
+    },
+    {
+      "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\independent-source-review.json",
+      "bytes": 3334,
+      "sha256": "1ee93278009eb814e9993bf7ac3a5d9c75a303783e5d58dc8877bdd081cb3e14"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.json",
+      "bytes": 1183,
+      "sha256": "e65e671594a17db501ab6757507bbd60f113866094d90b00994fc44109f5bf38"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.stdout.txt",
+      "bytes": 46,
+      "sha256": "3fbc0c7667a9e2d004d5897b87e3b2d450a76297187a92d7e23285fd44e88ce0"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "currentInputs": [
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 104345,
+      "sha256": "51cceae168e91578db20b8760c71088a7ed1e7f27609dc8b5075886aa456a2de"
+    },
+    {
+      "path": "tests/mcp.test.ts",
+      "bytes": 98677,
+      "sha256": "6e9f1f04b810f76fef9b7fdaed8e983479ffcefb51014c0bd9578141b0fcae5e"
+    }
+  ],
+  "runtime": {
+    "command": "E:\\node\\node.exe node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 --test-reporter=tap --test-name-pattern=^MCP update retry rejects changed evidence binding$ tests/mcp.test.ts",
+    "exitCode": 0,
+    "elapsedMilliseconds": 30592,
+    "nodeVersion": "v24.14.1",
+    "tap": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMilliseconds": 30033.2167
+    },
+    "identityStable": true,
+    "identityMatchesCurrent": true,
+    "stdoutHashMatches": true,
+    "stderrHashMatches": true,
+    "result": "The sole filtered test passed; TAP stdout and recorded byte length/SHA-256 match. Before/after HEAD, branch, source, test, and final CLI identities are stable and equal current worktree plus static review."
+  },
+  "independentSourceReview": {
+    "conclusion": "NO_STATIC_BLOCKER",
+    "reviewedSourceHashesMatchCurrent": true,
+    "reviewedTestHashesMatchCurrent": true,
+    "recordedBoundary": "Review confirms generic JSON-RPC error plus exact child-stderr comparator message and UTF-8 inbox string equality; inbox equality is not raw-byte equality."
+  },
+  "check": {
+    "recordedExitCode": 0,
+    "recordedElapsedMilliseconds": 17784,
+    "sourceHashMatchesCurrent": true,
+    "testHashMatchesCurrent": true,
+    "result": "npm run check run 1 passed but did not bind the final test-file hash. The second recorded check run passed against stable source and test hashes equal to the current worktree and independent static review; final test-file type checking is therefore VERIFIED by check-run-2.",
+    "run1": {
+      "recordPath": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-1.json",
+      "exitCode": 0,
+      "elapsedMilliseconds": 17784,
+      "sourceHashMatchesCurrent": true,
+      "testHashMatchesCurrent": false,
+      "assessment": "Historical pass predates the final assertion edit and does not bind final tests/mcp.test.ts."
+    },
+    "run2": {
+      "recordPath": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.json",
+      "exitCode": 0,
+      "elapsedMilliseconds": 21110,
+      "identityStable": true,
+      "sourceHashMatchesCurrent": true,
+      "testHashMatchesCurrent": true,
+      "stdout": {
+        "path": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.stdout.txt",
+        "bytes": 46,
+        "sha256": "3fbc0c7667a9e2d004d5897b87e3b2d450a76297187a92d7e23285fd44e88ce0"
+      },
+      "stderr": {
+        "path": "docs/release/evidence/ultimate-stage5/evidence-binding-idempotency-20261208/check-run-2.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "priorFailedAttempts": {
+    "recordedStatus": [
+      "FAILED",
+      "FAILED"
+    ],
+    "sourceHashSnapshotsAvailable": false,
+    "standaloneRawStdoutPreserved": false,
+    "standaloneRawStderrPreserved": false,
+    "assessment": "Structured summary keeps both failures distinct and disclaims reconstructed log bytes and hashes. Their failure facts cannot be independently verified from raw streams here."
+  },
+  "limitations": [
+    "One synthetic filtered MCP test only; not complete MCP/full regression, production dist-cli validation, browser validation, or real-client acceptance.",
+    "Inbox preservation uses UTF-8-decoded string equality, not raw-byte comparison.",
+    "Historical failed attempt streams exist only in tool records; raw bytes and hashes are unavailable in supplied artifacts.",
+    "The first recorded typecheck predates the final test assertion edit; the separately recorded check-run-2 verifies the final source and test file identities."
+  ],
+  "reviewCommands": {
+    "testInvocations": 0,
+    "buildInvocations": 0,
+    "checkInvocations": 0,
+    "sourceFilesModified": false,
+    "onlyOwnedFile": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\independent-runtime-evidence-review.json"
+  }
+}

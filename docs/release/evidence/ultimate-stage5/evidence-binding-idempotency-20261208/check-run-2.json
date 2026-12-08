@@ -1,0 +1,27 @@
+{
+  "command": "npm run check",
+  "exitCode": 0,
+  "elapsedMilliseconds": 21110,
+  "before": {
+    "head": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "server": "51CCEAE168E91578DB20B8760C71088A7ED1E7F27609DC8B5075886AA456A2DE",
+    "test": "6E9F1F04B810F76FEF9B7FDAED8E983479FFCEFB51014C0BD9578141B0FCAE5E"
+  },
+  "after": {
+    "head": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "server": "51CCEAE168E91578DB20B8760C71088A7ED1E7F27609DC8B5075886AA456A2DE",
+    "test": "6E9F1F04B810F76FEF9B7FDAED8E983479FFCEFB51014C0BD9578141B0FCAE5E"
+  },
+  "stdout": {
+    "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\check-run-2.stdout.txt",
+    "bytes": 46,
+    "sha256": "3FBC0C7667A9E2D004D5897B87E3B2D450A76297187A92D7E23285FD44E88CE0"
+  },
+  "stderr": {
+    "path": "docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\check-run-2.stderr.txt",
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  }
+}

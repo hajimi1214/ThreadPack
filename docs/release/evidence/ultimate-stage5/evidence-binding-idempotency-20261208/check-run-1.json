@@ -1,0 +1,19 @@
+{
+  "command": "npm run check",
+  "exitCode": 0,
+  "elapsedMilliseconds": 17784,
+  "before": {
+    "head": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "source": "51CCEAE168E91578DB20B8760C71088A7ED1E7F27609DC8B5075886AA456A2DE",
+    "test": "4F0F5F5130BC7F23790973FE6A29012422885EEA6FF83308AEF9564327A75912"
+  },
+  "after": {
+    "head": "756bb1483d8b5cb7083c5fb305b1ce63a207ba3c",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "source": "51CCEAE168E91578DB20B8760C71088A7ED1E7F27609DC8B5075886AA456A2DE",
+    "test": "4F0F5F5130BC7F23790973FE6A29012422885EEA6FF83308AEF9564327A75912"
+  },
+  "stdout": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\check-run-1.stdout.txt",
+  "stderr": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack\\docs\\release\\evidence\\ultimate-stage5\\evidence-binding-idempotency-20261208\\check-run-1.stderr.txt"
+}

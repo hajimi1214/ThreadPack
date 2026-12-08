@@ -908,6 +908,69 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
 });
 
+test('MCP update retry rejects changed evidence binding', async () => {
+  const backupPath = join(folder, 'changed-evidence-project.jsonl');
+  const inboxPath = join(folder, 'changed-evidence-updates.jsonl');
+  const content = [
+    { id: 'message-1', role: 'user', content: 'The runtime should stay local.' },
+    { id: 'message-2', role: 'assistant', content: 'The runtime should stay local.' },
+  ].map(message => JSON.stringify(message)).join('\n') + '\n';
+  const revisionFingerprint = createHash('sha256').update(content).digest('hex');
+  const backup = [
+    { type: 'threadpack_project', version: 5, projectId: 'changed-evidence-project', createdAt: 1,
+      project: { name: 'Changed evidence project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 0, updateCount: 0 },
+    { type: 'session', data: { id: 'changed-evidence-session', sessionKey: 'source:generic:changed-evidence-session',
+      title: 'Changed evidence session', sourceName: 'changed-evidence.json', platform: 'generic', format: 'Messages JSON export',
+      messageCount: 2, fingerprint: revisionFingerprint, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'changed-evidence-session', version: 1, fingerprint: revisionFingerprint,
+      content, title: 'Changed evidence session', platform: 'generic', format: 'Messages JSON export',
+      messageCount: 2, sourceName: 'changed-evidence.json', createdAt: 1 } },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_submit_update', arguments: {
+      idempotencyKey: 'changed-evidence-retry-key', sessionId: 'changed-evidence-session', sessionVersion: 1,
+      messageId: 'message-1', category: 'decision', topic: 'Runtime', statement: 'Keep the runtime local.',
+      evidenceReference: 'test fixture', evidenceQuote: 'stay local',
+    },
+  } }) + '\n';
+  const permissions = ['--client-id', 'changed-evidence-client', '--project-id', 'changed-evidence-project', '--allow-candidate-updates'];
+
+  const first = await runMcpProcess(backupPath, inboxPath, input, permissions);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal((JSON.parse(first.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status, 'pending');
+  const submittedInbox = await readFile(inboxPath, 'utf8');
+
+  const unchangedRetry = await runMcpProcess(backupPath, inboxPath, input, permissions);
+  assert.equal(unchangedRetry.status, 0, unchangedRetry.stderr);
+  assert.equal((JSON.parse(unchangedRetry.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status, 'already-submitted');
+  assert.equal(await readFile(inboxPath, 'utf8'), submittedInbox);
+
+  const changedRecords = backup.trimEnd().split('\n').map(line => JSON.parse(line) as { type: string; data?: Record<string, unknown> });
+  const sessionRecord = changedRecords.find(record => record.type === 'session');
+  const revisionRecord = changedRecords.find(record => record.type === 'revision');
+  assert.ok(sessionRecord?.data);
+  assert.ok(revisionRecord?.data);
+  const changedMessages = content.trimEnd().split('\n').map(line => JSON.parse(line) as { id: string; role: string; content: string });
+  changedMessages[1]!.content = 'This unrelated assistant message changed in the refreshed backup.';
+  const changedContent = changedMessages.map(message => JSON.stringify(message)).join('\n') + '\n';
+  const changedFingerprint = createHash('sha256').update(changedContent).digest('hex');
+  sessionRecord.data.fingerprint = changedFingerprint;
+  revisionRecord.data.content = changedContent;
+  revisionRecord.data.fingerprint = changedFingerprint;
+  await writeFile(backupPath, changedRecords.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+
+  const changedEvidenceRetry = await runMcpProcess(backupPath, inboxPath, input, permissions);
+  assert.equal(changedEvidenceRetry.status, 0, changedEvidenceRetry.stderr);
+  const rejection = JSON.parse(changedEvidenceRetry.stdout.trim()) as { error?: { code: number; message: string } };
+  assert.equal(rejection.error?.code, -32000);
+  assert.equal(rejection.error?.message, 'ThreadPack could not read the authorized project context.');
+  assert.equal(changedEvidenceRetry.stderr, 'This idempotency key was reused for different update content.\n');
+  assert.equal(await readFile(inboxPath, 'utf8'), submittedInbox);
+});
+
 test('MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key', async () => {
   const fixture = await prepareInboxWriteFailureFixture('partial-write');
   const hookPath = await writeInboxFailurePreload('partial-write');
