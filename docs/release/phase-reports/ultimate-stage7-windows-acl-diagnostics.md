@@ -33,3 +33,23 @@ Evidence and exit metadata are in `docs/release/evidence/ultimate-stage8/continu
 ## Remaining limits
 
 The original occasional full-suite ACL failure's cause remains **NOT VERIFIED**. The diagnostic improvement makes a future failure actionable; it is not evidence of full-suite stability. Real disk exhaustion, arbitrary process/OS crashes, same-user process isolation, external client configuration security and the existing WorkBuddy local-file access P1 remain open. No real WorkBuddy request or account change was made.
+
+## 2026-12-08 focused replay of the historical failure
+
+Checkpoint baseline/current source HEAD: `fb2c2c44430c6e7073a71027a483e94638d1d4d0` on `release-candidate/stage8-continuation-2026-12-07`. No ACL production code or permission policy changed in this replay.
+
+The retained historical Windows run remains **FAILED: 286 passed, 1 failed, 1 POSIX-only skip**. The failed test took 7.895 seconds and failed during its first `issueMcpClient()` call while protecting a synthetic temporary registry. The failure preceded the test's broad-ACL `icacls` assertions and only the generic secure-registry error was retained. The original PowerShell exception and stdout/stderr are unavailable, so the old cause remains **NOT VERIFIED**.
+
+On the current source, the same ACL test was selected once with the exact-name filter:
+
+```powershell
+node --import tsx --test --test-concurrency=1 `
+  --test-name-pattern="^Windows MCP client registries reject ACL grants to other accounts$" `
+  tests/mcp.test.ts
+```
+
+The focused test **PASSED 1/1**, exit 0: 17.852 seconds for the test and 18.696 seconds for the outer command on Node v24.14.1 / Windows `10.0.26300.0`. The `tests/mcp.test.ts` hooks secured a synthetic `os.tmpdir()` fixture, built the test-only CLI bundle, issued/read a synthetic client, exercised the file and parent ACL rejection assertions, removed those grants and completed fixture cleanup. No real registry or credentials were used. HEAD remained unchanged. The runner retained only safe TAP summary fields; it did not retain raw process output, paths, SIDs or PowerShell invocation telemetry. The structured result and scope note are in [`reproduction-run-1.json`](../evidence/ultimate-stage7/windows-acl-reproduction-20261208/reproduction-run-1.json) and [`checkpoint-note.md`](../evidence/ultimate-stage7/windows-acl-reproduction-20261208/checkpoint-note.md).
+
+This current-source focused pass shows that the case did not reproduce on this run. It does not identify the cause of the older failure, replace its **FAILED** status, or establish full-suite stability. No `npm run check`, complete Node/MCP suite, production build or browser suite was run for this follow-up. The prior complete-suite result remains failed, and Stage 7 remains **IN PROGRESS**. The safe reproduction record was pushed in evidence commit `d3681cfce303e120b04a0ec45599d00134337684`; this report is updated separately.
+
+If a later isolated run fails, retain only the fixed safe error category, process exit/signal classification, test phase, elapsed time and output byte count. Do not log the underlying command, registry path, SID, credentials or raw PowerShell/Node stdout or stderr. A passing isolated rerun is not a reason to rerun or reclassify the historical full suite; broaden verification only after a concrete defect or required acceptance boundary justifies it.

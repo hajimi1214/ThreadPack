@@ -235,3 +235,11 @@ RUN1 的 `build:cli` **VERIFIED**（exit 0，0.875 秒；产物 388,742 字节 /
 `npm run check` 通过；一个 Chromium 定向流程最终通过 **1/1**。首次运行失败在测试辅助断言未计入设计要求保留的跨页已选项，修正断言后同一用例通过。Playwright 配置启动预览时也执行了 `npm run build:web`；没有独立运行包含 CLI 的 `npm run build`。独立代码审查未发现阻断。合成的 105 会话流程验证两个控件各自 30 项分页、查询和翻页状态独立、搜索/分页后已选项保留、切换项目后重置，以及生成上下文仍可引用最旧会话的历史 v1 证据。数据减少后的页码夹紧未单独运行；Firefox/WebKit、完整套件、人工辅助技术检查和真实客户端仍未验证。分页仅限制控件渲染的选项数，不减少读取或内存占用。详见[阶段报告](phase-reports/ultimate-stage8-memory-source-picker-pagination.md)及[证据](evidence/ultimate-stage8/memory-source-picker-pagination-20261208/)。
 
 **当前总状态仍为 INCOMPLETE；阶段 8 仍为 IN PROGRESS，阶段 9 仍未完成。本检查点不是整体验收通过，也不允许宣布 `THREADPACK DEVELOPMENT COMPLETE`。**
+
+## 后续 Stage 7 Windows ACL 历史失败定向复现 — 2026-12-08
+
+基线候选 HEAD `fb2c2c44430c6e7073a71027a483e94638d1d4d0` 上，当前源码的 Windows ACL 用例过滤复现通过 **1/1**（Node v24.14.1，Windows `10.0.26300.0`，exit 0；用例 17.852 秒，命令总耗时 18.696 秒）。测试使用合成临时目录与临时 CLI bundle，没有访问真实注册表或凭据，也没有修改 ACL 产品策略。
+
+该结果仅说明这次单项未重现历史问题。保留的 Windows 完整 Node/MCP **FAILED**（286 通过、1 失败、1 项 POSIX-only 跳过）仍有效：失败发生在首次合成 `issueMcpClient()` 的临时注册表 ACL 保护，早于宽 ACL 拒绝断言，耗时 7.895 秒，只有通用安全异常可复核。原 PowerShell 异常与输出无法恢复，因此历史根因 **仍 NOT VERIFIED**。本次没有运行 `npm run check`、完整 Node/MCP、生产 build 或浏览器套件。
+
+复现证据提交 `d3681cfce303e120b04a0ec45599d00134337684` 已推送至候选分支。详见[阶段诊断报告](phase-reports/ultimate-stage7-windows-acl-diagnostics.md)和[单项复现证据](evidence/ultimate-stage7/windows-acl-reproduction-20261208/)。Stage 7 保持 **IN PROGRESS**，已知 WorkBuddy P1 和真实 Stage 9 外部阻断保持开放；总状态仍 **INCOMPLETE**，本定向通过不改变上述结论。
