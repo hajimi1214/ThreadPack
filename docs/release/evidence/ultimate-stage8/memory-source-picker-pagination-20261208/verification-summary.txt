@@ -1,1 +1,5 @@
-initial targeted Chromium run: 0 passed, 1 failed, exit 1; helper expected only visible options and did not count the intentional selected fallback.
+TypeScript check (`npm run check`): exit 0.
+The targeted Playwright command's configured webServer runs `npm run build:web && npm run preview -- --port 4319`; the focused Chromium execution reached the browser test and passed, so the web build/startup path passed.
+Standalone `npm run build` (including CLI build) was not run.
+Targeted Chromium flow: 1 passed, 0 failed, exit 0.
+Initial targeted Chromium flow: 0 passed, 1 failed, exit 1; test helper expected only visible options and did not count the intended selected off-page fallback. The helper was fixed; same focused flow then passed.

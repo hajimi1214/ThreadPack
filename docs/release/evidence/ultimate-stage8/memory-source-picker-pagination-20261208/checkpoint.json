@@ -25,6 +25,12 @@
       "sameTest": true,
       "passed": 0,
       "failed": 1
+    },
+    "webBuild": {
+      "command": "npm run build:web",
+      "result": "PASSED as part of the Playwright webServer startup before the targeted browser flow",
+      "servedBy": "npm run preview -- --port 4319",
+      "evidence": "playwright.config.ts webServer command and successful browser execution"
     }
   },
   "review": {
@@ -35,7 +41,7 @@
   "unverified": [
     "Data-reduction page clamp was not separately exercised.",
     "Firefox/WebKit and full browser suite were not run.",
-    "Production build, manual assistive-technology review and real-client validation were not run."
+    "The standalone npm run build command (which also builds the CLI), manual assistive-technology review and real-client validation were not run."
   ],
   "inputs": [
     {
