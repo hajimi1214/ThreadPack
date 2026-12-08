@@ -271,3 +271,7 @@ The memory expiry clock's synthetic `visibilitychange` recovery is now covered i
 ## Stage 8 storage-estimate diagnostics correction — 2026-12-08
 
 The system-diagnostics status now distinguishes a missing storage-estimate API (`unsupported`) from a rejected call (`unavailable`). The status shown in the UI and written to the support report comes from the same field. Two focused Chromium cases passed: one checks the rejected call in both UI and downloaded report; the other checks the missing-API UI state. Full suites, other browsers and host-level storage eviction remain unverified. Stage 8 remains IN PROGRESS; product acceptance remains INCOMPLETE.
+
+## Stage 8 generated MCP setup check invocation — 2026-12-09
+
+The MCP setup guide now generates a one-time local `threadpack mcp --check` invocation from the same backup, project, inbox, connection-log, authentication-environment and permission arguments as the selected client configuration. Users can choose PowerShell or POSIX output and copy the command, or copy argv JSON when conservative PowerShell quoting cannot safely produce a shell line. The UI states that authenticated checks require the named token environment variable in the process running the check; no token value is included in the invocation. `npm run check`, the focused `tests/mcp-check-command.test.ts` (3/3), and `git diff --check` passed. No browser, external-client, or Electron runtime was exercised; this verifies command construction, not client connectivity. Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.

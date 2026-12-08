@@ -37,6 +37,15 @@ function posixArgument(value: string): string {
   return `'${value.replaceAll("'", "'\"'\"'")}'`;
 }
 
+export function renderMcpShellCommand(executable: string, args: readonly string[], shell: McpCommandShell) {
+  const values = [executable, ...args];
+  const shellFallback = shell === 'powershell' && !values.every(value => POWERSHELL_TEXT.test(value));
+  const shellText = shellFallback ? null : shell === 'powershell'
+    ? `& ${values.map(value => `'${value}'`).join(' ')}`
+    : values.map(posixArgument).join(' ');
+  return { shellText, shellFallback };
+}
+
 export function buildMcpClientCommand(input: McpClientCommandInput): McpClientCommandResult {
   const { executable, registryPath, clientId, projectId } = input;
   if (!executable.trim()) return { ok: false, reason: 'missing-command' };
@@ -55,11 +64,6 @@ export function buildMcpClientCommand(input: McpClientCommandInput): McpClientCo
     if (input.allowCandidateUpdates) args.push('--allow-candidate-updates');
     if (input.allowTaskCoordination) args.push('--allow-task-coordination');
   }
-  const values = [executable, ...args];
-  const shellFallback = input.shell === 'powershell'
-    && ![executable, registryPath].every(value => POWERSHELL_TEXT.test(value));
-  const shellText = shellFallback ? null : input.shell === 'powershell'
-    ? `& ${values.map(value => `'${value}'`).join(' ')}`
-    : values.map(posixArgument).join(' ');
+  const { shellText, shellFallback } = renderMcpShellCommand(executable, args, input.shell);
   return { ok: true, executable, args, argvJson: JSON.stringify({ executable, args }, null, 2), shellText, shellFallback };
 }

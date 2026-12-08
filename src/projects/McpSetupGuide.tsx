@@ -4,6 +4,8 @@ import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
+import { buildMcpCheckCommand } from './mcp-check-command';
+import type { McpCommandShell } from './mcp-client-command';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
@@ -126,7 +128,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [authenticateClient, setAuthenticateClient] = useState(false);
   const [allowCandidates, setAllowCandidates] = useState(false);
   const [allowTaskCoordination, setAllowTaskCoordination] = useState(false);
+  const [checkShell, setCheckShell] = useState<McpCommandShell>('powershell');
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [checkCopyState, setCheckCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
@@ -142,6 +146,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const copyPending = useRef(false);
   const copyGeneration = useRef(0);
   const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkCopyPending = useRef(false);
+  const checkCopyGeneration = useRef(0);
+  const resetCheckCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
   const args = useMemo(() => {
@@ -155,6 +162,8 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     } else result.push('--read-only');
     return result;
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientRegistryPath, clientTokenEnvironment, connectionLogPath, inboxPath, projectId, resolvedClientId]);
+  const checkCommand = useMemo(() => buildMcpCheckCommand(command.trim() || 'threadpack', args, checkShell),
+    [args, checkShell, command]);
   const configuration = useMemo(() => target === 'codex'
     ? codexConfiguration(command.trim() || 'threadpack', args,
       authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken)
@@ -168,6 +177,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const copyContext = JSON.stringify([projectId, ready, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
+  const checkCopyContext = JSON.stringify([projectId, ready, checkShell, checkCommand.shellText, checkCommand.argvJson]);
+  const checkCopyContextRef = useRef(checkCopyContext);
+  checkCopyContextRef.current = checkCopyContext;
   const registryHost = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
   const registryAvailable = typeof registryHost?.listProjectClients === 'function';
   const visibleRegistryState = registryState?.projectId === projectId ? registryState : null;
@@ -192,6 +204,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       copyPending.current = false;
       ++copyGeneration.current;
       if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
+      checkCopyPending.current = false;
+      ++checkCopyGeneration.current;
+      if (resetCheckCopyTimer.current !== null) clearTimeout(resetCheckCopyTimer.current);
     };
   }, []);
   useEffect(() => {
@@ -208,6 +223,13 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     resetCopyTimer.current = null;
     setCopyState('idle');
   }, [copyContext]);
+  useEffect(() => {
+    ++checkCopyGeneration.current;
+    checkCopyPending.current = false;
+    if (resetCheckCopyTimer.current !== null) clearTimeout(resetCheckCopyTimer.current);
+    resetCheckCopyTimer.current = null;
+    setCheckCopyState('idle');
+  }, [checkCopyContext]);
 
   async function selectClientRegistry() {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -360,6 +382,32 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     }
   }
 
+  async function copyCheckCommand() {
+    if (!ready || checkCopyPending.current) return;
+    if (resetCheckCopyTimer.current !== null) clearTimeout(resetCheckCopyTimer.current);
+    resetCheckCopyTimer.current = null;
+    const operation = ++checkCopyGeneration.current;
+    const context = checkCopyContext;
+    const isCurrent = () => mounted.current && operation === checkCopyGeneration.current && context === checkCopyContextRef.current;
+    checkCopyPending.current = true;
+    setCheckCopyState('pending');
+    try {
+      if (!navigator.clipboard) throw new Error();
+      await navigator.clipboard.writeText(checkCommand.shellText ?? checkCommand.argvJson);
+      if (!isCurrent()) return;
+      setCheckCopyState('success');
+      resetCheckCopyTimer.current = setTimeout(() => {
+        if (!isCurrent()) return;
+        resetCheckCopyTimer.current = null;
+        setCheckCopyState('idle');
+      }, 1800);
+    } catch {
+      if (isCurrent()) setCheckCopyState('error');
+    } finally {
+      if (isCurrent()) checkCopyPending.current = false;
+    }
+  }
+
   return <details className="mcp-setup-guide">
     <summary>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
@@ -467,6 +515,23 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
+      <section className="mcp-setup-check" aria-labelledby="mcp-setup-check-heading">
+        <h3 id="mcp-setup-check-heading">{t.mcpSetupCheckTitle}</h3>
+        {authenticated && authReady && <p className="mcp-setup-note">{t.mcpSetupCheckTokenEnvironment.replace('{name}', clientTokenEnvironment.trim())}</p>}
+        <label><span>{t.mcpSetupCheckShell}</span><select value={checkShell} onChange={event => setCheckShell(event.target.value as McpCommandShell)}>
+          <option value="powershell">PowerShell</option><option value="posix">POSIX sh</option>
+        </select></label>
+        {ready && checkCommand.shellFallback && <p role="status">{t.mcpClientCommandFallback}</p>}
+        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckPreview}</span><textarea aria-label={t.mcpSetupCheckPreview} readOnly wrap="soft"
+          value={ready ? checkCommand.shellText ?? '' : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={4} /></label>
+        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckArguments}</span><textarea aria-label={t.mcpSetupCheckArguments} readOnly wrap="soft"
+          value={ready ? checkCommand.argvJson : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={10} /></label>
+        <button className="button secondary small" type="button" data-state={checkCopyState} aria-busy={checkCopyState === 'pending'}
+          disabled={!ready || checkCopyState === 'pending'} onClick={() => void copyCheckCommand()}>
+          <Copy size={13} />{checkCopyState === 'pending' ? t.copying : checkCopyState === 'success' ? t.mcpSetupCheckCopied
+            : checkCopyState === 'error' ? t.copyFailed : checkCommand.shellFallback ? t.mcpSetupCopyCheckArguments : t.mcpSetupCopyCheckCommand}
+        </button>
+      </section>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
       <McpClientCommandGuide projectId={projectId} executable={command.trim()} registryPath={clientRegistryPath.trim()}
