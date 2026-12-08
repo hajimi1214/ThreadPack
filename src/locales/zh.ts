@@ -214,6 +214,7 @@ const zh: Record<TranslationKey, string> = {
   mcpActivityInvalid: '这不是完整且受支持的 ThreadPack MCP 日志。', mcpActivityEmpty: '此日志没有记录。',
   mcpActivityNone: '此日志中没有客户端活动记录。', mcpActivityInitializeReceived: '观察到客户端初始化请求',
   mcpActivityClientInitialized: '观察到客户端完成初始化', mcpActivityRequest: '观察到 MCP 请求', mcpActivityToolCall: '观察到工具调用',
+  mcpActivityServerStarted: '观察到服务器启动事件', mcpActivityServerStopped: '观察到服务器停止事件',
   projectBackupImport: '恢复备份', projectBackupExport: '下载备份',
   projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupRestoreResumed: '已从中断处继续并完成恢复。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
   projectBackupCompletionTitle: '备份导入结果', projectBackupCompletionRestored: '备份已完成校验，并恢复为独立项目。', projectBackupCompletionResumed: '已从中断处继续并完成恢复。', projectBackupCompletionAlreadyImported: '此备份此前已导入。已打开现有项目，没有替换其当前数据。', projectBackupCompletionVersion: '迁移路径', projectBackupCompletionVersionPath: 'v{source} → v{target}', projectBackupCompletionManifestVerified: '所有记录和 v9 清单均已通过验证。', projectBackupCompletionLegacyValidated: '导入时所有记录均已通过验证。此旧版格式没有 v9 清单。', projectBackupCompletionTrust: '导入的确认和生命周期签名在此设备上仍未建立信任。重新信任项目后才能验证签名历史。', projectBackupCompletionDismiss: '关闭结果',

@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import { parseMcpConnectionLogSummary, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
-import type { McpObservedActivity } from './mcp-connection-log-view';
+import type { McpObservedActivity, McpObservedServerLifecycle } from './mcp-connection-log-view';
 
 interface Props {
   t: Record<TranslationKey, string>;
@@ -19,6 +19,11 @@ const activityLabels: Record<Extract<McpObservedActivity, { state: 'activity' }>
   client_initialized: 'mcpActivityClientInitialized',
   rpc_request: 'mcpActivityRequest',
   tool_call: 'mcpActivityToolCall',
+};
+
+const serverLifecycleLabels: Record<McpObservedServerLifecycle['event'], TranslationKey> = {
+  server_started: 'mcpActivityServerStarted',
+  server_stopped: 'mcpActivityServerStopped',
 };
 
 export default function McpConnectionLogPanel({ t, lang }: Props) {
@@ -63,6 +68,10 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       {view.state === 'activity' && <div>
         <strong>{t[activityLabels[view.event]]}</strong>
         <time dateTime={view.timestamp}>{dateFormatter.format(new Date(view.timestamp))}</time>
+      </div>}
+      {'serverLifecycle' in view && view.serverLifecycle && <div>
+        <strong>{t[serverLifecycleLabels[view.serverLifecycle.event]]}</strong>
+        <time dateTime={view.serverLifecycle.timestamp}>{dateFormatter.format(new Date(view.serverLifecycle.timestamp))}</time>
       </div>}
     </div>}
   </section>;

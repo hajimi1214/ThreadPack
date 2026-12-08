@@ -1,9 +1,14 @@
 export const MAX_MCP_CONNECTION_LOG_VIEW_BYTES = 4 * 1024 * 1024;
 
+export type McpObservedServerLifecycle = {
+  event: 'server_started' | 'server_stopped';
+  timestamp: string;
+};
+
 export type McpObservedActivity =
   | { state: 'empty' }
-  | { state: 'no-client-activity' }
-  | { state: 'activity'; event: 'client_initialize_received' | 'client_initialized' | 'rpc_request' | 'tool_call'; timestamp: string };
+  | { state: 'no-client-activity'; serverLifecycle?: McpObservedServerLifecycle }
+  | { state: 'activity'; event: 'client_initialize_received' | 'client_initialized' | 'rpc_request' | 'tool_call'; timestamp: string; serverLifecycle?: McpObservedServerLifecycle };
 
 const LOG_FORMAT = 'threadpack_mcp_connection_log';
 const LOG_EVENTS = new Set([
@@ -23,7 +28,8 @@ export function parseMcpConnectionLogSummary(bytes: Uint8Array): McpObservedActi
   }
   if (!content.endsWith('\n')) throw new Error('unsupported-log');
 
-  let latest: Extract<McpObservedActivity, { state: 'activity' }> | null = null;
+  let latestClientActivity: Extract<McpObservedActivity, { state: 'activity' }> | null = null;
+  let latestServerLifecycle: McpObservedServerLifecycle | undefined;
   for (const lineWithEnding of content.slice(0, -1).split('\n')) {
     const line = lineWithEnding.endsWith('\r') ? lineWithEnding.slice(0, -1) : lineWithEnding;
     if (!line || line.length > 64 * 1024) throw new Error('unsupported-log');
@@ -43,10 +49,17 @@ export function parseMcpConnectionLogSummary(bytes: Uint8Array): McpObservedActi
       || new Date(candidate.timestamp).toISOString() !== candidate.timestamp) {
       throw new Error('unsupported-log');
     }
-    if (CLIENT_EVENTS.has(candidate.event)) {
-      latest = { state: 'activity', event: candidate.event as Extract<McpObservedActivity, { state: 'activity' }>['event'], timestamp: candidate.timestamp };
+    if (candidate.event === 'server_started' || candidate.event === 'server_stopped') {
+      latestServerLifecycle = { event: candidate.event, timestamp: candidate.timestamp };
+    } else if (CLIENT_EVENTS.has(candidate.event)) {
+      latestClientActivity = { state: 'activity', event: candidate.event as Extract<McpObservedActivity, { state: 'activity' }>['event'], timestamp: candidate.timestamp };
     }
   }
 
-  return latest ?? { state: 'no-client-activity' };
+  if (!latestClientActivity) {
+    return latestServerLifecycle
+      ? { state: 'no-client-activity', serverLifecycle: latestServerLifecycle }
+      : { state: 'no-client-activity' };
+  }
+  return latestServerLifecycle ? { ...latestClientActivity, serverLifecycle: latestServerLifecycle } : latestClientActivity;
 }

@@ -1064,16 +1064,17 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
     { format: 'threadpack_mcp_connection_log', version: 1, event: 'server_started', timestamp: '2001-01-01T00:00:00.000Z' },
     { format: 'threadpack_mcp_connection_log', version: 1, event: 'client_initialize_received', timestamp: '2001-01-01T00:00:01.000Z', clientName: 'private-client-sentinel' },
     { format: 'threadpack_mcp_connection_log', version: 1, event: 'tool_call', timestamp: '2001-01-01T00:00:02.000Z', toolName: 'threadpack_project_context', query: 'private-query-sentinel' },
+    { format: 'threadpack_mcp_connection_log', version: 1, event: 'server_stopped', timestamp: '2001-01-01T00:00:03.000Z', serverPath: 'private-server-path-sentinel' },
   ].map(record => JSON.stringify(record)).join('\n') + '\n';
   const fileInput = guide.locator('input[type="file"]');
   await fileInput.setInputFiles({ name: 'private-log-name.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log) });
 
   const locales = [
-    { label: 'English', dialog: 'Local project library', title: 'Observed MCP activity', select: 'Select a metadata log file', activity: 'Tool call observed' },
-    { label: '简体中文', dialog: '本地项目库', title: '日志中观察到的 MCP 活动', select: '选择元数据日志文件', activity: '观察到工具调用' },
-    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'ログで確認された MCP アクティビティ', select: 'メタデータログを選択', activity: 'ツール呼び出しを確認' },
-    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Activité MCP observée', select: 'Choisir un journal de métadonnées', activity: 'Appel d’outil observé' },
-    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Actividad de MCP observada', select: 'Seleccionar registro de metadatos', activity: 'Llamada a herramienta observada' },
+    { label: 'English', dialog: 'Local project library', title: 'Observed MCP activity', select: 'Select a metadata log file', activity: 'Tool call observed', server: 'Server stop event observed', liveClaim: 'Currently connected' },
+    { label: '简体中文', dialog: '本地项目库', title: '日志中观察到的 MCP 活动', select: '选择元数据日志文件', activity: '观察到工具调用', server: '观察到服务器停止事件', liveClaim: '当前仍有连接' },
+    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'ログで確認された MCP アクティビティ', select: 'メタデータログを選択', activity: 'ツール呼び出しを確認', server: 'サーバー停止イベントを確認', liveClaim: '現在接続中' },
+    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Activité MCP observée', select: 'Choisir un journal de métadonnées', activity: 'Appel d’outil observé', server: 'Événement d’arrêt du serveur observé', liveClaim: 'actuellement connecté' },
+    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Actividad de MCP observada', select: 'Seleccionar registro de metadatos', activity: 'Llamada a herramienta observada', server: 'Evento de detención del servidor observado', liveClaim: 'conectado actualmente' },
   ];
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   for (const locale of locales) {
@@ -1085,7 +1086,10 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
     await expect(activityPanel.locator('input[type="file"]')).toHaveCSS('clip-path', 'inset(50%)');
     const result = activityPanel.getByRole('status');
     await expect(result).toContainText(locale.activity);
-    await expect(result.locator('time')).toHaveAttribute('datetime', '2001-01-01T00:00:02.000Z');
+    await expect(result).toContainText(locale.server);
+    await expect(result.locator('time[datetime="2001-01-01T00:00:02.000Z"]')).toBeAttached();
+    await expect(result.locator('time[datetime="2001-01-01T00:00:03.000Z"]')).toBeAttached();
+    await expect(result).not.toContainText(locale.liveClaim);
     await expectReadableContrast(activityPanel.locator('h3'));
     await expectReadableContrast(activityPanel.locator('p'));
   }
@@ -1096,6 +1100,7 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
   const displayed = await englishPanel.innerText();
   expect(displayed).not.toContain('private-client-sentinel');
   expect(displayed).not.toContain('private-query-sentinel');
+  expect(displayed).not.toContain('private-server-path-sentinel');
   expect(displayed).not.toContain('threadpack_project_context');
   expect(displayed).not.toContain('private-log-name.jsonl');
   expect(displayed).not.toContain('Client connected');

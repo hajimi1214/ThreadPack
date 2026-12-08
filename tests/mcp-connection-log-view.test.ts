@@ -21,7 +21,7 @@ function encodeLog(...records: string[]): Uint8Array {
   return new TextEncoder().encode(`${records.join('\n')}\n`);
 }
 
-test('MCP connection log summary exposes only the last client event and timestamp', () => {
+test('MCP connection log summary reports latest server lifecycle and client activity independently', () => {
   const bytes = encodeLog(
     logRecord('server_started'),
     logRecord('client_initialize_received', {
@@ -34,19 +34,28 @@ test('MCP connection log summary exposes only the last client event and timestam
       query: 'private query text',
       outcome: 'success',
     }, '2024-06-01T12:31:00.000Z'),
+    logRecord('server_stopped', { serverPath: 'private-server-path' }, '2024-06-01T12:32:00.000Z'),
   );
 
   assert.deepEqual(parseMcpConnectionLogSummary(bytes), {
     state: 'activity',
     event: 'tool_call',
     timestamp: '2024-06-01T12:31:00.000Z',
+    serverLifecycle: {
+      event: 'server_stopped',
+      timestamp: '2024-06-01T12:32:00.000Z',
+    },
   });
 });
 
-test('MCP connection log summary distinguishes an empty file from server-only history', () => {
+test('MCP connection log summary distinguishes empty files from server-only history', () => {
   assert.deepEqual(parseMcpConnectionLogSummary(new Uint8Array()), { state: 'empty' });
   assert.deepEqual(parseMcpConnectionLogSummary(encodeLog(logRecord('server_started'), logRecord('server_stopped'))), {
     state: 'no-client-activity',
+    serverLifecycle: {
+      event: 'server_stopped',
+      timestamp,
+    },
   });
 });
 
@@ -58,6 +67,7 @@ test('MCP connection log summary accepts old event timestamps without claiming a
     timestamp: '2001-01-01T00:00:00.000Z',
   });
   assert.equal('connected' in result, false);
+  assert.equal('serverLifecycle' in result, false);
 });
 
 test('MCP connection log summary rejects malformed, unsupported and truncated records', () => {
