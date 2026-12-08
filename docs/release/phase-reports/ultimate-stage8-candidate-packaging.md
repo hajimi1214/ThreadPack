@@ -1,6 +1,6 @@
-# Stage 8 local candidate packaging — 2026-12-07
+# Stage 8 local candidate packaging — initial run 2026-12-07, follow-up 2026-12-08
 
-Status: **VERIFIED for the final Windows fixture scope and one real local production build/candidate package at source `80e2f9874e255fd8390e94973dc1033a00a41493`**. The final fixture invocation passes 3/3 with stable inputs. The real command exits 0; the ten agreed independent package checks are VERIFIED. The first fixture's **source-stability gate FAILED** and the independent validator's extra **P2 FAILED** record remain retained in their original scopes. Stage 8 remains **IN PROGRESS**, and [product acceptance](../threadpack-final-product-acceptance.md) remains **INCOMPLETE**.
+Status: **VERIFIED for the final Windows fixture scope and two local candidate-package scopes:** source `80e2f9874e255fd8390e94973dc1033a00a41493` (real outer command exit 0) and source `6dcc6bd259cc3afdd77315838d0efca6c7be8319` (outer command status REPORTED; inner build and package contents independently verified). The final fixture invocation passes 3/3 with stable inputs. The ten agreed independent package checks for the first package are VERIFIED; the follow-up package's five artifacts, six checksum entries, seven-file directory and fixed-commit source archive were independently checked, and its packaged CLI help execution is recorded. The first fixture's **source-stability gate FAILED** and the independent validator's extra **P2 FAILED** record remain retained in their original scopes. Stage 8 remains **IN PROGRESS**, and [product acceptance](../threadpack-final-product-acceptance.md) remains **INCOMPLETE**.
 
 ## Problem and scope
 
@@ -90,6 +90,21 @@ The [addendum](../evidence/ultimate-stage8/candidate-packaging-20261207/real-can
 
 The packaged CLI [help execution](../evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-cli-help-execution-run-1.json) and [stdout](../evidence/ultimate-stage8/candidate-packaging-20261207/real-candidate-cli-help-run-1.stdout.txt) are reused, not repeated: one call exits 0, with 5,368 stdout bytes and empty stderr. Static review is not used in place of any of these runtime or byte-comparison results.
 
+## Follow-up local candidate evidence — 2026-12-08
+
+This is a separate package run from the earlier `80e2f987…` source boundary above. It records the ignored local candidate `ThreadPack-1.7.1-6dcc6bd-INCOMPLETE/`, built from full source commit `6dcc6bd259cc3afdd77315838d0efca6c7be8319` (tree `524a36b52863726a08bab01c9c9217d7487cb78b`) on `release-candidate/stage8-continuation-2026-12-07`. The [execution log](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-1//package-execution.log.md) and [validation summary](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-1//package-validation-summary.json) describe the package; the [CLI execution record](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-1/packaged-cli-help-execution.json), [stdout](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-1/packaged-cli-help.stdout.txt) and [stderr](../evidence/ultimate-stage8/candidate-packaging-20261208/local-run-1/packaged-cli-help.stderr.txt) preserve the actual help invocation outputs.
+
+| Check | Status and exact scope |
+| --- | --- |
+| Outer `npm run package:candidate` command | **REPORTED exit 0**, not independently observed: its original outer console/status was not saved. Do not treat the inner build result as proof of the outer invocation. |
+| Inner `npm run build` | **VERIFIED exit 0**, Node `v24.14.1`, npm `11.11.0`; existing local `node_modules` were used, with no clean install. |
+| Package integrity and source archive | **VERIFIED** for 1,617 tracked inputs, five manifest artifacts, six matching checksum entries and exactly seven regular package files. The 5,288,532-byte source ZIP matches `git archive --prefix=ThreadPack-1.7.1/` of the fixed source commit byte-for-byte. Manifest SHA-256: `951618922b403da5e502fe29340974a7b0a1aa6c7de007ed33bf1b6aa5e307b9`. |
+| Packaged CLI `node threadpack-1.7.1.mjs --help` | **VERIFIED exit 0** against the packaged CLI SHA-256 `9150e83ab5d3f09e5eb11f019133935826a178cb0857cfc38da0fcede4897be3`; stdout 5,368 bytes / `75e4b5c7106d08be81dca44f95a3f20bff5415f1fc576f629b53fa035615e9d6`; stderr 0 bytes / `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`. This validates only the help command, not installation or other CLI behavior. |
+| Evidence synchronization | **VERIFIED**: evidence commit `07a9edcfd47a3e0b2c439042fa79921dc8e49d4c` contains only the five package evidence files and was pushed to the candidate branch. The first push failed with a Schannel TLS handshake error; a one-shot `git -c http.version=HTTP/1.1 push` succeeded, and `git ls-remote` confirmed the remote branch SHA equals the commit. No persistent Git transport setting was changed. |
+| Candidate/package acceptance | The candidate remains local and **INCOMPLETE**; it was not installed, uploaded, published or deployed. Stage 8 and final product acceptance remain **IN PROGRESS / INCOMPLETE**. Clean-install, cross-machine reproducibility, product suites, real-client flows and final release acceptance are **NOT VERIFIED** by this package run. |
+
+The package evidence commit is later than the package's fixed source commit; it does not change or rebuild the candidate. The recorded `npm run package:candidate` status remains **REPORTED** because raw outer-command output was not retained.
+
 ## Remaining boundaries and next checkpoint
 
 The local package uses existing dependencies; it does not inventory/attest `node_modules` or every environment setting, and it is not safe to package private tracked material merely because Git reports a clean tree. Untracked evidence outside the build-input directories can remain locally without entering `git archive`. Worktree raw-byte hashes and Git archive blob bytes can differ under normal checkout line-ending conversion; they must be compared within their respective scopes rather than presented as identical by definition.
@@ -100,4 +115,4 @@ The historical Windows ACL/full-suite failures, browser failures, WorkBuddy loca
 
 ## Change note
 
-Records one verified real local production build and INCOMPLETE package at the fixed implementation commit, its ten agreed independent checks and one packaged-help call. Retains the original fixture source-gate failure and independent P2 inequality, with the precise line-ending addendum. Product, installed-package, real-client and formal release acceptance remain open; the tag release workflow is unchanged.
+Records the verified real local production build and INCOMPLETE package at source `80e2f987…`, plus the 2026-12-08 follow-up package evidence for source `6dcc6bd…` and its packaged CLI help execution. The follow-up outer package-command status is only REPORTED, while the inner build, artifact/checksum/archive checks and help invocation have their own verified scopes. Retains the original fixture source-gate failure and independent P2 inequality, with the precise line-ending addendum. Product, installed-package, real-client and formal release acceptance remain open; the tag release workflow is unchanged.
