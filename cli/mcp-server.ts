@@ -1084,7 +1084,7 @@ async function appendInboxRecord(path: string, projectId: string, envelope: Inbo
 
 function updateMatchesRetry(existing: InboxEnvelope, proposal: Record<string, unknown>): boolean {
   if (!isRecord(existing.proposal)) return false;
-  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'topic', 'statement', 'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote']
+  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement', 'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote']
     .every(key => existing.proposal![key] === proposal[key]);
 }
 

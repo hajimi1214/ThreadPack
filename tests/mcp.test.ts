@@ -1145,6 +1145,16 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(submitted.status, 0);
   assert.equal(proposal?.proposal?.taskId, 'task-1');
   assert.equal(proposal?.proposal?.claimId, claimId);
+  const submittedInbox = await readFile(inboxPath, 'utf8');
+  for (const [field, value] of [['taskId', 'task-2'], ['claimId', 'synthetic-other-claim']] as const) {
+    const changedLink = JSON.parse(submit) as { id: number; params: { arguments: Record<string, unknown> } };
+    changedLink.params.arguments[field] = value;
+    const changedRetry = await runMcpProcess(backupPath, inboxPath,
+      JSON.stringify(changedLink) + '\n', [...clientPermissions(owner), '--allow-candidate-updates']);
+    assert.equal(changedRetry.status, 0, changedRetry.stderr);
+    assert.equal(inboxRpcErrorCode(changedRetry), -32000, `${field} changes must reject a reused idempotency key`);
+    assert.equal(await readFile(inboxPath, 'utf8'), submittedInbox, `${field} changes must leave the original proposal unchanged`);
+  }
 
   const release = await runMcpProcess(backupPath, inboxPath, clientRequest('release', `${owner}-release-task`, claimId), clientPermissions(owner));
   assert.equal(release.status, 0);

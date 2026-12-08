@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent RUN2 runtime evidence review",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "FOCUSED_RUNTIME_PASS_LIMITED",
+  "reviewerWasSeparateFromRunExecutor": true,
+  "reviewMode": "Read-only evidence review; reviewer did not invoke the runner, test, build, or check.",
+  "run2": {
+    "status": "PASSED",
+    "scope": "One invocation of the focused MCP task-leases case only.",
+    "commandInvocations": 1,
+    "timeoutSeconds": 480,
+    "durationSeconds": 319.56200000000536,
+    "command": [
+      "E:\\node\\node.exe",
+      "node_modules/tsx/dist/cli.mjs",
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter=tap",
+      "--test-name-pattern=^MCP task leases prevent duplicate owners and bind result proposals to an active claim$",
+      "tests/mcp.test.ts"
+    ],
+    "exitCode": 0,
+    "invocationErrorType": null,
+    "tapCounts": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "tapCountsComplete": true,
+    "logs": [
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/test-run-2.stdout.txt",
+        "bytes": 364,
+        "sha256": "7adf48f355c57c0b4acca2279668488a43988357273c62848c58becf187f6a34",
+        "matchesManifest": true
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/test-run-2.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matchesManifest": true
+      }
+    ],
+    "identity": {
+      "beforeAndAfterSnapshotsMatch": true,
+      "selectedSourceInputsMatchSnapshotsAndCurrentFiles": true,
+      "head": "61d79bcacadbd914ed8f5f9be94da198f77bf40f",
+      "headStable": true,
+      "branch": "release-candidate/stage8-continuation-2026-12-07",
+      "branchStable": true,
+      "productionCli": {
+        "path": "dist-cli/threadpack.mjs",
+        "bytes": 388742,
+        "sha256": "c897a383b5f55b4a32b6dcc3d963a850ff8748000821513b5b972e381ff7e9ed",
+        "identityStable": true,
+        "executedByThisTest": false
+      },
+      "sourceHeadBranchAndProductionCliStable": true
+    }
+  },
+  "run1": {
+    "status": "FAILED",
+    "focusedTestStatus": "FAILED",
+    "focusedTestInvocationErrorType": "TimeoutExpired",
+    "focusedTestExitCode": null,
+    "failedTimeoutRecordPreserved": true
+  },
+  "preflightAttempt1": {
+    "status": "PREFLIGHT_FAILED_TEST_NOT_RUN",
+    "testInvocations": 0,
+    "run2ExecutionLogsCreated": false,
+    "runnerOutputsCreated": false
+  },
+  "evidenceBoundaries": [
+    "The focused test uses a synthetic fixture and establishes no real-client, provider, or signed-identity behavior.",
+    "The test before hook builds and executes a temporary CLI bundle from the current source inputs.",
+    "The production dist-cli artifact was pinned by identity but was not executed by this test.",
+    "This result covers one filtered test only; it is not evidence that the full suite or overall product passed."
+  ],
+  "reviewerExecution": {
+    "runnerInvocations": 0,
+    "testInvocations": 0,
+    "buildInvocations": 0,
+    "checkInvocations": 0,
+    "inspection": "Read-only review of RUN2 manifest, input snapshots, raw logs, RUN1 record, and preflight-attempt-1 record; read-only file-hash and Git identity queries were used.",
+    "preexistingFilesModified": false
+  }
+}

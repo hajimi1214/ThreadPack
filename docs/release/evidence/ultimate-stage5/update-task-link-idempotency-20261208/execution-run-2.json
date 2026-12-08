@@ -1,0 +1,205 @@
+{
+  "scope": "One RUN2 invocation of the same focused test after the RUN1 timeout; no build/check repeat.",
+  "status": "PASSED",
+  "startedAtUtc": "2026-12-08T03:55:38.225088+00:00",
+  "finishedAtUtc": "2026-12-08T04:00:58.337338+00:00",
+  "workingDirectory": "C:\\Users\\30317\\.codex\\worktrees\\threadpack-stage8-continuation\\ThreadPack",
+  "command": [
+    "E:\\node\\node.exe",
+    "node_modules/tsx/dist/cli.mjs",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=tap",
+    "--test-name-pattern=^MCP task leases prevent duplicate owners and bind result proposals to an active claim$",
+    "tests/mcp.test.ts"
+  ],
+  "timeoutSeconds": 480,
+  "timeoutBasis": {
+    "run1TimedOutAfterSeconds": 180.06200000000536,
+    "run1ObservedFixtureAtCancellation": {
+      "inboxLines": 19,
+      "clientRegistryFiles": 26,
+      "registryLockFiles": 1
+    },
+    "testContainsTenLeaseCycles": true,
+    "reason": "RUN1 reached repeated lease-cycle subprocess activity but emitted no assertion; 480 seconds is 2.67x the observed 180.062-second timeout to permit this same bounded test to finish."
+  },
+  "run1Prerequisites": {
+    "run1ExecutionStatus": "FAILED",
+    "buildCliStatus": "PASSED",
+    "checkStatus": "PASSED",
+    "buildDurationSeconds": 0.875,
+    "checkDurationSeconds": 13.718000000008033,
+    "productionCli": {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 388742,
+      "sha256": "c897a383b5f55b4a32b6dcc3d963a850ff8748000821513b5b972e381ff7e9ed"
+    },
+    "failedTestStatusPreserved": "FAILED_TIMEOUT"
+  },
+  "before": {
+    "head": "61d79bcacadbd914ed8f5f9be94da198f77bf40f",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "inputs": [
+      {
+        "path": "cli/mcp-server.ts",
+        "bytes": 103082,
+        "sha256": "52811a723d8325b316be3cac4dd35c565f8af68cc0b9fda8316e6aef71b7ae35"
+      },
+      {
+        "path": "tests/mcp.test.ts",
+        "bytes": 93995,
+        "sha256": "e63737325090d7490bab724ce70f5bf99ea4cff765c07283c3f5116038ef3e2e"
+      },
+      {
+        "path": "cli/index.ts",
+        "bytes": 25093,
+        "sha256": "75c806d23c3a425d5c84b3d9131115e6ef187581cd1349cd5be18400f313c8d9"
+      },
+      {
+        "path": "scripts/build-cli.mjs",
+        "bytes": 428,
+        "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+      },
+      {
+        "path": "cli/mcp-client-registry.ts",
+        "bytes": 25082,
+        "sha256": "29d98699051699e72405f4c0556eb59ffc836e647f956d41b07df0451a207807"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2089,
+        "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 139367,
+        "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 561,
+        "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-1.py",
+        "bytes": 7005,
+        "sha256": "fa3955f449c0fd99a287a2ec75d7dd7c9a0c63ddc9e5801faa01c0c701e06177"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-2.py",
+        "bytes": 15154,
+        "sha256": "7fdcf5f0dfeb4b8204f242560283a08266499e600d93c0d4bde3a12656860e6b"
+      }
+    ],
+    "productionCli": {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 388742,
+      "sha256": "c897a383b5f55b4a32b6dcc3d963a850ff8748000821513b5b972e381ff7e9ed"
+    }
+  },
+  "test": {
+    "exitCode": 0,
+    "invocationErrorType": null,
+    "durationSeconds": 319.56200000000536,
+    "tapCounts": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "tapCountsComplete": true,
+    "expectedCounts": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "todo": 0
+    },
+    "skippedCountRecorded": 0,
+    "status": "PASSED",
+    "logs": [
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/test-run-2.stdout.txt",
+        "bytes": 364,
+        "sha256": "7adf48f355c57c0b4acca2279668488a43988357273c62848c58becf187f6a34"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/test-run-2.stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "after": {
+    "head": "61d79bcacadbd914ed8f5f9be94da198f77bf40f",
+    "branch": "release-candidate/stage8-continuation-2026-12-07",
+    "inputs": [
+      {
+        "path": "cli/mcp-server.ts",
+        "bytes": 103082,
+        "sha256": "52811a723d8325b316be3cac4dd35c565f8af68cc0b9fda8316e6aef71b7ae35"
+      },
+      {
+        "path": "tests/mcp.test.ts",
+        "bytes": 93995,
+        "sha256": "e63737325090d7490bab724ce70f5bf99ea4cff765c07283c3f5116038ef3e2e"
+      },
+      {
+        "path": "cli/index.ts",
+        "bytes": 25093,
+        "sha256": "75c806d23c3a425d5c84b3d9131115e6ef187581cd1349cd5be18400f313c8d9"
+      },
+      {
+        "path": "scripts/build-cli.mjs",
+        "bytes": 428,
+        "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+      },
+      {
+        "path": "cli/mcp-client-registry.ts",
+        "bytes": 25082,
+        "sha256": "29d98699051699e72405f4c0556eb59ffc836e647f956d41b07df0451a207807"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2089,
+        "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 139367,
+        "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 561,
+        "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-1.py",
+        "bytes": 7005,
+        "sha256": "fa3955f449c0fd99a287a2ec75d7dd7c9a0c63ddc9e5801faa01c0c701e06177"
+      },
+      {
+        "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-2.py",
+        "bytes": 15154,
+        "sha256": "7fdcf5f0dfeb4b8204f242560283a08266499e600d93c0d4bde3a12656860e6b"
+      }
+    ],
+    "productionCli": {
+      "path": "dist-cli/threadpack.mjs",
+      "bytes": 388742,
+      "sha256": "c897a383b5f55b4a32b6dcc3d963a850ff8748000821513b5b972e381ff7e9ed"
+    }
+  },
+  "sourceHeadBranchAndProductionCliStable": true,
+  "commandInvocations": 1,
+  "boundaries": [
+    "The test before hook builds cli/index.ts into a temporary CLI bundle and the test executes that current-source bundle.",
+    "The production dist-cli/threadpack.mjs was built in RUN1, is identity-pinned here, and is not executed by this test.",
+    "The fixture is synthetic; no real client, provider, or signed identity participates.",
+    "A passing TAP result covers this single filtered case only; nonmatching tests are skipped and are not regression evidence.",
+    "RUN1 remains FAILED due to timeout even if this separate RUN2 invocation passes."
+  ]
+}

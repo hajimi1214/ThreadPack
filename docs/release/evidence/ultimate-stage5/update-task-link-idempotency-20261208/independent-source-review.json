@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "reviewKind": "Independent production and regression-test source review",
+  "reviewerRole": "code-reviewer",
+  "conclusion": "NO_REMAINING_STATIC_BLOCKER_RUNTIME_PENDING",
+  "mergeRecommendation": "源码与回归断言静态审查无剩余阻断；运行验证仍待执行，不据此声明动态修复通过或完整产品完成。",
+  "overallProductAcceptance": "INCOMPLETE",
+  "findings": [],
+  "frozenFiles": [
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103082,
+      "sha256": "52811a723d8325b316be3cac4dd35c565f8af68cc0b9fda8316e6aef71b7ae35"
+    },
+    {
+      "path": "tests/mcp.test.ts",
+      "bytes": 93995,
+      "sha256": "e63737325090d7490bab724ce70f5bf99ea4cff765c07283c3f5116038ef3e2e"
+    }
+  ],
+  "productionReview": {
+    "change": "cli/mcp-server.ts:1085-1088 adds taskId and claimId to updateMatchesRetry's existing equality key list. No schema, authorization, append, locking or storage-format change is introduced.",
+    "normalizationAndIdentity": "submitProjectUpdate at cli/mcp-server.ts:1014-1057 trims taskId and claimId, validates their paired presence and task-category use, validates the cited saved-message evidence, and derives proposalId from projectId, configured client and idempotencyKey. Both task linkage fields are stored when present. The new comparator therefore compares canonical proposal values rather than unnormalized request strings.",
+    "duplicateBeforeNewValidation": "appendInboxRecord at cli/mcp-server.ts:1071-1082 finds the record with the same deterministic identity while holding the existing inbox lock. An existing record is checked by matchesRetry before validateNew. A mismatch throws the reused-key/different-content error; it does not produce append data. The original omission could acknowledge a changed task association as already-submitted without reaching active-claim validation.",
+    "newSubmissionValidation": "The existing validateNew callback at cli/mcp-server.ts:1058-1067 still requires the task and current claim to match the project, task, configured client and active lease. This patch does not bypass or broaden that path. Identical retries continue to acknowledge their original submission without requiring a new claim validation.",
+    "security": "Project/client identity and candidate-update permission checks remain in the call path. Added task/claim equality is stricter than the former retry comparison and makes no external author, real-client identity or fact-truth claim.",
+    "performanceAndMaintenance": "Two scalar field comparisons extend the existing fixed-size key list. No added I/O, dependency, full-history pass or asymptotic change was found. The neighboring taskClaimMatchesRetry already compares both association fields."
+  },
+  "regressionTestReview": {
+    "location": "tests/mcp.test.ts:1080-1192; new assertions at 1148-1157",
+    "fixture": "The existing test obtains a real claim through MCP fixture subprocesses, submits one task result with that claim, verifies stored taskId and claimId, and captures the whole inbox before the two new retries. The data and local client registrations are synthetic test fixtures.",
+    "independentSingleFieldMutations": "The loop at 1149 reparses the unchanged original submit string on every iteration, then changes exactly one argument: taskId to task-2, or claimId to synthetic-other-claim. Changes do not accumulate between iterations. The client, project, idempotency key, statement and cited evidence remain the same.",
+    "assertions": "Each retry requires process exit status 0, JSON-RPC error code -32000, and the entire inbox read as UTF-8 to equal the pre-retry snapshot. Thus the assertions cover no added or changed inbox content, rather than checking only the original proposal's two fields.",
+    "byteComparisonBoundary": "The snapshot comparison is UTF-8 text equality, not a raw Buffer comparison. All fixture and product-written inbox records in this test are valid UTF-8 JSONL, so equal decoded content supports unchanged bytes for this controlled fixture. This does not claim equivalence for arbitrary malformed UTF-8 files.",
+    "discrimination": "With the former comparator, each isolated linkage change would reach the duplicate branch and return already-submitted, causing the new -32000 assertion to fail. This is a source-path conclusion; no before-fix or after-fix test has been executed by this reviewer.",
+    "limits": "The two negative retries do not themselves assert the exact error message or a same-link positive task-result retry. Existing surrounding assertions prove initial linkage and other MCP idempotency cases, but this static review does not expand them into new runtime results."
+  },
+  "runnerReview": {
+    "status": "CLEAR_STATIC_REVIEW",
+    "frozenRunner": {
+      "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-1.py",
+      "bytes": 7005,
+      "sha256": "fa3955f449c0fd99a287a2ec75d7dd7c9a0c63ddc9e5801faa01c0c701e06177"
+    },
+    "commandSequence": [
+      {
+        "name": "build-cli",
+        "command": "E:\\node\\node.exe E:\\node\\node_modules\\npm\\bin\\npm-cli.js run build:cli",
+        "invocation": "Once, first. A nonzero exit, invocation error, unstable recorded inputs/HEAD/branch or missing production CLI artifact stops the sequence."
+      },
+      {
+        "name": "check",
+        "command": "E:\\node\\node.exe E:\\node\\node_modules\\npm\\bin\\npm-cli.js run check",
+        "invocation": "Once, only after build-cli passes. The production CLI artifact must remain identical to the successful build output."
+      },
+      {
+        "name": "test",
+        "command": "E:\\node\\node.exe node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 --test-reporter=tap --test-name-pattern=^MCP task leases prevent duplicate owners and bind result proposals to an active claim$ tests/mcp.test.ts",
+        "invocation": "Once, only after build-cli and check pass. A zero exit and exactly one passing test with zero failures/cancellations/todos is required; nonmatching tests are filtered and are not represented as passes."
+      }
+    ],
+    "noOverwrite": "Before execution the runner refuses if any run-1 manifest, before/after input file, or per-step stdout/stderr output already exists. Each output is independently created with exclusive xb mode, so rerun or concurrent output collision cannot overwrite existing evidence.",
+    "failureStop": "Commands run sequentially. Any step that fails its exit, invocation, input/head/branch stability, artifact, or targeted TAP predicate breaks the loop. The runner records available output and final identities, reports FAILED and exits nonzero; later steps do not run.",
+    "rawLogs": "Each process stdout and stderr byte stream is written separately without decoding or trimming, including partial bytes returned on timeout. Output files are hashed into the run manifest. Logs are written before post-step identity collection.",
+    "identity": "The runner snapshots the selected source/build/test inputs, HEAD, branch and existing dist-cli/threadpack.mjs before the sequence and around every step. It requires source/head/branch stability; build-cli must leave a production CLI artifact, and check/test must leave that built artifact unchanged. Final identities are recorded. The input set is allowlisted and is not complete dependency or host attestation.",
+    "temporaryVsProductionCli": "npm run build:cli produces and records dist-cli/threadpack.mjs. The filtered MCP test imports tests/mcp.test.ts, whose before hook builds cli/index.ts into a separate temporary CLI bundle used by runMcpProcess. The production dist-cli artifact is not executed by the test; both roles are explicitly recorded in runner boundaries.",
+    "reviewLimits": "This is static source review only. No command in the frozen sequence has been executed by this reviewer; the planned build, check and focused test remain NOT VERIFIED until root executes the runner."
+  },
+  "runtime": {
+    "status": "NOT_EXECUTED_BY_REVIEWER",
+    "productionBuild": "NOT VERIFIED by this source review",
+    "regressionTest": "NOT VERIFIED by this source review",
+    "boundaries": [
+      "Static review is not a build, typecheck, test pass or runtime evidence review.",
+      "Synthetic local MCP subprocess fixtures do not establish real WorkBuddy/Codex task continuation or external-client identity.",
+      "No product-level, cross-browser, cross-platform, full-suite, packaging or performance acceptance is established.",
+      "Existing historical failures and external Stage 9 blockers remain outside this increment and are not closed."
+    ]
+  },
+  "reviewerExecution": {
+    "tests": 0,
+    "builds": 0,
+    "browserActions": 0,
+    "cliCommands": 0,
+    "gitCommands": 0,
+    "productFilesModified": 0,
+    "newFile": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/independent-source-review.json"
+  }
+}

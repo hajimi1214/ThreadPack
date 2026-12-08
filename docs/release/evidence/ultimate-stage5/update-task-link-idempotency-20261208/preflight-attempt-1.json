@@ -1,0 +1,20 @@
+{
+  "attempt": 1,
+  "startedAtLocal": "2026-12-08T11:53:34+08:00",
+  "scope": "RUN2 runner preflight only; focused test was not invoked.",
+  "runner": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-2.py",
+  "runnerSha256": "4CEA350EEA7F26E5C2CBC315F8F1AAC4FD1EC8E44C8F7C9682FFAEF519F70133",
+  "exitCode": 1,
+  "observedOutput": "RUN1 runner no longer matches its recorded source identity.",
+  "finding": "The RUN1 runner constant was a basename while RUN1 manifest input keys are repository-relative paths. The identity lookup therefore used a missing manifest key and would also have treated the runner as missing from current inputs.",
+  "confirmedRun1RunnerIdentity": {
+    "bytes": 7005,
+    "actualSha256": "FA3955F449C0FD99A287A2EC75D7DD7C9A0C63DDC9E5801FAA01C0C701E06177",
+    "manifestSha256": "fa3955f449c0fd99a287a2ec75d7dd7c9a0c63ddc9e5801faa01c0c701e06177",
+    "matches": true
+  },
+  "testInvocations": 0,
+  "run2ExecutionLogsCreated": false,
+  "runnerOutputsCreated": false,
+  "status": "PREFLIGHT_FAILED_TEST_NOT_RUN"
+}

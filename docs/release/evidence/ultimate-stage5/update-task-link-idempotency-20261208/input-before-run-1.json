@@ -1,0 +1,56 @@
+{
+  "head": "61d79bcacadbd914ed8f5f9be94da198f77bf40f",
+  "branch": "release-candidate/stage8-continuation-2026-12-07",
+  "inputs": [
+    {
+      "path": "cli/mcp-server.ts",
+      "bytes": 103082,
+      "sha256": "52811a723d8325b316be3cac4dd35c565f8af68cc0b9fda8316e6aef71b7ae35"
+    },
+    {
+      "path": "tests/mcp.test.ts",
+      "bytes": 93995,
+      "sha256": "e63737325090d7490bab724ce70f5bf99ea4cff765c07283c3f5116038ef3e2e"
+    },
+    {
+      "path": "cli/index.ts",
+      "bytes": 25093,
+      "sha256": "75c806d23c3a425d5c84b3d9131115e6ef187581cd1349cd5be18400f313c8d9"
+    },
+    {
+      "path": "scripts/build-cli.mjs",
+      "bytes": 428,
+      "sha256": "a871cc6626350479b75544a2c75727d361d79596a1612b8d36182cc59767b7f2"
+    },
+    {
+      "path": "cli/mcp-client-registry.ts",
+      "bytes": 25082,
+      "sha256": "29d98699051699e72405f4c0556eb59ffc836e647f956d41b07df0451a207807"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2089,
+      "sha256": "f5a7daf0464db4bf4e44f7421a63e9c9d20942855a5ad16f8e41aec2f2e29c61"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139367,
+      "sha256": "0f6415ae442f39487a4366b3b61c63a9d8ce6cbd392c9225a9f84c8e9dbcbc3e"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 561,
+      "sha256": "be230e5a8eccb49641cdb081d614d1b37083ac72b48d694fa3383c585a9e8bcd"
+    },
+    {
+      "path": "docs/release/evidence/ultimate-stage5/update-task-link-idempotency-20261208/execution-run-1.py",
+      "bytes": 7005,
+      "sha256": "fa3955f449c0fd99a287a2ec75d7dd7c9a0c63ddc9e5801faa01c0c701e06177"
+    }
+  ],
+  "productionCli": {
+    "path": "dist-cli/threadpack.mjs",
+    "bytes": 388721,
+    "sha256": "0a41919c10ad498d96011beb38b6c4dd8e45a3e087192cc70ee53fae3bfdf1f3"
+  }
+}
