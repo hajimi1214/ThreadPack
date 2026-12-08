@@ -86,6 +86,70 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
+test('backup restore failure explains recovery and keeps the source available for retry', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'restore-failure-source.json', 'Keep this source project intact after a failed restore.');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Restore failure source');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(dialog.locator('.project-session-item')).toContainText('Version 1');
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  expect(backupPath).toBeTruthy();
+  const backup = await readFile(backupPath!, 'utf8');
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'retryable-restore.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(backup) });
+
+  const recovery = dialog.getByRole('region', { name: 'Review backup before restoring' });
+  const restoreButton = recovery.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  await expect(recovery.locator('.project-backup-preflight')).toContainText('Version 9');
+  await page.evaluate(() => {
+    const originalAdd = IDBObjectStore.prototype.add;
+    let injected = false;
+    IDBObjectStore.prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = Reflect.apply(originalAdd, this, key === undefined ? [value] : [value, key]);
+      if (!injected && this.name === 'sessions') {
+        injected = true;
+        IDBObjectStore.prototype.add = originalAdd;
+        (window as unknown as { __restoreFault?: string }).__restoreFault = 'synthetic mid-restore storage failure';
+        throw new Error('synthetic mid-restore storage failure');
+      }
+      return request;
+    };
+  });
+
+  await restoreButton.click();
+  const alert = dialog.locator('.project-error[role="alert"]');
+  await expect(alert).toContainText('The backup could not be restored. Existing project data was not replaced. Keep this file and try again.');
+  const details = alert.getByText('Technical details', { exact: true });
+  await expect(details).toBeVisible();
+  await details.click();
+  await expect(alert).toContainText('synthetic mid-restore storage failure');
+  expect(await page.evaluate(() => (window as unknown as { __restoreFault?: string }).__restoreFault))
+    .toBe('synthetic mid-restore storage failure');
+  await expect(recovery).toContainText('retryable-restore.jsonl');
+  await expect(restoreButton).toBeEnabled();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await expect(dialog.locator('.project-list-item')).toContainText('Restore failure source');
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: '简体中文' });
+  const localizedDialog = page.getByRole('dialog', { name: '本地项目库', exact: true });
+  await expect(localizedDialog.locator('.project-error[role="alert"]'))
+    .toContainText('无法恢复此备份。现有项目数据未被替换。请保留此文件并重试。');
+  await expect(localizedDialog.locator('.project-error[role="alert"]')).toContainText('技术详情');
+
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  const retryDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  const retryRecovery = retryDialog.getByRole('region', { name: 'Review backup before restoring' });
+  await retryRecovery.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await expect(retryDialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(retryDialog.locator('.project-backup-completion')).toContainText('The backup was restored and validated as a separate project.');
+  await expect(retryDialog.locator('.project-error[role="alert"]')).toHaveCount(0);
+});
+
 test('backup restore shows a localized migration result with verified source and target counts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

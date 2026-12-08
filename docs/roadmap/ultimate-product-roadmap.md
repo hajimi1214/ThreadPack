@@ -268,3 +268,7 @@ One synthetic Chromium run passed after Playwright calls `context.close()` to gr
 ## Stage 8 MCP activity log lifecycle summary — 2026-12-09
 
 The local MCP log summary now separates the latest server lifecycle event from client activity and labels it as an observed historical event in five locales. Parser tests **5/5**, `npm run build:web`, and `git diff --check` passed. The focused Chromium locale flow failed at file upload after 30 seconds when the page/context closed, before its assertions; no source-rooted cause was established. Independent review found no actionable issue. The report records exact limits: [MCP activity log lifecycle](../release/phase-reports/ultimate-stage8-mcp-activity-log-lifecycle.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 backup restore failure feedback — 2026-12-09
+
+The restore error UI already provides a five-locale actionable message and expandable technical cause while retaining the selected backup for retry; a focused injected-failure/retry browser scenario is now present. `git diff --check` passed. Browser behavior remains **NOT VERIFIED**: the configured webServer run timed out before the test; a bounded manual-preview attempt entered the test but timed out obtaining the backup download before fault injection. No further browser retries were made. See [report](../release/phase-reports/ultimate-stage8-backup-restore-failure-feedback.md). Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
