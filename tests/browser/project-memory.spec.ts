@@ -4421,13 +4421,7 @@ test('missing source revisions remain visible as unverified without breaking pro
       keys.onsuccess = () => resolve(keys.result);
       keys.onerror = () => reject(keys.error);
     });
-    const revisionKeys = await new Promise<IDBValidKey[]>((resolve, reject) => {
-      const keys = revisionStore.index('projectId').getAllKeys(IDBKeyRange.only(project.id));
-      keys.onsuccess = () => resolve(keys.result);
-      keys.onerror = () => reject(keys.error);
-    });
     for (const key of sessionKeys) sessionStore.delete(key);
-    for (const key of revisionKeys) revisionStore.delete(key);
     await new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
@@ -4443,6 +4437,8 @@ test('missing source revisions remain visible as unverified without breaking pro
   const preservedFact = reopenedDialog.locator('.memory-fact').filter({ hasText: 'Keep a citation when its source is removed.' });
   await expect(preservedFact).toContainText('Keep a citation when its source is removed.');
   await expect(preservedFact).toContainText('Unverified source binding');
+  await expect(preservedFact).toContainText('Saved source is unavailable.');
+  await expect(preservedFact).not.toContainText('Evidence from an older session version');
   await expect(preservedFact).toContainText(/Evidence relationship\s*Not assessed/);
 
   await page.evaluate(async (rows) => {

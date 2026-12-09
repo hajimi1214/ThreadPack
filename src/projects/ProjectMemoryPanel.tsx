@@ -27,12 +27,13 @@ interface RevisionChoice { version: number; current: boolean }
 type EvidenceReadResult<T> = { scopeKey: string; state: 'ready'; items: T[] }
   | { scopeKey: string; state: 'loading' | 'error' };
 interface EvidenceMessagePage { scopeKey: string; query: string; page: number }
-interface StaleEvidenceRead {
+interface EvidenceSourceHealthRead {
   projectId: string;
   reloadKey: number;
   facts: ProjectMemoryFact[];
   state: 'loading' | 'ready' | 'error';
-  factIds: Set<string>;
+  staleFactIds: Set<string>;
+  missingSourceFactIds: Set<string>;
 }
 interface Props {
   project: ProjectRecord;
@@ -283,14 +284,16 @@ function citedSessionIds(facts: readonly { evidence: readonly { sessionId?: stri
     .map(evidence => evidence.sessionId).filter((sessionId): sessionId is string => !!sessionId)))];
 }
 
-async function findStaleEvidenceFactIds(projectId: string, facts: readonly ProjectMemoryFact[]): Promise<Set<string>> {
+async function findEvidenceSourceHealth(projectId: string, facts: readonly ProjectMemoryFact[]): Promise<{
+  staleFactIds: Set<string>; missingSourceFactIds: Set<string>;
+}> {
   const factsBySession = new Map<string, { factId: string; versions: number[] }[]>();
   for (const fact of facts) {
     const versionsBySession = new Map<string, number[]>();
     for (const evidence of fact.evidence) {
-      if (evidence.kind !== 'conversation' || !evidence.sessionId || !Number.isSafeInteger(evidence.version)) continue;
+      if (evidence.kind !== 'conversation' || !evidence.sessionId) continue;
       const versions = versionsBySession.get(evidence.sessionId) ?? [];
-      versions.push(evidence.version!);
+      if (Number.isSafeInteger(evidence.version)) versions.push(evidence.version!);
       versionsBySession.set(evidence.sessionId, versions);
     }
     for (const [sessionId, versions] of versionsBySession) {
@@ -301,15 +304,23 @@ async function findStaleEvidenceFactIds(projectId: string, facts: readonly Proje
   }
   const sessionIds = [...factsBySession.keys()];
   const staleFacts = new Set<string>();
+  const missingSourceFacts = new Set<string>();
   for (let offset = 0; offset < sessionIds.length; offset += 64) {
-    const sessions = await getProjectSessionStates(projectId, sessionIds.slice(offset, offset + 64));
+    const requestedIds = sessionIds.slice(offset, offset + 64);
+    const sessions = await getProjectSessionStates(projectId, requestedIds);
+    const returnedIds = new Set(sessions.map(session => session.id));
+    for (const sessionId of requestedIds) {
+      if (!returnedIds.has(sessionId)) {
+        for (const linkedFact of factsBySession.get(sessionId) ?? []) missingSourceFacts.add(linkedFact.factId);
+      }
+    }
     for (const session of sessions) {
       for (const linkedFact of factsBySession.get(session.id) ?? []) {
         if (linkedFact.versions.some(version => version < session.currentVersion)) staleFacts.add(linkedFact.factId);
       }
     }
   }
-  return staleFacts;
+  return { staleFactIds: staleFacts, missingSourceFactIds: missingSourceFacts };
 }
 
 async function readBoundedResponse(response: Response, maxBytes: number): Promise<string> {
@@ -338,7 +349,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
-  const [staleEvidenceRead, setStaleEvidenceRead] = useState<StaleEvidenceRead | null>(null);
+  const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
@@ -519,15 +530,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       source = 'trust summary';
       setFacts(nextFacts);
       setTrust(nextTrust);
-      setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading', factIds: new Set() });
+      setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
+        staleFactIds: new Set(), missingSourceFactIds: new Set() });
       source = 'session freshness';
-      const staleFactIds = await findStaleEvidenceFactIds(project.id, nextFacts);
+      const evidenceSourceHealth = await findEvidenceSourceHealth(project.id, nextFacts);
       if (readSequence !== memoryReadSequence.current) return;
-      setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', factIds: staleFactIds });
+      setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', ...evidenceSourceHealth });
     } catch (value) {
       if (readSequence === memoryReadSequence.current) {
         if (source === 'session freshness') {
-          setStaleEvidenceRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
+          setEvidenceSourceHealthRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
             ? { ...current, state: 'error' } : current);
         } else setMemoryReadFailureScope(memoryReadScopeKey);
         setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
@@ -677,15 +689,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         if (active && readSequence === memoryReadSequence.current) {
           setFacts(nextFacts); setTrust(nextTrust); setError('');
           setMemoryReadFailureScope('');
-          setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading', factIds: new Set() });
+          setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
+            staleFactIds: new Set(), missingSourceFactIds: new Set() });
           try {
-            const staleFactIds = await findStaleEvidenceFactIds(project.id, nextFacts);
+            const evidenceSourceHealth = await findEvidenceSourceHealth(project.id, nextFacts);
             if (active && readSequence === memoryReadSequence.current) {
-              setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', factIds: staleFactIds });
+              setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', ...evidenceSourceHealth });
             }
           } catch (value) {
             if (active && readSequence === memoryReadSequence.current) {
-              setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'error', factIds: new Set() });
+              setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'error',
+                staleFactIds: new Set(), missingSourceFactIds: new Set() });
               setError(`${t.memoryLoadFailed} (session freshness) · ${diagnosticMessage(value, 'Unknown storage error')}`);
             }
           }
@@ -1232,10 +1246,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
-  const staleEvidenceCurrent = staleEvidenceRead?.projectId === project.id && staleEvidenceRead.reloadKey === reloadKey
-    && staleEvidenceRead.facts === facts;
-  const staleCount = (fact: ProjectMemoryFact) => staleEvidenceCurrent && staleEvidenceRead.state === 'ready'
-    && staleEvidenceRead.factIds.has(fact.id);
+  const evidenceSourceHealthCurrent = evidenceSourceHealthRead?.projectId === project.id && evidenceSourceHealthRead.reloadKey === reloadKey
+    && evidenceSourceHealthRead.facts === facts;
+  const staleCount = (fact: ProjectMemoryFact) => evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready'
+    && evidenceSourceHealthRead.staleFactIds.has(fact.id);
+  const missingEvidenceSource = (fact: ProjectMemoryFact) => evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready'
+    && evidenceSourceHealthRead.missingSourceFactIds.has(fact.id);
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading">
@@ -1422,6 +1438,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id} tabIndex={-1}
         ref={element => { if (element) factCards.current.set(fact.id, element); else factCards.current.delete(fact.id); }}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
+      {missingEvidenceSource(fact) && <p className="memory-conflict-note" role="status">{t.memoryEvidenceSourceUnavailable}</p>}
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
       {statusHistory.length > 1 && <details className="memory-status-history">
