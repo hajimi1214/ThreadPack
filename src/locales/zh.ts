@@ -165,6 +165,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupLocationCodex: 'Codex 默认使用 ~/.codex/config.toml。也可在 ChatGPT 桌面应用的“设置 > MCP 服务器”中添加，或在受信任项目中使用 .codex/config.toml。',
   mcpSetupLocationClaudeCode: '项目作用域使用项目根目录下的 .mcp.json。用户或本机作用域可运行 claude mcp add，并选择对应作用域。',
   mcpSetupLocationWorkBuddy: '请在 WorkBuddy 的 MCP 设置中使用 mcp.json 格式。文件位置会因版本和作用域而异，请按 WorkBuddy 显示的位置操作。',
+  mcpSetupWorkBuddyPermissionBoundary: 'ThreadPack 项目权限仅约束 ThreadPack 自身的 MCP 操作，不会限制 WorkBuddy 的其他本地工具。除非你确实需要更广泛的访问，否则不要授予 WorkBuddy 完全访问权限。',
   mcpSetupLocationGeneric: '请使用该客户端文档指定的 MCP 设置文件，并将此 JSON 放入 mcpServers 项。文件位置和作用域取决于客户端。',
   mcpSetupClient: '客户端格式', mcpSetupCommandMode: 'CLI 启动方式', mcpSetupCommandModePath: '使用 PATH 中的命令',
   mcpSetupCommandModeBundle: '使用下载的独立 .mjs 文件', mcpSetupCommand: 'ThreadPack CLI 命令',

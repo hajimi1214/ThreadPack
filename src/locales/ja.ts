@@ -168,6 +168,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupLocationCodex: 'Codex の既定は ~/.codex/config.toml です。ChatGPT デスクトップの「設定 > MCP サーバー」から追加することも、信頼済みプロジェクト内の .codex/config.toml を使うこともできます。',
   mcpSetupLocationClaudeCode: 'プロジェクトスコープではプロジェクトルートの .mcp.json を使います。ローカルまたはユーザースコープでは claude mcp add を実行し、スコープを選択してください。',
   mcpSetupLocationWorkBuddy: 'WorkBuddy の MCP 設定を開き、mcp.json 形式を使ってください。保存先はバージョンやスコープで異なるため、WorkBuddy に表示される場所を確認してください。',
+  mcpSetupWorkBuddyPermissionBoundary: 'ThreadPack のプロジェクト権限が適用されるのは ThreadPack 自身の MCP 操作だけで、WorkBuddy の他のローカルツールは制限されません。より広いアクセスを意図していない限り、WorkBuddy にフルアクセスを許可しないでください。',
   mcpSetupLocationGeneric: 'クライアントのドキュメントで指定された MCP 設定ファイルを使い、この JSON を mcpServers に追加してください。保存先とスコープはクライアントによって異なります。',
   mcpSetupClient: 'クライアント形式', mcpSetupCommandMode: 'CLI の起動方法', mcpSetupCommandModePath: 'PATH 上のコマンドを使う',
   mcpSetupCommandModeBundle: 'ダウンロードした .mjs ファイルを使う', mcpSetupCommand: 'ThreadPack CLI コマンド',

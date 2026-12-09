@@ -276,6 +276,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupLocationCodex: 'Codex utilise ~/.codex/config.toml par défaut. Vous pouvez aussi l’ajouter dans Paramètres > Serveurs MCP de l’application ChatGPT, ou utiliser .codex/config.toml dans un projet approuvé.',
   mcpSetupLocationClaudeCode: 'Pour le périmètre du projet, utilisez .mcp.json à la racine du projet. Pour le périmètre local ou utilisateur, exécutez claude mcp add et choisissez son option de périmètre.',
   mcpSetupLocationWorkBuddy: 'Ouvrez les paramètres MCP de WorkBuddy et utilisez le format mcp.json. L’emplacement varie selon la version et le périmètre ; suivez celui indiqué par WorkBuddy.',
+  mcpSetupWorkBuddyPermissionBoundary: 'Les autorisations de projet ThreadPack ne régissent que ses propres opérations MCP ; elles ne limitent pas les autres outils locaux de WorkBuddy. N’accordez pas un accès complet, sauf si vous souhaitez réellement cet accès plus large.',
   mcpSetupLocationGeneric: 'Utilisez le fichier de paramètres MCP indiqué par la documentation du client et placez ce JSON sous mcpServers. L’emplacement et le périmètre dépendent du client.',
   mcpSetupClient: 'Format du client', mcpSetupCommandMode: 'Mode de lancement du CLI', mcpSetupCommandModePath: 'Commande disponible dans le PATH',
   mcpSetupCommandModeBundle: 'Fichier autonome .mjs téléchargé', mcpSetupCommand: 'Commande CLI ThreadPack',

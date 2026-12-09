@@ -467,6 +467,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           <option value="generic">Generic · mcpServers JSON</option>
         </select></label>
         <p className="mcp-setup-note" role="note">{t.mcpSetupLocationTitle} {t[configurationLocationKeys[target]]}</p>
+        {target === 'workbuddy' && <p className="mcp-setup-note" role="note">{t.mcpSetupWorkBuddyPermissionBoundary}</p>}
         <label><span>{t.mcpSetupCommandMode}</span><select value={installMode} onChange={event => setInstallMode(event.target.value as CliInstallMode)}>
           <option value="path">{t.mcpSetupCommandModePath}</option>
           <option value="bundle">{t.mcpSetupCommandModeBundle}</option>

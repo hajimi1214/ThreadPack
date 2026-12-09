@@ -166,6 +166,7 @@ const en = {
   mcpSetupLocationCodex: 'Codex uses ~/.codex/config.toml by default. You can also add it in ChatGPT desktop under Settings > MCP servers, or use .codex/config.toml in a trusted project.',
   mcpSetupLocationClaudeCode: 'For project scope, use .mcp.json in the project root. For local or user scope, use claude mcp add and choose its scope option.',
   mcpSetupLocationWorkBuddy: 'Open WorkBuddy’s MCP settings and use its mcp.json format. The file location can vary by version and scope; follow the location shown by WorkBuddy.',
+  mcpSetupWorkBuddyPermissionBoundary: 'ThreadPack project permissions govern only its own MCP operations; they do not sandbox WorkBuddy’s other local tools. Do not grant blanket or full access unless you intend that broader access.',
   mcpSetupLocationGeneric: 'Use the MCP settings file documented by your client and place this JSON under its mcpServers entry. The file location and scope depend on the client.',
   mcpSetupClient: 'Client format', mcpSetupCommandMode: 'CLI launch method', mcpSetupCommandModePath: 'Command available on PATH',
   mcpSetupCommandModeBundle: 'Downloaded standalone .mjs file', mcpSetupCommand: 'ThreadPack CLI command',
