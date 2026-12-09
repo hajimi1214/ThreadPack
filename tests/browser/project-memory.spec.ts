@@ -1893,6 +1893,98 @@ test('superseded facts retain signed history and can only return through an expl
   expect(reconsiderRecord?.status).toBe('needs-review');
 });
 
+test('corrections and reconsiderations retain bound conversation evidence without inheriting relation trust', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { dialog, fact, projectId, sessionId, statement } = await createConversationEvidenceFact(page);
+  await setupLocalProjectTrust(page, dialog);
+  await fact.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+  let original = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(original).toContainText('Signed by this project’s local trusted key');
+  const firstConfirmation = await readProjectMemorySnapshot(page, projectId);
+  const firstFact = firstConfirmation.facts.find(item => item.statement === statement) as
+    { id: string; evidence: Record<string, unknown>[] } | undefined;
+  const relationReview = dialog.locator(`.memory-fact.needs-review[data-fact-id="${firstFact!.id}"]`);
+  await original.locator('.memory-evidence-relation select').selectOption('supports');
+  await expect.poll(async () => {
+    const current = (await readProjectMemorySnapshot(page, projectId)).facts.find(item => item.id === firstFact!.id) as
+      { evidence: { relationBasis?: string }[] } | undefined;
+    return current?.evidence[0]?.relationBasis;
+  }).toBe('user_attestation');
+  await relationReview.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(dialog.locator(`.memory-fact.confirmed[data-fact-id="${firstFact!.id}"]`))
+    .toContainText('Signed by this project’s local trusted key');
+
+  original = dialog.locator(`.memory-fact.confirmed[data-fact-id="${firstFact!.id}"]`);
+  const before = await readProjectMemorySnapshot(page, projectId);
+  const originalFact = before.facts.find(item => item.statement === statement) as
+    { id: string; status?: string; confirmationTrust?: string; evidence: Record<string, unknown>[] } | undefined;
+  expect(originalFact?.status).toBe('confirmed');
+  expect(originalFact?.confirmationTrust).toBe('authenticated');
+  const sourceEvidence = originalFact?.evidence[0];
+  expect(sourceEvidence).toMatchObject({
+    kind: 'conversation', projectId, sourceProjectId: projectId, sessionId, version: 1, messageId: 'message-1',
+    quote: 'The citation survives a local read retry.', verification: 'source-matched', bindingStatus: 'source_matched',
+    relation: 'supports', relationBasis: 'user_attestation', messageFingerprintVersion: 2,
+  });
+  expect(sourceEvidence?.messageFingerprint).toMatch(/^[a-f0-9]{64}$/);
+  expect(sourceEvidence?.revisionFingerprint).toMatch(/^[a-f0-9]{64}$/);
+  expect(sourceEvidence?.quoteFingerprint).toMatch(/^[a-f0-9]{64}$/);
+  expect(sourceEvidence?.quoteByteRange).toBeTruthy();
+  expect(sourceEvidence?.sourceIdentity).toBeTruthy();
+  const sourceRelationHistory = sourceEvidence?.relationHistory as
+    { relation?: string; relationBasis?: string; trustEventId?: string; trustEventHash?: string; trustKeyId?: string }[] | undefined;
+  expect(sourceRelationHistory?.at(-1)).toMatchObject({ relation: 'supports', relationBasis: 'user_attestation',
+    trustEventId: expect.any(String), trustEventHash: expect.any(String), trustKeyId: expect.any(String) });
+  expect(before.events.some(event => event.id === sourceRelationHistory?.at(-1)?.trustEventId
+    && event.eventType === 'evidence.relation-attested')).toBe(true);
+  const sourceBinding = Object.fromEntries([
+    'kind', 'projectId', 'sourceProjectId', 'sessionId', 'version', 'messageId', 'messageFingerprintVersion',
+    'messageFingerprint', 'revisionFingerprint', 'sourceIdentity', 'quoteFingerprint', 'quoteByteRange', 'quote',
+    'verification', 'bindingStatus',
+  ].map(key => [key, sourceEvidence?.[key]]));
+
+  const correctedStatement = 'The saved evidence still identifies the corrected deployment decision.';
+  await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('textarea').nth(0).fill(correctedStatement);
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
+
+  let after = await readProjectMemorySnapshot(page, projectId);
+  const superseded = after.facts.find(item => item.id === originalFact?.id) as
+    { id: string; status?: string; supersededBy?: string; evidence: Record<string, unknown>[] } | undefined;
+  const correction = after.facts.find(item => item.statement === correctedStatement) as
+    { id: string; status?: string; supersedes?: string; confirmationEventId?: string; confirmationTrust?: string; evidence: Record<string, unknown>[] } | undefined;
+  expect(superseded?.status).toBe('superseded');
+  expect(correction?.status).toBe('confirmed');
+  expect(correction?.supersedes).toBe(originalFact?.id);
+  expect(correction?.confirmationEventId).toBeTruthy();
+  expect(correction?.confirmationTrust).toBe('authenticated');
+  expect(correction?.evidence[0]).toMatchObject(sourceBinding);
+  expect(correction?.evidence[0]?.id).not.toBe(sourceEvidence?.id);
+  expect(correction?.evidence[0]).toMatchObject({ relation: 'unverified', relationBasis: 'none' });
+  expect(correction?.evidence[0]?.relationHistory).toBeUndefined();
+
+  await dialog.locator(`.memory-fact.superseded[data-fact-id="${originalFact!.id}"]`)
+    .getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
+
+  after = await readProjectMemorySnapshot(page, projectId);
+  const reconsidered = after.facts.find(item => item.reconsiders === originalFact?.id) as
+    { status?: string; reconsiders?: string; confirmationEventId?: string; confirmationTrust?: string; evidence: Record<string, unknown>[] } | undefined;
+  expect(reconsidered?.status).toBe('needs-review');
+  expect(reconsidered?.confirmationEventId).toBeUndefined();
+  expect(reconsidered?.confirmationTrust).toBe('inactive');
+  expect(reconsidered?.evidence[0]).toMatchObject(sourceBinding);
+  expect(reconsidered?.evidence[0]?.id).not.toBe(sourceEvidence?.id);
+  expect(reconsidered?.evidence[0]).toMatchObject({ relation: 'unverified', relationBasis: 'none' });
+  expect(reconsidered?.evidence[0]?.relationHistory).toBeUndefined();
+  expect(after.trustSequence).toBe(before.trustSequence + 2);
+});
+
 test('an aborted confirmation transaction leaves its candidate in review without advancing the trust chain', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
