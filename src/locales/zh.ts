@@ -140,6 +140,8 @@ const zh: Record<TranslationKey, string> = {
   shareProject: "分享 ThreadPack",
   shareProjectHint: "仅分享工具链接，不包含对话内容。",
   shareProjectCopied: "项目链接已复制",
+  shareLinkManualLabel: "项目链接",
+  shareLinkManualHint: "链接已选中。按 Ctrl+C 或 ⌘+C 手动复制。",
   projects: '项目', projectsTitle: '本地项目库',
   projectsHint: '在本机保存会话和项目记录。只有你主动保存时才会写入。',
   projectSetupTitle: '创建你的第一个项目', projectSetupHint: '填写项目名称。当前状态和重要记录可选，之后也能修改。',

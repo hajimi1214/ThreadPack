@@ -10,6 +10,28 @@ async function upload(page: Page, messages: { role: string; content: string }[])
   await expect(page.locator('.message-card').first()).toBeVisible();
 }
 
+test('project link remains available for manual copying when clipboard access fails', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    writeText: async () => { throw new Error('Synthetic clipboard refusal'); },
+  } }));
+  await page.goto('/');
+  const landingShare = page.getByRole('button', { name: 'Share ThreadPack', exact: true });
+  await landingShare.click();
+  let link = page.getByRole('textbox', { name: 'Project link', exact: true });
+  await expect(link).toHaveValue('https://hajimi1214.github.io/ThreadPack/');
+  await expect(link).toBeFocused();
+  expect(await link.evaluate(element => (element as HTMLTextAreaElement).selectionStart === 0 && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
+
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Help', exact: true });
+  await help.getByRole('button', { name: 'Share ThreadPack', exact: true }).click();
+  link = help.getByRole('textbox', { name: 'Project link', exact: true });
+  await expect(link).toHaveValue('https://hajimi1214.github.io/ThreadPack/');
+  await expect(link).toBeFocused();
+  await expect(help.getByRole('status')).toContainText('The link is selected');
+  expect(await link.evaluate(element => (element as HTMLTextAreaElement).selectionStart === 0 && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
+});
+
 test('copy reports pending, success and failure at the clicked button without duplicate writes', async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as { copyCalls: number; finishCopy: () => void; rejectCopy: () => void };

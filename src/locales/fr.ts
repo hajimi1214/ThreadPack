@@ -251,6 +251,8 @@ const fr: Record<TranslationKey, string> = {
   shareProject: "Partager ThreadPack",
   shareProjectHint: "Partagez le lien de l’outil ; le texte de la conversation reste ici.",
   shareProjectCopied: "Lien du projet copié",
+  shareLinkManualLabel: "Lien du projet",
+  shareLinkManualHint: "Le lien est sélectionné. Appuyez sur Ctrl+C ou ⌘+C pour le copier manuellement.",
   projects: 'Projets', projectsTitle: 'Bibliothèque de projets locale',
   projectsHint: 'Enregistrez les conversations et les notes sur cet appareil. Chaque enregistrement est explicite.',
   projectSetupTitle: 'Créez votre premier projet', projectSetupHint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.',

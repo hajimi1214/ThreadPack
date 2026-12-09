@@ -141,6 +141,8 @@ const en = {
   shareProject: "Share ThreadPack",
   shareProjectHint: "Share the tool; conversation text stays here.",
   shareProjectCopied: "Project link copied",
+  shareLinkManualLabel: "Project link",
+  shareLinkManualHint: "The link is selected. Press Ctrl+C or ⌘+C to copy it manually.",
   projects: 'Projects', projectsTitle: 'Local project library',
   projectsHint: 'Save conversations and project notes on this device. Saving is always explicit.',
   projectSetupTitle: 'Start your first project', projectSetupHint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.',

@@ -143,6 +143,8 @@ const ja: Record<TranslationKey, string> = {
   shareProject: "ThreadPack を共有",
   shareProjectHint: "ツールのリンクだけを共有します。会話の内容は含みません。",
   shareProjectCopied: "プロジェクトのリンクをコピーしました",
+  shareLinkManualLabel: "プロジェクトのリンク",
+  shareLinkManualHint: "リンクを選択しました。Ctrl+C または ⌘+C で手動コピーできます。",
   projects: 'プロジェクト', projectsTitle: 'ローカルプロジェクトライブラリ',
   projectsHint: '会話とプロジェクトの記録をこの端末に保存します。保存は明示的な操作です。',
   projectSetupTitle: '最初のプロジェクトを作成', projectSetupHint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。',

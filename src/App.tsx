@@ -111,6 +111,7 @@ export default function App() {
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const [shareState, setShareState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [shareFailureSource, setShareFailureSource] = useState<'landing' | 'help' | null>(null);
   const [archive, setArchive] = useState<ParseInfo | null>(null);
   const [originalSource, setOriginalSource] = useState<{ blob: Blob; name: string } | null>(null);
   const [selected, setSelected] = useState('');
@@ -162,6 +163,7 @@ export default function App() {
   const [updateNoticeVisible, setUpdateNoticeVisible] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const handoffDraftInput = useRef<HTMLInputElement>(null);
+  const helpShareFallback = useRef<HTMLTextAreaElement>(null);
   const messageList = useRef<HTMLDivElement>(null);
   const previewPanel = useRef<HTMLElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
@@ -251,10 +253,15 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = htmlLanguage(lang); try { localStorage.setItem('threadpack-language', lang); } catch { /* Optional preference only. */ } }, [lang]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3200); return () => clearTimeout(id); }, [toast]);
   useEffect(() => {
-    if (shareState !== 'success' && shareState !== 'error') return;
+    if (shareState !== 'success') return;
     const timer = setTimeout(() => setShareState('idle'), 2200);
     return () => clearTimeout(timer);
   }, [shareState]);
+  useEffect(() => {
+    if (shareState !== 'error' || shareFailureSource !== 'help') return;
+    helpShareFallback.current?.focus();
+    helpShareFallback.current?.select();
+  }, [shareState, shareFailureSource]);
   useEffect(() => {
     if (handoffCopyState !== 'success' && handoffCopyState !== 'error') return;
     const timer = setTimeout(() => setHandoffCopyState('idle'), 2200);
@@ -594,14 +601,14 @@ export default function App() {
   function closeMessageReview() {
     ++messageReviewGeneration.current; setMessageReview(null); setReviewBusy(false); setDialog(null);
   }
-  async function shareProject() {
+  async function shareProject(source: 'landing' | 'help') {
     if (shareLock.current) return;
     shareLock.current = true; setShareState('pending');
     try {
       if (!navigator.clipboard) throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(PROJECT_URL);
       setShareState('success'); notify(t.shareProjectCopied);
-    } catch { setShareState('error'); notify(t.copyFailed, 'error'); }
+    } catch { setShareFailureSource(source); setShareState('error'); notify(t.copyFailed, 'error'); }
     finally { shareLock.current = false; }
   }
   async function installApp(event: ReactMouseEvent<HTMLButtonElement>) {
@@ -799,7 +806,7 @@ export default function App() {
         </div>
       </section>}
 
-      {!archive && !importing && <><LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject()} sharing={shareState === 'pending'} shared={shareState === 'success'} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
+      {!archive && !importing && <><LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
       </div>
     </main>
 
@@ -820,7 +827,7 @@ export default function App() {
     {dialog === 'compare' && <Dialog restoreFocus={dialogReturnFocus.current} close={closeMessageReview} label={t.comparisonTitle} closeLabel={t.close} className="message-review-dialog"><div className="dialog-eyebrow"><Eye size={17} />{t.comparisonTitle}</div><h2>{t.comparisonTitle}</h2><p className="review-message-warning"><ShieldCheck size={14} />{t.compareWarning}</p>{reviewBusy && <p className="review-message-loading" role="status"><LoaderCircle size={16} className="spin" />{t.processing}</p>}{messageReview && <><div className="review-change-list">{messageReview.result.changes.map((change, index) => <span key={`${change.kind}-${index}`}>{change.count} {t[reviewChangeLabels[change.kind]]}</span>)}</div><div className="review-columns"><section className="review-column"><h3>{t.compareOriginal}</h3><pre>{messageReview.result.original.text || '—'}</pre>{messageReview.result.original.shortened && <small>{t.comparisonShortened}</small>}</section><section className="review-column"><h3>{t.compareCleaned}</h3><pre>{messageReview.result.cleaned.text || '—'}</pre>{messageReview.result.cleaned.shortened && <small>{t.comparisonShortened}</small>}</section></div>{(messageReview.result.original.imageHidden || messageReview.result.cleaned.imageHidden) && <p className="review-message-note">{t.imagePreviewHidden}</p>}</>}</Dialog>}
     {dialog === 'draft-confirm' && pendingHandoffDraft && <Dialog restoreFocus={dialogReturnFocus.current} close={() => { setDialog(null); setPendingHandoffDraft(null); }} label={t.draftReplaceTitle} closeLabel={t.close}><div className="dialog-eyebrow"><FileJson size={17} />{t.importDraft}</div><h2>{t.draftReplaceTitle}</h2><p className="dialog-subtitle">{t.draftReplaceHint}</p><div className="dialog-actions"><button className="button secondary" onClick={() => { setDialog(null); setPendingHandoffDraft(null); }}>{t.cancel}</button><button className="button primary" onClick={() => applyHandoffDraft(pendingHandoffDraft)}>{t.draftReplaceAction}</button></div></Dialog>}
     {pendingAction && <Dialog restoreFocus={dialogReturnFocus.current} close={() => setPendingAction(null)} label={t.unsavedNotes} closeLabel={t.close}><div className="dialog-eyebrow"><FileText size={17} />{t.unsavedNotes}</div><h2>{t.unsavedNotes}</h2><p className="dialog-subtitle">{t.discardHint}</p><div className="dialog-actions"><button className="button secondary" onClick={() => setPendingAction(null)}>{t.keepWorking}</button><button className="button danger" onClick={discardNotes}>{t.discardNotes}</button></div></Dialog>}
-    {dialog === 'help' && <Dialog restoreFocus={dialogReturnFocus.current} close={() => setDialog(null)} label={t.help} closeLabel={t.close}><div className="dialog-eyebrow"><Package size={18} />THREADPACK</div><h2>{t.helpTitle}</h2><div className="help-steps">{[1, 2, 3].map(n => <div key={n}><strong>{t[`help${n}Title` as TranslationKey]}</strong><p>{t[`help${n}` as TranslationKey]}</p></div>)}</div>{installEntryAvailable && !installPrompt && <div className="help-notice"><h3>{t.installGuideTitle}</h3><p>{t.installGuideText}</p></div>}{updateReady && <div className="help-notice"><p>{t.updateReady}</p><div className="help-project-actions"><button className="button secondary small" onClick={() => setDialog('update-confirm')}>{t.updateApp}</button></div></div>}<div className="help-notice"><h3><LockKeyhole size={15} />{t.helpPrivacy}</h3><p>{t.helpPrivacyText}</p><h3>{t.helpLimits}</h3><p>{t.helpLimitsText}</p></div><div className="help-project-actions"><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a><button className="button secondary small" aria-label={t.shareProject} aria-busy={shareState === 'pending'} disabled={shareState === 'pending'} title={t.shareProjectHint} onClick={() => void shareProject()}>{shareState === 'pending' ? <LoaderCircle size={14} className="spin" /> : shareState === 'success' ? <Check size={14} /> : <Link size={14} />}{shareState === 'success' ? t.copied : t.shareProject}</button></div><ThirdPartyNotices t={t} /></Dialog>}
+    {dialog === 'help' && <Dialog restoreFocus={dialogReturnFocus.current} close={() => setDialog(null)} label={t.help} closeLabel={t.close}><div className="dialog-eyebrow"><Package size={18} />THREADPACK</div><h2>{t.helpTitle}</h2><div className="help-steps">{[1, 2, 3].map(n => <div key={n}><strong>{t[`help${n}Title` as TranslationKey]}</strong><p>{t[`help${n}` as TranslationKey]}</p></div>)}</div>{installEntryAvailable && !installPrompt && <div className="help-notice"><h3>{t.installGuideTitle}</h3><p>{t.installGuideText}</p></div>}{updateReady && <div className="help-notice"><p>{t.updateReady}</p><div className="help-project-actions"><button className="button secondary small" onClick={() => setDialog('update-confirm')}>{t.updateApp}</button></div></div>}<div className="help-notice"><h3><LockKeyhole size={15} />{t.helpPrivacy}</h3><p>{t.helpPrivacyText}</p><h3>{t.helpLimits}</h3><p>{t.helpLimitsText}</p></div><div className="help-project-actions"><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a><button className="button secondary small" aria-label={t.shareProject} aria-busy={shareState === 'pending'} disabled={shareState === 'pending'} title={t.shareProjectHint} onClick={() => void shareProject('help')}>{shareState === 'pending' ? <LoaderCircle size={14} className="spin" /> : shareState === 'success' ? <Check size={14} /> : <Link size={14} />}{shareState === 'success' ? t.copied : t.shareProject}</button></div>{shareState === 'error' && shareFailureSource === 'help' && <label className="mcp-setup-output-label"><span>{t.shareLinkManualLabel}</span><textarea ref={helpShareFallback} aria-label={t.shareLinkManualLabel} readOnly value={PROJECT_URL} rows={1} /><small role="status">{t.shareLinkManualHint}</small></label>}<ThirdPartyNotices t={t} /></Dialog>}
     {dialog === 'paste' && <Dialog restoreFocus={dialogReturnFocus.current} close={() => setDialog(null)} label={t.paste} closeLabel={t.close}><div className="dialog-eyebrow"><Clipboard size={17} />{t.paste}</div><h2>{t.pasteTitle}</h2><p className="dialog-subtitle">{t.pasteHint}</p><textarea className="paste-area" value={pasteText} aria-label={t.paste} placeholder={'User: …\nAssistant: …'} onChange={e => setPasteText(e.target.value)} /><div className="dialog-actions"><button className="button secondary" onClick={() => setDialog(null)}>{t.cancel}</button><button className="button primary" disabled={importing || !pasteText.trim()} onClick={() => void openText(pasteText, 'pasted-conversation.txt')}>{t.parseText}<ArrowRight size={15} /></button></div></Dialog>}
     {(dialog === 'export' || dialog === 'excerpt') && <Dialog restoreFocus={dialogReturnFocus.current} close={() => { if (!exportLock.current) setDialog(null); }} label={dialog === 'excerpt' ? t.exportExcerpt : t.export} closeLabel={t.close}>
       <div className="dialog-eyebrow"><Package size={18} />{dialog === 'excerpt' ? `${preview?.total.toLocaleString() ?? 0} ${t.resultCount}` : t.ready}</div>
