@@ -356,6 +356,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const memoryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
   const [refreshing, setRefreshing] = useState(false);
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+  const [trustSummaryReadScope, setTrustSummaryReadScope] = useState('');
   const [recoveryPassphrase, setRecoveryPassphrase] = useState('');
   const [recoveryPassphraseConfirm, setRecoveryPassphraseConfirm] = useState('');
   const [recoveryKitDownloaded, setRecoveryKitDownloaded] = useState(false);
@@ -525,6 +526,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setContextBusy(false);
     setRefreshing(true);
     setGenerated(null);
+    setTrustSummaryReadScope('');
     contextSessionSnapshot.current.clear();
     setError('');
     setMemoryReadFailureScope('');
@@ -535,6 +537,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       source = 'trust summary';
       setFacts(nextFacts);
       setTrust(nextTrust);
+      setTrustSummaryReadScope(memoryReadScopeKey);
       setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
         staleFactIds: new Set(), missingSourceFactIds: new Set() });
       source = 'session freshness';
@@ -694,6 +697,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       .then(async ([nextFacts, nextTrust]) => {
         if (active && readSequence === memoryReadSequence.current) {
           setFacts(nextFacts); setTrust(nextTrust); setError('');
+          setTrustSummaryReadScope(memoryReadScopeKey);
           setMemoryReadFailureScope('');
           setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
             staleFactIds: new Set(), missingSourceFactIds: new Set() });
@@ -1291,7 +1295,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     </div>}
     <section className="memory-trust-panel" aria-label={t.memoryTrustTitle}>
       <div className="memory-trust-heading"><KeyRound size={15} /><strong>{t.memoryTrustTitle}</strong></div>
-      {!trust.state ? <>
+      {trustSummaryReadScope !== memoryReadScopeKey
+        ? <p className="project-memory-loading" role="status">{t.projectWorking}</p>
+        : !trust.state ? <>
         <p>{t.memoryTrustHint}</p>
         <label><span>{t.memoryTrustPassphrase}</span><input type="password" autoComplete="new-password" maxLength={2000} value={recoveryPassphrase} onChange={event => setRecoveryPassphrase(event.target.value)} /></label>
         <label><span>{t.memoryTrustPassphraseConfirm}</span><input type="password" autoComplete="new-password" maxLength={2000} value={recoveryPassphraseConfirm} onChange={event => setRecoveryPassphraseConfirm(event.target.value)} /></label>
