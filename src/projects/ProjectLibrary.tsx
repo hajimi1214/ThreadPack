@@ -1306,9 +1306,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       new Intl.NumberFormat(lang).format(values[key as keyof typeof values]));
   }
 
+  function formatBackupPreflightVersionPath(result: Pick<ProjectBackupPreflightResult, 'version' | 'targetVersion'>) {
+    return t.projectBackupPreflightVersionPath
+      .replace('{source}', new Intl.NumberFormat(lang).format(result.version))
+      .replace('{target}', new Intl.NumberFormat(lang).format(result.targetVersion));
+  }
+
   function formatBackupMigrationPreview(result: ProjectBackupPreflightResult) {
     return t.projectBackupMigrationPreview
-      .replace('{targetVersion}', new Intl.NumberFormat(lang).format(result.targetVersion))
       .replace('{aiConfirmed}', new Intl.NumberFormat(lang).format(result.declaredAiConfirmedMemoryCount));
   }
 
@@ -1379,6 +1384,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>}
       {backupPreflight?.phase === 'ready' && <div className="project-backup-preflight" aria-label={t.projectBackupPreflightReady}>
         <strong role="status" aria-label={t.projectBackupPreflightReady}>{t.projectBackupPreflightReady}</strong>
+        <p>{formatBackupPreflightVersionPath(backupPreflight.result)}</p>
         <p>{formatBackupPreflightSummary(backupPreflight.result)}</p>
         <p>{formatBackupMigrationPreview(backupPreflight.result)}</p>
         <small>{backupPreflight.result.manifestVerified ? t.projectBackupPreflightManifest : t.projectBackupPreflightLegacy}</small>

@@ -9,11 +9,16 @@ test('all five interface languages have a complete nonblank dictionary', () => {
     const translated = dictionary(language.code);
     assert.deepEqual(Object.keys(translated).sort(), expected);
     for (const [key, value] of Object.entries(translated)) assert.ok(value.trim(), `${language.code}: ${key}`);
+    const sourceVersion = new Intl.NumberFormat(language.code).format(2);
     const targetVersion = new Intl.NumberFormat(language.code).format(9);
+    const versionPath = translated.projectBackupPreflightVersionPath
+      .replace('{source}', sourceVersion).replace('{target}', targetVersion);
+    assert.ok(versionPath.includes(`v${sourceVersion}`), `${language.code}: migration source version`);
+    assert.ok(versionPath.includes(`v${targetVersion}`), `${language.code}: migration target version`);
+    assert.ok(!versionPath.includes('{source}') && !versionPath.includes('{target}'), `${language.code}: unresolved migration path`);
     const migrationPreview = translated.projectBackupMigrationPreview
-      .replace('{aiConfirmed}', '0').replace('{targetVersion}', targetVersion);
-    assert.ok(migrationPreview.includes(`v${targetVersion}`), `${language.code}: migration target version`);
-    assert.ok(!migrationPreview.includes('{targetVersion}'), `${language.code}: unresolved migration target version`);
+      .replace('{aiConfirmed}', '0');
+    assert.ok(!migrationPreview.includes('{aiConfirmed}'), `${language.code}: unresolved migration preview`);
     assert.equal(htmlLanguage(language.code), language.htmlLang);
   }
 });
