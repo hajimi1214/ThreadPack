@@ -287,6 +287,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   async function rotateManagedClient(client: ProjectClientSummary) {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
     if (!nativeSecretDeliveryAvailable || typeof host?.rotateProjectClient !== 'function'
+      || !/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle)
       || client.revokedAt !== null || registryActionPending.current) return;
     const request = registryRequest.current;
     registryActionPending.current = true;
@@ -321,7 +322,8 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   }
   async function revokeProjectClient(client: ProjectClientSummary) {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
-    if (typeof host?.revokeProjectClient !== 'function' || client.revokedAt !== null || registryActionPending.current) return;
+    if (typeof host?.revokeProjectClient !== 'function' || !/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle)
+      || client.revokedAt !== null || registryActionPending.current) return;
     const request = registryRequest.current;
     registryActionPending.current = true;
     setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'pending' });
@@ -340,7 +342,13 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       }
       if (!isRecord(result) || result.status !== 'revoked' || result.maskedId !== client.maskedId
         || !Number.isSafeInteger(result.revokedAt)) throw new Error('Invalid client revoke response');
-      setRegistryState(null);
+      setRegistryState(current => current?.projectId === projectId && current.status === 'ready'
+        ? { ...current, clients: current.clients.map(row => ({
+          ...row,
+          clientHandle: '',
+          ...(row.clientHandle === client.clientHandle ? { revokedAt: result.revokedAt as number } : {}),
+        })) }
+        : current);
       setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
@@ -477,10 +485,10 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
               <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
               {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
             </dl>
-            {client.revokedAt === null && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && <button
+            {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && <button
               className="button secondary small mcp-registry-revoke" type="button" disabled={registryActionPending.current}
               onClick={() => void rotateManagedClient(client)}>{credentialAction?.status === 'pending' && credentialAction.operation === 'rotate' ? t.mcpRegistryRotating : t.mcpRegistryRotate}</button>}
-            {client.revokedAt === null && typeof registryHost?.revokeProjectClient === 'function' && <button
+            {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && <button
               className="button secondary small mcp-registry-revoke" type="button"
               disabled={visibleRegistryAction?.status === 'pending'}
               aria-busy={visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'}

@@ -94,6 +94,54 @@ async function expectDefaultGuide(guide: Locator) {
   await guide.getByLabel('Authenticate this local MCP client', { exact: true }).uncheck();
 }
 
+test('MCP registry keeps the revoked row visible and invalidates all handles from its old revision', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+      };
+      mcpRevokedHandles: string[];
+    };
+    state.mcpRevokedHandles = [];
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
+      listProjectClients: async (projectId: string) => ({ status: 'selected', clients: [
+        { maskedId: 'co••••ex', projectId, clientHandle: 'A'.repeat(43),
+          permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+          createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null },
+        { maskedId: 'an••••on', projectId, clientHandle: 'B'.repeat(43),
+          permissions: { readProject: true, candidateUpdates: true, taskCoordination: false },
+          createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null },
+      ] }),
+      revokeProjectClient: async (_projectId: string, clientHandle: string) => {
+        state.mcpRevokedHandles.push(clientHandle);
+        return { status: 'revoked', maskedId: 'co••••ex', revokedAt: 1_800_000_000_000 };
+      },
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP registry revocation project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  const revokedRow = guide.locator('.mcp-registry-client').filter({ hasText: 'co••••ex' });
+  const activeRow = guide.locator('.mcp-registry-client').filter({ hasText: 'an••••on' });
+  await expect(revokedRow.locator('.mcp-registry-status')).toHaveText('Active');
+  await expect(guide.getByRole('button', { name: 'Revoke access', exact: true })).toHaveCount(2);
+
+  await revokedRow.getByRole('button', { name: 'Revoke access', exact: true }).click();
+
+  await expect(revokedRow.locator('.mcp-registry-status')).toHaveText('Revoked');
+  await expect(revokedRow.getByText('Revoked at', { exact: true })).toBeVisible();
+  await expect(activeRow.locator('.mcp-registry-status')).toHaveText('Active');
+  await expect(guide.getByRole('button', { name: 'Rotate token', exact: true })).toHaveCount(0);
+  await expect(guide.getByRole('button', { name: 'Revoke access', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpRevokedHandles: string[] }).mcpRevokedHandles))
+    .toEqual(['A'.repeat(43)]);
+});
+
 test('MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A', async ({ page }) => {
   await installClipboard(page, true);
   const dialog = await openProjects(page);
