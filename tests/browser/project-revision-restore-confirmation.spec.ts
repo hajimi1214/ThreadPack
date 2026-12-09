@@ -128,9 +128,29 @@ test('historical revision restore requires a scoped confirmation and preserves e
   await expect(memory).toHaveClass(/confirmed/, { timeout: 30_000 });
   await expect(memory).toContainText('Signed by this project’s local trusted key');
 
+  await page.evaluate(() => {
+    const prototype = IDBIndex.prototype as unknown as {
+      getAll: (this: IDBIndex, query?: IDBKeyRange | IDBValidKey) => IDBRequest;
+    };
+    const originalGetAll = prototype.getAll;
+    let failNextRevisionRead = true;
+    prototype.getAll = function (query) {
+      if (failNextRevisionRead && this.name === 'projectSession') {
+        failNextRevisionRead = false;
+        const request = { error: new DOMException('Synthetic history read failure.', 'UnknownError') } as IDBRequest;
+        queueMicrotask(() => request.onerror?.call(request, new Event('error')));
+        return request;
+      }
+      return originalGetAll.call(this, query);
+    };
+  });
   await otherSession.getByRole('button', { name: 'Version history', exact: true }).click();
   const staleHistory = dialog.locator('.project-history');
+  const historyLoadError = staleHistory.locator('.project-history-read-error');
+  await expect(historyLoadError).toContainText(dictionary('en').projectSessionLoadFailed);
+  await historyLoadError.getByRole('button', { name: dictionary('en').projectSessionRetry, exact: true }).click();
   const staleRevision = staleHistory.locator('.project-history-item[data-revision-version="1"]');
+  await expect(staleRevision).toHaveCount(1);
   const confirmation = dialog.locator('.project-revision-restore-confirmation');
   await staleRevision.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(confirmation).toContainText('Restore version v1');

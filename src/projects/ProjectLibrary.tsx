@@ -139,6 +139,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [importantNotes, setImportantNotes] = useState('');
   const [historySessionId, setHistorySessionId] = useState('');
   const [historyResult, setHistoryResult] = useState<{ key: string; revisions: ProjectRevisionSummary[] } | null>(null);
+  const [historyReadVersion, setHistoryReadVersion] = useState(0);
+  const [historyReadErrorKey, setHistoryReadErrorKey] = useState('');
   const [revisionRestoreConfirmation, setRevisionRestoreConfirmation] = useState<RevisionRestoreConfirmation | null>(null);
   const [unavailableRevisionKeys, setUnavailableRevisionKeys] = useState<string[]>([]);
   const revisionRestoreQuestionId = useId();
@@ -221,9 +223,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const sessionPageCount = Math.max(1, Math.ceil(sessionTotal / PROJECT_SESSION_PAGE_SIZE));
   const sessionNavigationVisible = sessionPage > 0 || sessionPageResult?.projectId === selectedProjectId
     && sessionPageResult.query === query && sessionPageResult.total > PROJECT_SESSION_PAGE_SIZE;
-  const historyReadKey = JSON.stringify([sessionReadKey, historySessionId]);
-  const history = historyResult?.key === historyReadKey ? historyResult.revisions : [];
   const historyVisible = sessionsReady && sessions.some(session => session.id === historySessionId);
+  const historyReadKey = JSON.stringify([sessionReadKey, historySessionId, historyReadVersion]);
+  const historyReady = historyResult?.key === historyReadKey;
+  const historyFailed = historyReadErrorKey === historyReadKey;
+  const historyLoading = historyVisible && !historyReady && !historyFailed;
+  const history = historyResult?.key === historyReadKey ? historyResult.revisions : [];
   const storagePersistenceSupported = supportsStoragePersistence();
 
   useLayoutEffect(() => { selectedProjectIdRef.current = selectedProjectId; }, [selectedProjectId]);
@@ -566,12 +571,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [sessionScopeKey]);
 
   useEffect(() => {
-    if (!historyVisible) { setHistoryResult(null); return; }
+    if (!historyVisible) { setHistoryResult(null); setHistoryReadErrorKey(''); return; }
     let active = true;
     void listProjectRevisions(selectedProjectId, historySessionId).then(value => { if (active) setHistoryResult({ key: historyReadKey, revisions: value }); })
-      .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
+      .catch(() => {
+        if (active) {
+          recordSupportEvent('project_library.operation_error');
+          setHistoryReadErrorKey(historyReadKey);
+        }
+      });
     return () => { active = false; };
-  }, [selectedProjectId, historySessionId, historyVisible, historyReadKey, t.projectStorageError]);
+  }, [selectedProjectId, historySessionId, historyVisible, historyReadKey]);
 
   useEffect(() => {
     if (sessionsReady && historySessionId && !historyVisible) setHistorySessionId('');
@@ -1470,11 +1480,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             : sessionsFailed ? t.projectSessionLoadFailed : t.projectSessionLoading}</span>
           <button className="button secondary small" disabled={!!busy || !sessionsReady || sessionPage + 1 >= sessionPageCount} onClick={() => changeSessionPage(sessionPage + 1)}>{t.next}</button>
         </nav>}
-        {historyVisible && <div ref={revisionRestoreHistory} className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory} tabIndex={-1}><h4>{t.projectHistory}</h4>{history.map(revision => {
-          const unavailable = unavailableRevisionKeys.includes(revisionRestoreKey(selectedProjectId, historySessionId, revision.version));
-          return <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy || unavailable} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy || unavailable} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>;
-        })}
-          {revisionRestoreConfirmation?.projectId === selectedProjectId && revisionRestoreConfirmation.sessionId === historySessionId
+        {historyVisible && <div ref={revisionRestoreHistory} className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory} aria-busy={historyLoading} tabIndex={-1}>
+          <h4>{t.projectHistory}</h4>
+          {historyLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}
+          {historyFailed && <div className="project-error project-history-read-error" role="alert">
+            <p>{t.projectSessionLoadFailed}</p>
+            <button className="button secondary small" disabled={!!busy} onClick={() => setHistoryReadVersion(value => value + 1)}>{t.projectSessionRetry}</button>
+          </div>}
+          {historyReady && history.map(revision => {
+            const unavailable = unavailableRevisionKeys.includes(revisionRestoreKey(selectedProjectId, historySessionId, revision.version));
+            return <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy || unavailable} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy || unavailable} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>;
+          })}
+          {historyReady && revisionRestoreConfirmation?.projectId === selectedProjectId && revisionRestoreConfirmation.sessionId === historySessionId
             && revisionRestoreConfirmation.scopeKey === sessionScopeKey
             && <div className="project-confirm project-revision-restore-confirmation" role="group" aria-labelledby={revisionRestoreQuestionId}
               onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeRevisionRestore(); } }}>
