@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_MCP_CONNECTION_LOG_VIEW_BYTES,
+  parseMcpConnectionLogDetails,
   parseMcpConnectionLogSummary,
 } from '../src/projects/mcp-connection-log-view';
 
@@ -37,19 +38,48 @@ test('MCP connection log summary reports latest server lifecycle and client acti
     logRecord('server_stopped', { serverPath: 'private-server-path' }, '2024-06-01T12:32:00.000Z'),
   );
 
-  assert.deepEqual(parseMcpConnectionLogSummary(bytes), {
-    state: 'activity',
-    event: 'tool_call',
-    timestamp: '2024-06-01T12:31:00.000Z',
-    serverLifecycle: {
-      event: 'server_stopped',
-      timestamp: '2024-06-01T12:32:00.000Z',
+  const result = parseMcpConnectionLogDetails(bytes);
+  assert.deepEqual(result, {
+    activity: {
+      state: 'activity',
+      event: 'tool_call',
+      timestamp: '2024-06-01T12:31:00.000Z',
+      serverLifecycle: {
+        event: 'server_stopped',
+        timestamp: '2024-06-01T12:32:00.000Z',
+      },
+    },
+    eventCounts: {
+      server_started: 1,
+      client_initialize_received: 1,
+      client_initialized: 0,
+      rpc_request: 0,
+      tool_call: 1,
+      server_stopped: 1,
     },
   });
+  const displayedData = JSON.stringify(result);
+  for (const privateValue of ['private-client-name', 'private-principal-id', 'private-capability',
+    'threadpack_project_context', 'private query text', 'private-server-path']) {
+    assert.equal(displayedData.includes(privateValue), false);
+  }
+  assert.equal('connected' in result.activity, false);
 });
 
 test('MCP connection log summary distinguishes empty files from server-only history', () => {
-  assert.deepEqual(parseMcpConnectionLogSummary(new Uint8Array()), { state: 'empty' });
+  const empty = parseMcpConnectionLogDetails(new Uint8Array());
+  assert.deepEqual(empty, {
+    activity: { state: 'empty' },
+    eventCounts: {
+      server_started: 0,
+      client_initialize_received: 0,
+      client_initialized: 0,
+      rpc_request: 0,
+      tool_call: 0,
+      server_stopped: 0,
+    },
+  });
+  assert.deepEqual(empty.activity, { state: 'empty' });
   assert.deepEqual(parseMcpConnectionLogSummary(encodeLog(logRecord('server_started'), logRecord('server_stopped'))), {
     state: 'no-client-activity',
     serverLifecycle: {

@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
-import { parseMcpConnectionLogSummary, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
-import type { McpObservedActivity, McpObservedServerLifecycle } from './mcp-connection-log-view';
+import { parseMcpConnectionLogDetails, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
+import type { McpConnectionLogEvent, McpConnectionLogEventCounts, McpObservedActivity } from './mcp-connection-log-view';
 
 interface Props {
   t: Record<TranslationKey, string>;
@@ -12,19 +12,20 @@ interface Props {
 
 type ViewState =
   | { state: 'idle' | 'reading' | 'invalid' }
-  | McpObservedActivity;
+  | (McpObservedActivity & { filename: string; eventCounts: McpConnectionLogEventCounts });
 
-const activityLabels: Record<Extract<McpObservedActivity, { state: 'activity' }>['event'], TranslationKey> = {
+const activityLabels: Record<McpConnectionLogEvent, TranslationKey> = {
+  server_started: 'mcpActivityServerStarted',
   client_initialize_received: 'mcpActivityInitializeReceived',
   client_initialized: 'mcpActivityClientInitialized',
   rpc_request: 'mcpActivityRequest',
   tool_call: 'mcpActivityToolCall',
-};
-
-const serverLifecycleLabels: Record<McpObservedServerLifecycle['event'], TranslationKey> = {
-  server_started: 'mcpActivityServerStarted',
   server_stopped: 'mcpActivityServerStopped',
 };
+
+const eventOrder: McpConnectionLogEvent[] = [
+  'server_started', 'client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call', 'server_stopped',
+];
 
 export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [view, setView] = useState<ViewState>({ state: 'idle' });
@@ -44,8 +45,8 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
 
     setView({ state: 'reading' });
     try {
-      const result = parseMcpConnectionLogSummary(new Uint8Array(await file.arrayBuffer()));
-      if (selectionVersion.current === currentVersion) setView(result);
+      const result = parseMcpConnectionLogDetails(new Uint8Array(await file.arrayBuffer()));
+      if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name, eventCounts: result.eventCounts });
     } catch {
       if (selectionVersion.current === currentVersion) setView({ state: 'invalid' });
     }
@@ -63,14 +64,19 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
       {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
       {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
-      {view.state === 'empty' && <p>{t.mcpActivityEmpty}</p>}
-      {view.state === 'no-client-activity' && <p>{t.mcpActivityNone}</p>}
+      {(view.state === 'empty' || view.state === 'no-client-activity') && <p>{view.state === 'empty' ? t.mcpActivityEmpty : t.mcpActivityNone}</p>}
       {view.state === 'activity' && <div>
         <strong>{t[activityLabels[view.event]]}</strong>
         <time dateTime={view.timestamp}>{dateFormatter.format(new Date(view.timestamp))}</time>
       </div>}
+      {'filename' in view && <>
+        <p>{view.filename}</p>
+        <dl className="mcp-activity-counts">{eventOrder.map(event => <div key={event}>
+          <dt>{t[activityLabels[event]]}</dt><dd>{view.eventCounts[event]}</dd>
+        </div>)}</dl>
+      </>}
       {'serverLifecycle' in view && view.serverLifecycle && <div>
-        <strong>{t[serverLifecycleLabels[view.serverLifecycle.event]]}</strong>
+        <strong>{t[activityLabels[view.serverLifecycle.event]]}</strong>
         <time dateTime={view.serverLifecycle.timestamp}>{dateFormatter.format(new Date(view.serverLifecycle.timestamp))}</time>
       </div>}
     </div>}

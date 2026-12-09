@@ -353,6 +353,9 @@
 .mcp-activity-result strong,.mcp-activity-result time{font-size:9px;line-height:1.5;overflow-wrap:anywhere;}
 .mcp-activity-result strong{color:#344b68;}
 .mcp-activity-result time{color:#53657d;}
+.mcp-activity-counts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:0;font-size:9px;line-height:1.5;color:#53657d;}
+.mcp-activity-counts>div{display:contents;}
+.mcp-activity-counts dd{margin:0;font-variant-numeric:tabular-nums;}
 .project-update-list{margin:8px 0 12px;padding:9px;border:1px solid #e4eaf2;border-radius:5px;background:#fffaf2;}
 .project-update-list h4{margin:0 0 7px;font-size:10px;color:#765c35;}
 .project-update-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #efe5d3;}

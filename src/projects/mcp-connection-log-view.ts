@@ -10,15 +10,31 @@ export type McpObservedActivity =
   | { state: 'no-client-activity'; serverLifecycle?: McpObservedServerLifecycle }
   | { state: 'activity'; event: 'client_initialize_received' | 'client_initialized' | 'rpc_request' | 'tool_call'; timestamp: string; serverLifecycle?: McpObservedServerLifecycle };
 
+export type McpConnectionLogEvent = 'server_started' | 'client_initialize_received' | 'client_initialized'
+  | 'rpc_request' | 'tool_call' | 'server_stopped';
+export type McpConnectionLogEventCounts = Record<McpConnectionLogEvent, number>;
+export interface McpConnectionLogDetails {
+  activity: McpObservedActivity;
+  eventCounts: McpConnectionLogEventCounts;
+}
+
 const LOG_FORMAT = 'threadpack_mcp_connection_log';
-const LOG_EVENTS = new Set([
+const LOG_EVENTS = new Set<McpConnectionLogEvent>([
   'server_started', 'client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call', 'server_stopped',
 ]);
-const CLIENT_EVENTS = new Set(['client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call']);
+const CLIENT_EVENTS = new Set<McpConnectionLogEvent>(['client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call']);
 
 export function parseMcpConnectionLogSummary(bytes: Uint8Array): McpObservedActivity {
+  return parseMcpConnectionLogDetails(bytes).activity;
+}
+
+export function parseMcpConnectionLogDetails(bytes: Uint8Array): McpConnectionLogDetails {
   if (bytes.byteLength > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) throw new Error('unsupported-log');
-  if (bytes.byteLength === 0) return { state: 'empty' };
+  const eventCounts: McpConnectionLogEventCounts = {
+    server_started: 0, client_initialize_received: 0, client_initialized: 0,
+    rpc_request: 0, tool_call: 0, server_stopped: 0,
+  };
+  if (bytes.byteLength === 0) return { activity: { state: 'empty' }, eventCounts };
 
   let content: string;
   try {
@@ -44,22 +60,25 @@ export function parseMcpConnectionLogSummary(bytes: Uint8Array): McpObservedActi
 
     const candidate = record as Record<string, unknown>;
     if (candidate.format !== LOG_FORMAT || candidate.version !== 1
-      || typeof candidate.event !== 'string' || !LOG_EVENTS.has(candidate.event)
+      || typeof candidate.event !== 'string' || !LOG_EVENTS.has(candidate.event as McpConnectionLogEvent)
       || typeof candidate.timestamp !== 'string' || !Number.isFinite(Date.parse(candidate.timestamp))
       || new Date(candidate.timestamp).toISOString() !== candidate.timestamp) {
       throw new Error('unsupported-log');
     }
-    if (candidate.event === 'server_started' || candidate.event === 'server_stopped') {
-      latestServerLifecycle = { event: candidate.event, timestamp: candidate.timestamp };
-    } else if (CLIENT_EVENTS.has(candidate.event)) {
-      latestClientActivity = { state: 'activity', event: candidate.event as Extract<McpObservedActivity, { state: 'activity' }>['event'], timestamp: candidate.timestamp };
+    const logEvent = candidate.event as McpConnectionLogEvent;
+    eventCounts[logEvent] += 1;
+    if (logEvent === 'server_started' || logEvent === 'server_stopped') {
+      latestServerLifecycle = { event: logEvent, timestamp: candidate.timestamp };
+    } else if (CLIENT_EVENTS.has(logEvent)) {
+      latestClientActivity = { state: 'activity', event: logEvent as Extract<McpObservedActivity, { state: 'activity' }>['event'], timestamp: candidate.timestamp };
     }
   }
 
   if (!latestClientActivity) {
-    return latestServerLifecycle
+    return { activity: latestServerLifecycle
       ? { state: 'no-client-activity', serverLifecycle: latestServerLifecycle }
-      : { state: 'no-client-activity' };
+      : { state: 'no-client-activity' }, eventCounts };
   }
-  return latestServerLifecycle ? { ...latestClientActivity, serverLifecycle: latestServerLifecycle } : latestClientActivity;
+  return { activity: latestServerLifecycle
+    ? { ...latestClientActivity, serverLifecycle: latestServerLifecycle } : latestClientActivity, eventCounts };
 }
