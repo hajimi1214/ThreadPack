@@ -3,6 +3,7 @@
 .project-library .dialog-eyebrow{margin-bottom:12px;}
 .project-library-heading,.project-detail-heading,.project-sessions-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .project-library-heading{margin-bottom:18px;}
+.project-library-heading-actions{display:flex;gap:8px;flex-wrap:wrap;}
 .project-library-heading h2{font-size:23px;letter-spacing:0;}
 .project-library-heading .dialog-subtitle{margin:6px 0 0;max-width:540px;}
 .project-create-row{display:flex;align-items:flex-end;gap:10px;padding:14px 0;border-top:1px solid #e7ecf4;border-bottom:1px solid #e7ecf4;}

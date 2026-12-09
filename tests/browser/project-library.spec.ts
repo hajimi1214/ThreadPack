@@ -372,7 +372,19 @@ test('backup restore shows a localized migration result with verified source and
   expect(receiptText).not.toContain('The release checklist must stay local.');
   expect(receiptText).not.toMatch(/backupPath|evidenceQuote|token|sourceChainHash/i);
   await completion.getByRole('button', { name: 'Dismiss result', exact: true }).click();
-  await expect(completion).toHaveCount(0);
+  await expect(completion).toBeHidden();
+  await dialog.getByLabel('Restore backup', { exact: true }).setInputFiles({
+    name: 'migration-summary-retry.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(backup),
+  });
+  await expect(dialog.getByRole('region', { name: 'Review backup before restoring' })).toBeVisible();
+  await expect(completion).toBeHidden();
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'View last result', exact: true }).click();
+  await expect(completion).toBeVisible();
+  const reopenedReceiptDownload = page.waitForEvent('download');
+  await completion.getByRole('button', { name: 'Download JSON receipt', exact: true }).click();
+  const reopenedReceiptPath = await (await reopenedReceiptDownload).path();
+  expect(reopenedReceiptPath).toBeTruthy();
+  expect(JSON.parse(await readFile(reopenedReceiptPath!, 'utf8'))).toEqual(receipt);
 });
 
 test('project library metadata and guidance meet readable text contrast', async ({ page }) => {

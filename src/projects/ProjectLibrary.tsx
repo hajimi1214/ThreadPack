@@ -165,6 +165,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupRestoreError, setBackupRestoreError] = useState('');
   const [backupPreflight, setBackupPreflight] = useState<BackupPreflightState | null>(null);
   const [backupCompletion, setBackupCompletion] = useState<BackupCompletionSummary | null>(null);
+  // shortcut: this result lasts only while the library is mounted; lift it if it must survive closing the panel.
+  const [backupCompletionVisible, setBackupCompletionVisible] = useState(false);
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
@@ -331,7 +333,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectBackupFile(file: File | null) {
     if (!file) return;
-    setBackupCompletion(null);
+    setBackupCompletionVisible(false);
     setBackupFile(file);
     setBackupRestoreError('');
     setBackupRestoreProgress(null);
@@ -1061,6 +1063,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         manifestVerified: backupPreflight.result.manifestVerified,
         completedAt: new Date().toISOString(),
       });
+      setBackupCompletionVisible(true);
       setBackupFile(null);
       setBackupPreflight(null);
       setBackupRestoreProgress(null);
@@ -1333,8 +1336,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   return <div className="project-library">
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
-    <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
-    {backupCompletion && <section className="project-backup-completion" aria-labelledby="project-backup-completion-heading">
+    <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><div className="project-library-heading-actions">
+      {backupCompletion && !backupCompletionVisible && <button className="button secondary small" aria-controls="project-backup-completion" aria-expanded={backupCompletionVisible} onClick={() => setBackupCompletionVisible(true)}>{t.projectBackupCompletionShow}</button>}
+      <button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button>
+    </div></div>
+    {backupCompletion && <section id="project-backup-completion" className="project-backup-completion" aria-labelledby="project-backup-completion-heading" hidden={!backupCompletionVisible}>
       <div><h3 id="project-backup-completion-heading">{t.projectBackupCompletionTitle}</h3><p role="status">{backupCompletion.outcome === 'already-imported' ? t.projectBackupCompletionAlreadyImported
         : backupCompletion.outcome === 'resumed' ? t.projectBackupCompletionResumed : t.projectBackupCompletionRestored}</p></div>
       <dl>
@@ -1348,7 +1354,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <p>{t.projectBackupCompletionTrust}</p>
       <p>{t.projectBackupReceiptTrustNotice}</p>
       <button className="button secondary small" onClick={downloadMigrationReceipt}><ArrowDownToLine size={14} />{t.projectBackupReceiptDownload}</button>
-      <button className="button secondary small" onClick={() => setBackupCompletion(null)}>{t.projectBackupCompletionDismiss}</button>
+      <button className="button secondary small" onClick={() => setBackupCompletionVisible(false)}>{t.projectBackupCompletionDismiss}</button>
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
