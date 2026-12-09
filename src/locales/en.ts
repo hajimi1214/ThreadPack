@@ -95,6 +95,7 @@ const en = {
   exportFailed: "Export failed. Please try again.",
   installApp: "Install app",
   updateReady: "A new version is ready. Download your work before updating; in-memory conversations will be cleared.",
+  updateConfirmTitle: 'Update and reload?', updateConfirmHint: 'Reloading clears conversations kept in memory. Save or download any work you want to keep before continuing.',
   updateApp: "Update and reload",
   resultCount: "matching messages",
 

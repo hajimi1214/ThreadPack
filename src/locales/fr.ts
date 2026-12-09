@@ -204,6 +204,7 @@ const fr: Record<TranslationKey, string> = {
   exportFailed: "Échec de l’export. Veuillez réessayer.",
   installApp: "Installer l’application",
   updateReady: "Une nouvelle version est disponible. Enregistrez votre travail avant la mise à jour : les conversations en mémoire seront effacées.",
+  updateConfirmTitle: 'Mettre à jour et recharger ?', updateConfirmHint: 'Le rechargement effacera les conversations conservées en mémoire dans cet onglet. Enregistrez ou téléchargez tout travail à conserver avant de continuer.',
   updateApp: "Mettre à jour et recharger",
   resultCount: "messages correspondants",
 

@@ -96,6 +96,7 @@ const ja: Record<TranslationKey, string> = {
   exportFailed: "書き出せませんでした。もう一度お試しください。",
   installApp: "アプリを追加",
   updateReady: "新しいバージョンがあります。更新するとメモリ内の会話が消去されるため、先に必要な内容を保存してください。",
+  updateConfirmTitle: '更新して再読み込みしますか？', updateConfirmHint: '再読み込みすると、このタブのメモリ内にある会話が消去されます。続行する前に、残したい作業を保存またはダウンロードしてください。',
   updateApp: "更新して再読み込み",
   resultCount: "件の一致するメッセージ",
 
