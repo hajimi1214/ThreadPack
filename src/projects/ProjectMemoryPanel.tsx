@@ -1544,6 +1544,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy} onChange={event => updateAISessionQuery(event.target.value)} /></label>
           <fieldset className="memory-ai-sessions" disabled={aiBusy || aiSessionChoiceRead.loading}>
             <legend>{t.memoryAISelectSessions}</legend>
+            {aiSessionChoiceRead.loading && <p className="memory-ai-session-empty" role="status">{t.projectSessionLoading}</p>}
             {visibleAISessions.map(session => <label key={session.id} data-session-id={session.id}>
               <input type="checkbox" data-session-id={session.id} checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={aiBusy || aiSessionChoiceRead.loading || (!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS)} />
               <span>{session.title} · v{session.currentVersion}</span>

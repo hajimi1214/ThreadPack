@@ -20,7 +20,11 @@ const sourceMarker = (id: string) => `SYNTHETIC_AI_SOURCE:${id}`;
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
 type WriteCounts = Record<'add' | 'put' | 'delete' | 'clear', number>;
-interface SelectorObservationWindow extends Window { __selectorWrites?: WriteCounts }
+interface SelectorObservationWindow extends Window {
+  __selectorWrites?: WriteCounts;
+  __failNextAISourceRead?: boolean;
+  __aiSourceListReadCount?: number;
+}
 interface ContextDownloadObservationWindow extends Window { __contextDownloadClicks?: number }
 interface DatabaseFingerprint {
   stores: Record<string, { count: number; sha256: string }>;
@@ -437,6 +441,27 @@ test('local AI sources remain reachable after thirty and only explicit simulated
     const expectedAuthorizationHash = await setSyntheticKey(ai.getByLabel(english.memoryAIKey, { exact: true }));
     await assertReadOnlyNavigation();
 
+    await page.evaluate(sessionKey => {
+      const state = window as SelectorObservationWindow;
+      state.__failNextAISourceRead = true;
+      state.__aiSourceListReadCount = 0;
+      const originalGet = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (...args: Parameters<typeof originalGet>) {
+        if (state.__failNextAISourceRead && this.name === 'sessions' && this.transaction.mode === 'readonly'
+          && args[0] === sessionKey) {
+          state.__failNextAISourceRead = false;
+          throw new DOMException('Synthetic selected AI source read failure.', 'UnknownError');
+        }
+        return originalGet.apply(this, args);
+      };
+      const originalOpenCursor = IDBIndex.prototype.openCursor;
+      IDBIndex.prototype.openCursor = function (...args: Parameters<typeof originalOpenCursor>) {
+        if (this.name === 'projectUpdatedAt' && this.objectStore.name === 'sessions'
+          && this.objectStore.transaction.mode === 'readonly') state.__aiSourceListReadCount!++;
+        return originalOpenCursor.apply(this, args);
+      };
+    }, `synthetic-ai-selector\0${selected[0]}`);
+
     let stubRequests = 0;
     let stubReady = false;
     let routeFailed = false;
@@ -477,6 +502,24 @@ test('local AI sources remain reachable after thirty and only explicit simulated
       await route.fulfill({ status: routeFailed ? 500 : 200, json: response });
     });
     try {
+      await ai.getByRole('button', { name: english.memoryAIAnalyze, exact: true }).click();
+      await expect(ai.getByText(english.memoryAISourceReadFailed, { exact: true })).toBeVisible();
+      expect(stubRequests).toBe(0);
+      expect(observedRequests).toEqual([]);
+      const sourceListReadsBeforeRetry = await page.evaluate(() =>
+        (window as SelectorObservationWindow).__aiSourceListReadCount ?? 0);
+      const readRetry = ai.getByRole('button', { name: english.projectSessionRetry, exact: true });
+      await readRetry.click();
+      await expect(ai.getByText(english.memoryAISourceReadFailed, { exact: true })).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() =>
+        (window as SelectorObservationWindow).__aiSourceListReadCount ?? 0)).toBeGreaterThan(sourceListReadsBeforeRetry);
+      await expectPage(ai, 'en', 1, 32, allIds.slice(30));
+      await expectSelected(ai, selected);
+      await expect(ai.getByRole('button', { name: english.memoryAIAnalyze, exact: true })).toBeEnabled();
+      expect(stubRequests).toBe(0);
+      expect(observedRequests).toEqual([]);
+
+      // A source-list retry never resubmits evidence; analysis needs a separate user action.
       await ai.getByRole('button', { name: english.memoryAIAnalyze, exact: true }).click();
       await expect.poll(() => stubReady).toBe(true);
       expect(stubRequests).toBe(1);
