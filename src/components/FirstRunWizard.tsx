@@ -9,13 +9,14 @@ interface Props {
   onPaste: () => void;
   onTrySample: () => void;
   onOpenProjects: () => void;
+  onOpenMcpSetupGuide: () => void;
   onOpenHelp: () => void;
   canInstall: boolean;
   onInstall: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   onDismiss: () => void;
 }
 
-export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, onOpenProjects, onOpenHelp,
+export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, onOpenProjects, onOpenMcpSetupGuide, onOpenHelp,
   canInstall, onInstall, onDismiss }: Props) {
   const [step, setStep] = useState(0);
   const steps = [
@@ -46,8 +47,10 @@ export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, 
           <button type="button" className="button primary small" onClick={onSelectFile}><Upload size={14} />{t.setupWizardImportAction}</button>
           <button type="button" className="button secondary small" onClick={onPaste}>{t.setupWizardPasteAction}</button>
           <button type="button" className="text-button" onClick={onTrySample}>{t.setupWizardSampleAction}</button>
-        </> : <button type="button" className="button primary small" onClick={onOpenProjects}>
+        </> : step === 1 ? <button type="button" className="button primary small" onClick={onOpenProjects}>
           <FolderOpen size={14} />{t.setupWizardProjectsAction}
+        </button> : <button type="button" className="button primary small" onClick={onOpenMcpSetupGuide}>
+          <FolderOpen size={14} />{t.setupWizardClientAction}
         </button>}
       </div>
     </div>

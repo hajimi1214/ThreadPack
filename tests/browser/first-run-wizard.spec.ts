@@ -27,6 +27,9 @@ test('first-run guide walks through setup and stays dismissed after reload', asy
   await guide.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(guide).toContainText('Configure an AI client');
   await expect(guide).toContainText('In the project library, open the MCP guide');
+  await guide.getByRole('button', { name: 'Open MCP setup guide', exact: true }).click();
+  await expect(projects.locator('details.mcp-setup-guide')).toHaveJSProperty('open', true);
+  await projects.getByRole('button', { name: 'Close', exact: true }).click();
   await guide.getByRole('button', { name: 'Finish guide', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
   await page.reload();

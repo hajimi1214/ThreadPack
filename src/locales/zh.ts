@@ -436,7 +436,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   setupWizardImportAction: "选择文件", setupWizardPasteAction: "粘贴文本", setupWizardSampleAction: "试用示例",
   setupWizardProjectTitle: "创建项目", setupWizardProjectDescription: "创建或选择一个项目。可按需填写状态和重要记录；只有点击创建或保存时才写入。",
   setupWizardClientTitle: "配置 AI 客户端", setupWizardClientDescription: "在项目库打开 MCP 配置指南，生成本地配置并运行 CLI 检查。ThreadPack 不会修改其他客户端设置；本地检查也不能证明客户端已连接。",
-  setupWizardProjectsAction: "打开项目库", setupWizardPrevious: "上一步", setupWizardNext: "下一步", setupWizardFinish: "完成引导", setupWizardDismiss: "关闭首次设置引导",
+  setupWizardProjectsAction: "打开项目库", setupWizardClientAction: "打开 MCP 配置指南", setupWizardPrevious: "上一步", setupWizardNext: "下一步", setupWizardFinish: "完成引导", setupWizardDismiss: "关闭首次设置引导",
   guideLink: "导入指南",
   snippetSearch: "搜索代码…",
   snippetLanguage: "代码语言",

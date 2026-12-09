@@ -119,9 +119,12 @@ interface Props {
   readActiveSession: (conversationId: string) => Promise<ProjectSessionInput>;
   openSession: (content: string, filename: string) => void;
   notify: (message: string, tone?: 'success' | 'error') => void;
+  openMcpSetupGuide?: boolean;
+  onMcpSetupGuideHandled?: () => void;
 }
 
-export default function ProjectLibrary({ activeSession, t, lang, close, readActiveSession, openSession, notify }: Props) {
+export default function ProjectLibrary({ activeSession, t, lang, close, readActiveSession, openSession, notify,
+  openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -129,6 +132,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const projectsReadSequence = useRef(0);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [initialSetupProjectId, setInitialSetupProjectId] = useState('');
+  const initialMcpSetupRequestHandled = useRef(false);
   const selectedProjectIdRef = useRef(selectedProjectId);
   const selectionScopeRef = useRef<ProjectSelectionScope>({ projectId: '', generation: 0 });
   const [selectionGeneration, setSelectionGeneration] = useState(0);
@@ -490,6 +494,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void loadProjectLists();
     return () => { projectsReadSequence.current++; };
   }, []);
+
+  useEffect(() => {
+    if (!openMcpSetupGuide || initialMcpSetupRequestHandled.current || projectsLoading || projectsReadFailed
+      || !projects.some(project => project.id === selectedProjectId)) return;
+    initialMcpSetupRequestHandled.current = true;
+    setInitialSetupProjectId(selectedProjectId);
+    onMcpSetupGuideHandled?.();
+  }, [openMcpSetupGuide, projectsLoading, projectsReadFailed, projects, selectedProjectId, onMcpSetupGuideHandled]);
 
   useEffect(() => {
     let active = true;

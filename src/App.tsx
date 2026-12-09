@@ -121,6 +121,7 @@ export default function App() {
   const [firstRunWizardOpen, setFirstRunWizardOpen] = useState(shouldShowFirstRunWizard);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
+  const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const [shareState, setShareState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
@@ -234,6 +235,14 @@ export default function App() {
   function dismissFirstRunWizard() {
     try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
     setFirstRunWizardOpen(false);
+  }
+  function openProjectLibrary(showMcpSetupGuide = false) {
+    setOpenMcpSetupGuide(showMcpSetupGuide);
+    setProjectLibraryOpen(true);
+  }
+  function closeProjectLibrary() {
+    setProjectLibraryOpen(false);
+    setOpenMcpSetupGuide(false);
   }
 
   useEffect(() => {
@@ -415,7 +424,7 @@ export default function App() {
   }
 
   function openProjectSession(content: string, name: string) {
-    setProjectLibraryOpen(false);
+    closeProjectLibrary();
     void importArchive(name, { text: content }, false, true);
   }
 
@@ -699,7 +708,7 @@ export default function App() {
       <nav className="main-nav" aria-label={t.workbench}>
         <button className={view === 'workbench' ? 'selected' : ''} onClick={() => navigate('workbench')}>{t.workbench}</button>
         <button className={view === 'handoff' ? 'selected' : ''} onClick={() => navigate('handoff')} disabled={!processed}>{t.handoff}{pins.length > 0 && <span className="nav-count">{pins.length}</span>}</button>
-        <button className={projectLibraryOpen ? 'selected' : ''} onClick={event => { dialogReturnFocus.current = event.currentTarget; setProjectLibraryOpen(true); }}><FolderOpen size={14} />{t.projects}</button>
+        <button className={projectLibraryOpen ? 'selected' : ''} onClick={event => { dialogReturnFocus.current = event.currentTarget; openProjectLibrary(); }}><FolderOpen size={14} />{t.projects}</button>
       </nav>
       <div className="header-actions">{installEntryAvailable && <button className="install-button" onClick={event => void installApp(event)}><Download size={14} />{t.installApp}</button>}<button className="command-trigger" aria-label={t.quickActions} title={`${t.quickActions} (Ctrl/⌘ K)`} onClick={() => setDialog('commands')}><Command size={15} /><kbd>Ctrl K</kbd></button><button className="help-button" aria-label={t.help} onClick={event => openDialogFrom('help', event.currentTarget)}><HelpCircle size={15} /><span>{t.help}</span></button><span className="header-divider" /><label className="language-picker"><Globe2 size={14} /><select aria-label="Language / 语言" value={lang} onChange={event => setLang(event.target.value as Lang)}>{SUPPORTED_LANGUAGES.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}</select><ChevronDown size={11} /></label></div>
     </header>
@@ -833,7 +842,7 @@ export default function App() {
 
       {!archive && !importing && <>{firstRunWizardOpen && <FirstRunWizard t={t} onSelectFile={() => input.current?.click()}
         onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
-        onOpenProjects={() => setProjectLibraryOpen(true)} onOpenHelp={() => setDialog('help')}
+        onOpenProjects={() => openProjectLibrary()} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
         canInstall={installEntryAvailable} onInstall={event => void installApp(event)}
         onDismiss={dismissFirstRunWizard} />}
         <LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
@@ -844,9 +853,10 @@ export default function App() {
     {toast && <div key={toast.id} className={`toast ${toast.tone === 'error' ? 'toast-error' : ''} ${overlayOpen ? 'above-dialog' : ''}`} role="status">{toast.tone === 'error' ? <AlertCircle size={16} /> : <Check size={16} />}<span>{toast.text}</span></div>}
     {dragging && <div className="drag-overlay"><div><Upload size={44} /><h2>{t.drop}</h2><p>{t.dropHint}</p></div></div>}
 
-    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={() => setProjectLibraryOpen(false)} label={t.projectsTitle} closeLabel={t.close} className="project-dialog"><ProjectLibrary
+    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} className="project-dialog"><ProjectLibrary
       activeSession={archive && currentConversation ? { conversationId: selected, title: currentConversation.title, messageCount: currentConversation.messageCount } : null}
-      t={t} lang={lang} close={() => setProjectLibraryOpen(false)} readActiveSession={readProjectSession}
+      t={t} lang={lang} close={closeProjectLibrary} openMcpSetupGuide={openMcpSetupGuide}
+      onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} readActiveSession={readProjectSession}
       openSession={openProjectSession} notify={notify}
     /></Dialog>}
 
