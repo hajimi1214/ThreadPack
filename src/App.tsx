@@ -832,6 +832,7 @@ export default function App() {
       {!archive && !importing && <>{firstRunWizardOpen && <FirstRunWizard t={t} onSelectFile={() => input.current?.click()}
         onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
         onOpenProjects={() => setProjectLibraryOpen(true)} onOpenHelp={() => setDialog('help')}
+        canInstall={installEntryAvailable} onInstall={event => void installApp(event)}
         onDismiss={dismissFirstRunWizard} />}
         <LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
       </div>

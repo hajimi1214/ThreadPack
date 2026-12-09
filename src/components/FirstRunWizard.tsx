@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, FolderOpen, HelpCircle, Upload, X } from 'lucide-react';
 import { useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 
 interface Props {
@@ -9,10 +10,13 @@ interface Props {
   onTrySample: () => void;
   onOpenProjects: () => void;
   onOpenHelp: () => void;
+  canInstall: boolean;
+  onInstall: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   onDismiss: () => void;
 }
 
-export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, onOpenProjects, onOpenHelp, onDismiss }: Props) {
+export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, onOpenProjects, onOpenHelp,
+  canInstall, onInstall, onDismiss }: Props) {
   const [step, setStep] = useState(0);
   const steps = [
     [t.setupWizardImportTitle, t.setupWizardImportDescription],
@@ -34,6 +38,7 @@ export default function FirstRunWizard({ t, onSelectFile, onPaste, onTrySample, 
     <div className="first-run-wizard-content" aria-live="polite">
       <h3>{title}</h3><p>{description}</p>
       {step === 0 && <p className="first-run-wizard-install">{t.setupWizardInstallHint}{' '}
+        {canInstall && <button type="button" className="text-button" onClick={onInstall}>{t.installApp}</button>}
         <button type="button" className="text-button" onClick={onOpenHelp}><HelpCircle size={13} />{t.setupWizardInstallHelp}</button>
       </p>}
       <div className="first-run-wizard-actions" key={step}>

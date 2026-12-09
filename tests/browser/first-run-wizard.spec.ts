@@ -8,6 +8,11 @@ test('first-run guide walks through setup and stays dismissed after reload', asy
   const guide = page.getByRole('region', { name: 'Get started with ThreadPack' });
   await expect(guide).toBeVisible();
   await expect(guide).toContainText('Step 1 of 3');
+  await guide.getByRole('button', { name: 'Install app', exact: true }).click();
+  const installHelp = page.getByRole('dialog', { name: 'Help', exact: true });
+  await expect(installHelp).toContainText('Install ThreadPack');
+  await installHelp.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(guide).toBeVisible();
   await guide.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(guide).toContainText('Create a project');
   await guide.getByRole('button', { name: 'Open project library', exact: true }).click();
