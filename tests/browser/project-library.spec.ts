@@ -120,6 +120,49 @@ test('project name search filters active and archived projects without showing f
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('same-name projects show distinct short IDs in active and archived lists', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Shared project name');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Shared project name');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const activeItems = dialog.locator('.project-list-item');
+  await expect(activeItems).toHaveCount(2);
+  const activeIds = await activeItems.evaluateAll(items => items.map(item => item.getAttribute('data-project-id')));
+  expect(activeIds[0]).toBeTruthy();
+  expect(activeIds[1]).toBeTruthy();
+  expect(activeIds[0]).not.toBe(activeIds[1]);
+  const readDisplayedId = async (item: Locator) => {
+    const texts = await item.locator('small').allTextContents();
+    const id = texts.map(text => text.match(/Project ID:\s*([^\s]+)/i)?.[1]).find(Boolean);
+    expect(id).toBeTruthy();
+    expect(id!.length).toBeGreaterThanOrEqual(8);
+    return id!;
+  };
+  const displayedActiveIds = await Promise.all([readDisplayedId(activeItems.nth(0)), readDisplayedId(activeItems.nth(1))]);
+  expect(displayedActiveIds[0]).not.toBe(displayedActiveIds[1]);
+  expect(activeIds[0]!.startsWith(displayedActiveIds[0]!)).toBe(true);
+  expect(activeIds[1]!.startsWith(displayedActiveIds[1]!)).toBe(true);
+
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  const archivedItem = dialog.locator('.project-archived-item');
+  await expect(archivedItem).toHaveCount(1);
+  const archivedId = await archivedItem.getAttribute('data-project-id');
+  expect(archivedId).toBeTruthy();
+  const displayedArchivedId = await readDisplayedId(archivedItem);
+  expect(archivedId!.startsWith(displayedArchivedId)).toBe(true);
+
+  await expect(activeItems).toHaveCount(1);
+  const remainingActiveId = await activeItems.getAttribute('data-project-id');
+  expect(remainingActiveId).toBeTruthy();
+  expect(remainingActiveId).not.toBe(archivedId);
+  const displayedRemainingId = await readDisplayedId(activeItems);
+  expect(remainingActiveId!.startsWith(displayedRemainingId)).toBe(true);
+});
+
 test('backup recovery waits for confirmation and cancel leaves the project list unchanged', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

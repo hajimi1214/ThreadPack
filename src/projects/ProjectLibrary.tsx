@@ -210,6 +210,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeVisible = !!proposalRevokeTarget;
   const firstProjectSetup = !projectsLoading && !projectsReadFailed && projects.length === 0 && archivedProjects.length === 0;
   const projectNameQuery = projectSearch.trim().normalize('NFKC').toLocaleLowerCase(lang);
+  const normalizeProjectName = (name: string) => name.trim().normalize('NFKC').toLocaleLowerCase(lang);
+  const projectIdsByName = useMemo(() => {
+    const ids = new Map<string, string[]>();
+    for (const project of [...projects, ...archivedProjects]) {
+      const name = normalizeProjectName(project.name);
+      const sameNameIds = ids.get(name);
+      if (sameNameIds) sameNameIds.push(project.id);
+      else ids.set(name, [project.id]);
+    }
+    return ids;
+  }, [projects, archivedProjects, lang]);
+  const projectIdSuffix = (project: ProjectRecord) => {
+    const ids = projectIdsByName.get(normalizeProjectName(project.name)) ?? [];
+    if (ids.length < 2) return '';
+    let length = Math.min(8, project.id.length);
+    while (length < project.id.length && ids.some(id => id !== project.id && id.slice(0, length) === project.id.slice(0, length))) length++;
+    return `${t.projectLibraryIdLabel}: ${project.id.slice(0, length)}`;
+  };
   const visibleProjects = projectNameQuery
     ? projects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
     : projects;
@@ -1417,13 +1435,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty" role="status" aria-live="polite">{t.projectLoading}</p>}
-        {visibleProjects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
+        {visibleProjects.map(project => {
+          const idLabel = projectIdSuffix(project);
+          return <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}{idLabel && ` · ${idLabel}`}</small></button>;
+        })}
         {!!visibleArchivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>
-          {visibleArchivedProjects.map(project => <article className="project-archived-item" key={project.id} data-project-id={project.id}>
-            <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small></div>
-            <button className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
-          </article>)}
+          {visibleArchivedProjects.map(project => {
+            const idLabel = projectIdSuffix(project);
+            return <article className="project-archived-item" key={project.id} data-project-id={project.id}>
+              <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small>{idLabel && <small>{idLabel}</small>}</div>
+              <button className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
+            </article>;
+          })}
         </section>}
         {!!projectNameQuery && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
           && <p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>}

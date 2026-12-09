@@ -249,7 +249,7 @@ const fr: Record<TranslationKey, string> = {
   projects: 'Projets', projectsTitle: 'Bibliothèque de projets locale',
   projectsHint: 'Enregistrez les conversations et les notes sur cet appareil. Chaque enregistrement est explicite.',
   projectSetupTitle: 'Créez votre premier projet', projectSetupHint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.',
-  projectName: 'Nom du projet', projectLibrarySearch: 'Rechercher un nom de projet…', projectLibraryNoMatches: 'Aucun projet ne correspond à cette recherche.', projectCreate: 'Créer un projet', projectLoading: 'Chargement des projets locaux…', projectLibraryLoadFailed: 'Impossible de charger la liste des projets. Les données enregistrées n’ont pas changé ; réessayez avant de créer un projet.',
+  projectName: 'Nom du projet', projectLibrarySearch: 'Rechercher un nom de projet…', projectLibraryNoMatches: 'Aucun projet ne correspond à cette recherche.', projectLibraryIdLabel: 'ID du projet', projectCreate: 'Créer un projet', projectLoading: 'Chargement des projets locaux…', projectLibraryLoadFailed: 'Impossible de charger la liste des projets. Les données enregistrées n’ont pas changé ; réessayez avant de créer un projet.',
   projectCreated: 'Projet créé.',
   projectStorageError: 'Le stockage local des projets est indisponible. Vérifiez les réglages du navigateur et réessayez.',
   projectUpdated: 'Mis à jour', projectStatus: 'État actuel', projectImportantNotes: 'Notes importantes',

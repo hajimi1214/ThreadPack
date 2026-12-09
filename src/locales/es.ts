@@ -249,7 +249,7 @@ const es: Record<TranslationKey, string> = {
   projects: 'Proyectos', projectsTitle: 'Biblioteca local de proyectos',
   projectsHint: 'Guarda conversaciones y notas del proyecto en este dispositivo. El guardado siempre es explícito.',
   projectSetupTitle: 'Crea tu primer proyecto', projectSetupHint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.',
-  projectName: 'Nombre del proyecto', projectLibrarySearch: 'Buscar nombres de proyectos…', projectLibraryNoMatches: 'Ningún proyecto coincide con esta búsqueda.', projectCreate: 'Crear proyecto', projectLoading: 'Cargando proyectos locales…', projectLibraryLoadFailed: 'No se pudo cargar la lista de proyectos. Los datos guardados no han cambiado; vuelve a intentarlo antes de crear un proyecto.',
+  projectName: 'Nombre del proyecto', projectLibrarySearch: 'Buscar nombres de proyectos…', projectLibraryNoMatches: 'Ningún proyecto coincide con esta búsqueda.', projectLibraryIdLabel: 'ID del proyecto', projectCreate: 'Crear proyecto', projectLoading: 'Cargando proyectos locales…', projectLibraryLoadFailed: 'No se pudo cargar la lista de proyectos. Los datos guardados no han cambiado; vuelve a intentarlo antes de crear un proyecto.',
   projectCreated: 'Proyecto creado.',
   projectStorageError: 'El almacenamiento local de proyectos no está disponible. Revisa la configuración del navegador e inténtalo de nuevo.',
   projectUpdated: 'Actualizado', projectStatus: 'Estado actual', projectImportantNotes: 'Registros importantes',
