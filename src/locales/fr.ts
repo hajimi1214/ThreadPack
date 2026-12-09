@@ -221,6 +221,7 @@ const fr: Record<TranslationKey, string> = {
   exporting: "Export en cours…",
   copying: "Copie en cours…",
   copyFailed: "La copie a échoué. Réessayez.",
+  copyMessageManual: "Le texte visible du message est sélectionné. Appuyez sur Ctrl+C ou ⌘+C pour le copier manuellement.",
   pinAdded: "Message épinglé",
   pinRemoved: "Message désépinglé",
   recipeApplied: "Préréglage appliqué",

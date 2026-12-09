@@ -110,6 +110,7 @@ const zh: Record<TranslationKey, string> = {
   exporting: "正在导出…",
   copying: "正在复制…",
   copyFailed: "复制失败，请重试。",
+  copyMessageManual: "已选中当前显示的消息文本。按 Ctrl+C 或 ⌘+C 手动复制。",
   pinAdded: "已固定消息",
   pinRemoved: "已取消固定",
   recipeApplied: "已应用预设",

@@ -113,6 +113,7 @@ const ja: Record<TranslationKey, string> = {
   exporting: "書き出し中…",
   copying: "コピー中…",
   copyFailed: "コピーできませんでした。再試行してください。",
+  copyMessageManual: "表示中のメッセージ本文を選択しました。Ctrl+C または ⌘+C で手動コピーできます。",
   pinAdded: "メッセージをピン留めしました",
   pinRemoved: "ピン留めを解除しました",
   recipeApplied: "プリセットを適用しました",

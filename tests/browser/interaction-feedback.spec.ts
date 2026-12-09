@@ -39,6 +39,9 @@ test('copy reports pending, success and failure at the clicked button without du
   await page.evaluate(() => (window as unknown as { rejectCopy: () => void }).rejectCopy());
   await expect(copy).toHaveAttribute('data-state', 'error');
   await expect(page.locator('.toast-error')).toContainText('Clipboard');
+  await expect(page.locator('.message-content')).toBeFocused();
+  await expect(page.locator('.message-card').first().getByRole('status')).toContainText('Visible message text selected');
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('COPY_FEEDBACK_CONTENT');
 });
 
 test('filtered export covers other pages and keeps original-mode matches cleaned', async ({ page }) => {

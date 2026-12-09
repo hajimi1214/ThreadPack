@@ -111,6 +111,7 @@ const en = {
   exporting: "Exporting…",
   copying: "Copying…",
   copyFailed: "Could not copy. Try again.",
+  copyMessageManual: "Visible message text selected. Press Ctrl+C or ⌘+C to copy it manually.",
   pinAdded: "Message pinned",
   pinRemoved: "Message unpinned",
   recipeApplied: "Recipe applied",

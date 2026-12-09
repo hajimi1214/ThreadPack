@@ -221,6 +221,7 @@ const es: Record<TranslationKey, string> = {
   exporting: "Exportando…",
   copying: "Copiando…",
   copyFailed: "No se pudo copiar. Inténtalo de nuevo.",
+  copyMessageManual: "Se seleccionó el texto visible del mensaje. Pulsa Ctrl+C o ⌘+C para copiarlo manualmente.",
   pinAdded: "Mensaje fijado",
   pinRemoved: "Mensaje desfijado",
   recipeApplied: "Perfil aplicado",
