@@ -168,6 +168,7 @@ test('historical revision restore requires a scoped confirmation and preserves e
   await expect(dialog.locator('.project-error').first()).toContainText('This project history entry failed its integrity check.');
   await expect(confirmation).toHaveCount(0);
   await expect(staleRevision).toHaveCount(1);
+  await expect(staleRevision.getByRole('button', { name: 'Open', exact: true })).toBeDisabled();
   const staleRestoreButton = staleRevision.getByRole('button', { name: 'Restore', exact: true });
   await expect(staleRestoreButton).toBeDisabled();
   expect(await readSnapshot(page, projectId!)).toEqual(before);
