@@ -1207,6 +1207,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try { endpoint = validateAIEndpoint(aiEndpoint); }
     catch (value) { setError(value instanceof Error ? value.message : t.memoryAIRequestFailed); return; }
     if (!aiModel.trim() || aiModel.length > 200) { setError(t.memoryAIRequestFailed); return; }
+    const operationScope = memoryReadSequence.current;
     setAiPhase('reading'); setError('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
@@ -1264,18 +1265,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         });
         savedCount++;
       }
+      if (operationScope !== memoryReadSequence.current) return;
       await refreshMemory();
+      if (operationScope !== memoryReadSequence.current) return;
       await onChanged();
+      if (operationScope !== memoryReadSequence.current) return;
       notify(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
-      if (aiUserCancelled.current) return;
+      if (aiUserCancelled.current || operationScope !== memoryReadSequence.current) return;
       if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
       else if (readingSources) setError(t.memoryAISourceReadFailed);
       else setError(t.memoryAIRequestFailed);
     } finally {
       clearTimeout(timeout);
       if (aiController.current === controller) aiController.current = null;
-      setAiPhase(null);
+      if (operationScope === memoryReadSequence.current) setAiPhase(null);
     }
   }
 
