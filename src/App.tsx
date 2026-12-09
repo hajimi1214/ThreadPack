@@ -17,6 +17,7 @@ import type { HandoffDraft } from './handoff-draft';
 import { applyCleanupRecipe, identifyCleanupRecipe } from './cleanup-recipes';
 import { localizeDiagnostic, localizeWarning } from '../cli/i18n';
 import MessageCard from './components/MessageCard';
+import FirstRunWizard from './components/FirstRunWizard';
 import LandingShowcase from './components/LandingShowcase';
 import CommandMenu from './components/CommandMenu';
 import SnippetExplorer from './components/SnippetExplorer';
@@ -38,6 +39,7 @@ interface InstallPrompt extends Event {
 type PendingAction = { kind: 'clear' } | { kind: 'import'; name: string; content: { text?: string; file?: File }; isDemo: boolean; projectSession: boolean };
 type PendingHandoffDraft = HandoffDraft & { resolvedPins: string[] };
 const MAX_BYTES = 100 * 1024 * 1024;
+const FIRST_RUN_SETUP_KEY = 'threadpack-first-run-setup-v1';
 const NO_PIN_FILTER: string[] = [];
 const PROJECT_URL = 'https://hajimi1214.github.io/ThreadPack/';
 const reviewChangeLabels = { image: 'imagesRemoved', tool: 'outputsTrimmed', duplicate: 'duplicatesRemoved', secret: 'secretsRedacted', email: 'emailsRedacted', custom: 'customRedacted' } as const;
@@ -47,6 +49,21 @@ function handoffSummaryTimeRange(range: HandoffResult['summary']['timeRange'] | 
   if (!range) return fallback;
   const format = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
   return `${format.format(new Date(range.start))} – ${format.format(new Date(range.end))}`;
+}
+
+function shouldShowFirstRunWizard() {
+  try {
+    const setupState = localStorage.getItem(FIRST_RUN_SETUP_KEY);
+    if (setupState === 'complete') return false;
+    // Older releases saved the language preference on first use but had no setup guide.
+    if (setupState === null && localStorage.getItem('threadpack-language')) {
+      localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete');
+      return false;
+    }
+    if (setupState === null) localStorage.setItem(FIRST_RUN_SETUP_KEY, 'started');
+    return true;
+  }
+  catch { return true; }
 }
 
 function ThirdPartyNotices({ t }: { t: Record<TranslationKey, string> }) {
@@ -106,6 +123,7 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => { try { return resolveLanguage(localStorage.getItem('threadpack-language'), navigator.languages); } catch { return resolveLanguage(null, navigator.languages); } });
   const t = dictionary(lang);
+  const [firstRunWizardOpen, setFirstRunWizardOpen] = useState(shouldShowFirstRunWizard);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
@@ -211,6 +229,10 @@ export default function App() {
     dialogReturnFocus.current = trigger;
     setDialog(next);
   };
+  function dismissFirstRunWizard() {
+    try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
+    setFirstRunWizardOpen(false);
+  }
 
   useEffect(() => {
     ++handoffCopyGeneration.current; handoffCopyLock.current = false; setHandoffCopyState('idle');
@@ -359,6 +381,7 @@ export default function App() {
       if (generation !== importGeneration.current) return;
       if (!result.conversations.length) throw new Error('This conversation contains no usable messages.');
       activeArchiveId.current = result.archiveId;
+      dismissFirstRunWizard();
       setOriginalSource(projectSession ? null : { blob: content.file ?? new Blob([content.text ?? ''], { type: 'text/plain;charset=utf-8' }), name });
       setArchive(result); setSelected(result.conversations[0].id); setProcessed(null); setPreview(null);
       readingPositions.current.clear();
@@ -806,7 +829,11 @@ export default function App() {
         </div>
       </section>}
 
-      {!archive && !importing && <><LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
+      {!archive && !importing && <>{firstRunWizardOpen && <FirstRunWizard t={t} onSelectFile={() => input.current?.click()}
+        onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
+        onOpenProjects={() => setProjectLibraryOpen(true)} onOpenHelp={() => setDialog('help')}
+        onDismiss={dismissFirstRunWizard} />}
+        <LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p></div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
       </div>
     </main>
 
