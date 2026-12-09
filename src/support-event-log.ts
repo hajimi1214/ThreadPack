@@ -15,17 +15,50 @@ export interface SupportRuntimeEvent {
   code: SupportEventCode;
 }
 
-export function createSupportEventLog(limit = SUPPORT_EVENT_LOG_LIMIT, now: () => number = Date.now) {
+interface SupportEventTransport {
+  publish(event: SupportRuntimeEvent): void;
+  subscribe(listener: (value: unknown) => void): () => void;
+}
+
+function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  if (Object.keys(event).length !== 2 || !Object.hasOwn(event, 'occurredAt') || !Object.hasOwn(event, 'code')) return false;
+  if (typeof event.code !== 'string' || !SUPPORT_EVENT_CODES.includes(event.code as SupportEventCode)
+    || typeof event.occurredAt !== 'string') return false;
+  const timestamp = Date.parse(event.occurredAt);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === event.occurredAt;
+}
+
+export function createSupportEventLog(
+  limit = SUPPORT_EVENT_LOG_LIMIT,
+  now: () => number = Date.now,
+  transport?: SupportEventTransport,
+) {
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('The support event log limit must be a positive integer.');
   const events: SupportRuntimeEvent[] = [];
   const listeners = new Set<() => void>();
 
+  function append(event: SupportRuntimeEvent) {
+    events.push({ occurredAt: event.occurredAt, code: event.code });
+    if (events.length > limit) events.splice(0, events.length - limit);
+    for (const listener of listeners) listener();
+  }
+
+  transport?.subscribe(value => {
+    if (isSupportRuntimeEvent(value)) append(value);
+  });
+
   return {
     record(code: SupportEventCode) {
       if (!SUPPORT_EVENT_CODES.includes(code)) return;
-      events.push({ occurredAt: new Date(now()).toISOString(), code });
-      if (events.length > limit) events.splice(0, events.length - limit);
-      for (const listener of listeners) listener();
+      const event = { occurredAt: new Date(now()).toISOString(), code };
+      append(event);
+      try {
+        transport?.publish(event);
+      } catch {
+        // A closed or unavailable cross-tab channel must not break local diagnostics.
+      }
     },
     snapshot(): SupportRuntimeEvent[] {
       return events.map(event => ({ ...event }));
@@ -37,7 +70,26 @@ export function createSupportEventLog(limit = SUPPORT_EVENT_LOG_LIMIT, now: () =
   };
 }
 
-const supportEventLog = createSupportEventLog();
+const SUPPORT_EVENT_CHANNEL = 'threadpack-support-events-v1';
+
+function createSupportEventTransport(): SupportEventTransport | undefined {
+  if (typeof window === 'undefined' || typeof window.BroadcastChannel !== 'function') return undefined;
+  try {
+    const channel = new window.BroadcastChannel(SUPPORT_EVENT_CHANNEL);
+    return {
+      publish(event) { channel.postMessage({ occurredAt: event.occurredAt, code: event.code }); },
+      subscribe(listener) {
+        const receive = (event: MessageEvent<unknown>) => listener(event.data);
+        channel.addEventListener('message', receive);
+        return () => channel.removeEventListener('message', receive);
+      },
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+const supportEventLog = createSupportEventLog(SUPPORT_EVENT_LOG_LIMIT, Date.now, createSupportEventTransport());
 const installedTargets = new WeakSet<Window>();
 
 export function recordSupportEvent(code: SupportEventCode): void {
