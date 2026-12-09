@@ -90,6 +90,36 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('project name search filters active and archived projects without showing first-project setup', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Alpha project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Alpha project' })).toBeVisible();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Beta project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Beta project' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  await expect(dialog.locator('.project-archived-item')).toContainText('Beta project');
+
+  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  await search.fill('beta');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(0);
+  await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
+
+  await search.fill('alpha');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Alpha project' })).toBeVisible();
+  await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
+
+  await search.fill('no matching project');
+  await expect(dialog.locator('.project-list').getByRole('status')).toContainText('No project names match this search.');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(0);
+  await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
+  await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+});
+
 test('backup recovery waits for confirmation and cancel leaves the project list unchanged', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

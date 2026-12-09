@@ -133,6 +133,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [sessionPageResult, setSessionPageResult] = useState<SessionPageResult | null>(null);
   const [sessionReadErrorKey, setSessionReadErrorKey] = useState('');
   const [sessionReadVersion, setSessionReadVersion] = useState(0);
+  const [projectSearch, setProjectSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newImportantNotes, setNewImportantNotes] = useState('');
@@ -208,6 +209,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
   const proposalRevokeVisible = !!proposalRevokeTarget;
   const firstProjectSetup = !projectsLoading && !projectsReadFailed && projects.length === 0 && archivedProjects.length === 0;
+  const projectNameQuery = projectSearch.trim().normalize('NFKC').toLocaleLowerCase(lang);
+  const visibleProjects = projectNameQuery
+    ? projects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
+    : projects;
+  const visibleArchivedProjects = projectNameQuery
+    ? archivedProjects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
+    : archivedProjects;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
@@ -1401,17 +1409,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>
       <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
     </section> : !projectsLoading && !projectsReadFailed && <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
+    {!projectsLoading && !projectsReadFailed && (projects.length > 0 || archivedProjects.length > 0) && <label className="project-search">
+      <Search size={14} aria-hidden="true" />
+      <input type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
+        placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)} />
+    </label>}
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty" role="status" aria-live="polite">{t.projectLoading}</p>}
-        {projects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
-        {!!archivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
+        {visibleProjects.map(project => <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}</small></button>)}
+        {!!visibleArchivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>
-          {archivedProjects.map(project => <article className="project-archived-item" key={project.id} data-project-id={project.id}>
+          {visibleArchivedProjects.map(project => <article className="project-archived-item" key={project.id} data-project-id={project.id}>
             <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small></div>
             <button className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
           </article>)}
         </section>}
+        {!!projectNameQuery && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
+          && <p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>}
       </section>
       {selectedProject && <section className="project-detail">
         <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={downloadBackup}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>
