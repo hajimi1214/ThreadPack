@@ -118,6 +118,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsReadFailed, setProjectsReadFailed] = useState(false);
+  const projectsReadSequence = useRef(0);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const selectedProjectIdRef = useRef(selectedProjectId);
   const selectionScopeRef = useRef<ProjectSelectionScope>({ projectId: '', generation: 0 });
@@ -205,7 +207,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
   const proposalRevokeVisible = !!proposalRevokeTarget;
-  const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
+  const firstProjectSetup = !projectsLoading && !projectsReadFailed && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
@@ -415,19 +417,28 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return status;
   }
 
+  async function loadProjectLists(clearError = false) {
+    const request = ++projectsReadSequence.current;
+    setProjectsLoading(true);
+    setProjectsReadFailed(false);
+    if (clearError) setError('');
+    try {
+      const [activeProjects, archived] = await Promise.all([listProjects(), listArchivedProjects()]);
+      if (request !== projectsReadSequence.current) return;
+      setProjects(activeProjects);
+      setArchivedProjects(archived);
+      const current = selectionScopeRef.current.projectId;
+      updateSelectedProject(activeProjects.some(project => project.id === current) ? current : activeProjects[0]?.id ?? '');
+    } catch {
+      if (request === projectsReadSequence.current) setProjectsReadFailed(true);
+    } finally {
+      if (request === projectsReadSequence.current) setProjectsLoading(false);
+    }
+  }
+
   useEffect(() => {
-    let active = true;
-    void Promise.all([listProjects(), listArchivedProjects()]).then(([activeProjects, archived]) => {
-      if (active) {
-        setProjects(activeProjects);
-        setArchivedProjects(archived);
-        const current = selectionScopeRef.current.projectId;
-        updateSelectedProject(activeProjects.some(project => project.id === current) ? current : activeProjects[0]?.id ?? '');
-      }
-    })
-      .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); })
-      .finally(() => { if (active) setProjectsLoading(false); });
-    return () => { active = false; };
+    void loadProjectLists();
+    return () => { projectsReadSequence.current++; };
   }, [t.projectStorageError]);
 
   useEffect(() => {
@@ -674,7 +685,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function create() {
-    if (projectsLoading) return;
+    if (projectsLoading || projectsReadFailed) return;
     void run('create', async () => {
       const initialDetails = projects.length === 0
         ? { summary: newSummary, importantNotes: newImportantNotes }
@@ -1375,6 +1386,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
       </div>}
     </section>
+    {projectsReadFailed && <section className="project-library-read-error" role="alert">
+      <p>{t.projectLibraryLoadFailed}</p>
+      <button type="button" className="button secondary small" disabled={projectsLoading}
+        onClick={() => void loadProjectLists(true)}><RefreshCw size={13} />{t.projectSessionRetry}</button>
+    </section>}
     {firstProjectSetup ? <section className="project-first-setup" aria-labelledby="project-first-setup-title">
       <h3 id="project-first-setup-title">{t.projectSetupTitle}</h3>
       <p>{t.projectSetupHint}</p>
@@ -1384,7 +1400,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
       </div>
       <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
-    </section> : !projectsLoading && <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
+    </section> : !projectsLoading && !projectsReadFailed && <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty">{t.projectLoading}</p>}

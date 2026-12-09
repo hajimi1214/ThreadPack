@@ -52,6 +52,44 @@ async function importBackup(page: Page, dialog: Locator, name: string, contents:
   await restoreButton.click();
 }
 
+test('a failed initial project-list read does not offer first-project setup and can be retried', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Preserved project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.evaluate(() => {
+    const originalGetAll = IDBObjectStore.prototype.getAll;
+    let failNextProjectRead = true;
+    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
+      if (failNextProjectRead && this.name === 'projects' && this.transaction.mode === 'readonly') {
+        failNextProjectRead = false;
+        IDBObjectStore.prototype.getAll = originalGetAll;
+        throw new DOMException('Synthetic initial project-list read failure.', 'UnknownError');
+      }
+      return originalGetAll.apply(this, args);
+    };
+  });
+
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await expect(dialog.getByRole('alert')).toContainText('Could not load the project library.');
+  await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+  await expect(dialog.locator('.project-create-row')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Create project', exact: true })).toHaveCount(0);
+
+  await dialog.getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  const preserved = dialog.locator('.project-list-item').filter({ hasText: 'Preserved project' });
+  await expect(preserved).toHaveAttribute('data-project-id', projectId!);
+  await expect(dialog.locator('.project-library-read-error')).toHaveCount(0);
+  await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+});
+
 test('backup recovery waits for confirmation and cancel leaves the project list unchanged', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

@@ -139,7 +139,7 @@ const en = {
   projects: 'Projects', projectsTitle: 'Local project library',
   projectsHint: 'Save conversations and project notes on this device. Saving is always explicit.',
   projectSetupTitle: 'Start your first project', projectSetupHint: 'Add a name, then include any status or notes you want to keep with this project. You can change them later.',
-  projectName: 'Project name', projectCreate: 'Create project', projectLoading: 'Loading local projects…',
+  projectName: 'Project name', projectCreate: 'Create project', projectLoading: 'Loading local projects…', projectLibraryLoadFailed: 'Could not load the project library. Your saved project list is unchanged; retry before creating a project.',
   projectCreated: 'Project created.',
   projectStorageError: 'Local project storage is unavailable. Check browser storage settings and try again.',
   projectUpdated: 'Updated', projectStatus: 'Current status', projectImportantNotes: 'Important records',
