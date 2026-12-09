@@ -1069,6 +1069,26 @@ test('project records stay isolated and deleting a project removes its history',
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
 });
 
+test('reopening the project library keeps the most recently selected active project for this app session', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project Alpha');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const alpha = dialog.locator('.project-list-item').filter({ hasText: 'Project Alpha' });
+  const alphaId = await alpha.getAttribute('data-project-id');
+  expect(alphaId).toBeTruthy();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project Beta');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await alpha.click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Project Alpha');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  dialog = await openProjects(page);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Project Alpha');
+});
+
 test('delete confirmation stays bound to the project that opened it', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

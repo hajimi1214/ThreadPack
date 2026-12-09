@@ -121,6 +121,7 @@ export default function App() {
   const [firstRunWizardOpen, setFirstRunWizardOpen] = useState(shouldShowFirstRunWizard);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
+  const [lastSelectedProjectId, setLastSelectedProjectId] = useState('');
   const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
@@ -855,7 +856,8 @@ export default function App() {
 
     {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} className="project-dialog"><ProjectLibrary
       activeSession={archive && currentConversation ? { conversationId: selected, title: currentConversation.title, messageCount: currentConversation.messageCount } : null}
-      t={t} lang={lang} close={closeProjectLibrary} openMcpSetupGuide={openMcpSetupGuide}
+      t={t} lang={lang} close={closeProjectLibrary} initialProjectId={lastSelectedProjectId}
+      onSelectedProjectChange={setLastSelectedProjectId} openMcpSetupGuide={openMcpSetupGuide}
       onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} readActiveSession={readProjectSession}
       openSession={openProjectSession} notify={notify}
     /></Dialog>}

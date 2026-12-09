@@ -119,12 +119,14 @@ interface Props {
   readActiveSession: (conversationId: string) => Promise<ProjectSessionInput>;
   openSession: (content: string, filename: string) => void;
   notify: (message: string, tone?: 'success' | 'error') => void;
+  initialProjectId?: string;
+  onSelectedProjectChange?: (projectId: string) => void;
   openMcpSetupGuide?: boolean;
   onMcpSetupGuideHandled?: () => void;
 }
 
 export default function ProjectLibrary({ activeSession, t, lang, close, readActiveSession, openSession, notify,
-  openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
+  initialProjectId, onSelectedProjectChange, openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -404,6 +406,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setConfirmDeleteProjectId('');
     }
     setSelectedProjectId(projectId);
+    onSelectedProjectChange?.(projectId);
     setClaimReleaseConfirmation(null);
   }
 
@@ -481,7 +484,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (request !== projectsReadSequence.current) return;
       setProjects(activeProjects);
       setArchivedProjects(archived);
-      const current = selectionScopeRef.current.projectId;
+      const current = selectionScopeRef.current.projectId || initialProjectId || '';
       updateSelectedProject(activeProjects.some(project => project.id === current) ? current : activeProjects[0]?.id ?? '');
     } catch {
       if (request === projectsReadSequence.current) setProjectsReadFailed(true);
