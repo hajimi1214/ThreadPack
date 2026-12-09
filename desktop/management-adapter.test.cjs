@@ -351,6 +351,22 @@ test('failed native token reveal returns fixed OUTCOME_UNKNOWN and never retries
   assert.equal(handlers.getClients().length, 2);
 });
 
+test('failed native rotation reveal returns fixed OUTCOME_UNKNOWN and consumes stale handles', async () => {
+  const handlers = createHandlers({ deliverSecret: async () => { throw new Error(`reveal failed ${rotatedToken}`); } });
+  const original = await listOneClient(handlers);
+  const result = await handlers.rotateProjectClient(event, 'project:one', original.clientHandle);
+
+  assert.deepEqual(result, { status: 'OUTCOME_UNKNOWN' });
+  assert.equal(JSON.stringify(result).includes(rotatedToken), false);
+  assert.equal(handlers.calls.rotate.length, 1);
+  assert.equal(handlers.getClients()[0].updatedAt, currentClient.updatedAt + 1);
+  await assert.rejects(
+    handlers.rotateProjectClient(event, 'project:one', original.clientHandle),
+    /could not be rotated safely/,
+  );
+  assert.equal(handlers.calls.rotate.length, 1);
+});
+
 test('issue and rotation remain unavailable when native delivery capability is false', async () => {
   const handlers = createHandlers({ nativeSecretDeliveryAvailable: false });
   await listOneClient(handlers);
