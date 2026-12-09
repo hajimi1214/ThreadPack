@@ -13,8 +13,10 @@
 .project-list{display:flex;flex-direction:column;gap:4px;max-height:620px;overflow:auto;border-right:1px solid #e7ecf4;padding-right:12px;}
 .project-list-item{display:grid;gap:5px;width:100%;padding:10px;border-radius:5px;background:transparent;text-align:left;}
 .project-list-item:hover,.project-list-item.active{background:#f0f5fd;}
+.project-list-item.search-pinned{box-shadow:inset 3px 0 #496ca4;background:#f0f5fd;}
 .project-list-item strong{font-size:12px;font-weight:600;line-height:1.5;color:#3c5272;overflow-wrap:anywhere;}
 .project-list-item small,.project-detail-heading small{font-size:10px;line-height:1.5;color:#5a6d86;}
+.project-list-pinned-label{font-weight:600;color:#395b91!important;}
 .project-list-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
 .project-archived-list{display:grid;gap:5px;margin-top:8px;padding-top:10px;border-top:1px solid #e7ecf4;}
 .project-archived-heading{display:grid;gap:3px;}

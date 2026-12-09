@@ -131,6 +131,28 @@ test('project name search filters active and archived projects without showing f
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('project name search keeps the selected project visible when it does not match', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Selected Alpha project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const selectedId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(selectedId).toBeTruthy();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Search Beta project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Search Beta project' })).toBeVisible();
+  await dialog.locator(`.project-list-item[data-project-id="${selectedId}"]`).click();
+
+  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  await search.fill('Search Beta');
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Search Beta project' })).toBeVisible();
+  const selectedProject = dialog.locator(`.project-list-item[data-project-id="${selectedId}"]`);
+  await expect(selectedProject).toBeVisible();
+  await expect(selectedProject).toContainText('Selected project · not in search results');
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Selected Alpha project');
+});
+
 test('same-name projects show distinct short IDs in active and archived lists', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

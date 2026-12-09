@@ -234,6 +234,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const visibleArchivedProjects = projectNameQuery
     ? archivedProjects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
     : archivedProjects;
+  const pinnedSelectedProject = projectNameQuery && selectedProject
+    && !visibleProjects.some(project => project.id === selectedProject.id) ? selectedProject : null;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
@@ -1435,9 +1437,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         {projectsLoading && <p className="project-empty" role="status" aria-live="polite">{t.projectLoading}</p>}
-        {visibleProjects.map(project => {
+        {[...(pinnedSelectedProject ? [pinnedSelectedProject] : []), ...visibleProjects].map(project => {
+          const pinned = project.id === pinnedSelectedProject?.id;
           const idLabel = projectIdSuffix(project);
-          return <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}{idLabel && ` · ${idLabel}`}</small>{project.summary.trim() && <small className="project-list-status">{t.projectStatus}: {project.summary}</small>}</button>;
+          return <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}${pinned ? ' search-pinned' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}>
+            {pinned && <small className="project-list-pinned-label">{t.projectLibrarySelectedOutsideSearch}</small>}
+            <strong>{project.name}</strong><small>{formatDate(project.updatedAt)}{idLabel && ` · ${idLabel}`}</small>{project.summary.trim() && <small className="project-list-status">{t.projectStatus}: {project.summary}</small>}
+          </button>;
         })}
         {!!visibleArchivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>
