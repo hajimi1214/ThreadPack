@@ -34,6 +34,11 @@ const POWERSHELL_TEXT = /^[\p{L}\p{N} _.:/\\=-]+$/u;
 const OPERATIONS: readonly string[] = ['issue', 'list', 'rotate', 'revoke'];
 const SHELLS: readonly string[] = ['powershell', 'posix'];
 
+export function isValidMcpBundlePath(value: string): boolean {
+  return value.length > 0 && value.length <= 4096 && !!value.trim()
+    && !value.trimStart().startsWith('-') && !UNSUPPORTED_INPUT.test(value);
+}
+
 function posixArgument(value: string): string {
   return `'${value.replaceAll("'", "'\"'\"'")}'`;
 }
@@ -53,6 +58,7 @@ export function buildMcpClientCommand(input: McpClientCommandInput): McpClientCo
   if (!executable.trim()) return { ok: false, reason: 'missing-command' };
   if (!registryPath.trim()) return { ok: false, reason: 'missing-registry' };
   if (!OPERATIONS.includes(input.operation) || !SHELLS.includes(input.shell)
+    || (prefixArgs.length > 0 && (prefixArgs.length !== 1 || !isValidMcpBundlePath(prefixArgs[0])))
     || [executable, registryPath, clientId, projectId, ...prefixArgs]
       .some(value => value.length > 4096 || UNSUPPORTED_INPUT.test(value))) {
     return { ok: false, reason: 'unsupported-input' };

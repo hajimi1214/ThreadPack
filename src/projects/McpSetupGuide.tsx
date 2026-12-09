@@ -5,6 +5,7 @@ import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { buildMcpCheckCommand } from './mcp-check-command';
+import { isValidMcpBundlePath } from './mcp-client-command';
 import type { McpCommandShell } from './mcp-client-command';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
@@ -155,7 +156,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
   const runtimeCommand = installMode === 'bundle' ? nodeCommand.trim() : command.trim();
-  const runtimePrefixArgs = useMemo(() => installMode === 'bundle' && bundlePath.trim() ? [bundlePath.trim()] : [],
+  const runtimePrefixArgs = useMemo(() => installMode === 'bundle' ? [bundlePath.trim()] : [],
     [bundlePath, installMode]);
   const args = useMemo(() => {
     const result = ['mcp', '--backup', backupPath.trim(), '--project-id', projectId];
@@ -177,7 +178,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   [configuredArgs, runtimeCommand, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim()));
-  const installReady = installMode === 'bundle' ? !!runtimeCommand && runtimePrefixArgs.length === 1 : !!runtimeCommand;
+  const installReady = installMode === 'bundle'
+    ? !!runtimeCommand && isValidMcpBundlePath(bundlePath) && runtimePrefixArgs.length === 1
+    : !!runtimeCommand;
   const ready = installReady && !!backupPath.trim() && authReady;
   const copyContext = JSON.stringify([projectId, ready, configuration]);
   const copyContextRef = useRef(copyContext);

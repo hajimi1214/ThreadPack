@@ -56,6 +56,8 @@ test('client command validation rejects invalid identities, unsafe controls and 
     [{ registryPath: 'C:\\Synthetic\\' }, 'registry-is-directory'],
     [{ registryPath: 'C:\\Synthetic\tregistry.json' }, 'unsupported-input'],
     [{ executable: 'threadpack\nnext' }, 'unsupported-input'],
+    [{ executable: 'node', prefixArgs: ['-bundle.mjs'] }, 'unsupported-input'],
+    [{ executable: 'node', prefixArgs: ['C:\\Synthetic\\threadpack\n.mjs'] }, 'unsupported-input'],
     [{ registryPath: 'path\u2028next' }, 'unsupported-input'],
     [{ registryPath: 'x'.repeat(4097) }, 'unsupported-input'],
   ];
