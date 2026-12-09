@@ -184,6 +184,8 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
         revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
       };
       mcpManagedActions: Array<{ operation: 'issue' | 'rotate' | 'revoke'; clientHandle?: string }>;
+      mcpRegistryListCalls: number;
+      releaseMcpIssue?: () => void;
     };
     const summary = (projectId: string, maskedId: string, clientHandle: string, updatedAt: number) => ({
       maskedId, projectId, clientHandle,
@@ -191,15 +193,20 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
       createdAt: 1_700_000_000_000, updatedAt, revokedAt: null,
     });
     state.mcpManagedActions = [];
+    state.mcpRegistryListCalls = 0;
     state.threadpackHost = {
       getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
-      listProjectClients: async projectId => ({ status: 'selected', clients: [
-        summary(projectId, 'co••••ex', 'A'.repeat(43), 1_700_000_000_000),
-        summary(projectId, 'an••••on', 'B'.repeat(43), 1_700_000_000_000),
-      ] }),
+      listProjectClients: async projectId => {
+        state.mcpRegistryListCalls += 1;
+        return { status: 'selected', clients: [
+          summary(projectId, 'co••••ex', 'A'.repeat(43), 1_700_000_000_000),
+          summary(projectId, 'an••••on', 'B'.repeat(43), 1_700_000_000_000),
+        ] };
+      },
       issueProjectClient: async (projectId, clientId, candidateUpdates, taskCoordination) => {
         state.mcpManagedActions.push({ operation: 'issue' });
         if (clientId !== 'new-client' || candidateUpdates || taskCoordination) throw new Error('Unexpected issue request');
+        await new Promise<void>(resolve => { state.releaseMcpIssue = resolve; });
         return { status: 'issued', client: summary(projectId, 'ne••••nt', 'C'.repeat(43), 1_800_000_000_000) };
       },
       rotateProjectClient: async (projectId, clientHandle) => {
@@ -226,6 +233,14 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
 
   await guide.getByLabel('New client ID', { exact: true }).fill('new-client');
   await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
+  const selectRegistry = guide.getByRole('button', { name: 'Select registry', exact: true });
+  await expect.poll(async () => page.evaluate(() => (window as unknown as Window & {
+    mcpManagedActions: Array<{ operation: string }>;
+  }).mcpManagedActions.length)).toBe(1);
+  await expect(selectRegistry).toBeDisabled();
+  await selectRegistry.evaluate(button => (button as HTMLButtonElement).click());
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpRegistryListCalls: number }).mcpRegistryListCalls)).toBe(1);
+  await page.evaluate(() => (window as unknown as Window & { releaseMcpIssue?: () => void }).releaseMcpIssue?.());
 
   const issuedRow = guide.locator('.mcp-registry-client').filter({ hasText: 'ne••••nt' });
   await expect(guide.locator('.mcp-registry-client')).toHaveCount(3);

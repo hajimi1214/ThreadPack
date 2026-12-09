@@ -223,7 +223,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
 
   async function selectClientRegistry() {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
-    if (typeof host?.listProjectClients !== 'function') return;
+    if (typeof host?.listProjectClients !== 'function' || registryActionPending.current) return;
     const request = ++registryRequest.current;
     setRegistryState({ projectId, status: 'loading', clients: [] });
     try {
@@ -452,7 +452,8 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
             <p>{t.mcpRegistryReadOnly}</p>
           </div>
           {registryAvailable && <button className="button secondary small" type="button"
-            aria-busy={visibleRegistryState?.status === 'loading'} disabled={visibleRegistryState?.status === 'loading'}
+            aria-busy={visibleRegistryState?.status === 'loading' || registryActionPending.current}
+            disabled={visibleRegistryState?.status === 'loading' || registryActionPending.current}
             onClick={() => void selectClientRegistry()}>
             {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading : t.mcpRegistrySelect}
           </button>}
