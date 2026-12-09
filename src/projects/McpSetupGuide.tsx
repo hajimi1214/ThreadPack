@@ -8,6 +8,9 @@ import { buildMcpCheckCommand } from './mcp-check-command';
 import type { McpCommandShell } from './mcp-client-command';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
+type CliInstallMode = 'path' | 'bundle';
+
+const RELEASES_URL = 'https://github.com/hajimi1214/ThreadPack/releases';
 
 const configurationLocationKeys: Record<ClientTarget, TranslationKey> = {
   codex: 'mcpSetupLocationCodex',
@@ -111,7 +114,10 @@ function codexConfiguration(command: string, args: string[]): string {
 
 export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, onAutoOpenHandled }: Props) {
   const [target, setTarget] = useState<ClientTarget>('codex');
+  const [installMode, setInstallMode] = useState<CliInstallMode>('path');
   const [command, setCommand] = useState('threadpack');
+  const [nodeCommand, setNodeCommand] = useState('node');
+  const [bundlePath, setBundlePath] = useState('');
   const [backupPath, setBackupPath] = useState('');
   const [inboxPath, setInboxPath] = useState('');
   const [connectionLogPath, setConnectionLogPath] = useState('');
@@ -148,6 +154,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const resetCheckCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
+  const runtimeCommand = installMode === 'bundle' ? nodeCommand.trim() : command.trim();
+  const runtimePrefixArgs = useMemo(() => installMode === 'bundle' && bundlePath.trim() ? [bundlePath.trim()] : [],
+    [bundlePath, installMode]);
   const args = useMemo(() => {
     const result = ['mcp', '--backup', backupPath.trim(), '--project-id', projectId];
     if (inboxPath.trim()) result.push('--inbox', inboxPath.trim());
@@ -159,15 +168,17 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     } else result.push('--read-only');
     return result;
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientRegistryPath, clientTokenEnvironment, connectionLogPath, inboxPath, projectId, resolvedClientId]);
-  const checkCommand = useMemo(() => buildMcpCheckCommand(command.trim() || 'threadpack', args, checkShell),
-    [args, checkShell, command]);
+  const configuredArgs = useMemo(() => [...runtimePrefixArgs, ...args], [args, runtimePrefixArgs]);
+  const checkCommand = useMemo(() => buildMcpCheckCommand(runtimeCommand, args, checkShell, runtimePrefixArgs),
+    [args, checkShell, runtimeCommand, runtimePrefixArgs]);
   const configuration = useMemo(() => target === 'codex'
-    ? codexConfiguration(command.trim() || 'threadpack', args)
-    : jsonConfiguration(command.trim() || 'threadpack', args),
-  [args, command, target]);
+    ? codexConfiguration(runtimeCommand, configuredArgs)
+    : jsonConfiguration(runtimeCommand, configuredArgs),
+  [configuredArgs, runtimeCommand, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim()));
-  const ready = !!command.trim() && !!backupPath.trim() && authReady;
+  const installReady = installMode === 'bundle' ? !!runtimeCommand && runtimePrefixArgs.length === 1 : !!runtimeCommand;
+  const ready = installReady && !!backupPath.trim() && authReady;
   const copyContext = JSON.stringify([projectId, ready, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
@@ -452,7 +463,18 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           <option value="generic">Generic · mcpServers JSON</option>
         </select></label>
         <p className="mcp-setup-note" role="note">{t.mcpSetupLocationTitle} {t[configurationLocationKeys[target]]}</p>
-        <label><span>{t.mcpSetupCommand}</span><input value={command} onChange={event => setCommand(event.target.value)} autoComplete="off" /></label>
+        <label><span>{t.mcpSetupCommandMode}</span><select value={installMode} onChange={event => setInstallMode(event.target.value as CliInstallMode)}>
+          <option value="path">{t.mcpSetupCommandModePath}</option>
+          <option value="bundle">{t.mcpSetupCommandModeBundle}</option>
+        </select></label>
+        {installMode === 'path'
+          ? <label><span>{t.mcpSetupCommand}</span><input value={command} onChange={event => setCommand(event.target.value)} autoComplete="off" /></label>
+          : <>
+            <label><span>{t.mcpSetupNodeCommand}</span><input value={nodeCommand} onChange={event => setNodeCommand(event.target.value)} autoComplete="off" /></label>
+            <label><span>{t.mcpSetupBundlePath}</span><input value={bundlePath} onChange={event => setBundlePath(event.target.value)} placeholder={t.mcpSetupBundlePathPlaceholder} autoComplete="off" /></label>
+            <p className="mcp-setup-note">{t.mcpSetupBundleHint}</p>
+          </>}
+        <a href={RELEASES_URL} target="_blank" rel="noreferrer">{t.mcpSetupDownloadRelease}</a>
         <label><span>{t.mcpSetupBackup}</span><input value={backupPath} onChange={event => setBackupPath(event.target.value)} placeholder={t.mcpSetupBackupPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupInbox}</span><input value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
@@ -559,7 +581,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       </section>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
-      <McpClientCommandGuide projectId={projectId} executable={command.trim()} registryPath={clientRegistryPath.trim()}
+      <McpClientCommandGuide projectId={projectId} executable={installReady ? runtimeCommand : ''}
+        prefixArgs={runtimePrefixArgs} registryPath={clientRegistryPath.trim()}
         clientId={resolvedClientId} allowCandidateUpdates={allowCandidates} allowTaskCoordination={allowTaskCoordination} t={t} />
       <details className="mcp-reading-guide">
         <summary>{t.mcpReadingTitle}</summary>

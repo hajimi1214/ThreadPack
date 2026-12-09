@@ -5,6 +5,7 @@ export interface McpClientCommandInput {
   operation: McpClientOperation;
   shell: McpCommandShell;
   executable: string;
+  prefixArgs?: readonly string[];
   registryPath: string;
   clientId: string;
   projectId: string;
@@ -29,7 +30,7 @@ const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const UNSUPPORTED_INPUT = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u;
 // PowerShell can hand .cmd/.bat shims to cmd.exe, which parses arguments again.
 // Use a conservative text format; preserve other valid inputs only in argv JSON.
-const POWERSHELL_TEXT = /^[\p{L}\p{N} _.:/\\-]+$/u;
+const POWERSHELL_TEXT = /^[\p{L}\p{N} _.:/\\=-]+$/u;
 const OPERATIONS: readonly string[] = ['issue', 'list', 'rotate', 'revoke'];
 const SHELLS: readonly string[] = ['powershell', 'posix'];
 
@@ -48,17 +49,19 @@ export function renderMcpShellCommand(executable: string, args: readonly string[
 
 export function buildMcpClientCommand(input: McpClientCommandInput): McpClientCommandResult {
   const { executable, registryPath, clientId, projectId } = input;
+  const prefixArgs = input.prefixArgs ?? [];
   if (!executable.trim()) return { ok: false, reason: 'missing-command' };
   if (!registryPath.trim()) return { ok: false, reason: 'missing-registry' };
   if (!OPERATIONS.includes(input.operation) || !SHELLS.includes(input.shell)
-    || [executable, registryPath, clientId, projectId].some(value => value.length > 4096 || UNSUPPORTED_INPUT.test(value))) {
+    || [executable, registryPath, clientId, projectId, ...prefixArgs]
+      .some(value => value.length > 4096 || UNSUPPORTED_INPUT.test(value))) {
     return { ok: false, reason: 'unsupported-input' };
   }
   if (!PROJECT_ID.test(projectId)) return { ok: false, reason: 'invalid-project-id' };
   if (input.operation !== 'list' && !CLIENT_ID.test(clientId)) return { ok: false, reason: 'invalid-client-id' };
   if (/[\\/]$/u.test(registryPath)) return { ok: false, reason: 'registry-is-directory' };
 
-  const args = ['mcp-client', input.operation, `--registry=${registryPath}`, '--project-id', projectId];
+  const args = [...prefixArgs, 'mcp-client', input.operation, `--registry=${registryPath}`, '--project-id', projectId];
   if (input.operation !== 'list') args.push('--id', clientId);
   if (input.operation === 'issue') {
     if (input.allowCandidateUpdates) args.push('--allow-candidate-updates');

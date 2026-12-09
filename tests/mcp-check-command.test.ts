@@ -27,6 +27,16 @@ test('MCP check invocation reuses configured arguments and permissions without e
   assert.ok(result.shellText?.startsWith("'threadpack' 'mcp' '--check'"));
 });
 
+test('MCP check invocation places a downloaded standalone CLI path before the command', () => {
+  const bundlePath = 'C:\\Program Files\\ThreadPack\\threadpack-1.7.1.mjs';
+  const result = buildMcpCheckCommand('node', configuredArgs, 'posix', [bundlePath]);
+  const expectedArgs = [bundlePath, 'mcp', '--check', ...configuredArgs.slice(1)];
+
+  assert.deepEqual(result.args, expectedArgs);
+  assert.deepEqual(JSON.parse(result.argvJson), { executable: 'node', args: expectedArgs });
+  assert.ok(result.shellText?.startsWith(`'node' '${bundlePath}' 'mcp' '--check'`));
+});
+
 test('PowerShell uses the existing argv fallback for paths that need complex quoting', () => {
   const args = ['mcp', '--check', '--backup', "C:\\Synthetic\\O'Brien & data.jsonl"];
   const result = buildMcpCheckCommand('threadpack', args.slice(0, 1).concat(args.slice(2)), 'powershell');
@@ -40,7 +50,9 @@ test('PowerShell uses the existing argv fallback for paths that need complex quo
 
 test('MCP check guidance is present in all supported locales', () => {
   const keys = ['mcpSetupCheckTitle', 'mcpSetupCheckTokenEnvironment', 'mcpSetupCheckShell', 'mcpSetupCheckPreview', 'mcpSetupCheckArguments', 'mcpSetupCopyCheckCommand',
-    'mcpSetupCopyCheckArguments', 'mcpSetupCheckCopied'] as const;
+    'mcpSetupCopyCheckArguments', 'mcpSetupCheckCopied', 'mcpSetupCommandMode', 'mcpSetupCommandModePath',
+    'mcpSetupCommandModeBundle', 'mcpSetupNodeCommand', 'mcpSetupBundlePath', 'mcpSetupBundlePathPlaceholder',
+    'mcpSetupBundleHint', 'mcpSetupDownloadRelease'] as const;
   for (const language of SUPPORTED_LANGUAGES) {
     const localized = dictionary(language.code);
     for (const key of keys) assert.equal(typeof localized[key], 'string', `${language.code}: ${key}`);

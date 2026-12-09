@@ -6,6 +6,7 @@ import type { McpClientCommandError, McpClientOperation, McpCommandShell } from 
 interface Props {
   projectId: string;
   executable: string;
+  prefixArgs?: string[];
   registryPath: string;
   clientId: string;
   allowCandidateUpdates: boolean;
@@ -22,13 +23,13 @@ const errorKeys: Record<McpClientCommandError, TranslationKey> = {
   'registry-is-directory': 'mcpClientCommandRegistryDirectory',
 };
 
-export default function McpClientCommandGuide({ projectId, executable, registryPath, clientId,
+export default function McpClientCommandGuide({ projectId, executable, prefixArgs, registryPath, clientId,
   allowCandidateUpdates, allowTaskCoordination, t }: Props) {
   const [operation, setOperation] = useState<McpClientOperation>('list');
   const [shell, setShell] = useState<McpCommandShell>('powershell');
-  const result = useMemo(() => buildMcpClientCommand({ operation, shell, executable, registryPath,
+  const result = useMemo(() => buildMcpClientCommand({ operation, shell, executable, prefixArgs, registryPath,
     clientId, projectId, allowCandidateUpdates, allowTaskCoordination }),
-  [operation, shell, executable, registryPath, clientId, projectId, allowCandidateUpdates, allowTaskCoordination]);
+  [operation, shell, executable, prefixArgs, registryPath, clientId, projectId, allowCandidateUpdates, allowTaskCoordination]);
 
   return <details className="mcp-client-command-guide">
     <summary>{t.mcpClientCommandTitle}</summary>

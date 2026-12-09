@@ -36,6 +36,17 @@ test('client command arguments bind every operation to its exact project and pre
   assert.equal(JSON.stringify(withIgnoredToken).includes('synthetic-secret-never-forwarded'), false);
 });
 
+test('client helper command places a downloaded standalone CLI path before mcp-client', () => {
+  const bundlePath = 'C:\\Program Files\\ThreadPack\\threadpack-1.7.1.mjs';
+  const result = command({ executable: 'node', prefixArgs: [bundlePath], shell: 'posix' });
+
+  assert.deepEqual(result.args, [bundlePath, 'mcp-client', 'list', '--registry=C:\\Synthetic Credentials\\registry.json',
+    '--project-id', base.projectId]);
+  assert.deepEqual(JSON.parse(result.argvJson), { executable: 'node', args: result.args });
+  assert.equal(result.shellText,
+    `'node' '${bundlePath}' 'mcp-client' 'list' '--registry=C:\\Synthetic Credentials\\registry.json' '--project-id' '${base.projectId}'`);
+});
+
 test('client command validation rejects invalid identities, unsafe controls and directory paths without runnable output', () => {
   const invalid: [Partial<McpClientCommandInput>, string][] = [
     [{ executable: ' ' }, 'missing-command'], [{ registryPath: '' }, 'missing-registry'],
