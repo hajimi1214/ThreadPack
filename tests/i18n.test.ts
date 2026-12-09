@@ -9,6 +9,11 @@ test('all five interface languages have a complete nonblank dictionary', () => {
     const translated = dictionary(language.code);
     assert.deepEqual(Object.keys(translated).sort(), expected);
     for (const [key, value] of Object.entries(translated)) assert.ok(value.trim(), `${language.code}: ${key}`);
+    const targetVersion = new Intl.NumberFormat(language.code).format(9);
+    const migrationPreview = translated.projectBackupMigrationPreview
+      .replace('{aiConfirmed}', '0').replace('{targetVersion}', targetVersion);
+    assert.ok(migrationPreview.includes(`v${targetVersion}`), `${language.code}: migration target version`);
+    assert.ok(!migrationPreview.includes('{targetVersion}'), `${language.code}: unresolved migration target version`);
     assert.equal(htmlLanguage(language.code), language.htmlLang);
   }
 });
