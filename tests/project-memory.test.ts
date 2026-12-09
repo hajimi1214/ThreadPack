@@ -8,7 +8,7 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
+import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry, visibleProjectTaskClaimEvents } from '../src/projects/store';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -53,6 +53,24 @@ test('task claim history distinguishes active, replaced, released, expired, and 
   ]) {
     assert.equal(deriveProjectTaskClaimState(event, event.id, ineligibleTask, 1000), 'task-ineligible');
   }
+});
+
+test('task claim visibility retains an older active claim beyond the recent event window', () => {
+  const olderActiveClaim: ProjectTaskClaimEvent = {
+    key: 'project\0old-claim-event', id: 'old-claim-event', projectId: 'project', claimId: 'old-claim', taskId: 'task',
+    client: 'codex', idempotencyKey: 'old-claim', action: 'claimed', createdAt: 1, leaseSeconds: 3600, expiresAt: 3_600_001,
+  };
+  const newerReleasedEvents = Array.from({ length: 100 }, (_, index): ProjectTaskClaimEvent => ({
+    key: `project\0released-${index + 1}`, id: `released-${index + 1}`, projectId: 'project',
+    claimId: `claim-${index + 1}`, taskId: 'task', client: 'codex', idempotencyKey: `released-${index + 1}`,
+    action: 'released', createdAt: index + 2,
+  }));
+
+  const visible = visibleProjectTaskClaimEvents([olderActiveClaim, ...newerReleasedEvents], 100);
+
+  assert.deepEqual(visible.map(event => event.id), [
+    ...newerReleasedEvents.map(event => event.id).reverse(), olderActiveClaim.id,
+  ]);
 });
 
 test('restore checkpoint summaries include only inactive resumable staging metadata', () => {

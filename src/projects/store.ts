@@ -3000,6 +3000,17 @@ function latestTaskClaimEvents(events: ProjectTaskClaimEvent[]): Map<string, Pro
   return latest;
 }
 
+export function visibleProjectTaskClaimEvents(events: ProjectTaskClaimEvent[], now: number): ProjectTaskClaimEvent[] {
+  const visible = new Map([...events]
+    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
+    .slice(0, 100)
+    .map(event => [event.id, event]));
+  for (const event of latestTaskClaimEvents(events).values()) {
+    if (event.action !== 'released' && (event.expiresAt ?? 0) > now) visible.set(event.id, event);
+  }
+  return [...visible.values()].sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id));
+}
+
 export function deriveProjectTaskClaimState(
   event: ProjectTaskClaimEvent,
   latestEventId: string | undefined,
@@ -3161,9 +3172,7 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
   const tasks = new Map(facts.filter(fact => fact.category === 'task').map(fact => [fact.id, fact]));
   const now = Date.now();
   const latest = latestTaskClaimEvents(events);
-  return events
-    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
-    .slice(0, 100)
+  return visibleProjectTaskClaimEvents(events, now)
     .map(event => {
       const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, tasks.get(event.taskId), now);
       return {
