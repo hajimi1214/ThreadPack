@@ -440,6 +440,21 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }
 
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    const scope = { projectId: selectedProjectId, generation: selectionGeneration };
+    let active = true;
+    const refreshWhenVisible = () => {
+      if (!active || document.visibilityState !== 'visible' || !currentSelection(scope)) return;
+      void refreshTaskClaims(scope).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [selectedProjectId, selectionGeneration]);
+
   function retryCoordinationRead() {
     if (busy || !selectedProjectId) return;
     setError('');
