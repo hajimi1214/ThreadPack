@@ -298,7 +298,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupTokenWarning: 'L’extrait contient uniquement le nom de la variable. Fournissez sa valeur au processus client via un wrapper local protégé ou un gestionnaire de secrets, puis redémarrez le client. ThreadPack n’intègre pas de jeton client à la configuration générée et ne le copie pas dans le presse-papiers.',
   mcpSetupSnippet: 'Extrait de configuration', mcpSetupFillPaths: 'Saisissez la commande CLI et le chemin complet de la sauvegarde.',
   mcpSetupFillAuth: 'Renseignez l’identifiant client, le chemin du registre et un nom de variable d’environnement THREADPACK_ valide pour le jeton.',
-  mcpSetupCopy: 'Copier l’extrait', mcpSetupCopied: 'Copié', mcpSetupUnverified: 'Exemple uniquement. Vérifiez le format avec votre version du client, puis lancez threadpack mcp --check avec les mêmes paramètres. Cela ne connecte ni ne teste le client.',
+  mcpSetupCopy: 'Copier l’extrait', mcpSetupCopied: 'Copié', mcpSetupManualCopyHint: 'Texte sélectionné. Appuyez sur Ctrl/Cmd+C pour le copier manuellement.', mcpSetupUnverified: 'Exemple uniquement. Vérifiez le format avec votre version du client, puis lancez threadpack mcp --check avec les mêmes paramètres. Cela ne connecte ni ne teste le client.',
   mcpRegistryTitle: 'Registre local des clients',
   mcpRegistryDescription: 'Choisissez un registre pour consulter les clients de ce projet. Les identifiants sont partiellement masqués ; les jetons et chemins complets ne sont jamais affichés.',
   mcpRegistryReadOnly: 'Cette vue affiche les inscriptions et autorisations enregistrées, pas la connexion en direct. Toute modification nécessite une confirmation dans une boîte de dialogue système.',

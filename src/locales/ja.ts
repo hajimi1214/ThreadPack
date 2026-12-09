@@ -190,7 +190,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupTokenWarning: '設定片には変数名だけが含まれます。保護されたローカルラッパーまたはシークレット管理機能を使って値をクライアントプロセスに渡し、クライアントを再起動してください。ThreadPack はクライアントトークンを生成設定に埋め込まず、クリップボードにもコピーしません。',
   mcpSetupSnippet: '設定例', mcpSetupFillPaths: 'CLI コマンドとバックアップのフルパスを入力してください。',
   mcpSetupFillAuth: 'クライアント ID、レジストリのパス、有効な THREADPACK_ トークン環境変数名を入力してください。',
-  mcpSetupCopy: '設定例をコピー', mcpSetupCopied: 'コピーしました', mcpSetupUnverified: 'これは設定例です。クライアントのバージョンに合う形式を確認し、同じ設定で threadpack mcp --check を実行してください。クライアントへの接続やテストは行いません。',
+  mcpSetupCopy: '設定例をコピー', mcpSetupCopied: 'コピーしました', mcpSetupManualCopyHint: 'テキストを選択しました。Ctrl/Cmd+C を押して手動でコピーしてください。', mcpSetupUnverified: 'これは設定例です。クライアントのバージョンに合う形式を確認し、同じ設定で threadpack mcp --check を実行してください。クライアントへの接続やテストは行いません。',
   mcpRegistryTitle: 'ローカルクライアントレジストリ',
   mcpRegistryDescription: 'レジストリを選択して、このプロジェクトのクライアントを確認します。クライアント ID は一部を隠し、トークンや完全なファイルパスは表示しません。',
   mcpRegistryReadOnly: '保存された登録情報と権限のみを表示し、接続中かどうかは示しません。変更にはシステムダイアログでの確認が必要です。',

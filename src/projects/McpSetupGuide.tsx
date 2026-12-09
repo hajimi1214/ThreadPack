@@ -146,6 +146,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const registryRequest = useRef(0);
   const setupDetails = useRef<HTMLDetailsElement>(null);
   const setupSummary = useRef<HTMLElement>(null);
+  const configurationOutput = useRef<HTMLTextAreaElement>(null);
+  const checkCommandOutput = useRef<HTMLTextAreaElement>(null);
+  const checkArgumentsOutput = useRef<HTMLTextAreaElement>(null);
   const didAutoOpen = useRef(false);
   const currentProjectId = useRef(projectId);
   currentProjectId.current = projectId;
@@ -501,7 +504,11 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         setCopyState('idle');
       }, 1800);
     } catch {
-      if (isCurrent()) setCopyState('error');
+      if (isCurrent()) {
+        setCopyState('error');
+        configurationOutput.current?.focus();
+        configurationOutput.current?.select();
+      }
     } finally {
       if (isCurrent()) copyPending.current = false;
     }
@@ -527,7 +534,12 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         setCheckCopyState('idle');
       }, 1800);
     } catch {
-      if (isCurrent()) setCheckCopyState('error');
+      if (isCurrent()) {
+        setCheckCopyState('error');
+        const output = checkCommand.shellText === null ? checkArgumentsOutput.current : checkCommandOutput.current;
+        output?.focus();
+        output?.select();
+      }
     } finally {
       if (isCurrent()) checkCopyPending.current = false;
     }
@@ -690,7 +702,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         <label><input type="checkbox" checked={allowTaskCoordination} onChange={event => setAllowTaskCoordination(event.target.checked)} />{t.mcpSetupTaskPermission}</label>
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
-      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
+      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea ref={configurationOutput} aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <section className="mcp-setup-check" aria-labelledby="mcp-setup-check-heading">
         <h3 id="mcp-setup-check-heading">{t.mcpSetupCheckTitle}</h3>
         {authenticated && authReady && <p className="mcp-setup-note">{t.mcpSetupCheckTokenEnvironment.replace('{name}', clientTokenEnvironment.trim())}</p>}
@@ -698,17 +710,19 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           <option value="powershell">PowerShell</option><option value="posix">POSIX sh</option>
         </select></label>
         {ready && checkCommand.shellFallback && <p role="status">{t.mcpClientCommandFallback}</p>}
-        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckPreview}</span><textarea aria-label={t.mcpSetupCheckPreview} readOnly wrap="soft"
+        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckPreview}</span><textarea ref={checkCommandOutput} aria-label={t.mcpSetupCheckPreview} readOnly wrap="soft"
           value={ready ? checkCommand.shellText ?? '' : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={4} /></label>
-        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckArguments}</span><textarea aria-label={t.mcpSetupCheckArguments} readOnly wrap="soft"
+        <label className="mcp-setup-output-label"><span>{t.mcpSetupCheckArguments}</span><textarea ref={checkArgumentsOutput} aria-label={t.mcpSetupCheckArguments} readOnly wrap="soft"
           value={ready ? checkCommand.argvJson : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={10} /></label>
         <button className="button secondary small" type="button" data-state={checkCopyState} aria-busy={checkCopyState === 'pending'}
           disabled={!ready || checkCopyState === 'pending'} onClick={() => void copyCheckCommand()}>
           <Copy size={13} />{checkCopyState === 'pending' ? t.copying : checkCopyState === 'success' ? t.mcpSetupCheckCopied
-            : checkCopyState === 'error' ? t.copyFailed : checkCommand.shellFallback ? t.mcpSetupCopyCheckArguments : t.mcpSetupCopyCheckCommand}
+            : checkCopyState === 'error' ? t.mcpSetupManualCopyHint : checkCommand.shellFallback ? t.mcpSetupCopyCheckArguments : t.mcpSetupCopyCheckCommand}
         </button>
+        {checkCopyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
       </section>
-      <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
+      <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.mcpSetupManualCopyHint : t.mcpSetupCopy}</button>
+      {copyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
       <McpClientCommandGuide projectId={projectId} executable={installReady ? runtimeCommand : ''}
         prefixArgs={runtimePrefixArgs} registryPath={clientRegistryPath.trim()}

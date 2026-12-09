@@ -298,7 +298,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupTokenWarning: 'El fragmento solo contiene el nombre de la variable. Proporciona su valor al proceso del cliente mediante un envoltorio local protegido o un gestor de secretos y reinicia el cliente. ThreadPack no incluye tokens de cliente en la configuración generada ni los copia al portapapeles.',
   mcpSetupSnippet: 'Fragmento de configuración', mcpSetupFillPaths: 'Introduce el comando CLI y la ruta completa de la copia.',
   mcpSetupFillAuth: 'Completa el ID del cliente, la ruta del registro y un nombre válido de variable de entorno THREADPACK_ para el token.',
-  mcpSetupCopy: 'Copiar fragmento', mcpSetupCopied: 'Copiado', mcpSetupUnverified: 'Solo es un ejemplo. Confirma el formato para tu versión del cliente y ejecuta threadpack mcp --check con los mismos ajustes. Esto no conecta ni prueba el cliente.',
+  mcpSetupCopy: 'Copiar fragmento', mcpSetupCopied: 'Copiado', mcpSetupManualCopyHint: 'Texto seleccionado. Pulsa Ctrl/Cmd+C para copiarlo manualmente.', mcpSetupUnverified: 'Solo es un ejemplo. Confirma el formato para tu versión del cliente y ejecuta threadpack mcp --check con los mismos ajustes. Esto no conecta ni prueba el cliente.',
   mcpRegistryTitle: 'Registro local de clientes',
   mcpRegistryDescription: 'Elige un registro para consultar los clientes de este proyecto. Los ID se muestran parcialmente ocultos; nunca se muestran tokens ni rutas completas.',
   mcpRegistryReadOnly: 'Esta vista muestra los registros y permisos guardados, no el estado de conexión. Cualquier cambio requiere confirmación en un diálogo del sistema.',

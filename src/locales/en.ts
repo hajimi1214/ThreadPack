@@ -188,7 +188,7 @@ const en = {
   mcpSetupTokenWarning: 'The snippet contains only the variable name. Make its value available to the client process through a protected local wrapper or secret manager, then restart the client. ThreadPack does not embed client tokens in generated configuration or copy them to the clipboard.',
   mcpSetupSnippet: 'Configuration snippet', mcpSetupFillPaths: 'Enter the CLI command and full backup path to generate a snippet.',
   mcpSetupFillAuth: 'Complete the client ID, registry path and valid THREADPACK_ token environment variable name.',
-  mcpSetupCopy: 'Copy snippet', mcpSetupCopied: 'Copied', mcpSetupUnverified: 'Example only. Confirm this format against your client version, then run threadpack mcp --check with the same settings. This does not connect or test the client.',
+  mcpSetupCopy: 'Copy snippet', mcpSetupCopied: 'Copied', mcpSetupManualCopyHint: 'Text selected. Press Ctrl/Cmd+C to copy it manually.', mcpSetupUnverified: 'Example only. Confirm this format against your client version, then run threadpack mcp --check with the same settings. This does not connect or test the client.',
   mcpRegistryTitle: 'Local client registry',
   mcpRegistryDescription: 'Choose a registry to inspect clients for this project. Client IDs are partially hidden; tokens and full file paths are never shown.',
   mcpRegistryReadOnly: 'This shows stored registration and permission records, not live connection status. Changes require confirmation in a system dialog.',
