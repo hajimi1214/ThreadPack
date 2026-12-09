@@ -315,6 +315,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       setCredentialAction({ projectId, operation: 'rotate', status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setRegistryState(null);
         setCredentialAction({ projectId, operation: 'rotate', status: 'error' });
       }
     } finally {
@@ -353,6 +354,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
       setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setRegistryState(null);
         setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'error' });
       }
     } finally {
