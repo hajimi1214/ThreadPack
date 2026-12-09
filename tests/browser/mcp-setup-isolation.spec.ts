@@ -191,6 +191,7 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
         listProjectClients: (projectId: string) => Promise<unknown>;
         issueProjectClient: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
         rotateProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+        updateProjectClientPermissions: (projectId: string, clientHandle: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
         revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
       };
       mcpManagedActions: Array<{ operation: 'issue' | 'rotate' | 'revoke'; clientHandle?: string }>;
@@ -226,6 +227,12 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
         }
         return { status: 'rotated', client: summary(projectId, 'ne••••nt', 'E'.repeat(43), 1_900_000_000_000) };
       },
+      updateProjectClientPermissions: async (projectId, clientHandle, candidateUpdates, taskCoordination) => ({
+        status: 'updated',
+        client: { ...summary(projectId, 'co••••ex', clientHandle, 1_800_000_000_000), permissions: {
+          readProject: true, candidateUpdates, taskCoordination,
+        } },
+      }),
       revokeProjectClient: async (_projectId, clientHandle) => {
         state.mcpManagedActions.push({ operation: 'revoke', clientHandle });
         return { status: 'revoked', maskedId: 'ne••••nt', revokedAt: 2_000_000_000_000 };
@@ -242,6 +249,16 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
   await expect(guide.locator('.mcp-registry-client')).toHaveCount(2);
 
   await guide.getByLabel('New client ID', { exact: true }).fill('new-client');
+  await oldRows[0].getByRole('button', { name: 'Edit permissions', exact: true }).click();
+  await expect(guide.getByRole('button', { name: 'Select registry', exact: true })).toBeDisabled();
+  await expect(guide.getByRole('button', { name: 'Issue credential', exact: true })).toBeDisabled();
+  await expect(oldRows[1].getByRole('button', { name: 'Rotate token', exact: true })).toBeDisabled();
+  await expect(oldRows[1].getByRole('button', { name: 'Revoke access', exact: true })).toBeDisabled();
+  await oldRows[0].getByLabel('Candidate updates', { exact: true }).check();
+  await expect(oldRows[0].getByRole('button', { name: 'Save permissions', exact: true })).toBeEnabled();
+  await expect(oldRows[0].getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
+  await oldRows[0].getByRole('button', { name: 'Cancel', exact: true }).click();
+
   await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
   const selectRegistry = guide.getByRole('button', { name: 'Select registry', exact: true });
   await expect.poll(async () => page.evaluate(() => (window as unknown as Window & {
