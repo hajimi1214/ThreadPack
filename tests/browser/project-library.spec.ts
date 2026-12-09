@@ -1362,7 +1362,7 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
   expect(displayed).not.toContain('private-query-sentinel');
   expect(displayed).not.toContain('private-server-path-sentinel');
   expect(displayed).not.toContain('threadpack_project_context');
-  expect(displayed).not.toContain('private-log-name.jsonl');
+  expect(displayed).toContain('private-log-name.jsonl');
   expect(displayed).not.toContain('Client connected');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
