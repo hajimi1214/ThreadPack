@@ -20,6 +20,14 @@ interface SupportEventTransport {
   subscribe(listener: (value: unknown) => void): () => void;
 }
 
+interface SupportEventStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const SUPPORT_EVENT_STORAGE_KEY = 'threadpack-support-events-v1';
+const SUPPORT_EVENT_STORAGE_RECORD_LIMIT = 128;
+
 function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const event = value as Record<string, unknown>;
@@ -34,14 +42,35 @@ export function createSupportEventLog(
   limit = SUPPORT_EVENT_LOG_LIMIT,
   now: () => number = Date.now,
   transport?: SupportEventTransport,
+  storage?: SupportEventStorage,
 ) {
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('The support event log limit must be a positive integer.');
   const events: SupportRuntimeEvent[] = [];
   const listeners = new Set<() => void>();
 
+  if (storage) {
+    try {
+      const stored = storage.getItem(SUPPORT_EVENT_STORAGE_KEY);
+      if (stored && stored.length <= limit * SUPPORT_EVENT_STORAGE_RECORD_LIMIT) {
+        const parsed: unknown = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          events.push(...parsed.filter(isSupportRuntimeEvent).slice(-limit)
+            .map(event => ({ occurredAt: event.occurredAt, code: event.code })));
+        }
+      }
+    } catch {
+      // Storage may be disabled or contain data from an interrupted write.
+    }
+  }
+
   function append(event: SupportRuntimeEvent) {
     events.push({ occurredAt: event.occurredAt, code: event.code });
     if (events.length > limit) events.splice(0, events.length - limit);
+    try {
+      storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
+    } catch {
+      // Storage failure must not suppress this page's in-memory support snapshot.
+    }
     for (const listener of listeners) listener();
   }
 
@@ -89,7 +118,17 @@ function createSupportEventTransport(): SupportEventTransport | undefined {
   }
 }
 
-const supportEventLog = createSupportEventLog(SUPPORT_EVENT_LOG_LIMIT, Date.now, createSupportEventTransport());
+function createSupportEventStorage(): SupportEventStorage | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+const supportEventLog = createSupportEventLog(
+  SUPPORT_EVENT_LOG_LIMIT, Date.now, createSupportEventTransport(), createSupportEventStorage(),
+);
 const installedTargets = new WeakSet<Window>();
 
 export function recordSupportEvent(code: SupportEventCode): void {

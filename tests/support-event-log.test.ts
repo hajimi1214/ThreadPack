@@ -100,3 +100,47 @@ test('support event logs share only validated bounded events without forwarding 
   assert.equal(secondNotifications, 3);
   assert.equal(publishCounts[1], 0);
 });
+
+test('support event logs restore only bounded allowlisted session events after reload', () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem(key: string) { return values.get(key) ?? null; },
+    setItem(key: string, value: string) { values.set(key, value); },
+  };
+  let currentTime = Date.parse('2026-12-02T00:00:00.000Z');
+  const firstPage = createSupportEventLog(2, () => currentTime, undefined, storage);
+  firstPage.record('runtime.javascript_error');
+  currentTime += 1000;
+  firstPage.record('workbench.operation_error');
+  currentTime += 1000;
+  firstPage.record('project_memory.operation_error');
+
+  const restoredPage = createSupportEventLog(2, () => currentTime, undefined, storage);
+  assert.deepEqual(restoredPage.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:01.000Z', code: 'workbench.operation_error' },
+    { occurredAt: '2026-12-02T00:00:02.000Z', code: 'project_memory.operation_error' },
+  ]);
+  const persisted = JSON.parse([...values.values()][0]!) as unknown[];
+  assert.equal(persisted.length, 2);
+  assert.deepEqual(Object.keys(persisted[0] as object).sort(), ['code', 'occurredAt']);
+
+  values.set([...values.keys()][0]!, JSON.stringify([
+    { occurredAt: '2026-12-02T00:00:03.000Z', code: 'runtime.unhandled_rejection' },
+    { occurredAt: 'not-a-date', code: 'runtime.javascript_error' },
+    { occurredAt: '2026-12-02T00:00:05.000Z', code: 'runtime.javascript_error', detail: 'private' },
+  ]));
+  const validatedPage = createSupportEventLog(2, () => currentTime, undefined, storage);
+  assert.deepEqual(validatedPage.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:03.000Z', code: 'runtime.unhandled_rejection' },
+  ]);
+});
+
+test('support event storage failures keep the current page event in memory', () => {
+  const unavailableStorage = {
+    getItem() { throw new Error('storage unavailable'); },
+    setItem() { throw new Error('storage quota exceeded'); },
+  };
+  const log = createSupportEventLog(2, () => Date.parse('2026-12-02T00:00:00.000Z'), undefined, unavailableStorage);
+  log.record('runtime.javascript_error');
+  assert.deepEqual(log.snapshot(), [{ occurredAt: '2026-12-02T00:00:00.000Z', code: 'runtime.javascript_error' }]);
+});
