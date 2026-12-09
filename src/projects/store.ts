@@ -2965,14 +2965,15 @@ function validUpdateProposal(value: unknown, projectId: string): ProjectUpdatePr
   return proposal;
 }
 
-function validateTaskClaimEvent(value: unknown, projectId: string, allowLocalUserRelease = false): ProjectTaskClaimEvent {
+function validateTaskClaimEvent(value: unknown, projectId: string, allowLocalUserActor = false): ProjectTaskClaimEvent {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200
     || value.projectId !== projectId || typeof value.claimId !== 'string' || !value.claimId || value.claimId.length > 200
     || typeof value.taskId !== 'string' || !value.taskId || value.taskId.length > 200
     || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
+    || value.client.trim() === 'local-user' && !allowLocalUserActor
     || typeof value.idempotencyKey !== 'string' || !value.idempotencyKey.trim() || value.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(value.action as string)
-    || value.releasedBy !== undefined && (value.releasedBy !== 'local-user' || value.action !== 'released' || !allowLocalUserRelease)
+    || value.releasedBy !== undefined && (value.releasedBy !== 'local-user' || value.action !== 'released' || !allowLocalUserActor)
     || !Number.isSafeInteger(value.createdAt)
     || value.action === 'released' && value.expiresAt !== undefined
     || value.action !== 'released' && (!Number.isSafeInteger(value.leaseSeconds) || (value.leaseSeconds as number) < 60 || (value.leaseSeconds as number) > 900
@@ -3036,6 +3037,119 @@ function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: Proje
   if (event.action === 'renewed' && (current.expiresAt ?? 0) <= now) {
     throw new Error('This task claim has expired. Claim the task again before renewing it.');
   }
+}
+
+function validateTaskClaimLease(leaseSeconds: number): void {
+  if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 60 || leaseSeconds > 900) {
+    throw new Error('Choose a task claim duration between 60 and 900 seconds.');
+  }
+}
+
+function isEligibleProjectTask(task: ProjectMemoryFact | undefined): task is ProjectMemoryFact {
+  return !!task && task.category === 'task' && task.status === 'confirmed' && task.conflictsWith.length === 0
+    && task.taskState !== 'done' && task.taskState !== 'blocked';
+}
+
+async function requireTaskCoordinationConnection(projectId: string): Promise<string> {
+  const { project, shared } = await sharedProjectConnection(projectId);
+  if (!project || project.archivedAt !== undefined || project.restoringSince) {
+    throw new Error('This project is unavailable for task coordination.');
+  }
+  if (!shared?.handle) throw new Error('Connect a writable shared project backup before coordinating tasks.');
+  try {
+    if (await shared.handle.queryPermission({ mode: 'readwrite' }) === 'granted' && shared.connectionId) return shared.connectionId;
+  } catch { /* Treat an inaccessible shared handle as a closed coordination gate. */ }
+  throw new Error('Connect a writable shared project backup before coordinating tasks.');
+}
+
+function assertTaskCoordinationProject(
+  project: ProjectRecord | undefined, shared: SharedProjectBackupRecord | undefined, expectedConnectionId: string,
+): asserts project is ProjectRecord {
+  if (!project || project.archivedAt !== undefined || project.restoringSince) {
+    throw new Error('This project is unavailable for task coordination.');
+  }
+  if (!shared?.handle || shared.connectionId !== expectedConnectionId) {
+    throw new Error('The shared project backup changed. Refresh the project before coordinating tasks.');
+  }
+}
+
+export async function claimProjectTask(projectId: string, taskId: string, leaseSeconds: number): Promise<void> {
+  if (!projectId || !taskId || taskId.length > 200) throw new Error('Choose a current project task to claim.');
+  validateTaskClaimLease(leaseSeconds);
+  const connectionId = await requireTaskCoordinationConnection(projectId);
+  await expireProjectMemoryFacts(projectId);
+  const idempotencyKey = `local-user:${makeId()}`;
+  const claimId = `claim-${(await sha256Fingerprint(JSON.stringify([projectId, 'local-user', idempotencyKey, 'lease']))).slice(0, 40)}`;
+  const id = `claim-event-${(await sha256Fingerprint(JSON.stringify([projectId, 'local-user', idempotencyKey]))).slice(0, 40)}`;
+  const key = `${projectId}\0${id}`;
+  await withTransaction(['projects', 'shared', 'memory', 'claims'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const shared = transaction.objectStore('shared');
+    const memory = transaction.objectStore('memory');
+    const claims = transaction.objectStore('claims');
+    const [project, backup, task, events] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(projects.get(projectId)),
+      idbRequest<SharedProjectBackupRecord | undefined>(shared.get(projectId)),
+      idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${taskId}`)),
+      idbRequest<ProjectTaskClaimEvent[]>(claims.index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    assertTaskCoordinationProject(project, backup, connectionId);
+    if (!isEligibleProjectTask(task)) throw new Error('This task is not currently eligible for a claim.');
+    const createdAt = Date.now();
+    const event: ProjectTaskClaimEvent = {
+      key, id, projectId, claimId, taskId, client: 'local-user', idempotencyKey,
+      action: 'claimed', createdAt, leaseSeconds, expiresAt: createdAt + leaseSeconds * 1000,
+    };
+    validateTaskClaimTransition(event, events, createdAt);
+    claims.add(event);
+    touchProject(project, createdAt);
+    projects.put(project);
+  });
+}
+
+export async function renewProjectTaskClaim(
+  projectId: string, claimId: string, expectedEventId: string, leaseSeconds: number,
+): Promise<void> {
+  if (!projectId || !claimId || !expectedEventId || claimId.length > 200 || expectedEventId.length > 200) {
+    throw new Error('Choose a current local task claim to renew.');
+  }
+  validateTaskClaimLease(leaseSeconds);
+  const connectionId = await requireTaskCoordinationConnection(projectId);
+  await expireProjectMemoryFacts(projectId);
+  const idempotencyKey = `local-user:${expectedEventId}:${makeId()}`;
+  const id = `claim-event-${(await sha256Fingerprint(JSON.stringify([projectId, 'local-user', idempotencyKey]))).slice(0, 40)}`;
+  const key = `${projectId}\0${id}`;
+  await withTransaction(['projects', 'shared', 'memory', 'claims'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const shared = transaction.objectStore('shared');
+    const memory = transaction.objectStore('memory');
+    const claims = transaction.objectStore('claims');
+    const [project, backup, events] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(projects.get(projectId)),
+      idbRequest<SharedProjectBackupRecord | undefined>(shared.get(projectId)),
+      idbRequest<ProjectTaskClaimEvent[]>(claims.index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    assertTaskCoordinationProject(project, backup, connectionId);
+    const current = latestTaskClaimEvents(events).get(claimId);
+    if (!current || current.id !== expectedEventId || current.action === 'released') {
+      throw new Error('This task claim changed. Refresh the project before renewing it.');
+    }
+    if (current.client !== 'local-user') throw new Error('Only a local-user task claim can be renewed here.');
+    const now = Date.now();
+    if ((current.expiresAt ?? 0) <= now) throw new Error('This task claim has expired. Claim the task again before renewing it.');
+    const task = await idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${current.taskId}`));
+    if (!isEligibleProjectTask(task)) throw new Error('This task is no longer eligible for renewal.');
+    const createdAt = Math.max(now, current.createdAt + 1);
+    if (createdAt >= (current.expiresAt ?? 0)) throw new Error('This task claim has expired. Claim the task again before renewing it.');
+    const event: ProjectTaskClaimEvent = {
+      key, id, projectId, claimId, taskId: current.taskId, client: 'local-user', idempotencyKey,
+      action: 'renewed', createdAt, leaseSeconds, expiresAt: createdAt + leaseSeconds * 1000,
+    };
+    validateTaskClaimTransition(event, events, createdAt);
+    claims.add(event);
+    touchProject(project, createdAt);
+    projects.put(project);
+  });
 }
 
 export async function listProjectTaskClaims(projectId: string): Promise<ProjectTaskClaim[]> {

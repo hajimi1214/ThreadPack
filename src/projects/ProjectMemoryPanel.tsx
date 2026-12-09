@@ -9,7 +9,7 @@ import {
   rotateProjectTrustKey, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   PROJECT_MEMORY_SESSION_PAGE_SIZE,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, TaskState } from './memory-types';
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
@@ -42,6 +42,11 @@ interface Props {
   lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
   onChanged: () => Promise<void>;
+  taskClaims: ProjectTaskClaim[];
+  taskClaimsReady: boolean;
+  canCoordinateTaskClaims: boolean;
+  taskClaimBusy: boolean;
+  onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -347,7 +352,8 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
   } finally { reader.releaseLock(); }
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
+  taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -1472,6 +1478,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const supersededFact = fact.supersedes ? projectedFacts.find(candidate => candidate.id === fact.supersedes) : undefined;
       const supersedingFact = fact.supersededBy ? projectedFacts.find(candidate => candidate.id === fact.supersededBy) : undefined;
       const reconsideredFact = fact.reconsiders ? projectedFacts.find(candidate => candidate.id === fact.reconsiders) : undefined;
+      const taskEligible = fact.category === 'task' && fact.status === 'confirmed' && fact.conflictsWith.length === 0
+        && fact.taskState !== 'done' && fact.taskState !== 'blocked';
+      const activeTaskClaim = taskClaims.find(claim => claim.taskId === fact.id
+        && ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now());
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -1548,6 +1558,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
+        {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
+          ? <button className="text-button" disabled={!!working || taskClaimBusy}
+            onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim}</button>
+          : <small role="status">{t.projectTaskClaimNeedsBackup}</small>)}
+        {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
+          && <button className="text-button" disabled={!!working || taskClaimBusy}
+            onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}
         {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>

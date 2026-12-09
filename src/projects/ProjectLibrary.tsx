@@ -6,7 +6,7 @@ import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   discardInactiveProjectRestoreCheckpoint, getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus,
   listArchivedProjects, listInactiveProjectRestoreCheckpoints, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
+  claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
   PROJECT_SESSION_PAGE_SIZE,
@@ -741,6 +741,32 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (busy || !canReleaseTaskClaims || claim.projectId !== selectedProjectId || !claim.eventId
       || !isReleasableTaskClaim(claim)) return;
     setClaimReleaseConfirmation(claim);
+  }
+
+  function coordinateTaskClaim(taskId: string, claim?: ProjectTaskClaim) {
+    const projectId = selectedProjectId;
+    if (busy || !projectId || !canReleaseTaskClaims || claim
+      && (claim.projectId !== projectId || claim.taskId !== taskId || claim.client !== 'local-user' || !claim.eventId)) return;
+    const scope = { ...selectionScopeRef.current };
+    if (!currentSelection(scope) || scope.projectId !== projectId) return;
+    void run(claim ? 'task-claim-renew' : 'task-claim-create', async () => {
+      try {
+        if (claim) await renewProjectTaskClaim(projectId, claim.claimId, claim.eventId, 300);
+        else await claimProjectTask(projectId, taskId, 300);
+      } catch (value) {
+        await refreshTaskClaims(scope).catch(() => []);
+        throw value;
+      }
+      if (!currentSelection(scope)) return;
+      await refreshTaskClaims(scope);
+      const status = await refreshProjectMetadata(projectId);
+      if (!currentSelection(scope)) return;
+      if (!status?.connected || status.state !== 'current') {
+        setError(t.projectTaskClaimSyncFailed);
+        return;
+      }
+      notify(claim ? t.projectTaskClaimActionRenewed : t.projectTaskClaimActionClaimed);
+    });
   }
 
   function confirmTaskClaimRelease() {
@@ -1738,7 +1764,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {confirmDeleteProjectId === selectedProject.id && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify} onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
+          taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
+          canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
+          onCoordinateTaskClaim={coordinateTaskClaim} onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {sessionsLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}

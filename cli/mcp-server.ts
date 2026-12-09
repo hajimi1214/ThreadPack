@@ -280,14 +280,15 @@ function parseFact(data: unknown, index: number, asOf = Date.now()): ProjectMemo
   } as ProjectMemoryFact;
 }
 
-function parseTaskClaimEvent(data: unknown, projectId: string, allowLocalUserRelease = true): ProjectTaskClaimEvent {
+function parseTaskClaimEvent(data: unknown, projectId: string, allowLocalUserActor = true): ProjectTaskClaimEvent {
   if (!isRecord(data) || typeof data.id !== 'string' || !data.id || data.id.length > 200
     || data.projectId !== projectId || typeof data.claimId !== 'string' || !data.claimId || data.claimId.length > 200
     || typeof data.taskId !== 'string' || !data.taskId || data.taskId.length > 200
     || typeof data.client !== 'string' || !data.client.trim() || data.client.length > 200
+    || data.client.trim() === 'local-user' && !allowLocalUserActor
     || typeof data.idempotencyKey !== 'string' || !data.idempotencyKey.trim() || data.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(data.action as string)
-    || data.releasedBy !== undefined && (data.releasedBy !== 'local-user' || data.action !== 'released' || !allowLocalUserRelease)
+    || data.releasedBy !== undefined && (data.releasedBy !== 'local-user' || data.action !== 'released' || !allowLocalUserActor)
     || !Number.isSafeInteger(data.createdAt)
     || data.action === 'released' && data.expiresAt !== undefined
     || data.action !== 'released' && (!Number.isSafeInteger(data.leaseSeconds) || (data.leaseSeconds as number) < 60 || (data.leaseSeconds as number) > 900
@@ -1184,7 +1185,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
   const allowCandidateUpdates = parsed.values['allow-candidate-updates'] === true;
   const allowTaskCoordination = parsed.values['allow-task-coordination'] === true;
   const hasWritePermission = allowCandidateUpdates || allowTaskCoordination;
-  if (configuredClientId && !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(configuredClientId)
+  if (configuredClientId === 'local-user'
+    || configuredClientId && !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(configuredClientId)
     || configuredProjectId && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(configuredProjectId)
     || configuredClientId && (!configuredProjectId || !configuredClientRegistry || !/^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment))
     || !configuredClientId && (configuredClientRegistry || parsed.values['client-token-env'] !== undefined)

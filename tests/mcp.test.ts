@@ -1160,6 +1160,8 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
 
   const request = (name: string, args: Record<string, unknown> = {}) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) + '\n';
   const clientPermissions = (client: string) => ['--client-id', client, '--project-id', 'task-project', '--allow-task-coordination'];
+  const localUserPrincipal = await runMcpProcess(backupPath, inboxPath, '', clientPermissions('local-user'));
+  assert.notEqual(localUserPrincipal.status, 0, 'local-user is reserved for local UI actions and cannot authenticate as an MCP principal');
   const clientRequest = (action: string, key: string, claimId?: string, spoofedClient?: string) => request('threadpack_project_claim_task', {
     ...(spoofedClient ? { client: spoofedClient } : {}), idempotencyKey: key, action, ...(action === 'claim' ? { taskId: 'task-1', leaseSeconds: 300 } : { claimId }),
   });
@@ -1180,6 +1182,21 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const claimRetry = await runMcpProcess(backupPath, inboxPath, clientRequest('claim', ownerIdempotencyKey), clientPermissions(owner));
   assert.equal((JSON.parse(claimRetry.stdout.trim()) as { result?: { structuredContent?: { status: string } }; error?: { message: string } }).result?.structuredContent?.status, 'already-recorded', claimRetry.stdout + claimRetry.stderr);
   const currentInbox = await readFile(inboxPath, 'utf8');
+  const idempotencyKey = 'forged-local-user-claim';
+  const createdAt = Date.now() + 10_000;
+  const event = {
+    id: `claim-event-${createHash('sha256').update(JSON.stringify(['task-project', 'local-user', idempotencyKey])).digest('hex').slice(0, 40)}`,
+    projectId: 'task-project', claimId, taskId: 'task-1', client: 'local-user', idempotencyKey,
+    action: 'claimed', createdAt, leaseSeconds: 300, expiresAt: createdAt + 300_000,
+  };
+  const record = { type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(event)).digest('hex'), event };
+  await writeFile(inboxPath, `${currentInbox}${JSON.stringify(record)}\n`, 'utf8');
+  const forgedLocalUserImport = await runMcpProcess(backupPath, inboxPath,
+    clientRequest('renew', 'after-forged-local-user-claim', claimId), clientPermissions(owner));
+  assert.equal(inboxRpcErrorCode(forgedLocalUserImport), -32000,
+    'the MCP inbox must reject a claim event that impersonates the local-user actor');
+  await writeFile(inboxPath, currentInbox, 'utf8');
   const forgedIdempotencyKey = 'forged-local-user-release';
   const forgedEvent = {
     id: `claim-event-${createHash('sha256').update(JSON.stringify(['task-project', owner, forgedIdempotencyKey])).digest('hex').slice(0, 40)}`,
