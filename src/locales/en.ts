@@ -436,7 +436,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   setupWizardInstallHint: "Installation is optional. Install ThreadPack from your browser when supported.", setupWizardInstallHelp: "Installation help",
   setupWizardImportAction: "Choose a file", setupWizardPasteAction: "Paste text", setupWizardSampleAction: "Try sample",
   setupWizardProjectTitle: "Create a project", setupWizardProjectDescription: "Create or select a project. Add status and notes if useful; nothing is saved until you choose Create or Save.",
-  setupWizardClientTitle: "Configure an AI client", setupWizardClientDescription: "Open the project's MCP guide to generate configuration and check the local CLI. ThreadPack does not edit client settings; a local check does not prove a client connection.",
+  setupWizardClientTitle: "Configure an AI client", setupWizardClientDescription: "In the project library, open the MCP guide to generate configuration and check the local CLI. ThreadPack does not edit client settings; a local check does not prove a client connection.",
   setupWizardProjectsAction: "Open project library", setupWizardPrevious: "Previous", setupWizardNext: "Next", setupWizardFinish: "Finish guide", setupWizardDismiss: "Dismiss setup guide",
   guideLink: "Import guide",
   snippetSearch: "Search code…",

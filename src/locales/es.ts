@@ -546,7 +546,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   setupWizardInstallHint: "La instalación es opcional. Instala ThreadPack desde el navegador si está disponible.", setupWizardInstallHelp: "Ayuda de instalación",
   setupWizardImportAction: "Elegir archivo", setupWizardPasteAction: "Pegar texto", setupWizardSampleAction: "Probar ejemplo",
   setupWizardProjectTitle: "Crea un proyecto", setupWizardProjectDescription: "Crea o selecciona un proyecto. Añade el estado y notas si te sirven; nada se guarda hasta que elijas Crear o Guardar.",
-  setupWizardClientTitle: "Configura un cliente de IA", setupWizardClientDescription: "Abre la guía MCP del proyecto para generar la configuración y comprobar el CLI local. ThreadPack no modifica los ajustes del cliente; una comprobación local no confirma la conexión.",
+  setupWizardClientTitle: "Configura un cliente de IA", setupWizardClientDescription: "En la biblioteca de proyectos, abre la guía MCP para generar la configuración y comprobar el CLI local. ThreadPack no modifica los ajustes del cliente; una comprobación local no confirma la conexión.",
   setupWizardProjectsAction: "Abrir proyectos", setupWizardPrevious: "Anterior", setupWizardNext: "Siguiente", setupWizardFinish: "Finalizar guía", setupWizardDismiss: "Cerrar la guía de configuración",
   guideLink: "Guía de importación",
   snippetSearch: "Buscar en el código…",
