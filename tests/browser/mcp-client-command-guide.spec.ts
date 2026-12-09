@@ -204,9 +204,11 @@ test('client credential command guide is scoped, localized, non-executing and is
 
   await test.step('the command guide excludes a configuration token and has no execution side effects', async () => {
     const syntheticToken = 'Q'.repeat(43);
-    await setup.getByLabel(copy.mcpSetupEmbedToken, { exact: true }).check();
-    await setup.getByLabel(copy.mcpSetupToken, { exact: true }).fill(syntheticToken);
-    expect(await setup.getByLabel(copy.mcpSetupSnippet, { exact: true }).inputValue()).toContain(syntheticToken);
+    await expect(setup.getByLabel(copy.mcpSetupEmbedToken, { exact: true })).toHaveCount(0);
+    await expect(setup.getByLabel(copy.mcpSetupToken, { exact: true })).toHaveCount(0);
+    const configuration = await setup.getByLabel(copy.mcpSetupSnippet, { exact: true }).inputValue();
+    expect(configuration).toContain('THREADPACK_CLIENT_TOKEN');
+    expect(configuration).not.toContain(syntheticToken);
     for (const action of ['issue', 'list', 'rotate', 'revoke']) {
       await operation.selectOption(action);
       expect(JSON.parse(await argumentsPreview.inputValue())).toEqual(expected(action));
@@ -220,9 +222,6 @@ test('client credential command guide is scoped, localized, non-executing and is
     expect(await page.evaluate(() => (window as unknown as CommandGuideWindow).__commandGuidePickerCalls)).toEqual([]);
     expect(fileChooserCount).toBe(0);
 
-    await setup.getByLabel(copy.mcpSetupEmbedToken, { exact: true }).uncheck();
-    const configuration = await setup.getByLabel(copy.mcpSetupSnippet, { exact: true }).inputValue();
-    expect(configuration).not.toContain(syntheticToken);
     const parentCopy = setup.locator(':scope > .mcp-setup-content > button');
     await parentCopy.click();
     await expect(parentCopy).toHaveAttribute('data-state', 'success');
@@ -249,7 +248,7 @@ test('client credential command guide is scoped, localized, non-executing and is
     await setup.getByLabel(copy.mcpSetupUseIdentity, { exact: true }).check();
     await expect(setup.getByLabel(copy.mcpSetupRegistry, { exact: true })).toHaveValue('');
     await expect(setup.getByLabel(copy.mcpSetupClientId, { exact: true })).toHaveValue('');
-    await expect(setup.getByLabel(copy.mcpSetupEmbedToken, { exact: true })).not.toBeChecked();
+    await expect(setup.getByLabel(copy.mcpSetupEmbedToken, { exact: true })).toHaveCount(0);
     await setup.getByLabel(copy.mcpSetupRegistry, { exact: true }).fill('C:\\Synthetic Credentials\\registry-b.json');
     expect(JSON.parse(await argumentsPreview.inputValue())).toEqual({ executable: 'threadpack', args: [
       'mcp-client', 'list', '--registry=C:\\Synthetic Credentials\\registry-b.json', '--project-id', projectB,

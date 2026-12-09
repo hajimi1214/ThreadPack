@@ -87,10 +87,8 @@ async function expectDefaultGuide(guide: Locator) {
   await expect(guide.getByLabel('Registered client ID', { exact: true })).toHaveValue('');
   await expect(guide.getByLabel('Client registry path', { exact: true })).toHaveValue('');
   await expect(guide.getByLabel('Token environment variable', { exact: true })).toHaveValue('THREADPACK_CLIENT_TOKEN');
-  await expect(guide.getByLabel('Embed the token in the generated client configuration', { exact: true })).not.toBeChecked();
-  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).check();
-  await expect(guide.getByLabel('One-time client token', { exact: true })).toHaveValue('');
-  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).uncheck();
+  await expect(guide.getByLabel('Embed the token in the generated client configuration', { exact: true })).toHaveCount(0);
+  await expect(guide.getByLabel('One-time client token', { exact: true })).toHaveCount(0);
   await guide.getByLabel('Authenticate this local MCP client', { exact: true }).uncheck();
 }
 
@@ -285,8 +283,6 @@ test('MCP setup clears paths, identity, credentials, permissions and copy feedba
   await guide.getByLabel('Registered client ID', { exact: true }).fill('synthetic-client-a');
   await guide.getByLabel('Client registry path', { exact: true }).fill('C:\\Synthetic MCP A\\registry.json');
   await guide.getByLabel('Token environment variable', { exact: true }).fill('THREADPACK_SYNTHETIC_A');
-  await guide.getByLabel('Embed the token in the generated client configuration', { exact: true }).check();
-  await guide.getByLabel('One-time client token', { exact: true }).fill('A'.repeat(43));
   await guide.getByLabel('Allow candidate updates', { exact: true }).check();
   await guide.getByLabel('Allow task coordination', { exact: true }).check();
   const log = JSON.stringify({ format: 'threadpack_mcp_connection_log', version: 1,

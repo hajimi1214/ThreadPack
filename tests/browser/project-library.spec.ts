@@ -371,7 +371,7 @@ test('backup restore shows a localized migration result with verified source and
   expect(receipt.completedAt).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
   expect(receiptText).not.toContain('The release checklist must stay local.');
   expect(receiptText).not.toMatch(/backupPath|evidenceQuote|token|sourceChainHash/i);
-  await completion.getByRole('button', { name: locales.at(-1)!.dismiss, exact: true }).click();
+  await completion.getByRole('button', { name: 'Dismiss result', exact: true }).click();
   await expect(completion).toHaveCount(0);
 });
 
@@ -1223,14 +1223,8 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(writableValue).not.toContain('[mcp_servers.threadpack.env]');
   expect(writableValue).not.toContain('"--read-only"');
 
-  await dialog.getByLabel('Embed the token in the generated client configuration').check();
-  expect(await snippet.inputValue()).toContain('Complete the client ID, registry path');
-  await dialog.getByLabel('One-time client token').fill('A'.repeat(43));
-  const embeddedValue = await snippet.inputValue();
-  expect(embeddedValue).toContain('A'.repeat(43));
-  expect(embeddedValue).toContain('[mcp_servers.threadpack.env]');
-  await dialog.getByLabel('Embed the token in the generated client configuration').uncheck();
-  expect(await snippet.inputValue()).not.toContain('A'.repeat(43));
+  await expect(dialog.getByLabel('Embed the token in the generated client configuration')).toHaveCount(0);
+  await expect(dialog.getByLabel('One-time client token')).toHaveCount(0);
 
   await dialog.getByLabel('Allow candidate updates').uncheck();
   await dialog.getByLabel('Allow task coordination').check();
