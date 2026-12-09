@@ -135,6 +135,7 @@ const en = {
   snippetCharacters: "characters",
   snippetDownload: "Download code",
   snippetCopy: "Copy code",
+  snippetCopyManual: "Visible code text selected. Press Ctrl+C or ⌘+C to copy it manually.",
   snippetLoadFailed: "Could not load code snippets. Try again.",
   snippetExportFailed: "Could not download this snippet. Try again.",
   shareProject: "Share ThreadPack",

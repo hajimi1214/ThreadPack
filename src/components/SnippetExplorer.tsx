@@ -27,6 +27,7 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
   const mounted = useRef(false);
   const actionLock = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const snippetCards = useRef(new Map<string, HTMLElement>());
   const selection = { archiveId, conversationId, revision };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
     return () => { active = false; };
   }, [archiveId, conversationId, revision, page, deferredQuery, language, request]);
   useEffect(() => {
-    if (!action || action.state === 'pending') return;
+    if (!action || action.state === 'pending' || action.state === 'error' && action.kind === 'copy') return;
     const timer = setTimeout(() => setAction(null), 2200);
     return () => clearTimeout(timer);
   }, [action]);
@@ -66,7 +67,22 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
       }
       if (mounted.current) { setAction({ id, kind, state: 'success' }); if (kind === 'copy') notify(t.copied); }
     } catch {
-      if (mounted.current) { setAction({ id, kind, state: 'error' }); notify(kind === 'copy' ? t.clipboardError : t.snippetExportFailed, 'error'); }
+      if (mounted.current) {
+        if (kind === 'copy') {
+          const card = snippetCards.current.get(id);
+          const code = card?.querySelector<HTMLElement>('.snippet-code');
+          if (card && code) {
+            card.focus();
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const selected = window.getSelection();
+            selected?.removeAllRanges();
+            selected?.addRange(range);
+          }
+        }
+        setAction({ id, kind, state: 'error' });
+        notify(kind === 'copy' ? t.clipboardError : t.snippetExportFailed, 'error');
+      }
     } finally { actionLock.current = false; }
   }
   async function exportZip() {
@@ -96,10 +112,11 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
     {failed && <p role="alert" className="snippet-empty"><AlertCircle size={18} />{t.snippetLoadFailed}</p>}
     {result && <><div className="snippet-total">{result.total.toLocaleString()}{(query || language) && ` / ${result.allTotal.toLocaleString()}`} {t.snippetReady}</div>
       {!result.total && <div className="snippet-empty"><Code2 size={28} /><span>{query || language ? t.snippetNoMatches : t.noSnippets}</span>{(query || language) && <button className="button secondary small" onClick={() => { setQuery(''); setLanguage(''); setPage(0); }}>{t.clearFilters}</button>}</div>}
-      <div className="snippet-list">{result.items.map(item => <article className="snippet-card" key={item.id}>
+      <div className="snippet-list">{result.items.map(item => <article className="snippet-card" key={item.id} tabIndex={-1} ref={card => { if (card) snippetCards.current.set(item.id, card); else snippetCards.current.delete(item.id); }}>
         <div className="snippet-heading"><span className="snippet-language">{item.language || 'text'}</span><span>{t.snippetSource} {item.messageIndex + 1}</span><span>{item.lines.toLocaleString()} {t.snippetLines}</span><span>{item.characters.toLocaleString()} {t.snippetCharacters}</span></div>
         <HighlightedCode code={item.preview} language={item.language} wrap={wrap} />
         {item.shortened && <p className="snippet-shortened">{t.snippetPreviewShortened}</p>}
+        {action?.id === item.id && action.kind === 'copy' && action.state === 'error' && <p className="snippet-shortened" role="status">{t.snippetCopyManual}</p>}
         <div className="snippet-actions">{(['copy', 'download'] as const).map(kind => {
           const current = action?.id === item.id && action.kind === kind ? action.state : null;
           const label = kind === 'copy' ? t.snippetCopy : t.snippetDownload;

@@ -137,6 +137,7 @@ const ja: Record<TranslationKey, string> = {
   snippetCharacters: "文字",
   snippetDownload: "コードを保存",
   snippetCopy: "コードをコピー",
+  snippetCopyManual: "表示中のコードを選択しました。Ctrl+C または ⌘+C で手動コピーできます。",
   snippetLoadFailed: "コードスニペットを読み込めませんでした。再試行してください。",
   snippetExportFailed: "このコードを保存できませんでした。再試行してください。",
   shareProject: "ThreadPack を共有",

@@ -245,6 +245,7 @@ const fr: Record<TranslationKey, string> = {
   snippetCharacters: "caractères",
   snippetDownload: "Télécharger le code",
   snippetCopy: "Copier le code",
+  snippetCopyManual: "Le code visible est sélectionné. Appuyez sur Ctrl+C ou ⌘+C pour le copier manuellement.",
   snippetLoadFailed: "Impossible de charger les extraits de code. Réessayez.",
   snippetExportFailed: "Impossible de télécharger cet extrait. Réessayez.",
   shareProject: "Partager ThreadPack",

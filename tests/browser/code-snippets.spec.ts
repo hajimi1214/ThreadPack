@@ -42,6 +42,31 @@ test('snippet copy and download contain full cleaned code beyond the displayed p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('snippet copy selects visible code and explains manual copying when clipboard access fails', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    writeText: async () => { throw new Error('Synthetic clipboard refusal'); },
+  } }));
+  await page.goto('/');
+  const code = '// synthetic code context\n'.repeat(180) + "export const complete = 'FULL_CODE_TAIL';\n";
+  const body = '```' + 'typescript\n' + code + '```';
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({ name: 'code.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ messages: [{ role: 'assistant', content: body }] })) });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Code snippets', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Code snippets', exact: true });
+  const card = dialog.locator('.snippet-card').first();
+  const copy = card.getByRole('button', { name: 'Copy code', exact: true });
+  await copy.click();
+  await expect(copy).toHaveAttribute('data-state', 'error');
+  await expect(card).toBeFocused();
+  await expect(card.getByRole('status')).toContainText('Visible code text selected');
+  const selection = await page.evaluate(() => ({
+    selected: window.getSelection()?.toString(),
+    visible: document.querySelector('.snippet-code')?.textContent,
+  }));
+  expect(selection.selected).toBe(selection.visible);
+  expect(selection.selected).not.toContain('FULL_CODE_TAIL');
+});
+
 test('code search, language filter, and ZIP export include all matching cleaned blocks', async ({ page }) => {
   await page.goto('/');
   const privateValue = 'zip_export_private_fixture_4827';

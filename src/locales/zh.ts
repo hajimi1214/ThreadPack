@@ -134,6 +134,7 @@ const zh: Record<TranslationKey, string> = {
   snippetCharacters: "字符",
   snippetDownload: "下载代码",
   snippetCopy: "复制代码",
+  snippetCopyManual: "已选中当前显示的代码文本。按 Ctrl+C 或 ⌘+C 手动复制。",
   snippetLoadFailed: "无法加载代码片段，请重试。",
   snippetExportFailed: "无法下载此代码片段，请重试。",
   shareProject: "分享 ThreadPack",
