@@ -192,6 +192,7 @@ const ja: Record<TranslationKey, string> = {
   mcpRegistryTitle: 'ローカルクライアントレジストリ',
   mcpRegistryDescription: 'レジストリを選択して、このプロジェクトのクライアントを確認します。クライアント ID は一部を隠し、トークンや完全なファイルパスは表示しません。',
   mcpRegistryReadOnly: '保存された登録情報と権限のみを表示し、接続中かどうかは示しません。変更にはシステムダイアログでの確認が必要です。',
+  mcpRegistryPermissionEditPending: '選択中のレジストリを変更する前に、権限の編集を保存するかキャンセルしてください。',
   mcpRegistrySelect: 'レジストリを選択', mcpRegistryLoading: 'レジストリを読み込み中…',
   mcpRegistryUnavailable: 'この環境ではローカルレジストリを読み取れません。', mcpRegistryFailed: 'このレジストリを読み取れません。有効な ThreadPack クライアントレジストリで、現在のアカウントからアクセスできることを確認して、選び直してください。',
   mcpRegistryEmpty: 'このプロジェクトに登録されたクライアントはありません。', mcpRegistryClient: 'クライアント ID',

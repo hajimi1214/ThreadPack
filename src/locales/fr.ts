@@ -300,6 +300,7 @@ const fr: Record<TranslationKey, string> = {
   mcpRegistryTitle: 'Registre local des clients',
   mcpRegistryDescription: 'Choisissez un registre pour consulter les clients de ce projet. Les identifiants sont partiellement masqués ; les jetons et chemins complets ne sont jamais affichés.',
   mcpRegistryReadOnly: 'Cette vue affiche les inscriptions et autorisations enregistrées, pas la connexion en direct. Toute modification nécessite une confirmation dans une boîte de dialogue système.',
+  mcpRegistryPermissionEditPending: 'Enregistrez ou annulez la modification des autorisations avant de changer le registre sélectionné.',
   mcpRegistrySelect: 'Choisir un registre', mcpRegistryLoading: 'Lecture du registre…',
   mcpRegistryUnavailable: 'L’accès au registre local est indisponible dans cet environnement.', mcpRegistryFailed: 'Impossible de lire ce registre. Vérifiez qu’il s’agit d’un registre client ThreadPack valide et que votre compte peut y accéder, puis sélectionnez-le à nouveau.',
   mcpRegistryEmpty: 'Aucun client n’est enregistré pour ce projet.', mcpRegistryClient: 'ID client',

@@ -196,6 +196,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const registryAvailable = typeof registryHost?.listProjectClients === 'function';
   const visibleRegistryState = registryState?.projectId === projectId ? registryState : null;
   const visibleRegistryAction = registryAction?.projectId === projectId ? registryAction : null;
+  const visiblePermissionEdit = permissionEdit?.projectId === projectId ? permissionEdit : null;
   const registryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang,
     { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
@@ -576,10 +577,11 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
             <h3 id="mcp-project-client-registry-title">{t.mcpRegistryTitle}</h3>
             <p>{t.mcpRegistryDescription}</p>
             <p>{t.mcpRegistryReadOnly}</p>
+            {visiblePermissionEdit && <p className="mcp-registry-message" role="status">{t.mcpRegistryPermissionEditPending}</p>}
           </div>
           {registryAvailable && <button className="button secondary small" type="button"
             aria-busy={visibleRegistryState?.status === 'loading' || registryActionPending.current}
-            disabled={visibleRegistryState?.status === 'loading' || registryActionPending.current}
+            disabled={visibleRegistryState?.status === 'loading' || registryActionPending.current || !!visiblePermissionEdit}
             onClick={() => void selectClientRegistry()}>
             {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading : t.mcpRegistrySelect}
           </button>}

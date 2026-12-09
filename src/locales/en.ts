@@ -190,6 +190,7 @@ const en = {
   mcpRegistryTitle: 'Local client registry',
   mcpRegistryDescription: 'Choose a registry to inspect clients for this project. Client IDs are partially hidden; tokens and full file paths are never shown.',
   mcpRegistryReadOnly: 'This shows stored registration and permission records, not live connection status. Changes require confirmation in a system dialog.',
+  mcpRegistryPermissionEditPending: 'Save or cancel the permission edit before changing the selected registry.',
   mcpRegistrySelect: 'Select registry', mcpRegistryLoading: 'Reading registry…',
   mcpRegistryUnavailable: 'Local registry access is unavailable in this environment.', mcpRegistryFailed: 'Could not read this registry. Check that it is a valid ThreadPack client registry file and that your account can access it, then select it again.',
   mcpRegistryEmpty: 'No clients are registered for this project.', mcpRegistryClient: 'Client ID',
