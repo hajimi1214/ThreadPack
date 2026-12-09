@@ -34,6 +34,25 @@ test('first-run guide walks through setup and stays dismissed after reload', asy
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
+  const storageBeforeReopen = await page.evaluate(() => Object.fromEntries(
+    Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index)!;
+      return [key, localStorage.getItem(key)];
+    }),
+  ));
+  await page.getByRole('button', { name: 'Reopen setup guide', exact: true }).click();
+  const reopenedGuide = page.getByRole('region', { name: 'Get started with ThreadPack' });
+  await expect(reopenedGuide).toBeVisible();
+  const storageAfterReopen = await page.evaluate(() => Object.fromEntries(
+    Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index)!;
+      return [key, localStorage.getItem(key)];
+    }),
+  ));
+  expect(storageAfterReopen).toEqual(storageBeforeReopen);
+  await reopenedGuide.getByRole('button', { name: 'Dismiss setup guide', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
 });
 
 test('existing language preference suppresses the new-user guide', async ({ page }) => {
