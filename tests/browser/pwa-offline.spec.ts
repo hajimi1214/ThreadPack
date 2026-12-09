@@ -64,3 +64,49 @@ test('HTTP app installs only its shell cache and reloads offline without storing
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['threadpack-language']);
   expect(errors).toEqual([]);
 });
+
+test('a dismissed waiting-update notice remains available from Help until explicitly applied', async ({ page }) => {
+  await page.addInitScript(() => {
+    const testWindow = window as unknown as Window & { __threadpackPwaMessages: unknown[] };
+    testWindow.__threadpackPwaMessages = [];
+    const serviceWorker = {
+      controller: {},
+      register: async () => ({
+        waiting: { postMessage: (message: unknown) => testWindow.__threadpackPwaMessages.push(message) },
+        installing: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: serviceWorker });
+  });
+
+  await page.goto('/');
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  const notice = page.locator('.update-notice');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('A new version is ready.');
+  await notice.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(notice).toHaveCount(0);
+
+  const openHelp = page.getByRole('button', { name: 'How it works', exact: true });
+  await openHelp.click();
+  let help = page.getByRole('dialog', { name: 'How it works', exact: true });
+  await expect(help).toContainText('A new version is ready.');
+  await help.getByRole('button', { name: 'Update and reload', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Update and reload?', exact: true });
+  await expect(confirmation).toContainText('Reloading clears conversations kept in memory.');
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as Window & { __threadpackPwaMessages: unknown[] }).__threadpackPwaMessages))
+    .toEqual([]);
+
+  await openHelp.click();
+  help = page.getByRole('dialog', { name: 'How it works', exact: true });
+  await help.getByRole('button', { name: 'Update and reload', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Update and reload?', exact: true })
+    .getByRole('button', { name: 'Update and reload', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as Window & { __threadpackPwaMessages: unknown[] }).__threadpackPwaMessages))
+    .toEqual([{ type: 'SKIP_WAITING' }]);
+});
