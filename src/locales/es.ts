@@ -306,7 +306,7 @@ const es: Record<TranslationKey, string> = {
   mcpRegistryRevokeSuccess: 'Se revocó el acceso del cliente. Vuelve a seleccionar el registro para actualizar las acciones.',
   mcpRegistryNewClientId: 'Nuevo ID de cliente', mcpRegistryIssue: 'Emitir credencial', mcpRegistryIssuing: 'Emitiendo…', mcpRegistryRotate: 'Rotar token', mcpRegistryRotating: 'Rotando…',
   mcpRegistrySecretDeliveryNotice: 'Un diálogo del sistema mostrará el token una sola vez. Guárdalo en los ajustes protegidos del cliente; ThreadPack no podrá mostrarlo de nuevo.',
-  mcpRegistryCredentialSuccess: 'La operación de credenciales terminó. Configura el cliente con el token del diálogo del sistema y vuelve a seleccionar el registro para actualizar las acciones.',
+  mcpRegistryCredentialSuccess: 'La operación de credenciales terminó. Configura el cliente con el token del diálogo del sistema.',
   mcpRegistryOutcomeUnknown: 'Es posible que la credencial haya cambiado, pero no se pudo confirmar su visualización única. Actualiza el registro y no reintentes automáticamente.',
   mcpRegistryCredentialFailed: 'No se pudo completar la operación de forma segura. Actualiza el registro antes de volver a intentarlo.',
   mcpClientCommandTitle: 'Guía de comandos de credenciales de clientes locales',

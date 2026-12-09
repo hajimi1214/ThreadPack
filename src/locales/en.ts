@@ -196,7 +196,7 @@ const en = {
   mcpRegistryRevokeSuccess: 'Client access was revoked. Select the registry again to refresh its actions.',
   mcpRegistryNewClientId: 'New client ID', mcpRegistryIssue: 'Issue credential', mcpRegistryIssuing: 'Issuing…', mcpRegistryRotate: 'Rotate token', mcpRegistryRotating: 'Rotating…',
   mcpRegistrySecretDeliveryNotice: 'A system dialog will show the token once. Store it in the client’s protected secret settings; ThreadPack cannot show it again.',
-  mcpRegistryCredentialSuccess: 'Credential action completed. Configure the client with the token shown in the system dialog, then select the registry again to refresh its actions.',
+  mcpRegistryCredentialSuccess: 'Credential action completed. Configure the client with the token shown in the system dialog.',
   mcpRegistryOutcomeUnknown: 'The credential may have changed, but its one-time display could not be confirmed. Refresh the registry and do not retry automatically.',
   mcpRegistryCredentialFailed: 'The credential action could not be completed safely. Refresh the registry before trying again.',
   mcpClientCommandTitle: 'Local client credential command guide',

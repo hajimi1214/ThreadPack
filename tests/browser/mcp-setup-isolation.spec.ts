@@ -142,6 +142,91 @@ test('MCP registry keeps the revoked row visible and invalidates all handles fro
     .toEqual(['A'.repeat(43)]);
 });
 
+test('MCP issue and rotation preserve returned rows and hide stale lifecycle actions', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        issueProjectClient: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
+        rotateProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+        revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+      };
+      mcpManagedActions: Array<{ operation: 'issue' | 'rotate' | 'revoke'; clientHandle?: string }>;
+    };
+    const summary = (projectId: string, maskedId: string, clientHandle: string, updatedAt: number) => ({
+      maskedId, projectId, clientHandle,
+      permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+      createdAt: 1_700_000_000_000, updatedAt, revokedAt: null,
+    });
+    state.mcpManagedActions = [];
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
+      listProjectClients: async projectId => ({ status: 'selected', clients: [
+        summary(projectId, 'co••••ex', 'A'.repeat(43), 1_700_000_000_000),
+        summary(projectId, 'an••••on', 'B'.repeat(43), 1_700_000_000_000),
+      ] }),
+      issueProjectClient: async (projectId, clientId, candidateUpdates, taskCoordination) => {
+        state.mcpManagedActions.push({ operation: 'issue' });
+        if (clientId !== 'new-client' || candidateUpdates || taskCoordination) throw new Error('Unexpected issue request');
+        return { status: 'issued', client: summary(projectId, 'ne••••nt', 'C'.repeat(43), 1_800_000_000_000) };
+      },
+      rotateProjectClient: async (projectId, clientHandle) => {
+        state.mcpManagedActions.push({ operation: 'rotate', clientHandle });
+        if (clientHandle === 'C'.repeat(43)) {
+          return { status: 'rotated', client: summary(projectId, 'ne••••nt', 'D'.repeat(43), 1_900_000_000_000) };
+        }
+        return { status: 'rotated', client: summary(projectId, 'co••••ex', 'E'.repeat(43), 1_900_000_000_000) };
+      },
+      revokeProjectClient: async (_projectId, clientHandle) => {
+        state.mcpManagedActions.push({ operation: 'revoke', clientHandle });
+        return { status: 'revoked', maskedId: 'ne••••nt', revokedAt: 2_000_000_000_000 };
+      },
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP registry lifecycle project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  const oldRows = ['co••••ex', 'an••••on'].map(maskedId =>
+    guide.locator('.mcp-registry-client').filter({ hasText: maskedId }));
+  await expect(guide.locator('.mcp-registry-client')).toHaveCount(2);
+
+  await guide.getByLabel('New client ID', { exact: true }).fill('new-client');
+  await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
+
+  const issuedRow = guide.locator('.mcp-registry-client').filter({ hasText: 'ne••••nt' });
+  await expect(guide.locator('.mcp-registry-client')).toHaveCount(3);
+  await expect(issuedRow.locator('.mcp-registry-status')).toHaveText('Active');
+  for (const row of oldRows) {
+    await expect(row).toBeVisible();
+    await expect(row.locator('button')).toHaveCount(0);
+  }
+  await expect(issuedRow.getByRole('button', { name: 'Rotate token', exact: true })).toBeVisible();
+  await expect(issuedRow.getByRole('button', { name: 'Revoke access', exact: true })).toBeVisible();
+
+  await issuedRow.getByRole('button', { name: 'Rotate token', exact: true }).click();
+
+  const rotatedRow = guide.locator('.mcp-registry-client').filter({ hasText: 'ne••••nt' });
+  await expect(guide.locator('.mcp-registry-client')).toHaveCount(3);
+  await expect(rotatedRow).toHaveCount(1);
+  await expect(rotatedRow.getByText('Updated', { exact: true }).locator('..').locator('dd'))
+    .toHaveText(new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(1_900_000_000_000)));
+  for (const row of oldRows) {
+    await expect(row).toBeVisible();
+    await expect(row.locator('button')).toHaveCount(0);
+  }
+  await expect(rotatedRow.getByRole('button', { name: 'Rotate token', exact: true })).toBeVisible();
+  await expect(rotatedRow.getByRole('button', { name: 'Revoke access', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & {
+    mcpManagedActions: Array<{ operation: 'issue' | 'rotate' | 'revoke'; clientHandle?: string }>;
+  }).mcpManagedActions)).toEqual([
+    { operation: 'issue' },
+    { operation: 'rotate', clientHandle: 'C'.repeat(43) },
+  ]);
+});
+
 test('MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A', async ({ page }) => {
   await installClipboard(page, true);
   const dialog = await openProjects(page);

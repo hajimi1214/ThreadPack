@@ -248,12 +248,23 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     }
   }
 
-  function applyManagedClientResult(result: unknown, expectedStatus: 'issued' | 'rotated') {
+  function applyManagedClientResult(result: unknown, expectedStatus: 'issued' | 'rotated', previousClientHandle?: string) {
     if (!isRecord(result) || result.status !== expectedStatus || !isRecord(result.client)) throw new Error('Invalid client lifecycle response');
     const [client] = projectClientSummaries({ clients: [result.client] }, projectId);
     if (!client) throw new Error('Invalid client lifecycle summary');
-    // Any registry mutation invalidates every handle from the previous revision.
-    setRegistryState(null);
+    setRegistryState(current => {
+      const currentClients = current?.projectId === projectId && current.status === 'ready' ? current.clients : [];
+      // Any registry mutation invalidates every handle from the previous revision.
+      const clients = currentClients.map(row => ({ ...row, clientHandle: '' }));
+      if (expectedStatus === 'rotated') {
+        const previousIndex = currentClients.findIndex(row => row.clientHandle === previousClientHandle);
+        if (previousIndex >= 0) clients[previousIndex] = client;
+        else clients.push(client);
+      } else {
+        clients.push(client);
+      }
+      return { projectId, status: 'ready', clients };
+    });
   }
 
   async function issueManagedClient() {
@@ -310,7 +321,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
         setCredentialAction({ projectId, operation: 'rotate', status: 'unknown' });
         return;
       }
-      applyManagedClientResult(result, 'rotated');
+      applyManagedClientResult(result, 'rotated', client.clientHandle);
       setCredentialAction({ projectId, operation: 'rotate', status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
