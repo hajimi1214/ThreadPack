@@ -39,12 +39,14 @@ type BackupPreflightState =
   | { phase: 'failed'; error: string };
 interface BackupCompletionSummary {
   outcome: 'restored' | 'resumed' | 'already-imported';
+  projectId: string;
   projectName: string;
   sourceVersion: ProjectBackupPreflightResult['version'];
   targetVersion: ProjectBackupPreflightResult['targetVersion'];
   totalRecords: number;
   recordCounts: ProjectBackupPreflightResult['recordCounts'];
   manifestVerified: boolean;
+  completedAt: string;
 }
 interface RevisionRestoreConfirmation {
   projectId: string;
@@ -1050,12 +1052,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       }
       setBackupCompletion({
         outcome: restored.alreadyImported ? 'already-imported' : restored.resumed ? 'resumed' : 'restored',
+        projectId: restored.project.id,
         projectName: restored.project.name,
         sourceVersion: backupPreflight.result.version,
         targetVersion: backupPreflight.result.targetVersion,
         totalRecords: backupPreflight.result.totalRecords,
         recordCounts: { ...backupPreflight.result.recordCounts },
         manifestVerified: backupPreflight.result.manifestVerified,
+        completedAt: new Date().toISOString(),
       });
       setBackupFile(null);
       setBackupPreflight(null);
@@ -1223,6 +1227,45 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+  function downloadMigrationReceipt() {
+    if (!backupCompletion) return;
+    const receipt = {
+      format: 'threadpack.migration-receipt.v1',
+      outcome: backupCompletion.outcome,
+      projectId: backupCompletion.projectId,
+      projectName: backupCompletion.projectName,
+      sourceVersion: backupCompletion.sourceVersion,
+      targetVersion: backupCompletion.targetVersion,
+      completedAt: backupCompletion.completedAt,
+      totalRecords: backupCompletion.totalRecords,
+      recordCounts: backupCompletion.recordCounts,
+      recordValidation: backupCompletion.outcome === 'already-imported'
+        ? 'verified-during-original-import' : 'verified-during-this-restore',
+      manifestStatus: backupCompletion.manifestVerified ? 'verified' : 'not-present-legacy',
+      trustDisposition: 'untrusted-import',
+      signed: false,
+      authenticatesBackupSource: false,
+      verifiesRealWorldClaims: false,
+    } as const;
+    let objectUrl: string | undefined;
+    let anchor: HTMLAnchorElement | undefined;
+    try {
+      const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' });
+      objectUrl = URL.createObjectURL(blob);
+      anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = `threadpack-migration-receipt-${receipt.completedAt.replace(/[:.]/g, '-')}.json`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl!), 1500);
+    } catch {
+      anchor?.remove();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setError(t.projectBackupReceiptDownloadFailed);
+    }
+  }
+
   function diagnosticStatusText(status: DiagnosticStatus) {
     return status === 'available' ? t.projectDiagnosticAvailable : status === 'unsupported' ? t.projectDiagnosticUnsupported : t.projectDiagnosticUnavailable;
   }
@@ -1303,6 +1346,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <p>{formatBackupPreflightSummary({ version: backupCompletion.sourceVersion, totalRecords: backupCompletion.totalRecords, recordCounts: backupCompletion.recordCounts })}</p>
       <p>{backupCompletion.manifestVerified ? t.projectBackupCompletionManifestVerified : t.projectBackupCompletionLegacyValidated}</p>
       <p>{t.projectBackupCompletionTrust}</p>
+      <p>{t.projectBackupReceiptTrustNotice}</p>
+      <button className="button secondary small" onClick={downloadMigrationReceipt}><ArrowDownToLine size={14} />{t.projectBackupReceiptDownload}</button>
       <button className="button secondary small" onClick={() => setBackupCompletion(null)}>{t.projectBackupCompletionDismiss}</button>
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />

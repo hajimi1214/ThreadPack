@@ -353,6 +353,24 @@ test('backup restore shows a localized migration result with verified source and
     await expect(completion).toContainText(locale.trust);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await languagePicker.selectOption({ label: 'English' });
+  const receiptDownload = page.waitForEvent('download');
+  await completion.getByRole('button', { name: 'Download JSON receipt', exact: true }).click();
+  const receiptPath = await (await receiptDownload).path();
+  expect(receiptPath).toBeTruthy();
+  const receiptText = await readFile(receiptPath!, 'utf8');
+  const receipt = JSON.parse(receiptText) as Record<string, unknown>;
+  expect(receipt).toMatchObject({
+    format: 'threadpack.migration-receipt.v1', outcome: 'restored',
+    sourceVersion: 9, targetVersion: 9, totalRecords: 4,
+    recordCounts: { session: 1, revision: 1, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 },
+    recordValidation: 'verified-during-this-restore', manifestStatus: 'verified',
+    trustDisposition: 'untrusted-import', signed: false,
+    authenticatesBackupSource: false, verifiesRealWorldClaims: false,
+  });
+  expect(receipt.completedAt).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
+  expect(receiptText).not.toContain('The release checklist must stay local.');
+  expect(receiptText).not.toMatch(/backupPath|evidenceQuote|token|sourceChainHash/i);
   await completion.getByRole('button', { name: locales.at(-1)!.dismiss, exact: true }).click();
   await expect(completion).toHaveCount(0);
 });

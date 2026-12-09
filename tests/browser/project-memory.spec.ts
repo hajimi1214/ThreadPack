@@ -360,6 +360,52 @@ function legacyBackup(version: number): string {
   return `${records.map(record => JSON.stringify(record)).join('\n')}\n`;
 }
 
+function legacyCoordinationBackup(version: 6 | 7): string {
+  const now = 1_700_000_000_000;
+  const records = legacyBackup(version).trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
+  const header = records[0]!;
+  const projectId = `legacy-project-v${version}`;
+  const taskId = `legacy-task-v${version}`;
+  const claimId = `legacy-claim-v${version}`;
+  const snapshot = {
+    category: version === 7 ? 'task' : 'decision',
+    topic: version === 7 ? 'Imported task' : 'Imported candidate',
+    statement: version === 7 ? 'Complete the imported task.' : 'Review the imported candidate.',
+    evidenceReference: 'Legacy source · v1', evidenceQuote: 'Legacy project evidence.',
+    sessionId: 'legacy-session', sessionVersion: 1, messageId: 'legacy-message',
+    ...(version === 7 ? { taskId, claimId, taskState: 'in-progress' } : {}),
+  };
+  const update = {
+    id: `legacy-update-v${version}`, projectId, client: 'legacy-agent', idempotencyKey: `legacy-update:v${version}`,
+    ...snapshot, status: 'pending', statusHistory: [{ status: 'pending', changedAt: now + 2 }],
+    auditHistory: [{ action: 'submitted', actor: 'mcp-client', clientClaim: 'legacy-agent', status: 'pending',
+      changedAt: now + 2, snapshot }], createdAt: now + 2,
+  };
+
+  header.updateCount = 1;
+  if (version === 7) {
+    header.factCount = 2;
+    header.claimCount = 1;
+    const task = {
+      id: taskId, category: 'task', topic: 'Imported task', normalizedTopic: 'imported task',
+      statement: 'Complete the imported task.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+      evidence: [{ id: 'legacy-task-evidence-v7', kind: 'user', reference: 'Historical task note', quote: '',
+        recordedAt: now, verification: 'unattached' }], conflictsWith: [], createdAt: now, updatedAt: now,
+    };
+    records.push({ type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(task)).digest('hex'), data: task });
+  }
+  records.push({ type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(update)).digest('hex'), data: update });
+  if (version === 7) {
+    const claim = {
+      id: `legacy-claim-event-v${version}`, projectId, claimId, taskId, client: 'legacy-agent',
+      idempotencyKey: `legacy-claim:v${version}`, action: 'claimed', createdAt: now + 1,
+      leaseSeconds: 300, expiresAt: now + 300_001,
+    };
+    records.push({ type: 'claim', fingerprint: createHash('sha256').update(JSON.stringify(claim)).digest('hex'), data: claim });
+  }
+  return `${records.map(record => JSON.stringify(record)).join('\n')}\n`;
+}
+
 async function readProjectMigrationState(page: Page, projectId: string) {
   return page.evaluate(async (id): Promise<{
     project?: Record<string, unknown>;
@@ -420,6 +466,30 @@ async function readProjectRecordCounts(page: Page, projectId: string) {
     const project = await readRequest('projects', store => store.get(id)) as { migrationHistory?: unknown[] } | undefined;
     db.close();
     return Object.fromEntries([...names.map((name, index) => [name, counts[index]]), ['migrations', project?.migrationHistory?.length ?? 0]]);
+  }, projectId);
+}
+
+async function readProjectCoordinationRecords(page: Page, projectId: string) {
+  return page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['updates', 'claims'], 'readonly');
+    const read = (store: 'updates' | 'claims') => new Promise<Record<string, unknown>[]>((resolve, reject) => {
+      const rows = transaction.objectStore(store).index('projectId').getAll(IDBKeyRange.only(id));
+      rows.onsuccess = () => resolve(rows.result);
+      rows.onerror = () => reject(rows.error);
+    });
+    const [updates, claims] = await Promise.all([read('updates'), read('claims')]);
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+    return { updates, claims };
   }, projectId);
 }
 
@@ -2482,6 +2552,50 @@ test('project backup versions one through eight migrate with a deterministic unt
   expect(exported.filter(record => record.type === 'migration')).toHaveLength(1);
   expect(exported.at(-1)).toMatchObject({ type: 'manifest', version: 1 });
   expect(migrationIds.size).toBe(8);
+});
+
+test('legacy candidate updates and task claim history restore with project-scoped remapping', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+
+  for (const version of [6, 7] as const) {
+    await restoreBackup(page, dialog, `legacy-coordination-v${version}.jsonl`, legacyCoordinationBackup(version));
+    const importedProject = dialog.locator('.project-list-item').filter({ hasText: `Legacy v${version}` }).first();
+    await expect(importedProject).toBeVisible();
+    const projectId = await importedProject.getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+
+    const counts = await readProjectRecordCounts(page, projectId!);
+    expect(counts).toMatchObject({ updates: 1, claims: version === 7 ? 1 : 0 });
+    const state = await readProjectMigrationState(page, projectId!);
+    expect(state.migrations[0]?.recordCounts).toMatchObject({
+      update: 1, claim: version === 7 ? 1 : 0, memory: version === 7 ? 2 : 1,
+    });
+    expect(state.facts.find(fact => fact.id === `legacy-fact-v${version}`)).toMatchObject({
+      projectId, confirmationTrust: 'legacy-unverified',
+    });
+
+    const { updates, claims } = await readProjectCoordinationRecords(page, projectId!);
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toMatchObject({
+      id: `legacy-update-v${version}`, projectId, sourceProjectId: `legacy-project-v${version}`,
+      sessionId: 'legacy-session', messageId: 'legacy-message', status: 'pending',
+      evidenceQuote: 'Legacy project evidence.',
+    });
+    if (version === 7) {
+      expect(state.facts.find(fact => fact.id === 'legacy-task-v7')).toMatchObject({
+        projectId, category: 'task', taskState: 'in-progress', confirmationTrust: 'legacy-unverified',
+      });
+      expect(claims).toHaveLength(1);
+      expect(claims[0]).toMatchObject({
+        id: 'legacy-claim-event-v7', projectId, claimId: 'legacy-claim-v7', taskId: 'legacy-task-v7',
+        action: 'claimed', client: 'legacy-agent',
+      });
+      expect(updates[0]).toMatchObject({ taskId: 'legacy-task-v7', claimId: 'legacy-claim-v7', taskState: 'in-progress' });
+    } else {
+      expect(claims).toHaveLength(0);
+    }
+  }
 });
 
 test('restoring the same backup twice opens its existing project without replacing newer local history', async ({ page }) => {
