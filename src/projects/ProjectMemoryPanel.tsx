@@ -355,6 +355,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [confirmRejectFactId, setConfirmRejectFactId] = useState('');
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
   const [error, setErrorState] = useState('');
+  const [memoryReadFailureScope, setMemoryReadFailureScope] = useState('');
+  const memoryReadScopeKey = JSON.stringify([project.id, reloadKey]);
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
     setErrorState(message);
@@ -507,6 +509,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setGenerated(null);
     contextSessionSnapshot.current.clear();
     setError('');
+    setMemoryReadFailureScope('');
     let source = 'memory records';
     try {
       const [nextFacts, nextTrust] = await Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)]);
@@ -524,7 +527,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         if (source === 'session freshness') {
           setStaleEvidenceRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
             ? { ...current, state: 'error' } : current);
-        }
+        } else setMemoryReadFailureScope(memoryReadScopeKey);
         setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
       }
     } finally {
@@ -661,6 +664,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   useEffect(() => {
     let active = true;
     const readSequence = ++memoryReadSequence.current;
+    setMemoryReadFailureScope('');
     contextActionSequence.current++;
     setContextBusy(false);
     setGenerated(null);
@@ -670,6 +674,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       .then(async ([nextFacts, nextTrust]) => {
         if (active && readSequence === memoryReadSequence.current) {
           setFacts(nextFacts); setTrust(nextTrust); setError('');
+          setMemoryReadFailureScope('');
           setStaleEvidenceRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading', factIds: new Set() });
           try {
             const staleFactIds = await findStaleEvidenceFactIds(project.id, nextFacts);
@@ -684,10 +689,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           }
         }
       }).catch(value => {
-        if (active && readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}/trust summary) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+        if (active && readSequence === memoryReadSequence.current) {
+          setMemoryReadFailureScope(memoryReadScopeKey);
+          setError(`${t.memoryLoadFailed} (${source}/trust summary) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+        }
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
-  }, [project.id, reloadKey, t.memoryLoadFailed]);
+  }, [project.id, reloadKey, memoryReadScopeKey, t.memoryLoadFailed]);
 
   useEffect(() => {
     let active = true;
@@ -1208,6 +1216,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }}><Plus size={14} />{t.projectMemoryAdd}</button>
     </div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {memoryReadFailureScope === memoryReadScopeKey && <button type="button" className="button secondary small"
+      disabled={refreshing} onClick={() => void refreshMemory()}>{t.projectSessionRetry}</button>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
     {!!conflictingFacts.length && <div className="memory-conflict-banner"><ShieldAlert size={14} /><p>{t.memoryConflictAlert}</p>
       {!browseConflictsOnly && <button className="text-button" onClick={() => showConflictReview(true)}>{t.memoryReviewConflicts}</button>}

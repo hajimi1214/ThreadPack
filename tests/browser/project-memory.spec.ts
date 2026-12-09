@@ -489,6 +489,43 @@ async function readProjectTrustStates(page: Page) {
   });
 }
 
+test('project memory retries an initial snapshot read failure without leaving the project', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __failInitialMemoryRead?: boolean };
+    testWindow.__failInitialMemoryRead = true;
+    const prototype = IDBIndex.prototype;
+    const originalGetAll = prototype.getAll;
+    prototype.getAll = function (...args: Parameters<typeof originalGetAll>) {
+      const request = Reflect.apply(originalGetAll, this, args) as IDBRequest<unknown[]>;
+      if (testWindow.__failInitialMemoryRead && this.name === 'projectId' && this.objectStore.name === 'memory'
+        && this.objectStore.transaction.mode === 'readonly') {
+        const transaction = this.objectStore.transaction;
+        request.addEventListener('success', () => {
+          prototype.getAll = originalGetAll;
+          delete testWindow.__failInitialMemoryRead;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  });
+  await dialog.getByRole('textbox', { name: 'Project name', exact: true }).first().fill('Memory retry project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const memoryPanel = dialog.locator('.project-memory');
+  await expect(memoryPanel.locator('.project-error')).toContainText('Could not load project memory.');
+  const retry = memoryPanel.getByRole('button', { name: 'Retry loading', exact: true });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(memoryPanel.locator('.project-error')).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(memoryPanel.getByRole('button', { name: 'Add fact', exact: true })).toBeEnabled();
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
