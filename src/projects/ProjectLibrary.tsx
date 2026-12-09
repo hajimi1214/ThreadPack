@@ -1362,18 +1362,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectTaskCoordination}</h4><p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
           <button className="button secondary small" data-testid="project-task-claims-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>
         </section>}
-        {taskClaimsRecord?.phase === 'ready' && !!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
+        {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
-          {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
-            <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
-              <small>{claim.state === 'active' ? t.projectTaskClaimActive
-                : claim.state === 'released' ? t.projectTaskClaimReleased
-                : claim.state === 'expired' ? t.projectTaskClaimExpired
-                : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
-                {' · '}{t[taskClaimActionLabelKeys[claim.action]]} · {t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
-                {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
-            </div>
-          </article>)}
+          {taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
+            : taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
+              <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
+                <small>{claim.state === 'active' ? t.projectTaskClaimActive
+                  : claim.state === 'released' ? t.projectTaskClaimReleased
+                  : claim.state === 'expired' ? t.projectTaskClaimExpired
+                  : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
+                  {' · '}{t[taskClaimActionLabelKeys[claim.action]]} · {t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
+                  {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
+              </div>
+            </article>)}
         </section>}
         {scopedProposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>

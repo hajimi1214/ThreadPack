@@ -283,3 +283,7 @@ After a successful client revocation, the registry panel now keeps the rows visi
 ## Stage 8 desktop issue and rotation result visibility — 2026-12-09
 
 After managed credential issue or rotation succeeds, the registry panel now applies the returned sanitized client summary instead of clearing the list: issue appends the new client, and rotation replaces the matching row. It clears old-revision handles from other rows while retaining the fresh handle returned for the changed client. A focused Chromium renderer flow with a mocked desktop host passed 1/1, covering issue, rotate, returned-row visibility, updated timestamp and stale-action invalidation, including a subsequent rotation using the newly returned handle. `npm run check` and `git diff --check` passed. Native Electron confirmation/IPC/secret delivery remain NOT VERIFIED. Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.
+
+## Stage 8 empty task coordination state — 2026-12-09
+
+The project detail now keeps the task coordination section visible after claims finish loading, including a localized empty state when a project has no claim activity. Loading and failed-read states remain separate. The focused first-project setup Chromium flow passed 1/1 with the empty-state assertion and reload persistence; `npm run check` and `git diff --check` passed. This does not establish full task-management usability or external-client coordination. Stage 8 remains IN PROGRESS and product acceptance INCOMPLETE.

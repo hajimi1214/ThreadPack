@@ -598,6 +598,7 @@ test('first project setup saves its name and optional details and restores them 
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
 
   const details = dialog.locator('.project-detail');
+  await expect(dialog.getByTestId('project-task-claims-empty')).toHaveText('No task claim activity has been recorded for this project.');
   await expect(details.getByLabel('Project name', { exact: true })).toHaveValue('Product acceptance');
   await expect(details.getByRole('textbox', { name: 'Current status', exact: true })).toHaveValue('Validate the project handoff flow.');
   await expect(details.getByRole('textbox', { name: 'Important records', exact: true })).toHaveValue('Only synthetic project information is stored here.');

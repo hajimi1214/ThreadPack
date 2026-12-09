@@ -293,7 +293,7 @@ const ja: Record<TranslationKey, string> = {
   projectUpdateRevokeConfirmation: 'この承認済みの更新を取り消しますか？', projectUpdateRevokeConfirm: '取り消しを確認',
   projectUpdateAcceptedFact: '関連する事実の ID', projectUpdateRevokeHint: '関連する事実は取り消し済みの終端状態になります。履歴は保持されます。以前に却下または置き換えられた事実は自動的に復元されません。',
   projectUpdateRevokeChanged: 'この更新は変更されたか、取り消せなくなりました。再確認して確認画面を開き直してください。',
-  projectTaskCoordination: 'AI タスク協調', projectTaskClaimsLoading: 'このプロジェクトのタスク予約を読み込み中…', projectTaskClaimsLoadFailed: 'このプロジェクトのタスク予約を読み込めません。', projectTaskClaimActive: '担当中', projectTaskClaimExpired: '期限切れ', projectTaskClaimReleased: '担当解除', projectTaskClaimSuperseded: '以前の予約イベントは後続イベントに置き換えられました', projectTaskClaimTaskIneligible: 'タスクは現在認領できません。予約は解除または期限切れまで残ります', projectTaskClaimExpires: '期限', projectTaskClaimLink: '関連タスク予約', projectTaskClaimActionClaimed: '担当を開始', projectTaskClaimActionRenewed: 'リースを更新', projectTaskClaimActionReleased: '解除を記録',
+  projectTaskCoordination: 'AI タスク協調', projectTaskClaimsLoading: 'このプロジェクトのタスク予約を読み込み中…', projectTaskClaimsEmpty: 'このプロジェクトにはタスク予約の履歴がまだありません。', projectTaskClaimsLoadFailed: 'このプロジェクトのタスク予約を読み込めません。', projectTaskClaimActive: '担当中', projectTaskClaimExpired: '期限切れ', projectTaskClaimReleased: '担当解除', projectTaskClaimSuperseded: '以前の予約イベントは後続イベントに置き換えられました', projectTaskClaimTaskIneligible: 'タスクは現在認領できません。予約は解除または期限切れまで残ります', projectTaskClaimExpires: '期限', projectTaskClaimLink: '関連タスク予約', projectTaskClaimActionClaimed: '担当を開始', projectTaskClaimActionRenewed: 'リースを更新', projectTaskClaimActionReleased: '解除を記録',
   projectWorking: 'プロジェクトライブラリを更新中…',
   projectMemoryTitle: 'プロジェクトメモリー', projectMemoryHint: '出典付きの事実、確認状態、競合、タスクの進行状況。',
   projectMemoryAdd: '事実を追加', projectMemoryEmpty: 'プロジェクトの事実はまだありません。',
