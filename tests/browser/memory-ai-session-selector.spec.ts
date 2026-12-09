@@ -208,8 +208,27 @@ test('local AI sources remain reachable after thirty and only explicit simulated
   const english = dictionary('en');
   const ai = dialog.locator('.memory-ai-panel');
   await ai.locator('summary').click();
+  await page.evaluate(() => {
+    const state = window as Window & { __failNextAIChoiceRead?: boolean };
+    state.__failNextAIChoiceRead = true;
+    const original = IDBIndex.prototype.openCursor;
+    IDBIndex.prototype.openCursor = function (...args: Parameters<typeof original>) {
+      if (state.__failNextAIChoiceRead && this.name === 'projectUpdatedAt' && this.objectStore.name === 'sessions'
+        && this.objectStore.transaction.mode === 'readonly') {
+        IDBIndex.prototype.openCursor = original;
+        delete state.__failNextAIChoiceRead;
+        throw new DOMException('Synthetic AI session-choice read failure.', 'UnknownError');
+      }
+      return original.apply(this, args);
+    };
+  });
   await ai.getByLabel(english.memoryAIEnable, { exact: true }).check();
+  const readRetry = ai.getByRole('button', { name: english.projectSessionRetry, exact: true });
+  await expect(ai.getByText(english.memoryLoadFailed, { exact: true })).toBeVisible();
+  await expect(readRetry).toBeVisible();
+  await readRetry.click();
   await expectPage(ai, 'en', 0, 32, allIds.slice(0, 30));
+  await expect(readRetry).toHaveCount(0);
   const beforeNavigation = await databaseFingerprint(page);
   expect(beforeNavigation.stores.sessions!.count).toBe(32);
   expect(beforeNavigation.stores.revisions!.count).toBe(32);

@@ -1496,6 +1496,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             {!visibleAISessions.length && !aiSessionChoiceRead.loading && <p className="memory-ai-session-empty">
               {aiSessionChoiceRead.failed ? t.memoryLoadFailed : aiSessionQuery.trim() ? t.memoryAINoSessionMatches : t.projectNoSessions}
             </p>}
+            {aiSessionChoiceRead.failed && <button type="button" className="button secondary small" disabled={aiBusy}
+              onClick={aiSessionChoiceRead.retry}>{t.projectSessionRetry}</button>}
           </fieldset>
           <p className="memory-ai-session-range" role="status">{t.projectSessionRange
             .replace('{start}', aiSessionNumberFormatter.format(aiSessionChoicePage?.total ? currentAISessionPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + 1 : 0))
