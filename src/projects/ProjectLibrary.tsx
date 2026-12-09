@@ -1437,14 +1437,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {projectsLoading && <p className="project-empty" role="status" aria-live="polite">{t.projectLoading}</p>}
         {visibleProjects.map(project => {
           const idLabel = projectIdSuffix(project);
-          return <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}{idLabel && ` · ${idLabel}`}</small></button>;
+          return <button key={project.id} data-project-id={project.id} className={`project-list-item ${selectedProjectId === project.id ? 'active' : ''}`} aria-pressed={selectedProjectId === project.id} disabled={!!busy} onClick={() => selectProject(project.id)}><strong>{project.name}</strong><small>{formatDate(project.updatedAt)}{idLabel && ` · ${idLabel}`}</small>{project.summary.trim() && <small className="project-list-status">{t.projectStatus}: {project.summary}</small>}</button>;
         })}
         {!!visibleArchivedProjects.length && <section className="project-archived-list" aria-label={t.projectArchivedList}>
           <div className="project-archived-heading"><h3>{t.projectArchivedList}</h3><small>{t.projectArchiveNote}</small></div>
           {visibleArchivedProjects.map(project => {
             const idLabel = projectIdSuffix(project);
             return <article className="project-archived-item" key={project.id} data-project-id={project.id}>
-              <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small>{idLabel && <small>{idLabel}</small>}</div>
+              <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small>{idLabel && <small>{idLabel}</small>}{project.summary.trim() && <small className="project-list-status">{t.projectStatus}: {project.summary}</small>}</div>
               <button className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
             </article>;
           })}

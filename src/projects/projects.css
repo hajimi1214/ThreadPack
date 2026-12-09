@@ -15,6 +15,7 @@
 .project-list-item:hover,.project-list-item.active{background:#f0f5fd;}
 .project-list-item strong{font-size:12px;font-weight:600;line-height:1.5;color:#3c5272;overflow-wrap:anywhere;}
 .project-list-item small,.project-detail-heading small{font-size:10px;line-height:1.5;color:#5a6d86;}
+.project-list-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
 .project-archived-list{display:grid;gap:5px;margin-top:8px;padding-top:10px;border-top:1px solid #e7ecf4;}
 .project-archived-heading{display:grid;gap:3px;}
 .project-archived-list h3{margin:0 0 2px;font-size:11px;font-weight:600;color:#5a6d86;}

@@ -90,6 +90,17 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('project list previews the status entered during first-project setup', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Status preview project');
+  await dialog.getByLabel('Current status', { exact: true }).fill('Preparing the first project handoff.');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Status preview project' });
+  await expect(project).toContainText('Preparing the first project handoff.');
+});
+
 test('project name search filters active and archived projects without showing first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
