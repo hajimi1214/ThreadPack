@@ -57,6 +57,16 @@ export interface ProjectBackupRestoreResult {
   resumed?: boolean;
 }
 
+export interface InactiveProjectRestoreCheckpoint {
+  projectId: string;
+  projectName: string;
+  recordCount: number;
+  resumeUntil: number;
+  updatedAt: number;
+  checkpointChainHash: string;
+  restoreLeaseUntil: number;
+}
+
 export interface ProjectBackupPreflightProgress {
   bytesRead: number;
   totalBytes: number;
@@ -232,6 +242,21 @@ function hasResumableRestoreCheckpoint(project: ProjectRecord): boolean {
     && typeof project.restoreCheckpointChainHash === 'string' && /^[a-f0-9]{64}$/i.test(project.restoreCheckpointChainHash)
     && isBackupRecordCounts(project.restoreCheckpointRecordCounts)
     && Number.isSafeInteger(project.restoreResumeUntil);
+}
+
+export function inactiveProjectRestoreCheckpoint(project: ProjectRecord, now: number): InactiveProjectRestoreCheckpoint | undefined {
+  if (!project.restoringSince || !hasResumableRestoreCheckpoint(project)
+    || !Number.isSafeInteger(project.restoreLeaseUntil) || project.restoreLeaseUntil! > now
+    || project.restoreResumeUntil! <= now) return undefined;
+  return {
+    projectId: project.id,
+    projectName: project.name,
+    recordCount: project.restoreCheckpointRecordCount!,
+    resumeUntil: project.restoreResumeUntil!,
+    updatedAt: project.updatedAt,
+    checkpointChainHash: project.restoreCheckpointChainHash!,
+    restoreLeaseUntil: project.restoreLeaseUntil!,
+  };
 }
 
 let databasePromise: Promise<IDBDatabase> | undefined;
@@ -487,6 +512,37 @@ async function cleanAbandonedRestores(): Promise<void> {
       const resumeWindowOpen = hasResumableRestoreCheckpoint(project) && project.restoreResumeUntil! > now;
       if (leaseExpired && !resumeWindowOpen) await removeProjectRows(transaction, project.id);
     }
+  });
+}
+
+export async function listInactiveProjectRestoreCheckpoints(): Promise<InactiveProjectRestoreCheckpoint[]> {
+  const now = Date.now();
+  return withTransaction(['projects'], 'readonly', async transaction =>
+    (await idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll()))
+      .map(project => inactiveProjectRestoreCheckpoint(project, now))
+      .filter((checkpoint): checkpoint is InactiveProjectRestoreCheckpoint => checkpoint !== undefined)
+      .sort((left, right) => left.resumeUntil - right.resumeUntil));
+}
+
+export async function discardInactiveProjectRestoreCheckpoint(
+  expected: InactiveProjectRestoreCheckpoint,
+): Promise<boolean> {
+  if (!expected || typeof expected.projectId !== 'string' || !expected.projectId
+    || !Number.isSafeInteger(expected.updatedAt) || !Number.isSafeInteger(expected.recordCount)
+    || !Number.isSafeInteger(expected.restoreLeaseUntil) || !Number.isSafeInteger(expected.resumeUntil)
+    || !/^[a-f0-9]{64}$/i.test(expected.checkpointChainHash)) return false;
+
+  const stores = ['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims',
+    'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'];
+  return withTransaction(stores, 'readwrite', async transaction => {
+    const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(expected.projectId));
+    const now = Date.now();
+    const current = project && inactiveProjectRestoreCheckpoint(project, now);
+    if (!current || current.updatedAt !== expected.updatedAt || current.recordCount !== expected.recordCount
+      || current.resumeUntil !== expected.resumeUntil || current.checkpointChainHash !== expected.checkpointChainHash
+      || current.restoreLeaseUntil !== expected.restoreLeaseUntil) return false;
+    await removeProjectRows(transaction, expected.projectId);
+    return true;
   });
 }
 

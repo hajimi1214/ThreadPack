@@ -8,7 +8,7 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { deriveProjectTaskClaimState, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
+import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -52,6 +52,27 @@ test('task claim history distinguishes active, replaced, released, expired, and 
     { ...task, taskState: 'blocked' as const },
   ]) {
     assert.equal(deriveProjectTaskClaimState(event, event.id, ineligibleTask, 1000), 'task-ineligible');
+  }
+});
+
+test('restore checkpoint summaries include only inactive resumable staging metadata', () => {
+  const project = {
+    id: 'staging-project', name: 'Interrupted import', summary: 'PRIVATE_SUMMARY', importantNotes: 'PRIVATE_NOTES',
+    createdAt: 1, updatedAt: 2, restoringSince: 1, restoreLeaseToken: 'PRIVATE_LEASE', restoreLeaseUntil: 1000,
+    restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 3, restoreCheckpointChainHash: 'b'.repeat(64),
+    restoreCheckpointRecordCounts: emptyBackupRecordCounts(), restoreResumeUntil: 20_000,
+  };
+  assert.deepEqual(inactiveProjectRestoreCheckpoint(project, 1001), {
+    projectId: 'staging-project', projectName: 'Interrupted import', recordCount: 3, resumeUntil: 20_000,
+    updatedAt: 2, checkpointChainHash: 'b'.repeat(64), restoreLeaseUntil: 1000,
+  });
+  assert.equal(inactiveProjectRestoreCheckpoint({ ...project, restoreLeaseUntil: 1002 }, 1001), undefined,
+    'active restore leases must never be offered for removal');
+  assert.equal(inactiveProjectRestoreCheckpoint({ ...project, restoreResumeUntil: 1001 }, 1001), undefined,
+    'expired restore checkpoints are left to normal stale cleanup');
+  const summary = JSON.stringify(inactiveProjectRestoreCheckpoint(project, 1001));
+  for (const privateValue of ['PRIVATE_LEASE', 'PRIVATE_SUMMARY', 'PRIVATE_NOTES', 'restoreSourceChainHash']) {
+    assert.equal(summary.includes(privateValue), false);
   }
 });
 
