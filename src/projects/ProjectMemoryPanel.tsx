@@ -1482,13 +1482,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         && fact.taskState !== 'done' && fact.taskState !== 'blocked';
       const activeTaskClaim = taskClaims.find(claim => claim.taskId === fact.id
         && ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now());
+      const activeTaskClaimExpiry = typeof activeTaskClaim?.expiresAt === 'number' && Number.isFinite(activeTaskClaim.expiresAt)
+        ? new Date(activeTaskClaim.expiresAt) : null;
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
       return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id} tabIndex={-1}
         ref={element => { if (element) factCards.current.set(fact.id, element); else factCards.current.delete(fact.id); }}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
-      {activeTaskClaim && <small role="status">{t.projectTaskClaimActive} · {t.projectUpdateClientClaim}: {activeTaskClaim.client}</small>}
+      {activeTaskClaim && <small role="status">{t.projectTaskClaimActive} · {t.projectUpdateClientClaim}: {activeTaskClaim.client}
+        {activeTaskClaimExpiry && Number.isFinite(activeTaskClaimExpiry.getTime()) && <> · {t.projectTaskClaimExpires} <time dateTime={activeTaskClaimExpiry.toISOString()}>{statusHistoryDateFormatter.format(activeTaskClaimExpiry)}</time></>}</small>}
       {missingEvidenceSource(fact) && <p className="memory-conflict-note" role="status">{t.memoryEvidenceSourceUnavailable}</p>}
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
