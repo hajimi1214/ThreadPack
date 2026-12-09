@@ -156,7 +156,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const revisionRestoreTrigger = useRef<HTMLButtonElement | null>(null);
   const restoreRevisionTriggerFocus = useRef(false);
   const revisionRestoreInFlight = useRef(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
@@ -388,6 +388,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       taskClaimsRequestRef.current++;
       setSelectionGeneration(scope.generation);
       setError('');
+      setConfirmDeleteProjectId('');
     }
     setSelectedProjectId(projectId);
     setClaimReleaseConfirmation(null);
@@ -618,7 +619,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setProjectName(selectedProject.name);
     setSummary(selectedProject.summary);
     setImportantNotes(selectedProject.importantNotes);
-    setConfirmDelete(false);
+    setConfirmDeleteProjectId('');
     setHistorySessionId('');
     setEditingProposalId('');
   }, [selectedProjectId]);
@@ -1033,10 +1034,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function removeSelectedProject() {
     if (!selectedProject) return;
-    if (!confirmDelete) { setConfirmDelete(true); return; }
+    if (confirmDeleteProjectId !== selectedProject.id) { setConfirmDeleteProjectId(selectedProject.id); return; }
     void run('delete-project', async () => {
       await deleteProject(selectedProject.id);
-      setConfirmDelete(false);
+      setConfirmDeleteProjectId('');
       await refreshProjects('');
       notify(t.projectDeleted);
     });
@@ -1692,7 +1693,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             </div>}
           </article>)}
         </section>}
-        {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
+        {confirmDeleteProjectId === selectedProject.id && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify} onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>

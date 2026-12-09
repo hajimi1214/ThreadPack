@@ -1069,6 +1069,36 @@ test('project records stay isolated and deleting a project removes its history',
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
 });
 
+test('delete confirmation stays bound to the project that opened it', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project Alpha');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const alpha = dialog.locator('.project-list-item').filter({ hasText: 'Project Alpha' });
+  const alphaId = await alpha.getAttribute('data-project-id');
+  expect(alphaId).toBeTruthy();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project Beta');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const beta = dialog.locator('.project-list-item').filter({ hasText: 'Project Beta' });
+  const betaId = await beta.getAttribute('data-project-id');
+  expect(betaId).toBeTruthy();
+
+  await alpha.click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Project Alpha');
+  await dialog.locator('.project-detail-heading').getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(dialog.locator('.project-detail .project-confirm')).toBeVisible();
+
+  await beta.click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Project Beta');
+  await expect(dialog.locator('.project-detail .project-confirm')).toHaveCount(0);
+  await dialog.locator('.project-detail-heading').getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(dialog.locator('.project-detail .project-confirm')).toBeVisible();
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+  await expect(dialog.locator(`.project-list-item[data-project-id="${betaId}"]`)).toBeVisible();
+});
+
 test('project snapshots and backups retain inactive conversation branches', async ({ page }) => {
   await page.goto('/');
   const source = {
