@@ -161,9 +161,19 @@ test('MCP registry keeps the revoked row visible and invalidates all handles fro
   const activeRow = guide.locator('.mcp-registry-client').filter({ hasText: 'an••••on' });
   await expect(revokedRow.locator('.mcp-registry-status')).toHaveText('Active');
   await expect(guide.getByRole('button', { name: 'Revoke access', exact: true })).toHaveCount(2);
+  await expect(guide.locator('.mcp-registry-revoke-warning'))
+    .toContainText('does not stop the third-party client process');
+  await expect(guide.locator('.mcp-registry-revoke-warning'))
+    .toContainText('delete its locally stored token');
+  await expect(guide.locator('.mcp-registry-revoke-warning'))
+    .toContainText('issue a new credential');
 
   await revokedRow.getByRole('button', { name: 'Revoke access', exact: true }).click();
 
+  const revokeSuccess = guide.getByRole('status').filter({ hasText: 'ThreadPack authorization was revoked' });
+  await expect(revokeSuccess).toContainText('client process may still be running');
+  await expect(revokeSuccess).toContainText('locally stored token remains');
+  await expect(revokeSuccess).toContainText('issue a new credential');
   await expect(revokedRow.locator('.mcp-registry-status')).toHaveText('Revoked');
   await expect(revokedRow.getByText('Revoked at', { exact: true })).toBeVisible();
   await expect(activeRow.locator('.mcp-registry-status')).toHaveText('Active');

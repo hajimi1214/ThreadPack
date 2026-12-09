@@ -159,7 +159,7 @@ async function createWindow() {
         type: 'warning',
         title: 'Revoke MCP client access?',
         message: `Revoke access for ${maskedId}?`,
-        detail: 'This takes effect immediately. Reconfigure the client to restore access.',
+        detail: 'This immediately revokes the credential’s ThreadPack registry access. It does not stop the client process or erase a token stored locally by the client. To restore ThreadPack access, issue a new credential and update the client configuration.',
         buttons: ['Cancel', 'Revoke access'],
         defaultId: 0,
         cancelId: 0,
