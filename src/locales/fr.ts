@@ -281,7 +281,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupCommandModeBundle: 'Fichier autonome .mjs téléchargé', mcpSetupCommand: 'Commande CLI ThreadPack',
   mcpSetupNodeCommand: 'Commande Node.js', mcpSetupBundlePath: 'Chemin complet du fichier CLI autonome',
   mcpSetupBundlePathPlaceholder: 'Par exemple C:\\Tools\\threadpack-1.7.1.mjs',
-  mcpSetupBundleHint: 'Le client doit pouvoir exécuter Node.js 20.19+ et lire ce fichier. La configuration générée conserve ce chemin local.',
+  mcpSetupBundleHint: 'Le client doit pouvoir exécuter Node.js 20.19+ et lire ce fichier. La configuration générée conserve ce chemin local.', mcpSetupBundlePathInvalid: 'Saisissez un chemin non vide, sans caractères de contrôle ni tiret initial, de 4 096 caractères maximum.',
   mcpSetupDownloadRelease: 'Télécharger le CLI autonome depuis GitHub Releases', mcpSetupBackup: 'Chemin complet de la sauvegarde partagée',
   mcpSetupBackupPlaceholder: 'Par exemple C:\\Users\\vous\\threadpack-project.jsonl', mcpSetupInbox: 'Chemin facultatif de la boîte de réception',
   mcpSetupInboxPlaceholder: 'Laisser vide pour utiliser le chemin par défaut près de la sauvegarde', mcpSetupPathNote: 'Le navigateur ne révèle pas les chemins locaux. Cette configuration est limitée à l’identifiant de projet',

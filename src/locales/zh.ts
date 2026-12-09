@@ -170,7 +170,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupCommandModeBundle: '使用下载的独立 .mjs 文件', mcpSetupCommand: 'ThreadPack CLI 命令',
   mcpSetupNodeCommand: 'Node.js 命令', mcpSetupBundlePath: '独立 CLI 文件完整路径',
   mcpSetupBundlePathPlaceholder: '例如 C:\\Tools\\threadpack-1.7.1.mjs',
-  mcpSetupBundleHint: '客户端运行环境必须能运行 Node.js 20.19+ 并读取此文件。生成的配置会保存这个本地路径。',
+  mcpSetupBundleHint: '客户端运行环境必须能运行 Node.js 20.19+ 并读取此文件。生成的配置会保存这个本地路径。', mcpSetupBundlePathInvalid: '请输入非空路径，不能包含控制字符或连字符开头，长度不得超过 4096 个字符。',
   mcpSetupDownloadRelease: '从 GitHub Releases 下载独立 CLI', mcpSetupBackup: '共享备份完整路径',
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',

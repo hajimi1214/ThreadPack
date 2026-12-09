@@ -181,6 +181,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const installReady = installMode === 'bundle'
     ? !!runtimeCommand && isValidMcpBundlePath(bundlePath) && runtimePrefixArgs.length === 1
     : !!runtimeCommand;
+  const bundlePathInvalid = installMode === 'bundle' && !!bundlePath.trim() && !isValidMcpBundlePath(bundlePath);
   const ready = installReady && !!backupPath.trim() && authReady;
   const copyContext = JSON.stringify([projectId, ready, configuration]);
   const copyContextRef = useRef(copyContext);
@@ -474,7 +475,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           ? <label><span>{t.mcpSetupCommand}</span><input value={command} onChange={event => setCommand(event.target.value)} autoComplete="off" /></label>
           : <>
             <label><span>{t.mcpSetupNodeCommand}</span><input value={nodeCommand} onChange={event => setNodeCommand(event.target.value)} autoComplete="off" /></label>
-            <label><span>{t.mcpSetupBundlePath}</span><input value={bundlePath} onChange={event => setBundlePath(event.target.value)} placeholder={t.mcpSetupBundlePathPlaceholder} autoComplete="off" /></label>
+            <label><span>{t.mcpSetupBundlePath}</span><input value={bundlePath} onChange={event => setBundlePath(event.target.value)} placeholder={t.mcpSetupBundlePathPlaceholder} autoComplete="off" aria-invalid={bundlePathInvalid} /></label>
+            {bundlePathInvalid && <p className="mcp-setup-note" role="alert">{t.mcpSetupBundlePathInvalid}</p>}
             <p className="mcp-setup-note">{t.mcpSetupBundleHint}</p>
           </>}
         <a href={RELEASES_URL} target="_blank" rel="noreferrer">{t.mcpSetupDownloadRelease}</a>

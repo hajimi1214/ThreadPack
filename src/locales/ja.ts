@@ -173,7 +173,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupCommandModeBundle: 'ダウンロードした .mjs ファイルを使う', mcpSetupCommand: 'ThreadPack CLI コマンド',
   mcpSetupNodeCommand: 'Node.js コマンド', mcpSetupBundlePath: 'スタンドアロン CLI の完全なパス',
   mcpSetupBundlePathPlaceholder: '例: C:\\Tools\\threadpack-1.7.1.mjs',
-  mcpSetupBundleHint: 'クライアントの実行環境には Node.js 20.19 以降と、このファイルへのアクセスが必要です。生成される設定にはローカルパスが保存されます。',
+  mcpSetupBundleHint: 'クライアントの実行環境には Node.js 20.19 以降と、このファイルへのアクセスが必要です。生成される設定にはローカルパスが保存されます。', mcpSetupBundlePathInvalid: '空でないパスを入力してください。制御文字とハイフンで始まるパスは使えず、4096 文字以内にしてください。',
   mcpSetupDownloadRelease: 'GitHub Releases からスタンドアロン CLI をダウンロード', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',

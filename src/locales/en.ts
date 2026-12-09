@@ -171,7 +171,7 @@ const en = {
   mcpSetupCommandModeBundle: 'Downloaded standalone .mjs file', mcpSetupCommand: 'ThreadPack CLI command',
   mcpSetupNodeCommand: 'Node.js command', mcpSetupBundlePath: 'Full path to the standalone CLI file',
   mcpSetupBundlePathPlaceholder: 'For example, C:\\Tools\\threadpack-1.7.1.mjs',
-  mcpSetupBundleHint: 'The client must be able to run Node.js 20.19+ and read this file. The generated configuration stores this local path.',
+  mcpSetupBundleHint: 'The client must be able to run Node.js 20.19+ and read this file. The generated configuration stores this local path.', mcpSetupBundlePathInvalid: 'Enter a nonempty path without control characters or a leading hyphen; the path must be no longer than 4096 characters.',
   mcpSetupDownloadRelease: 'Download the standalone CLI from GitHub Releases', mcpSetupBackup: 'Full shared backup path',
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
   mcpSetupInboxPlaceholder: 'Leave blank to use the default next to the backup', mcpSetupPathNote: 'The browser does not reveal local file paths. This configuration is scoped to project ID',

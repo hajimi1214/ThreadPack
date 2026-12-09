@@ -281,7 +281,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupCommandModeBundle: 'Archivo .mjs independiente descargado', mcpSetupCommand: 'Comando CLI de ThreadPack',
   mcpSetupNodeCommand: 'Comando de Node.js', mcpSetupBundlePath: 'Ruta completa del archivo CLI independiente',
   mcpSetupBundlePathPlaceholder: 'Por ejemplo, C:\\Tools\\threadpack-1.7.1.mjs',
-  mcpSetupBundleHint: 'El cliente debe poder ejecutar Node.js 20.19+ y leer este archivo. La configuración generada guarda esta ruta local.',
+  mcpSetupBundleHint: 'El cliente debe poder ejecutar Node.js 20.19+ y leer este archivo. La configuración generada guarda esta ruta local.', mcpSetupBundlePathInvalid: 'Introduce una ruta no vacía, sin caracteres de control ni guion inicial, de 4096 caracteres como máximo.',
   mcpSetupDownloadRelease: 'Descargar el CLI independiente desde GitHub Releases', mcpSetupBackup: 'Ruta completa de la copia compartida',
   mcpSetupBackupPlaceholder: 'Por ejemplo, C:\\Users\\tu\\threadpack-project.jsonl', mcpSetupInbox: 'Ruta opcional de la bandeja de actualizaciones',
   mcpSetupInboxPlaceholder: 'Déjalo vacío para usar la ruta predeterminada junto a la copia', mcpSetupPathNote: 'El navegador no revela rutas locales. Esta configuración se limita al ID del proyecto',
