@@ -484,7 +484,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     void loadProjectLists();
     return () => { projectsReadSequence.current++; };
-  }, [t.projectStorageError]);
+  }, []);
 
   useEffect(() => {
     let active = true;
