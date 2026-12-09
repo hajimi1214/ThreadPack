@@ -131,6 +131,24 @@ test('project name search filters active and archived projects without showing f
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('project library search finds an active project by a partial project ID', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project found by identifier');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Project found by identifier' });
+  const projectId = await project.getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  expect(projectId!.length).toBeGreaterThan(12);
+  const partialId = projectId!.slice(4, 12);
+  expect('Project found by identifier'.toLocaleLowerCase()).not.toContain(partialId.toLocaleLowerCase());
+
+  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  await search.fill(partialId);
+  await expect(project).toBeVisible();
+});
+
 test('project name search keeps the selected project visible when it does not match', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

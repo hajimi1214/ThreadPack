@@ -210,11 +210,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeVisible = !!proposalRevokeTarget;
   const firstProjectSetup = !projectsLoading && !projectsReadFailed && projects.length === 0 && archivedProjects.length === 0;
   const projectNameQuery = projectSearch.trim().normalize('NFKC').toLocaleLowerCase(lang);
-  const normalizeProjectName = (name: string) => name.trim().normalize('NFKC').toLocaleLowerCase(lang);
+  const normalizeProjectSearchValue = (value: string) => value.trim().normalize('NFKC').toLocaleLowerCase(lang);
   const projectIdsByName = useMemo(() => {
     const ids = new Map<string, string[]>();
     for (const project of [...projects, ...archivedProjects]) {
-      const name = normalizeProjectName(project.name);
+      const name = normalizeProjectSearchValue(project.name);
       const sameNameIds = ids.get(name);
       if (sameNameIds) sameNameIds.push(project.id);
       else ids.set(name, [project.id]);
@@ -222,17 +222,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return ids;
   }, [projects, archivedProjects, lang]);
   const projectIdSuffix = (project: ProjectRecord) => {
-    const ids = projectIdsByName.get(normalizeProjectName(project.name)) ?? [];
+    const ids = projectIdsByName.get(normalizeProjectSearchValue(project.name)) ?? [];
     if (ids.length < 2) return '';
     let length = Math.min(8, project.id.length);
     while (length < project.id.length && ids.some(id => id !== project.id && id.slice(0, length) === project.id.slice(0, length))) length++;
     return `${t.projectLibraryIdLabel}: ${project.id.slice(0, length)}`;
   };
   const visibleProjects = projectNameQuery
-    ? projects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
+    ? projects.filter(project => normalizeProjectSearchValue(project.name).includes(projectNameQuery)
+      || normalizeProjectSearchValue(project.id).includes(projectNameQuery))
     : projects;
   const visibleArchivedProjects = projectNameQuery
-    ? archivedProjects.filter(project => project.name.normalize('NFKC').toLocaleLowerCase(lang).includes(projectNameQuery))
+    ? archivedProjects.filter(project => normalizeProjectSearchValue(project.name).includes(projectNameQuery)
+      || normalizeProjectSearchValue(project.id).includes(projectNameQuery))
     : archivedProjects;
   const pinnedSelectedProject = projectNameQuery && selectedProject
     && !visibleProjects.some(project => project.id === selectedProject.id) ? selectedProject : null;
