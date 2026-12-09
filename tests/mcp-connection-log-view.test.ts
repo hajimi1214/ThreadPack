@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_MCP_CONNECTION_LOG_VIEW_BYTES,
+  MAX_MCP_CONNECTION_LOG_VIEW_EVENTS,
   parseMcpConnectionLogDetails,
   parseMcpConnectionLogSummary,
 } from '../src/projects/mcp-connection-log-view';
@@ -49,6 +50,13 @@ test('MCP connection log summary reports latest server lifecycle and client acti
         timestamp: '2024-06-01T12:32:00.000Z',
       },
     },
+    recentEvents: [
+      { event: 'server_started', timestamp },
+      { event: 'client_initialize_received', timestamp },
+      { event: 'tool_call', timestamp: '2024-06-01T12:31:00.000Z' },
+      { event: 'server_stopped', timestamp: '2024-06-01T12:32:00.000Z' },
+    ],
+    hasEarlierEvents: false,
     eventCounts: {
       server_started: 1,
       client_initialize_received: 1,
@@ -66,10 +74,36 @@ test('MCP connection log summary reports latest server lifecycle and client acti
   assert.equal('connected' in result.activity, false);
 });
 
+test('MCP connection log details retain only the latest bounded event timeline without raw fields', () => {
+  const eventTypes = ['server_started', 'client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call', 'server_stopped'];
+  const records = Array.from({ length: MAX_MCP_CONNECTION_LOG_VIEW_EVENTS + 13 }, (_, index) => {
+    const occurredAt = new Date(Date.parse(timestamp) + index * 1000).toISOString();
+    return {
+      event: eventTypes[index % eventTypes.length]!,
+      timestamp: occurredAt,
+      line: logRecord(eventTypes[index % eventTypes.length]!, {
+        privatePayload: `private-log-payload-${index}`,
+      }, occurredAt),
+    };
+  });
+
+  const result = parseMcpConnectionLogDetails(encodeLog(...records.map(record => record.line)));
+  const retained = records.slice(-MAX_MCP_CONNECTION_LOG_VIEW_EVENTS);
+
+  assert.equal(result.recentEvents.length, MAX_MCP_CONNECTION_LOG_VIEW_EVENTS);
+  assert.deepEqual(result.recentEvents, retained.map(({ event, timestamp: occurredAt }) => ({ event, timestamp: occurredAt })));
+  assert.equal(result.hasEarlierEvents, true);
+  const displayedData = JSON.stringify(result);
+  assert.equal(displayedData.includes('privatePayload'), false);
+  assert.equal(displayedData.includes('private-log-payload-'), false);
+});
+
 test('MCP connection log summary distinguishes empty files from server-only history', () => {
   const empty = parseMcpConnectionLogDetails(new Uint8Array());
   assert.deepEqual(empty, {
     activity: { state: 'empty' },
+    recentEvents: [],
+    hasEarlierEvents: false,
     eventCounts: {
       server_started: 0,
       client_initialize_received: 0,

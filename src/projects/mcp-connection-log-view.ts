@@ -1,4 +1,5 @@
 export const MAX_MCP_CONNECTION_LOG_VIEW_BYTES = 4 * 1024 * 1024;
+export const MAX_MCP_CONNECTION_LOG_VIEW_EVENTS = 50;
 
 export type McpObservedServerLifecycle = {
   event: 'server_started' | 'server_stopped';
@@ -13,9 +14,15 @@ export type McpObservedActivity =
 export type McpConnectionLogEvent = 'server_started' | 'client_initialize_received' | 'client_initialized'
   | 'rpc_request' | 'tool_call' | 'server_stopped';
 export type McpConnectionLogEventCounts = Record<McpConnectionLogEvent, number>;
+export interface McpConnectionLogRecentEvent {
+  event: McpConnectionLogEvent;
+  timestamp: string;
+}
 export interface McpConnectionLogDetails {
   activity: McpObservedActivity;
   eventCounts: McpConnectionLogEventCounts;
+  recentEvents: McpConnectionLogRecentEvent[];
+  hasEarlierEvents: boolean;
 }
 
 const LOG_FORMAT = 'threadpack_mcp_connection_log';
@@ -34,7 +41,9 @@ export function parseMcpConnectionLogDetails(bytes: Uint8Array): McpConnectionLo
     server_started: 0, client_initialize_received: 0, client_initialized: 0,
     rpc_request: 0, tool_call: 0, server_stopped: 0,
   };
-  if (bytes.byteLength === 0) return { activity: { state: 'empty' }, eventCounts };
+  const recentEvents: McpConnectionLogRecentEvent[] = [];
+  let hasEarlierEvents = false;
+  if (bytes.byteLength === 0) return { activity: { state: 'empty' }, eventCounts, recentEvents, hasEarlierEvents };
 
   let content: string;
   try {
@@ -67,6 +76,11 @@ export function parseMcpConnectionLogDetails(bytes: Uint8Array): McpConnectionLo
     }
     const logEvent = candidate.event as McpConnectionLogEvent;
     eventCounts[logEvent] += 1;
+    recentEvents.push({ event: logEvent, timestamp: candidate.timestamp });
+    if (recentEvents.length > MAX_MCP_CONNECTION_LOG_VIEW_EVENTS) {
+      recentEvents.shift();
+      hasEarlierEvents = true;
+    }
     if (logEvent === 'server_started' || logEvent === 'server_stopped') {
       latestServerLifecycle = { event: logEvent, timestamp: candidate.timestamp };
     } else if (CLIENT_EVENTS.has(logEvent)) {
@@ -77,8 +91,9 @@ export function parseMcpConnectionLogDetails(bytes: Uint8Array): McpConnectionLo
   if (!latestClientActivity) {
     return { activity: latestServerLifecycle
       ? { state: 'no-client-activity', serverLifecycle: latestServerLifecycle }
-      : { state: 'no-client-activity' }, eventCounts };
+      : { state: 'no-client-activity' }, eventCounts, recentEvents, hasEarlierEvents };
   }
   return { activity: latestServerLifecycle
-    ? { ...latestClientActivity, serverLifecycle: latestServerLifecycle } : latestClientActivity, eventCounts };
+    ? { ...latestClientActivity, serverLifecycle: latestServerLifecycle } : latestClientActivity,
+  eventCounts, recentEvents, hasEarlierEvents };
 }

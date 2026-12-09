@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import { parseMcpConnectionLogDetails, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
-import type { McpConnectionLogEvent, McpConnectionLogEventCounts, McpObservedActivity } from './mcp-connection-log-view';
+import type { McpConnectionLogEvent, McpConnectionLogEventCounts, McpConnectionLogRecentEvent, McpObservedActivity } from './mcp-connection-log-view';
 
 interface Props {
   t: Record<TranslationKey, string>;
@@ -12,7 +12,12 @@ interface Props {
 
 type ViewState =
   | { state: 'idle' | 'reading' | 'invalid' | 'too-large' }
-  | (McpObservedActivity & { filename: string; eventCounts: McpConnectionLogEventCounts });
+  | (McpObservedActivity & {
+    filename: string;
+    eventCounts: McpConnectionLogEventCounts;
+    recentEvents: McpConnectionLogRecentEvent[];
+    hasEarlierEvents: boolean;
+  });
 
 const activityLabels: Record<McpConnectionLogEvent, TranslationKey> = {
   server_started: 'mcpActivityServerStarted',
@@ -48,7 +53,8 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (selectionVersion.current !== currentVersion) return;
       const result = parseMcpConnectionLogDetails(bytes);
-      if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name, eventCounts: result.eventCounts });
+      if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name,
+        eventCounts: result.eventCounts, recentEvents: result.recentEvents, hasEarlierEvents: result.hasEarlierEvents });
     } catch (error) {
       if (selectionVersion.current === currentVersion) {
         setView({ state: error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid' });
@@ -79,6 +85,13 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
         <dl className="mcp-activity-counts">{eventOrder.map(event => <div key={event}>
           <dt>{t[activityLabels[event]]}</dt><dd>{view.eventCounts[event]}</dd>
         </div>)}</dl>
+        <ol className="mcp-activity-timeline" aria-label={t.mcpActivityRecentEvents}>
+          {[...view.recentEvents].reverse().map((entry, index) => <li key={`${entry.timestamp}-${entry.event}-${index}`}>
+            <strong>{t[activityLabels[entry.event]]}</strong>
+            <time dateTime={entry.timestamp}>{dateFormatter.format(new Date(entry.timestamp))}</time>
+          </li>)}
+        </ol>
+        {view.hasEarlierEvents && <p>{t.mcpActivityEarlierEventsOmitted}</p>}
       </>}
       {'serverLifecycle' in view && view.serverLifecycle && <div>
         <strong>{t[activityLabels[view.serverLifecycle.event]]}</strong>
