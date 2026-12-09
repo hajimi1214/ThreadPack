@@ -7,6 +7,8 @@ const MANAGEMENT_REVOKE_CLIENT_CHANNEL = 'threadpack:management:revoke-client';
 const MANAGEMENT_ISSUE_CLIENT_CHANNEL = 'threadpack:management:issue-client';
 const MANAGEMENT_ROTATE_CLIENT_CHANNEL = 'threadpack:management:rotate-client';
 const MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL = 'threadpack:management:update-client-permissions';
+const MANAGEMENT_LOCALE_CHANNEL = 'threadpack:management:set-locale';
+const MANAGEMENT_LOCALES = new Set(['en', 'zh', 'ja', 'fr', 'es']);
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const CLIENT_HANDLE = /^[A-Za-z0-9_-]{43}$/;
@@ -129,6 +131,12 @@ function assertTrustedProjectClientPermissionsRequest(event, trustedWebContents,
   ) throw new Error('Unauthorized management permission update request');
 }
 
+function assertTrustedManagementLocaleRequest(event, trustedWebContents, args) {
+  if (!Array.isArray(args) || args.length !== 1 || !MANAGEMENT_LOCALES.has(args[0])
+    || event?.sender !== trustedWebContents || event.senderFrame !== trustedWebContents.mainFrame
+    || event.senderFrame?.url !== APP_URL) throw new Error('Unauthorized management locale request');
+}
+
 module.exports = {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
@@ -137,11 +145,13 @@ module.exports = {
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
+  MANAGEMENT_LOCALE_CHANNEL,
   assertTrustedManagementRegistryRequest,
   assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
   assertTrustedProjectClientRotateRequest,
   assertTrustedProjectClientPermissionsRequest,
+  assertTrustedManagementLocaleRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,

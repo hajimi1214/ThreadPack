@@ -14,6 +14,8 @@ Canceling the registry picker clears the host's selected registry and the UI's d
 
 `getManagementCapability()` reports `{ status: 'available', nativeSecretDeliveryAvailable: boolean, runtimeValidated: false }`. The delivery flag reflects whether the host has the native dialog capability required for issue and rotation. `runtimeValidated` remains false: source tests and builds do not establish packaged Electron behavior. Renderer content must never receive a general IPC, shell, filesystem or credential API. The host must reject unexpected IPC senders, navigation and new windows; use a sandboxed renderer with context isolation and no Node integration; and serve only bundled application resources.
 
+Before opening the native registry picker, confirmation, or one-time token dialog, the renderer sends only one of the five supported locale codes through a trusted main-frame IPC. The main process selects fixed translations; renderer-provided dialog text is never accepted. If locale synchronization fails, the renderer stops that native operation rather than showing a dialog in a stale language.
+
 Desktop storage is separate from browser/PWA storage. Do not silently scan or migrate browser profiles. Existing project backup/restore is the explicit transfer route; its desktop workflow requires validation before any migration claim.
 
 This is a source-run Windows candidate, not a signed installer. Signing, installer/update/uninstall behavior and Linux/macOS validation remain outstanding. Electron runtime integration remains unverified; source tests and builds do not establish that native dialogs and IPC work in the packaged host. WorkBuddy authorization and real-client review blockers remain in force.

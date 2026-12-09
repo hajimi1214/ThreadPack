@@ -4,12 +4,14 @@ const crypto = require('node:crypto');
 const {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
+  MANAGEMENT_LOCALE_CHANNEL,
   MANAGEMENT_ISSUE_CLIENT_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
   assertTrustedManagementRegistryRequest,
+  assertTrustedManagementLocaleRequest,
   assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
   assertTrustedProjectClientRotateRequest,
@@ -77,6 +79,23 @@ test('management capability reports native secret delivery separately from runti
     () => wrongUrlHandle({ sender: wrongUrlWebContents, senderFrame: wrongUrlMainFrame }),
     /Unauthorized management capability request/,
   );
+});
+
+test('management locale IPC accepts only the five fixed language codes from the trusted main frame', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+  assert.equal(MANAGEMENT_LOCALE_CHANNEL, 'threadpack:management:set-locale');
+  for (const locale of ['en', 'zh', 'ja', 'fr', 'es']) {
+    assert.doesNotThrow(() => assertTrustedManagementLocaleRequest(trustedEvent, webContents, [locale]));
+  }
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['zh']],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['zh']],
+    [trustedEvent, []],
+    [trustedEvent, ['zh-CN']],
+    [trustedEvent, ['en', { title: 'Untrusted native dialog text' }]],
+  ]) assert.throws(() => assertTrustedManagementLocaleRequest(event, webContents, args), /Unauthorized management locale request/);
 });
 
 test('management registry IPC requires the trusted main frame and one exact project ID', () => {

@@ -55,6 +55,7 @@ interface ProjectClientRegistryState {
 }
 
 interface DesktopManagementHost {
+  setManagementLocale?: (locale: Lang) => Promise<unknown>;
   listProjectClients?: (projectId: string) => Promise<unknown>;
   revokeProjectClient?: (projectId: string, clientHandle: string) => Promise<unknown>;
   issueProjectClient?: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
@@ -198,6 +199,10 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const registryDateFormatter = useMemo(() => new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang,
     { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
+  async function syncNativeManagementLocale(host: DesktopManagementHost | undefined) {
+    await host?.setManagementLocale?.(lang);
+  }
+
   useEffect(() => {
     let active = true;
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -257,6 +262,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     const request = ++registryRequest.current;
     setRegistryState({ projectId, status: 'loading', clients: [] });
     try {
+      await syncNativeManagementLocale(host);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       const response = await host.listProjectClients(projectId);
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       if (isRecord(response) && response.status === 'cancelled') { setRegistryState(null); return; }
@@ -304,6 +311,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     registryActionPending.current = true;
     setCredentialAction({ projectId, operation: 'issue', status: 'pending' });
     try {
+      await syncNativeManagementLocale(host);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       const result: unknown = await host.issueProjectClient(projectId, managedClientId, managedCandidateUpdates, managedTaskCoordination);
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       if (isRecord(result) && result.status === 'cancelled') { setCredentialAction(null); return; }
@@ -333,6 +342,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     registryActionPending.current = true;
     setCredentialAction({ projectId, operation: 'rotate', status: 'pending' });
     try {
+      await syncNativeManagementLocale(host);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       const result: unknown = await host.rotateProjectClient(projectId, client.clientHandle);
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       if (isRecord(result) && result.status === 'cancelled'
@@ -372,6 +383,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     registryActionPending.current = true;
     setCredentialAction({ projectId, operation: 'permissions', status: 'pending' });
     try {
+      await syncNativeManagementLocale(host);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       const result: unknown = await host.updateProjectClientPermissions(
         projectId, client.clientHandle, edit.candidateUpdates, edit.taskCoordination,
       );
@@ -425,6 +438,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     registryActionPending.current = true;
     setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'pending' });
     try {
+      await syncNativeManagementLocale(host);
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       const result: unknown = await host.revokeProjectClient(projectId, client.clientHandle);
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       if (isRecord(result) && result.status === 'cancelled'

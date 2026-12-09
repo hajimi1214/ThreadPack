@@ -3,14 +3,17 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, dialog, ipcMain, protocol } = require('electron');
 const { createManagementRegistryHandlers } = require('./management-adapter.cjs');
+const { getManagementDialogCopy } = require('./management-dialogs.cjs');
 const {
   APP_URL,
+  MANAGEMENT_LOCALE_CHANNEL,
   MANAGEMENT_CAPABILITY_CHANNEL,
   MANAGEMENT_ISSUE_CLIENT_CHANNEL,
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
   MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
+  assertTrustedManagementLocaleRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
@@ -24,6 +27,7 @@ protocol.registerSchemesAsPrivileged([{
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
 let mainWindow;
 let smokeTimeout;
+let managementLocale = 'en';
 const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desktop', 'management-registry.mjs')).href;
 let registryModule;
 
@@ -96,13 +100,18 @@ async function createWindow() {
     MANAGEMENT_CAPABILITY_CHANNEL,
     createManagementCapabilityHandler(mainWindow.webContents, typeof dialog.showMessageBox === 'function'),
   );
+  ipcMain.handle(MANAGEMENT_LOCALE_CHANNEL, (event, ...args) => {
+    assertTrustedManagementLocaleRequest(event, mainWindow.webContents, args);
+    managementLocale = args[0];
+  });
   const managementHandlers = createManagementRegistryHandlers({
     trustedWebContents: mainWindow.webContents,
-    selectRegistry: () => dialog.showOpenDialog(mainWindow, {
-      title: 'Select MCP client registry',
-      properties: ['openFile'],
-      filters: [{ name: 'JSON files', extensions: ['json'] }],
-    }),
+    selectRegistry: () => {
+      const copy = getManagementDialogCopy(managementLocale, 'select');
+      return dialog.showOpenDialog(mainWindow, {
+        title: copy.title, properties: ['openFile'], filters: [{ name: copy.filterName, extensions: ['json'] }],
+      });
+    },
     listMcpClientsWithRevision: async (registryPath, projectId) => {
       registryModule ??= import(registryModuleUrl);
       const { listMcpClientsWithRevision } = await registryModule;
@@ -130,24 +139,9 @@ async function createWindow() {
     },
     nativeSecretDeliveryAvailable: typeof dialog.showMessageBox === 'function',
     confirmCredentialAction: async ({ operation, maskedId, permissions }) => {
-      const isIssue = operation === 'issue';
-      const isPermissionUpdate = operation === 'permissions';
-      const grants = [
-        'Read project data',
-        ...(permissions.candidateUpdates ? ['Create candidate updates'] : []),
-        ...(permissions.taskCoordination ? ['Coordinate tasks'] : []),
-      ].join('\n');
       const result = await dialog.showMessageBox(mainWindow, {
         type: 'warning',
-        title: isIssue ? 'Issue MCP client access?' : isPermissionUpdate ? 'Update MCP client permissions?' : 'Rotate MCP client token?',
-        message: isIssue ? `Issue access for ${maskedId}?`
-          : isPermissionUpdate ? `Change ThreadPack grants for ${maskedId}?`
-            : `Replace the token for ${maskedId}?`,
-        detail: isIssue
-          ? `The client will receive these grants:\n${grants}`
-          : isPermissionUpdate ? `The existing token will remain unchanged. The client will have these grants:\n${grants}`
-            : `The existing token becomes invalid immediately. Existing grants are preserved:\n${grants}`,
-        buttons: ['Cancel', isIssue ? 'Issue access' : isPermissionUpdate ? 'Update permissions' : 'Rotate token'],
+        ...getManagementDialogCopy(managementLocale, operation, maskedId, permissions),
         defaultId: 0,
         cancelId: 0,
         noLink: true,
@@ -156,10 +150,7 @@ async function createWindow() {
     },
     deliverSecret: async (token, { operation, maskedId }) => dialog.showMessageBox(mainWindow, {
       type: 'info',
-      title: 'One-time MCP client token',
-      message: `${operation === 'issue' ? 'Issued' : 'Rotated'} token for ${maskedId}`,
-      detail: token,
-      buttons: ['Close'],
+      ...getManagementDialogCopy(managementLocale, 'token', maskedId, { operation, token }),
       defaultId: 0,
       cancelId: 0,
       noLink: true,
@@ -167,10 +158,7 @@ async function createWindow() {
     confirmRevoke: async (maskedId) => {
       const result = await dialog.showMessageBox(mainWindow, {
         type: 'warning',
-        title: 'Revoke MCP client access?',
-        message: `Revoke access for ${maskedId}?`,
-        detail: 'This immediately revokes the credential’s ThreadPack registry access. It does not stop the client process or erase a token stored locally by the client. To restore ThreadPack access, issue a new credential and update the client configuration.',
-        buttons: ['Cancel', 'Revoke access'],
+        ...getManagementDialogCopy(managementLocale, 'revoke', maskedId),
         defaultId: 0,
         cancelId: 0,
         noLink: true,

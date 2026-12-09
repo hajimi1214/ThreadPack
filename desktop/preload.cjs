@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
       'threadpack:management:update-client-permissions', projectId, clientHandle, candidateUpdates, taskCoordination,
     ),
   ),
+  setManagementLocale: async (locale) => ipcRenderer.invoke('threadpack:management:set-locale', locale),
   getManagementCapability: async () => Object.freeze(
     await ipcRenderer.invoke('threadpack:management:get-capability'),
   ),
