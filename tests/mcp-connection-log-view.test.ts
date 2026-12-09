@@ -116,6 +116,13 @@ test('MCP connection log summary rejects malformed, unsupported and truncated re
   }
 });
 
-test('MCP connection log summary enforces its byte limit before parsing', () => {
-  assert.throws(() => parseMcpConnectionLogSummary(new Uint8Array(MAX_MCP_CONNECTION_LOG_VIEW_BYTES + 1)));
+test('MCP connection log summary distinguishes oversized files from malformed files at the byte limit', () => {
+  assert.throws(
+    () => parseMcpConnectionLogSummary(new Uint8Array(MAX_MCP_CONNECTION_LOG_VIEW_BYTES + 1)),
+    { message: 'log-too-large' },
+  );
+  assert.throws(
+    () => parseMcpConnectionLogSummary(new Uint8Array(MAX_MCP_CONNECTION_LOG_VIEW_BYTES)),
+    { message: 'unsupported-log' },
+  );
 });

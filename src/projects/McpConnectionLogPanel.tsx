@@ -11,7 +11,7 @@ interface Props {
 }
 
 type ViewState =
-  | { state: 'idle' | 'reading' | 'invalid' }
+  | { state: 'idle' | 'reading' | 'invalid' | 'too-large' }
   | (McpObservedActivity & { filename: string; eventCounts: McpConnectionLogEventCounts });
 
 const activityLabels: Record<McpConnectionLogEvent, TranslationKey> = {
@@ -39,16 +39,20 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
 
     const currentVersion = ++selectionVersion.current;
     if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {
-      setView({ state: 'invalid' });
+      setView({ state: 'too-large' });
       return;
     }
 
     setView({ state: 'reading' });
     try {
-      const result = parseMcpConnectionLogDetails(new Uint8Array(await file.arrayBuffer()));
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (selectionVersion.current !== currentVersion) return;
+      const result = parseMcpConnectionLogDetails(bytes);
       if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name, eventCounts: result.eventCounts });
-    } catch {
-      if (selectionVersion.current === currentVersion) setView({ state: 'invalid' });
+    } catch (error) {
+      if (selectionVersion.current === currentVersion) {
+        setView({ state: error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid' });
+      }
     }
   }
 
@@ -64,6 +68,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
       {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
       {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
+      {view.state === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
       {(view.state === 'empty' || view.state === 'no-client-activity') && <p>{view.state === 'empty' ? t.mcpActivityEmpty : t.mcpActivityNone}</p>}
       {view.state === 'activity' && <div>
         <strong>{t[activityLabels[view.event]]}</strong>

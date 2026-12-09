@@ -29,7 +29,7 @@ export function parseMcpConnectionLogSummary(bytes: Uint8Array): McpObservedActi
 }
 
 export function parseMcpConnectionLogDetails(bytes: Uint8Array): McpConnectionLogDetails {
-  if (bytes.byteLength > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) throw new Error('unsupported-log');
+  if (bytes.byteLength > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) throw new Error('log-too-large');
   const eventCounts: McpConnectionLogEventCounts = {
     server_started: 0, client_initialize_received: 0, client_initialized: 0,
     rpc_request: 0, tool_call: 0, server_stopped: 0,

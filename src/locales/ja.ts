@@ -254,7 +254,7 @@ const ja: Record<TranslationKey, string> = {
   mcpReadingTrust: 'snapshot はバージョンの整合性を確認するものです。本人認証、アクセス許可、メモリ内容の真実性を証明するものではありません。',
   mcpActivityTitle: 'ログで確認された MCP アクティビティ', mcpActivityIntro: 'ローカルのメタデータログを選択します。このタブではイベントの種類と時刻のみを読み取ります。過去のイベントは現在の接続を示しません。',
   mcpActivitySelectLog: 'メタデータログを選択', mcpActivityReading: '選択したログを読み込んでいます…',
-  mcpActivityInvalid: '完全な ThreadPack MCP ログではないか、形式に対応していません。', mcpActivityEmpty: 'ログに記録がありません。',
+  mcpActivityInvalid: '完全な ThreadPack MCP ログではないか、形式に対応していません。', mcpActivityTooLarge: 'ログが 4 MiB を超えています。4 MiB 以下のログファイルを選択してください。', mcpActivityEmpty: 'ログに記録がありません。',
   mcpActivityNone: 'このログにクライアントのアクティビティはありません。', mcpActivityInitializeReceived: 'クライアント初期化リクエストを確認',
   mcpActivityClientInitialized: 'クライアントの初期化完了を確認', mcpActivityRequest: 'MCP リクエストを確認', mcpActivityToolCall: 'ツール呼び出しを確認',
   mcpActivityServerStarted: 'サーバー起動イベントを確認', mcpActivityServerStopped: 'サーバー停止イベントを確認',
