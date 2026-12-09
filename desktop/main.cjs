@@ -10,6 +10,7 @@ const {
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
+  MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
@@ -122,9 +123,15 @@ async function createWindow() {
       const { rotateMcpClientToken } = await registryModule;
       return rotateMcpClientToken(registryPath, id, projectId, expectedRevision);
     },
+    updateMcpClientPermissions: async (options) => {
+      registryModule ??= import(registryModuleUrl);
+      const { updateMcpClientPermissions } = await registryModule;
+      return updateMcpClientPermissions(options);
+    },
     nativeSecretDeliveryAvailable: typeof dialog.showMessageBox === 'function',
     confirmCredentialAction: async ({ operation, maskedId, permissions }) => {
       const isIssue = operation === 'issue';
+      const isPermissionUpdate = operation === 'permissions';
       const grants = [
         'Read project data',
         ...(permissions.candidateUpdates ? ['Create candidate updates'] : []),
@@ -132,12 +139,15 @@ async function createWindow() {
       ].join('\n');
       const result = await dialog.showMessageBox(mainWindow, {
         type: 'warning',
-        title: isIssue ? 'Issue MCP client access?' : 'Rotate MCP client token?',
-        message: isIssue ? `Issue access for ${maskedId}?` : `Replace the token for ${maskedId}?`,
+        title: isIssue ? 'Issue MCP client access?' : isPermissionUpdate ? 'Update MCP client permissions?' : 'Rotate MCP client token?',
+        message: isIssue ? `Issue access for ${maskedId}?`
+          : isPermissionUpdate ? `Change ThreadPack grants for ${maskedId}?`
+            : `Replace the token for ${maskedId}?`,
         detail: isIssue
           ? `The client will receive these grants:\n${grants}`
-          : `The existing token becomes invalid immediately. Existing grants are preserved:\n${grants}`,
-        buttons: ['Cancel', isIssue ? 'Issue access' : 'Rotate token'],
+          : isPermissionUpdate ? `The existing token will remain unchanged. The client will have these grants:\n${grants}`
+            : `The existing token becomes invalid immediately. Existing grants are preserved:\n${grants}`,
+        buttons: ['Cancel', isIssue ? 'Issue access' : isPermissionUpdate ? 'Update permissions' : 'Rotate token'],
         defaultId: 0,
         cancelId: 0,
         noLink: true,
@@ -172,6 +182,7 @@ async function createWindow() {
   ipcMain.handle(MANAGEMENT_REVOKE_CLIENT_CHANNEL, managementHandlers.revokeProjectClient);
   ipcMain.handle(MANAGEMENT_ISSUE_CLIENT_CHANNEL, managementHandlers.issueProjectClient);
   ipcMain.handle(MANAGEMENT_ROTATE_CLIENT_CHANNEL, managementHandlers.rotateProjectClient);
+  ipcMain.handle(MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL, managementHandlers.updateProjectClientPermissions);
 
   denyExternalNavigation(mainWindow);
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));

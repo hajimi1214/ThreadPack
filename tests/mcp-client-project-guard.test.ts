@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import {
   authenticateMcpClient, issueMcpClient, listMcpClients, listMcpClientsWithRevision,
-  revokeMcpClient, rotateMcpClientToken,
+  revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions,
 } from '../cli/mcp-client-registry';
 
 const mismatch = 'The MCP client does not belong to the requested project.';
@@ -175,6 +175,69 @@ test('issue and rotate require the matching locked registry revision before chan
   const rotated = await rotateMcpClientToken(registryPath, 'existing', projectId, afterIssue.revision);
   await assert.rejects(authenticate(registryPath, 'existing', projectId, existing.token), /credential is invalid/);
   await authenticate(registryPath, 'existing', projectId, rotated.token);
+});
+
+test('permission updates change grants under the locked project revision without rotating credentials', async () => {
+  const registryPath = join(folder, 'permission-update-registry.json');
+  const projectId = 'permission-update-project';
+  const credential = await issueMcpClient({ registryPath, id: 'client-a', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const before = await listMcpClientsWithRevision(registryPath, projectId);
+
+  const expanded = await updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: true, taskCoordination: true, expectedRevision: before.revision });
+  assert.deepEqual(expanded.permissions, { readProject: true, candidateUpdates: true, taskCoordination: true });
+  assert.ok(!('tokenHash' in expanded) && !('token' in expanded));
+  await authenticateMcpClient({ registryPath, id: 'client-a', projectId, token: credential.token,
+    requireCandidateUpdates: true, requireTaskCoordination: true });
+
+  const afterExpansion = await listMcpClientsWithRevision(registryPath, projectId);
+  assert.notEqual(afterExpansion.revision, before.revision);
+  const reduced = await updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: false, taskCoordination: false, expectedRevision: afterExpansion.revision });
+  assert.deepEqual(reduced.permissions, { readProject: true, candidateUpdates: false, taskCoordination: false });
+  await authenticate(registryPath, 'client-a', projectId, credential.token);
+  await assert.rejects(authenticateMcpClient({ registryPath, id: 'client-a', projectId, token: credential.token,
+    requireCandidateUpdates: true, requireTaskCoordination: false }), /credential is invalid or lacks/);
+
+  const afterReduction = await listMcpClientsWithRevision(registryPath, projectId);
+  const unchangedBytes = await readFile(registryPath);
+  const unchanged = await updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: false, taskCoordination: false, expectedRevision: afterReduction.revision });
+  assert.equal(unchanged.updatedAt, reduced.updatedAt, 'No-op permission updates must not advance the client timestamp.');
+  assert.ok((await readFile(registryPath)).equals(unchangedBytes), 'No-op permission updates must not rewrite the registry.');
+  assert.equal((await listMcpClientsWithRevision(registryPath, projectId)).revision, afterReduction.revision);
+});
+
+test('permission updates reject wrong-project, revoked, invalid, and stale requests without mutation', async () => {
+  const registryPath = join(folder, 'permission-update-guards-registry.json');
+  const projectId = 'permission-guard-project';
+  const { token } = await issueMcpClient({ registryPath, id: 'client-a', projectId,
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const initial = await listMcpClientsWithRevision(registryPath, projectId);
+  const original = await readFile(registryPath);
+
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'client-a', projectId: 'wrong-project',
+    candidateUpdates: true, taskCoordination: true }), { message: mismatch });
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: 'yes' as unknown as boolean, taskCoordination: false }), { message: 'Specify valid MCP client permissions.' });
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: false, taskCoordination: false, expectedRevision: 'stale-revision' }), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(original), 'Rejected requests must preserve registry bytes.');
+
+  await issue(registryPath, 'concurrent', projectId);
+  const changed = await readFile(registryPath);
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: true, taskCoordination: false, expectedRevision: initial.revision }), { message: staleRevision });
+  assert.ok((await readFile(registryPath)).equals(changed), 'A stale revision must not alter registry bytes.');
+  await authenticate(registryPath, 'client-a', projectId, token);
+
+  const current = await listMcpClientsWithRevision(registryPath, projectId);
+  await revokeMcpClient(registryPath, 'client-a', projectId, current.revision);
+  const revokedBytes = await readFile(registryPath);
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'client-a', projectId,
+    candidateUpdates: true, taskCoordination: true }), { message: 'The MCP client is not active.' });
+  assert.ok((await readFile(registryPath)).equals(revokedBytes), 'A revoked client must not be reauthorized in place.');
 });
 
 test('CLI project guards scope client lists, reject cross-project writes without stdout, and retain old commands', async () => {

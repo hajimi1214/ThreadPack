@@ -59,6 +59,7 @@ interface DesktopManagementHost {
   revokeProjectClient?: (projectId: string, clientHandle: string) => Promise<unknown>;
   issueProjectClient?: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
   rotateProjectClient?: (projectId: string, clientHandle: string) => Promise<unknown>;
+  updateProjectClientPermissions?: (projectId: string, clientHandle: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
   getManagementCapability?: () => Promise<unknown>;
 }
 
@@ -138,7 +139,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [managedClientId, setManagedClientId] = useState('');
   const [managedCandidateUpdates, setManagedCandidateUpdates] = useState(false);
   const [managedTaskCoordination, setManagedTaskCoordination] = useState(false);
-  const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate'; status: 'pending' | 'success' | 'unknown' | 'error' } | null>(null);
+  const [permissionEdit, setPermissionEdit] = useState<{ projectId: string; clientHandle: string; candidateUpdates: boolean; taskCoordination: boolean } | null>(null);
+  const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate' | 'permissions'; status: 'pending' | 'success' | 'unknown' | 'error' } | null>(null);
   const registryActionPending = useRef(false);
   const registryRequest = useRef(0);
   const setupDetails = useRef<HTMLDetailsElement>(null);
@@ -224,6 +226,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setRegistryState(null);
     setRegistryAction(null);
     setCredentialAction(null);
+    setPermissionEdit(null);
     return () => { ++registryRequest.current; };
   }, [projectId]);
   useEffect(() => {
@@ -265,15 +268,24 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     }
   }
 
-  function applyManagedClientResult(result: unknown, expectedStatus: 'issued' | 'rotated', previousClientHandle?: string) {
+  function applyManagedClientResult(result: unknown, expectedStatus: 'issued' | 'rotated' | 'updated', previousClientHandle?: string,
+    expectedPermissions?: Pick<ProjectClientSummary, 'candidateUpdates' | 'taskCoordination'>) {
     if (!isRecord(result) || result.status !== expectedStatus || !isRecord(result.client)) throw new Error('Invalid client lifecycle response');
     const [client] = projectClientSummaries({ clients: [result.client] }, projectId);
     if (!client) throw new Error('Invalid client lifecycle summary');
+    if (expectedPermissions && (client.candidateUpdates !== expectedPermissions.candidateUpdates
+      || client.taskCoordination !== expectedPermissions.taskCoordination)) throw new Error('Invalid client permission response');
+    const previous = registryState?.projectId === projectId && registryState.status === 'ready'
+      ? registryState.clients.find(row => row.clientHandle === previousClientHandle) : undefined;
+    if (expectedStatus === 'updated' && (!previous || previous.maskedId !== client.maskedId)) {
+      throw new Error('Invalid client permission target response');
+    }
+    if (previous && previous.maskedId !== client.maskedId) throw new Error('Invalid client lifecycle target response');
     setRegistryState(current => {
       const currentClients = current?.projectId === projectId && current.status === 'ready' ? current.clients : [];
       // Any registry mutation invalidates every handle from the previous revision.
       const clients = currentClients.map(row => ({ ...row, clientHandle: '' }));
-      if (expectedStatus === 'rotated') {
+      if (expectedStatus !== 'issued') {
         const previousIndex = currentClients.findIndex(row => row.clientHandle === previousClientHandle);
         if (previousIndex >= 0) clients[previousIndex] = client;
         else clients.push(client);
@@ -349,6 +361,62 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       registryActionPending.current = false;
     }
   }
+
+  async function updateManagedClientPermissions(client: ProjectClientSummary) {
+    const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    const edit = permissionEdit;
+    if (!nativeSecretDeliveryAvailable || typeof host?.updateProjectClientPermissions !== 'function'
+      || !edit || edit.projectId !== projectId || edit.clientHandle !== client.clientHandle
+      || !/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle) || client.revokedAt !== null || registryActionPending.current) return;
+    const request = registryRequest.current;
+    registryActionPending.current = true;
+    setCredentialAction({ projectId, operation: 'permissions', status: 'pending' });
+    try {
+      const result: unknown = await host.updateProjectClientPermissions(
+        projectId, client.clientHandle, edit.candidateUpdates, edit.taskCoordination,
+      );
+      if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
+      if (isRecord(result) && result.status === 'cancelled'
+        && typeof result.clientHandle === 'string' && /^[A-Za-z0-9_-]{43}$/.test(result.clientHandle)) {
+        setRegistryState(current => current?.projectId === projectId && current.status === 'ready'
+          ? { ...current, clients: current.clients.map(row => row.clientHandle === client.clientHandle
+            ? { ...row, clientHandle: result.clientHandle as string }
+            : row) }
+          : current);
+        setPermissionEdit({ ...edit, clientHandle: result.clientHandle });
+        setCredentialAction(null);
+        return;
+      }
+      if (isRecord(result) && result.status === 'OUTCOME_UNKNOWN') {
+        setRegistryState(null);
+        setPermissionEdit(null);
+        setCredentialAction({ projectId, operation: 'permissions', status: 'unknown' });
+        return;
+      }
+      applyManagedClientResult(result, 'updated', client.clientHandle, {
+        candidateUpdates: edit.candidateUpdates,
+        taskCoordination: edit.taskCoordination,
+      });
+      setPermissionEdit(null);
+      setCredentialAction({ projectId, operation: 'permissions', status: 'success' });
+    } catch {
+      if (request === registryRequest.current && currentProjectId.current === projectId) {
+        // The one-use handle may have been consumed before a native confirmation or write failed.
+        setRegistryState(null);
+        setPermissionEdit(null);
+        setCredentialAction({ projectId, operation: 'permissions', status: 'error' });
+      }
+    } finally {
+      registryActionPending.current = false;
+    }
+  }
+
+  function beginPermissionEdit(client: ProjectClientSummary) {
+    if (!client.clientHandle || client.revokedAt !== null || registryActionPending.current) return;
+    setPermissionEdit({ projectId, clientHandle: client.clientHandle,
+      candidateUpdates: client.candidateUpdates, taskCoordination: client.taskCoordination });
+  }
+
   async function revokeProjectClient(client: ProjectClientSummary) {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
     if (typeof host?.revokeProjectClient !== 'function' || !/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle)
@@ -514,42 +582,77 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {visibleRegistryState?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryFailed}</p>}
         {visibleRegistryState?.status === 'ready' && (visibleRegistryState.clients.length === 0
           ? <p className="mcp-registry-message" role="status">{t.mcpRegistryEmpty}</p>
-          : <ul className="mcp-registry-list">{visibleRegistryState.clients.map((client, index) => <li
-            className="mcp-registry-client" key={`${client.maskedId}-${index}`}>
-            <div className="mcp-registry-client-heading">
-              <strong>{t.mcpRegistryClient}: {client.maskedId}</strong>
-              <span className={`mcp-registry-status${client.revokedAt === null ? '' : ' is-revoked'}`}>
-                {client.revokedAt === null ? t.mcpRegistryActive : t.mcpRegistryRevoked}
-              </span>
-            </div>
-            <div className="mcp-registry-permissions" aria-label={t.mcpRegistryPermissions}>
-              <span>{t.mcpRegistryReadPermission}: {client.readProject ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
-              <span>{t.mcpRegistryCandidatePermission}: {client.candidateUpdates ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
-              <span>{t.mcpRegistryTaskPermission}: {client.taskCoordination ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
-            </div>
-            <dl className="mcp-registry-times">
-              <div><dt>{t.mcpRegistryCreated}</dt><dd>{formatRegistryTime(client.createdAt)}</dd></div>
-              <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
-              {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
-            </dl>
-            {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && <button
-              className="button secondary small mcp-registry-revoke" type="button" disabled={registryActionPending.current}
-              onClick={() => void rotateManagedClient(client)}>{credentialAction?.status === 'pending' && credentialAction.operation === 'rotate' ? t.mcpRegistryRotating : t.mcpRegistryRotate}</button>}
-            {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && <button
-              className="button secondary small mcp-registry-revoke" type="button"
-              disabled={visibleRegistryAction?.status === 'pending'}
-              aria-busy={visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'}
-              onClick={() => void revokeProjectClient(client)}>
-              {visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'
-                ? t.mcpRegistryRevoking : t.mcpRegistryRevokeButton}
-            </button>}
-          </li>)}</ul>)}
+          : <ul className="mcp-registry-list">{visibleRegistryState.clients.map((client, index) => {
+            const editingPermissions = permissionEdit?.projectId === projectId
+              && permissionEdit.clientHandle === client.clientHandle ? permissionEdit : null;
+            return <li className="mcp-registry-client" key={`${client.maskedId}-${index}`}>
+              <div className="mcp-registry-client-heading">
+                <strong>{t.mcpRegistryClient}: {client.maskedId}</strong>
+                <span className={`mcp-registry-status${client.revokedAt === null ? '' : ' is-revoked'}`}>
+                  {client.revokedAt === null ? t.mcpRegistryActive : t.mcpRegistryRevoked}
+                </span>
+              </div>
+              <div className="mcp-registry-permissions" aria-label={t.mcpRegistryPermissions}>
+                <span>{t.mcpRegistryReadPermission}: {client.readProject ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+                {!editingPermissions && <>
+                  <span>{t.mcpRegistryCandidatePermission}: {client.candidateUpdates ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+                  <span>{t.mcpRegistryTaskPermission}: {client.taskCoordination ? t.mcpRegistryAllowed : t.mcpRegistryNotGranted}</span>
+                </>}
+              </div>
+              {editingPermissions && <div className="mcp-registry-issue">
+                <label><input type="checkbox" checked={editingPermissions.candidateUpdates}
+                  disabled={registryActionPending.current}
+                  onChange={event => setPermissionEdit(current => current?.projectId === projectId && current.clientHandle === client.clientHandle
+                    ? { ...current, candidateUpdates: event.target.checked } : current)} />{t.mcpRegistryCandidatePermission}</label>
+                <label><input type="checkbox" checked={editingPermissions.taskCoordination}
+                  disabled={registryActionPending.current}
+                  onChange={event => setPermissionEdit(current => current?.projectId === projectId && current.clientHandle === client.clientHandle
+                    ? { ...current, taskCoordination: event.target.checked } : current)} />{t.mcpRegistryTaskPermission}</label>
+                <p className="mcp-registry-revoke-warning">{t.mcpRegistryPermissionConfirmNotice}</p>
+                <div className="mcp-registry-client-heading">
+                  <button className="button secondary small" type="button" disabled={registryActionPending.current
+                    || editingPermissions.candidateUpdates === client.candidateUpdates
+                      && editingPermissions.taskCoordination === client.taskCoordination}
+                    aria-busy={credentialAction?.operation === 'permissions' && credentialAction.status === 'pending'}
+                    onClick={() => void updateManagedClientPermissions(client)}>
+                    {credentialAction?.operation === 'permissions' && credentialAction.status === 'pending'
+                      ? t.mcpRegistrySavingPermissions : t.mcpRegistrySavePermissions}
+                  </button>
+                  <button className="button secondary small" type="button" disabled={registryActionPending.current}
+                    onClick={() => setPermissionEdit(null)}>{t.cancel}</button>
+                </div>
+              </div>}
+              <dl className="mcp-registry-times">
+                <div><dt>{t.mcpRegistryCreated}</dt><dd>{formatRegistryTime(client.createdAt)}</dd></div>
+                <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
+                {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
+              </dl>
+              {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && !editingPermissions && <button
+                className="button secondary small mcp-registry-revoke" type="button" disabled={registryActionPending.current}
+                onClick={() => void rotateManagedClient(client)}>{credentialAction?.status === 'pending' && credentialAction.operation === 'rotate' ? t.mcpRegistryRotating : t.mcpRegistryRotate}</button>}
+              {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable
+                && typeof registryHost?.updateProjectClientPermissions === 'function' && !editingPermissions && <button
+                className="button secondary small mcp-registry-revoke" type="button" disabled={registryActionPending.current}
+                onClick={() => beginPermissionEdit(client)}>{t.mcpRegistryEditPermissions}</button>}
+              {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && !editingPermissions && <button
+                className="button secondary small mcp-registry-revoke" type="button"
+                disabled={visibleRegistryAction?.status === 'pending'}
+                aria-busy={visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'}
+                onClick={() => void revokeProjectClient(client)}>
+                {visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'
+                  ? t.mcpRegistryRevoking : t.mcpRegistryRevokeButton}
+              </button>}
+            </li>;
+          })}</ul>)}
         {registryAvailable && <p className="mcp-registry-revoke-warning">{t.mcpRegistryRevokeWarning}</p>}
         {visibleRegistryAction?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryRevokeFailed}</p>}
         {visibleRegistryAction?.status === 'success' && <p className="mcp-registry-message" role="status">{t.mcpRegistryRevokeSuccess}</p>}
-        {credentialAction?.projectId === projectId && credentialAction.status === 'success' && <p className="mcp-registry-message" role="status">{t.mcpRegistryCredentialSuccess}</p>}
-        {credentialAction?.projectId === projectId && credentialAction.status === 'unknown' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryOutcomeUnknown}</p>}
-        {credentialAction?.projectId === projectId && credentialAction.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryCredentialFailed}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'success' && credentialAction.operation !== 'permissions'
+          && <p className="mcp-registry-message" role="status">{t.mcpRegistryCredentialSuccess}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'success' && credentialAction.operation === 'permissions'
+          && <p className="mcp-registry-message" role="status">{t.mcpRegistryPermissionsSuccess}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'unknown' && <p className="mcp-registry-message" role="alert">{credentialAction.operation === 'permissions' ? t.mcpRegistryPermissionsUnknown : t.mcpRegistryOutcomeUnknown}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'error' && <p className="mcp-registry-message" role="alert">{credentialAction.operation === 'permissions' ? t.mcpRegistryPermissionsFailed : t.mcpRegistryCredentialFailed}</p>}
       </section>
       <fieldset className="mcp-setup-permissions">
         <legend>{t.mcpSetupIdentity}</legend>

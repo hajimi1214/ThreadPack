@@ -8,10 +8,12 @@ const {
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
+  MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
   assertTrustedManagementRegistryRequest,
   assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
   assertTrustedProjectClientRotateRequest,
+  assertTrustedProjectClientPermissionsRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,
@@ -165,4 +167,26 @@ test('client rotate IPC accepts only an exact project and an opaque row handle',
     [trustedEvent, ['project:one', 'codex']],
     [trustedEvent, ['project:one', { handle }]],
   ]) assert.throws(() => assertTrustedProjectClientRotateRequest(event, webContents, args), /Unauthorized management rotate request/);
+});
+
+test('client permission update IPC accepts a trusted row handle and explicit grants only', () => {
+  const mainFrame = { url: APP_URL };
+  const webContents = { mainFrame };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+  const handle = 'a'.repeat(43);
+
+  assert.equal(MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL, 'threadpack:management:update-client-permissions');
+  assert.doesNotThrow(() => assertTrustedProjectClientPermissionsRequest(
+    trustedEvent, webContents, ['project:one', handle, false, true],
+  ));
+  for (const [event, args] of [
+    [{ sender: {}, senderFrame: mainFrame }, ['project:one', handle, false, true]],
+    [{ sender: webContents, senderFrame: { url: APP_URL } }, ['project:one', handle, false, true]],
+    [trustedEvent, ['project:one', handle, false]],
+    [trustedEvent, ['project:one', handle, false, true, 'extra']],
+    [trustedEvent, ['project:one\n', handle, false, true]],
+    [trustedEvent, ['project:one', 'codex', false, true]],
+    [trustedEvent, ['project:one', handle, 0, true]],
+    [trustedEvent, ['project:one', handle, false, undefined]],
+  ]) assert.throws(() => assertTrustedProjectClientPermissionsRequest(event, webContents, args), /Unauthorized management permission update request/);
 });

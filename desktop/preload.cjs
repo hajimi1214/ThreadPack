@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
   rotateProjectClient: async (projectId, clientHandle) => Object.freeze(
     await ipcRenderer.invoke('threadpack:management:rotate-client', projectId, clientHandle),
   ),
+  updateProjectClientPermissions: async (projectId, clientHandle, candidateUpdates, taskCoordination) => Object.freeze(
+    await ipcRenderer.invoke(
+      'threadpack:management:update-client-permissions', projectId, clientHandle, candidateUpdates, taskCoordination,
+    ),
+  ),
   getManagementCapability: async () => Object.freeze(
     await ipcRenderer.invoke('threadpack:management:get-capability'),
   ),

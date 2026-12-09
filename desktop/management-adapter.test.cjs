@@ -22,7 +22,7 @@ const issuedToken = 'I'.repeat(43);
 const rotatedToken = 'R'.repeat(43);
 
 function createHandlers(overrides = {}) {
-  const calls = { list: [], revoke: [], confirmRevoke: [], confirmAction: [], issue: [], rotate: [], deliver: [] };
+  const calls = { list: [], revoke: [], confirmRevoke: [], confirmAction: [], issue: [], rotate: [], updatePermissions: [], deliver: [] };
   let currentRevision = revision;
   let currentClients = [currentClient];
   let nextHandle = 0;
@@ -66,6 +66,20 @@ function createHandlers(overrides = {}) {
       currentClients = currentClients.map((entry, clientIndex) => clientIndex === index ? client : entry);
       currentRevision = 'c'.repeat(64);
       return { client, token: rotatedToken };
+    },
+    updateMcpClientPermissions: async (options) => {
+      calls.updatePermissions.push(options);
+      if (options.expectedRevision !== currentRevision) throw new Error('stale');
+      const index = currentClients.findIndex((client) => client.id === options.id && client.projectId === options.projectId);
+      if (index < 0 || options.registryPath !== registryPath) throw new Error('missing');
+      const client = {
+        ...currentClients[index],
+        permissions: { readProject: true, candidateUpdates: options.candidateUpdates, taskCoordination: options.taskCoordination },
+        updatedAt: currentClients[index].updatedAt + 1,
+      };
+      currentClients = currentClients.map((entry, clientIndex) => clientIndex === index ? client : entry);
+      currentRevision = 'd'.repeat(64);
+      return client;
     },
     confirmRevoke: async (...args) => { calls.confirmRevoke.push(args); return true; },
     confirmCredentialAction: async (...args) => { calls.confirmAction.push(args); return true; },
@@ -299,6 +313,135 @@ test('cancelled rotation returns a replacement row handle without changing the r
   const result = await handlers.rotateProjectClient(event, 'project:one', cancelled.clientHandle);
   assert.equal(result.status, 'rotated');
   assert.equal(handlers.calls.rotate.length, 1);
+});
+
+test('permission update confirms masked identity and target grants, checks the locked revision, and invalidates old handles', async () => {
+  const handlers = createHandlers();
+  handlers.setClients([currentClient, { ...currentClient, id: 'other-client', permissions: { ...currentClient.permissions } }]);
+  const listed = await handlers.listProjectClients(event, 'project:one');
+  const result = await handlers.updateProjectClientPermissions(event, 'project:one', listed.clients[0].clientHandle, false, false);
+
+  assert.equal(result.status, 'updated');
+  assert.deepEqual(handlers.calls.confirmAction, [[{
+    operation: 'permissions', maskedId: 'co••••ex',
+    permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+  }]]);
+  assert.deepEqual(handlers.calls.updatePermissions, [{
+    registryPath, id: 'codex', projectId: 'project:one', candidateUpdates: false, taskCoordination: false,
+    expectedRevision: revision,
+  }]);
+  assert.deepEqual(result.client.permissions, { readProject: true, candidateUpdates: false, taskCoordination: false });
+  assert.equal(result.client.updatedAt, 3);
+  assert.match(result.client.clientHandle, /^[A-Za-z0-9_-]{43}$/);
+  for (const secret of ['codex', 'other-client', registryPath, revision, 'private-token-hash', 'tokenHash']) {
+    assert.equal(JSON.stringify(result).includes(secret), false, secret);
+  }
+  await assert.rejects(
+    handlers.rotateProjectClient(event, 'project:one', listed.clients[1].clientHandle),
+    /could not be rotated safely/,
+  );
+  assert.equal(handlers.calls.rotate.length, 0);
+});
+
+test('cancelled permission update returns a fresh handle and does not mutate until confirmed', async () => {
+  const confirmations = [false, true];
+  const handlers = createHandlers({ confirmCredentialAction: async () => confirmations.shift() });
+  const original = await listOneClient(handlers);
+  const cancelled = await handlers.updateProjectClientPermissions(event, 'project:one', original.clientHandle, true, false);
+  assert.equal(cancelled.status, 'cancelled');
+  assert.match(cancelled.clientHandle, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(handlers.calls.updatePermissions.length, 0);
+  assert.equal(handlers.getRevision(), revision);
+  await assert.rejects(
+    handlers.updateProjectClientPermissions(event, 'project:one', original.clientHandle, true, false),
+    /could not be updated safely/,
+  );
+  const updated = await handlers.updateProjectClientPermissions(event, 'project:one', cancelled.clientHandle, true, false);
+  assert.equal(updated.status, 'updated');
+  assert.equal(handlers.calls.updatePermissions.length, 1);
+});
+
+test('permission update rejects stale registry snapshots before opening confirmation', async (t) => {
+  await t.test('revision changed', async () => {
+    const handlers = createHandlers();
+    const client = await listOneClient(handlers);
+    handlers.setRevision('b'.repeat(64));
+    await assert.rejects(
+      handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, true, false),
+      /could not be updated safely/,
+    );
+    assert.equal(handlers.calls.confirmAction.length, 0);
+    assert.equal(handlers.calls.updatePermissions.length, 0);
+  });
+  await t.test('client grants changed', async () => {
+    const handlers = createHandlers();
+    const client = await listOneClient(handlers);
+    handlers.setClients([{ ...currentClient, permissions: { readProject: true, candidateUpdates: true, taskCoordination: true } }]);
+    await assert.rejects(
+      handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, false, false),
+      /could not be updated safely/,
+    );
+    assert.equal(handlers.calls.confirmAction.length, 0);
+    assert.equal(handlers.calls.updatePermissions.length, 0);
+  });
+});
+
+test('permission update re-reads the snapshot after confirmation and rejects concurrent changes', async () => {
+  let handlers;
+  let confirmations = 0;
+  handlers = createHandlers({
+    confirmCredentialAction: async () => { confirmations += 1; handlers.setRevision('b'.repeat(64)); return true; },
+  });
+  const client = await listOneClient(handlers);
+  await assert.rejects(
+    handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, true, false),
+    /could not be updated safely/,
+  );
+  assert.equal(confirmations, 1);
+  assert.equal(handlers.calls.updatePermissions.length, 0);
+});
+
+test('permission update aborts when the selected registry changes while native confirmation is open', async () => {
+  let handlers;
+  handlers = createHandlers({
+    confirmCredentialAction: async () => { await handlers.listProjectClients(event, 'project:one'); return true; },
+  });
+  const client = await listOneClient(handlers);
+  await assert.rejects(
+    handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, true, false),
+    /could not be updated safely/,
+  );
+  assert.equal(handlers.calls.updatePermissions.length, 0);
+});
+
+test('permission update does not return a renewed handle when the registry changes before cancellation completes', async () => {
+  let handlers;
+  handlers = createHandlers({
+    confirmCredentialAction: async () => { handlers.setRevision('b'.repeat(64)); return false; },
+  });
+  const client = await listOneClient(handlers);
+  await assert.rejects(
+    handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, true, false),
+    /could not be updated safely/,
+  );
+  assert.equal(handlers.calls.updatePermissions.length, 0);
+});
+
+test('permission update returns OUTCOME_UNKNOWN when post-write verification cannot establish the saved grants', async () => {
+  const handlers = createHandlers({
+    updateMcpClientPermissions: async () => ({
+      ...currentClient,
+      permissions: { readProject: true, candidateUpdates: true, taskCoordination: false },
+      updatedAt: currentClient.updatedAt + 1,
+    }),
+  });
+  const client = await listOneClient(handlers);
+  const result = await handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, false, false);
+  assert.deepEqual(result, { status: 'OUTCOME_UNKNOWN' });
+  await assert.rejects(
+    handlers.updateProjectClientPermissions(event, 'project:one', client.clientHandle, false, false),
+    /could not be updated safely/,
+  );
 });
 
 test('issue and rotation intents expire after 60 seconds while confirmation is open', async () => {

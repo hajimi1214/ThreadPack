@@ -3,6 +3,7 @@ const path = require('node:path');
 const {
   assertTrustedManagementRegistryRequest,
   assertTrustedProjectClientIssueRequest,
+  assertTrustedProjectClientPermissionsRequest,
   assertTrustedProjectClientRevokeRequest,
   assertTrustedProjectClientRotateRequest,
 } = require('./security.cjs');
@@ -63,6 +64,10 @@ function safeRotateError() {
   return new Error('The MCP client could not be rotated safely. Refresh the registry and try again.');
 }
 
+function safePermissionUpdateError() {
+  return new Error('The MCP client permissions could not be updated safely. Refresh the registry and try again.');
+}
+
 function samePermissions(left, right) {
   return left?.readProject === right?.readProject
     && left?.candidateUpdates === right?.candidateUpdates
@@ -77,6 +82,7 @@ function createManagementRegistryHandlers({
   confirmRevoke,
   issueMcpClient,
   rotateMcpClientToken,
+  updateMcpClientPermissions,
   confirmCredentialAction,
   deliverSecret,
   nativeSecretDeliveryAvailable = false,
@@ -98,6 +104,9 @@ function createManagementRegistryHandlers({
     && typeof rotateMcpClientToken === 'function'
     && typeof confirmCredentialAction === 'function'
     && typeof deliverSecret === 'function';
+  const canUpdatePermissions = nativeSecretDeliveryAvailable === true
+    && typeof updateMcpClientPermissions === 'function'
+    && typeof confirmCredentialAction === 'function';
 
   function activateProject(projectId) {
     if (activeProjectId === projectId) return;
@@ -376,11 +385,94 @@ function createManagementRegistryHandlers({
     }
   }
 
+  async function updateProjectClientPermissions(event, ...args) {
+    assertTrustedProjectClientPermissionsRequest(event, trustedWebContents, args);
+    const [projectId, clientHandle, candidateUpdates, taskCoordination] = args;
+    activateProject(projectId);
+    if (!canUpdatePermissions) throw new Error('Native permission management is unavailable.');
+    const selected = selectedRegistry;
+    const entry = clientHandles.get(clientHandle);
+    if (!entry || entry.projectId !== projectId || entry.expiresAt <= now()
+      || selected?.projectId !== projectId || selected.registryPath !== entry.registryPath) {
+      if (entry?.expiresAt <= now()) clientHandles.delete(clientHandle);
+      throw safePermissionUpdateError();
+    }
+
+    const snapshot = await readSnapshot(entry.registryPath, projectId, safePermissionUpdateError);
+    const current = snapshot.clients.find((client) => client?.id === entry.id && client.projectId === projectId);
+    if (selectedRegistry !== selected || activeProjectId !== projectId || clientHandles.get(clientHandle) !== entry
+      || snapshot.revision !== entry.revision || !current || current.revokedAt !== null
+      || current.updatedAt !== entry.updatedAt || !samePermissions(current.permissions, entry.permissions)) {
+      clientHandles.delete(clientHandle);
+      throw safePermissionUpdateError();
+    }
+
+    // Consume the row handle before opening native UI so concurrent calls cannot replay it.
+    clientHandles.delete(clientHandle);
+    const permissions = Object.freeze({ readProject: true, candidateUpdates, taskCoordination });
+    let confirmed;
+    try {
+      confirmed = await confirmCredentialAction({
+        operation: 'permissions', maskedId: entry.maskedId, permissions,
+      });
+    } catch {
+      throw safePermissionUpdateError();
+    }
+    if (selectedRegistry !== selected || activeProjectId !== projectId) throw safePermissionUpdateError();
+
+    try {
+      const confirmedSnapshot = await readSnapshot(entry.registryPath, projectId, safePermissionUpdateError);
+      const confirmedClient = confirmedSnapshot.clients.find((client) => client?.id === entry.id && client.projectId === projectId);
+      if (selectedRegistry !== selected || activeProjectId !== projectId
+        || confirmedSnapshot.revision !== entry.revision || !confirmedClient || confirmedClient.revokedAt !== null
+        || confirmedClient.updatedAt !== entry.updatedAt || !samePermissions(confirmedClient.permissions, entry.permissions)) {
+        throw safePermissionUpdateError();
+      }
+    } catch {
+      throw safePermissionUpdateError();
+    }
+    if (!confirmed) return Object.freeze({ status: 'cancelled', clientHandle: createHandleFromEntry(entry) });
+
+    let updated;
+    try {
+      updated = await updateMcpClientPermissions({
+        registryPath: entry.registryPath,
+        id: entry.id,
+        projectId: entry.projectId,
+        candidateUpdates,
+        taskCoordination,
+        expectedRevision: entry.revision,
+      });
+    } catch {
+      // A failed write can leave the disk outcome uncertain; invalidate every old handle and force a refresh.
+      invalidateProjectHandles(projectId);
+      return OUTCOME_UNKNOWN;
+    }
+
+    invalidateProjectHandles(projectId);
+    try {
+      if (selectedRegistry !== selected || activeProjectId !== projectId) return OUTCOME_UNKNOWN;
+      if (updated?.id !== entry.id || updated.projectId !== projectId || updated.revokedAt !== null
+        || !samePermissions(updated.permissions, permissions) || !Number.isSafeInteger(updated.updatedAt)) {
+        return OUTCOME_UNKNOWN;
+      }
+      const refreshed = await readSnapshot(entry.registryPath, projectId, safePermissionUpdateError);
+      const client = refreshed.clients.find((candidate) => candidate?.id === entry.id && candidate.projectId === projectId);
+      if (selectedRegistry !== selected || activeProjectId !== projectId
+        || !client || client.revokedAt !== null || client.updatedAt !== updated.updatedAt
+        || !samePermissions(client.permissions, permissions)) return OUTCOME_UNKNOWN;
+      return Object.freeze({ status: 'updated', client: createHandle(client, entry.registryPath, projectId, refreshed.revision) });
+    } catch {
+      return OUTCOME_UNKNOWN;
+    }
+  }
+
   return Object.freeze({
     listProjectClients,
     revokeProjectClient,
     issueProjectClient,
     rotateProjectClient,
+    updateProjectClientPermissions,
     nativeSecretDeliveryAvailable: canDeliverSecret,
   });
 }

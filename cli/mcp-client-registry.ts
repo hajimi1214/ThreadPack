@@ -66,6 +66,15 @@ export interface IssueMcpClientOptions {
   expectedRevision?: string;
 }
 
+export interface UpdateMcpClientPermissionsOptions {
+  registryPath: string;
+  id: string;
+  projectId: string;
+  candidateUpdates: boolean;
+  taskCoordination: boolean;
+  expectedRevision?: string;
+}
+
 const emptyRegistry = (): McpClientRegistry => ({ type: REGISTRY_TYPE, version: REGISTRY_VERSION, clients: [] });
 const tokenDigest = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex');
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -411,6 +420,37 @@ export async function rotateMcpClientToken(
     await saveRegistry(registryPath, registry);
     const { tokenHash: _tokenHash, ...publicClient } = client;
     return { client: publicClient, token };
+  });
+}
+
+export async function updateMcpClientPermissions(
+  options: UpdateMcpClientPermissionsOptions,
+): Promise<Omit<RegisteredMcpClient, 'tokenHash'>> {
+  validateIdentity(options.id, options.projectId);
+  if (typeof options.candidateUpdates !== 'boolean' || typeof options.taskCoordination !== 'boolean') {
+    throw new Error('Specify valid MCP client permissions.');
+  }
+
+  return withRegistryLock(options.registryPath, async () => {
+    const registry = await readRegistry(options.registryPath, false);
+    assertExpectedRevision(registry, options.expectedRevision);
+    const client = registry.clients.find(candidate => candidate.id === options.id);
+    assertClientProject(client, options.projectId);
+    if (!client || client.revokedAt !== null) throw new Error('The MCP client is not active.');
+
+    if (client.permissions.candidateUpdates !== options.candidateUpdates
+      || client.permissions.taskCoordination !== options.taskCoordination) {
+      client.permissions = {
+        readProject: true,
+        candidateUpdates: options.candidateUpdates,
+        taskCoordination: options.taskCoordination,
+      };
+      client.updatedAt = Date.now();
+      await saveRegistry(options.registryPath, registry);
+    }
+
+    const { tokenHash: _tokenHash, ...publicClient } = client;
+    return publicClient;
   });
 }
 

@@ -6,6 +6,7 @@ const MANAGEMENT_REGISTRY_CHANNEL = 'threadpack:management:select-client-registr
 const MANAGEMENT_REVOKE_CLIENT_CHANNEL = 'threadpack:management:revoke-client';
 const MANAGEMENT_ISSUE_CLIENT_CHANNEL = 'threadpack:management:issue-client';
 const MANAGEMENT_ROTATE_CLIENT_CHANNEL = 'threadpack:management:rotate-client';
+const MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL = 'threadpack:management:update-client-permissions';
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const CLIENT_HANDLE = /^[A-Za-z0-9_-]{43}$/;
@@ -113,6 +114,21 @@ function assertTrustedProjectClientRotateRequest(event, trustedWebContents, args
   ) throw new Error('Unauthorized management rotate request');
 }
 
+function assertTrustedProjectClientPermissionsRequest(event, trustedWebContents, args) {
+  if (
+    !Array.isArray(args)
+    || args.length !== 4
+    || !isExactProjectId(args[0])
+    || typeof args[1] !== 'string'
+    || !CLIENT_HANDLE.test(args[1])
+    || typeof args[2] !== 'boolean'
+    || typeof args[3] !== 'boolean'
+    || event?.sender !== trustedWebContents
+    || event.senderFrame !== trustedWebContents.mainFrame
+    || event.senderFrame?.url !== APP_URL
+  ) throw new Error('Unauthorized management permission update request');
+}
+
 module.exports = {
   APP_URL,
   MANAGEMENT_CAPABILITY_CHANNEL,
@@ -120,10 +136,12 @@ module.exports = {
   MANAGEMENT_REGISTRY_CHANNEL,
   MANAGEMENT_REVOKE_CLIENT_CHANNEL,
   MANAGEMENT_ROTATE_CLIENT_CHANNEL,
+  MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
   assertTrustedManagementRegistryRequest,
   assertTrustedProjectClientIssueRequest,
   assertTrustedProjectClientRevokeRequest,
   assertTrustedProjectClientRotateRequest,
+  assertTrustedProjectClientPermissionsRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
   isExactProjectId,
