@@ -1145,9 +1145,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
     const timeout = setTimeout(() => controller.abort(), 60_000);
+    let readingSources = false;
     try {
       const sources: AIEvidenceMessage[] = [];
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
+      readingSources = true;
       for (const sessionId of selectedAISessions) {
         const saved = await getProjectSession(project.id, sessionId);
         const messages = safeEvidenceMessages(saved.content).slice(-MAX_AI_MESSAGES);
@@ -1160,6 +1162,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           remaining -= content.length;
         }
       }
+      readingSources = false;
       if (!sources.length) throw new Error(t.memoryAIEmptyEvidence);
       const prompt = buildAIExtractionPrompt({ projectName: project.name, projectStatus: project.summary,
         selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed').slice(0, 20).map(fact => ({
@@ -1193,6 +1196,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     } catch (value) {
       if (aiUserCancelled.current) return;
       if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
+      else if (readingSources) setError(t.memoryAISourceReadFailed);
       else setError(t.memoryAIRequestFailed);
     } finally {
       clearTimeout(timeout);

@@ -501,6 +501,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryAISelectedSessions: 'Conversaciones seleccionadas', memoryAIRemoveSession: 'Quitar {title} de la selección', memoryAINoSessionMatches: 'Ningún título de conversación coincide con esta búsqueda.',
   memoryAISelectedSourceUnavailable: 'Una conversación seleccionada ya no está disponible. Quítala de la selección antes de extraer sugerencias.',
   memoryAIRequestFailed: 'Falló la solicitud de IA. Revisa el punto de conexión, el modelo, la clave y la red.',
+  memoryAISourceReadFailed: 'No se pudo leer una conversación seleccionada. Actualiza la lista y vuelve a intentarlo, o quita cualquier selección no disponible.',
   memoryAIRequestTimedOut: 'La solicitud de IA agotó el tiempo o se canceló.', memoryAIEmptyEvidence: 'No hay mensajes seleccionados para enviar.',
   memoryAINoSuggestions: 'El modelo no devolvió sugerencias con evidencia.', memoryAISaved: 'Se guardaron {count} sugerencias de IA para revisión.',
   memoryContextTitle: 'Generar contexto del proyecto', memoryContextQuery: 'Qué necesita saber la próxima tarea',

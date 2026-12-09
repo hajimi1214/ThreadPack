@@ -393,6 +393,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryAISelectedSessions: '選択した会話', memoryAIRemoveSession: '「{title}」の選択を解除', memoryAINoSessionMatches: '検索に一致する会話のタイトルはありません。',
   memoryAISelectedSourceUnavailable: '選択した会話が見つかりません。提案を抽出する前に選択一覧から削除してください。',
   memoryAIRequestFailed: 'AI リクエストに失敗しました。エンドポイント、モデル、キー、ネットワークを確認してください。',
+  memoryAISourceReadFailed: '選択した会話を読み込めませんでした。会話一覧を更新して再試行するか、利用できない選択を解除してください。',
   memoryAIRequestTimedOut: 'AI リクエストがタイムアウトまたはキャンセルされました。', memoryAIEmptyEvidence: '送信できるメッセージがありません。',
   memoryAINoSuggestions: '証拠付きの提案は返されませんでした。', memoryAISaved: 'AI の提案 {count} 件を確認待ちで保存しました。',
   memoryContextTitle: 'プロジェクト文脈を生成', memoryContextQuery: '次のタスクに必要な情報',
