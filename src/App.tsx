@@ -56,12 +56,7 @@ function shouldShowFirstRunWizard() {
     const setupState = localStorage.getItem(FIRST_RUN_SETUP_KEY);
     if (setupState === 'complete') return false;
     // Older releases saved the language preference on first use but had no setup guide.
-    if (setupState === null && localStorage.getItem('threadpack-language')) {
-      localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete');
-      return false;
-    }
-    if (setupState === null) localStorage.setItem(FIRST_RUN_SETUP_KEY, 'started');
-    return true;
+    return setupState !== null || !localStorage.getItem('threadpack-language');
   }
   catch { return true; }
 }
@@ -229,6 +224,13 @@ export default function App() {
     dialogReturnFocus.current = trigger;
     setDialog(next);
   };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(FIRST_RUN_SETUP_KEY) === null) {
+        localStorage.setItem(FIRST_RUN_SETUP_KEY, localStorage.getItem('threadpack-language') ? 'complete' : 'started');
+      }
+    } catch { /* Setup remains available for this session when storage is unavailable. */ }
+  }, []);
   function dismissFirstRunWizard() {
     try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
     setFirstRunWizardOpen(false);
