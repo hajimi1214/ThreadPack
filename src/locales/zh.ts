@@ -388,6 +388,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   memoryAISessionSearch: '搜索会话标题', memoryAISessionPagination: 'AI 来源会话分页',
   memoryEvidenceSessionSearch: '搜索已保存的会话标题', memoryEvidenceSessionPagination: '证据来源会话分页',
   memoryAISelectedSessions: '已选会话', memoryAIRemoveSession: '取消选择「{title}」', memoryAINoSessionMatches: '没有匹配此搜索的会话标题。',
+  memoryAISelectedSourceUnavailable: '有已选会话已不存在。请先从选择列表中移除，再提取建议。',
   memoryAIRequestFailed: 'AI 请求失败，请检查接口、模型、密钥和网络设置。',
   memoryAIRequestTimedOut: 'AI 请求超时或已取消。', memoryAIEmptyEvidence: '没有可发送的所选消息。',
   memoryAINoSuggestions: '模型没有返回带证据的建议。', memoryAISaved: '已保存 {count} 条 AI 建议，等待审查。',

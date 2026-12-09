@@ -499,6 +499,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   memoryAISessionSearch: 'Rechercher les titres des conversations', memoryAISessionPagination: 'Pages des conversations sources IA',
   memoryEvidenceSessionSearch: 'Rechercher les titres des conversations enregistrées', memoryEvidenceSessionPagination: 'Pages des conversations de preuve',
   memoryAISelectedSessions: 'Conversations sélectionnées', memoryAIRemoveSession: 'Retirer {title} de la sélection', memoryAINoSessionMatches: 'Aucun titre de conversation ne correspond à cette recherche.',
+  memoryAISelectedSourceUnavailable: 'Une conversation sélectionnée n’est plus disponible. Retirez-la de la sélection avant d’extraire des suggestions.',
   memoryAIRequestFailed: 'Échec de la requête IA. Vérifiez le point de terminaison, le modèle, la clé et le réseau.',
   memoryAIRequestTimedOut: 'La requête IA a expiré ou a été annulée.', memoryAIEmptyEvidence: 'Aucun message sélectionné à envoyer.',
   memoryAINoSuggestions: 'Le modèle n’a fourni aucune suggestion étayée.', memoryAISaved: '{count} suggestions IA enregistrées pour vérification.',

@@ -499,6 +499,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryAISessionSearch: 'Buscar títulos de conversaciones', memoryAISessionPagination: 'Páginas de conversaciones de origen de IA',
   memoryEvidenceSessionSearch: 'Buscar títulos de conversaciones guardadas', memoryEvidenceSessionPagination: 'Páginas de conversaciones de evidencia',
   memoryAISelectedSessions: 'Conversaciones seleccionadas', memoryAIRemoveSession: 'Quitar {title} de la selección', memoryAINoSessionMatches: 'Ningún título de conversación coincide con esta búsqueda.',
+  memoryAISelectedSourceUnavailable: 'Una conversación seleccionada ya no está disponible. Quítala de la selección antes de extraer sugerencias.',
   memoryAIRequestFailed: 'Falló la solicitud de IA. Revisa el punto de conexión, el modelo, la clave y la red.',
   memoryAIRequestTimedOut: 'La solicitud de IA agotó el tiempo o se canceló.', memoryAIEmptyEvidence: 'No hay mensajes seleccionados para enviar.',
   memoryAINoSuggestions: 'El modelo no devolvió sugerencias con evidencia.', memoryAISaved: 'Se guardaron {count} sugerencias de IA para revisión.',

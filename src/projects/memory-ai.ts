@@ -1,4 +1,5 @@
 import type { MemoryCategory } from './memory-types';
+import type { ProjectSessionChoicePage } from './store';
 
 export interface AIEvidenceMessage {
   sessionId: string;
@@ -21,6 +22,12 @@ export interface AISuggestedFact {
   topic: string;
   statement: string;
   evidence: AIEvidenceCitation[];
+}
+
+export function findMissingSelectedSessionIds(selectedIds: readonly string[], page?: ProjectSessionChoicePage): string[] {
+  if (!page) return [];
+  const available = new Set([...page.choices, ...page.selected].map(choice => choice.id));
+  return selectedIds.filter(id => !available.has(id));
 }
 
 const categories: MemoryCategory[] = ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'];

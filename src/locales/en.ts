@@ -389,6 +389,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryAISessionSearch: 'Search conversation titles', memoryAISessionPagination: 'AI source conversation pages',
   memoryEvidenceSessionSearch: 'Search saved conversation titles', memoryEvidenceSessionPagination: 'Evidence source conversation pages',
   memoryAISelectedSessions: 'Selected conversations', memoryAIRemoveSession: 'Remove {title} from selection', memoryAINoSessionMatches: 'No conversation titles match this search.',
+  memoryAISelectedSourceUnavailable: 'A selected conversation is no longer available. Remove it from the selection before extracting suggestions.',
   memoryAIRequestFailed: 'The AI request failed. Check the endpoint, model, key, and network settings.',
   memoryAIRequestTimedOut: 'The AI request timed out or was canceled.', memoryAIEmptyEvidence: 'No selected messages are available to send.',
   memoryAINoSuggestions: 'The model returned no evidence-backed suggestions.', memoryAISaved: '{count} AI suggestions saved for review.',

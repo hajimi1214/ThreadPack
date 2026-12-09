@@ -15,7 +15,7 @@ import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
-import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
+import { buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
@@ -456,6 +456,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const aiSessionChoicesById = useMemo(() => new Map([
     ...(aiSessionChoicePage?.choices ?? []), ...(aiSessionChoicePage?.selected ?? []),
   ].map(session => [session.id, session])), [aiSessionChoicePage]);
+  const missingAISessionIds = useMemo(() => findMissingSelectedSessionIds(selectedAISessions, aiSessionChoicePage),
+    [aiSessionChoicePage, selectedAISessions]);
   useEffect(() => {
     if (aiSessionChoicePage && aiSessionPage !== aiSessionChoicePage.page) setAISessionPage(aiSessionChoicePage.page);
   }, [aiSessionChoicePage, aiSessionPage]);
@@ -1132,6 +1134,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   async function analyzeWithAI() {
     if (!aiEnabled || !aiKey.trim() || !selectedAISessions.length || aiBusy) return;
+    if (aiSessionChoiceRead.loading || aiSessionChoiceRead.failed) return;
+    if (missingAISessionIds.length) { setError(t.memoryAISelectedSourceUnavailable); return; }
     let endpoint: string;
     try { endpoint = validateAIEndpoint(aiEndpoint); }
     catch (value) { setError(value instanceof Error ? value.message : t.memoryAIRequestFailed); return; }
@@ -1521,8 +1525,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
               </li>;
             })}</ul>
           </div>}
+          {missingAISessionIds.length > 0 && <p className="project-error" role="alert">{t.memoryAISelectedSourceUnavailable}</p>}
         </div>
-        <button className="button secondary small" disabled={aiBusy || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
+        <button className="button secondary small" disabled={aiBusy || aiSessionChoiceRead.loading || aiSessionChoiceRead.failed
+          || missingAISessionIds.length > 0 || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
       </div>}
     </details>
 
