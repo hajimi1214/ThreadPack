@@ -345,6 +345,8 @@ const zh: Record<TranslationKey, string> = {
   memoryEvidenceSourceRole: "角色",
   memoryEvidenceSourceShowMore: "继续展开",
   memoryEvidenceSourceProgress: "已显示 {shown}/{total} 个字符。",
+  memoryEvidenceRepositoryChooseFile: "选择本机文本文件（最大 1 MiB）",
+  memoryEvidenceRepositoryDisclaimer: "所选文件未绑定到记录的路径或提交，也不代表这些证据已得到验证。",
   projectRevisionRestoreQuestion: "将版本 v{version} 的内容恢复为当前保存版本？现有历史会保留，已有记忆引用和确认状态不会自动改变。",
   projectRestoreRevisionConfirm: "确认恢复",
   projectRestoreRevisionDuplicateHint: "若内容与当前版本相同，不会新增版本。",

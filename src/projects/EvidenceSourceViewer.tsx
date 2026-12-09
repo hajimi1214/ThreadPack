@@ -19,6 +19,9 @@ export interface EvidenceSourceViewerLabels {
   showMore: string;
   progress: string;
   timeUnavailable: string;
+  repositoryChooseFile: string;
+  repositoryDisclaimer: string;
+  repositoryUnavailable: string;
 }
 
 interface Props {
@@ -33,12 +36,17 @@ type SourceView =
   | { state: 'ready'; source: EvidenceSourceSnapshot; shown: number };
 
 const SOURCE_CHUNK_CHARACTERS = 12_000;
+const MAX_LOCAL_SOURCE_BYTES = 1024 * 1024;
 
 export default function EvidenceSourceViewer(props: Props) {
   const { projectId, evidence } = props;
   // Remounting clears both visible content and outstanding requests when a citation changes project or source.
   const identity = JSON.stringify([projectId, evidence.id, evidence.kind, evidence.projectId, evidence.sessionId,
-    evidence.version, evidence.messageId, evidence.revisionFingerprint]);
+    evidence.version, evidence.messageId, evidence.revisionFingerprint, evidence.reference, evidence.commit, evidence.command]);
+  if (evidence.kind === 'repository' || evidence.kind === 'test') {
+    return <LocalEvidenceSourceViewer key={identity} labels={props.labels} />;
+  }
+  if (evidence.kind !== 'conversation') return null;
   return <EvidenceSourceView key={identity} {...props} />;
 }
 
@@ -98,5 +106,68 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
         }}>{labels.showMore}</button>}
       </>}
     </div>}
+  </div>;
+}
+
+type LocalSourceView =
+  | { state: 'empty' | 'loading' | 'unavailable' }
+  | { state: 'ready'; name: string; content: string; shown: number };
+
+function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLabels }) {
+  const [view, setView] = useState<LocalSourceView>({ state: 'empty' });
+  const requestSequence = useRef(0);
+  useEffect(() => () => { ++requestSequence.current; }, []);
+
+  async function selectFile(file: File | undefined) {
+    if (!file) return;
+    const request = ++requestSequence.current;
+    if (!file.type.startsWith('text/') && !/\.(txt|md|markdown|json|jsonl|yaml|yml|toml|xml|html|css|scss|js|jsx|ts|tsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|sh|sql|log)$/i.test(file.name)) {
+      setView({ state: 'unavailable' });
+      return;
+    }
+    if (file.size > MAX_LOCAL_SOURCE_BYTES) {
+      setView({ state: 'unavailable' });
+      return;
+    }
+    setView({ state: 'loading' });
+    try {
+      const bytes = await file.arrayBuffer();
+      if (bytes.byteLength > MAX_LOCAL_SOURCE_BYTES) {
+        if (request === requestSequence.current) setView({ state: 'unavailable' });
+        return;
+      }
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(content)) {
+        if (request === requestSequence.current) setView({ state: 'unavailable' });
+        return;
+      }
+      if (request === requestSequence.current) setView({ state: 'ready', name: file.name, content,
+        shown: Math.min(SOURCE_CHUNK_CHARACTERS, content.length) });
+    } catch {
+      if (request === requestSequence.current) setView({ state: 'unavailable' });
+    }
+  }
+
+  return <div className="memory-evidence-source">
+    <div className="memory-evidence-source-panel" aria-busy={view.state === 'loading'}>
+      <p>{labels.repositoryDisclaimer}</p>
+      <label>
+        <span>{labels.repositoryChooseFile}</span>
+        <input type="file" accept=".txt,.md,.markdown,.json,.jsonl,.yaml,.yml,.toml,.xml,.html,.css,.scss,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.rs,.go,.java,.c,.h,.cpp,.hpp,.sh,.sql,.log,text/plain" onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          void selectFile(file);
+        }} />
+      </label>
+      {view.state === 'unavailable' && <p role="alert">{labels.repositoryUnavailable}</p>}
+      {view.state === 'ready' && <>
+        <p>{view.name}</p>
+        <pre className="memory-evidence-source-content" tabIndex={0}>{view.content.slice(0, view.shown)}</pre>
+        <p aria-live="polite">{labels.progress.replace('{shown}', String(view.shown)).replace('{total}', String(view.content.length))}</p>
+        {view.shown < view.content.length && <button type="button" className="text-button" onClick={() => {
+          setView({ ...view, shown: Math.min(view.shown + SOURCE_CHUNK_CHARACTERS, view.content.length) });
+        }}>{labels.showMore}</button>}
+      </>}
+    </div>
   </div>;
 }

@@ -348,6 +348,8 @@ const ja: Record<TranslationKey, string> = {
   memoryEvidenceSourceRole: "役割",
   memoryEvidenceSourceShowMore: "続きを表示",
   memoryEvidenceSourceProgress: "{total} 文字中 {shown} 文字を表示。",
+  memoryEvidenceRepositoryChooseFile: "ローカルのテキストファイルを選択（最大 1 MiB）",
+  memoryEvidenceRepositoryDisclaimer: "選択したファイルは記録されたパスやコミットに紐付けられておらず、この証拠を検証するものでもありません。",
   projectRevisionRestoreQuestion: "版 v{version} の内容を現在の保存版として復元しますか？既存の履歴は保持されます。記憶の引用と確認状態は自動では変わりません。",
   projectRestoreRevisionConfirm: "復元を確定",
   projectRestoreRevisionDuplicateHint: "内容が現在の版と同じ場合、新しい版は作成されません。",

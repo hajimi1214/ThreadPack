@@ -346,6 +346,8 @@ const en = {
   memoryEvidenceSourceRole: "Role",
   memoryEvidenceSourceShowMore: "Show more",
   memoryEvidenceSourceProgress: "Showing {shown} of {total} characters.",
+  memoryEvidenceRepositoryChooseFile: "Choose a local text file (up to 1 MiB)",
+  memoryEvidenceRepositoryDisclaimer: "The selected file is not bound to the recorded path or commit and does not verify this evidence.",
   projectRevisionRestoreQuestion: "Restore version v{version} as the current saved version? Existing history is retained. Memory references and confirmation states do not change automatically.",
   projectRestoreRevisionConfirm: "Confirm restore",
   projectRestoreRevisionDuplicateHint: "Identical content does not create another version.",

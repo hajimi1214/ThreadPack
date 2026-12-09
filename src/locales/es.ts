@@ -456,6 +456,8 @@ const es: Record<TranslationKey, string> = {
   memoryEvidenceSourceRole: "Rol",
   memoryEvidenceSourceShowMore: "Mostrar más",
   memoryEvidenceSourceProgress: "Se muestran {shown} de {total} caracteres.",
+  memoryEvidenceRepositoryChooseFile: "Elegir un archivo de texto local (máximo 1 MiB)",
+  memoryEvidenceRepositoryDisclaimer: "El archivo seleccionado no está vinculado a la ruta ni al commit registrado y no verifica esta evidencia.",
   projectRevisionRestoreQuestion: "¿Restaurar el contenido de la versión v{version} como versión guardada actual? Se conserva el historial existente. Las referencias de memoria y los estados de confirmación no cambian automáticamente.",
   projectRestoreRevisionConfirm: "Confirmar restauración",
   projectRestoreRevisionDuplicateHint: "El contenido idéntico no crea otra versión.",
