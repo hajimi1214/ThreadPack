@@ -87,6 +87,10 @@ const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKe
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
 };
 
+function isReleasableTaskClaim(claim: ProjectTaskClaim | undefined): claim is ProjectTaskClaim {
+  return !!claim && (claim.state === 'active' || claim.state === 'task-ineligible') && (claim.expiresAt ?? 0) > Date.now();
+}
+
 function proposalRevokeSnapshot(proposal: ProjectUpdateProposal): string {
   // Explicit tuples bind the reviewed content and history without depending on
   // object property order or treating a client-provided fingerprint as trust.
@@ -704,13 +708,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function beginTaskClaimRelease(claim: ProjectTaskClaim) {
     if (busy || !canReleaseTaskClaims || claim.projectId !== selectedProjectId || !claim.eventId
-      || !['active', 'task-ineligible'].includes(claim.state) || (claim.expiresAt ?? 0) <= Date.now()) return;
+      || !isReleasableTaskClaim(claim)) return;
     setClaimReleaseConfirmation(claim);
   }
 
   function confirmTaskClaimRelease() {
     const target = claimReleaseConfirmation;
     if (!target || busy || !canReleaseTaskClaims || target.projectId !== selectedProjectId || !target.eventId) return;
+    const currentClaim = taskClaims.find(claim => claim.projectId === target.projectId
+      && claim.claimId === target.claimId && claim.eventId === target.eventId);
+    if (!isReleasableTaskClaim(currentClaim)) { setClaimReleaseConfirmation(null); return; }
     const scope = { ...selectionScopeRef.current };
     if (!currentSelection(scope) || scope.projectId !== target.projectId) return;
     void run('task-claim-release', async () => {
@@ -1635,7 +1642,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 && <button type="button" className="text-button" disabled={!!busy}
                   onClick={() => beginTaskClaimRelease(claim)}>{t.projectTaskClaimRelease}</button>}
               {claimReleaseConfirmation?.projectId === claim.projectId && claimReleaseConfirmation.claimId === claim.claimId
-                && claimReleaseConfirmation.eventId === claim.eventId && <div className="project-confirm" role="group"
+                && claimReleaseConfirmation.eventId === claim.eventId && isReleasableTaskClaim(claim) && <div className="project-confirm" role="group"
                   aria-label={t.projectTaskClaimReleaseConfirm}>
                   <span>{t.projectTaskClaimReleasePrompt.replace('{client}', claim.client)}<small>{t.projectTaskClaimReleasedByLocalUser}</small></span>
                   <button type="button" className="button danger small" disabled={!!busy} onClick={confirmTaskClaimRelease}>{t.projectTaskClaimReleaseConfirm}</button>
