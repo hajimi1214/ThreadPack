@@ -652,7 +652,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
                 onClick={() => beginPermissionEdit(client)}>{t.mcpRegistryEditPermissions}</button>}
               {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && !editingPermissions && <button
                 className="button secondary small mcp-registry-revoke" type="button"
-                disabled={visibleRegistryAction?.status === 'pending'}
+                disabled={registryActionPending.current || visibleRegistryAction?.status === 'pending'}
                 aria-busy={visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'}
                 onClick={() => void revokeProjectClient(client)}>
                 {visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'
