@@ -371,6 +371,7 @@ const zh: Record<TranslationKey, string> = {
   memoryEvidenceSourceShowMore: "继续展开",
   memoryEvidenceSourceProgress: "已显示 {shown}/{total} 个字符。",
   memoryEvidenceRepositoryChooseFile: "选择本机文本文件（最大 1 MiB）",
+  memoryEvidenceRepositoryClear: "清除所选文件",
   memoryEvidenceRepositoryDisclaimer: "所选文件未绑定到记录的路径或提交，也不代表这些证据已得到验证。",
   memoryEvidenceRepositoryUnsupportedType: "请选择受支持的文本文件，例如 TXT、Markdown、JSON、YAML、源代码或日志。",
   memoryEvidenceRepositoryTooLarge: "文件超过 1 MiB，请选择较小的文本文件。",

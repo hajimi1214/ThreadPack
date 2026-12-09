@@ -20,6 +20,7 @@ export interface EvidenceSourceViewerLabels {
   progress: string;
   timeUnavailable: string;
   repositoryChooseFile: string;
+  repositoryClear: string;
   repositoryDisclaimer: string;
   repositoryUnsupportedType: string;
   repositoryTooLarge: string;
@@ -179,6 +180,10 @@ function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLab
           void selectFile(file);
         }} />
       </label>
+      {(view.state === 'loading' || view.state === 'ready') && <button type="button" className="text-button" onClick={() => {
+        ++requestSequence.current;
+        setView({ state: 'empty' });
+      }}>{labels.repositoryClear}</button>}
       {view.state === 'unavailable' && <p role="alert">{unavailableLabel}</p>}
       {view.state === 'ready' && <>
         <p>{view.name}</p>

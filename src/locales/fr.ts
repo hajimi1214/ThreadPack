@@ -482,6 +482,7 @@ const fr: Record<TranslationKey, string> = {
   memoryEvidenceSourceShowMore: "Afficher la suite",
   memoryEvidenceSourceProgress: "{shown} caractères affichés sur {total}.",
   memoryEvidenceRepositoryChooseFile: "Choisir un fichier texte local (1 Mio maximum)",
+  memoryEvidenceRepositoryClear: "Effacer le fichier sélectionné",
   memoryEvidenceRepositoryDisclaimer: "Le fichier sélectionné n’est lié ni au chemin ni au commit enregistré et ne vérifie pas cette preuve.",
   memoryEvidenceRepositoryUnsupportedType: "Choisissez un type de fichier texte pris en charge, comme TXT, Markdown, JSON, YAML, du code source ou un journal.",
   memoryEvidenceRepositoryTooLarge: "Ce fichier dépasse 1 Mio. Choisissez un fichier texte plus petit.",

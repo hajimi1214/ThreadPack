@@ -482,6 +482,7 @@ const es: Record<TranslationKey, string> = {
   memoryEvidenceSourceShowMore: "Mostrar más",
   memoryEvidenceSourceProgress: "Se muestran {shown} de {total} caracteres.",
   memoryEvidenceRepositoryChooseFile: "Elegir un archivo de texto local (máximo 1 MiB)",
+  memoryEvidenceRepositoryClear: "Borrar el archivo seleccionado",
   memoryEvidenceRepositoryDisclaimer: "El archivo seleccionado no está vinculado a la ruta ni al commit registrado y no verifica esta evidencia.",
   memoryEvidenceRepositoryUnsupportedType: "Elige un tipo de texto compatible, como TXT, Markdown, JSON, YAML, código fuente o un registro.",
   memoryEvidenceRepositoryTooLarge: "El archivo supera 1 MiB. Elige un archivo de texto más pequeño.",

@@ -374,6 +374,7 @@ const ja: Record<TranslationKey, string> = {
   memoryEvidenceSourceShowMore: "続きを表示",
   memoryEvidenceSourceProgress: "{total} 文字中 {shown} 文字を表示。",
   memoryEvidenceRepositoryChooseFile: "ローカルのテキストファイルを選択（最大 1 MiB）",
+  memoryEvidenceRepositoryClear: "選択したファイルを消去",
   memoryEvidenceRepositoryDisclaimer: "選択したファイルは記録されたパスやコミットに紐付けられておらず、この証拠を検証するものでもありません。",
   memoryEvidenceRepositoryUnsupportedType: "TXT、Markdown、JSON、YAML、ソースコード、ログなど、対応するテキスト形式を選択してください。",
   memoryEvidenceRepositoryTooLarge: "ファイルが 1 MiB を超えています。より小さいテキストファイルを選択してください。",

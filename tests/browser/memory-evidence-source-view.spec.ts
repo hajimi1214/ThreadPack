@@ -28,6 +28,9 @@ interface SourceTestWindow extends Window {
   __releaseSourceRead?: () => void;
   __sourceReadKeys?: unknown[];
   __restoreSourceRead?: () => void;
+  __localFileReadStarted?: boolean;
+  __releaseLocalFileRead?: () => void;
+  __restoreLocalFileRead?: () => void;
 }
 
 async function backupFixture(): Promise<string> {
@@ -194,6 +197,65 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
   await (await oversizedFileChooser).setFiles({ name: 'too-large.txt', mimeType: 'text/plain',
     buffer: Buffer.alloc(1024 * 1024 + 1) });
   await expect(localViewer.getByRole('alert')).toHaveText(english.memoryEvidenceRepositoryTooLarge!);
+
+  const localContent = 'LOCAL-EVIDENCE-START\n' + 'LOCAL-EVIDENCE-LINE\n'.repeat(800) + 'LOCAL-EVIDENCE-END';
+  const chooseLocalFile = async (name: string, content: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await localViewer.getByLabel(english.memoryEvidenceRepositoryChooseFile!, { exact: true }).click();
+    await (await chooser).setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(content) });
+  };
+  await chooseLocalFile('local-evidence.txt', localContent);
+  const localSourceText = localViewer.locator('.memory-evidence-source-content');
+  await expect(localViewer).toContainText('local-evidence.txt');
+  await expect(localSourceText).toHaveText(localContent.slice(0, 12_000), { useInnerText: false });
+  await expect(localViewer.getByRole('button', { name: english.memoryEvidenceSourceShowMore!, exact: true })).toBeVisible();
+  await localViewer.getByRole('button', { name: english.memoryEvidenceRepositoryClear!, exact: true }).click();
+  await expect(localViewer).not.toContainText('local-evidence.txt');
+  await expect(localSourceText).toHaveCount(0);
+  await expect(localViewer.getByRole('button', { name: english.memoryEvidenceSourceShowMore!, exact: true })).toHaveCount(0);
+  await expect(localViewer.getByRole('button', { name: english.memoryEvidenceRepositoryClear!, exact: true })).toHaveCount(0);
+
+  await chooseLocalFile('replacement-evidence.txt', 'REPLACEMENT-LOCAL-EVIDENCE');
+  await expect(localViewer).toContainText('replacement-evidence.txt');
+  await expect(localSourceText).toHaveText('REPLACEMENT-LOCAL-EVIDENCE', { useInnerText: false });
+
+  await page.evaluate(() => {
+    const testWindow = window as SourceTestWindow;
+    const originalArrayBuffer = File.prototype.arrayBuffer;
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    testWindow.__localFileReadStarted = false;
+    testWindow.__releaseLocalFileRead = release;
+    testWindow.__restoreLocalFileRead = () => { File.prototype.arrayBuffer = originalArrayBuffer; };
+    File.prototype.arrayBuffer = function () {
+      if (this.name !== 'held-local-evidence.txt') return originalArrayBuffer.call(this);
+      testWindow.__localFileReadStarted = true;
+      return originalArrayBuffer.call(this).then(async content => { await gate; return content; });
+    };
+  });
+  try {
+    await chooseLocalFile('held-local-evidence.txt', 'STALE-LOCAL-EVIDENCE-MUST-NOT-RETURN');
+    await expect.poll(() => page.evaluate(() => (window as SourceTestWindow).__localFileReadStarted)).toBe(true);
+    await localViewer.getByRole('button', { name: english.memoryEvidenceRepositoryClear!, exact: true }).click();
+    await expect(localSourceText).toHaveCount(0);
+    await expect(localViewer).not.toContainText('held-local-evidence.txt');
+    await page.evaluate(async () => {
+      (window as SourceTestWindow).__releaseLocalFileRead?.();
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await expect(localSourceText).toHaveCount(0);
+    await expect(localViewer).not.toContainText('held-local-evidence.txt');
+    await expect(localViewer).not.toContainText('STALE-LOCAL-EVIDENCE-MUST-NOT-RETURN');
+  } finally {
+    await page.evaluate(() => {
+      const testWindow = window as SourceTestWindow;
+      testWindow.__releaseLocalFileRead?.();
+      testWindow.__restoreLocalFileRead?.();
+      delete testWindow.__releaseLocalFileRead;
+      delete testWindow.__restoreLocalFileRead;
+      delete testWindow.__localFileReadStarted;
+    });
+  }
 
   await open().focus();
   await open().press('Enter');

@@ -372,6 +372,7 @@ const en = {
   memoryEvidenceSourceShowMore: "Show more",
   memoryEvidenceSourceProgress: "Showing {shown} of {total} characters.",
   memoryEvidenceRepositoryChooseFile: "Choose a local text file (up to 1 MiB)",
+  memoryEvidenceRepositoryClear: "Clear selected file",
   memoryEvidenceRepositoryDisclaimer: "The selected file is not bound to the recorded path or commit and does not verify this evidence.",
   memoryEvidenceRepositoryUnsupportedType: "Choose a supported text file type, such as TXT, Markdown, JSON, YAML, source code or a log.",
   memoryEvidenceRepositoryTooLarge: "This file is larger than 1 MiB. Choose a smaller text file.",
