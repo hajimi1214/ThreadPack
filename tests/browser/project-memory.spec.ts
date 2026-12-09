@@ -2646,6 +2646,56 @@ test('project backup versions one through eight migrate with a deterministic unt
   expect(migrationIds.size).toBe(8);
 });
 
+test('version-eight backup migration preserves signed trust events as untrusted imported history', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'The v8 migration preserves signed history without trusting this device.';
+  await addConfirmedUserFact(dialog, 'v8 trust migration', statement);
+  const sourceTrust = (await readProjectTrustStates(page)).find(state => state.trustStatus === 'trusted-local');
+  expect(sourceTrust).toBeTruthy();
+
+  const downloadReady = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await downloadReady).path();
+  const v9Records = (await readFile(backupPath!, 'utf8')).trim().split(/\r?\n/)
+    .map(line => JSON.parse(line) as Record<string, unknown>);
+  expect(v9Records[0]).toMatchObject({ type: 'threadpack_project', version: 9, trustStateCount: 1, trustEventCount: 1 });
+  expect(v9Records.filter(record => record.type === 'trust_state')).toHaveLength(1);
+  expect(v9Records.filter(record => record.type === 'trust_event')).toHaveLength(1);
+  expect(v9Records.at(-1)).toMatchObject({ type: 'manifest', version: 1 });
+
+  const v8Header = v9Records[0]!;
+  v8Header.version = 8;
+  delete v8Header.migrationCount;
+  const v8Records = v9Records.slice(0, -1);
+  expect(v8Header).toMatchObject({ version: 8, trustStateCount: 1, trustEventCount: 1 });
+  expect(v8Header).not.toHaveProperty('migrationCount');
+  expect(v8Records.some(record => record.type === 'manifest' || record.type === 'migration')).toBe(false);
+  const sourceBackup = `${v8Records.map(record => JSON.stringify(record)).join('\n')}\n`;
+  await restoreBackup(page, dialog, 'signed-trust-history-v8.jsonl', sourceBackup);
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+
+  const importedTrust = (await readProjectTrustStates(page)).find(state =>
+    state.projectId !== sourceTrust!.projectId && state.sourceProjectId === sourceTrust!.projectId);
+  expect(importedTrust).toMatchObject({ trustStatus: 'untrusted-import', sequence: 1 });
+  const counts = await readProjectRecordCounts(page, importedTrust!.projectId);
+  expect(counts).toMatchObject({ trustEvents: 1, projectTrust: 1, migrations: 1 });
+  const imported = await readProjectMigrationState(page, importedTrust!.projectId);
+  expect(imported.migrations).toHaveLength(1);
+  expect(imported.migrations[0]).toMatchObject({
+    sourceFormatVersion: 8, targetFormatVersion: 9, sourceIntegrity: 'record-validated', trustDisposition: 'untrusted-import',
+    recordCounts: { trust_state: 1, trust_event: 1 },
+  });
+
+  await dialog.locator(`.project-list-item[data-project-id="${importedTrust!.projectId}"]`).click();
+  const importedFact = dialog.locator('.memory-fact').filter({ hasText: statement });
+  await expect(importedFact).toContainText('Confirmed status · no authenticated confirmation event');
+  await expect(importedFact).not.toContainText('Signed by this project’s local trusted key');
+  await expect(dialog.getByLabel('Verifiable project confirmations'))
+    .toContainText('Imported trust events are not authenticated on this device');
+});
+
 test('legacy candidate updates and task claim history restore with project-scoped remapping', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
