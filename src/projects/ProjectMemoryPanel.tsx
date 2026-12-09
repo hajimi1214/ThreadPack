@@ -1224,6 +1224,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }}><Plus size={14} />{t.projectMemoryAdd}</button>
     </div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {error === t.memoryAISourceReadFailed && <button type="button" className="button secondary small"
+      disabled={aiSessionChoiceRead.loading} onClick={() => { setError(''); aiSessionChoiceRead.retry(); }}>{t.projectSessionRetry}</button>}
     {memoryReadFailureScope === memoryReadScopeKey && <button type="button" className="button secondary small"
       disabled={refreshing} onClick={() => void refreshMemory()}>{t.projectSessionRetry}</button>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
