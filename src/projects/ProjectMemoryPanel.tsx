@@ -546,7 +546,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         if (source === 'session freshness') {
           setEvidenceSourceHealthRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
             ? { ...current, state: 'error' } : current);
-        } else setMemoryReadFailureScope(memoryReadScopeKey);
+        }
+        setMemoryReadFailureScope(memoryReadScopeKey);
         setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
       }
     } finally {
@@ -705,6 +706,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             if (active && readSequence === memoryReadSequence.current) {
               setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'error',
                 staleFactIds: new Set(), missingSourceFactIds: new Set() });
+              setMemoryReadFailureScope(memoryReadScopeKey);
               setError(`${t.memoryLoadFailed} (session freshness) · ${diagnosticMessage(value, 'Unknown storage error')}`);
             }
           }
