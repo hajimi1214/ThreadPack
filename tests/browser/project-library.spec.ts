@@ -90,6 +90,44 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('a failed interrupted-restore checkpoint read can be retried without closing the project library', async ({ page }) => {
+  await page.goto('/');
+  await openProjects(page);
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption('en');
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __restoreCheckpointReadAttempts?: number; __restoreCheckpointReadFailureInjected?: boolean };
+    const originalGetAll = IDBObjectStore.prototype.getAll;
+    testWindow.__restoreCheckpointReadAttempts = 0;
+    testWindow.__restoreCheckpointReadFailureInjected = false;
+    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
+      if (this.name === 'projects' && this.transaction.mode === 'readonly') {
+        testWindow.__restoreCheckpointReadAttempts = (testWindow.__restoreCheckpointReadAttempts ?? 0) + 1;
+        if (!testWindow.__restoreCheckpointReadFailureInjected) {
+          testWindow.__restoreCheckpointReadFailureInjected = true;
+          throw new DOMException('Synthetic interrupted-restore checkpoint read failure.', 'UnknownError');
+        }
+      }
+      return originalGetAll.apply(this, args);
+    };
+  });
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption('zh');
+  const checkpointError = page.locator('.project-dialog .project-error[role="alert"]').filter({
+    hasText: '无法检查是否有中断的备份恢复。',
+  });
+  await expect(checkpointError).toContainText('无法检查是否有中断的备份恢复。');
+  const retry = checkpointError.getByRole('button', { name: '重试读取', exact: true });
+  await expect(retry).toBeEnabled();
+  expect(await page.evaluate(() => (window as Window & { __restoreCheckpointReadFailureInjected?: boolean })
+    .__restoreCheckpointReadFailureInjected)).toBe(true);
+  const attemptsBeforeRetry = await page.evaluate(() => (window as Window & { __restoreCheckpointReadAttempts?: number })
+    .__restoreCheckpointReadAttempts ?? 0);
+
+  await retry.click();
+  await expect(checkpointError).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __restoreCheckpointReadAttempts?: number })
+    .__restoreCheckpointReadAttempts ?? 0)).toBeGreaterThan(attemptsBeforeRetry);
+});
+
 test('project list previews the status entered during first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

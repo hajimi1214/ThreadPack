@@ -184,6 +184,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [inactiveRestoreCheckpoints, setInactiveRestoreCheckpoints] = useState<InactiveProjectRestoreCheckpoint[] | null>(null);
   const [restoreCheckpointConfirmation, setRestoreCheckpointConfirmation] = useState<InactiveProjectRestoreCheckpoint | null>(null);
   const [restoreCheckpointError, setRestoreCheckpointError] = useState('');
+  const [restoreCheckpointReadLoading, setRestoreCheckpointReadLoading] = useState(true);
+  const [restoreCheckpointReadRetry, setRestoreCheckpointReadRetry] = useState(0);
   const [restoreCheckpointBusy, setRestoreCheckpointBusy] = useState(false);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
@@ -509,14 +511,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     let active = true;
     setInactiveRestoreCheckpoints(null);
-    setRestoreCheckpointError('');
+    setRestoreCheckpointReadLoading(true);
     void listInactiveProjectRestoreCheckpoints().then(checkpoints => {
-      if (active) setInactiveRestoreCheckpoints(checkpoints);
+      if (active) {
+        setInactiveRestoreCheckpoints(checkpoints);
+        setRestoreCheckpointError('');
+      }
     }).catch(() => {
       if (active) setRestoreCheckpointError(t.projectRestoreCheckpointLoadFailed);
-    });
+    }).finally(() => { if (active) setRestoreCheckpointReadLoading(false); });
     return () => { active = false; };
-  }, [projectReload, t.projectRestoreCheckpointLoadFailed]);
+  }, [projectReload, restoreCheckpointReadRetry, t.projectRestoreCheckpointLoadFailed]);
+
+  function retryInactiveRestoreCheckpointRead() {
+    if (restoreCheckpointReadLoading) return;
+    setRestoreCheckpointReadLoading(true);
+    setRestoreCheckpointReadRetry(value => value + 1);
+  }
 
   async function discardRestoreCheckpoint(checkpoint: InactiveProjectRestoreCheckpoint) {
     if (restoreCheckpointBusy || restoreCheckpointConfirmation?.projectId !== checkpoint.projectId) return;
@@ -1451,9 +1462,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           : <button className="button secondary small" type="button" disabled={restoreCheckpointBusy}
             onClick={() => setRestoreCheckpointConfirmation(checkpoint)}>{t.projectRestoreCheckpointDiscard}</button>}
       </li>)}</ul>
-      {restoreCheckpointError && <p className="project-error" role="alert">{restoreCheckpointError}</p>}
+      {restoreCheckpointError && <><p className="project-error" role="alert">{restoreCheckpointError}</p>
+        {restoreCheckpointError === t.projectRestoreCheckpointLoadFailed && <button type="button" className="button secondary small"
+          disabled={restoreCheckpointReadLoading} onClick={retryInactiveRestoreCheckpointRead}>{t.projectSessionRetry}</button>}</>}
     </section>}
-    {inactiveRestoreCheckpoints === null && restoreCheckpointError && <p className="project-error" role="alert">{restoreCheckpointError}</p>}
+    {inactiveRestoreCheckpoints === null && restoreCheckpointError && <div className="project-error" role="alert"><p>{restoreCheckpointError}</p>
+      {restoreCheckpointError === t.projectRestoreCheckpointLoadFailed && <button type="button" className="button secondary small"
+        disabled={restoreCheckpointReadLoading} onClick={retryInactiveRestoreCheckpointRead}>{t.projectSessionRetry}</button>}</div>}
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
       <dl>
