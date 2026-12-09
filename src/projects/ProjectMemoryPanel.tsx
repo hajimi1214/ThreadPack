@@ -15,7 +15,7 @@ import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
-import { buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
+import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
@@ -1219,7 +1219,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
       readingSources = true;
       for (const sessionId of selectedAISessions) {
-        const saved = await getProjectSession(project.id, sessionId);
+        const saved = await awaitWithAbort(getProjectSession(project.id, sessionId), controller.signal);
         if (aiUserCancelled.current) return;
         const messages = safeEvidenceMessages(saved.content).slice(-MAX_AI_MESSAGES);
         for (const message of messages) {
