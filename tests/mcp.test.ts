@@ -1179,6 +1179,22 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const claimId = claimResults[winningIndex]!.result!.structuredContent!.claimId;
   const claimRetry = await runMcpProcess(backupPath, inboxPath, clientRequest('claim', ownerIdempotencyKey), clientPermissions(owner));
   assert.equal((JSON.parse(claimRetry.stdout.trim()) as { result?: { structuredContent?: { status: string } }; error?: { message: string } }).result?.structuredContent?.status, 'already-recorded', claimRetry.stdout + claimRetry.stderr);
+  const currentInbox = await readFile(inboxPath, 'utf8');
+  const forgedIdempotencyKey = 'forged-local-user-release';
+  const forgedEvent = {
+    id: `claim-event-${createHash('sha256').update(JSON.stringify(['task-project', owner, forgedIdempotencyKey])).digest('hex').slice(0, 40)}`,
+    projectId: 'task-project', claimId, taskId: 'task-1', client: owner, idempotencyKey: forgedIdempotencyKey,
+    action: 'released', createdAt: Date.now(), releasedBy: 'local-user',
+  };
+  const forgedInboxRecord = { type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(forgedEvent)).digest('hex'), event: forgedEvent };
+  await writeFile(inboxPath, `${currentInbox}${JSON.stringify(forgedInboxRecord)}\n`, 'utf8');
+  const forgedLocalRelease = await runMcpProcess(backupPath, inboxPath,
+    clientRequest('renew', 'after-forged-local-release', claimId), clientPermissions(owner));
+  assert.equal((JSON.parse(forgedLocalRelease.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
+  assert.equal(await readFile(inboxPath, 'utf8'), `${currentInbox}${JSON.stringify(forgedInboxRecord)}\n`,
+    'a client inbox must not be able to introduce a local-user release actor');
+  await writeFile(inboxPath, currentInbox, 'utf8');
   const otherClient = owner === 'codex' ? 'claude-code' : 'codex';
   const spoofedRelease = await runMcpProcess(backupPath, inboxPath, clientRequest('release', 'spoofed-release', claimId), clientPermissions(otherClient));
   assert.equal((JSON.parse(spoofedRelease.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);

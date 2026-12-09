@@ -2909,13 +2909,14 @@ function validUpdateProposal(value: unknown, projectId: string): ProjectUpdatePr
   return proposal;
 }
 
-function validateTaskClaimEvent(value: unknown, projectId: string): ProjectTaskClaimEvent {
+function validateTaskClaimEvent(value: unknown, projectId: string, allowLocalUserRelease = false): ProjectTaskClaimEvent {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200
     || value.projectId !== projectId || typeof value.claimId !== 'string' || !value.claimId || value.claimId.length > 200
     || typeof value.taskId !== 'string' || !value.taskId || value.taskId.length > 200
     || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
     || typeof value.idempotencyKey !== 'string' || !value.idempotencyKey.trim() || value.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(value.action as string)
+    || value.releasedBy !== undefined && (value.releasedBy !== 'local-user' || value.action !== 'released' || !allowLocalUserRelease)
     || !Number.isSafeInteger(value.createdAt)
     || value.action === 'released' && value.expiresAt !== undefined
     || value.action !== 'released' && (!Number.isSafeInteger(value.leaseSeconds) || (value.leaseSeconds as number) < 60 || (value.leaseSeconds as number) > 900
@@ -2928,6 +2929,7 @@ function validateTaskClaimEvent(value: unknown, projectId: string): ProjectTaskC
     key: `${projectId}\0${value.id}`, id: value.id, projectId, claimId: value.claimId, taskId: value.taskId,
     client: value.client.trim(), idempotencyKey: value.idempotencyKey,
     action: value.action as ProjectTaskClaimAction, createdAt: value.createdAt as number,
+    ...(value.releasedBy === 'local-user' ? { releasedBy: 'local-user' as const } : {}),
     ...(typeof value.leaseSeconds === 'number' ? { leaseSeconds: value.leaseSeconds } : {}),
     ...(typeof value.expiresAt === 'number' ? { expiresAt: value.expiresAt } : {}),
   };
@@ -2996,13 +2998,56 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
       const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, tasks.get(event.taskId), now);
       return {
         projectId, claimId: event.claimId, taskId: event.taskId, client: event.client, action: event.action, state,
-        active: state === 'active',
+        active: state === 'active', eventId: event.id,
+        ...(event.releasedBy === 'local-user' ? { releasedBy: event.releasedBy } : {}),
         claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
         ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
         ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
         ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement } : {}),
       };
     });
+}
+
+export async function releaseProjectTaskClaim(projectId: string, claimId: string, expectedEventId: string): Promise<void> {
+  if (!projectId || !claimId || !expectedEventId || claimId.length > 200 || expectedEventId.length > 200) {
+    throw new Error('Choose a current task claim to release.');
+  }
+  const initialEvents = await withTransaction(['claims'], 'readonly', async transaction =>
+    idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))));
+  const initial = latestTaskClaimEvents(initialEvents).get(claimId);
+  if (!initial || initial.id !== expectedEventId || initial.action === 'released') {
+    throw new Error('This task claim changed. Refresh the project before releasing it.');
+  }
+  const idempotencyKey = `local-user:${expectedEventId}:${makeId()}`;
+  const id = `claim-event-${(await sha256Fingerprint(JSON.stringify([projectId, initial.client, idempotencyKey]))).slice(0, 40)}`;
+  const key = `${projectId}\0${id}`;
+  await withTransaction(['projects', 'claims'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const claims = transaction.objectStore('claims');
+    const [project, events] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(projects.get(projectId)),
+      idbRequest<ProjectTaskClaimEvent[]>(claims.index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    if (!project || project.archivedAt !== undefined || project.restoringSince) {
+      throw new Error('This project is unavailable for task coordination.');
+    }
+    const latest = latestTaskClaimEvents(events).get(claimId);
+    if (!latest || latest.id !== expectedEventId || latest.action === 'released') {
+      throw new Error('This task claim changed. Refresh the project before releasing it.');
+    }
+    const now = Date.now();
+    if ((latest.expiresAt ?? 0) <= now) throw new Error('This task claim has expired. Refresh the project before releasing it.');
+    const createdAt = Math.max(now, ...events.filter(event => event.claimId === claimId).map(event => event.createdAt + 1));
+    if (createdAt >= (latest.expiresAt ?? 0)) throw new Error('This task claim has expired. Refresh the project before releasing it.');
+    const event: ProjectTaskClaimEvent = {
+      key, id, projectId, claimId, taskId: latest.taskId, client: latest.client, idempotencyKey,
+      action: 'released', releasedBy: 'local-user', createdAt,
+    };
+    validateTaskClaimTransition(event, events, createdAt);
+    claims.add(event);
+    touchProject(project, createdAt);
+    projects.put(project);
+  });
 }
 
 function matchesAcceptedProposalFact(fact: ProjectMemoryFact,
@@ -4446,7 +4491,7 @@ export async function restoreProjectBackup(
         seenUpdates = true;
         seenClaims = true;
         const sourceProjectId = header.projectId ?? project.id;
-        const claim = validateTaskClaimEvent(record.data, sourceProjectId);
+        const claim = validateTaskClaimEvent(record.data, sourceProjectId, true);
         if (claimIds.has(claim.id)) throw new Error('The project backup contains duplicate task claim events.');
         claimIds.add(claim.id);
         const storedClaim = { ...claim, key: `${project.id}\0${claim.id}`, projectId: project.id };

@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
+  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
   PROJECT_SESSION_PAGE_SIZE,
@@ -182,6 +182,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
+  const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
   const [editingProposalId, setEditingProposalId] = useState('');
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
   const [editingProposalStatement, setEditingProposalStatement] = useState('');
@@ -199,6 +200,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     && taskClaimsRead.generation === selectionGeneration ? taskClaimsRead : null;
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
+  const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
   const scopedProposals = proposals.filter(proposal => proposal.projectId === selectedProjectId);
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
@@ -346,6 +348,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setError('');
     }
     setSelectedProjectId(projectId);
+    setClaimReleaseConfirmation(null);
   }
 
   function showSharedStatus(scope: ProjectSelectionScope, status: SharedProjectBackupStatus) {
@@ -400,14 +403,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (nextId) showSharedStatus(scope, await syncSharedProjectBackup(nextId));
   }
 
-  async function refreshProjectMetadata(projectId: string) {
+  async function refreshProjectMetadata(projectId: string): Promise<SharedProjectBackupStatus | undefined> {
     const scope = selectionScopeRef.current;
     const [next, archived] = await Promise.all([listProjects(), listArchivedProjects()]);
-    if (!currentSelection(scope) || scope.projectId !== projectId) return;
+    if (!currentSelection(scope) || scope.projectId !== projectId) return undefined;
     setProjects(next);
     setArchivedProjects(archived);
     setProjectReload(value => value + 1);
-    showSharedStatus(scope, await syncSharedProjectBackup(projectId));
+    const status = await syncSharedProjectBackup(projectId);
+    showSharedStatus(scope, status);
+    return status;
   }
 
   useEffect(() => {
@@ -503,7 +508,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const scope = { projectId: selectedProjectId, generation: selectionGeneration };
     const nextExpiry = taskClaims
       .filter((claim): claim is ProjectTaskClaim & { expiresAt: number } =>
-        claim.projectId === selectedProjectId && claim.state === 'active' && typeof claim.expiresAt === 'number')
+        claim.projectId === selectedProjectId && ['active', 'task-ineligible'].includes(claim.state) && typeof claim.expiresAt === 'number')
       .reduce((soonest, claim) => Math.min(soonest, claim.expiresAt), Number.POSITIVE_INFINITY);
     if (!Number.isFinite(nextExpiry)) return;
 
@@ -611,6 +616,38 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     try { await operation(); }
     catch (value) { setError(value instanceof Error ? value.message : t.projectStorageError); }
     finally { setBusy(''); }
+  }
+
+  function beginTaskClaimRelease(claim: ProjectTaskClaim) {
+    if (busy || !canReleaseTaskClaims || claim.projectId !== selectedProjectId || !claim.eventId
+      || !['active', 'task-ineligible'].includes(claim.state) || (claim.expiresAt ?? 0) <= Date.now()) return;
+    setClaimReleaseConfirmation(claim);
+  }
+
+  function confirmTaskClaimRelease() {
+    const target = claimReleaseConfirmation;
+    if (!target || busy || !canReleaseTaskClaims || target.projectId !== selectedProjectId || !target.eventId) return;
+    const scope = { ...selectionScopeRef.current };
+    if (!currentSelection(scope) || scope.projectId !== target.projectId) return;
+    void run('task-claim-release', async () => {
+      try {
+        await releaseProjectTaskClaim(target.projectId, target.claimId, target.eventId);
+      } catch (value) {
+        await refreshTaskClaims(scope).catch(() => []);
+        if (currentSelection(scope)) setClaimReleaseConfirmation(null);
+        throw value;
+      }
+      if (!currentSelection(scope)) return;
+      setClaimReleaseConfirmation(null);
+      await refreshTaskClaims(scope);
+      const status = await refreshProjectMetadata(scope.projectId);
+      if (!currentSelection(scope)) return;
+      if (!status?.connected || ['error', 'permission-required'].includes(status.state)) {
+        setError(t.projectTaskClaimReleaseSyncFailed);
+        return;
+      }
+      notify(t.projectTaskClaimReleaseDone);
+    });
   }
 
   function changeSessionQuery(nextQuery: string) {
@@ -1396,6 +1433,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
+          {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
+            && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
               <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
@@ -1404,8 +1443,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   : claim.state === 'expired' ? t.projectTaskClaimExpired
                   : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                   {' · '}{t[taskClaimActionLabelKeys[claim.action]]} · {t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
+                  {claim.releasedBy === 'local-user' ? ` · ${t.projectTaskClaimReleasedByLocalUser}` : ''}
                   {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
               </div>
+              {canReleaseTaskClaims && ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now()
+                && <button type="button" className="text-button" disabled={!!busy}
+                  onClick={() => beginTaskClaimRelease(claim)}>{t.projectTaskClaimRelease}</button>}
+              {claimReleaseConfirmation?.projectId === claim.projectId && claimReleaseConfirmation.claimId === claim.claimId
+                && claimReleaseConfirmation.eventId === claim.eventId && <div className="project-confirm" role="group"
+                  aria-label={t.projectTaskClaimReleaseConfirm}>
+                  <span>{t.projectTaskClaimReleasePrompt.replace('{client}', claim.client)}<small>{t.projectTaskClaimReleasedByLocalUser}</small></span>
+                  <button type="button" className="button danger small" disabled={!!busy} onClick={confirmTaskClaimRelease}>{t.projectTaskClaimReleaseConfirm}</button>
+                  <button type="button" className="button secondary small" disabled={!!busy} onClick={() => setClaimReleaseConfirmation(null)}>{t.cancel}</button>
+                </div>}
             </article>)}
         </section>}
         {scopedProposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
@@ -1460,7 +1510,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify} onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {sessionsLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}

@@ -69,6 +69,7 @@ export interface ProjectTaskClaimEvent {
   idempotencyKey: string;
   action: ProjectTaskClaimAction;
   createdAt: number;
+  releasedBy?: 'local-user';
   leaseSeconds?: number;
   expiresAt?: number;
 }
@@ -81,7 +82,9 @@ export interface ProjectTaskClaim {
   action: ProjectTaskClaimAction;
   state: ProjectTaskClaimState;
   active: boolean;
+  eventId: string;
   claimedAt: number;
+  releasedBy?: 'local-user';
   leaseSeconds?: number;
   expiresAt?: number;
   releasedAt?: number;

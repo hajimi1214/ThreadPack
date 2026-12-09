@@ -280,13 +280,14 @@ function parseFact(data: unknown, index: number, asOf = Date.now()): ProjectMemo
   } as ProjectMemoryFact;
 }
 
-function parseTaskClaimEvent(data: unknown, projectId: string): ProjectTaskClaimEvent {
+function parseTaskClaimEvent(data: unknown, projectId: string, allowLocalUserRelease = true): ProjectTaskClaimEvent {
   if (!isRecord(data) || typeof data.id !== 'string' || !data.id || data.id.length > 200
     || data.projectId !== projectId || typeof data.claimId !== 'string' || !data.claimId || data.claimId.length > 200
     || typeof data.taskId !== 'string' || !data.taskId || data.taskId.length > 200
     || typeof data.client !== 'string' || !data.client.trim() || data.client.length > 200
     || typeof data.idempotencyKey !== 'string' || !data.idempotencyKey.trim() || data.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(data.action as string)
+    || data.releasedBy !== undefined && (data.releasedBy !== 'local-user' || data.action !== 'released' || !allowLocalUserRelease)
     || !Number.isSafeInteger(data.createdAt)
     || data.action === 'released' && data.expiresAt !== undefined
     || data.action !== 'released' && (!Number.isSafeInteger(data.leaseSeconds) || (data.leaseSeconds as number) < 60 || (data.leaseSeconds as number) > 900
@@ -297,7 +298,8 @@ function parseTaskClaimEvent(data: unknown, projectId: string): ProjectTaskClaim
   }
   return { key: `mcp\0${data.id}`, id: data.id, projectId, claimId: data.claimId, taskId: data.taskId,
     client: data.client.trim(), idempotencyKey: data.idempotencyKey, action: data.action as ProjectTaskClaimEvent['action'],
-    createdAt: data.createdAt as number, ...(typeof data.leaseSeconds === 'number' ? { leaseSeconds: data.leaseSeconds } : {}),
+    createdAt: data.createdAt as number, ...(data.releasedBy === 'local-user' ? { releasedBy: 'local-user' as const } : {}),
+    ...(typeof data.leaseSeconds === 'number' ? { leaseSeconds: data.leaseSeconds } : {}),
     ...(typeof data.expiresAt === 'number' ? { expiresAt: data.expiresAt } : {}) };
 }
 
@@ -921,7 +923,7 @@ function untrustedJsonBlock(value: unknown): string {
 
 function parseInboxClaims(records: InboxEnvelope[], projectId: string): ProjectTaskClaimEvent[] {
   return records.filter(record => record.type === 'threadpack_task_claim')
-    .map(record => parseTaskClaimEvent(record.event, projectId));
+    .map(record => parseTaskClaimEvent(record.event, projectId, false));
 }
 
 function activeTaskClaimForTask(events: ProjectTaskClaimEvent[], taskId: string, now = Date.now()): ProjectTaskClaimEvent | undefined {

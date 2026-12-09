@@ -356,7 +356,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   expect(tasks).toHaveLength(1);
   expect(tasks[0]!.activeClaim).toBeNull();
   const taskId = tasks[0]!.id;
-  const lease = await callTool('threadpack_project_claim_task', {
+  let lease = await callTool('threadpack_project_claim_task', {
     idempotencyKey: 'codex-claim-backup', action: 'claim', taskId, leaseSeconds: 300,
   });
   expect(lease.status).toBe('recorded');
@@ -373,6 +373,18 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(coordination).toContainText('Claim active');
   await expect(coordination).toContainText('Lease renewed');
   await expect(coordination).not.toContainText('Claim expired');
+
+  await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
+  const releaseConfirmation = coordination.getByRole('group', { name: 'Release claim', exact: true });
+  await expect(releaseConfirmation).toContainText('Release the active claim held by codex-local?');
+  await releaseConfirmation.getByRole('button', { name: 'Confirm release', exact: true }).click();
+  await expect(coordination).toContainText('Released by the local project user');
+  const reclaimedAfterUserRelease = await callTool('threadpack_project_claim_task', {
+    idempotencyKey: 'codex-reclaim-after-local-release', action: 'claim', taskId, leaseSeconds: 300,
+  });
+  expect(reclaimedAfterUserRelease.status).toBe('recorded');
+  lease = reclaimedAfterUserRelease;
+  await expect(coordination).toContainText('Claim active');
 
   const records = (await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile()))
     .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { id?: string; currentVersion?: number; sessionId?: string; version?: number; content?: string } });
@@ -444,8 +456,9 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await library.getByRole('button', { name: 'Download backup', exact: true }).click();
   const backupPath = await (await backupDownload).path();
   const backupRecords = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
-    .map(line => JSON.parse(line) as { type: string; data?: { action?: string; claimId?: string } });
-  expect(backupRecords.filter(record => record.type === 'claim').map(record => record.data?.action)).toEqual(['claimed', 'renewed', 'released']);
+    .map(line => JSON.parse(line) as { type: string; data?: { action?: string; claimId?: string; releasedBy?: string } });
+  expect(backupRecords.filter(record => record.type === 'claim').map(record => record.data?.action)).toEqual(['claimed', 'renewed', 'released', 'claimed', 'released']);
+  expect(backupRecords.some(record => record.type === 'claim' && record.data?.releasedBy === 'local-user')).toBe(true);
   const restoreChooser = page.waitForEvent('filechooser');
   await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
   await (await restoreChooser).setFiles(backupPath!);
