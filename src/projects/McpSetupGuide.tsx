@@ -326,6 +326,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       setManagedClientId('');
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setRegistryState(null);
         setCredentialAction({ projectId, operation: 'issue', status: 'error' });
       }
     } finally {
