@@ -190,7 +190,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
-  const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
+  const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
   const [proposalRevokeConfirmation, setProposalRevokeConfirmation] = useState<ProposalRevokeConfirmation | null>(null);
   const proposalRevokeQuestionId = useId();
   const proposalRevokeCancel = useRef<HTMLButtonElement>(null);
@@ -218,7 +218,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
-  const scopedProposals = proposals.filter(proposal => proposal.projectId === selectedProjectId);
+  const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
+    ? proposalSnapshot.proposals : [];
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
   const proposalRevokeVisible = !!proposalRevokeTarget;
@@ -382,6 +383,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       && selectionScopeRef.current.generation === scope.generation;
   }
 
+  function showProposals(scope: ProjectSelectionScope, proposals: ProjectUpdateProposal[]) {
+    if (currentSelection(scope)) setProposalSnapshot({ ...scope, proposals });
+  }
+
   function updateSelectedProject(projectId: string) {
     if (selectionScopeRef.current.projectId !== projectId) {
       const scope = { projectId, generation: selectionScopeRef.current.generation + 1 };
@@ -539,7 +544,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           listProjects(), listProjectUpdateProposals(scope.projectId),
         ]);
         if (!stillCurrent()) return;
-        setProjects(nextProjects); setProposals(nextProposals);
+        setProjects(nextProjects); showProposals(scope, nextProposals);
       }
       if (stillCurrent()) setSharedStatusRead({ ...scope, phase: 'ready', data: latest });
     }).catch(() => { if (stillCurrent()) setSharedStatusRead({ ...scope, phase: 'failed' }); });
@@ -547,7 +552,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId, selectionGeneration, coordinationReload]);
 
   useEffect(() => {
-    if (!selectedProjectId) { setProposals([]); return; }
+    if (!selectedProjectId) { setProposalSnapshot(null); return; }
     const scope = { projectId: selectedProjectId, generation: selectionGeneration };
     let active = true;
     setTaskClaimsRead({ ...scope, phase: 'loading' });
@@ -565,7 +570,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         if (!stillCurrent()) return;
         const nextTaskClaims = await listProjectTaskClaims(scope.projectId);
         if (!stillCurrent()) return;
-        setProposals(next);
+        showProposals(scope, next);
         setTaskClaimsRead({ ...scope, phase: 'ready', data: nextTaskClaims });
         claimsLoaded = true;
         if (result.changed) {
@@ -846,7 +851,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const result = await connectSharedProjectInbox(scope.projectId, handle as SharedProjectFileHandle);
       if (!currentSelection(scope)) return;
       showSharedStatus(scope, { ...sharedStatus!, inboxConnected: true, inboxFilename: handle.name, pendingUpdates: result.pending });
-      setProposals(await listProjectUpdateProposals(scope.projectId));
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
       await refreshTaskClaims(scope);
       await refreshProjectMetadata(scope.projectId);
     });
@@ -859,7 +864,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('proposal-review', async () => {
       const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision);
       if (!currentSelection(scope)) return;
-      setProposals(await listProjectUpdateProposals(scope.projectId));
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
       await refreshTaskClaims(scope);
       await refreshProjectMetadata(scope.projectId);
       notify(decision === 'accepted'
@@ -884,6 +889,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject || busy || proposal.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'pending'
       || editingProposalId !== proposal.id) return;
+    const scope = { ...selectionScopeRef.current };
     void run('proposal-edit', async () => {
       await editProjectUpdateProposal(selectedProject.id, proposal.id, {
         category: editingProposalCategory, topic: editingProposalTopic, statement: editingProposalStatement,
@@ -891,7 +897,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         evidenceReference: editingProposalEvidence, evidenceQuote: editingProposalQuote,
       });
       setEditingProposalId('');
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
     });
   }
 
@@ -925,7 +931,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (!currentSelection(scope)) return;
       const current = latest.find(proposal => proposal.id === target.proposalId && proposal.projectId === target.projectId);
       if (!current || !matchesProposalRevoke(current, target)) {
-        setProposals(latest);
+        showProposals(scope, latest);
         proposalRevokeTrigger.current = null;
         restoreProposalRevokeFocus.current = false;
         setProposalRevokeConfirmation(null);
@@ -939,7 +945,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         listProjectUpdateProposals(target.projectId), listProjectTaskClaims(target.projectId),
       ]);
       if (!currentSelection(scope)) return;
-      setProposals(nextProposals);
+      showProposals(scope, nextProposals);
       showTaskClaims(scope, nextClaims);
       await refreshProjectMetadata(target.projectId);
       notify(t.projectUpdateRevoked);
@@ -952,7 +958,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('inbox-check', async () => {
       const result = await importSharedProjectUpdates(scope.projectId);
       if (!currentSelection(scope)) return;
-      setProposals(await listProjectUpdateProposals(scope.projectId));
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
       await refreshTaskClaims(scope);
       await refreshProjectMetadata(scope.projectId);
       if (!result.imported) notify(t.projectUpdateNoNewUpdates);
@@ -966,7 +972,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       await reconnectSharedProjectInbox(scope.projectId);
       if (!currentSelection(scope)) return;
       showSharedStatus(scope, await getSharedProjectBackupStatus(scope.projectId));
-      setProposals(await listProjectUpdateProposals(scope.projectId));
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
       await refreshTaskClaims(scope);
       await refreshProjectMetadata(scope.projectId);
     });
