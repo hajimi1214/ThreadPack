@@ -203,6 +203,8 @@ const es: Record<TranslationKey, string> = {
   parsingFile: "Analizando la conversación",
   exportFailed: "No se pudo exportar. Inténtalo de nuevo.",
   installApp: "Instalar aplicación",
+  installGuideTitle: 'Instalar ThreadPack',
+  installGuideText: 'Abre el menú del navegador o el menú para compartir y elige «Instalar aplicación» o «Añadir a la pantalla de inicio». Si no aparece ninguna opción, es posible que este navegador o sitio no cumpla los requisitos de instalación.',
   updateReady: "Hay una nueva versión. Guarda tu trabajo antes de actualizar: las conversaciones en memoria se borrarán.",
   updateConfirmTitle: '¿Actualizar y recargar?', updateConfirmHint: 'Al recargar se borrarán las conversaciones guardadas en la memoria de esta pestaña. Guarda o descarga el trabajo que quieras conservar antes de continuar.',
   updateApp: "Actualizar y recargar",

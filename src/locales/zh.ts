@@ -92,6 +92,8 @@ const zh: Record<TranslationKey, string> = {
   parsingFile: "正在解析对话",
   exportFailed: "导出失败，请重试。",
   installApp: "安装应用",
+  installGuideTitle: '安装 ThreadPack',
+  installGuideText: '打开浏览器菜单或分享菜单，选择“安装应用”或“添加到主屏幕”。如果没有这些选项，当前浏览器或网站可能不满足安装条件。',
   updateReady: "新版本已就绪。更新前请下载需要保留的内容；更新会清空内存中的对话。",
   updateConfirmTitle: '更新并重新加载？', updateConfirmHint: '重新加载会清空当前标签页内存中的对话。继续前请先保存或下载需要保留的工作。',
   updateApp: "更新并重新加载",

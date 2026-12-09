@@ -95,6 +95,8 @@ const ja: Record<TranslationKey, string> = {
   parsingFile: "会話を解析中",
   exportFailed: "書き出せませんでした。もう一度お試しください。",
   installApp: "アプリを追加",
+  installGuideTitle: 'ThreadPack をインストール',
+  installGuideText: 'ブラウザーのメニューまたは共有メニューを開き、「アプリをインストール」または「ホーム画面に追加」を選択してください。表示されない場合、このブラウザーまたはサイトはインストール要件を満たしていない可能性があります。',
   updateReady: "新しいバージョンがあります。更新するとメモリ内の会話が消去されるため、先に必要な内容を保存してください。",
   updateConfirmTitle: '更新して再読み込みしますか？', updateConfirmHint: '再読み込みすると、このタブのメモリ内にある会話が消去されます。続行する前に、残したい作業を保存またはダウンロードしてください。',
   updateApp: "更新して再読み込み",

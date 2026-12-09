@@ -94,6 +94,8 @@ const en = {
   parsingFile: "Parsing conversation",
   exportFailed: "Export failed. Please try again.",
   installApp: "Install app",
+  installGuideTitle: 'Install ThreadPack',
+  installGuideText: 'Open your browser menu or share menu and choose “Install app” or “Add to Home Screen.” If neither option appears, this browser or site may not meet the requirements for installation.',
   updateReady: "A new version is ready. Download your work before updating; in-memory conversations will be cleared.",
   updateConfirmTitle: 'Update and reload?', updateConfirmHint: 'Reloading clears conversations kept in memory. Save or download any work you want to keep before continuing.',
   updateApp: "Update and reload",
