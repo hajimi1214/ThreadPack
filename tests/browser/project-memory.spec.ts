@@ -598,6 +598,12 @@ test('project memory retries an initial snapshot read failure without leaving th
 
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new DOMException('Synthetic clipboard denial.', 'NotAllowedError'); } },
+    });
+  });
   await page.goto('/');
   await importConversation(page, 'runtime.json', 'The runtime must stay offline and use JSONL for backups.');
   const dialog = await openProjectMemory(page);
@@ -667,6 +673,17 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   await expect(context).toHaveValue(/The runtime must stay offline\./);
   await expect(context).toHaveValue(/Runtime decisions v1/);
   await expect(context).not.toHaveValue(/cloud connection/);
+  await dialog.getByRole('button', { name: 'Copy context', exact: true }).click();
+  const manualCopyAlert = dialog.getByRole('alert').filter({ hasText: 'Could not copy the generated context.' });
+  await expect(manualCopyAlert).toContainText('Text selected. Press Ctrl/Cmd+C to copy it manually.');
+  await expect(context).toBeFocused();
+  const selectedContext = await context.evaluate(element => ({
+    start: (element as HTMLTextAreaElement).selectionStart,
+    end: (element as HTMLTextAreaElement).selectionEnd,
+    length: (element as HTMLTextAreaElement).value.length,
+  }));
+  expect(selectedContext.start).toBe(0);
+  expect(selectedContext.end).toBe(selectedContext.length);
   await expect(dialog.locator('.memory-context-summary')).toContainText('Omitted items · 1');
   const packageDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Export AI context pack', exact: true }).click();

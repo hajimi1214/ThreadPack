@@ -428,6 +428,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [filterSourceReference, setFilterSourceReference] = useState('');
   const [filterUpdatedAfter, setFilterUpdatedAfter] = useState('');
   const [generated, setGenerated] = useState<ReturnType<typeof generateProjectContext> | null>(null);
+  const generatedContextRef = useRef(generated);
+  generatedContextRef.current = generated;
+  const projectIdRef = useRef(project.id);
+  projectIdRef.current = project.id;
+  const contextOutput = useRef<HTMLTextAreaElement>(null);
   const [contextBusy, setContextBusy] = useState(false);
   const contextActionSequence = useRef(0);
   const contextSessionSnapshot = useRef(new Map<string, { id: string; title: string; currentVersion: number }>());
@@ -1090,6 +1095,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const context = generated;
     const action = contextActionSequence.current;
     const projectId = project.id;
+    const isCurrent = () => action === contextActionSequence.current && projectIdRef.current === projectId
+      && generatedContextRef.current === context;
     if (context.factStateKey && context.factStateKey !== createProjectMemoryProjection(facts, Date.now(), projectId).stateKey
       || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(project)) {
       invalidateGeneratedContext(); return;
@@ -1102,7 +1109,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try {
       await navigator.clipboard.writeText(context.text);
       notify(t.memoryContextCopied);
-    } catch { setError(t.memoryCopyFailed); }
+    } catch {
+      if (isCurrent()) {
+        setError(`${t.memoryCopyFailed} ${t.mcpSetupManualCopyHint}`);
+        contextOutput.current?.focus();
+        contextOutput.current?.select();
+      }
+    }
   }
 
   async function downloadContext() {
@@ -1608,7 +1621,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
       {projectionBaselineError && <p role="alert" className="project-error">{projectionBaselineError}</p>}
-      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing || contextBusy} onClick={() => void downloadContextPackage()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : <Download size={13} />}{contextBusy ? t.projectWorking : t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
+      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea ref={contextOutput} className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing || contextBusy} onClick={() => void downloadContextPackage()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : <Download size={13} />}{contextBusy ? t.projectWorking : t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
     </section>
   </section>;
 }
