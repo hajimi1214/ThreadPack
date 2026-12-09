@@ -21,6 +21,7 @@ const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').diges
 
 type WriteCounts = Record<'add' | 'put' | 'delete' | 'clear', number>;
 interface SelectorObservationWindow extends Window { __selectorWrites?: WriteCounts }
+interface ContextDownloadObservationWindow extends Window { __contextDownloadClicks?: number }
 interface DatabaseFingerprint {
   stores: Record<string, { count: number; sha256: string }>;
   containsSyntheticKey: boolean;
@@ -108,6 +109,60 @@ async function storageContainsSyntheticKey(page: Page): Promise<boolean> {
   return page.evaluate(prefix => [localStorage, sessionStorage].some(storage =>
     Array.from({ length: storage.length }, (_, index) => storage.getItem(storage.key(index)!) ?? '')
       .some(value => value.includes(prefix))), syntheticKeyPrefix);
+}
+
+async function advanceSessionVersion(page: Page, sessionId: string, title: string): Promise<void> {
+  await page.evaluate(async ({ projectId, sessionId, title }) => {
+    const opening = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    try {
+      const transaction = database.transaction(['sessions', 'revisions'], 'readwrite');
+      const sessions = transaction.objectStore('sessions');
+      const revisions = transaction.objectStore('revisions');
+      const sessionRequest = sessions.get(`${projectId}\0${sessionId}`);
+      const revisionRequest = revisions.get([projectId, sessionId, 1]);
+      let session: Record<string, unknown> | undefined;
+      let revision: Record<string, unknown> | undefined;
+      let writesQueued = false;
+      const queueWrites = () => {
+        if (writesQueued || !session || !revision) return;
+        writesQueued = true;
+        const currentVersion = Number(session.currentVersion) + 1;
+        const updatedAt = Date.now();
+        revisions.add({ ...revision, key: [projectId, sessionId, currentVersion], version: currentVersion, title, createdAt: updatedAt });
+        sessions.put({ ...session, title, currentVersion, updatedAt });
+      };
+      const complete = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? new Error('Synthetic session update was aborted.'));
+        transaction.onerror = () => reject(transaction.error ?? new Error('Synthetic session update failed.'));
+      });
+      sessionRequest.onsuccess = () => {
+        session = sessionRequest.result as Record<string, unknown> | undefined;
+        if (!session) { transaction.abort(); return; }
+        queueWrites();
+      };
+      revisionRequest.onsuccess = () => {
+        revision = revisionRequest.result as Record<string, unknown> | undefined;
+        if (!revision) { transaction.abort(); return; }
+        queueWrites();
+      };
+      await complete;
+    } finally { database.close(); }
+  }, { projectId: 'synthetic-ai-selector', sessionId, title });
+}
+
+async function observeContextDownloads(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const observation = window as ContextDownloadObservationWindow;
+    observation.__contextDownloadClicks = 0;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download === 'threadpack-project-context.md') observation.__contextDownloadClicks!++;
+    };
+  });
 }
 
 // Generate and fill a synthetic credential only inside the browser. Assertions and
@@ -470,5 +525,21 @@ test('local AI sources remain reachable after thirty and only explicit simulated
     expect(await storageContainsSyntheticKey(page)).toBe(false);
     expect(observedRequests).toEqual([{ method: 'POST', simulatedProvider: true }]);
     expect(blockedExternalRequests).toBe(0);
+  });
+
+  await test.step('Markdown download rejects generated context after a cited session advances', async () => {
+    const context = dialog.locator('.memory-context-builder');
+    const output = context.locator('.memory-context-output');
+    const generate = context.getByRole('button', { name: english.memoryContextGenerate, exact: true });
+    await generate.click();
+    await expect(output).toBeVisible();
+    expect(await output.inputValue()).toContain(sourceMarker('selector-031'));
+
+    await advanceSessionVersion(page, 'selector-031', 'Synthetic source changed before download');
+    await observeContextDownloads(page);
+    await context.getByRole('button', { name: english.memoryContextDownload, exact: true }).click();
+    await expect(context.getByRole('alert').filter({ hasText: english.memoryContextFailed })).toBeVisible();
+    await expect(output).toHaveCount(0);
+    expect(await page.evaluate(() => (window as ContextDownloadObservationWindow).__contextDownloadClicks)).toBe(0);
   });
 });

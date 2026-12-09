@@ -1049,25 +1049,63 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setTimeout(() => URL.revokeObjectURL(anchor.href), 1500);
   }
 
+  async function currentContextSources(context: ReturnType<typeof generateProjectContext>, projectId: string,
+    generationSnapshot = contextSessionSnapshot.current) {
+    const citationIds = citedSessionIds(context.projectedFacts);
+    if (citationIds.some(id => !generationSnapshot.has(id))) return undefined;
+    const sessionStates = await getProjectSessionStates(projectId, citationIds);
+    const currentSessions = new Map(sessionStates.map(session => [session.id, session]));
+    if (context.projectedFacts.some(fact => fact.evidence.some(evidence => {
+      if (!evidence.sessionId) return false;
+      const previous = generationSnapshot.get(evidence.sessionId);
+      const current = currentSessions.get(evidence.sessionId);
+      return !previous || !current || previous.title !== current.title || previous.currentVersion !== current.currentVersion
+        || current.title !== evidence.sessionTitle;
+    }))) return undefined;
+    return sessionStates;
+  }
+
+  function invalidateGeneratedContext() {
+    setGenerated(null);
+    contextSessionSnapshot.current.clear();
+    setError(t.memoryContextFailed);
+  }
+
   async function copyContext() {
-    if (!generated?.text) return;
-    if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
+    if (!generated?.text || contextBusy || working || refreshing) return;
+    const context = generated;
+    const action = contextActionSequence.current;
+    const projectId = project.id;
+    if (context.factStateKey && context.factStateKey !== createProjectMemoryProjection(facts, Date.now(), projectId).stateKey
+      || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(project)) {
+      invalidateGeneratedContext(); return;
     }
     try {
-      await navigator.clipboard.writeText(generated.text);
+      const current = await currentContextSources(context, projectId);
+      if (action !== contextActionSequence.current) return;
+      if (!current) { invalidateGeneratedContext(); return; }
+    } catch { if (action === contextActionSequence.current) invalidateGeneratedContext(); return; }
+    try {
+      await navigator.clipboard.writeText(context.text);
       notify(t.memoryContextCopied);
     } catch { setError(t.memoryCopyFailed); }
   }
 
-  function downloadContext() {
+  async function downloadContext() {
     if (!generated?.text) return;
-    if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
+    const context = generated;
+    const action = contextActionSequence.current;
+    const projectId = project.id;
+    if (context.factStateKey && context.factStateKey !== createProjectMemoryProjection(facts, Date.now(), projectId).stateKey
+      || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(project)) {
+      invalidateGeneratedContext(); return;
     }
-    const url = URL.createObjectURL(new Blob([generated.text], { type: 'text/markdown;charset=utf-8' }));
+    try {
+      const current = await currentContextSources(context, projectId);
+      if (action !== contextActionSequence.current) return;
+      if (!current) { invalidateGeneratedContext(); return; }
+    } catch { if (action === contextActionSequence.current) invalidateGeneratedContext(); return; }
+    const url = URL.createObjectURL(new Blob([context.text], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = 'threadpack-project-context.md';
     document.body.append(anchor); anchor.click(); anchor.remove();
@@ -1086,21 +1124,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         || currentProjection.stateKey !== generated.projectionStateKey) {
         setGenerated(null); setError(t.memoryContextFailed); return;
       }
-      const generationSnapshot = contextSessionSnapshot.current;
-      const citationIds = citedSessionIds(generated.projectedFacts);
-      if (citationIds.some(id => !generationSnapshot.has(id))) {
-        setGenerated(null); contextSessionSnapshot.current.clear(); setError(t.memoryContextFailed); return;
-      }
-      const sessionStates = await getProjectSessionStates(projectId, citationIds);
+      const sessionStates = await currentContextSources(generated, projectId);
       if (action !== contextActionSequence.current) return;
-      const currentSessions = new Map(sessionStates.map(session => [session.id, session]));
-      if (generated.projectedFacts.some(fact => fact.evidence.some(evidence => {
-        if (!evidence.sessionId) return false;
-        const previous = generationSnapshot.get(evidence.sessionId);
-        const current = currentSessions.get(evidence.sessionId);
-        return !previous || !current || previous.title !== current.title || previous.currentVersion !== current.currentVersion
-          || current.title !== evidence.sessionTitle;
-      }))) {
+      if (!sessionStates) {
         setGenerated(null); contextSessionSnapshot.current.clear(); setError(t.memoryContextFailed); return;
       }
       const pack = buildProjectContextPackage({ project, facts, sessions: sessionStates, generated,
