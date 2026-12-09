@@ -1502,7 +1502,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           showMore: t.memoryEvidenceSourceShowMore, progress: t.memoryEvidenceSourceProgress,
           timeUnavailable: t.memoryStatusHistoryTimeUnavailable,
           repositoryChooseFile: t.memoryEvidenceRepositoryChooseFile, repositoryDisclaimer: t.memoryEvidenceRepositoryDisclaimer,
-          repositoryUnavailable: t.memoryEvidenceUnavailable,
+          repositoryUnsupportedType: t.memoryEvidenceRepositoryUnsupportedType,
+          repositoryTooLarge: t.memoryEvidenceRepositoryTooLarge,
+          repositoryInvalidText: t.memoryEvidenceRepositoryInvalidText,
+          repositoryReadFailed: t.memoryEvidenceRepositoryReadFailed,
         }} />}
         <small>{evidence.verification === 'source-matched' ? t.memoryEvidenceMatched : evidence.verification === 'user-recorded' ? t.memoryEvidenceUserRecorded : t.memoryEvidenceUnattached}</small>
         <small>{t.memoryEvidenceBinding}: {evidence.bindingStatus === 'source_matched' ? t.memoryBindingMatched : evidence.bindingStatus === 'invalid' ? `${t.memoryBindingInvalid}${evidence.bindingIssue ? ` · ${evidence.bindingIssue}` : ''}` : t.memoryBindingUnverified}</small>

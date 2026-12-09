@@ -21,7 +21,10 @@ export interface EvidenceSourceViewerLabels {
   timeUnavailable: string;
   repositoryChooseFile: string;
   repositoryDisclaimer: string;
-  repositoryUnavailable: string;
+  repositoryUnsupportedType: string;
+  repositoryTooLarge: string;
+  repositoryInvalidText: string;
+  repositoryReadFailed: string;
 }
 
 interface Props {
@@ -110,7 +113,8 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
 }
 
 type LocalSourceView =
-  | { state: 'empty' | 'loading' | 'unavailable' }
+  | { state: 'empty' | 'loading' }
+  | { state: 'unavailable'; reason: 'unsupportedType' | 'tooLarge' | 'invalidText' | 'readFailed' }
   | { state: 'ready'; name: string; content: string; shown: number };
 
 function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLabels }) {
@@ -122,31 +126,47 @@ function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLab
     if (!file) return;
     const request = ++requestSequence.current;
     if (!file.type.startsWith('text/') && !/\.(txt|md|markdown|json|jsonl|yaml|yml|toml|xml|html|css|scss|js|jsx|ts|tsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|sh|sql|log)$/i.test(file.name)) {
-      setView({ state: 'unavailable' });
+      setView({ state: 'unavailable', reason: 'unsupportedType' });
       return;
     }
     if (file.size > MAX_LOCAL_SOURCE_BYTES) {
-      setView({ state: 'unavailable' });
+      setView({ state: 'unavailable', reason: 'tooLarge' });
       return;
     }
     setView({ state: 'loading' });
+    let bytes: ArrayBuffer;
     try {
-      const bytes = await file.arrayBuffer();
-      if (bytes.byteLength > MAX_LOCAL_SOURCE_BYTES) {
-        if (request === requestSequence.current) setView({ state: 'unavailable' });
-        return;
-      }
-      const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(content)) {
-        if (request === requestSequence.current) setView({ state: 'unavailable' });
-        return;
-      }
-      if (request === requestSequence.current) setView({ state: 'ready', name: file.name, content,
-        shown: Math.min(SOURCE_CHUNK_CHARACTERS, content.length) });
+      bytes = await file.arrayBuffer();
     } catch {
-      if (request === requestSequence.current) setView({ state: 'unavailable' });
+      if (request === requestSequence.current) setView({ state: 'unavailable', reason: 'readFailed' });
+      return;
     }
+    if (bytes.byteLength > MAX_LOCAL_SOURCE_BYTES) {
+      if (request === requestSequence.current) setView({ state: 'unavailable', reason: 'tooLarge' });
+      return;
+    }
+    let content: string;
+    try {
+      content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (cause) {
+      if (request === requestSequence.current) setView({ state: 'unavailable',
+        reason: cause instanceof TypeError ? 'invalidText' : 'readFailed' });
+      return;
+    }
+    if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(content)) {
+      if (request === requestSequence.current) setView({ state: 'unavailable', reason: 'invalidText' });
+      return;
+    }
+    if (request === requestSequence.current) setView({ state: 'ready', name: file.name, content,
+      shown: Math.min(SOURCE_CHUNK_CHARACTERS, content.length) });
   }
+
+  const unavailableLabel = view.state === 'unavailable' ? {
+    unsupportedType: labels.repositoryUnsupportedType,
+    tooLarge: labels.repositoryTooLarge,
+    invalidText: labels.repositoryInvalidText,
+    readFailed: labels.repositoryReadFailed,
+  }[view.reason] : '';
 
   return <div className="memory-evidence-source">
     <div className="memory-evidence-source-panel" aria-busy={view.state === 'loading'}>
@@ -159,7 +179,7 @@ function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLab
           void selectFile(file);
         }} />
       </label>
-      {view.state === 'unavailable' && <p role="alert">{labels.repositoryUnavailable}</p>}
+      {view.state === 'unavailable' && <p role="alert">{unavailableLabel}</p>}
       {view.state === 'ready' && <>
         <p>{view.name}</p>
         <pre className="memory-evidence-source-content" tabIndex={0}>{view.content.slice(0, view.shown)}</pre>

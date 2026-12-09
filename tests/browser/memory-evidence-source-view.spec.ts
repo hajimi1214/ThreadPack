@@ -46,7 +46,10 @@ async function backupFixture(): Promise<string> {
     key: `${sourceProjectId}\0${factId}`, id: factId, projectId: sourceProjectId, category: 'decision',
     normalizedTopic: 'saved source decision', topic: 'Saved source decision', statement: 'Review the complete cited historical message.',
     origin: 'user', status: 'needs-review', revision: 1,
-    statusHistory: [{ status: 'needs-review', changedAt: fixtureTime }], evidence: [evidence], conflictsWith: [],
+    statusHistory: [{ status: 'needs-review', changedAt: fixtureTime }], evidence: [evidence, {
+      id: 'oversized-local-source-evidence', kind: 'repository', projectId: sourceProjectId,
+      reference: 'Local source file', quote: '', recordedAt: fixtureTime, verification: 'unattached',
+    }], conflictsWith: [],
     createdAt: fixtureTime, updatedAt: fixtureTime,
   };
   const records: Record<string, unknown>[] = [{
@@ -176,6 +179,7 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
   await dialog.locator('.project-list-item').filter({ hasText: projectName }).click();
   const card = dialog.locator(`.memory-fact[data-fact-id="${factId}"]`);
   const viewer = card.locator('.memory-evidence-source');
+  const localViewer = card.locator('.memory-evidence-source').nth(1);
   const sourceText = viewer.locator('.memory-evidence-source-content');
   const english = dictionary('en') as Record<string, string>;
   const open = () => viewer.getByRole('button', { name: 'View saved source', exact: true });
@@ -184,6 +188,12 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
   await expect(open()).toHaveAttribute('aria-expanded', 'false');
   await expect(sourceText).toHaveCount(0);
   const before = await readMemoryAndTrust(page);
+
+  const oversizedFileChooser = page.waitForEvent('filechooser');
+  await localViewer.getByLabel(english.memoryEvidenceRepositoryChooseFile!, { exact: true }).click();
+  await (await oversizedFileChooser).setFiles({ name: 'too-large.txt', mimeType: 'text/plain',
+    buffer: Buffer.alloc(1024 * 1024 + 1) });
+  await expect(localViewer.getByRole('alert')).toHaveText(english.memoryEvidenceRepositoryTooLarge!);
 
   await open().focus();
   await open().press('Enter');
