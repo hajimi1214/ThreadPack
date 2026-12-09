@@ -127,12 +127,55 @@ test('historical revision restore requires a scoped confirmation and preserves e
   await memory.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(memory).toHaveClass(/confirmed/, { timeout: 30_000 });
   await expect(memory).toContainText('Signed by this project’s local trusted key');
+
+  await otherSession.getByRole('button', { name: 'Version history', exact: true }).click();
+  const staleHistory = dialog.locator('.project-history');
+  const staleRevision = staleHistory.locator('.project-history-item[data-revision-version="1"]');
+  const confirmation = dialog.locator('.project-revision-restore-confirmation');
+  await staleRevision.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(confirmation).toContainText('Restore version v1');
+  const staleRecordBefore = (await readSnapshot(page, projectId!)).revisions!
+    .find(revision => revision.sessionId === 'other-session' && revision.version === 1)!;
+  await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = database.transaction('revisions', 'readwrite');
+      const revisions = transaction.objectStore('revisions');
+      const getRevision = revisions.get([id, 'other-session', 1]);
+      getRevision.onsuccess = () => {
+        const revision = getRevision.result as { content: string } | undefined;
+        if (!revision) { transaction.abort(); return; }
+        revision.content += ' ';
+        revisions.put(revision);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally { database.close(); }
+  }, projectId!);
   const before = await readSnapshot(page, projectId!);
-  expect(before.trustEvents!.length).toBeGreaterThan(0);
+  const staleRecordAfter = before.revisions!.find(revision => revision.sessionId === 'other-session' && revision.version === 1);
+  expect(staleRecordAfter).toBeTruthy();
+  expect(staleRecordAfter!.content).not.toBe(staleRecordBefore.content);
+  expect(staleRecordAfter!.fingerprint).toBe(staleRecordBefore.fingerprint);
+  await confirmation.getByRole('button', { name: 'Confirm restore', exact: true }).click();
+  await expect(dialog.locator('.project-error').first()).toContainText('This project history entry failed its integrity check.');
+  await expect(confirmation).toHaveCount(0);
+  await expect(staleRevision).toHaveCount(1);
+  const staleRestoreButton = staleRevision.getByRole('button', { name: 'Restore', exact: true });
+  await expect(staleRestoreButton).toBeDisabled();
+  expect(await readSnapshot(page, projectId!)).toEqual(before);
+
   await mainSession.getByRole('button', { name: 'Version history', exact: true }).click();
+  expect(before.trustEvents!.length).toBeGreaterThan(0);
   const history = dialog.locator('.project-history');
   const firstRevision = history.locator('.project-history-item[data-revision-version="1"]');
-  const confirmation = dialog.locator('.project-revision-restore-confirmation');
   await expect(history.locator('.project-history-item')).toHaveCount(2);
 
   for (const locale of SUPPORTED_LANGUAGES) {

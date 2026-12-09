@@ -53,6 +53,9 @@ interface RevisionRestoreConfirmation {
   version: number;
   scopeKey: string;
 }
+function revisionRestoreKey(projectId: string, sessionId: string, version: number): string {
+  return JSON.stringify([projectId, sessionId, version]);
+}
 interface ProposalRevokeConfirmation {
   projectId: string;
   proposalId: string;
@@ -137,6 +140,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [historySessionId, setHistorySessionId] = useState('');
   const [historyResult, setHistoryResult] = useState<{ key: string; revisions: ProjectRevisionSummary[] } | null>(null);
   const [revisionRestoreConfirmation, setRevisionRestoreConfirmation] = useState<RevisionRestoreConfirmation | null>(null);
+  const [unavailableRevisionRestoreKeys, setUnavailableRevisionRestoreKeys] = useState<string[]>([]);
   const revisionRestoreQuestionId = useId();
   const revisionRestoreCancel = useRef<HTMLButtonElement>(null);
   const revisionRestoreTrigger = useRef<HTMLButtonElement | null>(null);
@@ -847,6 +851,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function beginRevisionRestore(sessionId: string, version: number, trigger: HTMLButtonElement) {
     if (!selectedProject || busy || revisionRestoreInFlight.current || historySessionId !== sessionId) return;
+    if (unavailableRevisionRestoreKeys.includes(revisionRestoreKey(selectedProject.id, sessionId, version))) return;
     const session = sessions.find(candidate => candidate.id === sessionId);
     if (!session || !history.some(revision => revision.version === version && !revision.current)) return;
     revisionRestoreTrigger.current = trigger;
@@ -869,11 +874,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     // repeated activation from starting a second restoration in that interval.
     revisionRestoreInFlight.current = true;
     void run('restore-revision', async () => {
-      const result = await restoreProjectRevision(target.projectId, target.sessionId, target.version);
-      await refreshProjects(target.projectId);
-      restoreRevisionTriggerFocus.current = true;
-      setRevisionRestoreConfirmation(null);
-      notify(result.duplicate ? t.projectRestoreRevisionDuplicateHint : t.projectRevisionRestored);
+      try {
+        const result = await restoreProjectRevision(target.projectId, target.sessionId, target.version);
+        await refreshProjects(target.projectId);
+        restoreRevisionTriggerFocus.current = true;
+        setRevisionRestoreConfirmation(null);
+        notify(result.duplicate ? t.projectRestoreRevisionDuplicateHint : t.projectRevisionRestored);
+      } catch (value) {
+        if (value instanceof Error && (value.message === 'This history entry is unavailable or changed.'
+          || value.message === 'This project history entry failed its integrity check.')) {
+          const key = revisionRestoreKey(target.projectId, target.sessionId, target.version);
+          setUnavailableRevisionRestoreKeys(current => current.includes(key) ? current : [...current, key]);
+          setRevisionRestoreConfirmation(null);
+        } else if (value instanceof Error && value.message === 'This saved conversation is unavailable.') {
+          setRevisionRestoreConfirmation(null);
+          setSessionReadVersion(current => current + 1);
+          restoreRevisionTriggerFocus.current = true;
+        }
+        throw value;
+      }
     }).finally(() => { revisionRestoreInFlight.current = false; });
   }
 
@@ -1448,7 +1467,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             : sessionsFailed ? t.projectSessionLoadFailed : t.projectSessionLoading}</span>
           <button className="button secondary small" disabled={!!busy || !sessionsReady || sessionPage + 1 >= sessionPageCount} onClick={() => changeSessionPage(sessionPage + 1)}>{t.next}</button>
         </nav>}
-        {historyVisible && <div className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>)}
+        {historyVisible && <div className="project-history" data-session-id={historySessionId} aria-label={t.projectHistory}><h4>{t.projectHistory}</h4>{history.map(revision => <div className="project-history-item" key={revision.version} data-revision-version={revision.version}><span>{t.projectVersion} {revision.version} · {formatDate(revision.createdAt)}{revision.current ? ` · ${t.projectCurrent}` : ''}</span><button className="text-button" disabled={!!busy} onClick={() => openSavedSession(historySessionId, revision.version)}>{t.projectOpenSession}</button>{!revision.current && <button className="text-button" disabled={!!busy || unavailableRevisionRestoreKeys.includes(revisionRestoreKey(selectedProjectId, historySessionId, revision.version))} onClick={event => beginRevisionRestore(historySessionId, revision.version, event.currentTarget)}>{t.projectRestoreRevision}</button>}</div>)}
           {revisionRestoreConfirmation?.projectId === selectedProjectId && revisionRestoreConfirmation.sessionId === historySessionId
             && revisionRestoreConfirmation.scopeKey === sessionScopeKey
             && <div className="project-confirm project-revision-restore-confirmation" role="group" aria-labelledby={revisionRestoreQuestionId}
