@@ -176,7 +176,7 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
         if (clientHandle === 'C'.repeat(43)) {
           return { status: 'rotated', client: summary(projectId, 'ne••••nt', 'D'.repeat(43), 1_900_000_000_000) };
         }
-        return { status: 'rotated', client: summary(projectId, 'co••••ex', 'E'.repeat(43), 1_900_000_000_000) };
+        return { status: 'rotated', client: summary(projectId, 'ne••••nt', 'E'.repeat(43), 1_900_000_000_000) };
       },
       revokeProjectClient: async (_projectId, clientHandle) => {
         state.mcpManagedActions.push({ operation: 'revoke', clientHandle });
@@ -219,12 +219,23 @@ test('MCP issue and rotation preserve returned rows and hide stale lifecycle act
   }
   await expect(rotatedRow.getByRole('button', { name: 'Rotate token', exact: true })).toBeVisible();
   await expect(rotatedRow.getByRole('button', { name: 'Revoke access', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as Window & {
+  await rotatedRow.getByRole('button', { name: 'Rotate token', exact: true }).click();
+  await expect(guide.locator('.mcp-registry-client')).toHaveCount(3);
+  await expect(rotatedRow).toHaveCount(1);
+  for (const row of oldRows) {
+    await expect(row).toBeVisible();
+    await expect(row.locator('button')).toHaveCount(0);
+  }
+
+  const managedActions = await page.evaluate(() => (window as unknown as Window & {
     mcpManagedActions: Array<{ operation: 'issue' | 'rotate' | 'revoke'; clientHandle?: string }>;
-  }).mcpManagedActions)).toEqual([
+  }).mcpManagedActions);
+  expect(managedActions).toEqual([
     { operation: 'issue' },
     { operation: 'rotate', clientHandle: 'C'.repeat(43) },
+    { operation: 'rotate', clientHandle: 'D'.repeat(43) },
   ]);
+  expect(managedActions.slice(1).every(action => action.clientHandle?.length === 43)).toBe(true);
 });
 
 test('MCP setup clears paths, identity, credentials, permissions and copy feedback across project A to B to A', async ({ page }) => {
