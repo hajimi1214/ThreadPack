@@ -444,7 +444,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [selectedAISessions, setSelectedAISessions] = useState<string[]>([]);
   const [aiSessionQuery, setAISessionQuery] = useState('');
   const [aiSessionPage, setAISessionPage] = useState(0);
-  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPhase, setAiPhase] = useState<'reading' | 'requesting' | 'canceling' | 'saving' | null>(null);
+  const aiBusy = aiPhase !== null;
   const aiController = useRef<AbortController | null>(null);
   const aiUserCancelled = useRef(false);
   const projectionBaselineInput = useRef<HTMLInputElement>(null);
@@ -1191,6 +1192,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setAISessionPage(0);
   }
 
+  function cancelAIExtraction() {
+    if (!aiBusy || aiPhase === 'canceling' || aiPhase === 'saving') return;
+    aiUserCancelled.current = true;
+    aiController.current?.abort();
+    setAiPhase('canceling');
+  }
+
   async function analyzeWithAI() {
     if (!aiEnabled || !aiKey.trim() || !selectedAISessions.length || aiBusy) return;
     if (aiSessionChoiceRead.loading || aiSessionChoiceRead.failed) return;
@@ -1199,7 +1207,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try { endpoint = validateAIEndpoint(aiEndpoint); }
     catch (value) { setError(value instanceof Error ? value.message : t.memoryAIRequestFailed); return; }
     if (!aiModel.trim() || aiModel.length > 200) { setError(t.memoryAIRequestFailed); return; }
-    setAiBusy(true); setError('');
+    setAiPhase('reading'); setError('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
@@ -1211,6 +1219,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       readingSources = true;
       for (const sessionId of selectedAISessions) {
         const saved = await getProjectSession(project.id, sessionId);
+        if (aiUserCancelled.current) return;
         const messages = safeEvidenceMessages(saved.content).slice(-MAX_AI_MESSAGES);
         for (const message of messages) {
           if (remaining <= 0) break;
@@ -1222,11 +1231,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }
       }
       readingSources = false;
+      if (aiUserCancelled.current) return;
       if (!sources.length) throw new Error(t.memoryAIEmptyEvidence);
       const prompt = buildAIExtractionPrompt({ projectName: project.name, projectStatus: project.summary,
         selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed').slice(0, 20).map(fact => ({
           category: fact.category, topic: fact.topic, statement: fact.statement, status: fact.status,
         })), messages: sources });
+      setAiPhase('requesting');
       const request = await fetch(endpoint, {
         method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${aiKey.trim()}` },
@@ -1235,12 +1246,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           { role: 'user', content: prompt },
         ] }),
       });
+      if (aiUserCancelled.current) return;
       if (!request.ok) throw new Error(`HTTP ${request.status}`);
       const bodyText = await readBoundedResponse(request, 1_048_576);
+      if (aiUserCancelled.current) return;
       let body: unknown;
       try { body = JSON.parse(bodyText); } catch { throw new Error('The AI endpoint returned invalid JSON.'); }
       const proposals = parseAISuggestionResponse(body, sources);
       if (!proposals.length) throw new Error(t.memoryAINoSuggestions);
+      if (aiUserCancelled.current) return;
+      setAiPhase('saving');
       let savedCount = 0;
       for (const proposal of proposals) {
         await createProjectMemoryFact(project.id, {
@@ -1260,7 +1275,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     } finally {
       clearTimeout(timeout);
       if (aiController.current === controller) aiController.current = null;
-      setAiBusy(false);
+      setAiPhase(null);
     }
   }
 
@@ -1559,7 +1574,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
     <details className="memory-ai-panel" open={aiEnabled}>
       <summary><Sparkles size={14} />{t.memoryAIEnhancement}</summary>
-      <label className="memory-ai-toggle"><input type="checkbox" checked={aiEnabled} onChange={event => { const enabled = event.target.checked; setAiEnabled(enabled); if (!enabled) { aiUserCancelled.current = true; aiController.current?.abort(); aiController.current = null; setAiKey(''); if (error === t.memoryAISourceReadFailed || error === t.memoryAISelectedSourceUnavailable) setError(''); } }} /><span>{t.memoryAIEnable}</span></label>
+      <label className="memory-ai-toggle"><input type="checkbox" checked={aiEnabled} disabled={aiPhase === 'saving'} onChange={event => { const enabled = event.target.checked; setAiEnabled(enabled); if (!enabled) { aiUserCancelled.current = true; aiController.current?.abort(); aiController.current = null; setAiKey(''); if (error === t.memoryAISourceReadFailed || error === t.memoryAISelectedSourceUnavailable) setError(''); } }} /><span>{t.memoryAIEnable}</span></label>
       {aiEnabled && <div className="memory-ai-fields">
         <p className="memory-ai-privacy"><ShieldAlert size={14} />{t.memoryAIPrivacy}</p>
         <label><span>{t.memoryAIEndpoint}</span><input autoComplete="url" maxLength={2000} value={aiEndpoint} onChange={event => setAiEndpoint(event.target.value)} /></label>
@@ -1604,6 +1619,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         </div>
         <button className="button secondary small" disabled={aiBusy || aiSessionChoiceRead.loading || aiSessionChoiceRead.failed
           || missingAISessionIds.length > 0 || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
+        {aiBusy && aiPhase === 'saving' && <p className="project-memory-loading" role="status">{t.memoryAISaving}</p>}
+        {aiBusy && aiPhase === 'canceling' && <p className="project-memory-loading" role="status">{t.memoryAICanceling}</p>}
+        {aiBusy && aiPhase !== 'saving' && aiPhase !== 'canceling' && <button type="button" className="button secondary small"
+          onClick={cancelAIExtraction}>{t.memoryAICancel}</button>}
       </div>}
     </details>
 

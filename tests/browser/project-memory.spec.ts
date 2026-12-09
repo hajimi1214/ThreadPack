@@ -1088,6 +1088,56 @@ test('AI proposals are source-checked, stay pending review, and leave no stored 
   await expect(restoredAIProposal).toContainText('Excerpt matched to the saved message');
 });
 
+test('canceling AI extraction keeps the selected session and in-memory API key without saving proposals', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'ai-cancel-evidence.json', 'The local session remains selected after extraction is canceled.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('test-model');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('cancel-test-key');
+  const selectedSession = ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox');
+  await selectedSession.check();
+
+  let releaseResponse!: () => void;
+  let markRequestStarted!: () => void;
+  let markRouteFinished!: () => void;
+  const responseGate = new Promise<void>(resolve => { releaseResponse = resolve; });
+  const requestStarted = new Promise<void>(resolve => { markRequestStarted = resolve; });
+  const routeFinished = new Promise<void>(resolve => { markRouteFinished = resolve; });
+  await page.route('**/v1/chat/completions', async route => {
+    markRequestStarted();
+    try {
+      await responseGate;
+      await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+        category: 'constraint', topic: 'AI cancellation', statement: 'Canceling keeps the selected source available.',
+        evidence: [{ sessionId: 'memory-session', version: 1, messageId: 'user-evidence', quote: 'remains selected after extraction is canceled' }],
+      }] }) } }] } });
+    } catch {
+      // The client may abort this request after the endpoint has received it.
+    } finally {
+      markRouteFinished();
+    }
+  });
+
+  const extractButton = ai.getByRole('button', { name: 'Extract suggestions', exact: true });
+  await extractButton.click();
+  await requestStarted;
+  await ai.getByRole('button', { name: 'Cancel extraction', exact: true }).click();
+  await expect(extractButton).toBeEnabled({ timeout: 30_000 });
+  await expect(ai.getByLabel('API key · held in memory only', { exact: true })).toHaveValue('cancel-test-key');
+  await expect(selectedSession).toBeChecked();
+  await expect(dialog.locator('.memory-fact.proposed')).toHaveCount(0);
+
+  releaseResponse();
+  await routeFinished;
+  await expect(dialog.locator('.memory-fact.proposed')).toHaveCount(0);
+});
+
 test('user preferences are categorized, reviewed, and included with their lifecycle status', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
