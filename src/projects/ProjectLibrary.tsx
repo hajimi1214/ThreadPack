@@ -123,6 +123,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsReadFailed, setProjectsReadFailed] = useState(false);
   const projectsReadSequence = useRef(0);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [initialSetupProjectId, setInitialSetupProjectId] = useState('');
   const selectedProjectIdRef = useRef(selectedProjectId);
   const selectionScopeRef = useRef<ProjectSelectionScope>({ projectId: '', generation: 0 });
   const [selectionGeneration, setSelectionGeneration] = useState(0);
@@ -721,6 +722,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function create() {
     if (projectsLoading || projectsReadFailed) return;
     void run('create', async () => {
+      const wasFirstProject = firstProjectSetup;
       const initialDetails = projects.length === 0
         ? { summary: newSummary, importantNotes: newImportantNotes }
         : undefined;
@@ -728,6 +730,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setNewName('');
       setNewSummary('');
       setNewImportantNotes('');
+      if (wasFirstProject) setInitialSetupProjectId(project.id);
       await refreshProjects(project.id);
       notify(t.projectCreated);
     });
@@ -1537,7 +1540,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           </button>}
           {sharedStatus && <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>}
         </div>
-        <McpSetupGuide key={`mcp-setup-${selectedProject.id}`} projectId={selectedProject.id} t={t} lang={lang} />
+        <McpSetupGuide key={`mcp-setup-${selectedProject.id}`} projectId={selectedProject.id} t={t} lang={lang}
+          autoOpen={initialSetupProjectId === selectedProject.id}
+          onAutoOpenHandled={() => setInitialSetupProjectId(current => current === selectedProject.id ? '' : current)} />
         {taskClaimsLoading && <section className="project-update-list" aria-label={t.projectTaskCoordination} aria-busy="true">
           <h4>{t.projectTaskCoordination}</h4><p role="status" data-testid="project-task-claims-loading">{t.projectTaskClaimsLoading}</p>
         </section>}

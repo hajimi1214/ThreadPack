@@ -29,6 +29,8 @@ interface Props {
   projectId: string;
   t: Record<TranslationKey, string>;
   lang: Lang;
+  autoOpen?: boolean;
+  onAutoOpenHandled?: () => void;
 }
 
 interface ProjectClientSummary {
@@ -107,7 +109,7 @@ function codexConfiguration(command: string, args: string[]): string {
   return `[mcp_servers.threadpack]\ncommand = ${tomlString(command)}\nargs = [${args.map(tomlString).join(', ')}]`;
 }
 
-export default function McpSetupGuide({ projectId, t, lang }: Props) {
+export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, onAutoOpenHandled }: Props) {
   const [target, setTarget] = useState<ClientTarget>('codex');
   const [command, setCommand] = useState('threadpack');
   const [backupPath, setBackupPath] = useState('');
@@ -132,6 +134,9 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate'; status: 'pending' | 'success' | 'unknown' | 'error' } | null>(null);
   const registryActionPending = useRef(false);
   const registryRequest = useRef(0);
+  const setupDetails = useRef<HTMLDetailsElement>(null);
+  const setupSummary = useRef<HTMLElement>(null);
+  const didAutoOpen = useRef(false);
   const currentProjectId = useRef(projectId);
   currentProjectId.current = projectId;
   const mounted = useRef(false);
@@ -206,6 +211,13 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     setCredentialAction(null);
     return () => { ++registryRequest.current; };
   }, [projectId]);
+  useEffect(() => {
+    if (!autoOpen || didAutoOpen.current) return;
+    didAutoOpen.current = true;
+    if (setupDetails.current) setupDetails.current.open = true;
+    setupSummary.current?.focus();
+    onAutoOpenHandled?.();
+  }, [autoOpen, onAutoOpenHandled]);
   useEffect(() => {
     ++copyGeneration.current;
     copyPending.current = false;
@@ -419,8 +431,8 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     }
   }
 
-  return <details className="mcp-setup-guide">
-    <summary>{t.mcpSetupTitle}</summary>
+  return <details className="mcp-setup-guide" ref={setupDetails}>
+    <summary ref={setupSummary}>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpSetupIntro}</p>
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">

@@ -789,6 +789,9 @@ test('first project setup saves its name and optional details and restores them 
   await dialog.getByLabel('Important records', { exact: true }).fill('Only synthetic project information is stored here.');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
 
+  const setupGuide = dialog.locator('.mcp-setup-guide');
+  await expect(setupGuide).toHaveJSProperty('open', true);
+  await expect(setupGuide.locator(':scope > summary')).toBeFocused();
   const details = dialog.locator('.project-detail');
   await expect(dialog.getByTestId('project-task-claims-empty')).toHaveText('No task claim activity has been recorded for this project.');
   await expect(details.getByLabel('Project name', { exact: true })).toHaveValue('Product acceptance');
@@ -915,6 +918,10 @@ test('an archived project keeps the quick-create flow and stays available for re
   let dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('Archived project');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const setupGuide = dialog.locator('.mcp-setup-guide');
+  await expect(setupGuide).toHaveJSProperty('open', true);
+  await setupGuide.locator(':scope > summary').click();
+  await expect(setupGuide).toHaveJSProperty('open', false);
   await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
 
   await expect(dialog.getByRole('heading', { name: 'Start your first project' })).toHaveCount(0);
@@ -922,6 +929,8 @@ test('an archived project keeps the quick-create flow and stays available for re
   await expect(dialog.getByRole('region', { name: 'Archived projects' })).toContainText('Archived project');
   await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(dialog.locator('.project-list-item')).toContainText('Archived project');
+  await expect(setupGuide).toHaveJSProperty('open', false);
+  await expect(setupGuide.locator(':scope > summary')).not.toBeFocused();
 });
 
 test('project history survives reloads, deduplicates imports, restores versions and verifies backups', async ({ page }) => {
