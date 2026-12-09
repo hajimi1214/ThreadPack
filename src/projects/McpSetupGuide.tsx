@@ -134,6 +134,7 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
+  const [managementCapabilityLoaded, setManagementCapabilityLoaded] = useState(false);
   const [managedClientId, setManagedClientId] = useState('');
   const [managedCandidateUpdates, setManagedCandidateUpdates] = useState(false);
   const [managedTaskCoordination, setManagedTaskCoordination] = useState(false);
@@ -190,10 +191,11 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   useEffect(() => {
     let active = true;
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
-    void host?.getManagementCapability?.().then(capability => {
+    void Promise.resolve().then(() => host?.getManagementCapability?.()).then(capability => {
       if (active) setNativeSecretDeliveryAvailable(isRecord(capability)
         && capability.nativeSecretDeliveryAvailable === true);
-    }).catch(() => { if (active) setNativeSecretDeliveryAvailable(false); });
+    }).catch(() => { if (active) setNativeSecretDeliveryAvailable(false); })
+      .finally(() => { if (active) setManagementCapabilityLoaded(true); });
     return () => { active = false; };
   }, []);
 
@@ -473,7 +475,10 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
           <label><input type="checkbox" checked={managedTaskCoordination} onChange={event => setManagedTaskCoordination(event.target.checked)} />{t.mcpRegistryTaskPermission}</label>
           <button className="button secondary small" type="button" disabled={registryActionPending.current || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(managedClientId)} onClick={() => void issueManagedClient()}>{credentialAction?.status === 'pending' && credentialAction.operation === 'issue' ? t.mcpRegistryIssuing : t.mcpRegistryIssue}</button>
           <p className="mcp-registry-revoke-warning">{t.mcpRegistrySecretDeliveryNotice}</p>
-        </div>}        {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
+        </div>}
+        {managementCapabilityLoaded && !nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready'
+          && <p className="mcp-registry-message" role="status">{t.mcpRegistryCredentialDeliveryUnavailable}</p>}
+        {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
         {visibleRegistryState?.status === 'loading' && <p className="mcp-registry-message" role="status">{t.mcpRegistryLoading}</p>}
         {visibleRegistryState?.status === 'error' && <p className="mcp-registry-message" role="alert">{t.mcpRegistryFailed}</p>}
         {visibleRegistryState?.status === 'ready' && (visibleRegistryState.clients.length === 0

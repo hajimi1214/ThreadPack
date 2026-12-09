@@ -198,6 +198,7 @@ const ja: Record<TranslationKey, string> = {
   mcpRegistryRevokeSuccess: 'クライアントのアクセスを取り消しました。レジストリを再選択して操作を更新してください。',
   mcpRegistryNewClientId: '新しいクライアント ID', mcpRegistryIssue: '認証情報を発行', mcpRegistryIssuing: '発行中…', mcpRegistryRotate: 'トークンをローテーション', mcpRegistryRotating: 'ローテーション中…',
   mcpRegistrySecretDeliveryNotice: 'システムダイアログにトークンが一度だけ表示されます。クライアントの保護されたシークレット設定に保存してください。ThreadPack では再表示できません。',
+  mcpRegistryCredentialDeliveryUnavailable: 'この環境では、システムダイアログによるトークンの安全な一回限りの表示を確認できません。安全のため、認証情報の発行とローテーションは利用できません。選択したレジストリの確認は引き続き可能です。',
   mcpRegistryCredentialSuccess: '認証情報の操作が完了しました。システムダイアログのトークンでクライアントを設定してください。',
   mcpRegistryOutcomeUnknown: '認証情報が変更された可能性がありますが、一度限りの表示を確認できませんでした。レジストリを更新し、自動で再試行しないでください。',
   mcpRegistryCredentialFailed: '安全に操作を完了できませんでした。再試行する前にレジストリを更新してください。',

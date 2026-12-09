@@ -195,6 +195,7 @@ const zh: Record<TranslationKey, string> = {
   mcpRegistryRevokeSuccess: '客户端访问权限已撤销。请重新选择注册表以刷新操作。',
   mcpRegistryNewClientId: '新客户端 ID', mcpRegistryIssue: '签发凭据', mcpRegistryIssuing: '正在签发…', mcpRegistryRotate: '轮换令牌', mcpRegistryRotating: '正在轮换…',
   mcpRegistrySecretDeliveryNotice: '系统对话框会一次性显示令牌。请将它保存到客户端受保护的密钥设置中；ThreadPack 无法再次显示。',
+  mcpRegistryCredentialDeliveryUnavailable: '当前环境尚未确认可通过系统对话框安全地一次性显示令牌。为保护凭据，暂不可签发或轮换；所选注册表仍可查看。',
   mcpRegistryCredentialSuccess: '凭据操作已完成。请使用系统对话框中的令牌配置客户端。',
   mcpRegistryOutcomeUnknown: '凭据可能已更改，但无法确认一次性展示结果。请刷新注册表，不要自动重试。',
   mcpRegistryCredentialFailed: '无法安全完成凭据操作。重试前请刷新注册表。',

@@ -94,6 +94,39 @@ async function expectDefaultGuide(guide: Locator) {
   await guide.getByLabel('Authenticate this local MCP client', { exact: true }).uncheck();
 }
 
+test('MCP registry explains when secure credential delivery is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+      };
+    };
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: false, runtimeValidated: false }),
+      listProjectClients: async projectId => ({ status: 'selected', clients: [
+        { maskedId: 'cl••••nt', projectId, clientHandle: 'A'.repeat(43),
+          permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+          createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null },
+      ] }),
+      revokeProjectClient: async () => ({ status: 'revoked', maskedId: 'cl••••nt', revokedAt: 1_800_000_000_000 }),
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP credential delivery capability project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+
+  await expect(guide.locator('.mcp-project-client-registry').getByRole('status')
+    .filter({ hasText: 'credential issuance and rotation are unavailable' })).toBeVisible();
+  await expect(guide.locator('.mcp-registry-client')).toContainText('cl••••nt');
+  await expect(guide.getByRole('button', { name: 'Issue credential', exact: true })).toHaveCount(0);
+  await expect(guide.getByRole('button', { name: 'Rotate token', exact: true })).toHaveCount(0);
+  await expect(guide.getByRole('button', { name: 'Revoke access', exact: true })).toBeVisible();
+});
+
 test('MCP registry keeps the revoked row visible and invalidates all handles from its old revision', async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as Window & {

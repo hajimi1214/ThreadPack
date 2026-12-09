@@ -306,6 +306,7 @@ const fr: Record<TranslationKey, string> = {
   mcpRegistryRevokeSuccess: 'L’accès du client a été révoqué. Resélectionnez le registre pour actualiser ses actions.',
   mcpRegistryNewClientId: 'Nouvel ID client', mcpRegistryIssue: 'Émettre un identifiant', mcpRegistryIssuing: 'Émission…', mcpRegistryRotate: 'Renouveler le jeton', mcpRegistryRotating: 'Renouvellement…',
   mcpRegistrySecretDeliveryNotice: 'Une boîte de dialogue système affichera le jeton une seule fois. Enregistrez-le dans les paramètres secrets protégés du client ; ThreadPack ne pourra plus l’afficher.',
+  mcpRegistryCredentialDeliveryUnavailable: 'Cet environnement n’a pas confirmé la remise sécurisée du jeton une seule fois dans une boîte de dialogue système. Par sécurité, l’émission et le renouvellement des identifiants sont indisponibles ; le registre sélectionné reste consultable.',
   mcpRegistryCredentialSuccess: 'Opération terminée. Configurez le client avec le jeton affiché dans la boîte de dialogue système.',
   mcpRegistryOutcomeUnknown: 'Le secret a peut-être changé, mais son affichage unique n’a pas pu être confirmé. Actualisez le registre et ne relancez pas automatiquement.',
   mcpRegistryCredentialFailed: 'Impossible de terminer l’opération en toute sécurité. Actualisez le registre avant de réessayer.',
