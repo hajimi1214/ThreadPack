@@ -65,6 +65,13 @@ interface ProposalRevokeConfirmation {
   acceptedFactId: string;
   snapshotKey: string;
 }
+interface ProposalReviewFocus extends ProjectSelectionScope {
+  proposalId: string;
+  decision: 'accepted' | 'rejected';
+}
+function proposalHistoryRowKey(projectId: string, proposalId: string): string {
+  return JSON.stringify([projectId, proposalId]);
+}
 interface SessionPageSelection {
   projectId: string;
   query: string;
@@ -209,6 +216,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeQuestionId = useId();
   const proposalRevokeCancel = useRef<HTMLButtonElement>(null);
   const proposalRevokeTrigger = useRef<{ projectId: string; proposalId: string; element: HTMLButtonElement } | null>(null);
+  const proposalReviewFocus = useRef<ProposalReviewFocus | null>(null);
   const proposalHistoryRows = useRef(new Map<string, HTMLElement>());
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
@@ -314,13 +322,32 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     else if (restoreProposalRevokeFocus.current) {
       const trigger = proposalRevokeTrigger.current;
       if (trigger?.projectId === selectedProjectId) {
-        const target = trigger.element.isConnected ? trigger.element : proposalHistoryRows.current.get(trigger.proposalId);
+        const target = trigger.element.isConnected ? trigger.element : proposalHistoryRows.current.get(proposalHistoryRowKey(trigger.projectId, trigger.proposalId));
         target?.focus();
       }
       proposalRevokeTrigger.current = null;
     }
     restoreProposalRevokeFocus.current = false;
   }, [busy, proposalRevokeConfirmation, proposalRevokeVisible, selectedProjectId]);
+
+  useLayoutEffect(() => {
+    const pending = proposalReviewFocus.current;
+    if (!pending) return;
+    if (pending.projectId !== selectedProjectId || pending.generation !== selectionGeneration || !currentSelection(pending)) {
+      proposalReviewFocus.current = null;
+      return;
+    }
+    if (busy || proposalSnapshot?.projectId !== pending.projectId || proposalSnapshot.generation !== pending.generation) return;
+    const reviewed = proposalSnapshot.proposals.find(proposal => proposal.projectId === pending.projectId && proposal.id === pending.proposalId);
+    if (reviewed?.status !== pending.decision
+      || !reviewed.auditHistory.some(entry => entry.action === pending.decision && entry.status === pending.decision)) {
+      proposalReviewFocus.current = null;
+      return;
+    }
+    const row = proposalHistoryRows.current.get(proposalHistoryRowKey(pending.projectId, pending.proposalId));
+    proposalReviewFocus.current = null;
+    if (row?.isConnected) row.focus();
+  }, [busy, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -1008,10 +1035,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject || busy || proposal.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'pending') return;
     const scope = { ...selectionScopeRef.current };
+    proposalReviewFocus.current = null;
     void run('proposal-review', async () => {
       const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision);
       if (!currentSelection(scope)) return;
-      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
+      const nextProposals = await listProjectUpdateProposals(scope.projectId);
+      if (!currentSelection(scope)) return;
+      showProposals(scope, nextProposals);
+      const reviewed = nextProposals.find(candidate => candidate.id === proposal.id && candidate.projectId === scope.projectId);
+      proposalReviewFocus.current = reviewed?.status === decision
+        && reviewed.auditHistory.some(entry => entry.action === decision && entry.status === decision)
+        ? { ...scope, proposalId: proposal.id, decision } : null;
       await refreshTaskClaims(scope);
       await refreshProjectMetadata(scope.projectId);
       notify(decision === 'accepted'
@@ -1847,7 +1881,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {scopedProposals.some(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>
           {scopedProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
-            ref={element => { if (element) proposalHistoryRows.current.set(proposal.id, element); else proposalHistoryRows.current.delete(proposal.id); }}>
+            ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>

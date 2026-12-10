@@ -408,7 +408,12 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(evidenceReference).toHaveCount(1);
   await expect(evidenceQuote).toHaveCount(1);
   await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
+  const proposalId = await candidate.getAttribute('data-proposal-id');
+  expect(proposalId).toBeTruthy();
   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const proposalHistory = library.locator(`.project-update-history-item[data-proposal-id="${proposalId}"]`);
+  await expect(proposalHistory).toContainText('accepted');
+  await expect(proposalHistory).toBeFocused();
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
   await expect(originalFact).toContainText('Needs review');
