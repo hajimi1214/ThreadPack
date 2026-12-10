@@ -1,7 +1,16 @@
 import type { ProjectTaskClaim } from './memory-types';
 
+export const PROJECT_TASK_CLAIM_PAGE_SIZE = 25;
+
 export function getVisibleProjectTaskClaims(claims: ProjectTaskClaim[], activeOnly: boolean, now: number): ProjectTaskClaim[] {
   return activeOnly
     ? claims.filter(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > now)
     : claims;
+}
+
+export function paginateProjectTaskClaims(claims: ProjectTaskClaim[], requestedPage: number) {
+  const pageCount = Math.max(1, Math.ceil(claims.length / PROJECT_TASK_CLAIM_PAGE_SIZE));
+  const page = Math.min(Math.max(Number.isSafeInteger(requestedPage) ? requestedPage : 0, 0), pageCount - 1);
+  const start = page * PROJECT_TASK_CLAIM_PAGE_SIZE;
+  return { items: claims.slice(start, start + PROJECT_TASK_CLAIM_PAGE_SIZE), page, pageCount };
 }

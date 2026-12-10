@@ -14,7 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { getVisibleProjectTaskClaims } from './task-claim-view';
+import { getVisibleProjectTaskClaims, paginateProjectTaskClaims } from './task-claim-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -225,6 +225,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
+  const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
   const claimReleaseConfirmButton = useRef<HTMLButtonElement>(null);
   const claimReleaseOrigin = useRef<HTMLButtonElement | null>(null);
@@ -249,6 +250,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
   const visibleTaskClaims = getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now());
+  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsActiveOnly]);
+  const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
+  const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
@@ -321,6 +325,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     proposalRevokeTrigger.current = null;
     restoreProposalRevokeFocus.current = false;
   }, [proposalRevokeConfirmation, proposalRevokeTarget]);
+
+  useEffect(() => {
+    setTaskClaimsPageSelection(current => current?.scope === taskClaimsPageScope
+      ? current : { scope: taskClaimsPageScope, page: 0 });
+  }, [taskClaimsPageScope]);
+
+  useEffect(() => {
+    if (taskClaimsRecord?.phase !== 'ready' || taskClaimsPageSelection?.scope !== taskClaimsPageScope
+      || taskClaimsPageSelection.page === taskClaimsPage.page) return;
+    setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page });
+  }, [taskClaimsPage.page, taskClaimsPageScope, taskClaimsPageSelection, taskClaimsRecord?.phase]);
 
   useLayoutEffect(() => {
     if (busy) return;
@@ -1858,7 +1873,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : visibleTaskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-no-active">{t.projectTaskClaimsNoActive}</p>
-            : visibleTaskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
+            : taskClaimsPage.items.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
               <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
                 <small>{claim.state === 'active' ? t.projectTaskClaimActive
                   : claim.state === 'released' ? t.projectTaskClaimReleased
@@ -1879,6 +1894,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   <button type="button" className="button secondary small" disabled={!!busy} onClick={cancelTaskClaimRelease}>{t.cancel}</button>
                 </div>}
             </article>)}
+          {taskClaimsPage.pageCount > 1 && <nav className="project-session-pagination" aria-label={t.projectTaskClaimsPagination}>
+            <button className="button secondary small" type="button" disabled={taskClaimsPage.page === 0}
+              onClick={() => setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page - 1 })}>{t.prev}</button>
+            <span aria-live="polite">{t.projectTaskClaimsPage.replace('{page}', numberFormatter.format(taskClaimsPage.page + 1))
+              .replace('{pages}', numberFormatter.format(taskClaimsPage.pageCount))}</span>
+            <button className="button secondary small" type="button" disabled={taskClaimsPage.page + 1 >= taskClaimsPage.pageCount}
+              onClick={() => setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page + 1 })}>{t.next}</button>
+          </nav>}
         </section>}
         {scopedProposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>

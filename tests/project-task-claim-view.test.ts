@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getVisibleProjectTaskClaims } from '../src/projects/task-claim-view';
+import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
@@ -45,4 +45,36 @@ test('active-only task claim view excludes a claim at its exact expiry boundary'
   const boundary = claim('boundary', 'active', now);
 
   assert.deepEqual(getVisibleProjectTaskClaims([boundary], true, now), []);
+});
+
+test('task claim pages preserve order and stay within the fixed page size', () => {
+  const claims = Array.from({ length: PROJECT_TASK_CLAIM_PAGE_SIZE * 2 + 1 }, (_, index) =>
+    claim(`page-${index}`, 'released'));
+
+  const first = paginateProjectTaskClaims(claims, 0);
+  const second = paginateProjectTaskClaims(claims, 1);
+  const last = paginateProjectTaskClaims(claims, 2);
+
+  assert.deepEqual(first, { items: claims.slice(0, PROJECT_TASK_CLAIM_PAGE_SIZE), page: 0, pageCount: 3 });
+  assert.deepEqual(second.items, claims.slice(PROJECT_TASK_CLAIM_PAGE_SIZE, PROJECT_TASK_CLAIM_PAGE_SIZE * 2));
+  assert.deepEqual(last.items, claims.slice(PROJECT_TASK_CLAIM_PAGE_SIZE * 2));
+  assert.ok(first.items.length <= PROJECT_TASK_CLAIM_PAGE_SIZE);
+  assert.ok(second.items.length <= PROJECT_TASK_CLAIM_PAGE_SIZE);
+  assert.ok(last.items.length <= PROJECT_TASK_CLAIM_PAGE_SIZE);
+});
+
+test('task claim pagination clamps pages after the filtered list shrinks', () => {
+  const claims = Array.from({ length: PROJECT_TASK_CLAIM_PAGE_SIZE + 1 }, (_, index) =>
+    claim(`shrink-${index}`, 'expired'));
+
+  assert.deepEqual(paginateProjectTaskClaims(claims, 99), {
+    items: [claims.at(-1)], page: 1, pageCount: 2,
+  });
+  assert.deepEqual(paginateProjectTaskClaims(claims.slice(0, 1), 1), {
+    items: [claims[0]], page: 0, pageCount: 1,
+  });
+});
+
+test('empty task claim pagination returns one empty page', () => {
+  assert.deepEqual(paginateProjectTaskClaims([], 7), { items: [], page: 0, pageCount: 1 });
 });
