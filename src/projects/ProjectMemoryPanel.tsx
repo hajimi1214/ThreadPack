@@ -1774,6 +1774,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         : t.memoryLinkedFactUnavailable}</small>}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
+        {evidence.commit && <small>{t.memoryCommit}: {evidence.commit}</small>}
+        {evidence.command && <small>{t.memoryCommand}: {evidence.command}</small>}
         {evidence.quote && <blockquote>{evidence.quote}</blockquote>}
         {(evidence.kind === 'conversation' || evidence.kind === 'repository' || evidence.kind === 'test') && <EvidenceSourceViewer projectId={project.id} evidence={evidence} lang={lang} labels={{
           open: t.memoryEvidenceSourceOpen, close: t.memoryEvidenceSourceClose, loading: t.memoryEvidenceSourceLoading,
