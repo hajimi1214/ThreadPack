@@ -378,6 +378,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [recoveryPassphraseConfirm, setRecoveryPassphraseConfirm] = useState('');
   const [recoveryKitDownloaded, setRecoveryKitDownloaded] = useState(false);
   const [recoveryImport, setRecoveryImport] = useState<RecoveryBundle | null>(null);
+  const [recoveryImportFilename, setRecoveryImportFilename] = useState('');
   const [recoveryImportPassphrase, setRecoveryImportPassphrase] = useState('');
   const [recoveryFingerprintConfirmation, setRecoveryFingerprintConfirmation] = useState('');
   const recoveryFileReadSequence = useRef(0);
@@ -768,6 +769,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   async function loadRecoveryFile(file?: File) {
     const readSequence = ++recoveryFileReadSequence.current;
     setRecoveryImport(null);
+    setRecoveryImportFilename('');
     setRecoveryImportPassphrase('');
     setRecoveryFingerprintConfirmation('');
     if (!file) return;
@@ -775,9 +777,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const parsed = JSON.parse(await file.text()) as RecoveryBundle;
       if (readSequence !== recoveryFileReadSequence.current) return;
       setRecoveryImport(parsed);
+      setRecoveryImportFilename(file.name.split(/[\\/]/).pop() ?? file.name);
       setErrorState(current => current === t.memoryTrustRecoveryFile ? '' : current);
     } catch {
       if (readSequence !== recoveryFileReadSequence.current) return;
+      setRecoveryImportFilename('');
       setError(t.memoryTrustRecoveryFile);
     }
   }
@@ -789,7 +793,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setWorking('trust-restore'); setError('');
     try {
       await retrustProjectDevice(project.id, recoveryImport, recoveryImportPassphrase, recoveryFingerprintConfirmation.trim());
-      setRecoveryImport(null); setRecoveryImportPassphrase(''); setRecoveryFingerprintConfirmation('');
+      setRecoveryImport(null); setRecoveryImportFilename(''); setRecoveryImportPassphrase(''); setRecoveryFingerprintConfirmation('');
       if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
       notify(t.memoryTrustReady);
@@ -1512,6 +1516,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             event.target.value = '';
             void loadRecoveryFile(file);
           }} /></label>
+          {recoveryImportFilename && <small>{t.projectBackupRestoreFile}: {recoveryImportFilename}</small>}
           <label><span>{t.memoryTrustRecoveryPassphrase}</span><input type="password" autoComplete="current-password" value={recoveryImportPassphrase} onChange={event => setRecoveryImportPassphrase(event.target.value)} /></label>
           <label><span>{t.memoryTrustConfirmFingerprint}</span><input value={recoveryFingerprintConfirmation} onChange={event => setRecoveryFingerprintConfirmation(event.target.value)} /></label>
           <button className="button secondary small" disabled={!!working || !recoveryImport || !recoveryImportPassphrase || !recoveryFingerprintConfirmation.trim()} onClick={() => void restoreTrustOnDevice()}>{t.memoryTrustRestore}</button>

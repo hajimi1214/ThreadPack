@@ -2212,6 +2212,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
       name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
     });
     await expect(restoredDialog.locator('.project-memory > .project-error')).toHaveCount(0);
+    await expect(trustPanel.getByText('Selected file: recovery-kit.json', { exact: true })).toBeVisible();
     await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
     await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
     await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
