@@ -48,6 +48,7 @@ interface Props {
   canCoordinateTaskClaims: boolean;
   taskClaimBusy: boolean;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
+  onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
   taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
   onTaskFocusHandled: (requestId: number) => void;
@@ -365,7 +366,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
-  onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled }: Props) {
+  onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -1809,7 +1810,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
           ? <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim}</button>
-          : <small role="status">{t.projectTaskClaimNeedsBackup}</small>)}
+          : <><small role="status">{t.projectTaskClaimNeedsBackup}</small>
+            <button className="text-button" type="button" onClick={() => onOpenSharedSetup(project.id)}>{t.projectTaskClaimSetupBackup}</button></>)}
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
           && <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}

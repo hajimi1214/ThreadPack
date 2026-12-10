@@ -249,6 +249,49 @@ test('an open project library refreshes a task claim when its lease expires with
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
 });
 
+test('an uncoordinated task opens its project shared-file setup and becomes claimable after connection', async ({ page }) => {
+  await page.addInitScript(() => {
+    const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
+    if (typeof storage.getDirectory !== 'function') return;
+    const getDirectory = storage.getDirectory.bind(storage);
+    (window as Window & { showSaveFilePicker?: () => Promise<FileSystemFileHandle> }).showSaveFilePicker = async () =>
+      await (await getDirectory()).getFileHandle(`task-claim-shared-${crypto.randomUUID()}.jsonl`, { create: true });
+  });
+  await page.goto('/');
+  const supported = await page.evaluate(() => {
+    const storage = navigator.storage as StorageManager & { getDirectory?: unknown };
+    const handle = typeof FileSystemFileHandle === 'undefined' ? undefined : FileSystemFileHandle.prototype as unknown as Record<string, unknown>;
+    return window.isSecureContext && typeof storage.getDirectory === 'function'
+      && typeof (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function'
+      && typeof handle?.getFile === 'function' && typeof handle.createWritable === 'function'
+      && typeof handle.queryPermission === 'function' && typeof handle.requestPermission === 'function';
+  });
+  if (!supported) test.skip(true, 'This environment does not expose secure local file sharing.');
+
+  const library = await openProjectMemory(page);
+  await library.getByLabel('Project name', { exact: true }).fill('Task setup shortcut project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await setupLocalProjectTrust(page, library);
+  await library.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = library.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill('Shared setup');
+  await form.locator('textarea').nth(0).fill('Connect shared state before claiming this task.');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  const task = library.locator('.memory-fact.confirmed').filter({ hasText: 'Connect shared state before claiming this task.' });
+  await expect(task.getByRole('status')).toContainText('Connect a writable shared project backup');
+  const setup = task.getByRole('button', { name: 'Set up shared project file', exact: true });
+  await setup.click();
+
+  const sharedState = library.locator('.project-shared-state').first();
+  await expect(sharedState).toBeFocused();
+  await sharedState.getByRole('button', { name: 'Connect live local state', exact: true }).click();
+  await expect(sharedState).toContainText('Shared file is current', { timeout: 30_000 });
+  await expect(task.getByRole('button', { name: 'Claim locally (5 min)', exact: true })).toBeVisible();
+});
+
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {

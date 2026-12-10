@@ -146,6 +146,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectSelectionAnnouncement, setProjectSelectionAnnouncement] = useState('');
   const [initialSetupProjectId, setInitialSetupProjectId] = useState('');
+  const sharedSetupSection = useRef<HTMLDivElement>(null);
   const initialMcpSetupRequestHandled = useRef(false);
   const selectedProjectIdRef = useRef(selectedProjectId);
   const selectionScopeRef = useRef<ProjectSelectionScope>({ projectId: '', generation: 0 });
@@ -1136,9 +1137,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         throw value;
       }
       const status = await connectSharedProjectBackup(projectId, handle as SharedProjectFileHandle);
+      if (!currentSelection(scope)) return;
       showSharedStatus(scope, status);
       if (status.state !== 'current') setError(t.projectSharedFailed);
-      else notify(t.projectSharedCurrent);
+      else {
+        notify(t.projectSharedCurrent);
+        try { await refreshTaskClaims(scope); }
+        catch { /* The task-claim panel exposes its existing retry action. */ }
+      }
     });
   }
 
@@ -1147,9 +1153,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const scope = { ...selectionScopeRef.current };
     void run('shared-reconnect', async () => {
       const status = await reconnectSharedProjectBackup(scope.projectId);
+      if (!currentSelection(scope)) return;
       showSharedStatus(scope, status);
       if (status.state !== 'current') setError(status.state === 'permission-required' ? t.projectSharedPermission : t.projectSharedFailed);
-      else notify(t.projectSharedCurrent);
+      else {
+        notify(t.projectSharedCurrent);
+        try { await refreshTaskClaims(scope); }
+        catch { /* The task-claim panel exposes its existing retry action. */ }
+      }
     });
   }
 
@@ -1161,6 +1172,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       showSharedStatus(scope, { connected: false, state: 'disconnected' });
       notify(t.projectSharedDisconnected);
     });
+  }
+
+  function openSharedSetup(projectId: string) {
+    const scope = { ...selectionScopeRef.current };
+    if (scope.projectId !== projectId || !currentSelection(scope)) return;
+    const section = sharedSetupSection.current;
+    if (!section?.isConnected) return;
+    section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    section.focus({ preventScroll: true });
   }
 
   function connectUpdateInbox() {
@@ -2000,7 +2020,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </section>
       {selectedProject && <section className="project-detail">
         <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={downloadBackup}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>
-        <div className="project-shared-state" aria-label={t.projectSharedConnect}
+        <div ref={sharedSetupSection} className="project-shared-state" tabIndex={-1} aria-label={t.projectSharedConnect}
           aria-busy={!sharedStatusRecord || sharedStatusRecord.phase === 'loading'}>
           <div><strong><Link2 size={13} />{t.projectSharedConnect}</strong>{sharedStatus
             ? <><small>{sharedStatus.connected
@@ -2254,7 +2274,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           onTaskFocusHandled={handleTaskMemoryFocusHandled}
           taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
           canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
-          onCoordinateTaskClaim={coordinateTaskClaim} onRequestTaskClaimRelease={beginTaskClaimRelease}
+          onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}
+          onRequestTaskClaimRelease={beginTaskClaimRelease}
           onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
