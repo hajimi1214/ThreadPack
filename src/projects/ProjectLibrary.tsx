@@ -15,6 +15,7 @@ import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, Pr
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
 import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import { paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -224,6 +225,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
   const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
   const [proposalReadFailureScope, setProposalReadFailureScope] = useState('');
+  const [proposalHistorySearch, setProposalHistorySearch] = useState<{ scope: string; query: string } | null>(null);
+  const [proposalHistoryPageSelection, setProposalHistoryPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [proposalRevokeConfirmation, setProposalRevokeConfirmation] = useState<ProposalRevokeConfirmation | null>(null);
   const proposalRevokeQuestionId = useId();
   const proposalRevokeCancel = useRef<HTMLButtonElement>(null);
@@ -278,6 +281,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
     && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration]) ? proposalSnapshot.proposals : [];
   const proposalReadFailed = proposalReadFailureScope === JSON.stringify([selectedProjectId, selectionGeneration]);
+  const proposalHistoryScope = JSON.stringify([selectedProjectId, selectionGeneration]);
+  const proposalHistoryQuery = proposalHistorySearch?.scope === proposalHistoryScope ? proposalHistorySearch.query : '';
+  const proposalHistoryPageScope = JSON.stringify([proposalHistoryScope, lang, proposalHistoryQuery]);
+  const proposalHistoryRowsAll = useMemo(() => scopedProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'), [scopedProposals]);
+  const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(scopedProposals, proposalHistoryQuery, lang),
+    [scopedProposals, proposalHistoryQuery, lang]);
+  const requestedProposalHistoryPage = proposalHistoryPageSelection?.scope === proposalHistoryPageScope
+    ? proposalHistoryPageSelection.page : 0;
+  const proposalHistoryPage = paginateProjectUpdateHistory(proposalHistoryMatches, requestedProposalHistoryPage);
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
   const proposalRevokeVisible = !!proposalRevokeTarget;
@@ -358,6 +370,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page });
   }, [taskClaimsPage.page, taskClaimsPageScope, taskClaimsPageSelection, taskClaimsRecord?.phase]);
 
+  useEffect(() => {
+    setProposalHistoryPageSelection(current => current?.scope === proposalHistoryPageScope
+      && current.page === proposalHistoryPage.page ? current : { scope: proposalHistoryPageScope, page: proposalHistoryPage.page });
+  }, [proposalHistoryPage.page, proposalHistoryPageScope]);
+
   useLayoutEffect(() => {
     if (busy) return;
     if (proposalRevokeVisible) proposalRevokeCancel.current?.focus();
@@ -386,10 +403,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       proposalReviewFocus.current = null;
       return;
     }
+    const reviewedIndex = proposalHistoryMatches.findIndex(proposal => proposal.projectId === pending.projectId && proposal.id === pending.proposalId);
+    if (reviewedIndex < 0 && proposalHistoryQuery) {
+      setProposalHistorySearch({ scope: proposalHistoryScope, query: '' });
+      setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, '']), page: 0 });
+      return;
+    }
+    if (reviewedIndex < 0) { proposalReviewFocus.current = null; return; }
+    const requestedPage = Math.floor(reviewedIndex / PROJECT_UPDATE_HISTORY_PAGE_SIZE);
+    if (proposalHistoryPage.page !== requestedPage) {
+      setProposalHistoryPageSelection({ scope: proposalHistoryPageScope, page: requestedPage });
+      return;
+    }
     const row = proposalHistoryRows.current.get(proposalHistoryRowKey(pending.projectId, pending.proposalId));
+    if (!row?.isConnected) return;
     proposalReviewFocus.current = null;
-    if (row?.isConnected) row.focus();
-  }, [busy, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
+    row.focus();
+  }, [busy, lang, proposalHistoryMatches, proposalHistoryPage.page, proposalHistoryPageScope, proposalHistoryQuery,
+    proposalHistoryScope, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -1160,6 +1191,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
         : t.projectUpdateRejected);
     });
+  }
+
+  function cancelProposalRevokeForHistoryNavigation() {
+    if (!proposalRevokeConfirmation) return;
+    proposalRevokeTrigger.current = null;
+    restoreProposalRevokeFocus.current = false;
+    setProposalRevokeConfirmation(null);
+  }
+
+  function changeProposalHistorySearch(query: string) {
+    cancelProposalRevokeForHistoryNavigation();
+    setProposalHistorySearch({ scope: proposalHistoryScope, query });
+    setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, query]), page: 0 });
+  }
+
+  function changeProposalHistoryPage(page: number) {
+    cancelProposalRevokeForHistoryNavigation();
+    setProposalHistoryPageSelection({ scope: proposalHistoryPageScope, page });
   }
 
   function reopenRejectedProposal(proposal: ProjectUpdateProposal) {
@@ -2053,9 +2102,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             </div>
           </article>)}
         </section>}
-        {scopedProposals.some(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
+        {!!proposalHistoryRowsAll.length && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>
-          {scopedProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
+          <label className="project-search"><Search size={14} /><input type="search" maxLength={1000}
+            aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
+            disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)} /></label>
+          {!proposalHistoryMatches.length && <p role="status">{t.projectUpdateHistoryNoMatches}</p>}
+          {proposalHistoryPage.items.map(proposal => <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
             ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
@@ -2111,6 +2164,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <button ref={proposalRevokeCancel} className="button secondary small" disabled={!!busy} onClick={closeProposalRevoke}>{t.cancel}</button></div>
             </div>}
           </article>)}
+          {proposalHistoryPage.pageCount > 1 && <nav className="project-session-pagination" aria-label={t.projectUpdateHistoryPagination}>
+            <button className="button secondary small" type="button" disabled={!!busy || proposalHistoryPage.page === 0}
+              onClick={() => changeProposalHistoryPage(proposalHistoryPage.page - 1)}>{t.prev}</button>
+            <span aria-live="polite">{t.projectUpdateHistoryPage.replace('{page}', numberFormatter.format(proposalHistoryPage.page + 1))
+              .replace('{pages}', numberFormatter.format(proposalHistoryPage.pageCount))}</span>
+            <button className="button secondary small" type="button" disabled={!!busy || proposalHistoryPage.page + 1 >= proposalHistoryPage.pageCount}
+              onClick={() => changeProposalHistoryPage(proposalHistoryPage.page + 1)}>{t.next}</button>
+          </nav>}
         </section>}
         {confirmDeleteProjectId === selectedProject.id && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
