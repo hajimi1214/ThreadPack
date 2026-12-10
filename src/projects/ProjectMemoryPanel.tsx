@@ -47,6 +47,7 @@ interface Props {
   canCoordinateTaskClaims: boolean;
   taskClaimBusy: boolean;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
+  onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -353,7 +354,8 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 }
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
-  taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim }: Props) {
+  taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
+  onRequestTaskClaimRelease }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -1558,6 +1560,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {!!evidence.legacyRelationHistory?.length && <small>{t.memoryRelationHistoryUntrusted}</small>}
         {!!evidence.relationHistory?.length && evidence.relationBasis !== 'user_attestation' && <small>{t.memoryRelationHistoryUntrusted}</small>}
       </div>)}</div>
+      {activeTaskClaim && canCoordinateTaskClaims && (activeTaskClaim.expiresAt ?? 0) > Date.now() && <div className="memory-fact-actions">
+        <button className="text-button" disabled={!!working || taskClaimBusy}
+          onClick={event => onRequestTaskClaimRelease(activeTaskClaim, event.currentTarget)}>{t.projectTaskClaimRelease}</button>
+      </div>}
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
       </div>}
