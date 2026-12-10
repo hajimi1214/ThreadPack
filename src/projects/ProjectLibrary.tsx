@@ -672,7 +672,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!currentSelection(previousScope)) return;
     setProjects(next);
     setArchivedProjects(archived);
-    pruneProjectDetailsDrafts(next, archived);
+    reconcileProjectDetailsDrafts(next, archived);
     const nextId = next.some(project => project.id === preferredId) ? preferredId : next[0]?.id ?? '';
     updateSelectedProject(nextId);
     setProjectReload(value => value + 1);
@@ -686,7 +686,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!currentSelection(scope) || scope.projectId !== projectId) return undefined;
     setProjects(next);
     setArchivedProjects(archived);
-    pruneProjectDetailsDrafts(next, archived);
+    reconcileProjectDetailsDrafts(next, archived);
     setProjectReload(value => value + 1);
     const status = await syncSharedProjectBackup(projectId);
     showSharedStatus(scope, status);
@@ -703,7 +703,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (request !== projectsReadSequence.current) return;
       setProjects(activeProjects);
       setArchivedProjects(archived);
-      pruneProjectDetailsDrafts(activeProjects, archived);
+      reconcileProjectDetailsDrafts(activeProjects, archived);
       // A refreshed project snapshot invalidates every destructive confirmation,
       // even when the same ID appears again after another tab changed its lifecycle.
       setConfirmDeleteProjectId('');
@@ -910,9 +910,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setProjectName(project.name);
     setSummary(project.summary);
     setImportantNotes(project.importantNotes);
-    projectDetailsBaseline.current = projectDetailsSnapshot(project);
+    const snapshot = projectDetailsSnapshot(project);
+    projectDetailsBaseline.current = snapshot;
     projectDetailsBaselineProjectId.current = project.id;
-    projectDetailsDrafts.current.delete(project.id);
+    projectDetailsDrafts.current.set(project.id, { values: snapshot, baseline: snapshot, conflict: false });
     setProjectDetailsConflict(false);
   }
 
@@ -942,10 +943,40 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setProjectDetailsConflict(draft.conflict);
   }
 
-  function pruneProjectDetailsDrafts(activeProjects: ProjectRecord[], archived: ProjectRecord[]) {
-    const available = new Set([...activeProjects, ...archived].map(project => project.id));
+  function reconcileProjectDetailsDrafts(activeProjects: ProjectRecord[], archived: ProjectRecord[]) {
+    const projectsById = new Map([...activeProjects, ...archived].map(project => [project.id, project]));
+    const currentProjectId = selectedProjectIdRef.current;
     for (const projectId of projectDetailsDrafts.current.keys()) {
-      if (!available.has(projectId)) projectDetailsDrafts.current.delete(projectId);
+      const project = projectsById.get(projectId);
+      if (!project) {
+        projectDetailsDrafts.current.delete(projectId);
+        continue;
+      }
+      const draft = projectDetailsDrafts.current.get(projectId)!;
+      const fresh = projectDetailsSnapshot(project);
+      const dirty = draft.values.name !== draft.baseline.name
+        || draft.values.summary !== draft.baseline.summary
+        || draft.values.importantNotes !== draft.baseline.importantNotes;
+      const changedElsewhere = fresh.name !== draft.baseline.name
+        || fresh.summary !== draft.baseline.summary
+        || fresh.importantNotes !== draft.baseline.importantNotes;
+
+      if (dirty) {
+        const conflict = changedElsewhere;
+        projectDetailsDrafts.current.set(projectId, { ...draft, conflict });
+        if (currentProjectId === projectId && projectDetailsBaselineProjectId.current === projectId) {
+          setProjectDetailsConflict(conflict);
+        }
+      } else {
+        projectDetailsDrafts.current.set(projectId, { values: fresh, baseline: fresh, conflict: false });
+        if (currentProjectId === projectId && projectDetailsBaselineProjectId.current === projectId) {
+          setProjectName(fresh.name);
+          setSummary(fresh.summary);
+          setImportantNotes(fresh.importantNotes);
+          projectDetailsBaseline.current = fresh;
+          setProjectDetailsConflict(false);
+        }
+      }
     }
   }
 
@@ -1211,7 +1242,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function saveDetails() {
     if (!selectedProject) return;
     const expectedDetails = projectDetailsBaseline.current;
-    if (!expectedDetails || projectDetailsBaselineProjectId.current !== selectedProject.id || !projectDetailsChanged) return;
+    if (!expectedDetails || projectDetailsBaselineProjectId.current !== selectedProject.id
+      || !projectDetailsChanged || projectDetailsConflict) return;
     void run('details', async () => {
       try {
         const project = await updateProject(selectedProject.id, { name: projectName, summary, importantNotes }, expectedDetails ?? undefined);
@@ -2441,7 +2473,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
             onClick={loadLatestProjectDetails}>{t.projectDetailsLoadLatest}</button>
         </div>}
-        <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button className="button secondary small" disabled={!!busy || !projectDetailsChanged} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
+        <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button className="button secondary small" disabled={!!busy || !projectDetailsChanged || projectDetailsConflict} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}

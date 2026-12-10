@@ -386,9 +386,16 @@ test('stale project detail edits cannot overwrite changes saved in another tab a
     await otherDetails.getByLabel('Important records', { exact: true }).fill('Saved notes from the second tab.');
     await otherDetails.getByRole('button', { name: 'Save project details', exact: true }).click();
 
-    await details.getByRole('button', { name: 'Save project details', exact: true }).click();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     await expect(dialog.getByRole('alert').filter({ hasText: /changed|conflict|newer/i })).toBeVisible();
     await expect(status).toHaveValue('Unsaved draft from the first tab.');
+    const save = details.getByRole('button', { name: 'Save project details', exact: true });
+    await expect(save).toBeDisabled();
 
     const storedDetails = await page.evaluate(async id => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
