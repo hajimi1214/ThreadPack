@@ -1880,9 +1880,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               onClick={() => setTaskClaimsActiveOnlyProjectIds(current => new Set(current).add(selectedProject.id))}>{t.projectTaskClaimsActiveOnly}</button>
           </div>
           <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
-            <input type="search" maxLength={1000} value={taskClaimsQuery}
+            <input type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
               onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })} />
           </label>
+          <small id="project-task-claims-search-scope">{t.projectTaskClaimsSearchScope}</small>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaimsQuery.trim() && visibleTaskClaims.length === 0
