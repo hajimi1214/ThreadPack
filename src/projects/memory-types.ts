@@ -243,6 +243,7 @@ export interface ProjectMemoryInput {
   };
   supersedes?: string;
   expiresAt?: number;
+  clearExpiresAt?: boolean;
   reconsiders?: string;
 }
 

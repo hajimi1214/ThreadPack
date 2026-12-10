@@ -1045,6 +1045,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         } } : {}),
         ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
+        ...(evidenceSourceFact && !expiresAtDate ? { clearExpiresAt: true } : {}),
         ...(reconsidersId ? { reconsiders: reconsidersId } : {}),
       });
       resetFactForm();

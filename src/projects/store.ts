@@ -2278,6 +2278,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     || input.topic.length > 160 || typeof input.statement !== 'string' || !input.statement.trim()
     || input.statement.length > 4000 || !Array.isArray(input.evidence) || input.evidence.length > 5
     || input.expiresAt !== undefined && (!Number.isSafeInteger(input.expiresAt) || input.expiresAt <= Date.now())
+    || input.clearExpiresAt !== undefined && (typeof input.clearExpiresAt !== 'boolean'
+      || input.clearExpiresAt && (input.origin !== 'user' || input.expiresAt !== undefined))
     || input.reconsiders !== undefined && (typeof input.reconsiders !== 'string' || !input.reconsiders || input.reconsiders.length > 200)
     || input.supersedes !== undefined && (typeof input.supersedes !== 'string' || !input.supersedes || input.supersedes.length > 200)
     || input.taskState !== undefined && !TASK_STATES.includes(input.taskState)
@@ -2391,7 +2393,10 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         const storedStatus = input.status === 'confirmed' ? 'needs-review' : input.status;
         if (sameUserFact.status !== storedStatus) appendStatusChange(sameUserFact, storedStatus, now);
         sameUserFact.status = storedStatus;
-        if (input.expiresAt !== undefined && sameUserFact.expiresAt !== input.expiresAt) {
+        if (input.clearExpiresAt) {
+          delete sameUserFact.expiresAt;
+          delete sameUserFact.expiredAt;
+        } else if (input.expiresAt !== undefined && sameUserFact.expiresAt !== input.expiresAt) {
           sameUserFact.expiresAt = input.expiresAt;
           delete sameUserFact.expiredAt;
         }
