@@ -986,6 +986,54 @@ test('rejecting a fact invalidates generated Markdown and JSON context together'
   expect(JSON.parse(strFromU8(files['threadpack-memory.json']!)).facts).toHaveLength(0);
 });
 
+test('a failed fact rejection keeps its confirmation open for retry', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retry rejected fact');
+  await form.locator('textarea').nth(0).fill('A failed rejection must remain retryable.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const statement = 'A failed rejection must remain retryable.';
+  const fact = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(fact).toBeVisible();
+  const factId = await fact.getAttribute('data-fact-id');
+  expect(factId).toBeTruthy();
+
+  await page.evaluate(targetId => {
+    const testWindow = window as Window & { __threadpackRejectionWriteFailed?: boolean };
+    const prototype = IDBObjectStore.prototype;
+    const originalPut = prototype.put;
+    prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const record = value as { id?: string; status?: string } | null;
+      if (this.name === 'memory' && record?.id === targetId && record.status === 'rejected') {
+        prototype.put = originalPut;
+        testWindow.__threadpackRejectionWriteFailed = true;
+        throw new DOMException('Synthetic rejection write failure.', 'QuotaExceededError');
+      }
+      return key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+    };
+  }, factId!);
+
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
+  const confirmation = fact.locator('.memory-fact-reject-confirmation');
+  await expect(confirmation).toContainText('Reject this fact? It will remain in project history.');
+  const confirmButton = confirmation.getByRole('button', { name: 'Confirm rejection', exact: true });
+  await confirmButton.click();
+
+  await expect(dialog.locator('.project-memory .project-error[role="alert"]')).toContainText('Synthetic rejection write failure.');
+  await expect(confirmation).toBeVisible();
+  await expect(fact).toHaveClass(/needs-review/);
+  expect(await page.evaluate(() => (window as Window & { __threadpackRejectionWriteFailed?: boolean }).__threadpackRejectionWriteFailed)).toBe(true);
+
+  await confirmButton.click();
+  await expect(dialog.locator(`.memory-fact.rejected[data-fact-id="${factId}"]`)).toBeVisible();
+  await expect(confirmation).toHaveCount(0);
+});
+
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'memory-key-loss-reject.json', 'The cache must remain local.');

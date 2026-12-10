@@ -747,13 +747,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function confirmFactRejection(fact: ProjectMemoryFact) {
-    await reviewFact(fact, 'rejected');
-    setConfirmRejectFactId('');
+    if (await reviewFact(fact, 'rejected')) setConfirmRejectFactId('');
   }
 
   async function confirmFactRevocation(fact: ProjectMemoryFact) {
-    await reviewFact(fact, 'revoked');
-    setConfirmRevokeFactId('');
+    if (await reviewFact(fact, 'revoked')) setConfirmRevokeFactId('');
   }
 
   async function loadRecoveryFile(file?: File) {
@@ -1089,10 +1087,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     finally { setWorking(''); }
   }
 
-  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked') {
+  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked'): Promise<boolean> {
     setWorking(fact.id); setError('');
+    let statusUpdated = false;
     try {
       await updateProjectMemoryStatus(project.id, fact.id, status);
+      statusUpdated = true;
       setGenerated(null);
       await refreshMemory();
       await onChanged();
@@ -1100,6 +1100,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         : status === 'revoked' ? t.memoryStatusRevoked : t.memoryFactNeedsReview);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
+    return statusUpdated;
   }
 
   async function reviewEvidenceRelation(fact: ProjectMemoryFact, evidenceId: string, relation: EvidenceRelation) {
