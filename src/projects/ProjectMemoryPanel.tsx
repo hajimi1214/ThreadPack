@@ -1753,7 +1753,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
     <details className="memory-ai-panel" open={aiEnabled}>
       <summary><Sparkles size={14} />{t.memoryAIEnhancement}</summary>
-      <label className="memory-ai-toggle"><input type="checkbox" checked={aiEnabled} disabled={aiPhase === 'saving'} onChange={event => { const enabled = event.target.checked; setAiEnabled(enabled); if (!enabled) { aiUserCancelled.current = true; aiController.current?.abort(); aiController.current = null; setAiKey(''); if (error === t.memoryAISourceReadFailed || error === t.memoryAISelectedSourceUnavailable) setError(''); } }} /><span>{t.memoryAIEnable}</span></label>
+      <label className="memory-ai-toggle"><input type="checkbox" checked={aiEnabled} disabled={aiPhase === 'saving'} onChange={event => { const enabled = event.target.checked; setAiEnabled(enabled); if (!enabled) { aiUserCancelled.current = true; aiController.current?.abort(); setAiKey(''); if (error === t.memoryAISourceReadFailed || error === t.memoryAISelectedSourceUnavailable) setError(''); } }} /><span>{t.memoryAIEnable}</span></label>
       {aiEnabled && <div className="memory-ai-fields">
         <p className="memory-ai-privacy"><ShieldAlert size={14} />{t.memoryAIPrivacy}</p>
         <label><span>{t.memoryAIEndpoint}</span><input autoComplete="url" maxLength={2000} value={aiEndpoint} onChange={event => setAiEndpoint(event.target.value)} /></label>

@@ -1357,6 +1357,65 @@ test('canceling AI extraction keeps the selected session and in-memory API key w
   await expect(dialog.locator('.memory-fact.proposed')).toHaveCount(0);
 });
 
+test('disabling AI suggestions during extraction allows a later extraction', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'ai-toggle-cancel.json', 'Re-enabling AI suggestions must allow a new extraction.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  const enabled = ai.getByLabel('Enable AI suggestions for this session', { exact: true });
+  await enabled.check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('test-model');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('toggle-cancel-test-key');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+
+  let releaseFirstResponse!: () => void;
+  let markFirstStarted!: () => void;
+  let markFirstFinished!: () => void;
+  let markSecondStarted!: () => void;
+  const firstResponseGate = new Promise<void>(resolve => { releaseFirstResponse = resolve; });
+  const firstRequestStarted = new Promise<void>(resolve => { markFirstStarted = resolve; });
+  const firstRouteFinished = new Promise<void>(resolve => { markFirstFinished = resolve; });
+  const secondRequestStarted = new Promise<void>(resolve => { markSecondStarted = resolve; });
+  let requestCount = 0;
+  await page.route('**/v1/chat/completions', async route => {
+    requestCount++;
+    if (requestCount === 1) {
+      markFirstStarted();
+      try {
+        await firstResponseGate;
+        await route.fulfill({ status: 500, body: '{}' });
+      } catch {
+        // The first request is expected to be aborted when AI suggestions are disabled.
+      } finally {
+        markFirstFinished();
+      }
+      return;
+    }
+    markSecondStarted();
+    await route.fulfill({ status: 500, body: '{}' });
+  });
+
+  const extractButton = ai.getByRole('button', { name: 'Extract suggestions', exact: true });
+  await extractButton.click();
+  await firstRequestStarted;
+  await enabled.uncheck();
+  releaseFirstResponse();
+  await firstRouteFinished;
+
+  await ai.locator('summary').click();
+  await enabled.check();
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('toggle-cancel-test-key');
+  await expect(extractButton).toBeEnabled({ timeout: 30_000 });
+  await extractButton.click();
+  await secondRequestStarted;
+  await expect(dialog.locator('.project-memory .project-error[role="alert"]')).toContainText('The AI request failed.');
+  expect(requestCount).toBe(2);
+});
+
 test('user preferences are categorized, reviewed, and included with their lifecycle status', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
