@@ -200,6 +200,9 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
   const checkpoint = recovery.locator('li').filter({ hasText: 'Picker resume checkpoint' });
   await expect(checkpoint).toContainText('Validated records saved so far: 3.');
   await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
+  await checkpoint.getByRole('button', { name: 'Discard partial import', exact: true }).click();
+  await expect(checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true })).toBeDisabled();
+  await checkpoint.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   const chooserEvent = page.waitForEvent('filechooser');
   await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
