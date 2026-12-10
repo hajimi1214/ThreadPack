@@ -632,6 +632,35 @@ test('project trust summary failure stays recoverable without offering identity 
   await expect(trustPanel.getByRole('alert')).toHaveCount(0);
 });
 
+test('trust status does not claim confirmations are enabled before recovery-kit acknowledgement', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('input').nth(0).fill('Unacknowledged trust identity');
+  await form.locator('textarea').nth(0).fill('Confirmations stay disabled until recovery is acknowledged.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const fact = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Confirmations stay disabled until recovery is acknowledged.' });
+  await expect(fact).toBeVisible();
+
+  const trustPanel = dialog.getByLabel('Verifiable project confirmations');
+  await trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true }).fill('threadpack-test-recovery-passphrase');
+  await trustPanel.getByLabel('Confirm recovery-kit passphrase', { exact: true }).fill('threadpack-test-recovery-passphrase');
+  await trustPanel.getByRole('button', { name: 'Create local trust identity', exact: true }).click();
+  await expect(trustPanel).toContainText('Set up and acknowledge the recovery kit before confirming facts.');
+  await expect(trustPanel).not.toContainText('Signed confirmations are enabled on this device.');
+  const confirm = fact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true });
+  await expect(confirm).toBeDisabled();
+
+  const downloadReady = page.waitForEvent('download');
+  await trustPanel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true }).click();
+  await downloadReady;
+  await trustPanel.getByRole('button', { name: 'I saved the recovery kit', exact: true }).click();
+  await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+  await expect(confirm).toBeEnabled();
+});
+
 test('successful trust setup hides stale credentials when the follow-up summary read fails', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);

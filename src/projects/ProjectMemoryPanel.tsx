@@ -1480,7 +1480,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <label><span>{t.memoryTrustPassphraseConfirm}</span><input type="password" autoComplete="new-password" maxLength={2000} value={recoveryPassphraseConfirm} onChange={event => setRecoveryPassphraseConfirm(event.target.value)} /></label>
         <button className="button secondary small" disabled={!!working || recoveryPassphrase.length < 12 || recoveryPassphrase !== recoveryPassphraseConfirm} onClick={() => void setupTrustIdentity()}><KeyRound size={13} />{t.memoryTrustSetup}</button>
       </> : <>
-        <p>{trust.issue === 'active-local-signing-key-missing' ? t.memoryTrustKeyMissing : trust.trusted ? t.memoryTrustReady : t.memoryTrustUntrustedImport}</p>
+        <p>{trust.issue === 'active-local-signing-key-missing' ? t.memoryTrustKeyMissing
+          : trustReadyForConfirmations ? t.memoryTrustReady : trust.trusted ? t.memoryTrustSetupRequired : t.memoryTrustUntrustedImport}</p>
         <small>{t.memoryTrustFingerprint}: <code>{trust.state.recoveryBundle.publicKeyFingerprint}</code></small>
         {trust.issue && <small role="alert">{trust.issue}</small>}
         {trust.trusted && trust.issue !== 'active-local-signing-key-missing' && <>
