@@ -213,13 +213,13 @@ test('MCP registry refresh clears resolved credential and revocation errors', as
   await guide.getByLabel('New client ID', { exact: true }).fill('retry-client');
   await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
   await expect(guide.getByRole('alert').filter({ hasText: 'credential action could not be completed safely' })).toBeVisible();
-  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await guide.getByRole('button', { name: 'Select registry again', exact: true }).click();
   await expect(guide.getByRole('alert').filter({ hasText: 'credential action could not be completed safely' })).toHaveCount(0);
 
   const client = guide.locator('.mcp-registry-client').filter({ hasText: 'cl••••nt' });
   await client.getByRole('button', { name: 'Revoke access', exact: true }).click();
   await expect(guide.getByRole('alert').filter({ hasText: 'Could not revoke access safely' })).toBeVisible();
-  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await guide.getByRole('button', { name: 'Select registry again', exact: true }).click();
   await expect(guide.getByRole('alert').filter({ hasText: 'Could not revoke access safely' })).toHaveCount(0);
   await expect(client).toBeVisible();
 });

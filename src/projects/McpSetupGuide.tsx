@@ -602,7 +602,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
             disabled={visibleRegistryState?.status === 'loading' || registryActionPending.current || !!visiblePermissionEdit}
             onClick={() => void selectClientRegistry()}>
             {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading
-              : credentialAction?.projectId === projectId && credentialAction.status === 'unknown'
+              : visibleRegistryAction?.status === 'error'
+                || credentialAction?.projectId === projectId && ['unknown', 'error'].includes(credentialAction.status)
                 ? t.mcpRegistryReselect : t.mcpRegistrySelect}
           </button>}
         </div>
