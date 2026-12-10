@@ -700,6 +700,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   function downloadRecoveryKit() {
+    if (!trustSummaryReady || !trust.state) return;
     const bundle = trust.state?.recoveryBundle;
     if (!bundle) return;
     const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
@@ -1467,7 +1468,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     <section className="memory-trust-panel" aria-label={t.memoryTrustTitle}>
       <div className="memory-trust-heading"><KeyRound size={15} /><strong>{t.memoryTrustTitle}</strong></div>
       {trustSummaryReadFailureScope === memoryReadScopeKey
-        ? <p role="alert">{t.memoryTrustReadFailed}</p>
+        ? <><p role="alert">{t.memoryTrustReadFailed}</p>
+          <button type="button" className="button secondary small" disabled={refreshing}
+            onClick={() => void refreshMemory()}>{t.projectSessionRetry}</button>
+          {trust.state && <button className="button secondary small" disabled><Download size={13} />{t.memoryTrustDownload}</button>}</>
         : trustSummaryReadScope !== memoryReadScopeKey
         ? <p className="project-memory-loading" role="status">{t.projectWorking}</p>
         : !trust.state ? <>
@@ -1481,7 +1485,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {trust.issue && <small role="alert">{trust.issue}</small>}
         {trust.trusted && trust.issue !== 'active-local-signing-key-missing' && <>
           {!trustReadyForConfirmations && <p>{t.memoryTrustHint}</p>}
-          <button className="button secondary small" disabled={!!working} onClick={downloadRecoveryKit}><Download size={13} />{t.memoryTrustDownload}</button>
+          <button className="button secondary small" disabled={!!working || !trustSummaryReady} onClick={downloadRecoveryKit}><Download size={13} />{t.memoryTrustDownload}</button>
           {!trustReadyForConfirmations && <button className="button primary small" disabled={!!working || !recoveryKitDownloaded || !trustSummaryReady} onClick={() => void acknowledgeRecoveryKit()}><Check size={13} />{t.memoryTrustAcknowledge}</button>}
         </>}
         {trustReadyForConfirmations && <button className="button secondary small" disabled={!!working} onClick={() => void rotateSigningKey()}><KeyRound size={13} />{t.memoryTrustRotate}</button>}

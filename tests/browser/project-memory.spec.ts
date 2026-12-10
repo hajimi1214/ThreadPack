@@ -689,6 +689,41 @@ test('successful trust setup hides stale credentials when the follow-up summary 
   await expect(trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true })).toHaveCount(0);
 });
 
+test('trust summary retry disables stale recovery-kit download after key rotation', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const trustPanel = dialog.getByLabel('Verifiable project confirmations');
+
+  await page.evaluate(targetProjectId => {
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+    let matchingReads = 0;
+    prototype.get = function (...args: Parameters<typeof originalGet>) {
+      const request = Reflect.apply(originalGet, this, args) as IDBRequest<unknown>;
+      if (this.name === 'projectTrust' && this.transaction.mode === 'readonly' && args[0] === targetProjectId
+        && ++matchingReads === 3) {
+        prototype.get = originalGet;
+        const transaction = this.transaction;
+        request.addEventListener('success', () => transaction.abort(), { once: true });
+      }
+      return request;
+    };
+  }, projectId!);
+
+  await trustPanel.getByRole('button', { name: 'Rotate signing key', exact: true }).click();
+  await expect(trustPanel.getByRole('alert')).toHaveText('Unable to load project trust status. Retry before setting up or changing trust.');
+  const download = trustPanel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true });
+  await expect(download).toBeDisabled();
+  const retry = trustPanel.getByRole('button', { name: 'Retry loading', exact: true });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(trustPanel.getByRole('alert')).toHaveCount(0);
+  await expect(download).toBeEnabled();
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
