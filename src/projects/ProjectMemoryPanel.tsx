@@ -365,6 +365,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [refreshing, setRefreshing] = useState(false);
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
   const [trustSummaryReadScope, setTrustSummaryReadScope] = useState('');
+  const [trustSummaryReadFailureScope, setTrustSummaryReadFailureScope] = useState('');
   const [recoveryPassphrase, setRecoveryPassphrase] = useState('');
   const [recoveryPassphraseConfirm, setRecoveryPassphraseConfirm] = useState('');
   const [recoveryKitDownloaded, setRecoveryKitDownloaded] = useState(false);
@@ -536,17 +537,29 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setRefreshing(true);
     setGenerated(null);
     setTrustSummaryReadScope('');
+    setTrustSummaryReadFailureScope('');
     contextSessionSnapshot.current.clear();
     setError('');
     setMemoryReadFailureScope('');
     let source = 'memory records';
     try {
-      const [nextFacts, nextTrust] = await Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)]);
+      const trustSummary = getProjectTrustSummary(project.id).catch(value => {
+        if (readSequence === memoryReadSequence.current) setTrustSummaryReadFailureScope(memoryReadScopeKey);
+        throw value;
+      }).then(nextTrust => {
+        if (readSequence === memoryReadSequence.current) {
+          setTrust(nextTrust);
+          setTrustSummaryReadScope(memoryReadScopeKey);
+          setTrustSummaryReadFailureScope('');
+        }
+        return nextTrust;
+      });
+      const [nextFacts] = await Promise.all([listProjectMemory(project.id), trustSummary]);
       if (readSequence !== memoryReadSequence.current) return;
       source = 'trust summary';
       setFacts(nextFacts);
-      setTrust(nextTrust);
       setTrustSummaryReadScope(memoryReadScopeKey);
+      setTrustSummaryReadFailureScope('');
       setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
         staleFactIds: new Set(), missingSourceFactIds: new Set() });
       source = 'session freshness';
@@ -702,11 +715,25 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setGenerated(null);
     contextSessionSnapshot.current.clear();
     let source = 'memory records';
-    void Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)])
-      .then(async ([nextFacts, nextTrust]) => {
+    setTrustSummaryReadScope('');
+    setTrustSummaryReadFailureScope('');
+    const trustSummary = getProjectTrustSummary(project.id).catch(value => {
+      if (active && readSequence === memoryReadSequence.current) setTrustSummaryReadFailureScope(memoryReadScopeKey);
+      throw value;
+    }).then(nextTrust => {
+      if (active && readSequence === memoryReadSequence.current) {
+        setTrust(nextTrust);
+        setTrustSummaryReadScope(memoryReadScopeKey);
+        setTrustSummaryReadFailureScope('');
+      }
+      return nextTrust;
+    });
+    void Promise.all([listProjectMemory(project.id), trustSummary])
+      .then(async ([nextFacts]) => {
         if (active && readSequence === memoryReadSequence.current) {
-          setFacts(nextFacts); setTrust(nextTrust); setError('');
+          setFacts(nextFacts); setError('');
           setTrustSummaryReadScope(memoryReadScopeKey);
+          setTrustSummaryReadFailureScope('');
           setMemoryReadFailureScope('');
           setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
             staleFactIds: new Set(), missingSourceFactIds: new Set() });
@@ -1322,7 +1349,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     </div>}
     <section className="memory-trust-panel" aria-label={t.memoryTrustTitle}>
       <div className="memory-trust-heading"><KeyRound size={15} /><strong>{t.memoryTrustTitle}</strong></div>
-      {trustSummaryReadScope !== memoryReadScopeKey
+      {trustSummaryReadFailureScope === memoryReadScopeKey
+        ? <p role="alert">{t.memoryTrustReadFailed}</p>
+        : trustSummaryReadScope !== memoryReadScopeKey
         ? <p className="project-memory-loading" role="status">{t.projectWorking}</p>
         : !trust.state ? <>
         <p>{t.memoryTrustHint}</p>

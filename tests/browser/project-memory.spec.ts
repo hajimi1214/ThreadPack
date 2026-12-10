@@ -596,6 +596,42 @@ test('project memory retries an initial snapshot read failure without leaving th
   await expect(memoryPanel.getByRole('button', { name: 'Add fact', exact: true })).toBeEnabled();
 });
 
+test('project trust summary failure stays recoverable without offering identity setup', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => {
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+    let failInitialTrustRead = true;
+    prototype.get = function (...args: Parameters<typeof originalGet>) {
+      const request = Reflect.apply(originalGet, this, args) as IDBRequest<unknown>;
+      if (failInitialTrustRead && this.name === 'projectTrust' && this.transaction.mode === 'readonly') {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          failInitialTrustRead = false;
+          prototype.get = originalGet;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  });
+  await dialog.getByRole('textbox', { name: 'Project name', exact: true }).first().fill('Trust retry project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const trustPanel = dialog.locator('.memory-trust-panel');
+  await expect(trustPanel.getByRole('alert')).toHaveText('Unable to load project trust status. Retry before setting up or changing trust.');
+  await expect(trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true })).toHaveCount(0);
+  await expect(trustPanel.getByRole('button', { name: 'Create local trust identity', exact: true })).toHaveCount(0);
+
+  const retry = dialog.locator('.project-memory').getByRole('button', { name: 'Retry loading', exact: true });
+  await retry.click();
+  await expect(trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true })).toBeVisible();
+  await expect(trustPanel.getByRole('alert')).toHaveCount(0);
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
