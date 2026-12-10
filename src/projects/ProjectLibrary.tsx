@@ -14,6 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
+import { getVisibleProjectTaskClaims } from './task-claim-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -223,6 +224,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
+  const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
   const claimReleaseConfirmButton = useRef<HTMLButtonElement>(null);
   const claimReleaseOrigin = useRef<HTMLButtonElement | null>(null);
@@ -245,6 +247,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsRecord = taskClaimsRead?.projectId === selectedProjectId
     && taskClaimsRead.generation === selectionGeneration ? taskClaimsRead : null;
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
+  const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
+  const visibleTaskClaims = getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now());
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
@@ -1841,10 +1845,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
+          <div role="group" aria-label={t.projectTaskClaimsView}>
+            <button className="button secondary small" type="button" aria-pressed={!taskClaimsActiveOnly}
+              onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
+                const next = new Set(current); next.delete(selectedProject.id); return next;
+              })}>{t.projectTaskClaimsAllHistory}</button>
+            <button className="button secondary small" type="button" aria-pressed={taskClaimsActiveOnly}
+              onClick={() => setTaskClaimsActiveOnlyProjectIds(current => new Set(current).add(selectedProject.id))}>{t.projectTaskClaimsActiveOnly}</button>
+          </div>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
-            : taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
+            : visibleTaskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-no-active">{t.projectTaskClaimsNoActive}</p>
+            : visibleTaskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
               <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
                 <small>{claim.state === 'active' ? t.projectTaskClaimActive
                   : claim.state === 'released' ? t.projectTaskClaimReleased
