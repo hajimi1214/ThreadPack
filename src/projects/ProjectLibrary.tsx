@@ -2070,6 +2070,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           <p>{t.projectTaskClaimBoundary}</p>
+          <button className="button secondary small" type="button" disabled={!!busy}
+            onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
               onClick={() => updateTaskClaimsHistoryMode(selectedProject.id, false)}>{t.projectTaskClaimsRecentHistory}</button>
