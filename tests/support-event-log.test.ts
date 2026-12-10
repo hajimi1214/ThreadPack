@@ -297,3 +297,137 @@ test('a delayed pre-clear event stays discarded while post-clear events are acce
   assert.deepEqual(first.snapshot(), [postClearEvent]);
   assert.deepEqual(second.snapshot(), [postClearEvent]);
 });
+
+test('a new tab requests a bounded shared snapshot and merges it without rebroadcasting', () => {
+  const ports: Array<{ receive?: (value: unknown) => void }> = [];
+  const publishCounts = Array.from({ length: 2 }, () => ({ event: 0, clear: 0, request: 0, snapshot: 0 }));
+  const send = (sender: number, value: unknown) => ports.forEach((port, index) => {
+    if (index !== sender) port.receive?.(value);
+  });
+  const createTransport = (index: number) => {
+    const port = { receive: undefined as ((value: unknown) => void) | undefined };
+    ports[index] = port;
+    return {
+      publish(event: { occurredAt: string; code: string }) {
+        publishCounts[index]!.event++;
+        send(index, event);
+      },
+      publishClear(occurredAt: string) {
+        publishCounts[index]!.clear++;
+        send(index, { type: 'support-event-log.clear', occurredAt });
+      },
+      requestSnapshot() {
+        publishCounts[index]!.request++;
+        send(index, { type: 'support-event-log.snapshot-request' });
+      },
+      publishSnapshot(events: readonly { occurredAt: string; code: string }[]) {
+        publishCounts[index]!.snapshot++;
+        send(index, { type: 'support-event-log.snapshot', events });
+      },
+      subscribe(listener: (value: unknown) => void) {
+        port.receive = listener;
+        return () => { port.receive = undefined; };
+      },
+      inject(value: unknown) { port.receive?.(value); },
+    };
+  };
+  let currentTime = Date.parse('2026-12-02T00:00:00.000Z');
+  const existingTransport = createTransport(0);
+  const existingTab = createSupportEventLog(3, () => currentTime, existingTransport);
+  existingTab.record('runtime.javascript_error');
+  currentTime += 1000;
+  existingTab.record('workbench.operation_error');
+  currentTime += 1000;
+  existingTab.record('project_memory.operation_error');
+  currentTime += 1000;
+  existingTab.record('runtime.unhandled_rejection');
+
+  const newTransport = createTransport(1);
+  const newTab = createSupportEventLog(2, () => currentTime, newTransport);
+
+  assert.deepEqual(newTab.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:02.000Z', code: 'project_memory.operation_error' },
+    { occurredAt: '2026-12-02T00:00:03.000Z', code: 'runtime.unhandled_rejection' },
+  ]);
+  assert.deepEqual(publishCounts, [
+    { event: 4, clear: 0, request: 1, snapshot: 1 },
+    { event: 0, clear: 0, request: 1, snapshot: 0 },
+  ], 'each tab asks once; requests and responses are not echoed');
+
+  const existing = existingTab.snapshot()[2]!;
+  const added = { occurredAt: '2026-12-02T00:00:04.000Z', code: 'runtime.javascript_error' };
+  newTransport.inject({
+    type: 'support-event-log.snapshot',
+    events: [existing, added, added],
+  });
+  assert.deepEqual(newTab.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:03.000Z', code: 'runtime.unhandled_rejection' },
+    added,
+  ], 'duplicate event tuples are merged once and the recipient remains bounded');
+  assert.deepEqual(publishCounts[1], { event: 0, clear: 0, request: 1, snapshot: 0 },
+    'receiving a snapshot does not send another snapshot');
+
+  for (const invalidRequest of [
+    'support-event-log.snapshot-request',
+    { type: 'support-event-log.snapshot-request', extra: true },
+    { type: 'support-event-log.snapshot', events: [] },
+  ]) existingTransport.inject(invalidRequest);
+  assert.equal(publishCounts[0]!.snapshot, 1, 'malformed requests do not trigger a response');
+
+  const beforeInvalidMessages = newTab.snapshot();
+  for (const invalid of [
+    'support-event-log.snapshot',
+    { type: 'support-event-log.snapshot', events: [{ ...added, detail: 'private' }] },
+    { type: 'support-event-log.snapshot', events: [{ ...added, code: 'PRIVATE_ERROR_MESSAGE_SECRET' }] },
+    { type: 'support-event-log.snapshot', events: [{ ...added, occurredAt: 'not-a-date' }] },
+    { type: 'support-event-log.snapshot', events: [added], extra: 'ignored fields are forbidden' },
+    { type: 'support-event-log.snapshot', events: 'not-an-array' },
+  ]) newTransport.inject(invalid);
+  assert.deepEqual(newTab.snapshot(), beforeInvalidMessages, 'malformed or non-allowlisted snapshots are ignored');
+});
+
+test('a pre-clear shared snapshot delivered late cannot restore cleared events', () => {
+  const queues: unknown[][] = [[], []];
+  const listeners: Array<((value: unknown) => void) | undefined> = [];
+  const createTransport = (index: number) => ({
+    publish(event: { occurredAt: string; code: string }) { queues[1 - index]!.push(event); },
+    publishClear(occurredAt: string) {
+      queues[1 - index]!.push({ type: 'support-event-log.clear', occurredAt });
+    },
+    requestSnapshot() { queues[1 - index]!.push({ type: 'support-event-log.snapshot-request' }); },
+    publishSnapshot(events: readonly { occurredAt: string; code: string }[]) {
+      queues[1 - index]!.push({ type: 'support-event-log.snapshot', events });
+    },
+    subscribe(listener: (value: unknown) => void) {
+      listeners[index] = listener;
+      return () => { listeners[index] = undefined; };
+    },
+  });
+  const deliver = (endpoint: number, index = 0) => {
+    const [message] = queues[endpoint]!.splice(index, 1);
+    assert.notEqual(message, undefined, 'expected a queued message');
+    listeners[endpoint]!(message);
+  };
+  let firstTime = Date.parse('2026-12-02T00:00:03.000Z');
+  const firstTransport = createTransport(0);
+  const first = createSupportEventLog(3, () => firstTime, firstTransport);
+  first.record('runtime.javascript_error');
+  queues[1]!.length = 0; // The first tab opened before any peer could answer its initial request.
+  const second = createSupportEventLog(3, () => Date.parse('2026-12-02T00:00:01.000Z'), createTransport(1));
+  deliver(0); // The second tab requests the first tab's pre-clear snapshot.
+  assert.equal(queues[1]!.length, 1, 'the first tab queued a snapshot response for the new tab');
+  first.clear();
+  assert.equal(queues[1]!.length, 2, 'the clear watermark follows the queued snapshot response');
+
+  deliver(1, 1); // Apply clear before the older queued snapshot response.
+  deliver(1, 0);
+  assert.deepEqual(first.snapshot(), []);
+  assert.deepEqual(second.snapshot(), []);
+
+  firstTime += 1000;
+  first.record('project_memory.operation_error');
+  deliver(1);
+  assert.deepEqual(second.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:04.000Z', code: 'project_memory.operation_error' },
+  ], 'post-clear events remain eligible after late pre-clear data is dropped');
+});

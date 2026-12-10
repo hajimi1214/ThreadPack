@@ -18,6 +18,8 @@ export interface SupportRuntimeEvent {
 interface SupportEventTransport {
   publish(event: SupportRuntimeEvent): void;
   publishClear?(occurredAt: string): void;
+  requestSnapshot?(): void;
+  publishSnapshot?(events: readonly SupportRuntimeEvent[]): void;
   subscribe(listener: (value: unknown) => void): () => void;
 }
 
@@ -29,10 +31,21 @@ interface SupportEventStorage {
 const SUPPORT_EVENT_STORAGE_KEY = 'threadpack-support-events-v1';
 const SUPPORT_EVENT_STORAGE_RECORD_LIMIT = 128;
 const SUPPORT_EVENT_CLEAR_MESSAGE_TYPE = 'support-event-log.clear';
+const SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE = 'support-event-log.snapshot-request';
+const SUPPORT_EVENT_SNAPSHOT_TYPE = 'support-event-log.snapshot';
 
 interface SupportEventClearMessage {
   type: typeof SUPPORT_EVENT_CLEAR_MESSAGE_TYPE;
   occurredAt: string;
+}
+
+interface SupportEventSnapshotRequest {
+  type: typeof SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE;
+}
+
+interface SupportEventSnapshot {
+  type: typeof SUPPORT_EVENT_SNAPSHOT_TYPE;
+  events: SupportRuntimeEvent[];
 }
 
 function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
@@ -52,6 +65,22 @@ function isSupportEventClearMessage(value: unknown): value is SupportEventClearM
     || message.type !== SUPPORT_EVENT_CLEAR_MESSAGE_TYPE || typeof message.occurredAt !== 'string') return false;
   const timestamp = Date.parse(message.occurredAt);
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === message.occurredAt;
+}
+
+function isSupportEventSnapshotRequest(value: unknown): value is SupportEventSnapshotRequest {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const message = value as Record<string, unknown>;
+  return Object.keys(message).length === 1 && Object.hasOwn(message, 'type')
+    && message.type === SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE;
+}
+
+function isSupportEventSnapshot(value: unknown, limit: number): value is SupportEventSnapshot {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const message = value as Record<string, unknown>;
+  return Object.keys(message).length === 2 && Object.hasOwn(message, 'type') && Object.hasOwn(message, 'events')
+    && message.type === SUPPORT_EVENT_SNAPSHOT_TYPE && Array.isArray(message.events)
+    && message.events.length <= limit
+    && message.events.every(isSupportRuntimeEvent);
 }
 
 function compareSupportEvents(left: SupportRuntimeEvent, right: SupportRuntimeEvent): number {
@@ -117,13 +146,50 @@ export function createSupportEventLog(
     for (const listener of listeners) listener();
   }
 
+  function mergeSnapshot(incoming: readonly SupportRuntimeEvent[]) {
+    const keys = new Set(events.map(event => JSON.stringify([event.occurredAt, event.code])));
+    let changed = false;
+    for (const event of incoming) {
+      const key = JSON.stringify([event.occurredAt, event.code]);
+      if (Date.parse(event.occurredAt) <= clearWatermark || keys.has(key)) continue;
+      keys.add(key);
+      events.push({ occurredAt: event.occurredAt, code: event.code });
+      changed = true;
+    }
+    if (!changed) return;
+    retainNewestEvents(events, limit);
+    try {
+      storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
+    } catch {
+      // Storage failure must not suppress the in-memory support snapshot.
+    }
+    for (const listener of listeners) listener();
+  }
+
   transport?.subscribe(value => {
     if (isSupportEventClearMessage(value)) {
       clearLocal(Date.parse(value.occurredAt));
       return;
     }
+    if (isSupportEventSnapshotRequest(value)) {
+      try {
+        transport.publishSnapshot?.(events.map(event => ({ ...event })));
+      } catch {
+        // A closed or unavailable cross-tab channel must not block diagnostics.
+      }
+      return;
+    }
+    if (isSupportEventSnapshot(value, SUPPORT_EVENT_LOG_LIMIT)) {
+      mergeSnapshot(value.events);
+      return;
+    }
     if (isSupportRuntimeEvent(value)) append(value);
   });
+  try {
+    transport?.requestSnapshot?.();
+  } catch {
+    // A closed or unavailable cross-tab channel must not block diagnostics.
+  }
 
   return {
     record(code: SupportEventCode) {
@@ -169,6 +235,10 @@ function createSupportEventTransport(): SupportEventTransport | undefined {
     return {
       publish(event) { channel.postMessage({ occurredAt: event.occurredAt, code: event.code }); },
       publishClear(occurredAt) { channel.postMessage({ type: SUPPORT_EVENT_CLEAR_MESSAGE_TYPE, occurredAt }); },
+      requestSnapshot() { channel.postMessage({ type: SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE }); },
+      publishSnapshot(events) {
+        channel.postMessage({ type: SUPPORT_EVENT_SNAPSHOT_TYPE, events: events.map(event => ({ ...event })) });
+      },
       subscribe(listener) {
         const receive = (event: MessageEvent<unknown>) => listener(event.data);
         channel.addEventListener('message', receive);
