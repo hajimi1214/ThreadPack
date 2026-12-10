@@ -64,6 +64,20 @@ test('history search includes edited candidate snapshots retained in audit histo
   assert.deepEqual(searchProjectUpdateHistory([edited], 'original-reference', 'en'), [edited]);
 });
 
+test('history search includes visible status, audit action, actor, task links and evidence quotes', () => {
+  const historical = proposal('proposal', 'revoked', {
+    taskId: 'task-linked', claimId: 'claim-linked', evidenceQuote: 'current quote',
+    auditHistory: [{ action: 'accepted', actor: 'mcp-client', clientClaim: 'old-client', status: 'accepted', changedAt: 3,
+      snapshot: { category: 'decision', topic: 'topic', statement: 'statement', evidenceReference: 'reference',
+        evidenceQuote: 'old quotation', taskId: 'historical-task', claimId: 'historical-claim' } }],
+  });
+
+  for (const query of ['revoked', 'accepted', 'mcp-client', 'old-client', 'task-linked', 'claim-linked',
+    'old quotation', 'historical-task', 'historical-claim']) {
+    assert.deepEqual(searchProjectUpdateHistory([historical], query, 'en'), [historical], query);
+  }
+});
+
 test('history search trims, NFKC-normalizes and case-folds the query without reordering results', () => {
   const first = proposal('first', 'accepted', { topic: 'Restore Plan' });
   const second = proposal('second', 'rejected', { statement: 'restore the project' });

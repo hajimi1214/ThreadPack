@@ -4,10 +4,13 @@ export const PROJECT_UPDATE_HISTORY_PAGE_SIZE = 25;
 
 export function searchProjectUpdateHistory(proposals: ProjectUpdateProposal[], query: string, locale: string): ProjectUpdateProposal[] {
   const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
+  const matchesQuery = (value?: string) => value?.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery);
   return proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'
     && (!normalizedQuery || [proposal.topic, proposal.statement, proposal.client, proposal.id, proposal.evidenceReference,
-      ...proposal.auditHistory.flatMap(entry => [entry.snapshot.topic, entry.snapshot.statement, entry.snapshot.evidenceReference])]
-      .some(value => value?.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery))));
+      proposal.taskId, proposal.claimId, proposal.status, proposal.evidenceQuote,
+      ...proposal.auditHistory.flatMap(entry => [entry.action, entry.actor, entry.clientClaim, entry.snapshot.topic,
+        entry.snapshot.statement, entry.snapshot.evidenceReference, entry.snapshot.evidenceQuote, entry.snapshot.taskId, entry.snapshot.claimId])]
+      .some(matchesQuery)));
 }
 
 export function paginateProjectUpdateHistory(proposals: ProjectUpdateProposal[], requestedPage: number) {
