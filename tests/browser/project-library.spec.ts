@@ -226,6 +226,31 @@ test('project list previews the status entered during first-project setup', asyn
   await expect(project).toContainText('Preparing the first project handoff.');
 });
 
+test('a later project can save optional status and important notes during creation', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('First project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'First project' })).toBeVisible();
+
+  const createRow = dialog.locator('.project-create-row');
+  await createRow.getByLabel('Project name', { exact: true }).fill('Second project');
+  const optionalDetails = dialog.locator('.project-create-details');
+  await optionalDetails.locator('summary').click();
+  await optionalDetails.getByLabel('Current status', { exact: true }).fill('Preparing the second project handoff.');
+  await optionalDetails.getByLabel('Important records', { exact: true }).fill('Keep the second project context with its local notes.');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Second project' });
+  await expect(project).toContainText('Preparing the second project handoff.');
+  const projectDetails = dialog.locator('.project-detail .project-fields');
+  await expect(projectDetails.getByLabel('Important records', { exact: true })).toHaveValue('Keep the second project context with its local notes.');
+  const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
+  await search.fill('Preparing the second project handoff.');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Second project' })).toBeVisible();
+});
+
 test('project search filters active and archived projects without showing first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
