@@ -980,7 +980,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       finally { if (currentSelection(scope)) restoreTaskClaimReleaseFocus(true); }
       const status = await refreshProjectMetadata(scope.projectId);
       if (!currentSelection(scope)) return;
-      if (!status?.connected || ['error', 'permission-required'].includes(status.state)) {
+      if (!status?.connected || status.state !== 'current') {
         setError(t.projectTaskClaimReleaseSyncFailed);
         return;
       }
