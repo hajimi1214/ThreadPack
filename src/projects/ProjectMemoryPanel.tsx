@@ -1469,8 +1469,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <div className="memory-trust-heading"><KeyRound size={15} /><strong>{t.memoryTrustTitle}</strong></div>
       {trustSummaryReadFailureScope === memoryReadScopeKey
         ? <><p role="alert">{t.memoryTrustReadFailed}</p>
-          <button type="button" className="button secondary small" disabled={refreshing}
+          {memoryReadFailureScope !== memoryReadScopeKey && <button type="button" className="button secondary small" disabled={refreshing}
             onClick={() => void refreshMemory()}>{t.projectSessionRetry}</button>
+          }
           {trust.state && <button className="button secondary small" disabled><Download size={13} />{t.memoryTrustDownload}</button>}</>
         : trustSummaryReadScope !== memoryReadScopeKey
         ? <p className="project-memory-loading" role="status">{t.projectWorking}</p>
