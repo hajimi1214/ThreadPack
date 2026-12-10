@@ -566,6 +566,11 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(historySearch).toHaveValue('');
   await expect(historySearch).toBeFocused();
   await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
+  const historyStatus = library.getByRole('combobox', { name: 'History status', exact: true });
+  await historyStatus.selectOption('rejected');
+  await expect(library.getByRole('status').filter({ hasText: '0 of 0 entries' })).toBeVisible();
+  await historyStatus.selectOption('all');
+  await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
   const acceptedAudit = proposalHistory.locator('.project-update-audit li').filter({ hasText: 'Accept as confirmed fact' });
   await expect(acceptedAudit.locator('details')).toHaveAttribute('open', '');
   await expect(acceptedAudit).toContainText('Restore fixture verification completed successfully.');

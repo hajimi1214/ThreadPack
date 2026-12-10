@@ -15,7 +15,7 @@ import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, Pr
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
 import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
-import { paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
+import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -226,6 +226,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
   const [proposalReadFailureScope, setProposalReadFailureScope] = useState('');
   const [proposalHistorySearch, setProposalHistorySearch] = useState<{ scope: string; query: string } | null>(null);
+  const [proposalHistoryStatus, setProposalHistoryStatus] = useState<{ scope: string; status: ProjectUpdateProposal['status'] | 'all' } | null>(null);
   const [proposalHistoryPageSelection, setProposalHistoryPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [proposalRevokeConfirmation, setProposalRevokeConfirmation] = useState<ProposalRevokeConfirmation | null>(null);
   const proposalRevokeQuestionId = useId();
@@ -283,16 +284,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalReadFailed = proposalReadFailureScope === JSON.stringify([selectedProjectId, selectionGeneration]);
   const proposalHistoryScope = JSON.stringify([selectedProjectId, selectionGeneration]);
   const proposalHistoryQuery = proposalHistorySearch?.scope === proposalHistoryScope ? proposalHistorySearch.query : '';
-  const proposalHistoryPageScope = JSON.stringify([proposalHistoryScope, lang, proposalHistoryQuery]);
+  const proposalHistoryStatusFilter = proposalHistoryStatus?.scope === proposalHistoryScope ? proposalHistoryStatus.status : 'all';
+  const proposalHistoryPageScope = JSON.stringify([proposalHistoryScope, lang, proposalHistoryQuery, proposalHistoryStatusFilter]);
   const proposalHistoryRowsAll = useMemo(() => scopedProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'), [scopedProposals]);
   const proposalHistoryActionLabels = {
     submitted: t.projectUpdateSubmitted, 'review-started': t.projectUpdateReviewStarted, edited: t.projectUpdateEdited,
     accepted: t.projectUpdateAccept, rejected: t.projectUpdateReject, revoked: t.projectUpdateRevocation,
     'review-reopened': t.projectUpdateReopened,
   };
-  const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(scopedProposals, proposalHistoryQuery, lang, {
+  const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(filterProjectUpdateHistory(scopedProposals, proposalHistoryStatusFilter), proposalHistoryQuery, lang, {
     actions: proposalHistoryActionLabels, actorUser: t.projectUpdateActorUser, actorClient: t.projectUpdateActorClient,
   }), [scopedProposals, proposalHistoryQuery, lang, t.projectUpdateActorUser, t.projectUpdateActorClient,
+    proposalHistoryStatusFilter,
     t.projectUpdateSubmitted, t.projectUpdateReviewStarted, t.projectUpdateEdited, t.projectUpdateAccept,
     t.projectUpdateReject, t.projectUpdateRevocation, t.projectUpdateReopened]);
   const requestedProposalHistoryPage = proposalHistoryPageSelection?.scope === proposalHistoryPageScope
@@ -412,9 +415,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       return;
     }
     const reviewedIndex = proposalHistoryMatches.findIndex(proposal => proposal.projectId === pending.projectId && proposal.id === pending.proposalId);
-    if (reviewedIndex < 0 && proposalHistoryQuery) {
+    if (reviewedIndex < 0 && (proposalHistoryQuery || proposalHistoryStatusFilter !== 'all')) {
       setProposalHistorySearch({ scope: proposalHistoryScope, query: '' });
-      setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, '']), page: 0 });
+      setProposalHistoryStatus({ scope: proposalHistoryScope, status: 'all' });
+      setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, '', 'all']), page: 0 });
       return;
     }
     if (reviewedIndex < 0) { proposalReviewFocus.current = null; return; }
@@ -428,7 +432,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     proposalReviewFocus.current = null;
     row.focus();
   }, [busy, lang, proposalHistoryMatches, proposalHistoryPage.page, proposalHistoryPageScope, proposalHistoryQuery,
-    proposalHistoryScope, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
+    proposalHistoryScope, proposalHistoryStatusFilter, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -1211,7 +1215,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function changeProposalHistorySearch(query: string) {
     cancelProposalRevokeForHistoryNavigation();
     setProposalHistorySearch({ scope: proposalHistoryScope, query });
-    setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, query]), page: 0 });
+    setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, query, proposalHistoryStatusFilter]), page: 0 });
+  }
+
+  function changeProposalHistoryStatus(status: ProjectUpdateProposal['status'] | 'all') {
+    cancelProposalRevokeForHistoryNavigation();
+    setProposalHistoryStatus({ scope: proposalHistoryScope, status });
+    setProposalHistoryPageSelection({ scope: JSON.stringify([proposalHistoryScope, lang, proposalHistoryQuery, status]), page: 0 });
   }
 
   function changeProposalHistoryPage(page: number) {
@@ -2119,6 +2129,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
             disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)}
             onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); changeProposalHistorySearch(''); } }} /></label>
+          <label><span>{t.projectUpdateHistoryFilter}</span><select aria-label={t.projectUpdateHistoryFilter} value={proposalHistoryStatusFilter}
+            disabled={!!busy} onChange={event => changeProposalHistoryStatus(event.target.value as ProjectUpdateProposal['status'] | 'all')}>
+            <option value="all">{t.projectUpdateHistoryFilterAll}</option>
+            <option value="accepted">{t.projectUpdateHistoryFilterAccepted}</option>
+            <option value="rejected">{t.projectUpdateHistoryFilterRejected}</option>
+            <option value="revoked">{t.projectUpdateHistoryFilterRevoked}</option>
+          </select></label>
           <p className="project-session-range" role="status" aria-live="polite">{t.projectUpdateHistoryCount
             .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>

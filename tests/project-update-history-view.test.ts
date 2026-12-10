@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProjectUpdateProposal } from '../src/projects/memory-types';
 import {
+  filterProjectUpdateHistory,
   paginateProjectUpdateHistory,
   PROJECT_UPDATE_HISTORY_PAGE_SIZE,
   searchProjectUpdateHistory,
@@ -45,6 +46,20 @@ test('history search excludes pending and reviewing proposals while preserving c
   const rejected = proposal('rejected', 'rejected');
 
   assert.deepEqual(searchProjectUpdateHistory([pending, reviewing, accepted, rejected], '', 'en', historyLabels('en')), [accepted, rejected]);
+});
+
+test('history status filter keeps only final records in source order', () => {
+  const accepted = proposal('accepted', 'accepted');
+  const rejected = proposal('rejected', 'rejected');
+  const revoked = proposal('revoked', 'revoked');
+  const pending = proposal('pending', 'pending');
+  const reviewing = proposal('reviewing', 'reviewing');
+  const rows = [accepted, rejected, revoked, pending, reviewing];
+
+  assert.deepEqual(filterProjectUpdateHistory(rows, 'all'), [accepted, rejected, revoked]);
+  assert.deepEqual(filterProjectUpdateHistory(rows, 'accepted'), [accepted]);
+  assert.deepEqual(filterProjectUpdateHistory(rows, 'rejected'), [rejected]);
+  assert.deepEqual(filterProjectUpdateHistory(rows, 'revoked'), [revoked]);
 });
 
 test('history search matches every user-visible searchable field', () => {

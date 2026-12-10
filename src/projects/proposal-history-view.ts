@@ -2,6 +2,11 @@ import type { ProjectUpdateAction, ProjectUpdateProposal } from './memory-types'
 
 export const PROJECT_UPDATE_HISTORY_PAGE_SIZE = 25;
 
+export function filterProjectUpdateHistory(proposals: ProjectUpdateProposal[], status: ProjectUpdateProposal['status'] | 'all'): ProjectUpdateProposal[] {
+  return proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'
+    && (status === 'all' || proposal.status === status));
+}
+
 export function searchProjectUpdateHistory(proposals: ProjectUpdateProposal[], query: string, locale: string, labels: {
   actions: Record<ProjectUpdateAction, string>; actorUser: string; actorClient: string;
 }): ProjectUpdateProposal[] {
