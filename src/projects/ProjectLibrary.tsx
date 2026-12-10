@@ -347,11 +347,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   };
   const visibleProjects = projectNameQuery
     ? projects.filter(project => normalizeProjectSearchValue(project.name).includes(projectNameQuery)
-      || normalizeProjectSearchValue(project.id).includes(projectNameQuery))
+      || normalizeProjectSearchValue(project.id).includes(projectNameQuery)
+      || normalizeProjectSearchValue(project.summary).includes(projectNameQuery))
     : projects;
   const visibleArchivedProjects = projectNameQuery
     ? archivedProjects.filter(project => normalizeProjectSearchValue(project.name).includes(projectNameQuery)
-      || normalizeProjectSearchValue(project.id).includes(projectNameQuery))
+      || normalizeProjectSearchValue(project.id).includes(projectNameQuery)
+      || normalizeProjectSearchValue(project.summary).includes(projectNameQuery))
     : archivedProjects;
   const pinnedSelectedProject = projectNameQuery && selectedProject
     && !visibleProjects.some(project => project.id === selectedProject.id) ? selectedProject : null;
