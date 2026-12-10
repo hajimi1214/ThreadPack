@@ -149,7 +149,7 @@ const zh: Record<TranslationKey, string> = {
   projectCreated: '项目已创建。',
   projectStorageError: '本地项目存储不可用。请检查浏览器存储设置后重试。',
   projectUpdated: '更新于', projectStatus: '当前状态', projectImportantNotes: '重要记录',
-  projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。',
+  projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。', projectDetailsConflict: '此项目已在其他标签页中变更，未保存当前编辑。', projectDetailsLoadLatest: '加载最新记录',
   projectSessions: '会话', projectSearch: '搜索项目历史…', projectNoMatches: '没有匹配的会话。',
   projectNoSessions: '此项目还没有保存会话。', projectNoSessionsNextStep: '要添加项目历史，请返回工作台，导入一段对话，再保存到此项目。', projectReturnToWorkbench: '返回工作台', projectSaveSession: '保存当前会话',
   projectSessionSaved: '会话已保存到项目历史。', projectDuplicate: '此会话已是最新版本。',

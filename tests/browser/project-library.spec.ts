@@ -314,6 +314,64 @@ test('a later project can save optional status and important notes during creati
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Second project' })).toBeVisible();
 });
 
+test('stale project detail edits cannot overwrite changes saved in another tab and can reload latest details', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Concurrent project details');
+  await dialog.getByLabel('Current status', { exact: true }).fill('Initial project status.');
+  await dialog.getByLabel('Important records', { exact: true }).fill('Initial project notes.');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Concurrent project details' });
+  const projectId = await project.getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  const details = dialog.locator('.project-detail .project-fields');
+  const status = details.getByLabel('Current status', { exact: true });
+  await status.fill('Unsaved draft from the first tab.');
+
+  const otherPage = await page.context().newPage();
+  try {
+    await otherPage.goto('/');
+    const otherDialog = await openProjects(otherPage);
+    const otherProject = otherDialog.locator(`.project-list-item[data-project-id="${projectId}"]`);
+    await expect(otherProject).toBeVisible();
+    await otherProject.click();
+    const otherDetails = otherDialog.locator('.project-detail .project-fields');
+    await otherDetails.getByLabel('Current status', { exact: true }).fill('Saved status from the second tab.');
+    await otherDetails.getByLabel('Important records', { exact: true }).fill('Saved notes from the second tab.');
+    await otherDetails.getByRole('button', { name: 'Save project details', exact: true }).click();
+
+    await details.getByRole('button', { name: 'Save project details', exact: true }).click();
+    await expect(dialog.getByRole('alert').filter({ hasText: /changed|conflict|newer/i })).toBeVisible();
+    await expect(status).toHaveValue('Unsaved draft from the first tab.');
+
+    const storedDetails = await page.evaluate(async id => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('threadpack-project-library', 7);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        return await new Promise<{ summary: string; importantNotes: string }>((resolve, reject) => {
+          const request = database.transaction('projects', 'readonly').objectStore('projects').get(id);
+          request.onsuccess = () => resolve({ summary: request.result.summary, importantNotes: request.result.importantNotes });
+          request.onerror = () => reject(request.error);
+        });
+      } finally { database.close(); }
+    }, projectId!);
+    expect(storedDetails).toEqual({
+      summary: 'Saved status from the second tab.',
+      importantNotes: 'Saved notes from the second tab.',
+    });
+
+    await dialog.getByRole('button', { name: 'Reload latest project details', exact: true }).click();
+    await expect(details.getByLabel('Current status', { exact: true })).toHaveValue('Saved status from the second tab.');
+    await expect(details.getByLabel('Important records', { exact: true })).toHaveValue('Saved notes from the second tab.');
+  } finally {
+    await otherPage.close();
+  }
+});
+
 test('project search filters active and archived projects without showing first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

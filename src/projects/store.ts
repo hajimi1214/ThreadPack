@@ -1297,16 +1297,31 @@ export async function restoreArchivedProject(projectId: string): Promise<Project
   });
 }
 
-export async function updateProject(projectId: string, changes: Partial<Pick<ProjectRecord, 'name' | 'summary' | 'importantNotes'>>): Promise<ProjectRecord> {
+export type ProjectDetailsSnapshot = Pick<ProjectRecord, 'name' | 'summary' | 'importantNotes'>;
+export const PROJECT_DETAILS_CONFLICT_ERROR = 'Project details changed elsewhere. Reload before saving.';
+
+export async function updateProject(projectId: string, changes: Partial<ProjectDetailsSnapshot>, expectedDetails?: ProjectDetailsSnapshot): Promise<ProjectRecord> {
   if (typeof projectId !== 'string' || projectId.length > 200 || !isRecord(changes)) throw new Error('This project is unavailable.');
   const next = { ...changes };
   if ('name' in next) next.name = normalizeName(next.name!);
   if ('summary' in next && (typeof next.summary !== 'string' || next.summary.length > 10000)) throw new Error('Project status must be 10,000 characters or fewer.');
   if ('importantNotes' in next && (typeof next.importantNotes !== 'string' || next.importantNotes.length > 20000)) throw new Error('Important notes must be 20,000 characters or fewer.');
+  if (expectedDetails !== undefined && (!isRecord(expectedDetails)
+    || typeof expectedDetails.name !== 'string'
+    || typeof expectedDetails.summary !== 'string'
+    || typeof expectedDetails.importantNotes !== 'string')) {
+    throw new Error('The expected project details are invalid.');
+  }
   return withTransaction(['projects'], 'readwrite', async transaction => {
     const store = transaction.objectStore('projects');
     const project = await idbRequest<ProjectRecord | undefined>(store.get(projectId));
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+    if (expectedDetails !== undefined
+      && (project.name !== expectedDetails.name
+        || project.summary !== expectedDetails.summary
+        || project.importantNotes !== expectedDetails.importantNotes)) {
+      throw new Error(PROJECT_DETAILS_CONFLICT_ERROR);
+    }
     Object.assign(project, next);
     touchProject(project);
     store.put(project);

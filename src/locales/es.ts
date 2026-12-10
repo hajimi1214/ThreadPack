@@ -260,7 +260,7 @@ const es: Record<TranslationKey, string> = {
   projectCreated: 'Proyecto creado.',
   projectStorageError: 'El almacenamiento local de proyectos no está disponible. Revisa la configuración del navegador e inténtalo de nuevo.',
   projectUpdated: 'Actualizado', projectStatus: 'Estado actual', projectImportantNotes: 'Registros importantes',
-  projectSaveDetails: 'Guardar detalles', projectDetailsSaved: 'Detalles del proyecto guardados.',
+  projectSaveDetails: 'Guardar detalles', projectDetailsSaved: 'Detalles del proyecto guardados.', projectDetailsConflict: 'Este proyecto cambió en otra pestaña. Tus cambios sin guardar no se guardaron.', projectDetailsLoadLatest: 'Cargar los detalles más recientes',
   projectSessions: 'Conversaciones', projectSearch: 'Buscar en el historial…', projectNoMatches: 'Ninguna conversación coincide.',
   projectNoSessions: 'Este proyecto aún no tiene conversaciones guardadas.', projectNoSessionsNextStep: 'Para añadir historial, vuelve al espacio de trabajo, importa una conversación y guárdala aquí.', projectReturnToWorkbench: 'Volver al espacio de trabajo', projectSaveSession: 'Guardar conversación actual',
   projectSessionSaved: 'Conversación guardada en el historial del proyecto.', projectDuplicate: 'Esta conversación ya está actualizada.',

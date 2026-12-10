@@ -150,7 +150,7 @@ const en = {
   projectCreated: 'Project created.',
   projectStorageError: 'Local project storage is unavailable. Check browser storage settings and try again.',
   projectUpdated: 'Updated', projectStatus: 'Current status', projectImportantNotes: 'Important records',
-  projectSaveDetails: 'Save project details', projectDetailsSaved: 'Project details saved.',
+  projectSaveDetails: 'Save project details', projectDetailsSaved: 'Project details saved.', projectDetailsConflict: 'This project changed in another tab. Your unsaved edits were not saved.', projectDetailsLoadLatest: 'Reload latest project details',
   projectSessions: 'Conversations', projectSearch: 'Search project history…', projectNoMatches: 'No conversations match this search.',
   projectNoSessions: 'No conversations saved in this project.', projectNoSessionsNextStep: 'To add project history, return to the workbench, import a conversation, then save it here.', projectReturnToWorkbench: 'Return to workbench', projectSaveSession: 'Save current conversation',
   projectSessionSaved: 'Conversation saved to project history.', projectDuplicate: 'This conversation is already up to date.',

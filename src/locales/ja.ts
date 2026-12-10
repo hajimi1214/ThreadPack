@@ -152,7 +152,7 @@ const ja: Record<TranslationKey, string> = {
   projectCreated: 'プロジェクトを作成しました。',
   projectStorageError: 'ローカル保存を利用できません。ブラウザーの保存設定を確認して再試行してください。',
   projectUpdated: '更新', projectStatus: '現在の状況', projectImportantNotes: '重要な記録',
-  projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。',
+  projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。', projectDetailsConflict: 'このプロジェクトは別のタブで変更されました。未保存の編集は保存されていません。', projectDetailsLoadLatest: '最新情報を読み込む',
   projectSessions: '会話', projectSearch: 'プロジェクト履歴を検索…', projectNoMatches: '一致する会話はありません。',
   projectNoSessions: 'このプロジェクトには会話がありません。', projectNoSessionsNextStep: '履歴を追加するには、ワークベンチに戻って会話を読み込み、このプロジェクトに保存してください。', projectReturnToWorkbench: 'ワークベンチに戻る', projectSaveSession: '現在の会話を保存',
   projectSessionSaved: '会話をプロジェクト履歴に保存しました。', projectDuplicate: 'この会話はすでに最新です。',

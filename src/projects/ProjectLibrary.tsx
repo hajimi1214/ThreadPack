@@ -8,10 +8,10 @@ import {
   listArchivedProjects, listInactiveProjectRestoreCheckpoints, listProjectRevisions, listProjects, listProjectSessions,
   claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, reopenRejectedProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
-  readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
+  PROJECT_DETAILS_CONFLICT_ERROR, readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
   PROJECT_SESSION_PAGE_SIZE,
 } from './store';
-import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
+import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
 import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
@@ -130,6 +130,9 @@ function matchesProposalRevoke(proposal: ProjectUpdateProposal, target: Proposal
     && proposal.status === 'accepted' && proposal.acceptedFactId === target.acceptedFactId
     && proposalRevokeSnapshot(proposal) === target.snapshotKey;
 }
+function projectDetailsSnapshot(project: ProjectRecord): ProjectDetailsSnapshot {
+  return { name: project.name, summary: project.summary, importantNotes: project.importantNotes };
+}
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -176,6 +179,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectName, setProjectName] = useState('');
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
+  const projectDetailsBaseline = useRef<ProjectDetailsSnapshot | null>(null);
+  const [projectDetailsConflict, setProjectDetailsConflict] = useState(false);
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
@@ -882,11 +887,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return () => { active = false; window.clearTimeout(timer); };
   }, [selectedProjectId, selectionGeneration, taskClaimsFullHistory, taskClaims, t.projectStorageError]);
 
+  function applyProjectDetails(project: ProjectRecord) {
+    setProjectName(project.name);
+    setSummary(project.summary);
+    setImportantNotes(project.importantNotes);
+    projectDetailsBaseline.current = projectDetailsSnapshot(project);
+    setProjectDetailsConflict(false);
+  }
+
   useEffect(() => {
-    if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
-    setProjectName(selectedProject.name);
-    setSummary(selectedProject.summary);
-    setImportantNotes(selectedProject.importantNotes);
+    if (!selectedProject) {
+      setProjectName(''); setSummary(''); setImportantNotes('');
+      projectDetailsBaseline.current = null;
+      setProjectDetailsConflict(false);
+      return;
+    }
+    applyProjectDetails(selectedProject);
     setConfirmDeleteProjectId('');
     setHistorySessionId('');
     setEditingProposalId('');
@@ -1139,11 +1155,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function saveDetails() {
     if (!selectedProject) return;
+    const expectedDetails = projectDetailsBaseline.current;
     void run('details', async () => {
-      const project = await updateProject(selectedProject.id, { name: projectName, summary, importantNotes });
-      await refreshProjectMetadata(project.id);
-      notify(t.projectDetailsSaved);
+      try {
+        const project = await updateProject(selectedProject.id, { name: projectName, summary, importantNotes }, expectedDetails ?? undefined);
+        applyProjectDetails(project);
+        await refreshProjectMetadata(project.id);
+        notify(t.projectDetailsSaved);
+      } catch (value) {
+        if (!(value instanceof Error) || value.message !== PROJECT_DETAILS_CONFLICT_ERROR) throw value;
+        setProjectDetailsConflict(true);
+        await loadProjectLists(true);
+      }
     });
+  }
+
+  function loadLatestProjectDetails() {
+    if (!selectedProject) return;
+    applyProjectDetails(selectedProject);
+    setError('');
   }
 
   function connectSharedFile() {
@@ -2349,6 +2379,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy} onClick={() => downloadBackup()}>{t.projectBackupExport}</button>
           <button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button>
           <button className="button secondary small" disabled={!!busy} onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
+        {projectDetailsConflict && <div className="project-error" role="alert"><p>{t.projectDetailsConflict}</p>
+          <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
+            onClick={loadLatestProjectDetails}>{t.projectDetailsLoadLatest}</button>
+        </div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
