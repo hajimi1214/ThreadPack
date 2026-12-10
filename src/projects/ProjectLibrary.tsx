@@ -1144,6 +1144,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         if (isAbortError(value)) return;
         throw value;
       }
+      if ((await handle.getFile()).size > 0) {
+        if (currentSelection(scope)) setError(t.projectSharedExistingFile);
+        return;
+      }
       const status = await connectSharedProjectBackup(projectId, handle as SharedProjectFileHandle);
       if (!currentSelection(scope)) return;
       showSharedStatus(scope, status);

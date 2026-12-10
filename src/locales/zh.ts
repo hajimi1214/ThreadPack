@@ -314,7 +314,7 @@ const zh: Record<TranslationKey, string> = {
   projectSharedConnect: '连接实时本地状态文件', projectSharedReconnect: '重新授权并同步', projectSharedDisconnect: '断开共享文件',
   projectSharedStatusLoading: '正在读取此项目的连接状态…', projectSharedStatusLoadFailed: '无法读取此项目的连接状态。',
   projectSharedCurrent: '共享文件已同步。MCP 客户端读取同一个文件。', projectSharedOutOfDate: '共享文件需要更新。',
-  projectSharedHint: '请选择一个由你控制位置中的新空文件。文件包含未脱敏历史，并会在项目更新后自动同步。',
+  projectSharedHint: '请选择一个由你控制位置中的新空文件。文件包含未脱敏历史，并会在项目更新后自动同步。', projectSharedExistingFile: '所选文件已有内容。请改选新空文件；现有文件不会被覆盖。',
   projectSharedPermission: '请重新授权文件访问以继续共享。', projectSharedFailed: '项目已保存在本地，但共享文件更新失败，文件可能超过 256 MiB 上限。',
   projectSharedDisconnected: '已停止实时更新。MCP 客户端仍可读取该文件，直到你删除文件或修改客户端配置。',
   projectSharedUnsupported: '实时共享需要安全的 Chromium 浏览器和本地文件访问能力。本地项目与备份仍可使用。',

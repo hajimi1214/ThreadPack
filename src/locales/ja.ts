@@ -317,7 +317,7 @@ const ja: Record<TranslationKey, string> = {
   projectSharedConnect: 'ローカル状態ファイルを接続', projectSharedReconnect: '再接続して同期', projectSharedDisconnect: '共有ファイルを切断',
   projectSharedStatusLoading: 'このプロジェクトの接続状態を読み込み中…', projectSharedStatusLoadFailed: 'このプロジェクトの接続状態を読み込めません。',
   projectSharedCurrent: '共有ファイルは最新です。MCP クライアントは同じファイルを読み取ります。', projectSharedOutOfDate: '共有ファイルの更新が必要です。',
-  projectSharedHint: '管理できる場所に新しい空のファイルを選択してください。未加工の履歴が含まれ、プロジェクト変更時に自動更新されます。',
+  projectSharedHint: '管理できる場所に新しい空のファイルを選択してください。未加工の履歴が含まれ、プロジェクト変更時に自動更新されます。', projectSharedExistingFile: '選択したファイルには既に内容があります。新しい空のファイルを選択してください。既存ファイルは上書きされません。',
   projectSharedPermission: '共有を続けるにはファイルアクセスを再許可してください。', projectSharedFailed: 'プロジェクトはローカル保存されましたが、共有ファイルを更新できませんでした。共有上限の 256 MiB を超えている可能性があります。',
   projectSharedDisconnected: 'ライブ更新を停止しました。ファイルを削除するかクライアント設定を変更するまで、MCP クライアントは引き続き読み取れます。',
   projectSharedUnsupported: 'ライブ共有にはローカルファイルアクセス対応の安全な Chromium ブラウザーが必要です。ローカルプロジェクトとバックアップは引き続き使用できます。',

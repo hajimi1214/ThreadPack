@@ -425,7 +425,7 @@ const es: Record<TranslationKey, string> = {
   projectSharedConnect: 'Conectar estado local en vivo', projectSharedReconnect: 'Reconectar y sincronizar', projectSharedDisconnect: 'Desconectar archivo compartido',
   projectSharedStatusLoading: 'Cargando el estado de conexión de este proyecto…', projectSharedStatusLoadFailed: 'No se pudo cargar el estado de conexión de este proyecto.',
   projectSharedCurrent: 'El archivo compartido está actualizado. Los clientes MCP leen este mismo archivo.', projectSharedOutOfDate: 'Hay que actualizar el archivo compartido.',
-  projectSharedHint: 'Elige un archivo nuevo y vacío en una ubicación que controles. Contiene el historial sin redactar y se actualiza automáticamente al cambiar el proyecto.',
+  projectSharedHint: 'Elige un archivo nuevo y vacío en una ubicación que controles. Contiene el historial sin redactar y se actualiza automáticamente al cambiar el proyecto.', projectSharedExistingFile: 'El archivo seleccionado ya contiene datos. Elige uno nuevo y vacío; los archivos existentes nunca se sobrescriben.',
   projectSharedPermission: 'Vuelve a autorizar el acceso al archivo para continuar compartiendo.', projectSharedFailed: 'El proyecto se guardó localmente, pero no se pudo actualizar el archivo compartido. Puede superar el límite de 256 MiB.',
   projectSharedDisconnected: 'Se detuvieron las actualizaciones en vivo. Los clientes MCP seguirán leyendo el archivo hasta que lo elimines o cambies su configuración.',
   projectSharedUnsupported: 'El uso compartido en vivo requiere un navegador Chromium seguro con acceso a archivos locales. Los proyectos locales y las copias de seguridad siguen disponibles.',

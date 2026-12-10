@@ -425,7 +425,7 @@ const fr: Record<TranslationKey, string> = {
   projectSharedConnect: 'Connecter le fichier local partagé', projectSharedReconnect: 'Reconnecter et synchroniser', projectSharedDisconnect: 'Déconnecter le fichier partagé',
   projectSharedStatusLoading: 'Chargement de l’état de connexion de ce projet…', projectSharedStatusLoadFailed: 'Impossible de charger l’état de connexion de ce projet.',
   projectSharedCurrent: 'Le fichier partagé est à jour. Les clients MCP lisent ce même fichier.', projectSharedOutOfDate: 'Le fichier partagé doit être mis à jour.',
-  projectSharedHint: 'Choisissez un nouveau fichier vide dans un emplacement que vous contrôlez. Il contient l’historique non expurgé et sera mis à jour après chaque modification du projet.',
+  projectSharedHint: 'Choisissez un nouveau fichier vide dans un emplacement que vous contrôlez. Il contient l’historique non expurgé et sera mis à jour après chaque modification du projet.', projectSharedExistingFile: 'Le fichier sélectionné contient déjà des données. Choisissez un nouveau fichier vide ; les fichiers existants ne sont jamais écrasés.',
   projectSharedPermission: 'Réautorisez l’accès au fichier pour reprendre le partage.', projectSharedFailed: 'Projet enregistré localement, mais le fichier partagé n’a pas pu être mis à jour. Il dépasse peut-être la limite de 256 Mio.',
   projectSharedDisconnected: 'Les mises à jour directes sont arrêtées. Les clients MCP peuvent encore lire le fichier tant que vous ne le supprimez pas ou ne modifiez pas leur configuration.',
   projectSharedUnsupported: 'Le partage direct nécessite un navigateur Chromium sécurisé avec accès aux fichiers locaux. Les projets locaux et sauvegardes restent disponibles.',

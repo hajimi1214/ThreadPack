@@ -315,7 +315,7 @@ const en = {
   projectSharedConnect: 'Connect live local state', projectSharedReconnect: 'Reconnect and sync', projectSharedDisconnect: 'Disconnect shared file',
   projectSharedStatusLoading: 'Loading this project’s connection status…', projectSharedStatusLoadFailed: 'Unable to load this project’s connection status.',
   projectSharedCurrent: 'Shared file is current. MCP clients read this same file.', projectSharedOutOfDate: 'Shared file needs an update.',
-  projectSharedHint: 'Choose a new empty file in a location you control. It contains unredacted history and updates automatically after project changes.',
+  projectSharedHint: 'Choose a new empty file in a location you control. It contains unredacted history and updates automatically after project changes.', projectSharedExistingFile: 'Choose a new, empty file. Existing files are never overwritten.',
   projectSharedPermission: 'Reconnect the file permission to resume sharing.', projectSharedFailed: 'Project saved locally, but the shared file could not be updated. It may exceed the 256 MiB sharing limit.',
   projectSharedDisconnected: 'Live updates stopped. The file remains available to MCP clients until you remove it or change their configuration.',
   projectSharedUnsupported: 'Live sharing needs a secure Chromium-based browser with local file access. Local projects and backups still work.',
