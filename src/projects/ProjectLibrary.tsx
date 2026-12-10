@@ -726,6 +726,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (!wasHidden) return;
       wasHidden = false;
       void loadProjectLists();
+      setRestoreCheckpointReadRetry(value => value + 1);
     };
     void loadProjectLists();
     document.addEventListener('visibilitychange', refreshWhenVisible);
