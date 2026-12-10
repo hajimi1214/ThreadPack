@@ -15,11 +15,15 @@ export interface SupportRuntimeEvent {
   code: SupportEventCode;
 }
 
+interface SupportEventEntry extends SupportRuntimeEvent {
+  eventId?: string;
+}
+
 interface SupportEventTransport {
-  publish(event: SupportRuntimeEvent): void;
+  publish(event: SupportEventEntry): void;
   publishClear?(occurredAt: string): void;
   requestSnapshot?(): void;
-  publishSnapshot?(events: readonly SupportRuntimeEvent[]): void;
+  publishSnapshot?(events: readonly SupportEventEntry[]): void;
   subscribe(listener: (value: unknown) => void): () => void;
 }
 
@@ -29,7 +33,7 @@ interface SupportEventStorage {
 }
 
 const SUPPORT_EVENT_STORAGE_KEY = 'threadpack-support-events-v1';
-const SUPPORT_EVENT_STORAGE_RECORD_LIMIT = 128;
+const SUPPORT_EVENT_STORAGE_RECORD_LIMIT = 256;
 const SUPPORT_EVENT_CLEAR_MESSAGE_TYPE = 'support-event-log.clear';
 const SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE = 'support-event-log.snapshot-request';
 const SUPPORT_EVENT_SNAPSHOT_TYPE = 'support-event-log.snapshot';
@@ -45,15 +49,17 @@ interface SupportEventSnapshotRequest {
 
 interface SupportEventSnapshot {
   type: typeof SUPPORT_EVENT_SNAPSHOT_TYPE;
-  events: SupportRuntimeEvent[];
+  events: SupportEventEntry[];
 }
 
-function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
+function isSupportRuntimeEvent(value: unknown): value is SupportEventEntry {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const event = value as Record<string, unknown>;
-  if (Object.keys(event).length !== 2 || !Object.hasOwn(event, 'occurredAt') || !Object.hasOwn(event, 'code')) return false;
+  const hasEventId = Object.hasOwn(event, 'eventId');
+  if (Object.keys(event).length !== (hasEventId ? 3 : 2) || !Object.hasOwn(event, 'occurredAt') || !Object.hasOwn(event, 'code')) return false;
   if (typeof event.code !== 'string' || !SUPPORT_EVENT_CODES.includes(event.code as SupportEventCode)
     || typeof event.occurredAt !== 'string') return false;
+  if (hasEventId && (typeof event.eventId !== 'string' || !/^[a-z\d-]{1,128}$/i.test(event.eventId))) return false;
   const timestamp = Date.parse(event.occurredAt);
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === event.occurredAt;
 }
@@ -87,10 +93,31 @@ function compareSupportEvents(left: SupportRuntimeEvent, right: SupportRuntimeEv
   return left.occurredAt < right.occurredAt ? -1 : left.occurredAt > right.occurredAt ? 1 : 0;
 }
 
-function retainNewestEvents(events: SupportRuntimeEvent[], limit: number): void {
+function retainNewestEvents(events: SupportEventEntry[], limit: number): void {
   // Canonical ISO timestamps sort chronologically; stable sort keeps same-time arrival order.
   events.sort(compareSupportEvents);
   if (events.length > limit) events.splice(0, events.length - limit);
+}
+
+function createSupportEventId(): string {
+  try {
+    const crypto = globalThis.crypto;
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    if (typeof crypto.getRandomValues === 'function') {
+      return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+    // Event IDs are only for deduplication; fall back if the browser crypto API is unavailable.
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${(++supportEventIdSequence).toString(36)}`;
+}
+
+let supportEventIdSequence = 0;
+
+function hasDuplicateEvent(events: readonly SupportEventEntry[], candidate: SupportEventEntry): boolean {
+  return candidate.eventId
+    ? events.some(event => event.eventId === candidate.eventId)
+    : events.some(event => !event.eventId && event.occurredAt === candidate.occurredAt && event.code === candidate.code);
 }
 
 export function createSupportEventLog(
@@ -100,7 +127,7 @@ export function createSupportEventLog(
   storage?: SupportEventStorage,
 ) {
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('The support event log limit must be a positive integer.');
-  const events: SupportRuntimeEvent[] = [];
+  const events: SupportEventEntry[] = [];
   const listeners = new Set<() => void>();
   let clearWatermark = -1;
 
@@ -112,7 +139,7 @@ export function createSupportEventLog(
         if (Array.isArray(parsed)) {
           const restored = parsed.filter(isSupportRuntimeEvent);
           retainNewestEvents(restored, limit);
-          events.push(...restored.map(event => ({ occurredAt: event.occurredAt, code: event.code })));
+          events.push(...restored.map(event => ({ ...event })));
         }
       }
     } catch {
@@ -120,10 +147,10 @@ export function createSupportEventLog(
     }
   }
 
-  function append(event: SupportRuntimeEvent) {
+  function append(event: SupportEventEntry) {
     // BroadcastChannel delivery can place a queued pre-clear event after the clear message.
-    if (Date.parse(event.occurredAt) <= clearWatermark) return;
-    events.push({ occurredAt: event.occurredAt, code: event.code });
+    if (Date.parse(event.occurredAt) <= clearWatermark || hasDuplicateEvent(events, event)) return;
+    events.push({ ...event });
     retainNewestEvents(events, limit);
     try {
       storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
@@ -146,14 +173,11 @@ export function createSupportEventLog(
     for (const listener of listeners) listener();
   }
 
-  function mergeSnapshot(incoming: readonly SupportRuntimeEvent[]) {
-    const keys = new Set(events.map(event => JSON.stringify([event.occurredAt, event.code])));
+  function mergeSnapshot(incoming: readonly SupportEventEntry[]) {
     let changed = false;
     for (const event of incoming) {
-      const key = JSON.stringify([event.occurredAt, event.code]);
-      if (Date.parse(event.occurredAt) <= clearWatermark || keys.has(key)) continue;
-      keys.add(key);
-      events.push({ occurredAt: event.occurredAt, code: event.code });
+      if (Date.parse(event.occurredAt) <= clearWatermark || hasDuplicateEvent(events, event)) continue;
+      events.push({ ...event });
       changed = true;
     }
     if (!changed) return;
@@ -197,7 +221,7 @@ export function createSupportEventLog(
       // Keep new local events after the clear even when the clock has not advanced yet.
       const eventTime = Math.max(now(), clearWatermark + 1);
       if (eventTime > 8_640_000_000_000_000) return;
-      const event = { occurredAt: new Date(eventTime).toISOString(), code };
+      const event = { occurredAt: new Date(eventTime).toISOString(), code, eventId: createSupportEventId() };
       append(event);
       try {
         transport?.publish(event);
@@ -206,7 +230,7 @@ export function createSupportEventLog(
       }
     },
     snapshot(): SupportRuntimeEvent[] {
-      return events.map(event => ({ ...event }));
+      return events.map(({ occurredAt, code }) => ({ occurredAt, code }));
     },
     clear() {
       const newestEventTime = events.reduce((latest, event) => Math.max(latest, Date.parse(event.occurredAt)), -1);
@@ -233,7 +257,7 @@ function createSupportEventTransport(): SupportEventTransport | undefined {
   try {
     const channel = new window.BroadcastChannel(SUPPORT_EVENT_CHANNEL);
     return {
-      publish(event) { channel.postMessage({ occurredAt: event.occurredAt, code: event.code }); },
+      publish(event) { channel.postMessage({ ...event }); },
       publishClear(occurredAt) { channel.postMessage({ type: SUPPORT_EVENT_CLEAR_MESSAGE_TYPE, occurredAt }); },
       requestSnapshot() { channel.postMessage({ type: SUPPORT_EVENT_SNAPSHOT_REQUEST_TYPE }); },
       publishSnapshot(events) {

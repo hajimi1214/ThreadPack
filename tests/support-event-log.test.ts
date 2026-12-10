@@ -148,7 +148,8 @@ test('support event logs restore only bounded allowlisted session events after r
   ]);
   const persisted = JSON.parse([...values.values()][0]!) as unknown[];
   assert.equal(persisted.length, 2);
-  assert.deepEqual(Object.keys(persisted[0] as object).sort(), ['code', 'occurredAt']);
+  assert.deepEqual(Object.keys(persisted[0] as object).sort(), ['code', 'eventId', 'occurredAt']);
+  assert.match((persisted[0] as { eventId: string }).eventId, /^[a-z\d-]{1,128}$/i);
 
   values.set([...values.keys()][0]!, JSON.stringify([
     { occurredAt: '2026-12-02T00:00:03.000Z', code: 'runtime.unhandled_rejection' },
@@ -384,6 +385,32 @@ test('a new tab requests a bounded shared snapshot and merges it without rebroad
     { type: 'support-event-log.snapshot', events: 'not-an-array' },
   ]) newTransport.inject(invalid);
   assert.deepEqual(newTab.snapshot(), beforeInvalidMessages, 'malformed or non-allowlisted snapshots are ignored');
+});
+
+test('support-event snapshots preserve same-time events by event ID and ignore repeated IDs', () => {
+  let receive: (value: unknown) => void = () => {};
+  const transport = {
+    publish() {},
+    subscribe(listener: (value: unknown) => void) {
+      receive = listener;
+      return () => { receive = () => {}; };
+    },
+  };
+  const log = createSupportEventLog(5, () => Date.parse('2026-12-02T00:00:01.000Z'), transport);
+  const first = {
+    eventId: '00000000-0000-4000-8000-000000000001',
+    occurredAt: '2026-12-02T00:00:00.000Z', code: 'runtime.javascript_error',
+  };
+  const second = {
+    eventId: '00000000-0000-4000-8000-000000000002',
+    occurredAt: first.occurredAt, code: first.code,
+  };
+  const snapshot = { type: 'support-event-log.snapshot', events: [first, second, first] };
+
+  receive(snapshot);
+  assert.equal(log.snapshot().length, 2, 'distinct IDs survive identical timestamps and codes while repeated IDs count once');
+  receive(snapshot);
+  assert.equal(log.snapshot().length, 2, 'replaying a snapshot does not recount either event');
 });
 
 test('a pre-clear shared snapshot delivered late cannot restore cleared events', () => {

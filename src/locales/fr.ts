@@ -569,7 +569,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   snippetZipHint: "Inclut tous les blocs de code correspondants, sur toutes les pages.",
   snippetZipFailed: "Impossible de créer le ZIP. Réessayez.",
   snippetWrap: "Activer le retour à la ligne",
-  projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents des onglets ThreadPack ouverts pendant la session, même après rechargement. Seuls les horaires et codes fixes sont conservés, sans texte d’erreur, donnée de projet ni trace de pile.', projectSupportNoRuntimeEvents: 'Aucun événement n’a été enregistré dans cet onglet ni reçu des autres onglets ThreadPack ouverts.', projectSupportClearEvents: 'Effacer les événements',
+  projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents des onglets ThreadPack ouverts pendant la session, même après rechargement. Un ID opaque aléatoire est stocké uniquement pour dédupliquer les événements entre onglets. Aucun texte d’erreur, donnée de projet ni trace de pile n’est enregistré.', projectSupportNoRuntimeEvents: 'Aucun événement n’a été enregistré dans cet onglet ni reçu des autres onglets ThreadPack ouverts.', projectSupportClearEvents: 'Effacer les événements',
   thirdPartyNotices: "Licences open source",
 
 };
