@@ -380,6 +380,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [recoveryImport, setRecoveryImport] = useState<RecoveryBundle | null>(null);
   const [recoveryImportPassphrase, setRecoveryImportPassphrase] = useState('');
   const [recoveryFingerprintConfirmation, setRecoveryFingerprintConfirmation] = useState('');
+  const recoveryFileReadSequence = useRef(0);
   const [confirmRevokeKeyId, setConfirmRevokeKeyId] = useState('');
   const [confirmRejectFactId, setConfirmRejectFactId] = useState('');
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
@@ -765,14 +766,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function loadRecoveryFile(file?: File) {
+    const readSequence = ++recoveryFileReadSequence.current;
+    setRecoveryImport(null);
     setRecoveryImportPassphrase('');
     setRecoveryFingerprintConfirmation('');
-    if (!file) { setRecoveryImport(null); return; }
+    if (!file) return;
     try {
       const parsed = JSON.parse(await file.text()) as RecoveryBundle;
+      if (readSequence !== recoveryFileReadSequence.current) return;
       setRecoveryImport(parsed);
       setErrorState(current => current === t.memoryTrustRecoveryFile ? '' : current);
-    } catch { setRecoveryImport(null); setError(t.memoryTrustRecoveryFile); }
+    } catch {
+      if (readSequence !== recoveryFileReadSequence.current) return;
+      setError(t.memoryTrustRecoveryFile);
+    }
   }
 
   async function restoreTrustOnDevice() {
