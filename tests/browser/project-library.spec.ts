@@ -226,7 +226,7 @@ test('project list previews the status entered during first-project setup', asyn
   await expect(project).toContainText('Preparing the first project handoff.');
 });
 
-test('project name search filters active and archived projects without showing first-project setup', async ({ page }) => {
+test('project search filters active and archived projects without showing first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('Alpha project');
@@ -239,7 +239,7 @@ test('project name search filters active and archived projects without showing f
   await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
   await expect(dialog.locator('.project-archived-item')).toContainText('Beta project');
 
-  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
   await search.fill('beta');
   await expect(dialog.locator('.project-list-item')).toHaveCount(0);
   await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
@@ -250,7 +250,7 @@ test('project name search filters active and archived projects without showing f
   await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
 
   await search.fill('no matching project');
-  await expect(dialog.locator('.project-list').getByRole('status')).toContainText('No project names match this search.');
+  await expect(dialog.locator('.project-list').getByRole('status')).toContainText('No projects match this search.');
   await expect(dialog.locator('.project-list-item')).toHaveCount(0);
   await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
@@ -275,12 +275,12 @@ test('project library search finds an active project by a partial project ID', a
   const partialId = projectId!.slice(4, 12);
   expect('Project found by identifier'.toLocaleLowerCase()).not.toContain(partialId.toLocaleLowerCase());
 
-  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
   await search.fill(partialId);
   await expect(project).toBeVisible();
 });
 
-test('project name search keeps the selected project visible when it does not match', async ({ page }) => {
+test('project search keeps the selected project visible when it does not match', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('Selected Alpha project');
@@ -293,7 +293,7 @@ test('project name search keeps the selected project visible when it does not ma
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Search Beta project' })).toBeVisible();
   await dialog.locator(`.project-list-item[data-project-id="${selectedId}"]`).click();
 
-  const search = dialog.getByRole('searchbox', { name: 'Search project names…', exact: true });
+  const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
   await search.fill('Search Beta');
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Search Beta project' })).toBeVisible();
   const selectedProject = dialog.locator(`.project-list-item[data-project-id="${selectedId}"]`);
