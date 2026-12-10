@@ -90,6 +90,43 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('canceling the live shared-file picker leaves the project disconnected without an error', async ({ page }) => {
+  await page.addInitScript(() => {
+    const browser = globalThis as unknown as { FileSystemFileHandle?: { prototype: Record<string, unknown> } };
+    if (!browser.FileSystemFileHandle) {
+      Object.defineProperty(globalThis, 'FileSystemFileHandle', { configurable: true, value: class {} });
+      browser.FileSystemFileHandle = (globalThis as unknown as { FileSystemFileHandle: { prototype: Record<string, unknown> } }).FileSystemFileHandle;
+    }
+    Object.assign(browser.FileSystemFileHandle.prototype, {
+      getFile: async () => undefined,
+      createWritable: async () => undefined,
+      queryPermission: async () => 'granted',
+      requestPermission: async () => 'granted',
+    });
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      configurable: true,
+      value: async () => { throw new DOMException('The user canceled the file picker.', 'AbortError'); },
+    });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Picker cancellation project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const sharedState = dialog.getByLabel('Connect live local state');
+  await expect(sharedState).toHaveAttribute('aria-busy', 'false');
+  const connectButton = sharedState.getByRole('button', { name: 'Connect live local state', exact: true });
+  await expect(connectButton).toBeEnabled();
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 5_000 });
+  await connectButton.click();
+  await expect(connectButton).toBeEnabled();
+
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.toast.toast-error')).toHaveCount(0);
+  await expect(sharedState).toContainText('Choose a new empty file in a location you control.');
+  await expect(sharedState).not.toContainText('Shared file is current.');
+});
+
 test('a failed interrupted-restore checkpoint read can be retried without closing the project library', async ({ page }) => {
   await page.goto('/');
   await openProjects(page);

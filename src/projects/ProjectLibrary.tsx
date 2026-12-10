@@ -104,6 +104,10 @@ function isReleasableTaskClaim(claim: ProjectTaskClaim | undefined): claim is Pr
   return !!claim && (claim.state === 'active' || claim.state === 'task-ineligible') && (claim.expiresAt ?? 0) > Date.now();
 }
 
+function isAbortError(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && 'name' in value && value.name === 'AbortError';
+}
+
 function proposalRevokeSnapshot(proposal: ProjectUpdateProposal): string {
   // Explicit tuples bind the reviewed content and history without depending on
   // object property order or treating a client-provided fingerprint as trust.
@@ -1043,7 +1047,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const projectId = selectedProject.id;
     const suggestedName = `threadpack-shared-${projectId.slice(0, 8)}.jsonl`;
     void run('shared-connect', async () => {
-      const handle = await picker.call(window, { suggestedName, types: [{ description: 'ThreadPack project state', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
+      let handle: FileSystemFileHandle;
+      try {
+        handle = await picker.call(window, { suggestedName, types: [{ description: 'ThreadPack project state', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
+      } catch (value) {
+        if (isAbortError(value)) return;
+        throw value;
+      }
       const status = await connectSharedProjectBackup(projectId, handle as SharedProjectFileHandle);
       showSharedStatus(scope, status);
       if (status.state !== 'current') setError(t.projectSharedFailed);
@@ -1080,7 +1090,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }).showOpenFilePicker;
     if (!supportsLocalFilePicker('showOpenFilePicker') || !picker) { setError(t.projectSharedUnsupported); return; }
     void run('inbox-connect', async () => {
-      const [handle] = await picker.call(window, { multiple: false, types: [{ description: 'ThreadPack update inbox', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
+      let handles: FileSystemFileHandle[];
+      try {
+        handles = await picker.call(window, { multiple: false, types: [{ description: 'ThreadPack update inbox', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
+      } catch (value) {
+        if (isAbortError(value)) return;
+        throw value;
+      }
+      const [handle] = handles;
       if (!handle) return;
       const result = await connectSharedProjectInbox(scope.projectId, handle as SharedProjectFileHandle);
       if (!currentSelection(scope)) return;
