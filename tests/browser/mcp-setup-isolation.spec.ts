@@ -193,13 +193,20 @@ test('MCP registry refresh clears resolved credential and revocation errors', as
         revokeProjectClient: () => Promise<unknown>;
       };
     };
+    let failFirstRegistryRead = true;
     state.threadpackHost = {
       getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
-      listProjectClients: async projectId => ({ status: 'selected', clients: [{
-        maskedId: 'cl••••nt', projectId, clientHandle: 'A'.repeat(43),
-        permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
-        createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null,
-      }] }),
+      listProjectClients: async projectId => {
+        if (failFirstRegistryRead) {
+          failFirstRegistryRead = false;
+          throw new Error('synthetic registry read failure');
+        }
+        return { status: 'selected', clients: [{
+          maskedId: 'cl••••nt', projectId, clientHandle: 'A'.repeat(43),
+          permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+          createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null,
+        }] };
+      },
       issueProjectClient: async () => { throw new Error('synthetic issue failure'); },
       revokeProjectClient: async () => { throw new Error('synthetic revoke failure'); },
     };
@@ -209,6 +216,9 @@ test('MCP registry refresh clears resolved credential and revocation errors', as
   await createProject(dialog, 'MCP registry retry feedback project');
   const guide = await openGuide(dialog);
   await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await expect(guide.getByRole('alert').filter({ hasText: 'Could not read this registry' })).toBeVisible();
+  await guide.getByRole('button', { name: 'Select registry again', exact: true }).click();
+  await expect(guide.locator('.mcp-registry-client')).toBeVisible();
 
   await guide.getByLabel('New client ID', { exact: true }).fill('retry-client');
   await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
