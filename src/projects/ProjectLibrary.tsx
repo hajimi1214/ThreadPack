@@ -977,6 +977,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (!currentSelection(scope)) return;
       setClaimReleaseConfirmation(null);
       try { await refreshTaskClaims(scope); }
+      catch { /* Keep the scoped task-list retry available and still refresh shared backup status. */ }
       finally { if (currentSelection(scope)) restoreTaskClaimReleaseFocus(true); }
       const status = await refreshProjectMetadata(scope.projectId);
       if (!currentSelection(scope)) return;

@@ -384,6 +384,42 @@ test('MCP task claims and results flow through shared project review', async ({ 
 
   await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
   const releaseConfirmation = coordination.getByRole('group', { name: 'Release claim', exact: true });
+  await page.evaluate(() => {
+    const originalAdd = IDBObjectStore.prototype.add;
+    const originalGetAll = IDBIndex.prototype.getAll;
+    let injected = false;
+    let failClaimRefresh = false;
+    IDBObjectStore.prototype.add = function (...args: Parameters<IDBObjectStore['add']>) {
+      const request = Reflect.apply(originalAdd, this, args) as IDBRequest<IDBValidKey>;
+      const value = args[0];
+      if (!injected && this.name === 'claims' && typeof value === 'object' && value !== null
+        && 'action' in value && value.action === 'released') {
+        injected = true;
+        this.transaction.addEventListener('complete', () => { failClaimRefresh = true; }, { once: true });
+        IDBObjectStore.prototype.add = originalAdd;
+      }
+      return request;
+    };
+    IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+      if (failClaimRefresh && this.objectStore.name === 'claims') {
+        failClaimRefresh = false;
+        IDBIndex.prototype.getAll = originalGetAll;
+        throw new DOMException('synthetic post-release claim refresh failure', 'UnknownError');
+      }
+      return Reflect.apply(originalGetAll, this, args);
+    };
+  });
+  await releaseConfirmation.getByRole('button', { name: 'Confirm release', exact: true }).click();
+  await expect(coordination).toContainText('Released by the local project user', { timeout: 30_000 });
+  await expect(library.locator('.project-error[role="alert"]')).toHaveCount(0);
+  const reclaimedAfterRefreshFailure = await callTool('threadpack_project_claim_task', {
+    idempotencyKey: 'codex-reclaim-after-refresh-failure', action: 'claim', taskId, leaseSeconds: 300,
+  });
+  expect(reclaimedAfterRefreshFailure.status).toBe('recorded');
+  lease = reclaimedAfterRefreshFailure;
+  await expect(coordination).toContainText('Claim active');
+
+  await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
   await expect(releaseConfirmation).toContainText('Release the active claim held by codex-local?');
   await page.evaluate(() => {
     const originalAdd = IDBObjectStore.prototype.add;
