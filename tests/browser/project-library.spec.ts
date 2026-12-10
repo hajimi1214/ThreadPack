@@ -1171,6 +1171,52 @@ test('an archived project can download its backup without being restored', async
   expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
 });
 
+test('a stale archived project restore refreshes the library without a generic error', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Stale restore alpha');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const alphaId = await dialog.locator('.project-list-item').filter({ hasText: 'Stale restore alpha' }).getAttribute('data-project-id');
+  expect(alphaId).toBeTruthy();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Stale restore beta');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const betaId = await dialog.locator('.project-list-item').filter({ hasText: 'Stale restore beta' }).getAttribute('data-project-id');
+  expect(betaId).toBeTruthy();
+
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  await dialog.locator(`.project-list-item[data-project-id="${betaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+
+  const archived = dialog.getByRole('region', { name: 'Archived projects', exact: true });
+  const staleAlpha = archived.locator(`.project-archived-item[data-project-id="${alphaId}"]`);
+  const archivedBeta = archived.locator(`.project-archived-item[data-project-id="${betaId}"]`);
+  await expect(staleAlpha).toBeVisible();
+  await expect(archivedBeta).toBeVisible();
+
+  const otherPage = await page.context().newPage();
+  try {
+    await otherPage.goto('/');
+    const otherDialog = await openProjects(otherPage);
+    const otherArchived = otherDialog.getByRole('region', { name: 'Archived projects', exact: true });
+    await otherArchived.locator(`.project-archived-item[data-project-id="${alphaId}"]`)
+      .getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(otherDialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+    await expect(otherArchived.locator(`.project-archived-item[data-project-id="${alphaId}"]`)).toHaveCount(0);
+
+    // The original tab deliberately keeps its stale archived row until its Restore action runs.
+    await expect(staleAlpha).toBeVisible();
+    await staleAlpha.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+    await expect(archived.locator(`.project-archived-item[data-project-id="${alphaId}"]`)).toHaveCount(0);
+    await expect(archivedBeta).toBeVisible();
+    await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
+  } finally {
+    await otherPage.close();
+  }
+});
+
 test('archived project deletion stays bound to the selected project and offers backup escape', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

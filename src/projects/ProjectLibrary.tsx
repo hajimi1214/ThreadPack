@@ -1490,7 +1490,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function restoreArchiveItem(projectId: string) {
     void run('restore-archived-project', async () => {
-      const project = await restoreArchivedProject(projectId);
+      let project: ProjectRecord;
+      try { project = await restoreArchivedProject(projectId); }
+      catch (value) {
+        if (!(value instanceof Error) || value.message !== 'This archived project is unavailable.') throw value;
+        setConfirmDeleteArchivedProjectId(current => current === projectId ? '' : current);
+        await loadProjectLists();
+        return;
+      }
       setConfirmDeleteArchivedProjectId(current => current === projectId ? '' : current);
       await refreshProjects(project.id);
       notify(t.projectArchiveRestored);
