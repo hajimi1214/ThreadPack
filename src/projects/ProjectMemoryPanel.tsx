@@ -1388,8 +1388,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         savedCount++;
       }
       if (saveFailed) {
-        if (savedCount === 0) throw saveFailure;
         if (!isOperationCurrent() || aiUserCancelled.current) return;
+        if (savedCount === 0) {
+          setError(diagnosticMessage(saveFailure, t.memorySaveFailed));
+          return;
+        }
         const refreshedSequence = await refreshMemory();
         if (refreshedSequence === null || refreshedSequence !== memoryReadSequence.current
           || operationScopeKey !== memoryReadScopeRef.current || aiUserCancelled.current) return;

@@ -1252,6 +1252,61 @@ test('AI extraction shows and counts proposals saved before a later proposal wri
   expect(routeError).toBe('');
 });
 
+test('AI extraction does not mislabel a first proposal write failure as an AI request error', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await importConversation(page, 'ai-first-save-failure.json', 'The project must retain original evidence.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+
+  let routeError = '';
+  await page.route('**/v1/chat/completions', async route => {
+    try {
+      const body = route.request().postDataJSON() as { messages: { content: string }[] };
+      const prompt = body.messages.at(-1)!.content;
+      const input = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+        evidenceMessages: { sessionId: string; version: number; messageId: string }[];
+      };
+      const source = input.evidenceMessages[0]!;
+      await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [
+        { category: 'constraint', topic: 'Evidence retention', statement: 'The project must retain original evidence.',
+          evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId,
+            quote: 'The project must retain original evidence.' }] },
+      ] }) } }] } });
+    } catch (value) {
+      routeError = value instanceof Error ? value.message : String(value);
+      await route.fulfill({ status: 500, body: '{}' });
+    }
+  });
+  await page.evaluate(() => {
+    const prototype = IDBObjectStore.prototype;
+    const originalAdd = prototype.add;
+    let memoryAdds = 0;
+    prototype.add = function (value: unknown, key?: IDBValidKey) {
+      if (this.name === 'memory' && ++memoryAdds === 1) {
+        prototype.add = originalAdd;
+        throw new Error('synthetic first AI proposal write failure');
+      }
+      return Reflect.apply(originalAdd, this, key === undefined ? [value] : [value, key]);
+    };
+  });
+
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('test-model');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('first-save-failure-test-key');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+
+  const saveError = dialog.locator('.project-memory .project-error[role="alert"]');
+  await expect(saveError).toContainText('synthetic first AI proposal write failure');
+  await expect(saveError).not.toContainText('The AI request failed.');
+  await expect(dialog.locator('.memory-fact.proposed')).toHaveCount(0);
+  expect(routeError).toBe('');
+});
+
 test('canceling AI extraction keeps the selected session and in-memory API key without saving proposals', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'ai-cancel-evidence.json', 'The local session remains selected after extraction is canceled.');
