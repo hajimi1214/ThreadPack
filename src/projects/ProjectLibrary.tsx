@@ -1128,7 +1128,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       proposalReviewFocus.current = reviewed?.status === decision
         && reviewed.auditHistory.some(entry => entry.action === decision && entry.status === decision)
         ? { ...scope, proposalId: proposal.id, decision } : null;
-      await refreshTaskClaims(scope);
+      try { await refreshTaskClaims(scope); }
+      catch { /* Keep the scoped task-list retry available after the proposal review succeeds. */ }
       await refreshProjectMetadata(scope.projectId);
       notify(decision === 'accepted'
         ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict

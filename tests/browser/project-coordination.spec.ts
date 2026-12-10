@@ -487,7 +487,54 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
   const proposalId = await candidate.getAttribute('data-proposal-id');
   expect(proposalId).toBeTruthy();
+  await page.evaluate(targetProposalId => {
+    const originalPut = IDBObjectStore.prototype.put;
+    const originalGetAll = IDBIndex.prototype.getAll;
+    let reviewCommitted = false;
+    let failNextClaimRead = false;
+    IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
+      const request = Reflect.apply(originalPut, this, args) as IDBRequest<IDBValidKey>;
+      const value = args[0] as { id?: string; status?: string };
+      if (!reviewCommitted && this.name === 'updates' && value.id === targetProposalId && value.status === 'accepted') {
+        reviewCommitted = true;
+        this.transaction.addEventListener('complete', () => { failNextClaimRead = true; }, { once: true });
+        IDBObjectStore.prototype.put = originalPut;
+      }
+      return request;
+    };
+    IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+      if (failNextClaimRead && this.objectStore.name === 'claims') {
+        failNextClaimRead = false;
+        IDBIndex.prototype.getAll = originalGetAll;
+        (window as unknown as { __proposalReviewClaimReadFailure?: boolean }).__proposalReviewClaimReadFailure = true;
+        throw new DOMException('synthetic post-review claim refresh failure', 'UnknownError');
+      }
+      return Reflect.apply(originalGetAll, this, args);
+    };
+  }, proposalId!);
   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await expect(library.locator('[data-testid="project-task-claims-failed"]'))
+    .toContainText('Unable to load this project’s task claims.');
+  await expect(library.locator('[data-testid="project-task-claims-retry"]')).toBeVisible();
+  await expect(library.locator('.project-error[role="alert"]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __proposalReviewClaimReadFailure?: boolean })
+    .__proposalReviewClaimReadFailure)).toBe(true);
+  const acceptedProposalStatus = await page.evaluate(async ({ projectId, id }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readonly');
+      const get = transaction.objectStore('updates').get(`${projectId}\0${id}`);
+      return await new Promise<string | undefined>((resolve, reject) => {
+        get.onsuccess = () => resolve((get.result as { status?: string } | undefined)?.status);
+        get.onerror = () => reject(get.error);
+      });
+    } finally { db.close(); }
+  }, { projectId: projectRecord!.projectId!, id: proposalId! });
+  expect(acceptedProposalStatus).toBe('accepted');
   const proposalHistory = library.locator(`.project-update-history-item[data-proposal-id="${proposalId}"]`);
   await expect(proposalHistory).toContainText('accepted');
   await expect(proposalHistory).toBeFocused();
