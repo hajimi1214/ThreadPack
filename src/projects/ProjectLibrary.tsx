@@ -474,7 +474,6 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function showProposals(scope: ProjectSelectionScope, proposals: ProjectUpdateProposal[]) {
     if (currentSelection(scope)) {
       setProposalSnapshot({ ...scope, proposals });
-      setProposalReadFailureScope('');
     }
   }
 
@@ -484,7 +483,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBusy('proposal-read');
     setError('');
     try {
-      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
+      const proposals = await listProjectUpdateProposals(scope.projectId);
+      if (!currentSelection(scope)) return;
+      showProposals(scope, proposals);
+      setProposalReadFailureScope('');
     } catch {
       if (currentSelection(scope)) setProposalReadFailureScope(JSON.stringify([scope.projectId, scope.generation]));
     } finally { setBusy(''); }
