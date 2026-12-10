@@ -223,6 +223,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
   const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
+  const [proposalReadFailureScope, setProposalReadFailureScope] = useState('');
   const [proposalRevokeConfirmation, setProposalRevokeConfirmation] = useState<ProposalRevokeConfirmation | null>(null);
   const proposalRevokeQuestionId = useId();
   const proposalRevokeCancel = useRef<HTMLButtonElement>(null);
@@ -275,7 +276,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
-    ? proposalSnapshot.proposals : [];
+    && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration]) ? proposalSnapshot.proposals : [];
+  const proposalReadFailed = proposalReadFailureScope === JSON.stringify([selectedProjectId, selectionGeneration]);
   const proposalRevokeTarget = proposalRevokeConfirmation?.projectId === selectedProjectId
     ? scopedProposals.find(proposal => matchesProposalRevoke(proposal, proposalRevokeConfirmation)) : undefined;
   const proposalRevokeVisible = !!proposalRevokeTarget;
@@ -470,7 +472,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function showProposals(scope: ProjectSelectionScope, proposals: ProjectUpdateProposal[]) {
-    if (currentSelection(scope)) setProposalSnapshot({ ...scope, proposals });
+    if (currentSelection(scope)) {
+      setProposalSnapshot({ ...scope, proposals });
+      setProposalReadFailureScope('');
+    }
+  }
+
+  async function retryProposalRead() {
+    if (busy || !selectedProjectId || !proposalReadFailed) return;
+    const scope = { ...selectionScopeRef.current };
+    setBusy('proposal-read');
+    setError('');
+    try {
+      showProposals(scope, await listProjectUpdateProposals(scope.projectId));
+    } catch {
+      if (currentSelection(scope)) setProposalReadFailureScope(JSON.stringify([scope.projectId, scope.generation]));
+    } finally { setBusy(''); }
   }
 
   function updateSelectedProject(projectId: string) {
@@ -1121,13 +1138,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('proposal-review', async () => {
       const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision);
       if (!currentSelection(scope)) return;
-      const nextProposals = await listProjectUpdateProposals(scope.projectId);
-      if (!currentSelection(scope)) return;
-      showProposals(scope, nextProposals);
-      const reviewed = nextProposals.find(candidate => candidate.id === proposal.id && candidate.projectId === scope.projectId);
-      proposalReviewFocus.current = reviewed?.status === decision
-        && reviewed.auditHistory.some(entry => entry.action === decision && entry.status === decision)
-        ? { ...scope, proposalId: proposal.id, decision } : null;
+      try {
+        const nextProposals = await listProjectUpdateProposals(scope.projectId);
+        if (!currentSelection(scope)) return;
+        showProposals(scope, nextProposals);
+        const reviewed = nextProposals.find(candidate => candidate.id === proposal.id && candidate.projectId === scope.projectId);
+        proposalReviewFocus.current = reviewed?.status === decision
+          && reviewed.auditHistory.some(entry => entry.action === decision && entry.status === decision)
+          ? { ...scope, proposalId: proposal.id, decision } : null;
+      } catch {
+        if (!currentSelection(scope)) return;
+        proposalReviewFocus.current = null;
+        setProposalReadFailureScope(JSON.stringify([scope.projectId, scope.generation]));
+      }
       try { await refreshTaskClaims(scope); }
       catch { /* Keep the scoped task-list retry available after the proposal review succeeds. */ }
       await refreshProjectMetadata(scope.projectId);
@@ -1993,6 +2016,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <button className="button secondary small" type="button" disabled={taskClaimsPage.page + 1 >= taskClaimsPage.pageCount}
               onClick={() => setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page + 1 })}>{t.next}</button>
           </nav>}
+        </section>}
+        {proposalReadFailed && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
+          <h4>{t.projectUpdateInbox}</h4><p role="alert" data-testid="project-proposals-read-failed">{t.projectStorageError}</p>
+          <button className="button secondary small" data-testid="project-proposals-read-retry" disabled={!!busy}
+            onClick={() => void retryProposalRead()}><RefreshCw size={13} />{t.projectSessionRetry}</button>
         </section>}
         {scopedProposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>
