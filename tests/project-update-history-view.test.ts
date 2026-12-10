@@ -6,6 +6,17 @@ import {
   PROJECT_UPDATE_HISTORY_PAGE_SIZE,
   searchProjectUpdateHistory,
 } from '../src/projects/proposal-history-view';
+import { dictionary } from '../src/i18n';
+
+const historyLabels = (lang: 'en' | 'zh') => {
+  const t = dictionary(lang);
+  return {
+    actions: { submitted: t.projectUpdateSubmitted, 'review-started': t.projectUpdateReviewStarted,
+      edited: t.projectUpdateEdited, accepted: t.projectUpdateAccept, rejected: t.projectUpdateReject,
+      revoked: t.projectUpdateRevocation, 'review-reopened': t.projectUpdateReopened },
+    actorUser: t.projectUpdateActorUser, actorClient: t.projectUpdateActorClient,
+  };
+};
 
 function proposal(id: string, status: ProjectUpdateProposal['status'], fields: Partial<ProjectUpdateProposal> = {}): ProjectUpdateProposal {
   return {
@@ -33,7 +44,7 @@ test('history search excludes pending and reviewing proposals while preserving c
   const accepted = proposal('accepted', 'accepted');
   const rejected = proposal('rejected', 'rejected');
 
-  assert.deepEqual(searchProjectUpdateHistory([pending, reviewing, accepted, rejected], '', 'en'), [accepted, rejected]);
+  assert.deepEqual(searchProjectUpdateHistory([pending, reviewing, accepted, rejected], '', 'en', historyLabels('en')), [accepted, rejected]);
 });
 
 test('history search matches every user-visible searchable field', () => {
@@ -43,11 +54,11 @@ test('history search matches every user-visible searchable field', () => {
   const id = proposal('proposal-id', 'accepted');
   const evidence = proposal('evidence', 'rejected', { evidenceReference: 'ticket-4821' });
 
-  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'backup', 'en'), [topic]);
-  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'archive offline', 'en'), [statement]);
-  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'reviewbot', 'en'), [client]);
-  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'PROPOSAL-ID', 'en'), [id]);
-  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'ticket-4821', 'en'), [evidence]);
+  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'backup', 'en', historyLabels('en')), [topic]);
+  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'archive offline', 'en', historyLabels('en')), [statement]);
+  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'reviewbot', 'en', historyLabels('en')), [client]);
+  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'PROPOSAL-ID', 'en', historyLabels('en')), [id]);
+  assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'ticket-4821', 'en', historyLabels('en')), [evidence]);
 });
 
 test('history search includes edited candidate snapshots retained in audit history', () => {
@@ -59,9 +70,9 @@ test('history search includes edited candidate snapshots retained in audit histo
     } }],
   });
 
-  assert.deepEqual(searchProjectUpdateHistory([edited], 'original topic', 'en'), [edited]);
-  assert.deepEqual(searchProjectUpdateHistory([edited], 'original statement', 'en'), [edited]);
-  assert.deepEqual(searchProjectUpdateHistory([edited], 'original-reference', 'en'), [edited]);
+  assert.deepEqual(searchProjectUpdateHistory([edited], 'original topic', 'en', historyLabels('en')), [edited]);
+  assert.deepEqual(searchProjectUpdateHistory([edited], 'original statement', 'en', historyLabels('en')), [edited]);
+  assert.deepEqual(searchProjectUpdateHistory([edited], 'original-reference', 'en', historyLabels('en')), [edited]);
 });
 
 test('history search includes visible status, audit action, actor, task links and evidence quotes', () => {
@@ -74,8 +85,10 @@ test('history search includes visible status, audit action, actor, task links an
 
   for (const query of ['revoked', 'accepted', 'mcp-client', 'old-client', 'task-linked', 'claim-linked',
     'old quotation', 'historical-task', 'historical-claim']) {
-    assert.deepEqual(searchProjectUpdateHistory([historical], query, 'en'), [historical], query);
+    assert.deepEqual(searchProjectUpdateHistory([historical], query, 'en', historyLabels('en')), [historical], query);
   }
+  assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateAccept, 'zh', historyLabels('zh')), [historical]);
+  assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateActorClient, 'zh', historyLabels('zh')), [historical]);
 });
 
 test('history search trims, NFKC-normalizes and case-folds the query without reordering results', () => {
@@ -84,7 +97,7 @@ test('history search trims, NFKC-normalizes and case-folds the query without reo
   const third = proposal('third', 'revoked', { client: 'RESTORE-BOT' });
   const unrelated = proposal('unrelated', 'accepted', { topic: 'Archive Plan' });
 
-  assert.deepEqual(searchProjectUpdateHistory([first, second, third, unrelated], '  ＲＥＳＴＯＲＥ  ', 'en'), [first, second, third]);
+  assert.deepEqual(searchProjectUpdateHistory([first, second, third, unrelated], '  ＲＥＳＴＯＲＥ  ', 'en', historyLabels('en')), [first, second, third]);
 });
 
 test('history pagination keeps exact page boundaries and source order', () => {

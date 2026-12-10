@@ -285,8 +285,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalHistoryQuery = proposalHistorySearch?.scope === proposalHistoryScope ? proposalHistorySearch.query : '';
   const proposalHistoryPageScope = JSON.stringify([proposalHistoryScope, lang, proposalHistoryQuery]);
   const proposalHistoryRowsAll = useMemo(() => scopedProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'), [scopedProposals]);
-  const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(scopedProposals, proposalHistoryQuery, lang),
-    [scopedProposals, proposalHistoryQuery, lang]);
+  const proposalHistoryActionLabels = {
+    submitted: t.projectUpdateSubmitted, 'review-started': t.projectUpdateReviewStarted, edited: t.projectUpdateEdited,
+    accepted: t.projectUpdateAccept, rejected: t.projectUpdateReject, revoked: t.projectUpdateRevocation,
+    'review-reopened': t.projectUpdateReopened,
+  };
+  const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(scopedProposals, proposalHistoryQuery, lang, {
+    actions: proposalHistoryActionLabels, actorUser: t.projectUpdateActorUser, actorClient: t.projectUpdateActorClient,
+  }), [scopedProposals, proposalHistoryQuery, lang, t.projectUpdateActorUser, t.projectUpdateActorClient,
+    t.projectUpdateSubmitted, t.projectUpdateReviewStarted, t.projectUpdateEdited, t.projectUpdateAccept,
+    t.projectUpdateReject, t.projectUpdateRevocation, t.projectUpdateReopened]);
   const requestedProposalHistoryPage = proposalHistoryPageSelection?.scope === proposalHistoryPageScope
     ? proposalHistoryPageSelection.page : 0;
   const proposalHistoryPage = paginateProjectUpdateHistory(proposalHistoryMatches, requestedProposalHistoryPage);
