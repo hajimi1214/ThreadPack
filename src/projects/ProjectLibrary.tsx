@@ -1967,7 +1967,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           })}
         </section>}
         {!!projectNameQuery && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
-          && <p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>}
+          && <><p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>
+            <button type="button" className="text-button" onClick={() => setProjectSearch('')}>{t.clearFilters}</button></>}
       </section>
       {selectedProject && <section className="project-detail">
         <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={downloadBackup}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>

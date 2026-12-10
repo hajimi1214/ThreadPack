@@ -204,6 +204,12 @@ test('project name search filters active and archived projects without showing f
   await expect(dialog.locator('.project-list-item')).toHaveCount(0);
   await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+
+  await search.fill('no matching project');
+  await dialog.locator('.project-list').getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(search).toHaveValue('');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
 });
 
 test('project library search finds an active project by a partial project ID', async ({ page }) => {
