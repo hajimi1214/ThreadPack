@@ -229,6 +229,7 @@ test('MCP unknown credential outcome can be recovered by rereading the registry 
   await readAgain.click();
 
   await expect(unknownOutcome).toHaveCount(0);
+  await expect(guide.getByRole('status')).toContainText('A one-time token cannot be recovered');
   await expect(guide.locator('.mcp-registry-client').filter({ hasText: 'cl••••nt' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as Window & { mcpUnknownRegistryReads: number }).mcpUnknownRegistryReads)).toBe(2);
   expect(await page.evaluate(() => (window as unknown as Window & { mcpUnknownIssueCalls: number }).mcpUnknownIssueCalls)).toBe(1);

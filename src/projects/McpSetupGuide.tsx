@@ -141,7 +141,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [managedCandidateUpdates, setManagedCandidateUpdates] = useState(false);
   const [managedTaskCoordination, setManagedTaskCoordination] = useState(false);
   const [permissionEdit, setPermissionEdit] = useState<{ projectId: string; clientHandle: string; candidateUpdates: boolean; taskCoordination: boolean } | null>(null);
-  const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate' | 'permissions'; status: 'pending' | 'success' | 'unknown' | 'error' } | null>(null);
+  const [credentialAction, setCredentialAction] = useState<{ projectId: string; operation: 'issue' | 'rotate' | 'permissions'; status: 'pending' | 'success' | 'unknown' | 'reconciled' | 'error' } | null>(null);
   const registryActionPending = useRef(false);
   const registryRequest = useRef(0);
   const setupDetails = useRef<HTMLDetailsElement>(null);
@@ -274,7 +274,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       if (isRecord(response) && response.status === 'cancelled') { setRegistryState(null); return; }
       const clients = projectClientSummaries(response, projectId);
       setRegistryState({ projectId, status: 'ready', clients });
-      setCredentialAction(current => current?.projectId === projectId && current.status === 'unknown' ? null : current);
+      setCredentialAction(current => current?.projectId === projectId && current.status === 'unknown'
+        ? { ...current, status: 'reconciled' } : current);
     } catch {
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       setRegistryState({ projectId, status: 'error', clients: [] });
@@ -687,6 +688,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {credentialAction?.projectId === projectId && credentialAction.status === 'success' && credentialAction.operation === 'permissions'
           && <p className="mcp-registry-message" role="status">{t.mcpRegistryPermissionsSuccess}</p>}
         {credentialAction?.projectId === projectId && credentialAction.status === 'unknown' && <p className="mcp-registry-message" role="alert">{credentialAction.operation === 'permissions' ? t.mcpRegistryPermissionsUnknown : t.mcpRegistryOutcomeUnknown}</p>}
+        {credentialAction?.projectId === projectId && credentialAction.status === 'reconciled' && <p className="mcp-registry-message" role="status">{credentialAction.operation === 'permissions' ? t.mcpRegistryPermissionsReconciled : t.mcpRegistryCredentialReconciled}</p>}
         {credentialAction?.projectId === projectId && credentialAction.status === 'error' && <p className="mcp-registry-message" role="alert">{credentialAction.operation === 'permissions' ? t.mcpRegistryPermissionsFailed : t.mcpRegistryCredentialFailed}</p>}
       </section>
       <fieldset className="mcp-setup-permissions">
