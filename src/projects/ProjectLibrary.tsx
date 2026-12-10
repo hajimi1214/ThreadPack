@@ -2109,7 +2109,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectUpdateHistory}</h4>
           <label className="project-search"><Search size={14} /><input type="search" maxLength={1000}
             aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
-            disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)} /></label>
+            disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); changeProposalHistorySearch(''); } }} /></label>
           <p className="project-session-range" role="status" aria-live="polite">{t.projectUpdateHistoryCount
             .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
