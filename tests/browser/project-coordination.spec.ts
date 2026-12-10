@@ -424,6 +424,36 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(savedSource).toContainText(`Message ${resultMessage.id}`);
   await expect(savedSource).toContainText('This citation has no retained revision fingerprint.');
   await expect(savedSource.locator('pre')).toContainText('Restore fixture verification completed successfully.');
+
+  await callTool('threadpack_project_submit_update', {
+    idempotencyKey: 'codex-reopen-review', sessionId: session.id, sessionVersion: session.currentVersion,
+    messageId: resultMessage.id, evidenceQuote: 'Restore fixture verification completed successfully.',
+    category: 'decision', topic: 'Log retention', statement: 'Keep project logs for 30 days.',
+  }, false);
+  await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
+  const rejectedCandidate = library.locator('.project-update-item').filter({ hasText: 'Keep project logs for 30 days.' });
+  await expect(rejectedCandidate).toContainText('Keep project logs for 30 days.', { timeout: 30_000 });
+  const rejectedProposalId = await rejectedCandidate.getAttribute('data-proposal-id');
+  expect(rejectedProposalId).toBeTruthy();
+  await rejectedCandidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  const rejectedHistory = library.locator(`.project-update-history-item[data-proposal-id="${rejectedProposalId}"]`);
+  await expect(rejectedHistory).toContainText('rejected');
+  await rejectedHistory.getByRole('button', { name: 'Reopen review', exact: true }).click();
+  const reopenedCandidate = library.locator(`.project-update-item[data-proposal-id="${rejectedProposalId}"]`);
+  await expect(reopenedCandidate).toContainText('Keep project logs for 30 days.');
+  const reopenedRecords = (await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile()))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { id?: string; status?: string; auditHistory?: { action: string }[] } });
+  const reopenedRecord = reopenedRecords.find(record => record.type === 'update' && record.data?.id === rejectedProposalId)?.data;
+  expect(reopenedRecord?.status).toBe('pending');
+  expect(reopenedRecord?.auditHistory?.map(entry => entry.action)).toContain('rejected');
+  expect(reopenedRecord?.auditHistory?.map(entry => entry.action)).toContain('review-reopened');
+  await reopenedCandidate.getByRole('button', { name: 'Edit candidate', exact: true }).click();
+  const reopenedEdit = reopenedCandidate.locator('.project-update-edit');
+  await reopenedEdit.getByRole('textbox', { name: 'Topic', exact: true }).fill('Log retention follow-up');
+  await reopenedEdit.getByRole('textbox', { name: 'Candidate statement', exact: true }).fill('Keep project logs for 45 days.');
+  await reopenedEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
+  await expect(reopenedCandidate).toContainText('Keep project logs for 45 days.');
+
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
   await expect(originalFact).toContainText('Needs review');

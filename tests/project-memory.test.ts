@@ -8,8 +8,8 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry, visibleProjectTaskClaimEvents } from '../src/projects/store';
-import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
+import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, visibleProjectTaskClaimEvents } from '../src/projects/store';
+import type { ProjectMemoryFact, ProjectTaskClaimEvent, ProjectUpdateAction, ProjectUpdateProposal, ProjectUpdateStatus } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
   const defaults: ProjectMemoryFact = {
@@ -23,6 +23,57 @@ function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'i
   };
   return Object.assign(defaults, overrides);
 }
+
+function updateProposal(overrides: Partial<ProjectUpdateProposal> = {}): ProjectUpdateProposal {
+  const snapshot = { category: 'decision' as const, topic: 'Retention', statement: 'Keep logs for 30 days.',
+    evidenceReference: 'session v1', evidenceQuote: 'Keep logs for 30 days.', sessionId: 'session',
+    sessionVersion: 1, messageId: 'message-1' };
+  const audit = (action: ProjectUpdateAction, status: ProjectUpdateStatus, changedAt: number, actor: 'mcp-client' | 'user' = 'user') => ({
+    action, status, changedAt, actor, ...(actor === 'mcp-client' ? { clientClaim: 'test-client' } : {}), snapshot,
+  });
+  return {
+    key: 'project\0proposal-1', id: 'proposal-1', projectId: 'project', client: 'test-client', idempotencyKey: 'submit-1',
+    sessionId: 'session', sessionVersion: 1, messageId: 'message-1', category: 'decision', topic: 'Retention',
+    statement: 'Keep logs for 30 days.', evidenceReference: snapshot.evidenceReference, evidenceQuote: snapshot.evidenceQuote,
+    status: 'rejected', statusHistory: [
+      { status: 'pending', changedAt: 1 }, { status: 'reviewing', changedAt: 2 }, { status: 'rejected', changedAt: 3 },
+    ],
+    auditHistory: [audit('submitted', 'pending', 1, 'mcp-client'), audit('review-started', 'reviewing', 2), audit('rejected', 'rejected', 3)],
+    createdAt: 1, reviewedAt: 3, ...overrides,
+  };
+}
+
+test('rejected candidate reopening appends audited pending state and respects its review history capacity', () => {
+  const proposal = updateProposal();
+  const changedAt = reopenRejectedProposalRecord(proposal, 10);
+
+  assert.equal(proposal.status, 'pending');
+  assert.equal(proposal.reviewedAt, undefined);
+  assert.deepEqual(proposal.statusHistory.map(change => change.status), ['pending', 'reviewing', 'rejected', 'pending']);
+  assert.deepEqual(proposal.auditHistory.map(entry => entry.action), ['submitted', 'review-started', 'rejected', 'review-reopened']);
+  assert.equal(proposal.auditHistory.at(-1)?.actor, 'user');
+  assert.equal(proposal.auditHistory.at(-1)?.status, 'pending');
+  assert.ok(changedAt > 3);
+
+  const accepted = updateProposal({ status: 'accepted', acceptedFactId: 'fact-1' });
+  const acceptedBefore = structuredClone(accepted);
+  assert.throws(() => reopenRejectedProposalRecord(accepted), /Only a rejected project update/);
+  assert.deepEqual(accepted, acceptedBefore);
+
+  const statusLimit = updateProposal({ statusHistory: Array.from({ length: 98 }, (_, index) => ({ status: 'rejected', changedAt: index + 1 })) });
+  const statusLimitBefore = structuredClone(statusLimit);
+  assert.throws(() => reopenRejectedProposalRecord(statusLimit), /supported history limit/);
+  assert.deepEqual(statusLimit, statusLimitBefore);
+
+  const auditLimit = updateProposal({ auditHistory: Array.from({ length: 198 }, (_, index) => ({
+    action: 'rejected', actor: 'user', status: 'rejected', changedAt: index + 1,
+    snapshot: { category: 'decision', topic: 'Retention', statement: 'Keep logs for 30 days.', evidenceReference: 'session v1',
+      evidenceQuote: 'Keep logs for 30 days.', sessionId: 'session', sessionVersion: 1, messageId: 'message-1' },
+  })) });
+  const auditLimitBefore = structuredClone(auditLimit);
+  assert.throws(() => reopenRejectedProposalRecord(auditLimit), /supported history limit/);
+  assert.deepEqual(auditLimit, auditLimitBefore);
+});
 
 test('chunked UTF-8 byte counting matches encoding across surrogate boundaries', () => {
   const values = [

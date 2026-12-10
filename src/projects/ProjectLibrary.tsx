@@ -7,7 +7,7 @@ import {
   discardInactiveProjectRestoreCheckpoint, getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus,
   listArchivedProjects, listInactiveProjectRestoreCheckpoints, listProjectRevisions, listProjects, listProjectSessions,
   claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
-  editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
+  editProjectUpdateProposal, preflightProjectBackup, reopenRejectedProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
   PROJECT_SESSION_PAGE_SIZE,
 } from './store';
@@ -1056,6 +1056,21 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
+  function reopenRejectedProposal(proposal: ProjectUpdateProposal) {
+    if (!selectedProject || busy || proposal.projectId !== selectedProjectId
+      || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'rejected') return;
+    const scope = { ...selectionScopeRef.current };
+    void run('proposal-reopen', async () => {
+      await reopenRejectedProjectUpdateProposal(scope.projectId, proposal.id);
+      if (!currentSelection(scope)) return;
+      const nextProposals = await listProjectUpdateProposals(scope.projectId);
+      if (!currentSelection(scope)) return;
+      showProposals(scope, nextProposals);
+      await refreshProjectMetadata(scope.projectId);
+      if (currentSelection(scope)) notify(t.projectUpdateReopened);
+    });
+  }
+
   function beginProposalEdit(proposal: ProjectUpdateProposal) {
     if (!selectedProject || busy || proposal.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'pending') return;
@@ -1925,6 +1940,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 </li>;
               })}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy || !proposal.acceptedFactId} onClick={event => beginProposalRevoke(proposal, event.currentTarget)}>{t.projectUpdateRevoke}</button>}
+            {proposal.status === 'rejected' && <button className="text-button" disabled={!!busy} onClick={() => reopenRejectedProposal(proposal)}>{t.projectUpdateReopen}</button>}
             {proposalRevokeTarget?.id === proposal.id && <div className="project-confirm project-proposal-revoke-confirmation" role="group" aria-labelledby={proposalRevokeQuestionId}
               onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeProposalRevoke(); } }}>
               <strong id={proposalRevokeQuestionId}>{t.projectUpdateRevokeConfirmation}</strong>

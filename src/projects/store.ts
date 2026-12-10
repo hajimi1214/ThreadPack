@@ -310,6 +310,28 @@ function appendProposalAudit(proposal: ProjectUpdateProposal, action: ProjectUpd
     status: proposal.status, changedAt, snapshot: proposalSnapshot(proposal) });
 }
 
+function assertProposalHistoryCapacity(proposal: ProjectUpdateProposal, statusChanges: number, auditEntries: number): void {
+  if (proposal.statusHistory.length + statusChanges > 100 || proposal.auditHistory.length + auditEntries > 200) {
+    throw new Error('This project update reached the supported history limit. Preserve its history and submit a new candidate.');
+  }
+}
+
+export function reopenRejectedProposalRecord(proposal: ProjectUpdateProposal, now = Date.now()): number {
+  if (proposal.status !== 'rejected' || proposal.acceptedFactId) {
+    throw new Error('Only a rejected project update without an accepted fact can be reopened.');
+  }
+  assertProposalHistoryCapacity(proposal, 3, 3);
+  const changedAt = Math.max(now, (proposal.statusHistory.at(-1)?.changedAt ?? proposal.createdAt) + 1,
+    (proposal.auditHistory.at(-1)?.changedAt ?? proposal.createdAt) + 1);
+  if (!Number.isSafeInteger(changedAt)) throw new Error('This project update reached the supported history limit.');
+  proposal.status = 'pending';
+  delete proposal.reviewedAt;
+  delete proposal.reviewingSince;
+  proposal.statusHistory.push({ status: 'pending', changedAt });
+  appendProposalAudit(proposal, 'review-reopened', 'user', changedAt);
+  return changedAt;
+}
+
 async function revokeAcceptedProposals(transaction: IDBTransaction, projectId: string, factId: string, changedAt: number): Promise<void> {
   const updates = transaction.objectStore('updates');
   const proposals = await idbRequest<ProjectUpdateProposal[]>(updates.index('projectId').getAll(IDBKeyRange.only(projectId)));
@@ -3489,6 +3511,7 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
     const updates = transaction.objectStore('updates');
     const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(`${projectId}\0${proposalId}`));
     if (!current || current.status !== 'pending') throw new Error('This project update is already being reviewed or has been closed.');
+    assertProposalHistoryCapacity(current, 2, 2);
     current.status = 'reviewing';
     current.reviewingSince = now;
     current.statusHistory.push({ status: 'reviewing', changedAt: now });
@@ -3597,6 +3620,24 @@ export async function editProjectUpdateProposal(projectId: string, proposalId: s
     updates.put(proposal);
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
     if (project && !project.restoringSince) { touchProject(project, now); projects.put(project); }
+  });
+}
+
+export async function reopenRejectedProjectUpdateProposal(projectId: string, proposalId: string): Promise<void> {
+  if (!projectId || !proposalId) throw new Error('Choose a rejected project update to reopen.');
+  await withTransaction(['projects', 'updates'], 'readwrite', async transaction => {
+    const projects = transaction.objectStore('projects');
+    const updates = transaction.objectStore('updates');
+    const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+    if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+    const proposal = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(`${projectId}\0${proposalId}`));
+    if (!proposal) {
+      throw new Error('Only a rejected project update without an accepted fact can be reopened.');
+    }
+    const changedAt = reopenRejectedProposalRecord(proposal);
+    updates.put(proposal);
+    touchProject(project, changedAt);
+    projects.put(project);
   });
 }
 
