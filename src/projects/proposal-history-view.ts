@@ -9,12 +9,15 @@ export function filterProjectUpdateHistory(proposals: ProjectUpdateProposal[], s
 
 export function searchProjectUpdateHistory(proposals: ProjectUpdateProposal[], query: string, locale: string, labels: {
   actions: Record<ProjectUpdateAction, string>; actorUser: string; actorClient: string;
+  statuses: Record<'accepted' | 'rejected' | 'revoked', string>;
 }): ProjectUpdateProposal[] {
   const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
   const matchesQuery = (value?: string) => value?.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery);
   return proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing'
     && (!normalizedQuery || [proposal.topic, proposal.statement, proposal.client, proposal.id, proposal.evidenceReference,
-      proposal.taskId, proposal.claimId, proposal.status, proposal.evidenceQuote,
+      proposal.taskId, proposal.claimId, proposal.status,
+      proposal.status === 'accepted' || proposal.status === 'rejected' || proposal.status === 'revoked'
+        ? labels.statuses[proposal.status] : undefined, proposal.evidenceQuote,
       ...proposal.auditHistory.flatMap(entry => [entry.action, labels.actions[entry.action], entry.actor,
         entry.actor === 'user' ? labels.actorUser : labels.actorClient, entry.clientClaim, entry.snapshot.topic,
         entry.snapshot.statement, entry.snapshot.evidenceReference, entry.snapshot.evidenceQuote, entry.snapshot.taskId, entry.snapshot.claimId])]

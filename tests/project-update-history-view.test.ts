@@ -16,6 +16,8 @@ const historyLabels = (lang: 'en' | 'zh') => {
       edited: t.projectUpdateEdited, accepted: t.projectUpdateAccept, rejected: t.projectUpdateReject,
       revoked: t.projectUpdateRevocation, 'review-reopened': t.projectUpdateReopened },
     actorUser: t.projectUpdateActorUser, actorClient: t.projectUpdateActorClient,
+    statuses: { accepted: t.projectUpdateHistoryFilterAccepted, rejected: t.projectUpdateHistoryFilterRejected,
+      revoked: t.projectUpdateHistoryFilterRevoked },
   };
 };
 
@@ -104,6 +106,7 @@ test('history search includes visible status, audit action, actor, task links an
   }
   assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateAccept, 'zh', historyLabels('zh')), [historical]);
   assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateActorClient, 'zh', historyLabels('zh')), [historical]);
+  assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateHistoryFilterRevoked, 'zh', historyLabels('zh')), [historical]);
 });
 
 test('history search trims, NFKC-normalizes and case-folds the query without reordering results', () => {

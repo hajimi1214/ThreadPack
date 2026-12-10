@@ -292,9 +292,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     accepted: t.projectUpdateAccept, rejected: t.projectUpdateReject, revoked: t.projectUpdateRevocation,
     'review-reopened': t.projectUpdateReopened,
   };
+  const proposalHistoryStatusLabels = {
+    accepted: t.projectUpdateHistoryFilterAccepted, rejected: t.projectUpdateHistoryFilterRejected,
+    revoked: t.projectUpdateHistoryFilterRevoked, pending: t.projectUpdatePending, reviewing: t.projectUpdateReviewStarted,
+  };
   const proposalHistoryMatches = useMemo(() => searchProjectUpdateHistory(filterProjectUpdateHistory(scopedProposals, proposalHistoryStatusFilter), proposalHistoryQuery, lang, {
     actions: proposalHistoryActionLabels, actorUser: t.projectUpdateActorUser, actorClient: t.projectUpdateActorClient,
+    statuses: proposalHistoryStatusLabels,
   }), [scopedProposals, proposalHistoryQuery, lang, t.projectUpdateActorUser, t.projectUpdateActorClient,
+    t.projectUpdateHistoryFilterAccepted, t.projectUpdateHistoryFilterRejected, t.projectUpdateHistoryFilterRevoked,
     proposalHistoryStatusFilter,
     t.projectUpdateSubmitted, t.projectUpdateReviewStarted, t.projectUpdateEdited, t.projectUpdateAccept,
     t.projectUpdateReject, t.projectUpdateRevocation, t.projectUpdateReopened]);
@@ -2150,7 +2156,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               auditEntry.action === proposal.status && auditEntry.status === proposal.status ? index : lastIndex, -1);
             return <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
             ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>
-            <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
+            <div><strong>{proposal.topic} · {proposalHistoryStatusLabels[proposal.status]}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => {
                 const snapshot = entry.snapshot;
