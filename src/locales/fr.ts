@@ -570,6 +570,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   snippetZipFailed: "Impossible de créer le ZIP. Réessayez.",
   snippetWrap: "Activer le retour à la ligne",
   projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents des onglets ThreadPack ouverts pendant la session, même après rechargement. Un ID opaque aléatoire est stocké uniquement pour dédupliquer les événements entre onglets. Aucun texte d’erreur, donnée de projet ni trace de pile n’est enregistré.', projectSupportNoRuntimeEvents: 'Aucun événement n’a été enregistré dans cet onglet ni reçu des autres onglets ThreadPack ouverts.', projectSupportClearEvents: 'Effacer les événements',
+  projectSupportEventCode: 'Code de l’événement', projectSupportEventApplicationError: 'Erreur de l’application', projectSupportEventBackgroundError: 'Échec d’une opération en arrière-plan', projectSupportEventWorkbenchError: 'Échec d’une action de l’espace de travail', projectSupportEventLibraryError: 'Échec d’une action de la bibliothèque de projets', projectSupportEventMemoryError: 'Échec d’une action de la mémoire du projet',
   thirdPartyNotices: "Licences open source",
 
 };

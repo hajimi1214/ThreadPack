@@ -462,6 +462,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   snippetZipFailed: "ZIP を作成できませんでした。再試行してください。",
   snippetWrap: "コードを折り返す",
   projectSupportRuntimeEvents: '最近のアプリケーションイベント', projectSupportRuntimeEventsHint: 'このタブのセッション中は、開いている ThreadPack タブからの直近 100 件を保持し、再読み込み後も確認できます。タブ間の重複排除にのみランダムで不透明な ID を保存します。エラー文、プロジェクトデータ、スタックトレースは記録しません。', projectSupportNoRuntimeEvents: 'このタブにも他の開いている ThreadPack タブにも、アプリケーションイベントは記録されていません。', projectSupportClearEvents: 'イベントを消去',
+  projectSupportEventCode: 'イベントコード', projectSupportEventApplicationError: 'アプリケーションエラー', projectSupportEventBackgroundError: 'バックグラウンド処理エラー', projectSupportEventWorkbenchError: 'ワークベンチ操作エラー', projectSupportEventLibraryError: 'プロジェクトライブラリ操作エラー', projectSupportEventMemoryError: 'プロジェクトメモリー操作エラー',
   thirdPartyNotices: "オープンソースライセンス",
 
 };

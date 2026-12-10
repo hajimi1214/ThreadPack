@@ -570,6 +570,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustReadFai
   snippetZipFailed: "No se pudo crear el ZIP. Inténtalo de nuevo.",
   snippetWrap: "Ajustar las líneas de código",
   projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes de las pestañas de ThreadPack abiertas durante la sesión, incluso después de recargarla. Solo se guarda un ID opaco aleatorio para deduplicar eventos entre pestañas. No se registran textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos en esta pestaña ni se han recibido de otras pestañas de ThreadPack abiertas.', projectSupportClearEvents: 'Borrar eventos',
+  projectSupportEventCode: 'Código del evento', projectSupportEventApplicationError: 'Error de la aplicación', projectSupportEventBackgroundError: 'Error de una operación en segundo plano', projectSupportEventWorkbenchError: 'Error en una acción del espacio de trabajo', projectSupportEventLibraryError: 'Error en una acción de la biblioteca de proyectos', projectSupportEventMemoryError: 'Error en una acción de la memoria del proyecto',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

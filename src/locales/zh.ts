@@ -459,6 +459,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   snippetZipFailed: "无法创建 ZIP，请重试。",
   snippetWrap: "代码自动换行",
   projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页会话最多保留此页及其他已打开 ThreadPack 标签页的 100 条近期事件；刷新后仍可查看。仅额外保存随机不透明 ID 用于跨标签页去重，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页及其他已打开 ThreadPack 标签页尚未记录应用事件。', projectSupportClearEvents: '清除事件',
+  projectSupportEventCode: '事件代码', projectSupportEventApplicationError: '应用运行出错', projectSupportEventBackgroundError: '后台操作出错', projectSupportEventWorkbenchError: '工作台操作失败', projectSupportEventLibraryError: '项目库操作失败', projectSupportEventMemoryError: '项目记忆操作失败',
   thirdPartyNotices: "开源许可证",
 
 };

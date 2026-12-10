@@ -23,6 +23,7 @@ import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
 import { clearSupportEvents, getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
+import type { SupportEventCode } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
@@ -92,6 +93,13 @@ const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKe
 const taskClaimStateLabelKeys: Record<ProjectTaskClaim['state'], TranslationKey> = {
   active: 'projectTaskClaimActive', released: 'projectTaskClaimReleased', expired: 'projectTaskClaimExpired',
   superseded: 'projectTaskClaimSuperseded', 'task-ineligible': 'projectTaskClaimTaskIneligible',
+};
+const supportEventLabelKeys: Record<SupportEventCode, TranslationKey> = {
+  'runtime.javascript_error': 'projectSupportEventApplicationError',
+  'runtime.unhandled_rejection': 'projectSupportEventBackgroundError',
+  'workbench.operation_error': 'projectSupportEventWorkbenchError',
+  'project_library.operation_error': 'projectSupportEventLibraryError',
+  'project_memory.operation_error': 'projectSupportEventMemoryError',
 };
 
 function isReleasableTaskClaim(claim: ProjectTaskClaim | undefined): claim is ProjectTaskClaim {
@@ -1951,7 +1959,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {runtimeEvents.length > 0
             ? <><ol>{runtimeEvents.map((event, index) => <li key={`${event.occurredAt}-${event.code}-${index}`}>
               <time dateTime={event.occurredAt}>{new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(event.occurredAt))}</time>
-              <code>{event.code}</code>
+              <span>{t[supportEventLabelKeys[event.code]]}</span>
+              <code aria-label={`${t.projectSupportEventCode}: ${event.code}`}>{event.code}</code>
             </li>)}</ol><button className="button secondary small" type="button" onClick={clearSupportEvents}>{t.projectSupportClearEvents}</button></>
             : <p>{t.projectSupportNoRuntimeEvents}</p>}
         </section>

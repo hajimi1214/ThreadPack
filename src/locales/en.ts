@@ -460,6 +460,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   snippetZipFailed: "Could not create the ZIP. Try again.",
   snippetWrap: "Wrap code lines",
   projectSupportRuntimeEvents: 'Recent application events', projectSupportRuntimeEventsHint: 'This tab keeps up to 100 recent events from open ThreadPack tabs for the tab session, including across reloads. A random opaque ID is stored only to deduplicate events across tabs. No error text, project data or stack traces are recorded.', projectSupportNoRuntimeEvents: 'No application events have been recorded in this tab or received from other open ThreadPack tabs.', projectSupportClearEvents: 'Clear events',
+  projectSupportEventCode: 'Event code', projectSupportEventApplicationError: 'Application error', projectSupportEventBackgroundError: 'Background operation error', projectSupportEventWorkbenchError: 'Workbench action failed', projectSupportEventLibraryError: 'Project library action failed', projectSupportEventMemoryError: 'Project memory action failed',
   thirdPartyNotices: "Open-source licenses",
 
 } as const;
