@@ -3,7 +3,7 @@ import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, L
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
-  archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
+  archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteArchivedProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   discardInactiveProjectRestoreCheckpoint, getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus,
   listArchivedProjects, listInactiveProjectRestoreCheckpoints, listProjectRevisions, listProjects, listProjectSessions,
   claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
@@ -193,6 +193,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const restoreRevisionTriggerFocus = useRef(false);
   const revisionRestoreInFlight = useRef(false);
   const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState('');
+  const [confirmDeleteArchivedProjectId, setConfirmDeleteArchivedProjectId] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
@@ -1490,8 +1491,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function restoreArchiveItem(projectId: string) {
     void run('restore-archived-project', async () => {
       const project = await restoreArchivedProject(projectId);
+      setConfirmDeleteArchivedProjectId(current => current === projectId ? '' : current);
       await refreshProjects(project.id);
       notify(t.projectArchiveRestored);
+    });
+  }
+
+  function removeArchivedProject(projectId: string) {
+    if (!archivedProjects.some(project => project.id === projectId)) return;
+    if (confirmDeleteArchivedProjectId !== projectId) { setConfirmDeleteArchivedProjectId(projectId); return; }
+    void run('delete-archived-project', async () => {
+      if (!await deleteArchivedProject(projectId)) {
+        setConfirmDeleteArchivedProjectId('');
+        await loadProjectLists();
+        return;
+      }
+      setConfirmDeleteArchivedProjectId('');
+      setArchivedProjects(current => current.filter(project => project.id !== projectId));
+      setArchivedProjects(await listArchivedProjects());
     });
   }
 
@@ -2038,6 +2055,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 else archivedRestoreButtons.current.delete(project.id);
               }} className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
               <button className="text-button" disabled={!!busy} onClick={() => downloadBackup(project.id)}><ArrowDownToLine size={13} />{t.projectBackupExport}</button>
+              <button className="text-button" disabled={!!busy} onClick={() => removeArchivedProject(project.id)}><Trash2 size={13} />{t.projectDelete}</button>
+              {confirmDeleteArchivedProjectId === project.id && <div className="project-confirm">
+                <span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span>
+                <button className="button secondary small" disabled={!!busy} onClick={() => downloadBackup(project.id)}>{t.projectBackupExport}</button>
+                <button className="button danger small" disabled={!!busy} onClick={() => removeArchivedProject(project.id)}>{t.projectDelete}</button>
+                <button className="button secondary small" onClick={() => setConfirmDeleteArchivedProjectId('')}>{t.cancel}</button>
+              </div>}
             </article>;
           })}
         </section>}

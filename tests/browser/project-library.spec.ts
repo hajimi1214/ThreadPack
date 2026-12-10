@@ -1171,6 +1171,91 @@ test('an archived project can download its backup without being restored', async
   expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
 });
 
+test('archived project deletion stays bound to the selected project and offers backup escape', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Archived delete alpha');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const alpha = dialog.locator('.project-list-item').filter({ hasText: 'Archived delete alpha' });
+  const alphaId = await alpha.getAttribute('data-project-id');
+  expect(alphaId).toBeTruthy();
+
+  await dialog.getByLabel('Project name', { exact: true }).fill('Archived delete beta');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const beta = dialog.locator('.project-list-item').filter({ hasText: 'Archived delete beta' });
+  const betaId = await beta.getAttribute('data-project-id');
+  expect(betaId).toBeTruthy();
+
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  await dialog.locator(`.project-list-item[data-project-id="${betaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+
+  const archivedRegion = dialog.getByRole('region', { name: 'Archived projects', exact: true });
+  const archivedAlpha = archivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`);
+  const archivedBeta = archivedRegion.locator(`.project-archived-item[data-project-id="${betaId}"]`);
+  await expect(archivedAlpha).toBeVisible();
+  await expect(archivedBeta).toBeVisible();
+
+  await archivedAlpha.getByRole('button', { name: 'Delete project', exact: true }).click();
+  const confirmation = archivedAlpha.locator('.project-confirm');
+  await expect(confirmation).toBeVisible();
+  const download = page.waitForEvent('download');
+  await confirmation.getByRole('button', { name: 'Download backup', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${alphaId!.slice(0, 8)}.jsonl`);
+  await expect(confirmation).toBeVisible();
+  await expect(archivedAlpha).toBeVisible();
+  await expect(archivedBeta).toBeVisible();
+
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(archivedAlpha.locator('.project-confirm')).toHaveCount(0);
+  await expect(archivedAlpha).toBeVisible();
+  await expect(archivedBeta).toBeVisible();
+
+  await archivedAlpha.getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(archivedAlpha.locator('.project-confirm')).toBeVisible();
+  await archivedAlpha.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  const rearchivedAlpha = archivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`);
+  await expect(rearchivedAlpha).toBeVisible();
+  await expect(rearchivedAlpha.locator('.project-confirm')).toHaveCount(0);
+
+  await rearchivedAlpha.getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(rearchivedAlpha.locator('.project-confirm')).toBeVisible();
+  const otherPage = await page.context().newPage();
+  try {
+    await otherPage.goto('/');
+    const otherDialog = await openProjects(otherPage);
+    const otherArchivedRegion = otherDialog.getByRole('region', { name: 'Archived projects', exact: true });
+    const otherArchivedAlpha = otherArchivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`);
+    await expect(otherArchivedAlpha).toBeVisible();
+    await otherArchivedAlpha.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(otherDialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+    await expect(otherArchivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`)).toHaveCount(0);
+
+    // The first tab still has the old archived row and confirmation open.
+    await rearchivedAlpha.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();
+    await expect(dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`)).toBeVisible();
+    await expect(archivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`)).toHaveCount(0);
+    await expect(archivedRegion.locator(`.project-archived-item[data-project-id="${betaId}"]`)).toBeVisible();
+  } finally {
+    await otherPage.close();
+  }
+
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  const finalArchivedAlpha = archivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`);
+  await expect(finalArchivedAlpha).toBeVisible();
+  await expect(finalArchivedAlpha.locator('.project-confirm')).toHaveCount(0);
+
+  await finalArchivedAlpha.getByRole('button', { name: 'Delete project', exact: true }).click();
+  await finalArchivedAlpha.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(archivedRegion.locator(`.project-archived-item[data-project-id="${alphaId}"]`)).toHaveCount(0);
+  await expect(archivedRegion.locator(`.project-archived-item[data-project-id="${betaId}"]`)).toBeVisible();
+});
+
 test('project history survives reloads, deduplicates imports, restores versions and verifies backups', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'source-v1.json', 'ORIGINAL_VERSION_ONE_SEARCH_MARKER');

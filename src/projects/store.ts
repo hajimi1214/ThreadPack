@@ -1318,6 +1318,16 @@ export async function deleteProject(projectId: string): Promise<void> {
   await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'], 'readwrite', transaction => removeProjectRows(transaction, projectId));
 }
 
+export async function deleteArchivedProject(projectId: string): Promise<boolean> {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 200) throw new Error('This archived project is unavailable.');
+  return withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'], 'readwrite', async transaction => {
+    const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
+    if (!project || project.restoringSince || !Number.isSafeInteger(project.archivedAt)) return false;
+    await removeProjectRows(transaction, projectId);
+    return true;
+  });
+}
+
 export async function saveProjectSession(projectId: string, input: ProjectSessionInput): Promise<ProjectImportResult> {
   validateSessionInput(input);
   const fingerprint = await sha256Fingerprint(input.content);
