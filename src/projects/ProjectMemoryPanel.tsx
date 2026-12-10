@@ -542,7 +542,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
       if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
       if (!normalizedQuery) return true;
-      const searchableText = `${fact.topic}\n${fact.statement}`.normalize('NFKC').toLocaleLowerCase(lang);
+      const evidenceText = fact.evidence.flatMap(evidence => [evidence.reference, evidence.quote, evidence.commit ?? '', evidence.command ?? '']).join('\n');
+      const searchableText = `${fact.topic}\n${fact.statement}\n${evidenceText}`.normalize('NFKC').toLocaleLowerCase(lang);
       return searchableText.includes(normalizedQuery);
     });
   }, [browseCategory, browseConflictsOnly, browseQuery, browseStatus, browseTaskState, conflictingFacts, lang, projectedFacts]);
