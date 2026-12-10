@@ -183,6 +183,57 @@ test('MCP registry keeps the revoked row visible and invalidates all handles fro
     .toEqual(['A'.repeat(43)]);
 });
 
+test('MCP unknown credential outcome can be recovered by rereading the registry without retrying issue', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        issueProjectClient: (projectId: string, clientId: string, candidateUpdates: boolean, taskCoordination: boolean) => Promise<unknown>;
+      };
+      mcpUnknownIssueCalls: number;
+      mcpUnknownRegistryReads: number;
+    };
+    state.mcpUnknownIssueCalls = 0;
+    state.mcpUnknownRegistryReads = 0;
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
+      listProjectClients: async projectId => {
+        state.mcpUnknownRegistryReads += 1;
+        return { status: 'selected', clients: [{
+          maskedId: 'cl••••nt', projectId, clientHandle: 'A'.repeat(43),
+          permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+          createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null,
+        }] };
+      },
+      issueProjectClient: async () => {
+        state.mcpUnknownIssueCalls += 1;
+        return { status: 'OUTCOME_UNKNOWN' };
+      },
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP unknown credential outcome project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await guide.getByLabel('New client ID', { exact: true }).fill('recovery-client');
+  await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
+
+  const unknownOutcome = guide.getByRole('alert').filter({ hasText: 'one-time display could not be confirmed' });
+  await expect(unknownOutcome).toBeVisible();
+  const readAgain = guide.getByRole('button', { name: 'Select registry again', exact: true });
+  await expect(readAgain).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpUnknownIssueCalls: number }).mcpUnknownIssueCalls)).toBe(1);
+
+  await readAgain.click();
+
+  await expect(unknownOutcome).toHaveCount(0);
+  await expect(guide.locator('.mcp-registry-client').filter({ hasText: 'cl••••nt' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpUnknownRegistryReads: number }).mcpUnknownRegistryReads)).toBe(2);
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpUnknownIssueCalls: number }).mcpUnknownIssueCalls)).toBe(1);
+});
+
 test('MCP issue and rotation preserve returned rows and hide stale lifecycle actions', async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as Window & {

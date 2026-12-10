@@ -274,6 +274,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       if (isRecord(response) && response.status === 'cancelled') { setRegistryState(null); return; }
       const clients = projectClientSummaries(response, projectId);
       setRegistryState({ projectId, status: 'ready', clients });
+      setCredentialAction(current => current?.projectId === projectId && current.status === 'unknown' ? null : current);
     } catch {
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       setRegistryState({ projectId, status: 'error', clients: [] });
@@ -597,7 +598,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
             aria-busy={visibleRegistryState?.status === 'loading' || registryActionPending.current}
             disabled={visibleRegistryState?.status === 'loading' || registryActionPending.current || !!visiblePermissionEdit}
             onClick={() => void selectClientRegistry()}>
-            {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading : t.mcpRegistrySelect}
+            {visibleRegistryState?.status === 'loading' ? t.mcpRegistryLoading
+              : credentialAction?.projectId === projectId && credentialAction.status === 'unknown'
+                ? t.mcpRegistryReselect : t.mcpRegistrySelect}
           </button>}
         </div>
         {nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready' && <div className="mcp-registry-issue">
