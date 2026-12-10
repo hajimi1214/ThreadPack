@@ -8,6 +8,13 @@ export function getVisibleProjectTaskClaims(claims: ProjectTaskClaim[], activeOn
     : claims;
 }
 
+export function filterProjectTaskClaims(
+  claims: ProjectTaskClaim[],
+  state: ProjectTaskClaim['state'] | 'all',
+): ProjectTaskClaim[] {
+  return state === 'all' ? claims : claims.filter(claim => claim.state === state);
+}
+
 export function searchProjectTaskClaims(claims: ProjectTaskClaim[], query: string, locale: string): ProjectTaskClaim[] {
   const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
   if (!normalizedQuery) return claims;

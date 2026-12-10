@@ -14,7 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
@@ -99,6 +99,10 @@ interface ScopedTaskClaimsRead extends ScopedRead<ProjectTaskClaim[]> {
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
+};
+const taskClaimStateLabelKeys: Record<ProjectTaskClaim['state'], TranslationKey> = {
+  active: 'projectTaskClaimActive', released: 'projectTaskClaimReleased', expired: 'projectTaskClaimExpired',
+  superseded: 'projectTaskClaimSuperseded', 'task-ineligible': 'projectTaskClaimTaskIneligible',
 };
 
 function isReleasableTaskClaim(claim: ProjectTaskClaim | undefined): claim is ProjectTaskClaim {
@@ -241,6 +245,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
+  const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
   const taskMemoryFocusSequence = useRef(0);
@@ -270,9 +275,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
   const taskClaimsQuery = taskClaimsSearch?.projectId === selectedProjectId ? taskClaimsSearch.query : '';
+  const taskClaimsState = taskClaimsStateFilter?.projectId === selectedProjectId ? taskClaimsStateFilter.state : 'all';
   const visibleTaskClaims = searchProjectTaskClaims(
-    getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsQuery, lang);
-  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsQuery]);
+    filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsState), taskClaimsQuery, lang);
+  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsState, taskClaimsQuery]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
@@ -2059,13 +2065,30 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 event.preventDefault(); setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
               } }} />
           </label>
+          <label className="project-search"><span>{t.projectTaskClaimsStatusFilter}</span>
+            <select aria-label={t.projectTaskClaimsStatusFilter} value={taskClaimsState}
+              onChange={event => setTaskClaimsStateFilter({ projectId: selectedProject.id,
+                state: event.target.value as ProjectTaskClaim['state'] | 'all' })}>
+              <option value="all">{t.projectTaskClaimsAllStatuses}</option>
+              {(['active', 'released', 'expired', 'superseded', 'task-ineligible'] as const).map(state =>
+                <option key={state} value={state}>{t[taskClaimStateLabelKeys[state]]}</option>)}
+            </select>
+          </label>
           <small id="project-task-claims-search-scope">{taskClaimsFullHistory
             ? t.projectTaskClaimsFullHistorySearchScope : t.projectTaskClaimsSearchScope}</small>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
-          {taskClaimsQuery.trim() && visibleTaskClaims.length === 0
+          {(taskClaimsQuery.trim() || taskClaimsState !== 'all') && visibleTaskClaims.length === 0
             ? <><p role="status" aria-live="polite" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
-              <button type="button" className="text-button" onClick={() => setTaskClaimsSearch({ projectId: selectedProject.id, query: '' })}>
+              <button type="button" className="text-button" onClick={() => {
+                setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
+                setTaskClaimsStateFilter({ projectId: selectedProject.id, state: 'all' });
+                setTaskClaimsActiveOnlyProjectIds(current => {
+                  const next = new Set(current);
+                  next.delete(selectedProject.id);
+                  return next;
+                });
+              }}>
                 {t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : visibleTaskClaims.length === 0 ? <div data-testid="project-task-claims-no-active"><p role="status">{t.projectTaskClaimsNoActive}</p>

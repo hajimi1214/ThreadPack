@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
+import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
@@ -39,6 +39,13 @@ test('full task claim history remains unchanged when active-only is disabled', (
   ];
 
   assert.deepEqual(getVisibleProjectTaskClaims(claims, false, now), claims);
+});
+
+test('task claim state filtering preserves matching order and returns all claims unchanged for all states', () => {
+  const claims = [claim('released-1', 'released'), claim('active', 'active', now + 10), claim('released-2', 'released')];
+
+  assert.deepEqual(filterProjectTaskClaims(claims, 'released'), [claims[0], claims[2]]);
+  assert.strictEqual(filterProjectTaskClaims(claims, 'all'), claims);
 });
 
 test('active-only task claim view excludes a claim at its exact expiry boundary', () => {
