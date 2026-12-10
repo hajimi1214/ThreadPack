@@ -1307,6 +1307,28 @@ test('project records stay isolated and deleting a project removes its history',
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
 });
 
+test('delete confirmation offers a backup escape without deleting the project', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Backup before delete');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Backup before delete' });
+  const projectId = await project.getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await dialog.locator('.project-detail-heading').getByRole('button', { name: 'Delete project', exact: true }).click();
+  const confirmation = dialog.locator('.project-detail .project-confirm');
+  await expect(confirmation).toBeVisible();
+  const download = page.waitForEvent('download');
+  await confirmation.getByRole('button', { name: 'Download backup', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
+  await expect(confirmation).toBeVisible();
+  await expect(dialog.locator(`.project-list-item[data-project-id="${projectId}"]`)).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog.locator('.project-detail .project-confirm')).toHaveCount(0);
+  await expect(dialog.locator(`.project-list-item[data-project-id="${projectId}"]`)).toBeVisible();
+});
+
 test('reopening the project library keeps the most recently selected active project for this app session', async ({ page }) => {
   await page.goto('/');
   let dialog = await openProjects(page);
