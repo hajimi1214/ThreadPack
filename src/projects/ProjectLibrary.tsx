@@ -690,8 +690,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   useEffect(() => {
+    let active = true;
+    let wasHidden = document.visibilityState === 'hidden';
+    const refreshWhenVisible = () => {
+      if (!active) return;
+      if (document.visibilityState !== 'visible') { wasHidden = true; return; }
+      if (!wasHidden) return;
+      wasHidden = false;
+      void loadProjectLists();
+    };
     void loadProjectLists();
-    return () => { projectsReadSequence.current++; };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      projectsReadSequence.current++;
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, []);
 
   useEffect(() => {

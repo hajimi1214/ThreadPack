@@ -90,6 +90,35 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
+test('the project library refreshes after the page becomes visible', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await expect(dialog.locator('.project-first-setup')).toBeVisible();
+
+  const otherPage = await page.context().newPage();
+  try {
+    await otherPage.goto('/');
+    const otherDialog = await openProjects(otherPage);
+    await otherDialog.getByLabel('Project name', { exact: true }).fill('Created in another tab');
+    await otherDialog.getByRole('button', { name: 'Create project', exact: true }).click();
+    await expect(otherDialog.locator('.project-list-item').filter({ hasText: 'Created in another tab' })).toBeVisible();
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    await expect(dialog.locator('.project-list-item').filter({ hasText: 'Created in another tab' })).toBeVisible();
+    await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+  } finally {
+    await otherPage.close();
+  }
+});
+
 test('canceling the live shared-file picker leaves the project disconnected without an error', async ({ page }) => {
   await page.addInitScript(() => {
     const browser = globalThis as unknown as { FileSystemFileHandle?: { prototype: Record<string, unknown> } };
