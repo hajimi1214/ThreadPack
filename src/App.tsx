@@ -587,7 +587,7 @@ export default function App() {
           : await request<ExportResult>({ type: 'export', archiveId: archive.archiveId, conversationId: selected, revision: processed.revision, format, language: lang });
       if (operation !== exportGeneration.current || generation !== importGeneration.current || context !== actionContextRef.current) return;
       download(result.buffer, result.filename, result.mimeType); setDialog(null);
-    } catch (err) { if (operation === exportGeneration.current && generation === importGeneration.current && (err as Error).message !== 'Cancelled') { setError('Export failed. Please try again.'); setDialog(null); } }
+    } catch (err) { if (operation === exportGeneration.current && generation === importGeneration.current && (err as Error).message !== 'Cancelled') { setError(t.exportFailed); setDialog(null); } }
     finally { if (operation === exportGeneration.current) { exportLock.current = false; setExporting(false); setExportFormat(null); } }
   }
   async function copyHandoff() {
@@ -630,7 +630,7 @@ export default function App() {
       if (generation !== importGeneration.current || reviewGeneration !== messageReviewGeneration.current || processed.generation !== cleanupGeneration.current) return;
       setMessageReview({ messageId, result });
     } catch (err) {
-      if (generation === importGeneration.current && reviewGeneration === messageReviewGeneration.current && (err as Error).message !== 'Cancelled') { setError('Could not load the comparison. Please try again.'); setDialog(null); }
+      if (generation === importGeneration.current && reviewGeneration === messageReviewGeneration.current && (err as Error).message !== 'Cancelled') { setError(t.comparisonFailed); setDialog(null); }
     } finally { if (generation === importGeneration.current && reviewGeneration === messageReviewGeneration.current) setReviewBusy(false); }
   }
   function closeMessageReview() {
