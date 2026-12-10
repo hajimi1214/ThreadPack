@@ -632,6 +632,63 @@ test('project trust summary failure stays recoverable without offering identity 
   await expect(trustPanel.getByRole('alert')).toHaveCount(0);
 });
 
+test('successful trust setup hides stale credentials when the follow-up summary read fails', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const trustPanel = dialog.locator('.memory-trust-panel');
+  const passphrase = trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true });
+  const passphraseConfirmation = trustPanel.getByLabel('Confirm recovery-kit passphrase', { exact: true });
+  await passphrase.fill('threadpack-test-recovery-passphrase');
+  await passphraseConfirmation.fill('threadpack-test-recovery-passphrase');
+  const setup = trustPanel.getByRole('button', { name: 'Create local trust identity', exact: true });
+  await expect(setup).toBeEnabled();
+
+  await page.evaluate(() => {
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+    let failNextTrustSummaryRead = true;
+    prototype.get = function (...args: Parameters<typeof originalGet>) {
+      const request = Reflect.apply(originalGet, this, args) as IDBRequest<unknown>;
+      if (failNextTrustSummaryRead && this.name === 'projectTrust' && this.transaction.mode === 'readonly') {
+        failNextTrustSummaryRead = false;
+        prototype.get = originalGet;
+        const transaction = this.transaction;
+        request.addEventListener('success', () => transaction.abort(), { once: true });
+      }
+      return request;
+    };
+  });
+
+  await setup.click();
+  await expect(trustPanel.getByRole('alert')).toHaveText('Unable to load project trust status. Retry before setting up or changing trust.');
+  await expect(passphrase).toHaveCount(0);
+  await expect(passphraseConfirmation).toHaveCount(0);
+  await expect(trustPanel.getByRole('button', { name: 'Create local trust identity', exact: true })).toHaveCount(0);
+  await expect(trustPanel.getByRole('button', { name: 'Rotate signing key', exact: true })).toHaveCount(0);
+
+  const storedTrustCount = await page.evaluate(async () => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['projectTrust'], 'readonly');
+    const count = await new Promise<number>((resolve, reject) => {
+      const trustRequest = transaction.objectStore('projectTrust').count();
+      trustRequest.onsuccess = () => resolve(trustRequest.result);
+      trustRequest.onerror = () => reject(trustRequest.error);
+    });
+    db.close();
+    return count;
+  });
+  expect(storedTrustCount).toBe(1);
+
+  await dialog.locator('.project-memory').getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect(trustPanel.getByRole('button', { name: 'Download encrypted recovery kit', exact: true })).toBeVisible();
+  await expect(trustPanel.getByRole('alert')).toHaveCount(0);
+  await expect(trustPanel.getByLabel('Recovery-kit passphrase (12+ characters)', { exact: true })).toHaveCount(0);
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {

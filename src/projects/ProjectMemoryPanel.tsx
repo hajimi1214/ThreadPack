@@ -378,6 +378,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [error, setErrorState] = useState('');
   const [memoryReadFailureScope, setMemoryReadFailureScope] = useState('');
   const memoryReadScopeKey = JSON.stringify([project.id, reloadKey]);
+  const memoryReadScopeRef = useRef(memoryReadScopeKey);
+  memoryReadScopeRef.current = memoryReadScopeKey;
+  const trustSummaryReady = trustSummaryReadScope === memoryReadScopeKey && trustSummaryReadFailureScope !== memoryReadScopeKey;
+  const trustReadyForConfirmations = trustSummaryReady && trust.readyForConfirmations;
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
     setErrorState(message);
@@ -610,17 +614,37 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     focusConflictFilter.current = false;
   }, [browseConflictsOnly]);
 
+  async function refreshTrustSummaryAfterMutation(scopeKey: string, readSequence: number): Promise<void> {
+    if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return;
+    setTrustSummaryReadScope('');
+    setTrustSummaryReadFailureScope('');
+    try {
+      const nextTrust = await getProjectTrustSummary(project.id);
+      if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return;
+      setTrust(nextTrust);
+      setTrustSummaryReadScope(scopeKey);
+      setTrustSummaryReadFailureScope('');
+    } catch (value) {
+      if (scopeKey === memoryReadScopeRef.current && readSequence === memoryReadSequence.current) {
+        setTrustSummaryReadFailureScope(scopeKey);
+      }
+      throw value;
+    }
+  }
+
   async function setupTrustIdentity() {
-    if (working) return;
+    if (working || !trustSummaryReady || trust.state) return;
     if (recoveryPassphrase.length < 12 || recoveryPassphrase !== recoveryPassphraseConfirm) {
       setError(t.memoryTrustPassphraseConfirm);
       return;
     }
+    const scopeKey = memoryReadScopeKey;
+    const readSequence = memoryReadSequence.current;
     setWorking('trust-setup'); setError('');
     try {
       await createProjectTrustIdentity(project.id, recoveryPassphrase);
-      setTrust(await getProjectTrustSummary(project.id));
       setRecoveryPassphrase(''); setRecoveryPassphraseConfirm(''); setRecoveryKitDownloaded(false);
+      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
@@ -639,12 +663,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function acknowledgeRecoveryKit() {
-    if (!trust.state || !recoveryKitDownloaded || working) return;
+    if (!trustSummaryReady || !trust.state || !recoveryKitDownloaded || working) return;
+    const scopeKey = memoryReadScopeKey;
+    const readSequence = memoryReadSequence.current;
     setWorking('trust-recovery'); setError('');
     try {
       const fingerprint = await publicKeyFingerprint(trust.state.recoveryPublicKeyJwk);
       await acknowledgeProjectRecoveryBundle(project.id, fingerprint);
-      setTrust(await getProjectTrustSummary(project.id));
+      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       await onChanged();
       notify(t.memoryTrustReady);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
@@ -652,23 +678,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function rotateSigningKey() {
-    if (working) return;
+    if (working || !trustReadyForConfirmations) return;
+    const scopeKey = memoryReadScopeKey;
+    const readSequence = memoryReadSequence.current;
     setWorking('trust-rotate'); setError('');
     try {
       await rotateProjectTrustKey(project.id);
-      setTrust(await getProjectTrustSummary(project.id));
+      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
   }
 
   async function revokeSigningKey(keyId: string) {
-    if (working) return;
+    if (working || !trustReadyForConfirmations) return;
+    const scopeKey = memoryReadScopeKey;
+    const readSequence = memoryReadSequence.current;
     setWorking('trust-revoke'); setError('');
     try {
       await revokeProjectTrustKey(project.id, keyId);
       setConfirmRevokeKeyId('');
-      setTrust(await getProjectTrustSummary(project.id));
+      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
@@ -694,11 +724,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function restoreTrustOnDevice() {
-    if (!recoveryImport || !recoveryImportPassphrase || !recoveryFingerprintConfirmation.trim() || working) return;
+    if (!trustSummaryReady || !recoveryImport || !recoveryImportPassphrase || !recoveryFingerprintConfirmation.trim() || working) return;
+    const scopeKey = memoryReadScopeKey;
+    const readSequence = memoryReadSequence.current;
     setWorking('trust-restore'); setError('');
     try {
       await retrustProjectDevice(project.id, recoveryImport, recoveryImportPassphrase, recoveryFingerprintConfirmation.trim());
-      setTrust(await getProjectTrustSummary(project.id));
+      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       setRecoveryImport(null); setRecoveryImportPassphrase(''); setRecoveryFingerprintConfirmation('');
       await onChanged();
       notify(t.memoryTrustReady);
@@ -1363,12 +1395,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <small>{t.memoryTrustFingerprint}: <code>{trust.state.recoveryBundle.publicKeyFingerprint}</code></small>
         {trust.issue && <small role="alert">{trust.issue}</small>}
         {trust.trusted && trust.issue !== 'active-local-signing-key-missing' && <>
-          {!trust.readyForConfirmations && <p>{t.memoryTrustHint}</p>}
+          {!trustReadyForConfirmations && <p>{t.memoryTrustHint}</p>}
           <button className="button secondary small" disabled={!!working} onClick={downloadRecoveryKit}><Download size={13} />{t.memoryTrustDownload}</button>
-          {!trust.readyForConfirmations && <button className="button primary small" disabled={!!working || !recoveryKitDownloaded} onClick={() => void acknowledgeRecoveryKit()}><Check size={13} />{t.memoryTrustAcknowledge}</button>}
+          {!trustReadyForConfirmations && <button className="button primary small" disabled={!!working || !recoveryKitDownloaded || !trustSummaryReady} onClick={() => void acknowledgeRecoveryKit()}><Check size={13} />{t.memoryTrustAcknowledge}</button>}
         </>}
-        {trust.readyForConfirmations && <button className="button secondary small" disabled={!!working} onClick={() => void rotateSigningKey()}><KeyRound size={13} />{t.memoryTrustRotate}</button>}
-        {!!trust.verification?.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId).length && trust.readyForConfirmations && <div className="memory-trust-key-list">
+        {trustReadyForConfirmations && <button className="button secondary small" disabled={!!working} onClick={() => void rotateSigningKey()}><KeyRound size={13} />{t.memoryTrustRotate}</button>}
+        {!!trust.verification?.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId).length && trustReadyForConfirmations && <div className="memory-trust-key-list">
           {trust.verification.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId && keyId !== trust.state!.recoveryKeyId).map(keyId => <div key={keyId}><code>{keyId}</code>{confirmRevokeKeyId === keyId ? <div className="memory-trust-revoke-confirmation"><p>{t.memoryTrustRevokePrompt}</p><div><button className="text-button danger-text" disabled={!!working} onClick={() => void revokeSigningKey(keyId)}>{t.memoryTrustRevokeConfirm}</button><button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeKeyId('')}>{t.cancel}</button></div></div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeKeyId(keyId)}>{t.memoryTrustRevoke}</button>}</div>)}
         </div>}
         {(trust.state.trustStatus === 'untrusted-import' || trust.issue === 'active-local-signing-key-missing') && <div className="memory-trust-restore">
@@ -1444,7 +1476,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
-      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
+      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
@@ -1582,7 +1614,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }} />}
         <small>{evidence.verification === 'source-matched' ? t.memoryEvidenceMatched : evidence.verification === 'user-recorded' ? t.memoryEvidenceUserRecorded : t.memoryEvidenceUnattached}</small>
         <small>{t.memoryEvidenceBinding}: {evidence.bindingStatus === 'source_matched' ? t.memoryBindingMatched : evidence.bindingStatus === 'invalid' ? `${t.memoryBindingInvalid}${evidence.bindingIssue ? ` · ${evidence.bindingIssue}` : ''}` : t.memoryBindingUnverified}</small>
-        <label className="memory-evidence-relation"><span>{t.memoryEvidenceRelation}</span><select aria-label={`${t.memoryEvidenceRelation}: ${evidence.reference}`} value={evidence.relation ?? 'unverified'} disabled={!!working || !trust.readyForConfirmations || !canAttestEvidenceRelation(evidence)} onChange={event => void reviewEvidenceRelation(fact, evidence.id, event.target.value as EvidenceRelation)}>
+        <label className="memory-evidence-relation"><span>{t.memoryEvidenceRelation}</span><select aria-label={`${t.memoryEvidenceRelation}: ${evidence.reference}`} value={evidence.relation ?? 'unverified'} disabled={!!working || !trustReadyForConfirmations || !canAttestEvidenceRelation(evidence)} onChange={event => void reviewEvidenceRelation(fact, evidence.id, event.target.value as EvidenceRelation)}>
           <option value="unverified">{t.memoryRelationUnverified}</option><option value="supports">{t.memoryRelationSupports}</option><option value="contradicts">{t.memoryRelationContradicts}</option><option value="context_only">{t.memoryRelationContext}</option><option value="insufficient">{t.memoryRelationInsufficient}</option>
         </select></label>
         <small>{evidence.relationBasis === 'user_attestation' ? t.memoryRelationSaved : t.memoryEvidenceRelationHint}</small>
@@ -1604,7 +1636,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
           && <button className="text-button" disabled={!!working || taskClaimBusy}
             onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}
-        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
+        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
           <div>
