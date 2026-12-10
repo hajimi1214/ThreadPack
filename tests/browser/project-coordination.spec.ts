@@ -387,19 +387,33 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(releaseConfirmation).toContainText('Release the active claim held by codex-local?');
   await page.evaluate(() => {
     const originalAdd = IDBObjectStore.prototype.add;
+    const originalGetAll = IDBIndex.prototype.getAll;
     let injected = false;
+    let failClaimRefresh = false;
     IDBObjectStore.prototype.add = function (value: unknown, key?: IDBValidKey) {
       if (!injected && this.name === 'claims'
         && typeof value === 'object' && value !== null && 'action' in value && value.action === 'released') {
         injected = true;
+        failClaimRefresh = true;
         IDBObjectStore.prototype.add = originalAdd;
         (window as unknown as { __claimReleaseFault?: string }).__claimReleaseFault = 'synthetic claim release storage failure';
         throw new DOMException('synthetic claim release storage failure', 'UnknownError');
       }
       return Reflect.apply(originalAdd, this, key === undefined ? [value] : [value, key]);
     };
+    IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+      if (failClaimRefresh && this.objectStore.name === 'claims') {
+        failClaimRefresh = false;
+        IDBIndex.prototype.getAll = originalGetAll;
+        throw new DOMException('synthetic claim refresh failure', 'UnknownError');
+      }
+      return Reflect.apply(originalGetAll, this, args);
+    };
   });
   await releaseConfirmation.getByRole('button', { name: 'Confirm release', exact: true }).click();
+  await expect(library.locator('[data-testid="project-task-claims-failed"]')).toContainText('Unable to load this project’s task claims.');
+  await expect(library.locator('[data-testid="project-task-claims-retry"]')).toBeVisible();
+  await library.locator('[data-testid="project-task-claims-retry"]').click();
   await expect(releaseConfirmation).toBeVisible();
   await expect(library.locator('.project-error[role="alert"]')).toContainText('synthetic claim release storage failure');
   expect(await page.evaluate(() => (window as unknown as { __claimReleaseFault?: string }).__claimReleaseFault))
