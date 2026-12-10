@@ -1966,7 +1966,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             </article>;
           })}
         </section>}
-        {!!projectNameQuery && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
+        {!!projectNameQuery && !pinnedSelectedProject && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
           && <><p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>
             <button type="button" className="text-button" onClick={() => setProjectSearch('')}>{t.clearFilters}</button></>}
       </section>

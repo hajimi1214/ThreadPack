@@ -250,6 +250,11 @@ test('project name search keeps the selected project visible when it does not ma
   await expect(selectedProject).toBeVisible();
   await expect(selectedProject).toContainText('Selected project · not in search results');
   await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Selected Alpha project');
+
+  await search.fill('no matching project');
+  await expect(selectedProject).toBeVisible();
+  await expect(dialog.locator('.project-list').getByRole('status')).toHaveCount(0);
+  await expect(dialog.locator('.project-list').getByRole('button', { name: 'Clear filters', exact: true })).toHaveCount(0);
 });
 
 test('same-name projects show distinct short IDs in active and archived lists', async ({ page }) => {
