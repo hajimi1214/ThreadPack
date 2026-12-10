@@ -176,6 +176,11 @@ test('project memory timeline orders and pages events, preserves trust boundarie
   await browse.getByRole('combobox', { name: 'Lifecycle status', exact: true }).selectOption('rejected');
   await browse.getByRole('combobox', { name: 'Task progress', exact: true }).selectOption('blocked');
   await expect(dialog.locator('.memory-fact-list > .memory-fact')).toHaveCount(0);
+  await expect(browse.getByRole('button', { name: 'View all memories', exact: true })).toBeVisible();
+  await browse.getByRole('button', { name: 'View all memories', exact: true }).click();
+  await expect(browse.getByRole('searchbox')).toHaveValue('');
+  await expect(browse.getByRole('checkbox', { name: 'Unresolved conflicts only', exact: true })).not.toBeChecked();
+  for (const select of await browse.getByRole('combobox').all()) await expect(select).toHaveValue('all');
   await timeline.locator('[data-timeline-fact-id="ordinary-00"]').getByRole('button', { name: 'View fact', exact: true }).click();
   const targetCard = dialog.locator('.memory-fact[data-fact-id="ordinary-00"]');
   await expect(targetCard).toBeFocused();

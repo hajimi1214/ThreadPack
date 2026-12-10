@@ -542,6 +542,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
     browseTaskState, browseConflictsOnly);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
+  const hasActiveMemoryBrowseFilters = hasMemoryBrowseFilters || browseConflictsOnly;
   const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
   const currentBrowsePage = Math.min(requestedBrowsePage, browsePageCount - 1);
   const visibleBrowseFacts = visibleMemoryFacts.slice(currentBrowsePage * MEMORY_BROWSE_PAGE_SIZE,
@@ -1628,7 +1629,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
-        {browseConflictsOnly && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
+        {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
       </div>
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
       <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
@@ -1647,8 +1648,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
       {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
     </p>}
-    {!visibleMemoryFacts.length && !!facts.length && !browseConflictsOnly && hasMemoryBrowseFilters
-      && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
     <div className="memory-fact-list">{visibleBrowseFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
