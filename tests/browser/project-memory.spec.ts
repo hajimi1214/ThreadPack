@@ -1188,6 +1188,8 @@ test('AI extraction shows and counts proposals saved before a later proposal wri
     'The release process must retain the original evidence. Every verified change must be recorded.');
   const dialog = await openProjectMemory(page);
   await saveCurrentSession(dialog);
+  const memoryBrowse = dialog.getByRole('region', { name: 'Browse project memory' });
+  await memoryBrowse.getByLabel('Lifecycle status').selectOption('confirmed');
 
   const endpoint = 'https://threadpack-ai.example.invalid/v1/chat/completions';
   let routeError = '';
@@ -1239,6 +1241,9 @@ test('AI extraction shows and counts proposals saved before a later proposal wri
   const partialSaveError = dialog.locator('.project-memory .project-error[role="alert"]');
   await expect(partialSaveError).toContainText('Partial AI save: 1 saved');
   await expect(partialSaveError).toContainText('a later save failed');
+  await expect(firstProposal).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Show saved AI proposals', exact: true }).click();
+  await expect(memoryBrowse.getByLabel('Lifecycle status')).toHaveValue('proposed');
   await expect(firstProposal).toBeVisible();
   await expect(firstProposal).toContainText('AI proposal · not confirmed');
   await expect(firstProposal).toContainText('The release process must retain the original evidence.');

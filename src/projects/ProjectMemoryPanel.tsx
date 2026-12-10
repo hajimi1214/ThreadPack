@@ -433,6 +433,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
+  const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
   const focusConflictFilter = useRef(false);
   const [timelinePage, setTimelinePage] = useState(0);
@@ -616,6 +617,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseConflictsOnly(false);
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false), page: 0 });
+  }
+
+  function showSavedAIProposals() {
+    setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('proposed'); setBrowseTaskState('all');
+    setBrowseConflictsOnly(false);
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'proposed', 'all', false), page: 0 });
   }
 
   function showTimelineFact(factId: string) {
@@ -1314,7 +1321,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const operationScopeKey = memoryReadScopeKey;
     const isOperationCurrent = () => operationScope === memoryReadSequence.current
       && operationScopeKey === memoryReadScopeRef.current;
-    setAiPhase('reading'); setError('');
+    setAiPhase('reading'); setPartialAISaveResult(null); setError('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
@@ -1389,6 +1396,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         operationScope = refreshedSequence;
         try { await onChanged(); } catch { /* Keep the partial-save result visible if project metadata refresh fails. */ }
         if (!isOperationCurrent() || aiUserCancelled.current) return;
+        setPartialAISaveResult({ count: savedCount, projectId: project.id, reloadKey });
         setError(t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(savedCount)));
         return;
       }
@@ -1435,6 +1443,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }}><Plus size={14} />{t.projectMemoryAdd}</button>
     </div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
+      && error === t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(partialAISaveResult.count))
+      && <button type="button" className="button secondary small" onClick={showSavedAIProposals}>{t.memoryAIShowSavedProposals}</button>}
     {error === t.memoryAISourceReadFailed && <button type="button" className="button secondary small"
       disabled={aiSessionChoiceRead.loading || aiBusy} onClick={() => { setError(''); aiSessionChoiceRead.retry(); }}>{t.projectSessionRetry}</button>}
     {memoryReadFailureScope === memoryReadScopeKey && <button type="button" className="button secondary small"

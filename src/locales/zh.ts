@@ -411,7 +411,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   memoryAIRequestFailed: 'AI 请求失败，请检查接口、模型、密钥和网络设置。',
   memoryAISourceReadFailed: '读取所选会话失败。请刷新会话列表后重试，或移除已不可用的选择。',
   memoryAIRequestTimedOut: 'AI 请求超时或已取消。', memoryAIEmptyEvidence: '没有可发送的所选消息。',
-  memoryAINoSuggestions: '模型没有返回带证据的建议。', memoryAISaved: '已保存 {count} 条 AI 建议，等待审查。', memoryAISavedPartial: '已保存 {count} 条 AI 建议，但后续保存失败。请审阅已保存的建议；如果列表中未显示，请刷新项目记忆。',
+  memoryAINoSuggestions: '模型没有返回带证据的建议。', memoryAISaved: '已保存 {count} 条 AI 建议，等待审查。', memoryAISavedPartial: '已保存 {count} 条 AI 建议，但后续保存失败。请审阅已保存的建议；如果列表中未显示，请刷新项目记忆。', memoryAIShowSavedProposals: '查看已保存的 AI 建议',
   memoryContextTitle: '生成项目上下文', memoryContextQuery: '下一项任务需要了解什么？',
   memoryContextCategoryFilter: '类别', memoryContextStatusFilter: '生命周期', memoryContextTrustFilter: '可信状态',
   memoryContextSourceFilter: '来源会话', memoryContextVersionFilter: '来源版本', memoryContextUpdatedAfter: '更新于此时间之后',

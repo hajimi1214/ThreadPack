@@ -412,7 +412,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   memoryAIRequestFailed: 'The AI request failed. Check the endpoint, model, key, and network settings.',
   memoryAISourceReadFailed: 'Could not read a selected conversation. Refresh the conversation list and retry, or remove any unavailable selection.',
   memoryAIRequestTimedOut: 'The AI request timed out or was canceled.', memoryAIEmptyEvidence: 'No selected messages are available to send.',
-  memoryAINoSuggestions: 'The model returned no evidence-backed suggestions.', memoryAISaved: '{count} AI suggestions saved for review.', memoryAISavedPartial: 'Partial AI save: {count} saved before a later save failed. Review saved suggestions; refresh project memory if they are not visible.',
+  memoryAINoSuggestions: 'The model returned no evidence-backed suggestions.', memoryAISaved: '{count} AI suggestions saved for review.', memoryAISavedPartial: 'Partial AI save: {count} saved before a later save failed. Review saved suggestions; refresh project memory if they are not visible.', memoryAIShowSavedProposals: 'Show saved AI proposals',
   memoryContextTitle: 'Generate project context', memoryContextQuery: 'What does the next task need to know?',
   memoryContextCategoryFilter: 'Category', memoryContextStatusFilter: 'Lifecycle', memoryContextTrustFilter: 'Trust',
   memoryContextSourceFilter: 'Source session', memoryContextVersionFilter: 'Source version', memoryContextUpdatedAfter: 'Updated after',
