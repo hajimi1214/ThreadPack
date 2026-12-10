@@ -341,6 +341,7 @@ const en = {
   memoryEvidenceUnavailableHint: 'Restore the missing source or choose another saved citation, then save again.',
   memoryEvidenceRetained: '{count} original citations will be retained in source order.',
   memoryEvidenceRetainedHint: 'Each citation is checked again. Its relationship to the new statement requires a new review.',
+  memoryEvidenceAdd: 'Add this citation', memoryEvidenceSelected: '{count} of 5 additional citations selected in order.', memoryEvidenceRemove: 'Remove citation',
   memoryEvidenceRetainChoice: 'Keep this citation with the new fact',
   memoryTest: 'Test result', memoryNoCitation: 'User entry without a source', memorySession: 'Conversation',
   memoryChooseSession: 'Choose a saved conversation', memoryVersion: 'Evidence version', memoryFindMessage: 'Find a message',

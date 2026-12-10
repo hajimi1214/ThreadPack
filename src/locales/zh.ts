@@ -340,6 +340,7 @@ const zh: Record<TranslationKey, string> = {
   memoryEvidenceUnavailableHint: '请恢复缺失的来源或选择另一条已保存引用，然后重新保存。',
   memoryEvidenceRetained: '将按来源顺序保留 {count} 条原始引用。',
   memoryEvidenceRetainedHint: '每条引用都会重新校验，其与新陈述的关系需要重新审核。',
+  memoryEvidenceAdd: '添加此引用', memoryEvidenceSelected: '已按顺序选择 {count}/5 条附加引用。', memoryEvidenceRemove: '移除引用',
   memoryEvidenceRetainChoice: '在新事实中保留此引用',
   memoryTest: '测试结果', memoryNoCitation: '没有来源的用户记录', memorySession: '会话',
   memoryChooseSession: '选择已保存的会话', memoryVersion: '证据版本', memoryFindMessage: '查找消息',

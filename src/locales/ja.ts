@@ -343,6 +343,7 @@ const ja: Record<TranslationKey, string> = {
   memoryEvidenceUnavailableHint: '不足しているソースを復元するか、別の保存済み引用を選択してから再保存してください。',
   memoryEvidenceRetained: '元の引用 {count} 件を元の順序で保持します。',
   memoryEvidenceRetainedHint: '各引用を再検証します。新しい記述との関係は改めてレビューが必要です。',
+  memoryEvidenceAdd: 'この引用を追加', memoryEvidenceSelected: '追加の引用を {count}/5 件、表示順で選択しました。', memoryEvidenceRemove: '引用を削除',
   memoryEvidenceRetainChoice: 'この引用を新しい事実に引き継ぐ',
   memoryTest: 'テスト結果', memoryNoCitation: '出典のないユーザー記録', memorySession: '会話',
   memoryChooseSession: '保存済み会話を選択', memoryVersion: '証拠のバージョン', memoryFindMessage: 'メッセージを検索',

@@ -24,6 +24,7 @@ import { recordSupportEvent } from '../support-event-log';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 
 interface RevisionChoice { version: number; current: boolean }
+interface QueuedEvidenceInput { key: number; input: MemoryEvidenceInput; label: string }
 type EvidenceReadResult<T> = { scopeKey: string; state: 'ready'; items: T[] }
   | { scopeKey: string; state: 'loading' | 'error' };
 interface EvidenceMessagePage { scopeKey: string; query: string; page: number }
@@ -59,6 +60,7 @@ const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
 const MEMORY_TIMELINE_PAGE_SIZE = 50;
 const MEMORY_BROWSE_PAGE_SIZE = 50;
 const EVIDENCE_MESSAGE_PAGE_SIZE = 100;
+const MAX_FACT_EVIDENCE_INPUTS = 5;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
@@ -414,6 +416,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [taskState, setTaskState] = useState<TaskState>('unclear');
   const [evidenceKind, setEvidenceKind] = useState<MemoryEvidenceInput['kind']>('conversation');
   const [evidenceSessionId, setEvidenceSessionId] = useState('');
+  const [evidenceSessionChoice, setEvidenceSessionChoice] = useState<ProjectSessionChoice>();
+  const [queuedEvidenceInputs, setQueuedEvidenceInputs] = useState<QueuedEvidenceInput[]>([]);
+  const nextQueuedEvidenceKey = useRef(0);
   const [evidenceVersion, setEvidenceVersion] = useState(1);
   const [evidenceRevisionRead, setEvidenceRevisionRead] = useState<EvidenceReadResult<RevisionChoice> | null>(null);
   const [evidenceMessageRead, setEvidenceMessageRead] = useState<EvidenceReadResult<Message> | null>(null);
@@ -986,6 +991,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const selectedRetainedEvidenceIds = retainedEvidence.filter(item => retainedEvidenceIds.includes(item.id));
   const evidenceSelectionReady = evidenceKind !== 'conversation' || primaryEvidenceUnchanged
     || (evidenceMessagesReady && !!evidenceMessage);
+  const evidenceSelectionEmpty = evidenceKind === 'conversation' && !evidenceSessionId && !evidenceMessageId && !evidenceQuote;
+  const evidenceSelectionReadyToSave = evidenceSelectionReady
+    || (queuedEvidenceInputs.length > 0 && evidenceSelectionEmpty);
+  const selectedEvidenceTuple = evidenceMessage ? JSON.stringify([evidenceSessionId, evidenceVersion, evidenceMessageId]) : '';
+  const hasDuplicateQueuedEvidence = !!selectedEvidenceTuple && queuedEvidenceInputs.some(item =>
+    item.input.kind === 'conversation' && JSON.stringify([item.input.sessionId, item.input.version, item.input.messageId]) === selectedEvidenceTuple)
+    || !!selectedEvidenceTuple && selectedRetainedEvidenceIds.some(item => item.kind === 'conversation'
+      && JSON.stringify([item.sessionId, item.version, item.messageId]) === selectedEvidenceTuple);
+  const currentEvidenceInputCount = primaryEvidenceUnchanged || evidenceSelectionEmpty ? 0 : 1;
+  const evidenceInputCount = queuedEvidenceInputs.length + currentEvidenceInputCount;
+  const evidenceInputWithinLimit = evidenceInputCount <= MAX_FACT_EVIDENCE_INPUTS;
+  const evidenceTotalWithinLimit = selectedRetainedEvidenceIds.length + evidenceInputCount <= 20;
+  const evidenceCanSave = evidenceSelectionReadyToSave && evidenceInputWithinLimit && evidenceTotalWithinLimit && !hasDuplicateQueuedEvidence;
+  const onEvidenceSessionChoiceChange = useCallback((choice?: ProjectSessionChoice) => setEvidenceSessionChoice(choice), []);
   const selectableReplacements = projection.currentFacts.filter(fact => fact.status === 'confirmed'
     && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && !fact.conflictsWith.length);
 
@@ -1014,7 +1033,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
     setReconsidersId(''); setMessageSearch(''); setEvidenceSourceFact(null);
     setRetainedEvidenceIds([]);
-    setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceVersion(1); setEvidenceMessageId('');
+    setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceSessionChoice(undefined); setQueuedEvidenceInputs([]);
+    setEvidenceVersion(1); setEvidenceMessageId('');
     resetEvidenceReads(); setEvidenceDraftSequence(sequence => sequence + 1);
     closeFactForm();
   }
@@ -1023,6 +1043,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const primary = fact.evidence[0];
     setEvidenceSourceFact(fact); setEvidenceDraftSequence(sequence => sequence + 1);
     setRetainedEvidenceIds(fact.evidence.map(item => item.id));
+    setQueuedEvidenceInputs([]); setEvidenceSessionChoice(undefined);
     setEvidenceKind(primary?.kind ?? 'user'); setEvidenceSessionId(primary?.sessionId ?? '');
     setEvidenceVersion(primary?.version ?? 1); setEvidenceMessageId(primary?.messageId ?? '');
     setEvidenceQuote(primary?.quote ?? ''); setEvidenceReference(primary?.reference ?? '');
@@ -1032,6 +1053,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   function selectEvidenceSession(sessionId: string, choice?: ProjectSessionChoice) {
     if (evidenceControlsBusy || sessionId === evidenceSessionId) return;
+    setEvidenceSessionChoice(undefined);
     setEvidenceSessionId(sessionId); setEvidenceVersion(choice?.currentVersion ?? 1);
     setEvidenceMessageId(''); setEvidenceQuote(''); resetEvidenceReads();
     setEvidenceDraftSequence(sequence => sequence + 1); setMessageSearch(''); setError('');
@@ -1076,27 +1098,43 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setEvidenceMessageId(messageId); setEvidenceQuote('');
   }
 
+  function addCurrentEvidence() {
+    if (evidenceControlsBusy || evidenceKind !== 'conversation' || !evidenceSessionChoice
+      || evidenceSessionChoice.id !== evidenceSessionId || !evidenceMessagesReady || !evidenceMessage
+      || queuedEvidenceInputs.length >= MAX_FACT_EVIDENCE_INPUTS || hasDuplicateQueuedEvidence) return;
+    const input: MemoryEvidenceInput = { kind: 'conversation', reference: '', sessionId: evidenceSessionId,
+      version: evidenceVersion, messageId: evidenceMessage.id, quote: evidenceQuote || undefined };
+    const label = `${evidenceSessionChoice.title} · ${t.projectVersion} ${evidenceVersion} · ${evidenceMessage.id}`;
+    setQueuedEvidenceInputs(current => [...current, { key: ++nextQueuedEvidenceKey.current, input, label }]);
+    setEvidenceSessionId(''); setEvidenceSessionChoice(undefined); setEvidenceVersion(1); setEvidenceMessageId('');
+    setEvidenceQuote(''); setMessageSearch(''); resetEvidenceReads();
+  }
+
   function evidenceMessageLabel(message: Message, ordinal: number) {
     return `${evidenceMessageNumbers.format(ordinal)}. ${roleLabel(message.role, t)} · ${message.id} · v${evidenceVersion} · ${message.content.replace(/\s+/g, ' ').slice(0, 90)}`;
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
-    if (evidenceControlsBusy || memoryDataReadFailed) return;
+    if (evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave) return;
     setWorking('save'); setError('');
     try {
-      let evidence: MemoryEvidenceInput[] = [];
-      if (primaryEvidenceUnchanged) {
-        evidence = [];
+      let currentEvidence: MemoryEvidenceInput[] = [];
+      if (evidenceSelectionEmpty && queuedEvidenceInputs.length) {
+        currentEvidence = [];
+      } else if (primaryEvidenceUnchanged) {
+        currentEvidence = [];
       } else if (evidenceKind === 'conversation') {
         if (!evidenceSessionId || !evidenceMessagesReady || !evidenceMessage) throw new Error(t.memorySelectCitation);
-        evidence = [{ kind: 'conversation', reference: '', sessionId: evidenceSessionId,
+        currentEvidence = [{ kind: 'conversation', reference: '', sessionId: evidenceSessionId,
           version: evidenceVersion, messageId: evidenceMessageId, quote: evidenceQuote || undefined }];
       } else if (evidenceKind === 'repository' || evidenceKind === 'test') {
-        evidence = [{ kind: evidenceKind, reference: evidenceReference, commit: evidenceCommit,
+        currentEvidence = [{ kind: evidenceKind, reference: evidenceReference, commit: evidenceCommit,
           command: evidenceKind === 'test' ? evidenceCommand : undefined, quote: evidenceQuote }];
       } else {
-        evidence = [{ kind: 'user', reference: evidenceReference, quote: evidenceQuote }];
+        currentEvidence = [{ kind: 'user', reference: evidenceReference, quote: evidenceQuote }];
       }
+      const evidence = [...queuedEvidenceInputs.map(item => item.input), ...currentEvidence];
+      if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
       await createProjectMemoryFact(project.id, {
@@ -1537,13 +1575,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label><span>{t.memoryTopic}</span><input ref={topicInput} maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
-      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} disabled={evidenceControlsBusy} onChange={event => selectEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
+      <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} disabled={evidenceControlsBusy || queuedEvidenceInputs.length > 0} onChange={event => selectEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
       {evidenceKind === 'conversation' && <>
         <SessionChoicePicker projectId={project.id} reloadKey={reloadKey} value={evidenceSessionId}
-          onChange={selectEvidenceSession}
-          autoSelectFirst={createOpen && !evidenceSourceFact && evidenceKind === 'conversation'}
+          onChange={selectEvidenceSession} onSelectedChoiceChange={onEvidenceSessionChoiceChange}
+          autoSelectFirst={createOpen && !evidenceSourceFact && evidenceKind === 'conversation' && queuedEvidenceInputs.length === 0}
           disabled={evidenceControlsBusy} label={t.memorySession} placeholder={t.memoryChooseSession}
           searchLabel={t.memoryEvidenceSessionSearch} paginationLabel={t.memoryEvidenceSessionPagination}
           unavailableLabel={t.memoryEvidenceUnavailable} locale={lang} t={t} />
@@ -1579,6 +1617,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <div className="memory-evidence-message-locate memory-wide"><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceMessagesReady || !evidenceMessage} onClick={locateEvidenceMessage}>{t.memoryEvidenceLocateMessage}</button></div>
         <label className="memory-wide"><span>{t.memoryQuote}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} placeholder={evidenceMessage?.content.slice(0, 300) ?? ''} disabled={evidenceControlsBusy} onChange={event => { if (!evidenceControlsBusy) setEvidenceQuote(event.target.value); }} /></label>
         {evidenceMessagesReady && evidenceMessageId && !evidenceMessage && <p className="memory-unverified-note memory-wide">{t.memoryEvidenceUnavailableHint}</p>}
+        <button type="button" className="button secondary small memory-wide" disabled={evidenceControlsBusy
+          || !evidenceSessionChoice || evidenceSessionChoice.id !== evidenceSessionId || !evidenceMessagesReady || !evidenceMessage
+          || queuedEvidenceInputs.length >= MAX_FACT_EVIDENCE_INPUTS || !evidenceTotalWithinLimit || hasDuplicateQueuedEvidence}
+          onClick={addCurrentEvidence}>{t.memoryEvidenceAdd}</button>
       </>}
       {(evidenceKind === 'repository' || evidenceKind === 'test') && <>
         <label><span>{t.memoryReference}</span><input maxLength={1000} value={evidenceReference} placeholder={evidenceKind === 'repository' ? 'src/App.tsx:120' : 'npm test'} onChange={event => setEvidenceReference(event.target.value)} /></label>
@@ -1587,6 +1629,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <label className="memory-wide"><span>{t.memoryEvidenceExcerpt}</span><textarea rows={2} maxLength={1000} value={evidenceQuote} onChange={event => setEvidenceQuote(event.target.value)} /></label>
         <p className="memory-unverified-note memory-wide"><ShieldAlert size={13} />{t.memoryUserRecordedDisclaimer}</p>
       </>}
+      {!!queuedEvidenceInputs.length && <div className="memory-wide memory-unverified-note memory-retained-evidence">
+        <p>{t.memoryEvidenceSelected.replace('{count}', String(queuedEvidenceInputs.length))}</p>
+        <ul>{queuedEvidenceInputs.map(item => <li key={item.key}>{item.label}{' '}
+          <button type="button" className="text-button" disabled={evidenceControlsBusy}
+            aria-label={`${t.memoryEvidenceRemove}: ${item.label}`}
+            onClick={() => setQueuedEvidenceInputs(current => current.filter(entry => entry.key !== item.key))}>{t.memoryEvidenceRemove}</button>
+        </li>)}</ul>
+      </div>}
       {!!retainedEvidence.length && <div className="memory-wide memory-unverified-note memory-retained-evidence">
         <p>{t.memoryEvidenceRetained.replace('{count}', String(selectedRetainedEvidenceIds.length))}</p>
         <ul>{retainedEvidence.map(item => <li key={item.id}><label>
@@ -1604,7 +1654,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
-      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceSelectionReady || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
+      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}

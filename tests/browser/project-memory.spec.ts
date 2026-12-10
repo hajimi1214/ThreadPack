@@ -1684,6 +1684,59 @@ test('user preferences are categorized, reviewed, and included with their lifecy
   expect(fact).toMatchObject({ category: 'preference', origin: 'user', status: 'needs-review' });
 });
 
+test('a memory fact can cite multiple saved conversation messages in selection order', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'multi-message-evidence.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'multi-message-evidence', title: 'Multiple evidence sources', messages: [
+        { id: 'first-evidence', role: 'user', content: 'First message supports the release decision.' },
+        { id: 'second-evidence', role: 'assistant', content: 'Second message confirms the release constraint.' },
+      ],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('input').nth(0).fill('Multi-message evidence');
+  await form.locator('textarea').nth(0).fill('Both messages support this fact.');
+  const addCitation = async (messageContent: string) => {
+    const selects = form.locator('select');
+    await selects.nth(2).selectOption({ label: 'Multiple evidence sources' });
+    await expect(selects.nth(3).locator('option[value="1"]')).toBeAttached();
+    await selects.nth(3).selectOption('1');
+    const messageOption = selects.nth(4).locator('option').filter({ hasText: messageContent }).first();
+    await expect(messageOption).toBeAttached();
+    const messageId = await messageOption.getAttribute('value');
+    expect(messageId).toBeTruthy();
+    await selects.nth(4).selectOption(messageId!);
+    await form.locator('textarea').nth(1).fill(messageContent);
+    await form.getByRole('button', { name: 'Add this citation', exact: true }).click();
+  };
+
+  await addCitation('First message supports the release decision.');
+  await expect(form).toContainText('1 of 5 additional citations selected in order.');
+  await addCitation('Second message confirms the release constraint.');
+  await expect(form).toContainText('2 of 5 additional citations selected in order.');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
+
+  const saved = await readProjectMemorySnapshot(page, projectId!);
+  const fact = saved.facts.find(item => item.topic === 'Multi-message evidence') as
+    { evidence: { sessionId?: string; messageId?: string; quote?: string }[] } | undefined;
+  expect(fact?.evidence).toHaveLength(2);
+  expect(fact?.evidence.map(item => item.quote)).toEqual([
+    'First message supports the release decision.', 'Second message confirms the release constraint.',
+  ]);
+  expect(fact?.evidence[0]?.sessionId).toBe(fact?.evidence[1]?.sessionId);
+  expect(fact?.evidence[0]?.messageId).not.toBe(fact?.evidence[1]?.messageId);
+});
+
 test('task cards expose task progress separately from review status in all languages', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');

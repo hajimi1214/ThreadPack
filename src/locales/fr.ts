@@ -451,6 +451,7 @@ const fr: Record<TranslationKey, string> = {
   memoryEvidenceUnavailableHint: 'Restaurez la source manquante ou choisissez une autre citation enregistrée, puis enregistrez à nouveau.',
   memoryEvidenceRetained: '{count} citations originales seront conservées dans leur ordre initial.',
   memoryEvidenceRetainedHint: 'Chaque citation est vérifiée à nouveau. Son lien avec le nouvel énoncé nécessite un nouvel examen.',
+  memoryEvidenceAdd: 'Ajouter cette citation', memoryEvidenceSelected: '{count} sur 5 citations supplémentaires sélectionnées dans l’ordre.', memoryEvidenceRemove: 'Supprimer la citation',
   memoryEvidenceRetainChoice: 'Conserver cette citation avec le nouveau fait',
   memoryTest: 'Résultat de test', memoryNoCitation: 'Entrée utilisateur sans source', memorySession: 'Conversation',
   memoryChooseSession: 'Choisir une conversation enregistrée', memoryVersion: 'Version de la preuve', memoryFindMessage: 'Rechercher un message',
