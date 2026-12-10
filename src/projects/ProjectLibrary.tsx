@@ -187,6 +187,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [restoreCheckpointReadLoading, setRestoreCheckpointReadLoading] = useState(true);
   const [restoreCheckpointReadRetry, setRestoreCheckpointReadRetry] = useState(0);
   const [restoreCheckpointBusy, setRestoreCheckpointBusy] = useState(false);
+  const restoreCheckpointConfirmButton = useRef<HTMLButtonElement>(null);
+  const restoreCheckpointDiscardTrigger = useRef<HTMLButtonElement | null>(null);
+  const restoreCheckpointFocusAfterClose = useRef<'trigger' | 'backup' | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const diagnosticsInFlight = useRef(false);
@@ -219,6 +222,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalEvidence, setEditingProposalEvidence] = useState('');
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
+  const backupImportButton = useRef<HTMLButtonElement>(null);
+  const backupImportHeading = useRef<HTMLHeadingElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   const sharedStatusRecord = sharedStatusRead?.projectId === selectedProjectId
@@ -549,6 +554,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setRestoreCheckpointReadRetry(value => value + 1);
   }
 
+  function cancelRestoreCheckpointDiscard() {
+    restoreCheckpointFocusAfterClose.current = 'trigger';
+    setRestoreCheckpointConfirmation(null);
+  }
+
   async function discardRestoreCheckpoint(checkpoint: InactiveProjectRestoreCheckpoint) {
     if (restoreCheckpointBusy || restoreCheckpointConfirmation?.projectId !== checkpoint.projectId) return;
     setRestoreCheckpointBusy(true);
@@ -558,12 +568,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (!discarded) {
         setRestoreCheckpointError(t.projectRestoreCheckpointChanged);
         setInactiveRestoreCheckpoints(await listInactiveProjectRestoreCheckpoints());
+        restoreCheckpointFocusAfterClose.current = 'trigger';
       } else {
         setInactiveRestoreCheckpoints(current => current?.filter(item => item.projectId !== checkpoint.projectId) ?? []);
+        restoreCheckpointFocusAfterClose.current = 'backup';
       }
       setRestoreCheckpointConfirmation(null);
     } catch {
       setRestoreCheckpointError(t.projectRestoreCheckpointDiscardFailed);
+      restoreCheckpointFocusAfterClose.current = 'trigger';
+      setRestoreCheckpointConfirmation(null);
     } finally {
       setRestoreCheckpointBusy(false);
     }
@@ -752,6 +766,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useLayoutEffect(() => {
     if (!busy && claimReleaseConfirmation && claimReleaseOrigin.current) claimReleaseConfirmButton.current?.focus();
   }, [busy, claimReleaseConfirmation]);
+
+  useLayoutEffect(() => {
+    if (restoreCheckpointConfirmation) {
+      if (!restoreCheckpointBusy) restoreCheckpointConfirmButton.current?.focus();
+      return;
+    }
+    const focusAfterClose = restoreCheckpointFocusAfterClose.current;
+    if (!focusAfterClose || restoreCheckpointBusy) return;
+    restoreCheckpointFocusAfterClose.current = null;
+    const trigger = restoreCheckpointDiscardTrigger.current;
+    restoreCheckpointDiscardTrigger.current = null;
+    if (focusAfterClose === 'trigger' && trigger?.isConnected && !trigger.disabled) {
+      trigger.focus();
+    } else if (backupImportButton.current && !backupImportButton.current.disabled) {
+      backupImportButton.current.focus();
+    } else {
+      backupImportHeading.current?.focus();
+    }
+  }, [restoreCheckpointBusy, restoreCheckpointConfirmation, inactiveRestoreCheckpoints]);
 
   async function run(action: string, operation: () => Promise<void>): Promise<void> {
     if (busy) return;
@@ -1497,9 +1530,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   return <div className="project-library">
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
-    <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><div className="project-library-heading-actions">
+    <div className="project-library-heading"><div><h2 ref={backupImportHeading} tabIndex={-1}>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><div className="project-library-heading-actions">
       {backupCompletion && !backupCompletionVisible && <button className="button secondary small" aria-controls="project-backup-completion" aria-expanded={backupCompletionVisible} onClick={() => setBackupCompletionVisible(true)}>{t.projectBackupCompletionShow}</button>}
-      <button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button>
+      <button ref={backupImportButton} className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button>
     </div></div>
     {backupCompletion && <section id="project-backup-completion" className="project-backup-completion" aria-labelledby="project-backup-completion-heading" hidden={!backupCompletionVisible}>
       <div><h3 id="project-backup-completion-heading">{t.projectBackupCompletionTitle}</h3><p role="status">{backupCompletion.outcome === 'already-imported' ? t.projectBackupCompletionAlreadyImported
@@ -1528,15 +1561,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {restoreCheckpointConfirmation?.projectId === checkpoint.projectId
           ? <div role="group" aria-label={t.projectRestoreCheckpointConfirmTitle}>
             <p>{t.projectRestoreCheckpointConfirmDescription}</p>
-            <button className="button danger small" type="button" disabled={restoreCheckpointBusy}
+            <button ref={restoreCheckpointConfirmButton} className="button danger small" type="button" disabled={restoreCheckpointBusy}
               onClick={() => void discardRestoreCheckpoint(checkpoint)}>
               {restoreCheckpointBusy ? t.projectRestoreCheckpointDiscarding : t.projectRestoreCheckpointConfirm}
             </button>
             <button className="button secondary small" type="button" disabled={restoreCheckpointBusy}
-              onClick={() => setRestoreCheckpointConfirmation(null)}>{t.cancel}</button>
+              onClick={cancelRestoreCheckpointDiscard}>{t.cancel}</button>
           </div>
           : <button className="button secondary small" type="button" disabled={restoreCheckpointBusy}
-            onClick={() => setRestoreCheckpointConfirmation(checkpoint)}>{t.projectRestoreCheckpointDiscard}</button>}
+            onClick={event => {
+              restoreCheckpointDiscardTrigger.current = event.currentTarget;
+              setRestoreCheckpointConfirmation(checkpoint);
+            }}>{t.projectRestoreCheckpointDiscard}</button>}
       </li>)}</ul>
       {restoreCheckpointError && <><p className="project-error" role="alert">{restoreCheckpointError}</p>
         {restoreCheckpointError === t.projectRestoreCheckpointLoadFailed && <button type="button" className="button secondary small"

@@ -60,10 +60,21 @@ test('discard only a stale inactive restore checkpoint after explicit confirmati
   await expect(recovery).toContainText('Validated records saved so far: 3.');
   await expect(recovery.getByText('Active restore')).toHaveCount(0);
 
-  await recovery.getByRole('button', { name: 'Discard partial import', exact: true }).click();
-  await expect(recovery.getByRole('group', { name: 'Confirm partial import removal' })).toContainText('permanently removes only');
-  await recovery.getByRole('button', { name: 'Remove partial import', exact: true }).click();
+  const discard = recovery.getByRole('button', { name: 'Discard partial import', exact: true });
+  await discard.click();
+  const confirmation = recovery.getByRole('group', { name: 'Confirm partial import removal' });
+  await expect(confirmation).toContainText('permanently removes only');
+  const confirmDiscard = recovery.getByRole('button', { name: 'Remove partial import', exact: true });
+  await expect(confirmDiscard).toBeFocused();
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(discard).toBeFocused();
+
+  await discard.click();
+  await expect(confirmation).toBeVisible();
+  await expect(confirmDiscard).toBeFocused();
+  await confirmDiscard.click();
   await expect(recovery).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Restore backup', exact: true })).toBeFocused();
 
   const remaining = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
