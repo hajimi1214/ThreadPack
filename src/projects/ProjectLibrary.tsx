@@ -1508,7 +1508,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       }
       setConfirmDeleteArchivedProjectId('');
       setArchivedProjects(current => current.filter(project => project.id !== projectId));
-      setArchivedProjects(await listArchivedProjects());
+      notify(t.projectDeleted);
     });
   }
 
