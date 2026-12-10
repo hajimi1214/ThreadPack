@@ -17,7 +17,7 @@ export interface SupportRuntimeEvent {
 
 interface SupportEventTransport {
   publish(event: SupportRuntimeEvent): void;
-  publishClear?(): void;
+  publishClear?(occurredAt: string): void;
   subscribe(listener: (value: unknown) => void): () => void;
 }
 
@@ -32,6 +32,7 @@ const SUPPORT_EVENT_CLEAR_MESSAGE_TYPE = 'support-event-log.clear';
 
 interface SupportEventClearMessage {
   type: typeof SUPPORT_EVENT_CLEAR_MESSAGE_TYPE;
+  occurredAt: string;
 }
 
 function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
@@ -47,8 +48,10 @@ function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
 function isSupportEventClearMessage(value: unknown): value is SupportEventClearMessage {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const message = value as Record<string, unknown>;
-  return Object.keys(message).length === 1 && Object.hasOwn(message, 'type')
-    && message.type === SUPPORT_EVENT_CLEAR_MESSAGE_TYPE;
+  if (Object.keys(message).length !== 2 || !Object.hasOwn(message, 'type') || !Object.hasOwn(message, 'occurredAt')
+    || message.type !== SUPPORT_EVENT_CLEAR_MESSAGE_TYPE || typeof message.occurredAt !== 'string') return false;
+  const timestamp = Date.parse(message.occurredAt);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === message.occurredAt;
 }
 
 function compareSupportEvents(left: SupportRuntimeEvent, right: SupportRuntimeEvent): number {
@@ -70,6 +73,7 @@ export function createSupportEventLog(
   if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('The support event log limit must be a positive integer.');
   const events: SupportRuntimeEvent[] = [];
   const listeners = new Set<() => void>();
+  let clearWatermark = -1;
 
   if (storage) {
     try {
@@ -88,6 +92,8 @@ export function createSupportEventLog(
   }
 
   function append(event: SupportRuntimeEvent) {
+    // BroadcastChannel delivery can place a queued pre-clear event after the clear message.
+    if (Date.parse(event.occurredAt) <= clearWatermark) return;
     events.push({ occurredAt: event.occurredAt, code: event.code });
     retainNewestEvents(events, limit);
     try {
@@ -98,8 +104,11 @@ export function createSupportEventLog(
     for (const listener of listeners) listener();
   }
 
-  function clearLocal() {
-    events.length = 0;
+  function clearLocal(watermark: number) {
+    if (watermark <= clearWatermark) return;
+    clearWatermark = watermark;
+    const newerEvents = events.filter(event => Date.parse(event.occurredAt) > clearWatermark);
+    events.splice(0, events.length, ...newerEvents);
     try {
       storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
     } catch {
@@ -110,7 +119,7 @@ export function createSupportEventLog(
 
   transport?.subscribe(value => {
     if (isSupportEventClearMessage(value)) {
-      clearLocal();
+      clearLocal(Date.parse(value.occurredAt));
       return;
     }
     if (isSupportRuntimeEvent(value)) append(value);
@@ -119,7 +128,10 @@ export function createSupportEventLog(
   return {
     record(code: SupportEventCode) {
       if (!SUPPORT_EVENT_CODES.includes(code)) return;
-      const event = { occurredAt: new Date(now()).toISOString(), code };
+      // Keep new local events after the clear even when the clock has not advanced yet.
+      const eventTime = Math.max(now(), clearWatermark + 1);
+      if (eventTime > 8_640_000_000_000_000) return;
+      const event = { occurredAt: new Date(eventTime).toISOString(), code };
       append(event);
       try {
         transport?.publish(event);
@@ -131,9 +143,12 @@ export function createSupportEventLog(
       return events.map(event => ({ ...event }));
     },
     clear() {
-      clearLocal();
+      const newestEventTime = events.reduce((latest, event) => Math.max(latest, Date.parse(event.occurredAt)), -1);
+      const watermark = Math.max(now(), clearWatermark + 1, newestEventTime + 1);
+      if (watermark > 8_640_000_000_000_000) return;
+      clearLocal(watermark);
       try {
-        transport?.publishClear?.();
+        transport?.publishClear?.(new Date(watermark).toISOString());
       } catch {
         // A closed or unavailable cross-tab channel must not block local clearing.
       }
@@ -153,7 +168,7 @@ function createSupportEventTransport(): SupportEventTransport | undefined {
     const channel = new window.BroadcastChannel(SUPPORT_EVENT_CHANNEL);
     return {
       publish(event) { channel.postMessage({ occurredAt: event.occurredAt, code: event.code }); },
-      publishClear() { channel.postMessage({ type: SUPPORT_EVENT_CLEAR_MESSAGE_TYPE }); },
+      publishClear(occurredAt) { channel.postMessage({ type: SUPPORT_EVENT_CLEAR_MESSAGE_TYPE, occurredAt }); },
       subscribe(listener) {
         const receive = (event: MessageEvent<unknown>) => listener(event.data);
         channel.addEventListener('message', receive);

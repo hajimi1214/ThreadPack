@@ -190,22 +190,26 @@ test('support event log clears the session snapshot and notifies subscribers', (
 });
 
 test('support event clearing propagates to other tabs without forwarding the clear again', () => {
-  const ports: Array<{ receive?: (value: unknown) => void }> = [];
+  const ports: Array<{ receive?: (value: unknown) => void; queue: unknown[] }> = [];
   const publishCounts = [0, 0];
   const createTransport = (index: number) => {
-    const port = { receive: undefined as ((value: unknown) => void) | undefined };
+    const port = { receive: undefined as ((value: unknown) => void) | undefined, queue: [] as unknown[] };
     ports[index] = port;
     const publish = (value: unknown) => {
       publishCounts[index] = publishCounts[index]! + 1;
       ports.forEach((other, otherIndex) => {
-        if (otherIndex !== index) other.receive?.(value);
+        if (otherIndex !== index) {
+          if (other.receive) other.receive(value);
+          else other.queue.push(value);
+        }
       });
     };
     return {
       publish(event: { occurredAt: string; code: string }) { publish(event); },
-      publishClear() { publish({ type: 'support-event-log.clear' }); },
+      publishClear(occurredAt: string) { publish({ type: 'support-event-log.clear', occurredAt }); },
       subscribe(listener: (value: unknown) => void) {
         port.receive = listener;
+        for (const value of port.queue.splice(0)) listener(value);
         return () => { port.receive = undefined; };
       },
     };
@@ -240,4 +244,56 @@ test('support event clearing propagates to other tabs without forwarding the cle
   assert.equal(firstNotifications, 2);
   assert.equal(secondNotifications, 2);
   assert.deepEqual(publishCounts, [2, 0]);
+});
+
+test('a delayed pre-clear event stays discarded while post-clear events are accepted', () => {
+  const queues: unknown[][] = [[], []];
+  const listeners: Array<((value: unknown) => void) | undefined> = [];
+  const createTransport = (index: number) => ({
+    publish(event: { occurredAt: string; code: string }) { queues[1 - index]!.push(event); },
+    publishClear(occurredAt: string) {
+      queues[1 - index]!.push({ type: 'support-event-log.clear', occurredAt });
+    },
+    subscribe(listener: (value: unknown) => void) {
+      listeners[index] = listener;
+      return () => { listeners[index] = undefined; };
+    },
+  });
+  const deliver = (endpoint: number, queueIndex = 0) => {
+    const [message] = queues[endpoint]!.splice(queueIndex, 1);
+    assert.notEqual(message, undefined, 'expected a queued message');
+    listeners[endpoint]!(message);
+  };
+  const createStorage = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      getItem(key: string) { return values.get(key) ?? null; },
+      setItem(key: string, value: string) { values.set(key, value); },
+    };
+  };
+  let firstTime = Date.parse('2026-12-02T00:00:03.000Z');
+  const firstStorage = createStorage();
+  const secondStorage = createStorage();
+  const first = createSupportEventLog(3, () => firstTime, createTransport(0), firstStorage);
+  const second = createSupportEventLog(3, () => Date.parse('2026-12-02T00:00:01.000Z'), createTransport(1), secondStorage);
+
+  second.record('runtime.javascript_error');
+  assert.equal(queues[0]!.length, 1, 'the old event is queued for the first tab');
+  first.clear();
+  assert.equal(queues[1]!.length, 1, 'the clear control message is queued for the second tab');
+
+  deliver(1);
+  deliver(0);
+  assert.deepEqual(first.snapshot(), []);
+  assert.deepEqual(second.snapshot(), []);
+  assert.deepEqual(JSON.parse([...firstStorage.values.values()][0]!), []);
+  assert.deepEqual(JSON.parse([...secondStorage.values.values()][0]!), []);
+
+  firstTime += 1000;
+  first.record('project_memory.operation_error');
+  deliver(1);
+  const postClearEvent = { occurredAt: '2026-12-02T00:00:04.000Z', code: 'project_memory.operation_error' };
+  assert.deepEqual(first.snapshot(), [postClearEvent]);
+  assert.deepEqual(second.snapshot(), [postClearEvent]);
 });
