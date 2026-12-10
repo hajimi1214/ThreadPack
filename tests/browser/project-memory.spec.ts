@@ -1034,6 +1034,53 @@ test('a failed fact rejection keeps its confirmation open for retry', async ({ p
   await expect(confirmation).toHaveCount(0);
 });
 
+test('a committed lifecycle change disables stale fact actions until memory reload succeeds', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retry stale lifecycle view');
+  await form.locator('textarea').nth(0).fill('Disable stale actions while the saved status cannot be reread.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const statement = 'Disable stale actions while the saved status cannot be reread.';
+  const fact = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(fact).toBeVisible();
+  const factId = await fact.getAttribute('data-fact-id');
+  expect(factId).toBeTruthy();
+  await page.evaluate(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    const originalGetAll = IDBIndex.prototype.getAll;
+    let memoryWasWritten = false;
+    IDBObjectStore.prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+      if (this.name === 'memory' && this.transaction.mode === 'readwrite') memoryWasWritten = true;
+      return request;
+    };
+    IDBIndex.prototype.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+      const request = originalGetAll.apply(this, args);
+      if (memoryWasWritten && this.objectStore.name === 'memory' && this.objectStore.transaction.mode === 'readonly') {
+        const transaction = this.objectStore.transaction;
+        IDBIndex.prototype.getAll = originalGetAll;
+        IDBObjectStore.prototype.put = originalPut;
+        request.addEventListener('success', () => transaction.abort(), { once: true });
+      }
+      return request;
+    };
+  });
+
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
+  await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  await expect(dialog.locator('.project-memory .project-error[role="alert"]')).toContainText('Could not load project memory.');
+  await expect(fact).toHaveClass(/needs-review/);
+  await expect(fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true })).toBeDisabled();
+
+  await dialog.locator('.project-memory').getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect(dialog.locator(`.memory-fact.rejected[data-fact-id="${factId}"]`)).toBeVisible();
+});
+
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'memory-key-loss-reject.json', 'The cache must remain local.');

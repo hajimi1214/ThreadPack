@@ -385,7 +385,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
   const [error, setErrorState] = useState('');
   const [memoryReadFailureScope, setMemoryReadFailureScope] = useState('');
+  const [memoryDataReadFailureScope, setMemoryDataReadFailureScope] = useState('');
   const memoryReadScopeKey = JSON.stringify([project.id, reloadKey]);
+  const memoryDataReadFailed = refreshing || memoryDataReadFailureScope === memoryReadScopeKey;
   const memoryReadScopeRef = useRef(memoryReadScopeKey);
   memoryReadScopeRef.current = memoryReadScopeKey;
   const trustSummaryReady = trustSummaryReadScope === memoryReadScopeKey && trustSummaryReadFailureScope !== memoryReadScopeKey;
@@ -584,6 +586,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (readSequence !== memoryReadSequence.current) return null;
       source = 'trust summary';
       setFacts(nextFacts);
+      setMemoryDataReadFailureScope('');
       setTrustSummaryReadScope(memoryReadScopeKey);
       setTrustSummaryReadFailureScope('');
       setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'loading',
@@ -594,6 +597,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', ...evidenceSourceHealth });
     } catch (value) {
       if (readSequence === memoryReadSequence.current) {
+        if (source === 'memory records') setMemoryDataReadFailureScope(memoryReadScopeKey);
         if (source === 'session freshness') {
           setEvidenceSourceHealthRead(current => current && current.projectId === project.id && current.reloadKey === reloadKey
             ? { ...current, state: 'error' } : current);
@@ -1694,7 +1698,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         }} />}
         <small>{evidence.verification === 'source-matched' ? t.memoryEvidenceMatched : evidence.verification === 'user-recorded' ? t.memoryEvidenceUserRecorded : t.memoryEvidenceUnattached}</small>
         <small>{t.memoryEvidenceBinding}: {evidence.bindingStatus === 'source_matched' ? t.memoryBindingMatched : evidence.bindingStatus === 'invalid' ? `${t.memoryBindingInvalid}${evidence.bindingIssue ? ` · ${evidence.bindingIssue}` : ''}` : t.memoryBindingUnverified}</small>
-        <label className="memory-evidence-relation"><span>{t.memoryEvidenceRelation}</span><select aria-label={`${t.memoryEvidenceRelation}: ${evidence.reference}`} value={evidence.relation ?? 'unverified'} disabled={!!working || !trustReadyForConfirmations || !canAttestEvidenceRelation(evidence)} onChange={event => void reviewEvidenceRelation(fact, evidence.id, event.target.value as EvidenceRelation)}>
+        <label className="memory-evidence-relation"><span>{t.memoryEvidenceRelation}</span><select aria-label={`${t.memoryEvidenceRelation}: ${evidence.reference}`} value={evidence.relation ?? 'unverified'} disabled={!!working || memoryDataReadFailed || !trustReadyForConfirmations || !canAttestEvidenceRelation(evidence)} onChange={event => void reviewEvidenceRelation(fact, evidence.id, event.target.value as EvidenceRelation)}>
           <option value="unverified">{t.memoryRelationUnverified}</option><option value="supports">{t.memoryRelationSupports}</option><option value="contradicts">{t.memoryRelationContradicts}</option><option value="context_only">{t.memoryRelationContext}</option><option value="insufficient">{t.memoryRelationInsufficient}</option>
         </select></label>
         <small>{evidence.relationBasis === 'user_attestation' ? t.memoryRelationSaved : t.memoryEvidenceRelationHint}</small>
@@ -1702,40 +1706,40 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {!!evidence.relationHistory?.length && evidence.relationBasis !== 'user_attestation' && <small>{t.memoryRelationHistoryUntrusted}</small>}
       </div>)}</div>
       {activeTaskClaim && canCoordinateTaskClaims && (activeTaskClaim.expiresAt ?? 0) > Date.now() && <div className="memory-fact-actions">
-        <button className="text-button" disabled={!!working || taskClaimBusy}
+        <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
           onClick={event => onRequestTaskClaimRelease(activeTaskClaim, event.currentTarget)}>{t.projectTaskClaimRelease}</button>
       </div>}
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
-        <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
+        <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
-          ? <button className="text-button" disabled={!!working || taskClaimBusy}
+          ? <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim}</button>
           : <small role="status">{t.projectTaskClaimNeedsBackup}</small>)}
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
-          && <button className="text-button" disabled={!!working || taskClaimBusy}
+          && <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}
-        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
+        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
           <div>
-            <button className="text-button danger-text" disabled={!!working} onClick={() => void confirmFactRevocation(fact)}>{t.memoryRevokeFactConfirm}</button>
+            <button className="text-button danger-text" disabled={!!working || memoryDataReadFailed} onClick={() => void confirmFactRevocation(fact)}>{t.memoryRevokeFactConfirm}</button>
             <button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeFactId('')}>{t.cancel}</button>
           </div>
-        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeFactId(fact.id)}>{t.memoryRevokeFact}</button>)}
-        <button className="text-button" disabled={!!working} onClick={event => void startCorrection(fact, event.currentTarget)}>{fact.category === 'task' ? t.memoryUpdateTask : t.memoryCorrectFact}</button>
-        {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
+        </div> : <button className="text-button danger-text" disabled={!!working || memoryDataReadFailed} onClick={() => setConfirmRevokeFactId(fact.id)}>{t.memoryRevokeFact}</button>)}
+        <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={event => void startCorrection(fact, event.currentTarget)}>{fact.category === 'task' ? t.memoryUpdateTask : t.memoryCorrectFact}</button>
+        {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>
           <div>
-            <button className="text-button danger-text" disabled={!!working} onClick={() => void confirmFactRejection(fact)}>{t.memoryRejectConfirm}</button>
+            <button className="text-button danger-text" disabled={!!working || memoryDataReadFailed} onClick={() => void confirmFactRejection(fact)}>{t.memoryRejectConfirm}</button>
             <button className="text-button" disabled={!!working} onClick={() => setConfirmRejectFactId('')}>{t.cancel}</button>
           </div>
-        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRejectFactId(fact.id)}>{t.memoryRejectFact}</button>}
+        </div> : <button className="text-button danger-text" disabled={!!working || memoryDataReadFailed} onClick={() => setConfirmRejectFactId(fact.id)}>{t.memoryRejectFact}</button>}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
-        <button className="text-button" disabled={!!working} onClick={event => startReconsideration(fact, event.currentTarget)}>{t.memoryReconsiderFact}</button>
+        <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={event => startReconsideration(fact, event.currentTarget)}>{t.memoryReconsiderFact}</button>
       </div>}
       {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {reconsideredFact
         ? `${memoryCategoryLabel(reconsideredFact.category, t)} · ${reconsideredFact.topic} · ${memoryStatusLabel(reconsideredFact.status, t)}`
