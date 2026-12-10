@@ -555,7 +555,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       ? current : { scopeKey: browseScopeKey, page: currentBrowsePage });
   }, [browseScopeKey, currentBrowsePage]);
 
-  async function refreshMemory() {
+  async function refreshMemory(): Promise<number | null> {
     const readSequence = ++memoryReadSequence.current;
     contextActionSequence.current++;
     setContextBusy(false);
@@ -580,7 +580,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         return nextTrust;
       });
       const [nextFacts] = await Promise.all([listProjectMemory(project.id), trustSummary]);
-      if (readSequence !== memoryReadSequence.current) return;
+      if (readSequence !== memoryReadSequence.current) return null;
       source = 'trust summary';
       setFacts(nextFacts);
       setTrustSummaryReadScope(memoryReadScopeKey);
@@ -589,7 +589,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         staleFactIds: new Set(), missingSourceFactIds: new Set() });
       source = 'session freshness';
       const evidenceSourceHealth = await findEvidenceSourceHealth(project.id, nextFacts);
-      if (readSequence !== memoryReadSequence.current) return;
+      if (readSequence !== memoryReadSequence.current) return null;
       setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'ready', ...evidenceSourceHealth });
     } catch (value) {
       if (readSequence === memoryReadSequence.current) {
@@ -603,6 +603,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     } finally {
       if (readSequence === memoryReadSequence.current) setRefreshing(false);
     }
+    return readSequence;
   }
 
   function showConflictReview(moveFocus = false) {
@@ -1309,13 +1310,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try { endpoint = validateAIEndpoint(aiEndpoint); }
     catch (value) { setError(value instanceof Error ? value.message : t.memoryAIRequestFailed); return; }
     if (!aiModel.trim() || aiModel.length > 200) { setError(t.memoryAIRequestFailed); return; }
-    const operationScope = memoryReadSequence.current;
+    let operationScope = memoryReadSequence.current;
+    const operationScopeKey = memoryReadScopeKey;
+    const isOperationCurrent = () => operationScope === memoryReadSequence.current
+      && operationScopeKey === memoryReadScopeRef.current;
     setAiPhase('reading'); setError('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
     const timeout = setTimeout(() => controller.abort(), 60_000);
     let readingSources = false;
+    let savedCount = 0;
     try {
       const sources: AIEvidenceMessage[] = [];
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
@@ -1359,29 +1364,53 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (!proposals.length) throw new Error(t.memoryAINoSuggestions);
       if (aiUserCancelled.current) return;
       setAiPhase('saving');
-      let savedCount = 0;
+      let saveFailed = false;
+      let saveFailure: unknown;
       for (const proposal of proposals) {
-        await createProjectMemoryFact(project.id, {
-          ...proposal, origin: 'ai', status: 'proposed',
-          evidence: proposal.evidence.map(item => ({ kind: 'conversation', reference: '', ...item })),
-        });
+        if (aiUserCancelled.current || !isOperationCurrent()) return;
+        try {
+          await createProjectMemoryFact(project.id, {
+            ...proposal, origin: 'ai', status: 'proposed',
+            evidence: proposal.evidence.map(item => ({ kind: 'conversation', reference: '', ...item })),
+          });
+        } catch (value) {
+          saveFailed = true;
+          saveFailure = value;
+          break;
+        }
         savedCount++;
       }
-      if (operationScope !== memoryReadSequence.current) return;
-      await refreshMemory();
-      if (operationScope !== memoryReadSequence.current) return;
+      if (saveFailed) {
+        if (savedCount === 0) throw saveFailure;
+        if (!isOperationCurrent() || aiUserCancelled.current) return;
+        const refreshedSequence = await refreshMemory();
+        if (refreshedSequence === null || refreshedSequence !== memoryReadSequence.current
+          || operationScopeKey !== memoryReadScopeRef.current || aiUserCancelled.current) return;
+        operationScope = refreshedSequence;
+        try { await onChanged(); } catch { /* Keep the partial-save result visible if project metadata refresh fails. */ }
+        if (!isOperationCurrent() || aiUserCancelled.current) return;
+        setError(t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(savedCount)));
+        return;
+      }
+      if (!isOperationCurrent()) return;
+      const refreshedSequence = await refreshMemory();
+      if (refreshedSequence === null || refreshedSequence !== memoryReadSequence.current
+        || operationScopeKey !== memoryReadScopeRef.current) return;
+      operationScope = refreshedSequence;
       await onChanged();
-      if (operationScope !== memoryReadSequence.current) return;
+      if (!isOperationCurrent()) return;
       notify(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
-      if (aiUserCancelled.current || operationScope !== memoryReadSequence.current) return;
+      if (aiUserCancelled.current || !isOperationCurrent()) return;
       if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
       else if (readingSources) setError(t.memoryAISourceReadFailed);
       else setError(t.memoryAIRequestFailed);
     } finally {
       clearTimeout(timeout);
-      if (aiController.current === controller) aiController.current = null;
-      if (operationScope === memoryReadSequence.current) setAiPhase(null);
+      if (aiController.current === controller) {
+        aiController.current = null;
+        setAiPhase(null);
+      }
     }
   }
 

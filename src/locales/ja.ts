@@ -414,7 +414,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   memoryAIRequestFailed: 'AI リクエストに失敗しました。エンドポイント、モデル、キー、ネットワークを確認してください。',
   memoryAISourceReadFailed: '選択した会話を読み込めませんでした。会話一覧を更新して再試行するか、利用できない選択を解除してください。',
   memoryAIRequestTimedOut: 'AI リクエストがタイムアウトまたはキャンセルされました。', memoryAIEmptyEvidence: '送信できるメッセージがありません。',
-  memoryAINoSuggestions: '証拠付きの提案は返されませんでした。', memoryAISaved: 'AI の提案 {count} 件を確認待ちで保存しました。',
+  memoryAINoSuggestions: '証拠付きの提案は返されませんでした。', memoryAISaved: 'AI の提案 {count} 件を確認待ちで保存しました。', memoryAISavedPartial: 'AI の提案を {count} 件保存しましたが、後続の保存に失敗しました。保存済みの提案を確認してください。表示されない場合はプロジェクトメモリを更新してください。',
   memoryContextTitle: 'プロジェクト文脈を生成', memoryContextQuery: '次のタスクに必要な情報',
   memoryContextCategoryFilter: 'カテゴリ', memoryContextStatusFilter: 'ライフサイクル', memoryContextTrustFilter: '信頼状態',
   memoryContextSourceFilter: 'ソース会話', memoryContextVersionFilter: 'ソース版', memoryContextUpdatedAfter: '更新開始日',

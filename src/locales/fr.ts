@@ -522,7 +522,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   memoryAIRequestFailed: 'Échec de la requête IA. Vérifiez le point de terminaison, le modèle, la clé et le réseau.',
   memoryAISourceReadFailed: 'Impossible de lire une conversation sélectionnée. Actualisez la liste et réessayez, ou retirez toute sélection indisponible.',
   memoryAIRequestTimedOut: 'La requête IA a expiré ou a été annulée.', memoryAIEmptyEvidence: 'Aucun message sélectionné à envoyer.',
-  memoryAINoSuggestions: 'Le modèle n’a fourni aucune suggestion étayée.', memoryAISaved: '{count} suggestions IA enregistrées pour vérification.',
+  memoryAINoSuggestions: 'Le modèle n’a fourni aucune suggestion étayée.', memoryAISaved: '{count} suggestions IA enregistrées pour vérification.', memoryAISavedPartial: '{count} suggestions IA ont été enregistrées, mais un enregistrement ultérieur a échoué. Vérifiez les suggestions enregistrées ; actualisez la mémoire du projet si elles ne sont pas visibles.',
   memoryContextTitle: 'Générer le contexte du projet', memoryContextQuery: 'Informations utiles pour la prochaine tâche',
   memoryContextCategoryFilter: 'Catégorie', memoryContextStatusFilter: 'Cycle de vie', memoryContextTrustFilter: 'Confiance',
   memoryContextSourceFilter: 'Conversation source', memoryContextVersionFilter: 'Version source', memoryContextUpdatedAfter: 'Mis à jour après',
