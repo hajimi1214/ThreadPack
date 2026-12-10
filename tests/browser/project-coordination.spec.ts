@@ -567,7 +567,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(historySearch).toBeFocused();
   await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
   const acceptedAudit = proposalHistory.locator('.project-update-audit li').filter({ hasText: 'Accept as confirmed fact' });
-  await acceptedAudit.locator('details > summary').click();
+  await expect(acceptedAudit.locator('details')).toHaveAttribute('open', '');
   await expect(acceptedAudit).toContainText('Restore fixture verification completed successfully.');
   await acceptedAudit.getByRole('button', { name: 'View saved source', exact: true }).click();
   const savedSource = acceptedAudit.getByRole('region', { name: 'View saved source', exact: true });

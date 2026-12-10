@@ -2115,7 +2115,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
           {!proposalHistoryMatches.length && <p role="status">{t.projectUpdateHistoryNoMatches}</p>}
-          {proposalHistoryPage.items.map(proposal => <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
+          {proposalHistoryPage.items.map(proposal => {
+            const focusedDecisionIndex = proposal.auditHistory.reduce((lastIndex, auditEntry, index) =>
+              auditEntry.action === proposal.status && auditEntry.status === proposal.status ? index : lastIndex, -1);
+            return <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
             ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
@@ -2132,7 +2135,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 } : null;
                 return <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{snapshot.topic}: {snapshot.statement}</p>
                   {snapshot.evidenceReference || snapshot.evidenceQuote
-                    ? <details><summary>{t.projectUpdateEvidence}</summary>
+                    ? <details open={index === focusedDecisionIndex || undefined}><summary>{t.projectUpdateEvidence}</summary>
                       {snapshot.evidenceReference && <small>{snapshot.evidenceReference}</small>}
                       {snapshot.evidenceQuote && <blockquote>{snapshot.evidenceQuote}</blockquote>}
                       {evidence && <>
@@ -2170,7 +2173,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <div><button className="button danger small" disabled={!!busy} onClick={revokeProposal}>{t.projectUpdateRevokeConfirm}</button>
                 <button ref={proposalRevokeCancel} className="button secondary small" disabled={!!busy} onClick={closeProposalRevoke}>{t.cancel}</button></div>
             </div>}
-          </article>)}
+          </article>;
+          })}
           {proposalHistoryPage.pageCount > 1 && <nav className="project-session-pagination" aria-label={t.projectUpdateHistoryPagination}>
             <button className="button secondary small" type="button" disabled={!!busy || proposalHistoryPage.page === 0}
               onClick={() => changeProposalHistoryPage(proposalHistoryPage.page - 1)}>{t.prev}</button>
