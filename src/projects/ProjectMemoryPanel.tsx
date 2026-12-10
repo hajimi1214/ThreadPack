@@ -765,11 +765,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function loadRecoveryFile(file?: File) {
+    setRecoveryImportPassphrase('');
+    setRecoveryFingerprintConfirmation('');
     if (!file) { setRecoveryImport(null); return; }
     try {
       const parsed = JSON.parse(await file.text()) as RecoveryBundle;
       setRecoveryImport(parsed);
-      setRecoveryFingerprintConfirmation('');
     } catch { setRecoveryImport(null); setError(t.memoryTrustRecoveryFile); }
   }
 
