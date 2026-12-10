@@ -182,7 +182,7 @@ const es: Record<TranslationKey, string> = {
   helpLimitsText: 'La ocultación puede pasar por alto credenciales. Las referencias URL sin datos de imagen no permiten recuperar la imagen. Las exportaciones limpias omiten las imágenes eliminadas y el texto recortado; descarga el original para conservar sus bytes.',
   processing: "Aplicando la limpieza…",
   errorTitle: 'No se pudo abrir esta conversación',
-  tooLarge: 'Este archivo supera el límite de 100 MiB. Divídelo primero en exportaciones más pequeñas.',
+  tooLarge: 'Este archivo supera el límite de 100 MiB. Divídelo primero en exportaciones más pequeñas.', projectSessionTooLarge: 'Esta entrada del historial del proyecto supera el límite de 200 MiB.',
   emptyPaste: 'Pega algo de texto primero.',
   cleared: 'Panel vaciado',
   downloaded: 'Exportación descargada',

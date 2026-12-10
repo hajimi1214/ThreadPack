@@ -82,7 +82,7 @@ const en = {
   help3Title: "03 / Export", help3: "Download the cleaned conversation, or add notes and export a handoff.",
   helpPrivacy: "Local processing", helpPrivacyText: "Conversation text stays in this tab unless you explicitly save it to the local project library. If you use AI memory, your project status, confirmed fact summaries and only the conversation excerpts you select are sent to the configured endpoint; AI results remain proposals until you review them.",
   helpLimits: "Before sharing", helpLimitsText: "Redaction can miss credentials. URL-only image references have no image bytes to restore. Removed images and clipped text are not included in cleaned exports; download the original file to keep its exact bytes.",
-  processing: "Applying cleanup…", errorTitle: 'Could not open this conversation', tooLarge: 'This file exceeds the 100 MiB limit. Split it into smaller exports first.',
+  processing: "Applying cleanup…", errorTitle: 'Could not open this conversation', tooLarge: 'This file exceeds the 100 MiB limit. Split it into smaller exports first.', projectSessionTooLarge: 'This project history entry exceeds the 200 MiB limit.',
   emptyPaste: 'Paste some text first.', cleared: 'Workspace cleared', downloaded: 'Export downloaded', clipboardError: 'Clipboard is unavailable here. Use the download button instead.',
   warnings: 'Import notes', emptyTitle: "Open a conversation.", emptyBody: "Choose a file, paste text, or open a sample.",
   demoBadge: "SAMPLE DATA", back: 'Back to workbench', characters: 'characters', noConversation: 'Import a conversation first.',

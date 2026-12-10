@@ -81,7 +81,7 @@ const zh: Record<TranslationKey, string> = {
   help3Title: "03 / 导出", help3: "下载清理后的对话，或加入笔记后导出交接包。",
   helpPrivacy: "本地处理", helpPrivacyText: "对话只保留在当前标签页，除非你主动保存到本地项目库。使用 AI 记忆时，项目状态、已确认事实摘要以及你选中的会话摘录会发送到配置的接口；AI 结果在你审查前只是建议。",
   helpLimits: "分享前检查", helpLimitsText: "脱敏可能遗漏密钥。只有 URL 或资源引用而无图片数据的内容无法恢复。清理导出不含已移除图片和裁剪文本；下载原始文件可保留原始字节。",
-  processing: "正在应用清理设置…", errorTitle: '未能打开这段对话', tooLarge: '文件超过 100 MiB，请先拆分为较小的导出文件。',
+  processing: "正在应用清理设置…", errorTitle: '未能打开这段对话', tooLarge: '文件超过 100 MiB，请先拆分为较小的导出文件。', projectSessionTooLarge: '此项目历史记录超过 200 MiB 限制。',
   emptyPaste: '请先粘贴一些文本。', cleared: '工作区已清空', downloaded: '文件已下载', clipboardError: '此环境无法使用剪贴板，请点击下载。',
   warnings: '导入提示', emptyTitle: "打开一段对话。", emptyBody: "选择文件、粘贴文本，或打开示例。",
   demoBadge: "示例数据", back: '返回工作台', characters: '字符', noConversation: '请先导入一段对话。',

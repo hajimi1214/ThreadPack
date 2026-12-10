@@ -383,7 +383,7 @@ export default function App() {
     else if (dialog === 'commands' || dialog === 'excerpt' || dialog === 'snippets') setDialog(null);
     const generation = ++importGeneration.current;
     const importLimit = projectSession ? MAX_PROJECT_SESSION_BYTES : MAX_BYTES;
-    if ((content.file?.size ?? byteLength(content.text ?? '')) > importLimit) { setError(projectSession ? 'This project history entry exceeds the 200 MiB limit.' : 'This file exceeds the 100 MiB limit. Split it into smaller exports first.'); setImporting(false); return; }
+    if ((content.file?.size ?? byteLength(content.text ?? '')) > importLimit) { setError(projectSession ? t.projectSessionTooLarge : t.tooLarge); setImporting(false); return; }
     setImporting(true); setImportProgress(null); setError('');
     try {
       const result = await request<ParseInfo>(projectSession

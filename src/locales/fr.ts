@@ -182,7 +182,7 @@ const fr: Record<TranslationKey, string> = {
   helpLimitsText: 'Le masquage peut manquer des identifiants. Une URL sans données d’image ne permet pas de récupérer celle-ci. Les exports nettoyés omettent les images supprimées et le texte coupé ; téléchargez l’original pour conserver ses octets.',
   processing: "Application du nettoyage…",
   errorTitle: 'Impossible d’ouvrir cette conversation',
-  tooLarge: 'Ce fichier dépasse la limite de 100 MiB. Divisez-le d’abord en exports plus petits.',
+  tooLarge: 'Ce fichier dépasse la limite de 100 MiB. Divisez-le d’abord en exports plus petits.', projectSessionTooLarge: 'Cette entrée de l’historique du projet dépasse la limite de 200 MiB.',
   emptyPaste: 'Collez d’abord du texte.',
   cleared: 'Atelier vidé',
   downloaded: 'Export téléchargé',
