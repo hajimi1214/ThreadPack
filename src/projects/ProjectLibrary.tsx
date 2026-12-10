@@ -644,14 +644,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     try {
       const discarded = await discardInactiveProjectRestoreCheckpoint(checkpoint);
       if (!discarded) {
-        setRestoreCheckpointError(t.projectRestoreCheckpointChanged);
-        setInactiveRestoreCheckpoints(await listInactiveProjectRestoreCheckpoints());
         restoreCheckpointFocusAfterClose.current = 'trigger';
+        setRestoreCheckpointConfirmation(null);
+        setRestoreCheckpointError(t.projectRestoreCheckpointChanged);
+        try {
+          setInactiveRestoreCheckpoints(await listInactiveProjectRestoreCheckpoints());
+        } catch {
+          setInactiveRestoreCheckpoints(null);
+          setRestoreCheckpointError(t.projectRestoreCheckpointLoadFailed);
+        }
       } else {
         setInactiveRestoreCheckpoints(current => current?.filter(item => item.projectId !== checkpoint.projectId) ?? []);
         restoreCheckpointFocusAfterClose.current = 'backup';
+        setRestoreCheckpointConfirmation(null);
       }
-      setRestoreCheckpointConfirmation(null);
     } catch {
       setRestoreCheckpointError(t.projectRestoreCheckpointDiscardFailed);
       restoreCheckpointFocusAfterClose.current = 'trigger';

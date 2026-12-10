@@ -72,8 +72,62 @@ test('discard only a stale inactive restore checkpoint after explicit confirmati
   await discard.click();
   await expect(confirmation).toBeVisible();
   await expect(confirmDiscard).toBeFocused();
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = database.transaction('projects', 'readwrite');
+      const projects = transaction.objectStore('projects');
+      const request = projects.get('inactive-restore');
+      request.onsuccess = () => {
+        const project = request.result as { updatedAt: number } | undefined;
+        if (!project) { transaction.abort(); return; }
+        project.updatedAt = Date.now();
+        projects.put(project);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('Synthetic checkpoint update was aborted.'));
+      });
+    } finally {
+      database.close();
+    }
+  });
+  await page.evaluate(() => {
+    const originalGetAll = IDBObjectStore.prototype.getAll;
+    let failNextProjectRead = true;
+    IDBObjectStore.prototype.getAll = function (...args: Parameters<typeof originalGetAll>) {
+      const request = Reflect.apply(originalGetAll, this, args);
+      if (failNextProjectRead && this.name === 'projects' && this.transaction.mode === 'readonly') {
+        failNextProjectRead = false;
+        IDBObjectStore.prototype.getAll = originalGetAll;
+        const transaction = this.transaction;
+        request.addEventListener('success', () => transaction.abort(), { once: true });
+      }
+      return request;
+    };
+  });
   await confirmDiscard.click();
+  const checkpointReadError = dialog.getByRole('alert').filter({ hasText: 'Could not check for interrupted backup restores.' });
+  await expect(checkpointReadError).toBeVisible();
+  await expect(checkpointReadError).not.toContainText('Could not safely remove this interrupted restore.');
+  const retryCheckpointRead = checkpointReadError.getByRole('button', { name: 'Retry loading', exact: true });
+  await expect(retryCheckpointRead).toBeVisible();
   await expect(recovery).toHaveCount(0);
+  await retryCheckpointRead.click();
+  const recoveredRecovery = dialog.getByRole('region', { name: 'Interrupted backup restores' });
+  await expect(recoveredRecovery.getByText('Interrupted import')).toBeVisible();
+  await expect(recoveredRecovery).toContainText('Validated records saved so far: 3.');
+  const recoveredDiscard = recoveredRecovery.getByRole('button', { name: 'Discard partial import', exact: true });
+  await recoveredDiscard.click();
+  const recoveredConfirmation = recoveredRecovery.getByRole('group', { name: 'Confirm partial import removal' });
+  const recoveredConfirmDiscard = recoveredConfirmation.getByRole('button', { name: 'Remove partial import', exact: true });
+  await recoveredConfirmDiscard.click();
+  await expect(recoveredRecovery).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Restore backup', exact: true })).toBeFocused();
 
   const remaining = await page.evaluate(async () => {
