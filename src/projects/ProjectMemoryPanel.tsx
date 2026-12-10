@@ -1498,7 +1498,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           {trust.verification.activeKeyIds.filter(keyId => keyId !== trust.state!.activeKeyId && keyId !== trust.state!.recoveryKeyId).map(keyId => <div key={keyId}><code>{keyId}</code>{confirmRevokeKeyId === keyId ? <div className="memory-trust-revoke-confirmation"><p>{t.memoryTrustRevokePrompt}</p><div><button className="text-button danger-text" disabled={!!working} onClick={() => void revokeSigningKey(keyId)}>{t.memoryTrustRevokeConfirm}</button><button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeKeyId('')}>{t.cancel}</button></div></div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeKeyId(keyId)}>{t.memoryTrustRevoke}</button>}</div>)}
         </div>}
         {(trust.state.trustStatus === 'untrusted-import' || trust.issue === 'active-local-signing-key-missing') && <div className="memory-trust-restore">
-          <label><span>{t.memoryTrustRecoveryFile}</span><input type="file" accept="application/json,.json" onChange={event => void loadRecoveryFile(event.target.files?.[0])} /></label>
+          <label><span>{t.memoryTrustRecoveryFile}</span><input type="file" accept="application/json,.json" onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            void loadRecoveryFile(file);
+          }} /></label>
           <label><span>{t.memoryTrustRecoveryPassphrase}</span><input type="password" autoComplete="current-password" value={recoveryImportPassphrase} onChange={event => setRecoveryImportPassphrase(event.target.value)} /></label>
           <label><span>{t.memoryTrustConfirmFingerprint}</span><input value={recoveryFingerprintConfirmation} onChange={event => setRecoveryFingerprintConfirmation(event.target.value)} /></label>
           <button className="button secondary small" disabled={!!working || !recoveryImport || !recoveryImportPassphrase || !recoveryFingerprintConfirmation.trim()} onClick={() => void restoreTrustOnDevice()}>{t.memoryTrustRestore}</button>
