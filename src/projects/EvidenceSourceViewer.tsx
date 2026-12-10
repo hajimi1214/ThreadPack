@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import type { MemoryEvidence } from './memory-types';
-import { loadEvidenceSource } from './evidence-source-view';
+import { loadEvidenceSource, uniqueExactQuoteRange } from './evidence-source-view';
 import type { EvidenceSourceSnapshot } from './evidence-source-view';
 
 export interface EvidenceSourceViewerLabels {
@@ -46,9 +46,9 @@ export default function EvidenceSourceViewer(props: Props) {
   const { projectId, evidence } = props;
   // Remounting clears both visible content and outstanding requests when a citation changes project or source.
   const identity = JSON.stringify([projectId, evidence.id, evidence.kind, evidence.projectId, evidence.sessionId,
-    evidence.version, evidence.messageId, evidence.revisionFingerprint, evidence.reference, evidence.commit, evidence.command]);
+    evidence.version, evidence.messageId, evidence.revisionFingerprint, evidence.reference, evidence.quote, evidence.commit, evidence.command]);
   if (evidence.kind === 'repository' || evidence.kind === 'test') {
-    return <LocalEvidenceSourceViewer key={identity} labels={props.labels} />;
+    return <LocalEvidenceSourceViewer key={identity} labels={props.labels} evidence={evidence} />;
   }
   if (evidence.kind !== 'conversation') return null;
   return <EvidenceSourceView key={identity} {...props} />;
@@ -114,7 +114,10 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
 }
 
 function renderSourceExcerpt(source: EvidenceSourceSnapshot, shown: number) {
-  const { content, quoteRange } = source;
+  return renderSourceContent(source.content, source.quoteRange, shown);
+}
+
+function renderSourceContent(content: string, quoteRange: { start: number; end: number } | undefined, shown: number) {
   if (!quoteRange || quoteRange.end > shown) return content.slice(0, shown);
   return <>{content.slice(0, quoteRange.start)}<mark>{content.slice(quoteRange.start, quoteRange.end)}</mark>
     {content.slice(quoteRange.end, shown)}</>;
@@ -123,9 +126,9 @@ function renderSourceExcerpt(source: EvidenceSourceSnapshot, shown: number) {
 type LocalSourceView =
   | { state: 'empty' | 'loading' }
   | { state: 'unavailable'; reason: 'unsupportedType' | 'tooLarge' | 'invalidText' | 'readFailed' }
-  | { state: 'ready'; name: string; content: string; shown: number };
+  | { state: 'ready'; name: string; content: string; quoteRange?: { start: number; end: number }; shown: number };
 
-function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLabels }) {
+function LocalEvidenceSourceViewer({ labels, evidence }: { labels: EvidenceSourceViewerLabels; evidence: MemoryEvidence }) {
   const [view, setView] = useState<LocalSourceView>({ state: 'empty' });
   const requestSequence = useRef(0);
   useEffect(() => () => { ++requestSequence.current; }, []);
@@ -166,6 +169,7 @@ function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLab
       return;
     }
     if (request === requestSequence.current) setView({ state: 'ready', name: file.name, content,
+      quoteRange: uniqueExactQuoteRange(content, evidence.quote),
       shown: Math.min(SOURCE_CHUNK_CHARACTERS, content.length) });
   }
 
@@ -194,7 +198,7 @@ function LocalEvidenceSourceViewer({ labels }: { labels: EvidenceSourceViewerLab
       {view.state === 'unavailable' && <p role="alert">{unavailableLabel}</p>}
       {view.state === 'ready' && <>
         <p>{view.name}</p>
-        <pre className="memory-evidence-source-content" tabIndex={0}>{view.content.slice(0, view.shown)}</pre>
+        <pre className="memory-evidence-source-content" tabIndex={0}>{renderSourceContent(view.content, view.quoteRange, view.shown)}</pre>
         <p aria-live="polite">{labels.progress.replace('{shown}', String(view.shown)).replace('{total}', String(view.content.length))}</p>
         {view.shown < view.content.length && <button type="button" className="text-button" onClick={() => {
           setView({ ...view, shown: Math.min(view.shown + SOURCE_CHUNK_CHARACTERS, view.content.length) });
