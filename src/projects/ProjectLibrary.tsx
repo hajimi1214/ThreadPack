@@ -2048,7 +2048,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaimsQuery.trim() && visibleTaskClaims.length === 0
-            ? <><p role="status" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
+            ? <><p role="status" aria-live="polite" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
               <button type="button" className="text-button" onClick={() => setTaskClaimsSearch({ projectId: selectedProject.id, query: '' })}>
                 {t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
@@ -2142,7 +2142,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p className="project-session-range" role="status" aria-live="polite">{t.projectUpdateHistoryCount
             .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
-          {!proposalHistoryMatches.length && <><p role="status">{t.projectUpdateHistoryNoMatches}</p>
+          {!proposalHistoryMatches.length && <><p role="status" aria-live="polite">{t.projectUpdateHistoryNoMatches}</p>
             <button type="button" className="text-button" disabled={!!busy}
               onClick={() => { changeProposalHistorySearch(''); changeProposalHistoryStatus('all'); }}>{t.clearFilters}</button></>}
           {proposalHistoryPage.items.map(proposal => {
