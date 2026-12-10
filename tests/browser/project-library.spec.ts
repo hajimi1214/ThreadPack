@@ -333,6 +333,32 @@ test('project detail save is enabled only for unsaved changes', async ({ page })
   await expect(save).toBeDisabled();
 });
 
+test('unsaved project details remain isolated when switching projects', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Draft project alpha');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const alphaId = await dialog.locator('.project-list-item').filter({ hasText: 'Draft project alpha' }).getAttribute('data-project-id');
+  expect(alphaId).toBeTruthy();
+
+  await dialog.locator('.project-create-row').getByLabel('Project name', { exact: true }).fill('Draft project beta');
+  await dialog.locator('.project-create-row').getByRole('button', { name: 'Create project', exact: true }).click();
+  const betaId = await dialog.locator('.project-list-item').filter({ hasText: 'Draft project beta' }).getAttribute('data-project-id');
+  expect(betaId).toBeTruthy();
+
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  const details = dialog.locator('.project-detail .project-fields');
+  const status = details.getByLabel('Current status', { exact: true });
+  await status.fill('Unsaved alpha-only draft.');
+  await expect(details.getByRole('button', { name: 'Save project details', exact: true })).toBeEnabled();
+
+  await dialog.locator(`.project-list-item[data-project-id="${betaId}"]`).click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Draft project beta');
+  await dialog.locator(`.project-list-item[data-project-id="${alphaId}"]`).click();
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText('Draft project alpha');
+  await expect(status).toHaveValue('Unsaved alpha-only draft.');
+});
+
 test('stale project detail edits cannot overwrite changes saved in another tab and can reload latest details', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
