@@ -226,6 +226,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
+  const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
+  const taskMemoryFocusSequence = useRef(0);
   const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
   const claimReleaseConfirmButton = useRef<HTMLButtonElement>(null);
   const claimReleaseOrigin = useRef<HTMLButtonElement | null>(null);
@@ -253,6 +255,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsActiveOnly]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
+  const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
+    setTaskMemoryFocusRequest(current => current?.projectId === selectedProjectId && current.requestId === requestId ? null : current);
+  }, [selectedProjectId]);
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
@@ -456,6 +461,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function updateSelectedProject(projectId: string) {
     if (selectionScopeRef.current.projectId !== projectId) {
+      setTaskMemoryFocusRequest(null);
       const scope = { projectId, generation: selectionScopeRef.current.generation + 1 };
       // Invalidate reads before the next effect, including a quick A → B → A.
       selectionScopeRef.current = scope;
@@ -1883,6 +1889,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   {claim.releasedBy === 'local-user' ? ` · ${t.projectTaskClaimReleasedByLocalUser}` : ''}
                   {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
               </div>
+              {claim.taskTopic && <button type="button" className="text-button" disabled={!!busy}
+                onClick={() => {
+                  if (claim.projectId !== selectedProject.id || selectedProject.id !== selectedProjectId) return;
+                  setTaskMemoryFocusRequest({ projectId: selectedProject.id, taskId: claim.taskId,
+                    requestId: ++taskMemoryFocusSequence.current });
+                }}>{t.projectTaskClaimViewTask}</button>}
               {canReleaseTaskClaims && ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now()
                 && <button type="button" className="text-button" disabled={!!busy}
                   onClick={() => beginTaskClaimRelease(claim)}>{t.projectTaskClaimRelease}</button>}
@@ -1994,6 +2006,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {confirmDeleteProjectId === selectedProject.id && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
+          taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
+          onTaskFocusHandled={handleTaskMemoryFocusHandled}
           taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
           canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
           onCoordinateTaskClaim={coordinateTaskClaim} onRequestTaskClaimRelease={beginTaskClaimRelease}

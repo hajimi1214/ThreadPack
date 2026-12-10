@@ -48,6 +48,8 @@ interface Props {
   taskClaimBusy: boolean;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
+  taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
+  onTaskFocusHandled: (requestId: number) => void;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -355,7 +357,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
-  onRequestTaskClaimRelease }: Props) {
+  onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -599,6 +601,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     showAllMemories();
     setFocusFactId(factId);
   }
+
+  useEffect(() => {
+    if (!taskFocusRequest || taskFocusRequest.projectId !== project.id
+      || !facts.some(fact => fact.id === taskFocusRequest.taskId && fact.category === 'task')) return;
+    showTimelineFact(taskFocusRequest.taskId);
+    onTaskFocusHandled(taskFocusRequest.requestId);
+  }, [facts, onTaskFocusHandled, project.id, taskFocusRequest]);
 
   useLayoutEffect(() => {
     if (!focusFactId) return;

@@ -365,6 +365,14 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(coordination).toContainText('codex-local', { timeout: 30_000 });
   await expect(coordination).toContainText('Claim active');
   await expect(coordination).toContainText('Claim created');
+  const taskFact = library.locator(`.memory-fact[data-fact-id="${taskId}"]`);
+  await library.getByRole('searchbox', { name: 'Search memories', exact: true }).fill('no matching task query');
+  await expect(taskFact).toHaveCount(0);
+  await coordination.locator('.project-update-item').filter({ hasText: 'Backup recovery' })
+    .getByRole('button', { name: 'View task', exact: true }).click();
+  await expect(taskFact).toBeVisible();
+  await expect(taskFact).toBeFocused();
+  await expect(library.getByRole('searchbox', { name: 'Search memories', exact: true })).toHaveValue('');
   const renewal = await callTool('threadpack_project_claim_task', {
     idempotencyKey: 'codex-renew-backup', action: 'renew', claimId: lease.claimId,
   });
