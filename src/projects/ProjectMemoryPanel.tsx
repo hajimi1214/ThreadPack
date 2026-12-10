@@ -663,21 +663,22 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     focusConflictFilter.current = false;
   }, [browseConflictsOnly]);
 
-  async function refreshTrustSummaryAfterMutation(scopeKey: string, readSequence: number): Promise<void> {
-    if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return;
+  async function refreshTrustSummaryAfterMutation(scopeKey: string, readSequence: number): Promise<boolean> {
+    if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return false;
     setTrustSummaryReadScope('');
     setTrustSummaryReadFailureScope('');
     try {
       const nextTrust = await getProjectTrustSummary(project.id);
-      if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return;
+      if (scopeKey !== memoryReadScopeRef.current || readSequence !== memoryReadSequence.current) return false;
       setTrust(nextTrust);
       setTrustSummaryReadScope(scopeKey);
       setTrustSummaryReadFailureScope('');
-    } catch (value) {
+      return true;
+    } catch {
       if (scopeKey === memoryReadScopeRef.current && readSequence === memoryReadSequence.current) {
         setTrustSummaryReadFailureScope(scopeKey);
       }
-      throw value;
+      return false;
     }
   }
 
@@ -693,7 +694,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try {
       await createProjectTrustIdentity(project.id, recoveryPassphrase);
       setRecoveryPassphrase(''); setRecoveryPassphraseConfirm(''); setRecoveryKitDownloaded(false);
-      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
+      if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
@@ -720,7 +721,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try {
       const fingerprint = await publicKeyFingerprint(trust.state.recoveryPublicKeyJwk);
       await acknowledgeProjectRecoveryBundle(project.id, fingerprint);
-      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
+      setRecoveryKitDownloaded(false);
+      if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
       notify(t.memoryTrustReady);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
@@ -734,7 +736,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setWorking('trust-rotate'); setError('');
     try {
       await rotateProjectTrustKey(project.id);
-      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
+      if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
@@ -748,7 +750,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try {
       await revokeProjectTrustKey(project.id, keyId);
       setConfirmRevokeKeyId('');
-      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
+      if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
@@ -778,8 +780,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setWorking('trust-restore'); setError('');
     try {
       await retrustProjectDevice(project.id, recoveryImport, recoveryImportPassphrase, recoveryFingerprintConfirmation.trim());
-      await refreshTrustSummaryAfterMutation(scopeKey, readSequence);
       setRecoveryImport(null); setRecoveryImportPassphrase(''); setRecoveryFingerprintConfirmation('');
+      if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
       notify(t.memoryTrustReady);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }

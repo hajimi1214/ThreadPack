@@ -730,6 +730,7 @@ test('successful trust setup hides stale credentials when the follow-up summary 
 
   await setup.click();
   await expect(trustPanel.getByRole('alert')).toHaveText('Unable to load project trust status. Retry before setting up or changing trust.');
+  await expect(dialog.locator('.project-memory > .project-error')).toHaveCount(0);
   await expect(passphrase).toHaveCount(0);
   await expect(passphraseConfirmation).toHaveCount(0);
   await expect(trustPanel.getByRole('button', { name: 'Create local trust identity', exact: true })).toHaveCount(0);
