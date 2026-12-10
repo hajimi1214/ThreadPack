@@ -17,6 +17,7 @@ export interface SupportRuntimeEvent {
 
 interface SupportEventTransport {
   publish(event: SupportRuntimeEvent): void;
+  publishClear?(): void;
   subscribe(listener: (value: unknown) => void): () => void;
 }
 
@@ -27,6 +28,11 @@ interface SupportEventStorage {
 
 const SUPPORT_EVENT_STORAGE_KEY = 'threadpack-support-events-v1';
 const SUPPORT_EVENT_STORAGE_RECORD_LIMIT = 128;
+const SUPPORT_EVENT_CLEAR_MESSAGE_TYPE = 'support-event-log.clear';
+
+interface SupportEventClearMessage {
+  type: typeof SUPPORT_EVENT_CLEAR_MESSAGE_TYPE;
+}
 
 function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -36,6 +42,13 @@ function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
     || typeof event.occurredAt !== 'string') return false;
   const timestamp = Date.parse(event.occurredAt);
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === event.occurredAt;
+}
+
+function isSupportEventClearMessage(value: unknown): value is SupportEventClearMessage {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const message = value as Record<string, unknown>;
+  return Object.keys(message).length === 1 && Object.hasOwn(message, 'type')
+    && message.type === SUPPORT_EVENT_CLEAR_MESSAGE_TYPE;
 }
 
 function compareSupportEvents(left: SupportRuntimeEvent, right: SupportRuntimeEvent): number {
@@ -85,7 +98,7 @@ export function createSupportEventLog(
     for (const listener of listeners) listener();
   }
 
-  function clear() {
+  function clearLocal() {
     events.length = 0;
     try {
       storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
@@ -96,6 +109,10 @@ export function createSupportEventLog(
   }
 
   transport?.subscribe(value => {
+    if (isSupportEventClearMessage(value)) {
+      clearLocal();
+      return;
+    }
     if (isSupportRuntimeEvent(value)) append(value);
   });
 
@@ -113,7 +130,14 @@ export function createSupportEventLog(
     snapshot(): SupportRuntimeEvent[] {
       return events.map(event => ({ ...event }));
     },
-    clear,
+    clear() {
+      clearLocal();
+      try {
+        transport?.publishClear?.();
+      } catch {
+        // A closed or unavailable cross-tab channel must not block local clearing.
+      }
+    },
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -129,6 +153,7 @@ function createSupportEventTransport(): SupportEventTransport | undefined {
     const channel = new window.BroadcastChannel(SUPPORT_EVENT_CHANNEL);
     return {
       publish(event) { channel.postMessage({ occurredAt: event.occurredAt, code: event.code }); },
+      publishClear() { channel.postMessage({ type: SUPPORT_EVENT_CLEAR_MESSAGE_TYPE }); },
       subscribe(listener) {
         const receive = (event: MessageEvent<unknown>) => listener(event.data);
         channel.addEventListener('message', receive);

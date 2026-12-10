@@ -188,3 +188,56 @@ test('support event log clears the session snapshot and notifies subscribers', (
   assert.equal(notifications, 1);
   assert.deepEqual(JSON.parse([...values.values()][0]!), []);
 });
+
+test('support event clearing propagates to other tabs without forwarding the clear again', () => {
+  const ports: Array<{ receive?: (value: unknown) => void }> = [];
+  const publishCounts = [0, 0];
+  const createTransport = (index: number) => {
+    const port = { receive: undefined as ((value: unknown) => void) | undefined };
+    ports[index] = port;
+    const publish = (value: unknown) => {
+      publishCounts[index] = publishCounts[index]! + 1;
+      ports.forEach((other, otherIndex) => {
+        if (otherIndex !== index) other.receive?.(value);
+      });
+    };
+    return {
+      publish(event: { occurredAt: string; code: string }) { publish(event); },
+      publishClear() { publish({ type: 'support-event-log.clear' }); },
+      subscribe(listener: (value: unknown) => void) {
+        port.receive = listener;
+        return () => { port.receive = undefined; };
+      },
+    };
+  };
+  const createStorage = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      getItem(key: string) { return values.get(key) ?? null; },
+      setItem(key: string, value: string) { values.set(key, value); },
+    };
+  };
+  const firstStorage = createStorage();
+  const secondStorage = createStorage();
+  const first = createSupportEventLog(3, () => Date.parse('2026-12-02T00:00:00.000Z'), createTransport(0), firstStorage);
+  const second = createSupportEventLog(3, () => Date.parse('2026-12-02T00:00:01.000Z'), createTransport(1), secondStorage);
+  let firstNotifications = 0;
+  let secondNotifications = 0;
+  first.subscribe(() => { firstNotifications++; });
+  second.subscribe(() => { secondNotifications++; });
+
+  first.record('runtime.javascript_error');
+  assert.deepEqual(second.snapshot(), [{
+    occurredAt: '2026-12-02T00:00:00.000Z', code: 'runtime.javascript_error',
+  }]);
+  first.clear();
+
+  assert.deepEqual(first.snapshot(), []);
+  assert.deepEqual(second.snapshot(), []);
+  assert.deepEqual(JSON.parse([...firstStorage.values.values()][0]!), []);
+  assert.deepEqual(JSON.parse([...secondStorage.values.values()][0]!), []);
+  assert.equal(firstNotifications, 2);
+  assert.equal(secondNotifications, 2);
+  assert.deepEqual(publishCounts, [2, 0]);
+});
