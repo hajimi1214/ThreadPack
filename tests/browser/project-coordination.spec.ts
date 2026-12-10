@@ -236,7 +236,12 @@ test('an open project library refreshes a task claim when its lease expires with
   await library.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
   await page.clock.install({ time: new Date(claimEvent.expiresAt - 1000) });
   const timeOrigin = await page.evaluate(() => performance.timeOrigin);
-  await library.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`).click();
+  const restoredProjectButton = library.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`);
+  const restoredProjectName = await restoredProjectButton.locator('strong').innerText();
+  await restoredProjectButton.focus();
+  await restoredProjectButton.press('Enter');
+  await expect(library.locator('.project-list [role="status"][aria-live="polite"][aria-atomic="true"]'))
+    .toContainText(restoredProjectName);
   await expect(library.locator('.project-update-list').first()).toContainText('Claim active');
   await page.clock.fastForward(2_000);
   await expect(coordination).toContainText('Claim expired');

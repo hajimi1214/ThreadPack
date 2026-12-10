@@ -151,6 +151,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsReadFailed, setProjectsReadFailed] = useState(false);
   const projectsReadSequence = useRef(0);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [projectSelectionAnnouncement, setProjectSelectionAnnouncement] = useState('');
   const [initialSetupProjectId, setInitialSetupProjectId] = useState('');
   const initialMcpSetupRequestHandled = useRef(false);
   const selectedProjectIdRef = useRef(selectedProjectId);
@@ -1076,6 +1077,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectProject(projectId: string) {
     if (busy || projectId === selectedProjectId) return;
+    const project = projects.find(item => item.id === projectId);
+    if (project) setProjectSelectionAnnouncement(project.name);
     updateSelectedProject(projectId);
     setSessionReadVersion(value => value + 1);
   }
@@ -1968,6 +1971,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     </label>}
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
+        <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
+          padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
+          {projectSelectionAnnouncement && t.projectSelectionAnnouncement.replace('{name}', projectSelectionAnnouncement)}
+        </p>
         {projectsLoading && <p className="project-empty" role="status" aria-live="polite">{t.projectLoading}</p>}
         {[...(pinnedSelectedProject ? [pinnedSelectedProject] : []), ...visibleProjects].map(project => {
           const pinned = project.id === pinnedSelectedProject?.id;
