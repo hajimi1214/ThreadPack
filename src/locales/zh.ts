@@ -456,7 +456,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   snippetZipHint: "包含所有分页中符合条件的代码块。",
   snippetZipFailed: "无法创建 ZIP，请重试。",
   snippetWrap: "代码自动换行",
-  projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页会话最多保留此页及其他已打开 ThreadPack 标签页的 100 条近期事件；刷新后仍可查看。仅记录时间和固定事件代码，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页及其他已打开 ThreadPack 标签页尚未记录应用事件。',
+  projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页会话最多保留此页及其他已打开 ThreadPack 标签页的 100 条近期事件；刷新后仍可查看。仅记录时间和固定事件代码，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页及其他已打开 ThreadPack 标签页尚未记录应用事件。', projectSupportClearEvents: '清除事件',
   thirdPartyNotices: "开源许可证",
 
 };

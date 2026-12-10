@@ -85,6 +85,16 @@ export function createSupportEventLog(
     for (const listener of listeners) listener();
   }
 
+  function clear() {
+    events.length = 0;
+    try {
+      storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
+    } catch {
+      // Storage failure must not prevent clearing this page's in-memory snapshot.
+    }
+    for (const listener of listeners) listener();
+  }
+
   transport?.subscribe(value => {
     if (isSupportRuntimeEvent(value)) append(value);
   });
@@ -103,6 +113,7 @@ export function createSupportEventLog(
     snapshot(): SupportRuntimeEvent[] {
       return events.map(event => ({ ...event }));
     },
+    clear,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -148,6 +159,10 @@ export function recordSupportEvent(code: SupportEventCode): void {
 
 export function getSupportEventSnapshot(): SupportRuntimeEvent[] {
   return supportEventLog.snapshot();
+}
+
+export function clearSupportEvents(): void {
+  supportEventLog.clear();
 }
 
 export function subscribeToSupportEvents(listener: () => void): () => void {

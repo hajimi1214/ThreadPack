@@ -20,7 +20,7 @@ import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
-import { getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
+import { clearSupportEvents, getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
 import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
@@ -1933,10 +1933,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4 id="project-support-events-heading">{t.projectSupportRuntimeEvents}</h4>
           <p>{t.projectSupportRuntimeEventsHint}</p>
           {runtimeEvents.length > 0
-            ? <ol>{runtimeEvents.map((event, index) => <li key={`${event.occurredAt}-${event.code}-${index}`}>
+            ? <><ol>{runtimeEvents.map((event, index) => <li key={`${event.occurredAt}-${event.code}-${index}`}>
               <time dateTime={event.occurredAt}>{new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(event.occurredAt))}</time>
               <code>{event.code}</code>
-            </li>)}</ol>
+            </li>)}</ol><button className="button secondary small" type="button" onClick={clearSupportEvents}>{t.projectSupportClearEvents}</button></>
             : <p>{t.projectSupportNoRuntimeEvents}</p>}
         </section>
         <p>{t.projectSupportReportHint}</p>

@@ -170,3 +170,21 @@ test('support event storage failures keep the current page event in memory', () 
   log.record('runtime.javascript_error');
   assert.deepEqual(log.snapshot(), [{ occurredAt: '2026-12-02T00:00:00.000Z', code: 'runtime.javascript_error' }]);
 });
+
+test('support event log clears the session snapshot and notifies subscribers', () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem(key: string) { return values.get(key) ?? null; },
+    setItem(key: string, value: string) { values.set(key, value); },
+  };
+  const log = createSupportEventLog(2, () => Date.parse('2026-12-02T00:00:00.000Z'), undefined, storage);
+  let notifications = 0;
+  log.record('runtime.javascript_error');
+  log.subscribe(() => { notifications++; });
+
+  log.clear();
+
+  assert.deepEqual(log.snapshot(), []);
+  assert.equal(notifications, 1);
+  assert.deepEqual(JSON.parse([...values.values()][0]!), []);
+});

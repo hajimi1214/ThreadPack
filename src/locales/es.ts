@@ -567,7 +567,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustReadFai
   snippetZipHint: "Incluye todos los bloques de código coincidentes de todas las páginas.",
   snippetZipFailed: "No se pudo crear el ZIP. Inténtalo de nuevo.",
   snippetWrap: "Ajustar las líneas de código",
-  projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes de las pestañas de ThreadPack abiertas durante la sesión, incluso después de recargarla. Solo se guardan horas y códigos fijos; no se registran textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos en esta pestaña ni se han recibido de otras pestañas de ThreadPack abiertas.',
+  projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes de las pestañas de ThreadPack abiertas durante la sesión, incluso después de recargarla. Solo se guardan horas y códigos fijos; no se registran textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos en esta pestaña ni se han recibido de otras pestañas de ThreadPack abiertas.', projectSupportClearEvents: 'Borrar eventos',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

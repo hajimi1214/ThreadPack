@@ -457,7 +457,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   snippetZipHint: "Includes all matching code blocks across every page.",
   snippetZipFailed: "Could not create the ZIP. Try again.",
   snippetWrap: "Wrap code lines",
-  projectSupportRuntimeEvents: 'Recent application events', projectSupportRuntimeEventsHint: 'This tab keeps up to 100 recent events from open ThreadPack tabs for the tab session, including across reloads. Only timestamps and fixed event codes are recorded; no error text, project data or stack traces.', projectSupportNoRuntimeEvents: 'No application events have been recorded in this tab or received from other open ThreadPack tabs.',
+  projectSupportRuntimeEvents: 'Recent application events', projectSupportRuntimeEventsHint: 'This tab keeps up to 100 recent events from open ThreadPack tabs for the tab session, including across reloads. Only timestamps and fixed event codes are recorded; no error text, project data or stack traces.', projectSupportNoRuntimeEvents: 'No application events have been recorded in this tab or received from other open ThreadPack tabs.', projectSupportClearEvents: 'Clear events',
   thirdPartyNotices: "Open-source licenses",
 
 } as const;
