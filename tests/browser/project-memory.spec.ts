@@ -2707,6 +2707,20 @@ test('saving a replacement for review keeps the earlier fact in nonterminal conf
   await expect(replacementCandidate.locator(':scope > p')).toHaveText('The service must use the isolated internal network.');
   await expect(conflictDetails).toContainText('Needs review');
 
+  const originalFactId = await reviewedOriginal.getAttribute('data-fact-id');
+  expect(originalFactId).toBeTruthy();
+  const memorySearch = dialog.locator('.memory-browse-search input');
+  await memorySearch.fill('isolated internal network');
+  const originalFactCard = dialog.locator(`.memory-fact[data-fact-id="${originalFactId}"]`);
+  await expect(originalFactCard).toHaveCount(0);
+  const linkedOriginal = conflictDetails.locator('.memory-conflict-entry').filter({
+    hasText: 'The service must use the internal network.',
+  });
+  await linkedOriginal.getByRole('button', { name: 'View fact', exact: true }).click();
+  await expect(memorySearch).toHaveValue('');
+  await expect(originalFactCard).toBeVisible();
+  await expect(originalFactCard).toBeFocused();
+
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
   const backupPath = await (await download).path();

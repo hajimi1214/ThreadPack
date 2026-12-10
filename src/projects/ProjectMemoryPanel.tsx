@@ -1619,6 +1619,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             <p>{conflict.statement}</p>
             {(conflict.status === 'confirmed' || conflict.confirmationTrust === 'revoked') && <small>{confirmationTrustLabel(conflict, t)}</small>}
             {isTerminalMemoryStatus(conflict.status) && <small>{lifecycleTrustLabel(conflict, t)}</small>}
+            <button className="text-button" type="button" onClick={() => showTimelineFact(conflict.id)}>{t.memoryTimelineViewFact}</button>
           </article>)}
           {missingConflictCount > 0 && <p className="memory-conflict-missing">{t.memoryConflictMissing.replace('{count}', String(missingConflictCount))}</p>}
         </div>
