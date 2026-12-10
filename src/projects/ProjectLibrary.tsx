@@ -16,28 +16,17 @@ import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, Proj
 import type { MemoryEvidence } from './memory-types';
 import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
+import { createSupportReport } from './support-report';
+import type { ProjectDiagnosticReport } from './support-report';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
 import { clearSupportEvents, getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
-import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type PersistenceRequestStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported' | 'error';
-type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
-interface ProjectDiagnosticReport {
-  format: 'threadpack.support-diagnostics.v2';
-  generatedAt: string;
-  language: Lang;
-  activeProjectCount: number | null;
-  archivedProjectCount: number | null;
-  checks: Record<DiagnosticCheckId, DiagnosticStatus>;
-  originStorageEstimate: { usageBytes: number | null; quotaBytes: number | null; persistent: boolean | null };
-  runtimeEvents: SupportRuntimeEvent[];
-  includesUserContent: false;
-}
 type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
@@ -227,6 +216,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
+  const supportReport = useMemo(() => diagnosticReport && createSupportReport({
+    diagnostics: { ...diagnosticReport, runtimeEvents },
+    issueSummary: supportIssueSummary,
+    reproductionSteps: supportReproductionSteps,
+    threadpackVersion: APP_VERSION,
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext,
+    generatedAt: new Date().toISOString(),
+  }), [diagnosticReport, runtimeEvents, supportIssueSummary, supportReproductionSteps]);
+  const supportReportJson = supportReport ? JSON.stringify(supportReport, null, 2) : '';
   const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
   const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
   const [proposalReadFailureScope, setProposalReadFailureScope] = useState('');
@@ -1646,31 +1645,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function downloadDiagnosticReport() {
-    const issueSummary = supportIssueSummary.trim();
-    const reproductionSteps = supportReproductionSteps.trim();
-    if (!diagnosticReport || !issueSummary || !reproductionSteps) return;
+    if (!supportReport) return;
     if (error === t.projectSupportReportDownloadFailed) setError('');
-    const report = {
-      format: 'threadpack.support-report.v2',
-      generatedAt: new Date().toISOString(),
-      threadpackVersion: APP_VERSION,
-      language: diagnosticReport.language,
-      browser: { userAgent: navigator.userAgent, secureContext: window.isSecureContext },
-      issue: { summary: issueSummary, reproductionSteps },
-      diagnostics: { ...diagnosticReport, runtimeEvents },
-      includesProjectContent: false,
-      includesUserProvidedText: true,
-      includesRuntimeEventMessages: false,
-      includesStackTraces: false,
-    } as const;
     let objectUrl: string | undefined;
     let anchor: HTMLAnchorElement | undefined;
     try {
-      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      const blob = new Blob([supportReportJson], { type: 'application/json' });
       objectUrl = URL.createObjectURL(blob);
       anchor = document.createElement('a');
       anchor.href = objectUrl;
-      anchor.download = `threadpack-support-report-${report.generatedAt.replace(/[:.]/g, '-')}.json`;
+      anchor.download = `threadpack-support-report-${supportReport.generatedAt.replace(/[:.]/g, '-')}.json`;
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
@@ -1952,6 +1936,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <label className="project-support-field"><span>{t.projectSupportIssueSummary}</span><textarea maxLength={2000} rows={2} value={supportIssueSummary} onChange={event => setSupportIssueSummary(event.target.value)} /></label>
         <label className="project-support-field"><span>{t.projectSupportReproductionSteps}</span><textarea maxLength={5000} rows={4} value={supportReproductionSteps} onChange={event => setSupportReproductionSteps(event.target.value)} /></label>
         <p>{t.projectSupportReportPrivacy}</p>
+        {supportReportJson && <details className="project-support-report-preview">
+          <summary>{t.projectSupportReportPreview}</summary>
+          <pre style={{ maxHeight: '24rem', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{supportReportJson}</pre>
+        </details>}
         <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
       </div>}
     </section>

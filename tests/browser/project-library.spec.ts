@@ -648,6 +648,18 @@ test('support diagnostics download capability results without project content or
   await supportSteps.fill('USER_ENTERED_REPRODUCTION_STEPS_MARKER');
   await expect(diagnostics).toContainText('The downloaded report includes the text you enter here');
   await expect(diagnostics).toContainText('up to 100 fixed event codes with timestamps from this tab');
+  const reportPreview = diagnostics.locator('details.project-support-report-preview');
+  await expect(reportPreview).toBeVisible();
+  await reportPreview.locator('summary').click();
+  const previewText = await reportPreview.locator('pre').textContent();
+  expect(previewText).toBeTruthy();
+  const previewReport = JSON.parse(previewText!) as {
+    format: string;
+    issue: { summary: string; reproductionSteps: string };
+  };
+  expect(previewReport.format).toBe('threadpack.support-report.v2');
+  expect(previewReport.issue.summary).toBe('USER_ENTERED_SUPPORT_SUMMARY_MARKER');
+  expect(previewReport.issue.reproductionSteps).toBe('USER_ENTERED_REPRODUCTION_STEPS_MARKER');
   const download = page.waitForEvent('download');
   await downloadButton.click();
   const reportPath = await (await download).path();
@@ -662,6 +674,7 @@ test('support diagnostics download capability results without project content or
     includesRuntimeEventMessages: boolean; includesStackTraces: boolean;
   };
   expect(report.format).toBe('threadpack.support-report.v2');
+  expect(report).toEqual(previewReport);
   expect(report.threadpackVersion).toMatch(/^\d+\.\d+\.\d+/);
   expect(report.language).toBe('en');
   expect(report.browser.userAgent).toMatch(/^Mozilla\/5\.0/);
