@@ -2029,7 +2029,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaimsQuery.trim() && visibleTaskClaims.length === 0
-            ? <p role="status" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
+            ? <><p role="status" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
+              <button type="button" className="text-button" onClick={() => setTaskClaimsSearch({ projectId: selectedProject.id, query: '' })}>
+                {t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : visibleTaskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-no-active">{t.projectTaskClaimsNoActive}</p>
             : taskClaimsPage.items.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
