@@ -255,7 +255,7 @@ const es: Record<TranslationKey, string> = {
   shareLinkManualHint: "El enlace está seleccionado. Pulsa Ctrl+C o ⌘+C para copiarlo manualmente.",
   projects: 'Proyectos', projectsTitle: 'Biblioteca local de proyectos',
   projectsHint: 'Guarda conversaciones y notas del proyecto en este dispositivo. El guardado siempre es explícito.',
-  projectSetupTitle: 'Crea tu primer proyecto', projectSetupHint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.',
+  projectSetupTitle: 'Crea tu primer proyecto', projectSetupHint: 'Añade un nombre. El estado y las notas importantes son opcionales y se pueden cambiar después.', projectCreateOptionalDetails: 'Añadir estado y notas importantes opcionales',
   projectName: 'Nombre del proyecto', projectLibrarySearch: 'Buscar nombres de proyectos…', projectLibraryNoMatches: 'Ningún proyecto coincide con esta búsqueda.', projectLibraryIdLabel: 'ID del proyecto', projectLibrarySelectedOutsideSearch: 'Proyecto seleccionado · no coincide con la búsqueda', projectSelectionAnnouncement: 'Proyecto seleccionado: {name}', projectCreate: 'Crear proyecto', projectLoading: 'Cargando proyectos locales…', projectLibraryLoadFailed: 'No se pudo cargar la lista de proyectos. Los datos guardados no han cambiado; vuelve a intentarlo antes de crear un proyecto.',
   projectCreated: 'Proyecto creado.',
   projectStorageError: 'El almacenamiento local de proyectos no está disponible. Revisa la configuración del navegador e inténtalo de nuevo.',

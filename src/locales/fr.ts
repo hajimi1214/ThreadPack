@@ -255,7 +255,7 @@ const fr: Record<TranslationKey, string> = {
   shareLinkManualHint: "Le lien est sélectionné. Appuyez sur Ctrl+C ou ⌘+C pour le copier manuellement.",
   projects: 'Projets', projectsTitle: 'Bibliothèque de projets locale',
   projectsHint: 'Enregistrez les conversations et les notes sur cet appareil. Chaque enregistrement est explicite.',
-  projectSetupTitle: 'Créez votre premier projet', projectSetupHint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.',
+  projectSetupTitle: 'Créez votre premier projet', projectSetupHint: 'Ajoutez un nom. Le statut et les notes importantes sont facultatifs et modifiables plus tard.', projectCreateOptionalDetails: 'Ajouter un statut et des notes facultatifs',
   projectName: 'Nom du projet', projectLibrarySearch: 'Rechercher un nom de projet…', projectLibraryNoMatches: 'Aucun projet ne correspond à cette recherche.', projectLibraryIdLabel: 'ID du projet', projectLibrarySelectedOutsideSearch: 'Projet sélectionné · hors des résultats', projectSelectionAnnouncement: 'Projet sélectionné : {name}', projectCreate: 'Créer un projet', projectLoading: 'Chargement des projets locaux…', projectLibraryLoadFailed: 'Impossible de charger la liste des projets. Les données enregistrées n’ont pas changé ; réessayez avant de créer un projet.',
   projectCreated: 'Projet créé.',
   projectStorageError: 'Le stockage local des projets est indisponible. Vérifiez les réglages du navigateur et réessayez.',

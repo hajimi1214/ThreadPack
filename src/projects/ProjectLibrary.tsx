@@ -177,6 +177,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
+  const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
   const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
   const [historySessionId, setHistorySessionId] = useState('');
@@ -1103,13 +1104,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (projectsLoading || projectsReadFailed) return;
     void run('create', async () => {
       const wasFirstProject = firstProjectSetup;
-      const initialDetails = projects.length === 0
+      const initialDetails = projects.length === 0 || newSummary || newImportantNotes
         ? { summary: newSummary, importantNotes: newImportantNotes }
         : undefined;
       const project = await createProject(newName, initialDetails);
       setNewName('');
       setNewSummary('');
       setNewImportantNotes('');
+      if (projectCreateDetails.current) projectCreateDetails.current.open = false;
       if (wasFirstProject) setInitialSetupProjectId(project.id);
       await refreshProjects(project.id);
       notify(t.projectCreated);
@@ -1995,7 +1997,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
       </div>
       <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
-    </section> : !projectsLoading && !projectsReadFailed && <div className="project-create-row"><label><span>{t.projectName}</span><input ref={projectCreateNameInput} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
+    </section> : !projectsLoading && !projectsReadFailed && <>
+      <div className="project-create-row"><label><span>{t.projectName}</span><input ref={projectCreateNameInput} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>
+      <details ref={projectCreateDetails} className="project-create-details">
+        <summary>{t.projectCreateOptionalDetails}</summary>
+        <div className="project-fields">
+          <label><span>{t.projectStatus}</span><textarea value={newSummary} maxLength={10_000} rows={2} onChange={event => setNewSummary(event.target.value)} /></label>
+          <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
+        </div>
+      </details>
+    </>}
     {!projectsLoading && !projectsReadFailed && (projects.length > 0 || archivedProjects.length > 0) && <label className="project-search">
       <Search size={14} aria-hidden="true" />
       <input type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}

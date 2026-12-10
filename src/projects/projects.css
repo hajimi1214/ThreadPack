@@ -7,6 +7,9 @@
 .project-library-heading h2{font-size:23px;letter-spacing:0;}
 .project-library-heading .dialog-subtitle{margin:6px 0 0;max-width:540px;}
 .project-create-row{display:flex;align-items:flex-end;gap:10px;padding:14px 0;border-top:1px solid #e7ecf4;border-bottom:1px solid #e7ecf4;}
+.project-create-details{border-bottom:1px solid #e7ecf4;}
+.project-create-details summary{min-height:34px;padding:8px 0;color:#607189;font-size:10px;line-height:1.5;cursor:pointer;}
+.project-create-details .project-fields{padding-top:4px;border-bottom:0;}
 .project-create-row label,.project-fields label{display:grid;gap:5px;min-width:0;flex:1;color:#6a7a91;font-size:10px;line-height:1.5;}
 .project-create-row input,.project-fields input,.project-fields textarea,.project-search input{width:100%;border:1px solid #dfe6f0;border-radius:6px;background:#fbfcfe;padding:9px 10px;font-size:12px;line-height:1.6;color:#273d5c;}
 .project-fields textarea{min-height:48px;max-height:160px;}

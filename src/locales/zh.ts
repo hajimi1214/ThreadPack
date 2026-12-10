@@ -144,7 +144,7 @@ const zh: Record<TranslationKey, string> = {
   shareLinkManualHint: "链接已选中。按 Ctrl+C 或 ⌘+C 手动复制。",
   projects: '项目', projectsTitle: '本地项目库',
   projectsHint: '在本机保存会话和项目记录。只有你主动保存时才会写入。',
-  projectSetupTitle: '创建你的第一个项目', projectSetupHint: '填写项目名称。当前状态和重要记录可选，之后也能修改。',
+  projectSetupTitle: '创建你的第一个项目', projectSetupHint: '填写项目名称。当前状态和重要记录可选，之后也能修改。', projectCreateOptionalDetails: '添加可选的当前状态和重要记录',
   projectName: '项目名称', projectLibrarySearch: '搜索项目名称…', projectLibraryNoMatches: '没有与此搜索匹配的项目。', projectLibraryIdLabel: '项目 ID', projectLibrarySelectedOutsideSearch: '当前选中 · 不匹配搜索', projectSelectionAnnouncement: '当前项目：{name}', projectCreate: '新建项目', projectLoading: '正在读取本地项目…', projectLibraryLoadFailed: '无法读取项目列表。已保存的项目数据未更改；请先重试，再创建项目。',
   projectCreated: '项目已创建。',
   projectStorageError: '本地项目存储不可用。请检查浏览器存储设置后重试。',
