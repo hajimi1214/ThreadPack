@@ -436,6 +436,16 @@ test('MCP setup clears paths, identity, credentials, permissions and copy feedba
     name: 'synthetic-project-a-log.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log),
   });
   await expect(guide.locator('.mcp-activity-result')).toContainText('Tool call observed');
+  const clearLog = guide.getByRole('button', { name: 'Clear displayed log', exact: true });
+  await expect(clearLog).toBeVisible();
+  await clearLog.click();
+  await expect(guide.locator('.mcp-activity-result')).toHaveCount(0);
+  await expect(clearLog).toHaveCount(0);
+  await expect(guide.getByLabel('Select a metadata log file', { exact: true })).toBeFocused();
+  await guide.getByLabel('Select a metadata log file', { exact: true }).setInputFiles({
+    name: 'synthetic-project-a-log.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log),
+  });
+  await expect(guide.locator('.mcp-activity-result')).toContainText('Tool call observed');
   const configurationA = await guide.getByRole('textbox', { name: 'Configuration snippet', exact: true }).inputValue();
   expect(JSON.parse(configurationA).mcpServers.threadpack.args).toContain(projectA);
   await copyButton(guide).click();

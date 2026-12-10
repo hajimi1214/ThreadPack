@@ -371,6 +371,7 @@ const fr: Record<TranslationKey, string> = {
   mcpReadingTrust: 'Un snapshot vérifie la cohérence des versions. Il n’authentifie pas l’identité, n’accorde pas d’accès et ne prouve pas qu’un élément de mémoire est vrai.',
   mcpActivityTitle: 'Activité MCP observée', mcpActivityIntro: 'Choisissez un journal de métadonnées local. Cet onglet lit uniquement le type d’événement et son heure. Un événement passé ne prouve pas une connexion actuelle.',
   mcpActivitySelectLog: 'Choisir un journal de métadonnées', mcpActivityReading: 'Lecture du journal sélectionné…',
+  mcpActivityClearLog: 'Effacer l’affichage du journal',
   mcpActivityInvalid: 'Ce journal ThreadPack MCP est incomplet ou n’est pas pris en charge.', mcpActivityTooLarge: 'Ce journal dépasse 4 Mio. Choisissez un fichier journal de 4 Mio maximum.', mcpActivityEmpty: 'Ce journal ne contient aucune entrée.',
   mcpActivityNone: 'Aucune activité du client dans ce journal.', mcpActivityInitializeReceived: 'Requête d’initialisation du client observée',
   mcpActivityClientInitialized: 'Initialisation du client terminée', mcpActivityRequest: 'Requête MCP observée', mcpActivityToolCall: 'Appel d’outil observé',

@@ -260,6 +260,7 @@ const zh: Record<TranslationKey, string> = {
   mcpReadingTrust: '快照用于检查版本一致性，不会认证身份、授予访问权限或证明记忆内容真实。',
   mcpActivityTitle: '日志中观察到的 MCP 活动', mcpActivityIntro: '选择本地元数据日志。此页面仅读取事件类型和时间。历史事件不代表当前仍有连接。',
   mcpActivitySelectLog: '选择元数据日志文件', mcpActivityReading: '正在读取所选日志…',
+  mcpActivityClearLog: '清除日志显示',
   mcpActivityInvalid: '这不是完整且受支持的 ThreadPack MCP 日志。', mcpActivityTooLarge: '此日志超过 4 MiB。请选择不超过 4 MiB 的日志文件。', mcpActivityEmpty: '此日志没有记录。',
   mcpActivityNone: '此日志中没有客户端活动记录。', mcpActivityInitializeReceived: '观察到客户端初始化请求',
   mcpActivityClientInitialized: '观察到客户端完成初始化', mcpActivityRequest: '观察到 MCP 请求', mcpActivityToolCall: '观察到工具调用',

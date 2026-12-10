@@ -261,6 +261,7 @@ const en = {
   mcpReadingTrust: 'A snapshot checks version consistency. It does not authenticate identity, authorize access or prove that a memory is true.',
   mcpActivityTitle: 'Observed MCP activity', mcpActivityIntro: 'Choose a local metadata log. This reads event type and time in this tab. A past event does not show a current connection.',
   mcpActivitySelectLog: 'Select a metadata log file', mcpActivityReading: 'Reading the selected log…',
+  mcpActivityClearLog: 'Clear displayed log',
   mcpActivityInvalid: 'This is not a complete, supported ThreadPack MCP log.', mcpActivityTooLarge: 'This log is larger than 4 MiB. Choose a log file no larger than 4 MiB.', mcpActivityEmpty: 'This log has no entries.',
   mcpActivityNone: 'No client activity appears in this log.', mcpActivityInitializeReceived: 'Client initialization request observed',
   mcpActivityClientInitialized: 'Client initialization completed', mcpActivityRequest: 'MCP request observed', mcpActivityToolCall: 'Tool call observed',

@@ -35,6 +35,7 @@ const eventOrder: McpConnectionLogEvent[] = [
 export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [view, setView] = useState<ViewState>({ state: 'idle' });
   const selectionVersion = useRef(0);
+  const fileInput = useRef<HTMLInputElement>(null);
   const dateFormatter = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' });
 
   async function readLog(event: ChangeEvent<HTMLInputElement>) {
@@ -69,8 +70,13 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     </div>
     <label className="mcp-activity-file">
       <span>{t.mcpActivitySelectLog}</span>
-      <input type="file" accept=".jsonl,.ndjson,application/x-ndjson" onChange={event => void readLog(event)} />
+      <input ref={fileInput} type="file" accept=".jsonl,.ndjson,application/x-ndjson" onChange={event => void readLog(event)} />
     </label>
+    {view.state !== 'idle' && <button type="button" className="button secondary small" onClick={() => {
+      ++selectionVersion.current;
+      setView({ state: 'idle' });
+      fileInput.current?.focus();
+    }}>{t.mcpActivityClearLog}</button>}
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
       {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
       {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
