@@ -388,6 +388,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [memoryDataReadFailureScope, setMemoryDataReadFailureScope] = useState('');
   const memoryReadScopeKey = JSON.stringify([project.id, reloadKey]);
   const memoryDataReadFailed = refreshing || memoryDataReadFailureScope === memoryReadScopeKey;
+  const evidenceSourceHealthCurrent = evidenceSourceHealthRead?.projectId === project.id && evidenceSourceHealthRead.reloadKey === reloadKey
+    && evidenceSourceHealthRead.facts === facts;
+  const evidenceSourceHealthReadFailed = evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'error';
   const memoryReadScopeRef = useRef(memoryReadScopeKey);
   memoryReadScopeRef.current = memoryReadScopeKey;
   const trustSummaryReady = trustSummaryReadScope === memoryReadScopeKey && trustSummaryReadFailureScope !== memoryReadScopeKey;
@@ -1092,7 +1095,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked'): Promise<boolean> {
-    if (memoryDataReadFailed) return false;
+    if (memoryDataReadFailed || status === 'confirmed' && evidenceSourceHealthReadFailed) return false;
     setWorking(fact.id); setError('');
     let statusUpdated = false;
     try {
@@ -1432,8 +1435,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
-  const evidenceSourceHealthCurrent = evidenceSourceHealthRead?.projectId === project.id && evidenceSourceHealthRead.reloadKey === reloadKey
-    && evidenceSourceHealthRead.facts === facts;
   const staleCount = (fact: ProjectMemoryFact) => evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready'
     && evidenceSourceHealthRead.staleFactIds.has(fact.id);
   const missingEvidenceSource = (fact: ProjectMemoryFact) => evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready'
@@ -1721,7 +1722,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
           && <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}
-        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
+        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed || evidenceSourceHealthReadFailed || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
           <div>

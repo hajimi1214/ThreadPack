@@ -1082,6 +1082,39 @@ test('a committed lifecycle change disables stale fact actions until memory relo
   await expect(dialog.locator(`.memory-fact.rejected[data-fact-id="${factId}"]`)).toBeVisible();
 });
 
+test('memory confirmation stays disabled when evidence freshness cannot be verified', async ({ page }) => {
+  const { dialog, fact, projectId, sessionId } = await createConversationEvidenceFact(page);
+  await setupLocalProjectTrust(page, dialog);
+  const confirm = fact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true });
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(fact).toHaveClass(/confirmed/);
+
+  await page.evaluate(({ projectId, sessionId }) => {
+    const prototype = IDBObjectStore.prototype;
+    const originalGet = prototype.get;
+    let failNextSessionRead = true;
+    prototype.get = function (...args: Parameters<typeof originalGet>) {
+      if (failNextSessionRead && this.name === 'sessions' && this.transaction.mode === 'readonly'
+        && args[0] === `${projectId}\0${sessionId}`) {
+        failNextSessionRead = false;
+        prototype.get = originalGet;
+        throw new DOMException('Synthetic session freshness read failure.', 'UnknownError');
+      }
+      return Reflect.apply(originalGet, this, args) as IDBRequest<unknown>;
+    };
+  }, { projectId, sessionId });
+
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Needs review', exact: true }).click();
+  await expect(dialog.locator('.project-memory .project-error[role="alert"]'))
+    .toContainText('Could not load project memory. (session freshness)');
+  await expect(confirm).toBeDisabled();
+
+  await dialog.locator('.project-memory').getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect(dialog.locator('.project-memory .project-error[role="alert"]')).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
+});
+
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'memory-key-loss-reject.json', 'The cache must remain local.');
