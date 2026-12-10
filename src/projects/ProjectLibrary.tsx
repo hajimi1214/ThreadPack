@@ -2060,7 +2060,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span>
                 <button className="button secondary small" disabled={!!busy} onClick={() => downloadBackup(project.id)}>{t.projectBackupExport}</button>
                 <button className="button danger small" disabled={!!busy} onClick={() => removeArchivedProject(project.id)}>{t.projectDelete}</button>
-                <button className="button secondary small" onClick={() => setConfirmDeleteArchivedProjectId('')}>{t.cancel}</button>
+                <button className="button secondary small" disabled={!!busy} onClick={() => setConfirmDeleteArchivedProjectId('')}>{t.cancel}</button>
               </div>}
             </article>;
           })}
@@ -2323,7 +2323,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {confirmDeleteProjectId === selectedProject.id && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span>
           <button className="button secondary small" disabled={!!busy} onClick={() => downloadBackup()}>{t.projectBackupExport}</button>
           <button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button>
-          <button className="button secondary small" onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
+          <button className="button secondary small" disabled={!!busy} onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
