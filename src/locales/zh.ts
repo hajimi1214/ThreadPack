@@ -399,6 +399,7 @@ const zh: Record<TranslationKey, string> = {
 memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读取项目可信状态。请先重试，再设置或更改信任身份。', memoryTrustHint: '确认事件由本地密钥签名。需要加密恢复包才能在其他设备恢复或重新信任此项目身份。', memoryTrustPassphrase: '恢复包密码（至少12个字符）', memoryTrustPassphraseConfirm: '确认恢复包密码', memoryTrustSetup: '创建本地可信身份', memoryTrustFingerprint: '恢复公钥指纹', memoryTrustDownload: '下载加密恢复包', memoryTrustAcknowledge: '我已保存恢复包', memoryTrustRotate: '轮换签名密钥', memoryTrustRevoke: '撤销密钥', memoryTrustRevokePrompt: '撤销此签名密钥？已有签名历史会保留。', memoryTrustRevokeConfirm: '确认撤销', memoryTrustRecoveryFile: '恢复包 JSON 文件', memoryTrustRecoveryPassphrase: '恢复包密码', memoryTrustConfirmFingerprint: '确认你保存的恢复记录中的指纹', memoryTrustRestore: '重新信任此设备', memoryTrustReady: '此设备已启用签名确认。', memoryTrustSetupRequired: '确认事实前请先设置并确认已保存恢复包。',
   memoryTrustUntrustedImport: '此设备尚未认证导入的信任事件。请使用恢复包和匹配的公钥指纹重新建立信任。',
   memoryTrustKeyMissing: '当前设备签名密钥缺失。请用加密恢复包恢复此设备后再确认事实。',
+  memoryTrustIntegrityFailed: '无法验证此项目的签名历史。问题解决前，请勿依赖签名确认。',
   memoryTrustAnchorRetainedOnDelete: '此设备会保留最少的公钥指纹和签名历史头，用于识别过期备份恢复。',
   memoryTrustStatusAuthenticated: '由此项目本地可信密钥签名 · 不等于独立验证', memoryTrustStatusLegacy: '已确认状态 · 没有经过认证的确认事件', memoryTrustStatusInvalid: '确认签名或事实版本校验失败', memoryTrustStatusRevoked: '确认已撤销', memoryTrustStatusInactive: '历史确认 · 当前未生效',
   memoryAIEnable: '启用本次 AI 提取', memoryAIEndpoint: 'Chat Completions 接口', memoryAIModel: '模型',

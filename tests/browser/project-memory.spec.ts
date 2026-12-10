@@ -661,6 +661,46 @@ test('trust status does not claim confirmations are enabled before recovery-kit 
   await expect(confirm).toBeEnabled();
 });
 
+test('trust integrity failures show a localized safety message and expandable diagnostic', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await page.evaluate(async targetProjectId => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['trustEvents'], 'readwrite');
+    const store = transaction.objectStore('trustEvents');
+    const rows = await new Promise<{ key: IDBValidKey; event: { signature: string } }[]>((resolve, reject) => {
+      const read = store.index('projectId').getAll(IDBKeyRange.only(targetProjectId));
+      read.onsuccess = () => resolve(read.result as { key: IDBValidKey; event: { signature: string } }[]);
+      read.onerror = () => reject(read.error);
+    });
+    if (!rows.length) throw new Error('Expected a saved trust event.');
+    rows[0]!.event.signature = 'invalid-signature';
+    store.put(rows[0]);
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, projectId!);
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: '简体中文' });
+  dialog = await openProjectMemory(page);
+  const trustPanel = dialog.getByLabel('可验证的项目确认');
+  await expect(trustPanel.getByRole('alert')).toHaveText('无法验证此项目的签名历史。问题解决前，请勿依赖签名确认。');
+  const details = trustPanel.getByText('技术详情', { exact: true });
+  await details.click();
+  await expect(trustPanel.locator('details p')).toContainText('signature or trusted identity validation failed');
+});
+
 test('successful trust setup hides stale credentials when the follow-up summary read fails', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
