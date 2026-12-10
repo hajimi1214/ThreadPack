@@ -429,6 +429,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [evidenceCommit, setEvidenceCommit] = useState('');
   const [evidenceCommand, setEvidenceCommand] = useState('');
   const [evidenceSourceFact, setEvidenceSourceFact] = useState<ProjectMemoryFact | null>(null);
+  const [retainedEvidenceIds, setRetainedEvidenceIds] = useState<string[]>([]);
   const [evidenceDraftSequence, setEvidenceDraftSequence] = useState(0);
   const [replacesId, setReplacesId] = useState('');
   const [expiresAtDate, setExpiresAtDate] = useState('');
@@ -982,6 +983,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       : evidenceReference === primaryEvidence.reference && evidenceCommit === (primaryEvidence.commit ?? '')
         && evidenceCommand === (primaryEvidence.command ?? ''));
   const retainedEvidence = evidenceSourceFact?.evidence.slice(primaryEvidenceUnchanged ? 0 : 1) ?? [];
+  const selectedRetainedEvidenceIds = retainedEvidence.filter(item => retainedEvidenceIds.includes(item.id));
   const evidenceSelectionReady = evidenceKind !== 'conversation' || primaryEvidenceUnchanged
     || (evidenceMessagesReady && !!evidenceMessage);
   const selectableReplacements = projection.currentFacts.filter(fact => fact.status === 'confirmed'
@@ -1011,6 +1013,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
     setReconsidersId(''); setMessageSearch(''); setEvidenceSourceFact(null);
+    setRetainedEvidenceIds([]);
     setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceVersion(1); setEvidenceMessageId('');
     resetEvidenceReads(); setEvidenceDraftSequence(sequence => sequence + 1);
     closeFactForm();
@@ -1019,6 +1022,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function initializeFactEvidence(fact: ProjectMemoryFact) {
     const primary = fact.evidence[0];
     setEvidenceSourceFact(fact); setEvidenceDraftSequence(sequence => sequence + 1);
+    setRetainedEvidenceIds(fact.evidence.map(item => item.id));
     setEvidenceKind(primary?.kind ?? 'user'); setEvidenceSessionId(primary?.sessionId ?? '');
     setEvidenceVersion(primary?.version ?? 1); setEvidenceMessageId(primary?.messageId ?? '');
     setEvidenceQuote(primary?.quote ?? ''); setEvidenceReference(primary?.reference ?? '');
@@ -1100,7 +1104,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         ...(category === 'task' ? { taskState } : {}), evidence,
         ...(evidenceSourceFact ? { evidenceSource: {
           factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
-          expectedUpdatedAt: evidenceSourceFact.updatedAt, retainedEvidenceIds: retainedEvidence.map(item => item.id),
+          expectedUpdatedAt: evidenceSourceFact.updatedAt, retainedEvidenceIds: selectedRetainedEvidenceIds.map(item => item.id),
         } } : {}),
         ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
@@ -1584,10 +1588,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <p className="memory-unverified-note memory-wide"><ShieldAlert size={13} />{t.memoryUserRecordedDisclaimer}</p>
       </>}
       {!!retainedEvidence.length && <div className="memory-wide memory-unverified-note memory-retained-evidence">
-        <p>{t.memoryEvidenceRetained.replace('{count}', String(retainedEvidence.length))}</p>
-        <ul>{retainedEvidence.map(item => <li key={item.id}>{item.reference || t.memoryNoCitation}
-          {item.kind === 'conversation' && ` · ${t.projectVersion} ${item.version ?? '?'} · ${item.messageId ?? t.memoryEvidenceUnavailable}`}
-        </li>)}</ul>
+        <p>{t.memoryEvidenceRetained.replace('{count}', String(selectedRetainedEvidenceIds.length))}</p>
+        <ul>{retainedEvidence.map(item => <li key={item.id}><label>
+          <input type="checkbox" aria-label={`${t.memoryEvidenceRetainChoice}: ${item.reference || t.memoryNoCitation}${item.kind === 'conversation'
+            ? ` · ${t.projectVersion} ${item.version ?? '?'} · ${item.messageId ?? t.memoryEvidenceUnavailable}` : ''}`}
+            checked={retainedEvidenceIds.includes(item.id)} disabled={evidenceControlsBusy}
+            onChange={event => setRetainedEvidenceIds(current => event.target.checked
+              ? [...current, item.id] : current.filter(id => id !== item.id))} />
+          <span>{item.reference || t.memoryNoCitation}
+            {item.kind === 'conversation' && ` · ${t.projectVersion} ${item.version ?? '?'} · ${item.messageId ?? t.memoryEvidenceUnavailable}`}
+          </span>
+        </label></li>)}</ul>
         <p>{t.memoryEvidenceRetainedHint}</p>
       </div>}
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>

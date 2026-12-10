@@ -451,6 +451,7 @@ const es: Record<TranslationKey, string> = {
   memoryEvidenceUnavailableHint: 'Restaura la fuente que falta o elige otra cita guardada y vuelve a guardar.',
   memoryEvidenceRetained: 'Se conservarán {count} citas originales en su orden de origen.',
   memoryEvidenceRetainedHint: 'Cada cita se comprueba de nuevo. Su relación con la nueva afirmación requiere otra revisión.',
+  memoryEvidenceRetainChoice: 'Conservar esta cita en el nuevo hecho',
   memoryTest: 'Resultado de prueba', memoryNoCitation: 'Entrada del usuario sin fuente', memorySession: 'Conversación',
   memoryChooseSession: 'Elige una conversación guardada', memoryVersion: 'Versión de evidencia', memoryFindMessage: 'Buscar un mensaje',
   memoryMessage: 'Mensaje citado', memoryQuote: 'Extracto exacto', memoryReference: 'Ruta de archivo o referencia del resultado',

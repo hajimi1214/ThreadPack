@@ -2504,7 +2504,45 @@ test('superseded facts retain signed history and can only return through an expl
 
 test('corrections and reconsiderations retain bound conversation evidence without inheriting relation trust', async ({ page }) => {
   test.setTimeout(120_000);
-  const { dialog, fact, projectId, sessionId, statement } = await createConversationEvidenceFact(page);
+  const { fact: initialFact, projectId, sessionId, statement } = await createConversationEvidenceFact(page);
+  const sourceFactId = await initialFact.getAttribute('data-fact-id');
+  expect(sourceFactId).toBeTruthy();
+  await page.evaluate(async ({ id, factId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction('memory', 'readwrite');
+      const store = transaction.objectStore('memory');
+      const source = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        const read = store.index('projectId').getAll(IDBKeyRange.only(id));
+        read.onsuccess = () => {
+          const found = (read.result as Record<string, unknown>[]).find(record => record.id === factId);
+          if (found) resolve(found); else reject(new Error('Source fact was not found.'));
+        };
+        read.onerror = () => reject(read.error);
+      });
+      source.evidence = [
+        ...(source.evidence as Record<string, unknown>[]),
+        { id: 'auxiliary-evidence-remove', kind: 'user', reference: 'Auxiliary evidence to remove', quote: '',
+          recordedAt: Date.now(), verification: 'unattached', bindingStatus: 'unverified', relation: 'unverified', relationBasis: 'none' },
+        { id: 'auxiliary-evidence-keep', kind: 'user', reference: 'Auxiliary evidence to keep', quote: '',
+          recordedAt: Date.now(), verification: 'unattached', bindingStatus: 'unverified', relation: 'unverified', relationBasis: 'none' },
+      ];
+      store.put(source);
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } finally { db.close(); }
+  }, { id: projectId, factId: sourceFactId! });
+  await page.reload();
+  const dialog = await openProjectMemory(page);
+  const fact = dialog.locator(`.memory-fact.needs-review[data-fact-id="${sourceFactId}"]`);
+  await expect(fact).toBeVisible();
   await setupLocalProjectTrust(page, dialog);
   await fact.getByRole('button', { name: 'Confirm', exact: true }).click();
 
@@ -2514,7 +2552,7 @@ test('corrections and reconsiderations retain bound conversation evidence withou
   const firstFact = firstConfirmation.facts.find(item => item.statement === statement) as
     { id: string; evidence: Record<string, unknown>[] } | undefined;
   const relationReview = dialog.locator(`.memory-fact.needs-review[data-fact-id="${firstFact!.id}"]`);
-  await original.locator('.memory-evidence-relation select').selectOption('supports');
+  await original.locator('.memory-evidence-relation select').first().selectOption('supports');
   await expect.poll(async () => {
     const current = (await readProjectMemorySnapshot(page, projectId)).facts.find(item => item.id === firstFact!.id) as
       { evidence: { relationBasis?: string }[] } | undefined;
@@ -2527,7 +2565,7 @@ test('corrections and reconsiderations retain bound conversation evidence withou
   original = dialog.locator(`.memory-fact.confirmed[data-fact-id="${firstFact!.id}"]`);
   const before = await readProjectMemorySnapshot(page, projectId);
   const originalFact = before.facts.find(item => item.statement === statement) as
-    { id: string; status?: string; confirmationTrust?: string; evidence: Record<string, unknown>[] } | undefined;
+    { id: string; status?: string; confirmationTrust?: string; statusHistory?: Record<string, unknown>[]; evidence: Record<string, unknown>[] } | undefined;
   expect(originalFact?.status).toBe('confirmed');
   expect(originalFact?.confirmationTrust).toBe('authenticated');
   const sourceEvidence = originalFact?.evidence[0];
@@ -2556,13 +2594,20 @@ test('corrections and reconsiderations retain bound conversation evidence withou
   const correctedStatement = 'The saved evidence still identifies the corrected deployment decision.';
   await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
   let form = dialog.locator('.memory-form');
+  const retainedEvidence = form.locator('.memory-retained-evidence');
+  await expect(retainedEvidence.getByRole('checkbox')).toHaveCount(3);
+  const removedEvidence = retainedEvidence.getByRole('checkbox', { name: /Auxiliary evidence to remove/ });
+  const keptEvidence = retainedEvidence.getByRole('checkbox', { name: /Auxiliary evidence to keep/ });
+  await expect(removedEvidence).toBeChecked();
+  await expect(keptEvidence).toBeChecked();
+  await removedEvidence.uncheck();
   await form.locator('textarea').nth(0).fill(correctedStatement);
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   await expect(form).toHaveCount(0, { timeout: 30_000 });
 
   let after = await readProjectMemorySnapshot(page, projectId);
   const superseded = after.facts.find(item => item.id === originalFact?.id) as
-    { id: string; status?: string; supersededBy?: string; evidence: Record<string, unknown>[] } | undefined;
+    { id: string; status?: string; supersededBy?: string; statusHistory?: Record<string, unknown>[]; evidence: Record<string, unknown>[] } | undefined;
   const correction = after.facts.find(item => item.statement === correctedStatement) as
     { id: string; status?: string; supersedes?: string; confirmationEventId?: string; confirmationTrust?: string; evidence: Record<string, unknown>[] } | undefined;
   expect(superseded?.status).toBe('superseded');
@@ -2570,10 +2615,15 @@ test('corrections and reconsiderations retain bound conversation evidence withou
   expect(correction?.supersedes).toBe(originalFact?.id);
   expect(correction?.confirmationEventId).toBeTruthy();
   expect(correction?.confirmationTrust).toBe('authenticated');
+  expect(correction?.evidence).toHaveLength(2);
   expect(correction?.evidence[0]).toMatchObject(sourceBinding);
   expect(correction?.evidence[0]?.id).not.toBe(sourceEvidence?.id);
   expect(correction?.evidence[0]).toMatchObject({ relation: 'unverified', relationBasis: 'none' });
   expect(correction?.evidence[0]?.relationHistory).toBeUndefined();
+  expect(correction?.evidence[1]?.reference).toBe('Auxiliary evidence to keep');
+  expect(correction?.evidence.some(item => item.reference === 'Auxiliary evidence to remove')).toBe(false);
+  expect(superseded?.evidence).toEqual(originalFact?.evidence);
+  expect(superseded?.statusHistory?.slice(0, originalFact?.statusHistory?.length)).toEqual(originalFact?.statusHistory);
 
   await dialog.locator(`.memory-fact.superseded[data-fact-id="${originalFact!.id}"]`)
     .getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
