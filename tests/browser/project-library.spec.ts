@@ -90,7 +90,7 @@ test('a failed initial project-list read does not offer first-project setup and 
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
 });
 
-test('the project library refreshes after the page becomes visible', async ({ page }) => {
+test('the project library refreshes after becoming visible and clears stale delete confirmation', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
   await expect(dialog.locator('.project-first-setup')).toBeVisible();
@@ -112,8 +112,42 @@ test('the project library refreshes after the page becomes visible', async ({ pa
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    await expect(dialog.locator('.project-list-item').filter({ hasText: 'Created in another tab' })).toBeVisible();
+    const createdProject = dialog.locator('.project-list-item').filter({ hasText: 'Created in another tab' });
+    await expect(createdProject).toBeVisible();
     await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+
+    const projectId = await createdProject.getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await createdProject.click();
+    await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+    const archived = dialog.getByRole('region', { name: 'Archived projects', exact: true });
+    const archivedProject = archived.locator(`.project-archived-item[data-project-id="${projectId}"]`);
+    await expect(archivedProject).toBeVisible();
+    await archivedProject.getByRole('button', { name: 'Delete project', exact: true }).click();
+    await expect(archivedProject.locator('.project-confirm')).toBeVisible();
+
+    await otherPage.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const otherArchived = otherDialog.getByRole('region', { name: 'Archived projects', exact: true });
+    const otherArchivedProject = otherArchived.locator(`.project-archived-item[data-project-id="${projectId}"]`);
+    await expect(otherArchivedProject).toBeVisible();
+    await otherArchivedProject.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(otherDialog.locator(`.project-list-item[data-project-id="${projectId}"]`)).toBeVisible();
+    await otherDialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+    await expect(otherArchivedProject).toBeVisible();
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(archivedProject).toBeVisible();
+    await expect(archivedProject.locator('.project-confirm')).toHaveCount(0);
   } finally {
     await otherPage.close();
   }

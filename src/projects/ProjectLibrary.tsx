@@ -680,6 +680,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (request !== projectsReadSequence.current) return;
       setProjects(activeProjects);
       setArchivedProjects(archived);
+      // A refreshed project snapshot invalidates every destructive confirmation,
+      // even when the same ID appears again after another tab changed its lifecycle.
+      setConfirmDeleteProjectId('');
+      setConfirmDeleteArchivedProjectId('');
       const current = selectionScopeRef.current.projectId || initialProjectId || '';
       updateSelectedProject(activeProjects.some(project => project.id === current) ? current : activeProjects[0]?.id ?? '');
     } catch {
