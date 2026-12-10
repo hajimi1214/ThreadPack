@@ -124,6 +124,41 @@ test('task claim visibility retains an older active claim beyond the recent even
   ]);
 });
 
+test('task claim visibility limits released history to the newest 100 events', () => {
+  const events = Array.from({ length: 102 }, (_, index): ProjectTaskClaimEvent => ({
+    key: `project\0released-${index + 1}`, id: `released-${index + 1}`, projectId: 'project',
+    claimId: `claim-${index + 1}`, taskId: 'task', client: 'codex', idempotencyKey: `released-${index + 1}`,
+    action: 'released', createdAt: index + 1,
+  }));
+
+  assert.deepEqual(visibleProjectTaskClaimEvents(events, 100).map(event => event.id),
+    events.slice(2).map(event => event.id).reverse());
+});
+
+test('task claim visibility returns full released history in newest-first order when requested', () => {
+  const events = Array.from({ length: 102 }, (_, index): ProjectTaskClaimEvent => ({
+    key: `project\0released-${index + 1}`, id: `released-${index + 1}`, projectId: 'project',
+    claimId: `claim-${index + 1}`, taskId: 'task', client: 'codex', idempotencyKey: `released-${index + 1}`,
+    action: 'released', createdAt: index + 1,
+  }));
+
+  assert.deepEqual(visibleProjectTaskClaimEvents(events, 100, true).map(event => event.id),
+    [...events].reverse().map(event => event.id));
+});
+
+test('task claim visibility keeps empty and exactly-at-limit histories intact', () => {
+  const events = Array.from({ length: 100 }, (_, index): ProjectTaskClaimEvent => ({
+    key: `project\0released-${index + 1}`, id: `released-${index + 1}`, projectId: 'project',
+    claimId: `claim-${index + 1}`, taskId: 'task', client: 'codex', idempotencyKey: `released-${index + 1}`,
+    action: 'released', createdAt: index + 1,
+  }));
+
+  assert.deepEqual([
+    visibleProjectTaskClaimEvents([], 100),
+    visibleProjectTaskClaimEvents(events, 100),
+  ], [[], [...events].reverse()]);
+});
+
 test('restore checkpoint summaries include only inactive resumable staging metadata', () => {
   const project = {
     id: 'staging-project', name: 'Interrupted import', summary: 'PRIVATE_SUMMARY', importantNotes: 'PRIVATE_NOTES',

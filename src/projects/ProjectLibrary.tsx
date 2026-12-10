@@ -92,6 +92,9 @@ interface ScopedRead<T> extends ProjectSelectionScope {
   phase: 'loading' | 'ready' | 'failed';
   data?: T;
 }
+interface ScopedTaskClaimsRead extends ScopedRead<ProjectTaskClaim[]> {
+  includeFullHistory: boolean;
+}
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
@@ -150,6 +153,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [selectionGeneration, setSelectionGeneration] = useState(0);
   const sharedStatusRequestRef = useRef(0);
   const taskClaimsRequestRef = useRef(0);
+  const taskClaimsFullHistoryRef = useRef(new Set<string>());
   const [coordinationReload, setCoordinationReload] = useState(0);
   const [projectReload, setProjectReload] = useState(0);
   const [query, setQuery] = useState('');
@@ -223,8 +227,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalHistoryRows = useRef(new Map<string, HTMLElement>());
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
-  const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
+  const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedTaskClaimsRead | null>(null);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
+  const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
@@ -248,14 +253,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const sharedStatusRecord = sharedStatusRead?.projectId === selectedProjectId
     && sharedStatusRead.generation === selectionGeneration ? sharedStatusRead : null;
   const sharedStatus = sharedStatusRecord?.phase === 'ready' ? sharedStatusRecord.data : undefined;
+  const taskClaimsFullHistory = !!selectedProjectId && taskClaimsFullHistoryProjectIds.has(selectedProjectId);
   const taskClaimsRecord = taskClaimsRead?.projectId === selectedProjectId
-    && taskClaimsRead.generation === selectionGeneration ? taskClaimsRead : null;
+    && taskClaimsRead.generation === selectionGeneration
+    && taskClaimsRead.includeFullHistory === taskClaimsFullHistory ? taskClaimsRead : null;
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
   const taskClaimsQuery = taskClaimsSearch?.projectId === selectedProjectId ? taskClaimsSearch.query : '';
   const visibleTaskClaims = searchProjectTaskClaims(
     getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsQuery, lang);
-  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsActiveOnly, taskClaimsQuery]);
+  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsQuery]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
@@ -483,29 +490,38 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     claimReleaseFallback.current = null;
   }
 
+  function updateTaskClaimsHistoryMode(projectId: string, includeFullHistory: boolean) {
+    if (taskClaimsFullHistoryRef.current.has(projectId) === includeFullHistory) return;
+    const next = new Set(taskClaimsFullHistoryRef.current);
+    if (includeFullHistory) next.add(projectId); else next.delete(projectId);
+    taskClaimsFullHistoryRef.current = next;
+    setTaskClaimsFullHistoryProjectIds(next);
+    if (selectionScopeRef.current.projectId === projectId) {
+      taskClaimsRequestRef.current++;
+      setTaskClaimsRead({ ...selectionScopeRef.current, includeFullHistory, phase: 'loading' });
+    }
+  }
+
   function showSharedStatus(scope: ProjectSelectionScope, status: SharedProjectBackupStatus) {
     if (!currentSelection(scope)) return;
     sharedStatusRequestRef.current++;
     setSharedStatusRead({ ...scope, phase: 'ready', data: status });
   }
 
-  function showTaskClaims(scope: ProjectSelectionScope, claims: ProjectTaskClaim[]) {
-    if (!currentSelection(scope)) return;
-    taskClaimsRequestRef.current++;
-    setTaskClaimsRead({ ...scope, phase: 'ready', data: claims });
-  }
-
   async function refreshTaskClaims(scope: ProjectSelectionScope): Promise<ProjectTaskClaim[]> {
+    const includeFullHistory = taskClaimsFullHistoryRef.current.has(scope.projectId);
     const request = ++taskClaimsRequestRef.current;
     try {
-      const claims = await listProjectTaskClaims(scope.projectId);
-      if (currentSelection(scope) && taskClaimsRequestRef.current === request) {
-        setTaskClaimsRead({ ...scope, phase: 'ready', data: claims });
+      const claims = await listProjectTaskClaims(scope.projectId, { includeFullHistory });
+      if (currentSelection(scope) && taskClaimsRequestRef.current === request
+        && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory) {
+        setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'ready', data: claims });
       }
       return claims;
     } catch (value) {
-      if (currentSelection(scope) && taskClaimsRequestRef.current === request) {
-        setTaskClaimsRead({ ...scope, phase: 'failed' });
+      if (currentSelection(scope) && taskClaimsRequestRef.current === request
+        && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory) {
+        setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'failed' });
       }
       throw value;
     }
@@ -530,10 +546,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (busy || !selectedProjectId) return;
     setError('');
     const scope = selectionScopeRef.current;
+    const includeFullHistory = taskClaimsFullHistoryRef.current.has(scope.projectId);
     sharedStatusRequestRef.current++;
     taskClaimsRequestRef.current++;
     setSharedStatusRead({ ...scope, phase: 'loading' });
-    setTaskClaimsRead({ ...scope, phase: 'loading' });
+    setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'loading' });
     setCoordinationReload(value => value + 1);
   }
 
@@ -675,11 +692,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     if (!selectedProjectId) { setProposalSnapshot(null); return; }
     const scope = { projectId: selectedProjectId, generation: selectionGeneration };
+    const includeFullHistory = taskClaimsFullHistoryProjectIds.has(scope.projectId);
     let active = true;
-    setTaskClaimsRead({ ...scope, phase: 'loading' });
+    setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'loading' });
     const load = async () => {
       const request = ++taskClaimsRequestRef.current;
-      const stillCurrent = () => active && currentSelection(scope) && taskClaimsRequestRef.current === request;
+      const stillCurrent = () => active && currentSelection(scope) && taskClaimsRequestRef.current === request
+        && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory;
       let claimsLoaded = false;
       try {
         // An unread connection is unknown, so it must never authorize an import.
@@ -689,10 +708,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         if (!stillCurrent()) return;
         const next = await listProjectUpdateProposals(scope.projectId);
         if (!stillCurrent()) return;
-        const nextTaskClaims = await listProjectTaskClaims(scope.projectId);
+        const nextTaskClaims = await listProjectTaskClaims(scope.projectId, { includeFullHistory });
         if (!stillCurrent()) return;
         showProposals(scope, next);
-        setTaskClaimsRead({ ...scope, phase: 'ready', data: nextTaskClaims });
+        setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'ready', data: nextTaskClaims });
         claimsLoaded = true;
         if (result.changed) {
           let status: SharedProjectBackupStatus;
@@ -708,14 +727,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         }
       } catch (value) {
         if (!stillCurrent()) return;
-        if (!claimsLoaded) setTaskClaimsRead({ ...scope, phase: 'failed' });
+        if (!claimsLoaded) setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'failed' });
         setError(value instanceof Error ? value.message : t.projectStorageError);
       }
     };
     void load();
     const timer = sharedStatus?.inboxConnected ? window.setInterval(() => { void load(); }, 2000) : undefined;
     return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
-  }, [selectedProjectId, selectionGeneration, sharedStatus?.inboxConnected, projectReload, coordinationReload, t.projectStorageError]);
+  }, [selectedProjectId, selectionGeneration, sharedStatus?.inboxConnected, projectReload, coordinationReload,
+    taskClaimsFullHistoryProjectIds, t.projectStorageError]);
 
   useEffect(() => {
     if (!selectedProjectId) return;
@@ -729,20 +749,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     let active = true;
     const delay = Math.max(0, nextExpiry - Date.now() + 1);
     const timer = window.setTimeout(() => {
+      const includeFullHistory = taskClaimsFullHistoryRef.current.has(scope.projectId);
       const request = ++taskClaimsRequestRef.current;
-      void listProjectTaskClaims(scope.projectId).then(next => {
-        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request) {
-          setTaskClaimsRead({ ...scope, phase: 'ready', data: next });
+      void listProjectTaskClaims(scope.projectId, { includeFullHistory }).then(next => {
+        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request
+          && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory) {
+          setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'ready', data: next });
         }
       }).catch(value => {
-        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request) {
-          setTaskClaimsRead({ ...scope, phase: 'failed' });
+        if (active && currentSelection(scope) && taskClaimsRequestRef.current === request
+          && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory) {
+          setTaskClaimsRead({ ...scope, includeFullHistory, phase: 'failed' });
           setError(value instanceof Error ? value.message : t.projectStorageError);
         }
       });
     }, Math.min(delay, 2_147_483_647));
     return () => { active = false; window.clearTimeout(timer); };
-  }, [selectedProjectId, selectionGeneration, taskClaims, t.projectStorageError]);
+  }, [selectedProjectId, selectionGeneration, taskClaimsFullHistory, taskClaims, t.projectStorageError]);
 
   useEffect(() => {
     if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
@@ -1168,12 +1191,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       await revokeAcceptedProjectUpdate(target.projectId, target.proposalId);
       setProposalRevokeConfirmation(null);
       restoreProposalRevokeFocus.current = true;
-      const [nextProposals, nextClaims] = await Promise.all([
-        listProjectUpdateProposals(target.projectId), listProjectTaskClaims(target.projectId),
+      const [nextProposals] = await Promise.all([
+        listProjectUpdateProposals(target.projectId), refreshTaskClaims(scope),
       ]);
       if (!currentSelection(scope)) return;
       showProposals(scope, nextProposals);
-      showTaskClaims(scope, nextClaims);
       await refreshProjectMetadata(target.projectId);
       notify(t.projectUpdateRevoked);
     }).finally(() => { proposalRevokeInFlight.current = false; });
@@ -1872,18 +1894,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectTaskCoordination}</h4>
           <p>{t.projectTaskClaimBoundary}</p>
           <div role="group" aria-label={t.projectTaskClaimsView}>
-            <button className="button secondary small" type="button" aria-pressed={!taskClaimsActiveOnly}
-              onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
-                const next = new Set(current); next.delete(selectedProject.id); return next;
-              })}>{t.projectTaskClaimsAllHistory}</button>
+            <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
+              onClick={() => updateTaskClaimsHistoryMode(selectedProject.id, false)}>{t.projectTaskClaimsRecentHistory}</button>
+            <button className="button secondary small" type="button" aria-pressed={taskClaimsFullHistory}
+              onClick={() => updateTaskClaimsHistoryMode(selectedProject.id, true)}>{t.projectTaskClaimsFullHistory}</button>
             <button className="button secondary small" type="button" aria-pressed={taskClaimsActiveOnly}
-              onClick={() => setTaskClaimsActiveOnlyProjectIds(current => new Set(current).add(selectedProject.id))}>{t.projectTaskClaimsActiveOnly}</button>
+              onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
+                const next = new Set(current);
+                if (taskClaimsActiveOnly) next.delete(selectedProject.id); else next.add(selectedProject.id);
+                return next;
+              })}>{t.projectTaskClaimsActiveOnly}</button>
           </div>
           <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
             <input type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
               onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })} />
           </label>
-          <small id="project-task-claims-search-scope">{t.projectTaskClaimsSearchScope}</small>
+          <small id="project-task-claims-search-scope">{taskClaimsFullHistory
+            ? t.projectTaskClaimsFullHistorySearchScope : t.projectTaskClaimsSearchScope}</small>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {taskClaimsQuery.trim() && visibleTaskClaims.length === 0

@@ -3022,10 +3022,11 @@ function latestTaskClaimEvents(events: ProjectTaskClaimEvent[]): Map<string, Pro
   return latest;
 }
 
-export function visibleProjectTaskClaimEvents(events: ProjectTaskClaimEvent[], now: number): ProjectTaskClaimEvent[] {
-  const visible = new Map([...events]
-    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
-    .slice(0, 100)
+export function visibleProjectTaskClaimEvents(
+  events: ProjectTaskClaimEvent[], now: number, includeFullHistory = false,
+): ProjectTaskClaimEvent[] {
+  const sorted = [...events].sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id));
+  const visible = new Map((includeFullHistory ? sorted : sorted.slice(0, 100))
     .map(event => [event.id, event]));
   for (const event of latestTaskClaimEvents(events).values()) {
     if (event.action !== 'released' && (event.expiresAt ?? 0) > now) visible.set(event.id, event);
@@ -3185,7 +3186,9 @@ export async function renewProjectTaskClaim(
   });
 }
 
-export async function listProjectTaskClaims(projectId: string): Promise<ProjectTaskClaim[]> {
+export async function listProjectTaskClaims(
+  projectId: string, options: { includeFullHistory?: boolean } = {},
+): Promise<ProjectTaskClaim[]> {
   await expireProjectMemoryFacts(projectId);
   const [events, facts] = await withTransaction(['claims', 'memory'], 'readonly', async transaction => Promise.all([
     idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
@@ -3194,7 +3197,7 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
   const tasks = new Map(facts.filter(fact => fact.category === 'task').map(fact => [fact.id, fact]));
   const now = Date.now();
   const latest = latestTaskClaimEvents(events);
-  return visibleProjectTaskClaimEvents(events, now)
+  return visibleProjectTaskClaimEvents(events, now, options.includeFullHistory ?? false)
     .map(event => {
       const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, tasks.get(event.taskId), now);
       return {
