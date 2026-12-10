@@ -2130,7 +2130,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)}
             onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); changeProposalHistorySearch(''); } }} /></label>
           <label><span>{t.projectUpdateHistoryFilter}</span><select aria-label={t.projectUpdateHistoryFilter} value={proposalHistoryStatusFilter}
-            disabled={!!busy} onChange={event => changeProposalHistoryStatus(event.target.value as ProjectUpdateProposal['status'] | 'all')}>
+            disabled={!!busy} onChange={event => changeProposalHistoryStatus(event.target.value as ProjectUpdateProposal['status'] | 'all')}
+            onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryStatusFilter !== 'all') {
+              event.preventDefault(); changeProposalHistoryStatus('all');
+            } }}>
             <option value="all">{t.projectUpdateHistoryFilterAll}</option>
             <option value="accepted">{t.projectUpdateHistoryFilterAccepted}</option>
             <option value="rejected">{t.projectUpdateHistoryFilterRejected}</option>

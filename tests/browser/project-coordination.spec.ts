@@ -569,6 +569,10 @@ test('MCP task claims and results flow through shared project review', async ({ 
   const historyStatus = library.getByRole('combobox', { name: 'History status', exact: true });
   await historyStatus.selectOption('rejected');
   await expect(library.getByRole('status').filter({ hasText: '0 of 0 entries' })).toBeVisible();
+  await historyStatus.press('Escape');
+  await expect(historyStatus).toHaveValue('all');
+  await expect(historyStatus).toBeFocused();
+  await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
   await historyStatus.selectOption('all');
   await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
   await historySearch.fill('no matching history');
