@@ -2139,7 +2139,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p className="project-session-range" role="status" aria-live="polite">{t.projectUpdateHistoryCount
             .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
-          {!proposalHistoryMatches.length && <p role="status">{t.projectUpdateHistoryNoMatches}</p>}
+          {!proposalHistoryMatches.length && <><p role="status">{t.projectUpdateHistoryNoMatches}</p>
+            <button type="button" className="text-button" disabled={!!busy}
+              onClick={() => { changeProposalHistorySearch(''); changeProposalHistoryStatus('all'); }}>{t.clearFilters}</button></>}
           {proposalHistoryPage.items.map(proposal => {
             const focusedDecisionIndex = proposal.auditHistory.reduce((lastIndex, auditEntry, index) =>
               auditEntry.action === proposal.status && auditEntry.status === proposal.status ? index : lastIndex, -1);
