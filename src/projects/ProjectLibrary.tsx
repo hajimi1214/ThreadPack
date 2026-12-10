@@ -14,7 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { getVisibleProjectTaskClaims, paginateProjectTaskClaims } from './task-claim-view';
+import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -225,6 +225,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedRead<ProjectTaskClaim[]> | null>(null);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
+  const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
   const taskMemoryFocusSequence = useRef(0);
@@ -251,8 +252,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     && taskClaimsRead.generation === selectionGeneration ? taskClaimsRead : null;
   const taskClaims = taskClaimsRecord?.phase === 'ready' ? taskClaimsRecord.data ?? [] : [];
   const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
-  const visibleTaskClaims = getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now());
-  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsActiveOnly]);
+  const taskClaimsQuery = taskClaimsSearch?.projectId === selectedProjectId ? taskClaimsSearch.query : '';
+  const visibleTaskClaims = searchProjectTaskClaims(
+    getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsQuery, lang);
+  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsActiveOnly, taskClaimsQuery]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
@@ -471,6 +474,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setSelectionGeneration(scope.generation);
       setError('');
       setConfirmDeleteProjectId('');
+      setTaskClaimsSearch(null);
     }
     setSelectedProjectId(projectId);
     onSelectedProjectChange?.(projectId);
@@ -1875,9 +1879,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <button className="button secondary small" type="button" aria-pressed={taskClaimsActiveOnly}
               onClick={() => setTaskClaimsActiveOnlyProjectIds(current => new Set(current).add(selectedProject.id))}>{t.projectTaskClaimsActiveOnly}</button>
           </div>
+          <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
+            <input type="search" maxLength={1000} value={taskClaimsQuery}
+              onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })} />
+          </label>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
-          {taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
+          {taskClaimsQuery.trim() && visibleTaskClaims.length === 0
+            ? <p role="status" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
+            : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : visibleTaskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-no-active">{t.projectTaskClaimsNoActive}</p>
             : taskClaimsPage.items.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
               <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>

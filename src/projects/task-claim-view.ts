@@ -8,6 +8,13 @@ export function getVisibleProjectTaskClaims(claims: ProjectTaskClaim[], activeOn
     : claims;
 }
 
+export function searchProjectTaskClaims(claims: ProjectTaskClaim[], query: string, locale: string): ProjectTaskClaim[] {
+  const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
+  if (!normalizedQuery) return claims;
+  return claims.filter(claim => [claim.taskTopic, claim.taskStatement, claim.taskId, claim.client]
+    .some(value => value?.normalize('NFKC').toLocaleLowerCase(locale).includes(normalizedQuery)));
+}
+
 export function paginateProjectTaskClaims(claims: ProjectTaskClaim[], requestedPage: number) {
   const pageCount = Math.max(1, Math.ceil(claims.length / PROJECT_TASK_CLAIM_PAGE_SIZE));
   const page = Math.min(Math.max(Number.isSafeInteger(requestedPage) ? requestedPage : 0, 0), pageCount - 1);

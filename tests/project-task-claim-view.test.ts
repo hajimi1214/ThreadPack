@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE } from '../src/projects/task-claim-view';
+import { getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
@@ -77,4 +77,20 @@ test('task claim pagination clamps pages after the filtered list shrinks', () =>
 
 test('empty task claim pagination returns one empty page', () => {
   assert.deepEqual(paginateProjectTaskClaims([], 7), { items: [], page: 0, pageCount: 1 });
+});
+
+test('task claim search trims and normalizes text while preserving input order', () => {
+  const topicMatch = { ...claim('topic', 'released'), taskTopic: 'Restore Plan' };
+  const other = { ...claim('other', 'released'), taskTopic: 'Archive Plan' };
+  const clientMatch = { ...claim('client', 'released'), client: 'RestoreBot' };
+  const statementMatch = { ...claim('statement', 'released'), taskStatement: 'Restore the project backup' };
+
+  assert.deepEqual(searchProjectTaskClaims([topicMatch, other, clientMatch, statementMatch], '  ＲＥＳＴＯＲＥ  ', 'en'),
+    [topicMatch, clientMatch, statementMatch]);
+});
+
+test('task claim search returns no records when no searchable field matches', () => {
+  const claims = [claim('one', 'released'), claim('two', 'expired')];
+
+  assert.deepEqual(searchProjectTaskClaims(claims, 'missing phrase', 'en'), []);
 });
