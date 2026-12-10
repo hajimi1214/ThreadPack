@@ -1575,6 +1575,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function downloadMigrationReceipt() {
     if (!backupCompletion) return;
+    if (error === t.projectBackupReceiptDownloadFailed) setError('');
     const receipt = {
       format: 'threadpack.migration-receipt.v1',
       outcome: backupCompletion.outcome,

@@ -429,8 +429,19 @@ test('backup restore shows a localized migration result with verified source and
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await languagePicker.selectOption({ label: 'English' });
+
+  await page.evaluate(() => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    URL.createObjectURL = function () {
+      URL.createObjectURL = originalCreateObjectURL;
+      throw new Error('Synthetic receipt download failure.');
+    };
+  });
+  await completion.getByRole('button', { name: 'Download JSON receipt', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Could not download the migration receipt. The result is still available; try again.');
   const receiptDownload = page.waitForEvent('download');
   await completion.getByRole('button', { name: 'Download JSON receipt', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   const receiptPath = await (await receiptDownload).path();
   expect(receiptPath).toBeTruthy();
   const receiptText = await readFile(receiptPath!, 'utf8');
