@@ -12,6 +12,7 @@ export interface EvidenceSourceSnapshot {
   role: 'system' | 'user' | 'assistant' | 'tool';
   timestamp?: string;
   content: string;
+  quoteRange?: { start: number; end: number };
   revisionFingerprintMatched: boolean;
 }
 
@@ -19,6 +20,14 @@ export type EvidenceSessionReader = (projectId: string, sessionId: string, versi
 
 const unavailable = () => new Error('The saved evidence source is unavailable.');
 const nonempty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
+/** Return a JavaScript string range only when the exact excerpt occurs once. */
+export function uniqueExactQuoteRange(content: string, quote: string): { start: number; end: number } | undefined {
+  if (!quote) return undefined;
+  const start = content.indexOf(quote);
+  if (start < 0 || content.indexOf(quote, start + 1) >= 0) return undefined;
+  return { start, end: start + quote.length };
+}
 
 /** Read the cited local revision only. An unavailable historical version must never become a latest-version lookup. */
 export async function loadEvidenceSource(projectId: string, evidence: MemoryEvidence,
@@ -49,6 +58,6 @@ export async function loadEvidenceSource(projectId: string, evidence: MemoryEvid
     sessionId, version, sourceName: saved.sourceName, messageId,
     role: message.role as EvidenceSourceSnapshot['role'],
     ...(message.timestamp === undefined ? {} : { timestamp: message.timestamp }),
-    content: message.content, revisionFingerprintMatched,
+    content: message.content, quoteRange: uniqueExactQuoteRange(message.content, evidence.quote), revisionFingerprintMatched,
   };
 }

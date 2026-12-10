@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { loadEvidenceSource } from '../src/projects/evidence-source-view';
+import { loadEvidenceSource, uniqueExactQuoteRange } from '../src/projects/evidence-source-view';
 import type { EvidenceSessionReader } from '../src/projects/evidence-source-view';
 import type { MemoryEvidence } from '../src/projects/memory-types';
 import type { ProjectSessionContent } from '../src/projects/store';
@@ -29,7 +29,17 @@ test('source viewer reads only the exact cited historical version and preserves 
   const source = await loadEvidenceSource('project-a', evidence(), async (...args) => { calls.push(args); return saved(); });
   assert.deepEqual(calls, [['project-a', 'session-a', 2]]);
   assert.deepEqual(source, { sessionId: 'session-a', version: 2, sourceName: 'historical.jsonl', messageId: message.id,
-    role: message.role, timestamp: message.timestamp, content: message.content, revisionFingerprintMatched: true });
+    role: message.role, timestamp: message.timestamp, content: message.content,
+    quoteRange: { start: message.content.indexOf('Before the quote.'), end: message.content.indexOf('Before the quote.') + 'Before the quote.'.length },
+    revisionFingerprintMatched: true });
+});
+
+test('source excerpt is highlighted only for one exact match and uses JavaScript string offsets', () => {
+  const content = '😀 quote here';
+  assert.deepEqual(uniqueExactQuoteRange(content, 'quote'), { start: 3, end: 8 });
+  assert.equal(uniqueExactQuoteRange('repeat quote then quote', 'quote'), undefined);
+  assert.equal(uniqueExactQuoteRange('aaa', 'aa'), undefined);
+  assert.equal(uniqueExactQuoteRange('different text', 'quote'), undefined);
 });
 
 test('restored citation uses its current local project rather than the original source project', async () => {

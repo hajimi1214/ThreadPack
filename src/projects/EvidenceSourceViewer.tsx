@@ -103,7 +103,7 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
         {view.source.timestamp && <p>{validTimestamp
           ? <time dateTime={timestamp!.toISOString()}>{timestampLabel}</time>
           : labels.timeUnavailable}</p>}
-        <pre className="memory-evidence-source-content" tabIndex={0}>{view.source.content.slice(0, view.shown)}</pre>
+        <pre className="memory-evidence-source-content" tabIndex={0}>{renderSourceExcerpt(view.source, view.shown)}</pre>
         <p aria-live="polite">{labels.progress.replace('{shown}', String(view.shown)).replace('{total}', String(view.source.content.length))}</p>
         {view.shown < view.source.content.length && <button type="button" className="text-button" onClick={() => {
           setView({ ...view, shown: Math.min(view.shown + SOURCE_CHUNK_CHARACTERS, view.source.content.length) });
@@ -111,6 +111,13 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
       </>}
     </div>}
   </div>;
+}
+
+function renderSourceExcerpt(source: EvidenceSourceSnapshot, shown: number) {
+  const { content, quoteRange } = source;
+  if (!quoteRange || quoteRange.end > shown) return content.slice(0, shown);
+  return <>{content.slice(0, quoteRange.start)}<mark>{content.slice(quoteRange.start, quoteRange.end)}</mark>
+    {content.slice(quoteRange.end, shown)}</>;
 }
 
 type LocalSourceView =
