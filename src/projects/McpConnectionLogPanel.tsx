@@ -75,6 +75,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {view.state !== 'idle' && <button type="button" className="button secondary small" onClick={() => {
       ++selectionVersion.current;
       setView({ state: 'idle' });
+      if (fileInput.current) fileInput.current.value = '';
       fileInput.current?.focus();
     }}>{t.mcpActivityClearLog}</button>}
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
