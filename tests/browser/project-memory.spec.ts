@@ -1076,6 +1076,7 @@ test('a committed lifecycle change disables stale fact actions until memory relo
   await expect(dialog.locator('.project-memory .project-error[role="alert"]')).toContainText('Could not load project memory.');
   await expect(fact).toHaveClass(/needs-review/);
   await expect(fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true })).toBeDisabled();
+  await expect(dialog.locator('.memory-context-controls').getByRole('button', { name: 'Build context', exact: true })).toBeDisabled();
 
   await dialog.locator('.project-memory').getByRole('button', { name: 'Retry loading', exact: true }).click();
   await expect(dialog.locator(`.memory-fact.rejected[data-fact-id="${factId}"]`)).toBeVisible();

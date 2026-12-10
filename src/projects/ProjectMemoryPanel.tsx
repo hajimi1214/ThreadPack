@@ -1053,7 +1053,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
-    if (evidenceControlsBusy) return;
+    if (evidenceControlsBusy || memoryDataReadFailed) return;
     setWorking('save'); setError('');
     try {
       let evidence: MemoryEvidenceInput[] = [];
@@ -1092,6 +1092,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked'): Promise<boolean> {
+    if (memoryDataReadFailed) return false;
     setWorking(fact.id); setError('');
     let statusUpdated = false;
     try {
@@ -1108,7 +1109,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function reviewEvidenceRelation(fact: ProjectMemoryFact, evidenceId: string, relation: EvidenceRelation) {
-    if (working) return;
+    if (working || memoryDataReadFailed) return;
     setWorking(evidenceId); setError('');
     try {
       await updateProjectMemoryEvidenceRelation(project.id, fact.id, evidenceId, relation);
@@ -1139,7 +1140,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function generateContext() {
-    if (working || refreshing || contextBusy) return;
+    if (working || refreshing || memoryDataReadFailed || contextBusy) return;
     const action = ++contextActionSequence.current;
     const projectId = project.id;
     setContextBusy(true);
@@ -1175,7 +1176,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   function downloadProjectionBaseline() {
-    if (working || refreshing) return;
+    if (working || refreshing || memoryDataReadFailed) return;
     const currentProjection = createProjectMemoryProjection(facts, Date.now(), project.id);
     const baseline = { format: 'threadpack-memory-projection-baseline', version: 1,
       createdAt: currentProjection.asOf, index: createProjectMemoryProjectionIndex(currentProjection) };
@@ -1262,7 +1263,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function downloadContextPackage() {
-    if (!generated || contextBusy || working || refreshing) return;
+    if (!generated || contextBusy || working || refreshing || memoryDataReadFailed) return;
     const action = ++contextActionSequence.current;
     const projectId = project.id;
     setContextBusy(true);
@@ -1315,7 +1316,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function analyzeWithAI() {
-    if (!aiEnabled || !aiKey.trim() || !selectedAISessions.length || aiBusy) return;
+    if (!aiEnabled || !aiKey.trim() || !selectedAISessions.length || aiBusy || memoryDataReadFailed) return;
     if (aiSessionChoiceRead.loading || aiSessionChoiceRead.failed) return;
     if (missingAISessionIds.length) { setError(t.memoryAISelectedSourceUnavailable); return; }
     let endpoint: string;
@@ -1559,7 +1560,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={minimumExpirationDateInputValue(Date.now())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
-      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || !evidenceSelectionReady || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
+      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceSelectionReady || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceSelectionReady || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
@@ -1801,7 +1802,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           </div>}
           {missingAISessionIds.length > 0 && <p className="project-error" role="alert">{t.memoryAISelectedSourceUnavailable}</p>}
         </div>
-        <button className="button secondary small" disabled={aiBusy || aiSessionChoiceRead.loading || aiSessionChoiceRead.failed
+        <button className="button secondary small" disabled={aiBusy || memoryDataReadFailed || aiSessionChoiceRead.loading || aiSessionChoiceRead.failed
           || missingAISessionIds.length > 0 || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
         {aiBusy && aiPhase === 'saving' && <p className="project-memory-loading" role="status">{t.memoryAISaving}</p>}
         {aiBusy && aiPhase === 'canceling' && <p className="project-memory-loading" role="status">{t.memoryAICanceling}</p>}
@@ -1812,7 +1813,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
     <section className="memory-context-builder" aria-labelledby="memory-context-heading">
       <div className="project-sessions-heading"><h3 id="memory-context-heading">{t.memoryContextTitle}</h3></div>
-      <div className="memory-context-controls"><label className="project-search"><Search size={14} /><input aria-label={t.memoryContextQuery} maxLength={1000} value={query} placeholder={t.memoryContextQuery} onChange={event => setQuery(event.target.value)} /></label><label><span>{t.memoryContextBudget}</span><select value={budget} onChange={event => setBudget(Number(event.target.value))}>{[4000, 8000, 12000, 24000, 48000, 100000].map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}</select></label><button className="button primary small" disabled={!!working || refreshing || contextBusy} onClick={() => void generateContext()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : null}{contextBusy ? t.projectWorking : t.memoryContextGenerate}</button></div>
+      <div className="memory-context-controls"><label className="project-search"><Search size={14} /><input aria-label={t.memoryContextQuery} maxLength={1000} value={query} placeholder={t.memoryContextQuery} onChange={event => setQuery(event.target.value)} /></label><label><span>{t.memoryContextBudget}</span><select value={budget} onChange={event => setBudget(Number(event.target.value))}>{[4000, 8000, 12000, 24000, 48000, 100000].map(value => <option key={value} value={value}>{value.toLocaleString()}</option>)}</select></label><button className="button primary small" disabled={!!working || refreshing || memoryDataReadFailed || contextBusy} onClick={() => void generateContext()}>{contextBusy ? <LoaderCircle size={14} className="spin" /> : null}{contextBusy ? t.projectWorking : t.memoryContextGenerate}</button></div>
       <div className="memory-context-filters">
         <label><span>{t.memoryContextCategoryFilter}</span><select value={filterCategory} onChange={event => setFilterCategory(event.target.value as MemoryCategory | 'all')}><option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(category => <option key={category} value={category}>{memoryCategoryLabel(category, t)}</option>)}</select></label>
         <label><span>{t.memoryContextStatusFilter}</span><select value={filterStatus ?? 'all'} onChange={event => setFilterStatus(event.target.value as MemoryProjectionFilters['status'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="active">{t.memoryFilterActive}</option><option value="terminal">{t.memoryFilterTerminal}</option>{(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'] as MemoryStatus[]).map(status => <option key={status} value={status}>{memoryStatusLabel(status, t)}</option>)}</select></label>
@@ -1831,7 +1832,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       </div>
       <input ref={projectionBaselineInput} className="file-input" type="file" accept=".json,application/json" aria-label={t.memoryDeltaBaselineImport} disabled={!!working || refreshing} onChange={event => void importProjectionBaseline(event.target.files?.[0])} />
       <div className="memory-context-delta-controls">
-        <button className="button secondary small" disabled={!!working || refreshing} onClick={downloadProjectionBaseline}>{t.memoryDeltaBaselineDownload}</button>
+        <button className="button secondary small" disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadProjectionBaseline}>{t.memoryDeltaBaselineDownload}</button>
         <button className="button secondary small" disabled={!!working || refreshing} onClick={() => projectionBaselineInput.current?.click()}>{t.memoryDeltaBaselineImport}</button>
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
