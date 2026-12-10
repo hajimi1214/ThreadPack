@@ -347,7 +347,7 @@ const zh: Record<TranslationKey, string> = {
   memoryCommit: 'Commit SHA', memoryCommand: '测试命令', memoryEvidenceExcerpt: '观察内容或测试输出',
   memoryUserRecordedDisclaimer: 'ThreadPack 会记录这条代码或测试证据，但不会检查代码仓库或重新运行测试。',
   memoryTaskProgress: '任务进度', memoryTaskNotStarted: '尚未开始', memoryTaskInProgress: '进行中',
-  memoryBrowseTitle: '浏览项目记忆', memoryBrowseSearch: '搜索记忆', memoryBrowseSearchPlaceholder: '搜索主题和陈述', memoryBrowseCategory: '记忆类别', memoryBrowseStatus: '生命周期状态', memoryBrowseTaskProgress: '任务进度', memoryBrowseCount: '显示 {shown}/{total} 条记忆。', memoryBrowseEmpty: '没有符合筛选条件的记忆。',
+  memoryBrowseTitle: '浏览项目记忆', memoryBrowseSearch: '搜索记忆', memoryBrowseSearchPlaceholder: '搜索主题和陈述', memoryBrowseCategory: '记忆类别', memoryBrowseStatus: '生命周期状态', memoryBrowseTaskProgress: '任务进度', memoryBrowseCount: '显示 {shown}/{total} 条记忆。', memoryBrowseEmpty: '没有符合筛选条件的记忆。', memoryBrowsePagination: '项目记忆分页', memoryBrowsePage: '第 {page}/{pages} 页',
   memoryTaskDone: '已完成', memoryTaskBlocked: '受阻', memoryTaskUnclear: '未明确',
   memoryReplaces: '替代旧事实', memoryNoReplacement: '不替代旧事实', memoryUpdateTask: '修改任务',
   memorySaveConfirmed: '确认并保存', memorySaveReview: '保存并待审', memorySavedConfirmed: '已保存为确认事实。',

@@ -57,9 +57,15 @@ const MAX_AI_MESSAGES = 48;
 const MAX_AI_EVIDENCE_CHARACTERS = 32_000;
 const MAX_PROJECTION_BASELINE_BYTES = 900 * 1024;
 const MEMORY_TIMELINE_PAGE_SIZE = 50;
+const MEMORY_BROWSE_PAGE_SIZE = 50;
 const EVIDENCE_MESSAGE_PAGE_SIZE = 100;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
+
+function memoryBrowseScopeKey(projectId: string, lang: Lang, query: string, category: MemoryCategory | 'all',
+  status: MemoryStatus | 'all', taskState: TaskState | 'all', conflictsOnly: boolean): string {
+  return JSON.stringify([projectId, lang, query, category, status, taskState, conflictsOnly]);
+}
 
 interface SessionChoiceReadState {
   scopeKey: string;
@@ -426,6 +432,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseStatus, setBrowseStatus] = useState<MemoryStatus | 'all'>('all');
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
+  const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
   const focusConflictFilter = useRef(false);
   const [timelinePage, setTimelinePage] = useState(0);
@@ -524,6 +531,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       return searchableText.includes(normalizedQuery);
     });
   }, [browseCategory, browseConflictsOnly, browseQuery, browseStatus, browseTaskState, conflictingFacts, lang, projectedFacts]);
+  const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
+    browseTaskState, browseConflictsOnly);
+  const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
+  const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
+  const currentBrowsePage = Math.min(requestedBrowsePage, browsePageCount - 1);
+  const visibleBrowseFacts = visibleMemoryFacts.slice(currentBrowsePage * MEMORY_BROWSE_PAGE_SIZE,
+    (currentBrowsePage + 1) * MEMORY_BROWSE_PAGE_SIZE);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -535,6 +549,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     ...(filterSourceReference ? { sourceReference: filterSourceReference } : {}),
     ...(filterUpdatedAfter ? { updatedAfter: new Date(`${filterUpdatedAfter}T00:00:00`).getTime() } : {}),
   }), [filterCategory, filterStatus, filterTrust, filterFactId, filterSession, filterVersion, filterSourceKind, filterSourceReference, filterUpdatedAfter]);
+
+  useEffect(() => {
+    setBrowsePageSelection(current => current?.scopeKey === browseScopeKey && current.page === currentBrowsePage
+      ? current : { scopeKey: browseScopeKey, page: currentBrowsePage });
+  }, [browseScopeKey, currentBrowsePage]);
 
   async function refreshMemory() {
     const readSequence = ++memoryReadSequence.current;
@@ -595,10 +614,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function showAllMemories() {
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseConflictsOnly(false);
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false), page: 0 });
   }
 
   function showTimelineFact(factId: string) {
     showAllMemories();
+    const index = projectedFacts.findIndex(fact => fact.id === factId);
+    if (index >= 0) setBrowsePageSelection({
+      scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false),
+      page: Math.floor(index / MEMORY_BROWSE_PAGE_SIZE),
+    });
     setFocusFactId(factId);
   }
 
@@ -616,7 +641,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     card.scrollIntoView({ block: 'nearest' });
     card.focus({ preventScroll: true });
     setFocusFactId('');
-  }, [focusFactId, visibleMemoryFacts]);
+  }, [focusFactId, visibleBrowseFacts]);
 
   useLayoutEffect(() => {
     if (browseConflictsOnly && focusConflictFilter.current) conflictFilterInput.current?.focus();
@@ -1535,15 +1560,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <option value="all">{t.memoryFilterAll}</option>{taskStates.map(value => <option key={value} value={value}>{taskStateLabel(value, t)}</option>)}
       </select></label>
       <p className="memory-browse-count" role="status" aria-live="polite">{(browseConflictsOnly ? t.memoryConflictQueueCount : t.memoryBrowseCount)
-        .replace('{shown}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))
-        .replace('{total}', new Intl.NumberFormat(lang).format(browseConflictsOnly ? conflictingFacts.length : projectedFacts.length))}</p>
+        .replace('{shown}', new Intl.NumberFormat(lang).format(visibleBrowseFacts.length))
+        .replace('{total}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))}</p>
     </section>}
     {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
       {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
     </p>}
     {!visibleMemoryFacts.length && !!facts.length && !browseConflictsOnly && hasMemoryBrowseFilters
       && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
-    <div className="memory-fact-list">{visibleMemoryFacts.map(fact => {
+    <div className="memory-fact-list">{visibleBrowseFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
@@ -1673,6 +1698,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {fact.expiresAt && <small>{t.memoryExpiresAt} · <time dateTime={new Date(fact.expiresAt).toISOString()}>{memoryDateFormatter.format(fact.expiresAt)}</time></small>}
     </article>;
     })}</div>
+    {browsePageCount > 1 && <nav className="memory-timeline-pagination" aria-label={t.memoryBrowsePagination}>
+      <button className="text-button" disabled={currentBrowsePage === 0}
+        onClick={() => setBrowsePageSelection({ scopeKey: browseScopeKey, page: currentBrowsePage - 1 })}>{t.prev}</button>
+      <span>{t.memoryBrowsePage.replace('{page}', new Intl.NumberFormat(lang).format(currentBrowsePage + 1))
+        .replace('{pages}', new Intl.NumberFormat(lang).format(browsePageCount))}</span>
+      <button className="text-button" disabled={currentBrowsePage + 1 >= browsePageCount}
+        onClick={() => setBrowsePageSelection({ scopeKey: browseScopeKey, page: currentBrowsePage + 1 })}>{t.next}</button>
+    </nav>}
 
     <details className="memory-ai-panel" open={aiEnabled}>
       <summary><Sparkles size={14} />{t.memoryAIEnhancement}</summary>
