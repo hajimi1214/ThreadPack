@@ -148,7 +148,7 @@ const ja: Record<TranslationKey, string> = {
   projects: 'プロジェクト', projectsTitle: 'ローカルプロジェクトライブラリ',
   projectsHint: '会話とプロジェクトの記録をこの端末に保存します。保存は明示的な操作です。',
   projectSetupTitle: '最初のプロジェクトを作成', projectSetupHint: '名前を入力します。現在の状況と重要な記録は任意で、後から変更できます。', projectCreateOptionalDetails: '任意で現在の状況と重要な記録を追加',
-  projectName: 'プロジェクト名', projectLibrarySearch: 'プロジェクト名を検索…', projectLibraryNoMatches: '検索に一致するプロジェクトはありません。', projectLibraryIdLabel: 'プロジェクト ID', projectLibrarySelectedOutsideSearch: '選択中 · 検索結果に一致しません', projectSelectionAnnouncement: '選択中のプロジェクト：{name}', projectCreate: 'プロジェクトを作成', projectLoading: 'ローカルプロジェクトを読み込み中…', projectLibraryLoadFailed: 'プロジェクト一覧を読み込めませんでした。保存済みデータは変更されていません。プロジェクトを作成する前に再試行してください。',
+  projectName: 'プロジェクト名', projectLibrarySearch: 'プロジェクトを検索…', projectLibraryNoMatches: '検索に一致するプロジェクトはありません。', projectLibraryIdLabel: 'プロジェクト ID', projectLibrarySelectedOutsideSearch: '選択中 · 検索結果に一致しません', projectSelectionAnnouncement: '選択中のプロジェクト：{name}', projectCreate: 'プロジェクトを作成', projectLoading: 'ローカルプロジェクトを読み込み中…', projectLibraryLoadFailed: 'プロジェクト一覧を読み込めませんでした。保存済みデータは変更されていません。プロジェクトを作成する前に再試行してください。',
   projectCreated: 'プロジェクトを作成しました。',
   projectStorageError: 'ローカル保存を利用できません。ブラウザーの保存設定を確認して再試行してください。',
   projectUpdated: '更新', projectStatus: '現在の状況', projectImportantNotes: '重要な記録',
