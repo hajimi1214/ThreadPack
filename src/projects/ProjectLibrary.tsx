@@ -1845,6 +1845,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
+          <p>{t.projectTaskClaimBoundary}</p>
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsActiveOnly}
               onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
