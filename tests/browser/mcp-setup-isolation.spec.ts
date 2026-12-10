@@ -183,6 +183,47 @@ test('MCP registry keeps the revoked row visible and invalidates all handles fro
     .toEqual(['A'.repeat(43)]);
 });
 
+test('MCP registry refresh clears resolved credential and revocation errors', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        issueProjectClient: () => Promise<unknown>;
+        revokeProjectClient: () => Promise<unknown>;
+      };
+    };
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
+      listProjectClients: async projectId => ({ status: 'selected', clients: [{
+        maskedId: 'cl••••nt', projectId, clientHandle: 'A'.repeat(43),
+        permissions: { readProject: true, candidateUpdates: false, taskCoordination: false },
+        createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null,
+      }] }),
+      issueProjectClient: async () => { throw new Error('synthetic issue failure'); },
+      revokeProjectClient: async () => { throw new Error('synthetic revoke failure'); },
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP registry retry feedback project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+
+  await guide.getByLabel('New client ID', { exact: true }).fill('retry-client');
+  await guide.getByRole('button', { name: 'Issue credential', exact: true }).click();
+  await expect(guide.getByRole('alert').filter({ hasText: 'credential action could not be completed safely' })).toBeVisible();
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await expect(guide.getByRole('alert').filter({ hasText: 'credential action could not be completed safely' })).toHaveCount(0);
+
+  const client = guide.locator('.mcp-registry-client').filter({ hasText: 'cl••••nt' });
+  await client.getByRole('button', { name: 'Revoke access', exact: true }).click();
+  await expect(guide.getByRole('alert').filter({ hasText: 'Could not revoke access safely' })).toBeVisible();
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await expect(guide.getByRole('alert').filter({ hasText: 'Could not revoke access safely' })).toHaveCount(0);
+  await expect(client).toBeVisible();
+});
+
 test('MCP unknown credential outcome can be recovered by rereading the registry without retrying issue', async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as Window & {

@@ -274,8 +274,10 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       if (isRecord(response) && response.status === 'cancelled') { setRegistryState(null); return; }
       const clients = projectClientSummaries(response, projectId);
       setRegistryState({ projectId, status: 'ready', clients });
+      setRegistryAction(null);
       setCredentialAction(current => current?.projectId === projectId && current.status === 'unknown'
-        ? { ...current, status: 'reconciled' } : current);
+        ? { ...current, status: 'reconciled' }
+        : current?.projectId === projectId && current.status === 'error' ? null : current);
     } catch {
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       setRegistryState({ projectId, status: 'error', clients: [] });
