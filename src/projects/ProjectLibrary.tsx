@@ -1495,14 +1495,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  function downloadBackup() {
-    if (!selectedProject) return;
+  function downloadBackup(projectId = selectedProject?.id) {
+    if (!projectId) return;
     void run('backup', async () => {
-      const blob = await exportProjectBackup(selectedProject.id);
+      const blob = await exportProjectBackup(projectId);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `threadpack-project-${selectedProject.id.slice(0, 8)}.jsonl`;
+      anchor.download = `threadpack-project-${projectId.slice(0, 8)}.jsonl`;
       document.body.append(anchor); anchor.click(); anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       notify(t.projectBackupExported);
@@ -1956,7 +1956,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </p>}
         <p className="project-persistence-scope">{t.projectPersistenceScope} {t.projectPersistenceBackupHint}</p>
         <button className="button secondary small project-persistence-request" type="button"
-          disabled={!selectedProject || !!busy} onClick={downloadBackup}>
+          disabled={!selectedProject || !!busy} onClick={() => downloadBackup()}>
           <ArrowDownToLine size={14} />{t.projectPersistenceBackupAction}
         </button>
         <p>{t.projectDiagnosticGeneratedAt.replace('{time}', dateFormatter.format(new Date(diagnosticReport.generatedAt)))}</p>
@@ -2037,6 +2037,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 if (element) archivedRestoreButtons.current.set(project.id, element);
                 else archivedRestoreButtons.current.delete(project.id);
               }} className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
+              <button className="text-button" disabled={!!busy} onClick={() => downloadBackup(project.id)}><ArrowDownToLine size={13} />{t.projectBackupExport}</button>
             </article>;
           })}
         </section>}
@@ -2045,7 +2046,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <button type="button" className="text-button" onClick={() => setProjectSearch('')}>{t.clearFilters}</button></>}
       </section>
       {selectedProject && <section className="project-detail">
-        <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={downloadBackup}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>
+        <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={() => downloadBackup()}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>
         <div ref={sharedSetupSection} className="project-shared-state" tabIndex={-1} aria-label={t.projectSharedConnect}
           aria-busy={!sharedStatusRecord || sharedStatusRecord.phase === 'loading'}>
           <div><strong><Link2 size={13} />{t.projectSharedConnect}</strong>{sharedStatus

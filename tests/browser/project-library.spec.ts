@@ -1153,6 +1153,24 @@ test('an archived project keeps the quick-create flow and stays available for re
   await expect(setupGuide.locator(':scope > summary')).not.toBeFocused();
 });
 
+test('an archived project can download its backup without being restored', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Archived backup project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const project = dialog.locator('.project-list-item').filter({ hasText: 'Archived backup project' });
+  const projectId = await project.getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await dialog.getByRole('button', { name: 'Archive project', exact: true }).click();
+  const archived = dialog.getByRole('region', { name: 'Archived projects', exact: true })
+    .locator(`.project-archived-item[data-project-id="${projectId}"]`);
+  await expect(archived).toContainText('Archived backup project');
+  const download = page.waitForEvent('download');
+  await archived.getByRole('button', { name: 'Download backup', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
+});
+
 test('project history survives reloads, deduplicates imports, restores versions and verifies backups', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'source-v1.json', 'ORIGINAL_VERSION_ONE_SEARCH_MARKER');
