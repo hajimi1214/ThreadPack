@@ -2110,6 +2110,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <label className="project-search"><Search size={14} /><input type="search" maxLength={1000}
             aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
             disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)} /></label>
+          <p className="project-session-range" role="status" aria-live="polite">{t.projectUpdateHistoryCount
+            .replace('{shown}', numberFormatter.format(proposalHistoryPage.items.length))
+            .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
           {!proposalHistoryMatches.length && <p role="status">{t.projectUpdateHistoryNoMatches}</p>}
           {proposalHistoryPage.items.map(proposal => <article className="project-update-item project-update-history-item" key={proposal.id} data-proposal-id={proposal.id} tabIndex={-1}
             ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>

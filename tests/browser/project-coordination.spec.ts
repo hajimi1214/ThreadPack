@@ -557,6 +557,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await proposalRetry.click();
   await expect(library.locator('[data-testid="project-proposals-read-failed"]')).toHaveCount(0);
   await expect(proposalHistory).toContainText('accepted');
+  await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toHaveCount(1);
   await expect(proposalHistory).toBeFocused();
   const acceptedAudit = proposalHistory.locator('.project-update-audit li').filter({ hasText: 'Accept as confirmed fact' });
   await acceptedAudit.locator('details > summary').click();
