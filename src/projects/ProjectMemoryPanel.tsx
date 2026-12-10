@@ -598,7 +598,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             ? { ...current, state: 'error' } : current);
         }
         setMemoryReadFailureScope(memoryReadScopeKey);
-        setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+        setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, t.projectStorageError)}`);
       }
     } finally {
       if (readSequence === memoryReadSequence.current) setRefreshing(false);
@@ -813,14 +813,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
               setEvidenceSourceHealthRead({ projectId: project.id, reloadKey, facts: nextFacts, state: 'error',
                 staleFactIds: new Set(), missingSourceFactIds: new Set() });
               setMemoryReadFailureScope(memoryReadScopeKey);
-              setError(`${t.memoryLoadFailed} (session freshness) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+              setError(`${t.memoryLoadFailed} (session freshness) · ${diagnosticMessage(value, t.projectStorageError)}`);
             }
           }
         }
       }).catch(value => {
         if (active && readSequence === memoryReadSequence.current) {
           setMemoryReadFailureScope(memoryReadScopeKey);
-          setError(`${t.memoryLoadFailed} (${source}/trust summary) · ${diagnosticMessage(value, 'Unknown storage error')}`);
+          setError(`${t.memoryLoadFailed} (${source}/trust summary) · ${diagnosticMessage(value, t.projectStorageError)}`);
         }
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
