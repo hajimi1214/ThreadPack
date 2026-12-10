@@ -771,6 +771,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     try {
       const parsed = JSON.parse(await file.text()) as RecoveryBundle;
       setRecoveryImport(parsed);
+      setErrorState(current => current === t.memoryTrustRecoveryFile ? '' : current);
     } catch { setRecoveryImport(null); setError(t.memoryTrustRecoveryFile); }
   }
 
