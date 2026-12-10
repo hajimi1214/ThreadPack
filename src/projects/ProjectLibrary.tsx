@@ -154,6 +154,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectName, setProjectName] = useState('');
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
+  const projectCreateNameInput = useRef<HTMLInputElement>(null);
+  const pendingArchiveFocusProjectId = useRef<string | null>(null);
+  const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
   const [historySessionId, setHistorySessionId] = useState('');
   const [historyResult, setHistoryResult] = useState<{ key: string; revisions: ProjectRevisionSummary[] } | null>(null);
   const [historyReadVersion, setHistoryReadVersion] = useState(0);
@@ -786,6 +789,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }, [restoreCheckpointBusy, restoreCheckpointConfirmation, inactiveRestoreCheckpoints]);
 
+  useLayoutEffect(() => {
+    const projectId = pendingArchiveFocusProjectId.current;
+    if (busy || !projectId) return;
+    pendingArchiveFocusProjectId.current = null;
+    const restoreButton = archivedRestoreButtons.current.get(projectId);
+    if (restoreButton?.isConnected && !restoreButton.disabled) restoreButton.focus();
+    else projectCreateNameInput.current?.focus();
+  }, [busy, archivedProjects, projectSearch]);
+
   async function run(action: string, operation: () => Promise<void>): Promise<void> {
     if (busy) return;
     setBusy(action); setError('');
@@ -1193,8 +1205,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function archiveSelectedProject() {
     if (!selectedProject) return;
+    const projectId = selectedProject.id;
     void run('archive-project', async () => {
-      await archiveProject(selectedProject.id);
+      await archiveProject(projectId);
+      pendingArchiveFocusProjectId.current = projectId;
       await refreshProjects('');
       notify(t.projectArchived);
     });
@@ -1700,12 +1714,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <h3 id="project-first-setup-title">{t.projectSetupTitle}</h3>
       <p>{t.projectSetupHint}</p>
       <div className="project-fields project-first-setup-fields">
-        <label><span>{t.projectName}</span><input autoFocus={firstProjectSetup} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label>
+        <label><span>{t.projectName}</span><input ref={projectCreateNameInput} autoFocus={firstProjectSetup} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label>
         <label><span>{t.projectStatus}</span><textarea value={newSummary} maxLength={10_000} rows={2} onChange={event => setNewSummary(event.target.value)} /></label>
         <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
       </div>
       <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
-    </section> : !projectsLoading && !projectsReadFailed && <div className="project-create-row"><label><span>{t.projectName}</span><input value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
+    </section> : !projectsLoading && !projectsReadFailed && <div className="project-create-row"><label><span>{t.projectName}</span><input ref={projectCreateNameInput} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>}
     {!projectsLoading && !projectsReadFailed && (projects.length > 0 || archivedProjects.length > 0) && <label className="project-search">
       <Search size={14} aria-hidden="true" />
       <input type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
@@ -1728,7 +1742,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             const idLabel = projectIdSuffix(project);
             return <article className="project-archived-item" key={project.id} data-project-id={project.id}>
               <div><strong>{project.name}</strong><small>{t.projectArchivedOn} {formatDate(project.archivedAt!)}</small>{idLabel && <small>{idLabel}</small>}{project.summary.trim() && <small className="project-list-status">{t.projectStatus}: {project.summary}</small>}</div>
-              <button className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
+              <button ref={element => {
+                if (element) archivedRestoreButtons.current.set(project.id, element);
+                else archivedRestoreButtons.current.delete(project.id);
+              }} className="text-button" disabled={!!busy} onClick={() => restoreArchiveItem(project.id)}>{t.projectArchiveRestore}</button>
             </article>;
           })}
         </section>}

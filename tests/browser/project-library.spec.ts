@@ -956,6 +956,8 @@ test('an archived project keeps the quick-create flow and stays available for re
   let dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('Archived project');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').filter({ hasText: 'Archived project' }).getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
   const setupGuide = dialog.locator('.mcp-setup-guide');
   await expect(setupGuide).toHaveJSProperty('open', true);
   await setupGuide.locator(':scope > summary').click();
@@ -964,8 +966,11 @@ test('an archived project keeps the quick-create flow and stays available for re
 
   await expect(dialog.getByRole('heading', { name: 'Start your first project' })).toHaveCount(0);
   await expect(dialog.locator('.project-create-row')).toBeVisible();
-  await expect(dialog.getByRole('region', { name: 'Archived projects' })).toContainText('Archived project');
-  await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
+  const archivedItem = dialog.getByRole('region', { name: 'Archived projects' }).locator(`.project-archived-item[data-project-id="${projectId}"]`);
+  await expect(archivedItem).toContainText('Archived project');
+  const restore = archivedItem.getByRole('button', { name: 'Restore', exact: true });
+  await expect(restore).toBeFocused();
+  await restore.click();
   await expect(dialog.locator('.project-list-item')).toContainText('Archived project');
   await expect(setupGuide).toHaveJSProperty('open', false);
   await expect(setupGuide.locator(':scope > summary')).not.toBeFocused();
