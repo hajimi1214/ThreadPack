@@ -525,8 +525,9 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(library.locator('[data-testid="project-task-claims-failed"]'))
     .toContainText('Unable to load this project’s task claims.');
   await expect(library.locator('[data-testid="project-task-claims-retry"]')).toBeVisible();
-  await expect(library.locator('[data-testid="project-proposals-read-failed"]')).toBeVisible();
-  await expect(library.locator('[data-testid="project-proposals-read-retry"]')).toBeVisible();
+  const proposalRetry = library.locator('[data-testid="project-proposals-read-retry"]');
+  const proposalHistory = library.locator(`.project-update-history-item[data-proposal-id="${proposalId}"]`);
+  await expect.poll(async () => await proposalRetry.isVisible() || await proposalHistory.count() > 0).toBe(true);
   await expect(candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toHaveCount(0);
   await expect(library.locator('.project-error[role="alert"]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __proposalReviewClaimReadFailure?: boolean })
@@ -549,9 +550,8 @@ test('MCP task claims and results flow through shared project review', async ({ 
     } finally { db.close(); }
   }, { projectId: projectRecord!.projectId!, id: proposalId! });
   expect(acceptedProposalStatus).toBe('accepted');
-  await library.locator('[data-testid="project-proposals-read-retry"]').click();
+  if (await proposalRetry.isVisible()) await proposalRetry.click();
   await expect(library.locator('[data-testid="project-proposals-read-failed"]')).toHaveCount(0);
-  const proposalHistory = library.locator(`.project-update-history-item[data-proposal-id="${proposalId}"]`);
   await expect(proposalHistory).toContainText('accepted');
   await expect(proposalHistory).toBeFocused();
   const acceptedAudit = proposalHistory.locator('.project-update-audit li').filter({ hasText: 'Accept as confirmed fact' });

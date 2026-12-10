@@ -379,7 +379,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       proposalReviewFocus.current = null;
       return;
     }
-    if (busy || proposalSnapshot?.projectId !== pending.projectId || proposalSnapshot.generation !== pending.generation) return;
+    if (busy || proposalReadFailed || proposalSnapshot?.projectId !== pending.projectId || proposalSnapshot.generation !== pending.generation) return;
     const reviewed = proposalSnapshot.proposals.find(proposal => proposal.projectId === pending.projectId && proposal.id === pending.proposalId);
     if (reviewed?.status !== pending.decision
       || !reviewed.auditHistory.some(entry => entry.action === pending.decision && entry.status === pending.decision)) {
@@ -389,7 +389,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const row = proposalHistoryRows.current.get(proposalHistoryRowKey(pending.projectId, pending.proposalId));
     proposalReviewFocus.current = null;
     if (row?.isConnected) row.focus();
-  }, [busy, proposalSnapshot, selectedProjectId, selectionGeneration]);
+  }, [busy, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -1148,7 +1148,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           ? { ...scope, proposalId: proposal.id, decision } : null;
       } catch {
         if (!currentSelection(scope)) return;
-        proposalReviewFocus.current = null;
+        proposalReviewFocus.current = { ...scope, proposalId: proposal.id, decision };
         setProposalReadFailureScope(JSON.stringify([scope.projectId, scope.generation]));
       }
       try { await refreshTaskClaims(scope); }
