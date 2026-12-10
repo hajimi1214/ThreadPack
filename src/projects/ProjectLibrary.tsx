@@ -180,6 +180,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [summary, setSummary] = useState('');
   const [importantNotes, setImportantNotes] = useState('');
   const projectDetailsBaseline = useRef<ProjectDetailsSnapshot | null>(null);
+  const projectDetailsBaselineProjectId = useRef('');
   const [projectDetailsConflict, setProjectDetailsConflict] = useState(false);
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
@@ -280,6 +281,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupImportHeading = useRef<HTMLHeadingElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const projectDetailsBaselineForSelected = selectedProject && projectDetailsBaselineProjectId.current === selectedProject.id
+    ? projectDetailsBaseline.current : null;
+  const projectDetailsChanged = !!projectDetailsBaselineForSelected
+    && (projectDetailsBaselineForSelected.name !== projectName
+      || projectDetailsBaselineForSelected.summary !== summary
+      || projectDetailsBaselineForSelected.importantNotes !== importantNotes);
   const sharedStatusRecord = sharedStatusRead?.projectId === selectedProjectId
     && sharedStatusRead.generation === selectionGeneration ? sharedStatusRead : null;
   const sharedStatus = sharedStatusRecord?.phase === 'ready' ? sharedStatusRecord.data : undefined;
@@ -577,6 +584,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setSelectionGeneration(scope.generation);
       setError('');
       setConfirmDeleteProjectId('');
+      projectDetailsBaseline.current = null;
+      projectDetailsBaselineProjectId.current = '';
+      setProjectDetailsConflict(false);
       setTaskClaimsSearch(null);
     }
     setSelectedProjectId(projectId);
@@ -892,6 +902,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setSummary(project.summary);
     setImportantNotes(project.importantNotes);
     projectDetailsBaseline.current = projectDetailsSnapshot(project);
+    projectDetailsBaselineProjectId.current = project.id;
     setProjectDetailsConflict(false);
   }
 
@@ -899,6 +910,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject) {
       setProjectName(''); setSummary(''); setImportantNotes('');
       projectDetailsBaseline.current = null;
+      projectDetailsBaselineProjectId.current = '';
       setProjectDetailsConflict(false);
       return;
     }
@@ -1156,6 +1168,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function saveDetails() {
     if (!selectedProject) return;
     const expectedDetails = projectDetailsBaseline.current;
+    if (!expectedDetails || projectDetailsBaselineProjectId.current !== selectedProject.id || !projectDetailsChanged) return;
     void run('details', async () => {
       try {
         const project = await updateProject(selectedProject.id, { name: projectName, summary, importantNotes }, expectedDetails ?? undefined);
@@ -2383,7 +2396,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
             onClick={loadLatestProjectDetails}>{t.projectDetailsLoadLatest}</button>
         </div>}
-        <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
+        <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} disabled={!!busy} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy || !projectDetailsChanged} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}

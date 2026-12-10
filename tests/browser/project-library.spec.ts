@@ -314,6 +314,25 @@ test('a later project can save optional status and important notes during creati
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Second project' })).toBeVisible();
 });
 
+test('project detail save is enabled only for unsaved changes', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Project detail save state');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const details = dialog.locator('.project-detail .project-fields');
+  const save = details.getByRole('button', { name: 'Save project details', exact: true });
+  const status = details.getByLabel('Current status', { exact: true });
+  await expect(status).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  await status.fill('A changed project status.');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.locator('.toast')).toContainText('Project details saved.');
+  await expect(save).toBeDisabled();
+});
+
 test('stale project detail edits cannot overwrite changes saved in another tab and can reload latest details', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
