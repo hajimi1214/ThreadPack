@@ -2208,7 +2208,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
       name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from('{ invalid json'),
     });
     await expect(restoredDialog.locator('.project-memory > .project-error')).toHaveText('Recovery kit JSON file');
-    await page.evaluate(() => {
+    await restoredPage.evaluate(() => {
       const state = window as unknown as {
         __recoveryFileTextReads?: number;
         __recoveryFileOriginalText?: typeof File.prototype.text;
@@ -2225,8 +2225,8 @@ test('rejected claims stay terminal until the user creates a linked review candi
     });
     await expect(restoredDialog.locator('.project-memory > .project-error')).toContainText('256 KiB');
     await expect(trustPanel.getByText(/Selected file: oversized-recovery-kit\.json/)).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { __recoveryFileTextReads?: number }).__recoveryFileTextReads)).toBe(0);
-    await page.evaluate(() => {
+    expect(await restoredPage.evaluate(() => (window as unknown as { __recoveryFileTextReads?: number }).__recoveryFileTextReads)).toBe(0);
+    await restoredPage.evaluate(() => {
       const state = window as unknown as { __recoveryFileOriginalText?: typeof File.prototype.text };
       if (state.__recoveryFileOriginalText) File.prototype.text = state.__recoveryFileOriginalText;
       delete (window as unknown as { __recoveryFileOriginalText?: typeof File.prototype.text }).__recoveryFileOriginalText;
