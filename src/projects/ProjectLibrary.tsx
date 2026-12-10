@@ -745,13 +745,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     onMcpSetupGuideHandled?.();
   }, [openMcpSetupGuide, projectsLoading, projectsReadFailed, projects, selectedProjectId, onMcpSetupGuideHandled]);
 
+  function applyInactiveRestoreCheckpointRead(checkpoints: InactiveProjectRestoreCheckpoint[]) {
+    setInactiveRestoreCheckpoints(checkpoints);
+    setRestoreCheckpointConfirmation(current => current && checkpoints.some(checkpoint =>
+      checkpoint.projectId === current.projectId
+      && checkpoint.updatedAt === current.updatedAt
+      && checkpoint.recordCount === current.recordCount
+      && checkpoint.resumeUntil === current.resumeUntil
+      && checkpoint.checkpointChainHash === current.checkpointChainHash
+      && checkpoint.restoreLeaseUntil === current.restoreLeaseUntil)
+      ? current : null);
+  }
+
   useEffect(() => {
     let active = true;
     setInactiveRestoreCheckpoints(null);
     setRestoreCheckpointReadLoading(true);
     void listInactiveProjectRestoreCheckpoints().then(checkpoints => {
       if (active) {
-        setInactiveRestoreCheckpoints(checkpoints);
+        applyInactiveRestoreCheckpointRead(checkpoints);
         setRestoreCheckpointError('');
       }
     }).catch(() => {
@@ -782,7 +794,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         setRestoreCheckpointConfirmation(null);
         setRestoreCheckpointError(t.projectRestoreCheckpointChanged);
         try {
-          setInactiveRestoreCheckpoints(await listInactiveProjectRestoreCheckpoints());
+          applyInactiveRestoreCheckpointRead(await listInactiveProjectRestoreCheckpoints());
         } catch {
           setInactiveRestoreCheckpoints(null);
           setRestoreCheckpointError(t.projectRestoreCheckpointLoadFailed);

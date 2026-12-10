@@ -264,8 +264,71 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
   await expect(checkpoint).toContainText('Validated records saved so far: 3.');
   await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
   await checkpoint.getByRole('button', { name: 'Discard partial import', exact: true }).click();
-  await expect(checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true })).toBeDisabled();
-  await checkpoint.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const confirmation = checkpoint.getByRole('group', { name: 'Confirm partial import removal', exact: true });
+  await expect(confirmation).toBeVisible();
+
+  const changedCheckpointPage = await page.context().newPage();
+  try {
+    await changedCheckpointPage.goto('/');
+    await changedCheckpointPage.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('threadpack-project-library', 7);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const now = Date.now();
+      const transaction = db.transaction('projects', 'readwrite');
+      transaction.objectStore('projects').put({
+        id: 'resume-picker-checkpoint', name: 'Picker resume checkpoint', summary: '', importantNotes: '',
+        createdAt: now - 10_000, updatedAt: now - 500, restoringSince: now - 5_000,
+        restoreLeaseToken: 'synthetic-lease', restoreLeaseUntil: now - 1_000,
+        restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 4,
+        restoreCheckpointChainHash: 'c'.repeat(64),
+        restoreCheckpointRecordCounts: { session: 2, revision: 1, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 },
+        restoreResumeUntil: now + 60_000,
+      });
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      db.close();
+    });
+
+    await page.evaluate(() => {
+      const testWindow = window as Window & { __restoreCheckpointReadComplete?: number };
+      const originalGetAll = IDBObjectStore.prototype.getAll;
+      testWindow.__restoreCheckpointReadComplete = 0;
+      IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
+        const request = originalGetAll.apply(this, args);
+        if (this.name === 'projects' && this.transaction.mode === 'readonly') {
+          request.addEventListener('success', () => {
+            testWindow.__restoreCheckpointReadComplete = (testWindow.__restoreCheckpointReadComplete ?? 0) + 1;
+          });
+        }
+        return request;
+      };
+    });
+    const checkpointReadsBeforeRefresh = await page.evaluate(() => (window as Window & { __restoreCheckpointReadComplete?: number })
+      .__restoreCheckpointReadComplete ?? 0);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(() => page.evaluate(() => (window as Window & { __restoreCheckpointReadComplete?: number })
+      .__restoreCheckpointReadComplete ?? 0)).toBeGreaterThan(checkpointReadsBeforeRefresh);
+    await expect(checkpoint).toContainText('Validated records saved so far: 4.');
+    await expect(confirmation).toHaveCount(0);
+
+    await checkpoint.getByRole('button', { name: 'Discard partial import', exact: true }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  } finally {
+    await changedCheckpointPage.close();
+  }
 
   const chooserEvent = page.waitForEvent('filechooser');
   await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
@@ -320,7 +383,7 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect.poll(() => page.evaluate(() => (window as Window & { __restoreCheckpointReadComplete?: number })
-      .__restoreCheckpointReadComplete ?? 0)).toBeGreaterThan(checkpointReadsBeforeRefresh);
+      .__restoreCheckpointReadComplete ?? 0)).toBeGreaterThan(checkpointReadsBeforeRefresh + 2);
     await expect(checkpoint).toHaveCount(0);
   } finally {
     await otherPage.close();
