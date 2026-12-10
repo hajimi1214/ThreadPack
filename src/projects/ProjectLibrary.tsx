@@ -963,10 +963,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       try {
         await releaseProjectTaskClaim(target.projectId, target.claimId, target.eventId);
       } catch (value) {
-        await refreshTaskClaims(scope).catch(() => []);
+        const refreshedClaims = await refreshTaskClaims(scope).catch(() => []);
         if (currentSelection(scope)) {
-          setClaimReleaseConfirmation(null);
-          restoreTaskClaimReleaseFocus();
+          const current = refreshedClaims.find(claim => claim.projectId === target.projectId
+            && claim.claimId === target.claimId && claim.eventId === target.eventId);
+          if (!isReleasableTaskClaim(current)) {
+            setClaimReleaseConfirmation(null);
+            restoreTaskClaimReleaseFocus();
+          }
         }
         throw value;
       }

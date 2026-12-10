@@ -385,6 +385,25 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
   const releaseConfirmation = coordination.getByRole('group', { name: 'Release claim', exact: true });
   await expect(releaseConfirmation).toContainText('Release the active claim held by codex-local?');
+  await page.evaluate(() => {
+    const originalAdd = IDBObjectStore.prototype.add;
+    let injected = false;
+    IDBObjectStore.prototype.add = function (value: unknown, key?: IDBValidKey) {
+      if (!injected && this.name === 'claims'
+        && typeof value === 'object' && value !== null && 'action' in value && value.action === 'released') {
+        injected = true;
+        IDBObjectStore.prototype.add = originalAdd;
+        (window as unknown as { __claimReleaseFault?: string }).__claimReleaseFault = 'synthetic claim release storage failure';
+        throw new DOMException('synthetic claim release storage failure', 'UnknownError');
+      }
+      return Reflect.apply(originalAdd, this, key === undefined ? [value] : [value, key]);
+    };
+  });
+  await releaseConfirmation.getByRole('button', { name: 'Confirm release', exact: true }).click();
+  await expect(releaseConfirmation).toBeVisible();
+  await expect(library.locator('.project-error[role="alert"]')).toContainText('synthetic claim release storage failure');
+  expect(await page.evaluate(() => (window as unknown as { __claimReleaseFault?: string }).__claimReleaseFault))
+    .toBe('synthetic claim release storage failure');
   await releaseConfirmation.getByRole('button', { name: 'Confirm release', exact: true }).click();
   await expect(coordination).toContainText('Released by the local project user');
   const reclaimedAfterUserRelease = await callTool('threadpack_project_claim_task', {
