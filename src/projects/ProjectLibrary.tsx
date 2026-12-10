@@ -2061,7 +2061,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <button type="button" className="text-button" onClick={() => setTaskClaimsSearch({ projectId: selectedProject.id, query: '' })}>
                 {t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
-            : visibleTaskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-no-active">{t.projectTaskClaimsNoActive}</p>
+            : visibleTaskClaims.length === 0 ? <div data-testid="project-task-claims-no-active"><p role="status">{t.projectTaskClaimsNoActive}</p>
+              <button type="button" className="text-button" onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
+                const next = new Set(current); next.delete(selectedProject.id); return next;
+              })}>{t.projectTaskClaimsFullHistory}</button></div>
             : taskClaimsPage.items.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
               <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
                 <small>{claim.state === 'active' ? t.projectTaskClaimActive

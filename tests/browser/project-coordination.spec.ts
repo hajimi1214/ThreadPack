@@ -356,6 +356,11 @@ test('MCP task claims and results flow through shared project review', async ({ 
   expect(tasks).toHaveLength(1);
   expect(tasks[0]!.activeClaim).toBeNull();
   const taskId = tasks[0]!.id;
+  const taskClaimMode = library.getByRole('group', { name: 'Task claim history filter', exact: true });
+  await taskClaimMode.getByRole('button', { name: 'Active only', exact: true }).click();
+  await expect(library.locator('[data-testid="project-task-claims-no-active"]')).toBeVisible();
+  await library.locator('[data-testid="project-task-claims-no-active"]').getByRole('button', { name: 'Full history', exact: true }).click();
+  await expect(taskClaimMode.getByRole('button', { name: 'Active only', exact: true })).not.toHaveAttribute('aria-pressed', 'true');
   let lease = await callTool('threadpack_project_claim_task', {
     idempotencyKey: 'codex-claim-backup', action: 'claim', taskId, leaseSeconds: 300,
   });
