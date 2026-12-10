@@ -101,6 +101,32 @@ test('support event logs share only validated bounded events without forwarding 
   assert.equal(publishCounts[1], 0);
 });
 
+test('support event log keeps the newest timestamped events when a delayed tab event arrives', () => {
+  let receive: (value: unknown) => void = () => {};
+  let currentTime = Date.parse('2026-12-02T00:00:01.000Z');
+  const transport = {
+    publish() {},
+    subscribe(listener: (value: unknown) => void) {
+      receive = listener;
+      return () => { receive = () => {}; };
+    },
+  };
+  const log = createSupportEventLog(3, () => currentTime, transport);
+
+  log.record('runtime.javascript_error');
+  currentTime = Date.parse('2026-12-02T00:00:03.000Z');
+  log.record('workbench.operation_error');
+  currentTime = Date.parse('2026-12-02T00:00:04.000Z');
+  log.record('project_memory.operation_error');
+  receive({ occurredAt: '2026-12-02T00:00:02.000Z', code: 'runtime.unhandled_rejection' });
+
+  assert.deepEqual(log.snapshot(), [
+    { occurredAt: '2026-12-02T00:00:02.000Z', code: 'runtime.unhandled_rejection' },
+    { occurredAt: '2026-12-02T00:00:03.000Z', code: 'workbench.operation_error' },
+    { occurredAt: '2026-12-02T00:00:04.000Z', code: 'project_memory.operation_error' },
+  ]);
+});
+
 test('support event logs restore only bounded allowlisted session events after reload', () => {
   const values = new Map<string, string>();
   const storage = {

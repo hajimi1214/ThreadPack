@@ -38,6 +38,16 @@ function isSupportRuntimeEvent(value: unknown): value is SupportRuntimeEvent {
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === event.occurredAt;
 }
 
+function compareSupportEvents(left: SupportRuntimeEvent, right: SupportRuntimeEvent): number {
+  return left.occurredAt < right.occurredAt ? -1 : left.occurredAt > right.occurredAt ? 1 : 0;
+}
+
+function retainNewestEvents(events: SupportRuntimeEvent[], limit: number): void {
+  // Canonical ISO timestamps sort chronologically; stable sort keeps same-time arrival order.
+  events.sort(compareSupportEvents);
+  if (events.length > limit) events.splice(0, events.length - limit);
+}
+
 export function createSupportEventLog(
   limit = SUPPORT_EVENT_LOG_LIMIT,
   now: () => number = Date.now,
@@ -54,8 +64,9 @@ export function createSupportEventLog(
       if (stored && stored.length <= limit * SUPPORT_EVENT_STORAGE_RECORD_LIMIT) {
         const parsed: unknown = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          events.push(...parsed.filter(isSupportRuntimeEvent).slice(-limit)
-            .map(event => ({ occurredAt: event.occurredAt, code: event.code })));
+          const restored = parsed.filter(isSupportRuntimeEvent);
+          retainNewestEvents(restored, limit);
+          events.push(...restored.map(event => ({ occurredAt: event.occurredAt, code: event.code })));
         }
       }
     } catch {
@@ -65,7 +76,7 @@ export function createSupportEventLog(
 
   function append(event: SupportRuntimeEvent) {
     events.push({ occurredAt: event.occurredAt, code: event.code });
-    if (events.length > limit) events.splice(0, events.length - limit);
+    retainNewestEvents(events, limit);
     try {
       storage?.setItem(SUPPORT_EVENT_STORAGE_KEY, JSON.stringify(events));
     } catch {
