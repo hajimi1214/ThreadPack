@@ -276,7 +276,7 @@ const zh: Record<TranslationKey, string> = {
   projectBackupMigrationPreview: '备份声明有 {aiConfirmed} 条 AI 来源记忆为已确认。扫描时仍有效的 AI 确认会投影为需要审查；扫描时已过期的记录保留在历史中。导入的确认在此设备上未认证。完整记录校验会在恢复过程中继续执行。', projectBackupPreflightManifest: 'v9 清单与扫描到的记录一致。恢复时仍会继续逐条详细校验。',
   projectRestoreCheckpointTitle: '中断的备份恢复', projectRestoreCheckpointDescription: '选择同一份原始备份文件即可从这些未活动的部分导入中继续。暂存数据会保留到所示日期。',
   projectRestoreCheckpointProgress: '已验证并保存的记录：{count} 条。', projectRestoreCheckpointUntil: '可续传至 {date}。',
-  projectRestoreCheckpointDiscard: '丢弃部分导入', projectRestoreCheckpointConfirmTitle: '确认移除部分导入',
+  projectRestoreCheckpointResume: '选择原始备份以继续', projectRestoreCheckpointDiscard: '丢弃部分导入', projectRestoreCheckpointConfirmTitle: '确认移除部分导入',
   projectRestoreCheckpointConfirmDescription: '此操作会永久删除未完成的导入项目及其暂存记录，不会修改任何备份文件。',
   projectRestoreCheckpointConfirm: '移除部分导入', projectRestoreCheckpointDiscarding: '正在移除…',
   projectRestoreCheckpointLoadFailed: '无法检查是否有中断的备份恢复。', projectRestoreCheckpointChanged: '此恢复状态已变化或已重新启动。请刷新项目库后再检查。',

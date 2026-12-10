@@ -165,6 +165,53 @@ test('a failed interrupted-restore checkpoint read can be retried without closin
     .__restoreCheckpointReadAttempts ?? 0)).toBeGreaterThan(attemptsBeforeRetry);
 });
 
+test('an inactive restore checkpoint opens the original-backup picker and survives cancellation', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption('en');
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = Date.now();
+    const transaction = db.transaction('projects', 'readwrite');
+    transaction.objectStore('projects').put({
+      id: 'resume-picker-checkpoint', name: 'Picker resume checkpoint', summary: '', importantNotes: '',
+      createdAt: now - 10_000, updatedAt: now - 1_000, restoringSince: now - 5_000,
+      restoreLeaseToken: 'synthetic-lease', restoreLeaseUntil: now - 1_000,
+      restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 3,
+      restoreCheckpointChainHash: 'b'.repeat(64),
+      restoreCheckpointRecordCounts: { session: 2, revision: 1, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 },
+      restoreResumeUntil: now + 60_000,
+    });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  dialog = await openProjects(page);
+
+  const recovery = dialog.getByRole('region', { name: 'Interrupted backup restores', exact: true });
+  const checkpoint = recovery.locator('li').filter({ hasText: 'Picker resume checkpoint' });
+  await expect(checkpoint).toContainText('Validated records saved so far: 3.');
+  await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
+
+  const chooserEvent = page.waitForEvent('filechooser');
+  await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
+  const chooser = await chooserEvent;
+  expect(chooser.isMultiple()).toBe(false);
+  await chooser.element().dispatchEvent('cancel');
+
+  await expect(checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true })).toBeVisible();
+  await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
+
 test('project list previews the status entered during first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);

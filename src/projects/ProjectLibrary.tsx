@@ -1806,6 +1806,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <strong>{checkpoint.projectName}</strong>
         <p>{t.projectRestoreCheckpointProgress.replace('{count}', numberFormatter.format(checkpoint.recordCount))}</p>
         <p>{t.projectRestoreCheckpointUntil.replace('{date}', dateFormatter.format(new Date(checkpoint.resumeUntil)))}</p>
+        <button className="button secondary small" type="button" disabled={!!busy || !!backupFile || restoreCheckpointBusy}
+          onClick={() => backupInput.current?.click()}>{t.projectRestoreCheckpointResume}</button>
         {restoreCheckpointConfirmation?.projectId === checkpoint.projectId
           ? <div role="group" aria-label={t.projectRestoreCheckpointConfirmTitle}>
             <p>{t.projectRestoreCheckpointConfirmDescription}</p>

@@ -277,7 +277,7 @@ const en = {
   projectBackupMigrationPreview: 'AI-origin memory records declared as confirmed: {aiConfirmed}. AI confirmations still active at scan are projected as needing review; entries expired at scan remain in history. Imported confirmations are unauthenticated on this device. Full record validation continues during restore.', projectBackupPreflightManifest: 'The v9 manifest matches the scanned records. Detailed record validation continues during restore.',
   projectRestoreCheckpointTitle: 'Interrupted backup restores', projectRestoreCheckpointDescription: 'These inactive partial imports can resume when you select the same original backup file. They are kept until the date shown.',
   projectRestoreCheckpointProgress: 'Validated records saved so far: {count}.', projectRestoreCheckpointUntil: 'Resume available until {date}.',
-  projectRestoreCheckpointDiscard: 'Discard partial import', projectRestoreCheckpointConfirmTitle: 'Confirm partial import removal',
+  projectRestoreCheckpointResume: 'Select original backup to continue', projectRestoreCheckpointDiscard: 'Discard partial import', projectRestoreCheckpointConfirmTitle: 'Confirm partial import removal',
   projectRestoreCheckpointConfirmDescription: 'This permanently removes only the incomplete imported project and its staged records. It does not change any backup file.',
   projectRestoreCheckpointConfirm: 'Remove partial import', projectRestoreCheckpointDiscarding: 'Removing…',
   projectRestoreCheckpointLoadFailed: 'Could not check for interrupted backup restores.', projectRestoreCheckpointChanged: 'This restore changed or became active. Refresh the project library and check again.',

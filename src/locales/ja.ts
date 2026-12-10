@@ -279,7 +279,7 @@ const ja: Record<TranslationKey, string> = {
   projectBackupMigrationPreview: 'バックアップには AI 由来で確認済みと記録されたメモリが {aiConfirmed} 件あります。スキャン時点で有効な AI 確認は「要確認」として投影され、スキャン時点で期限切れの項目は履歴に残ります。取り込まれた確認はこの端末では未認証です。完全なレコード検証は復元中に続行されます。', projectBackupPreflightManifest: 'v9 マニフェストとスキャンしたレコードが一致しました。復元時に各レコードを引き続き詳細検証します。',
   projectRestoreCheckpointTitle: '中断したバックアップ復元', projectRestoreCheckpointDescription: '同じ元のバックアップファイルを選択すると、停止中の部分インポートから再開できます。表示の日付まで保存されます。',
   projectRestoreCheckpointProgress: '検証して保存したレコード: {count} 件。', projectRestoreCheckpointUntil: '{date} まで再開できます。',
-  projectRestoreCheckpointDiscard: '部分インポートを破棄', projectRestoreCheckpointConfirmTitle: '部分インポートの削除を確認',
+  projectRestoreCheckpointResume: '元のバックアップを選んで再開', projectRestoreCheckpointDiscard: '部分インポートを破棄', projectRestoreCheckpointConfirmTitle: '部分インポートの削除を確認',
   projectRestoreCheckpointConfirmDescription: '未完了のインポートプロジェクトと保存済みレコードだけを完全に削除します。バックアップファイルは変更しません。',
   projectRestoreCheckpointConfirm: '部分インポートを削除', projectRestoreCheckpointDiscarding: '削除中…',
   projectRestoreCheckpointLoadFailed: '中断したバックアップ復元を確認できませんでした。', projectRestoreCheckpointChanged: '復元状態が変化したか、再開されました。プロジェクトライブラリを更新して確認してください。',
