@@ -1540,6 +1540,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const issueSummary = supportIssueSummary.trim();
     const reproductionSteps = supportReproductionSteps.trim();
     if (!diagnosticReport || !issueSummary || !reproductionSteps) return;
+    if (error === t.projectSupportReportDownloadFailed) setError('');
     const report = {
       format: 'threadpack.support-report.v2',
       generatedAt: new Date().toISOString(),
@@ -1553,13 +1554,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       includesRuntimeEventMessages: false,
       includesStackTraces: false,
     } as const;
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `threadpack-support-report-${report.generatedAt.replace(/[:.]/g, '-')}.json`;
-    document.body.append(anchor); anchor.click(); anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    let objectUrl: string | undefined;
+    let anchor: HTMLAnchorElement | undefined;
+    try {
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      objectUrl = URL.createObjectURL(blob);
+      anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = `threadpack-support-report-${report.generatedAt.replace(/[:.]/g, '-')}.json`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl!), 1500);
+    } catch {
+      anchor?.remove();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setError(t.projectSupportReportDownloadFailed);
+    }
   }
 
   function downloadMigrationReceipt() {

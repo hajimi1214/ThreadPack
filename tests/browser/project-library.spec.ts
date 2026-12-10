@@ -706,6 +706,36 @@ test('support diagnostics download capability results without project content or
   expect(stagingProjectStillExists).toBe(true);
 });
 
+test('a support-report download failure preserves diagnostics and can be retried', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  await expect(diagnostics.locator('.project-diagnostics-result')).toBeVisible();
+  await diagnostics.getByRole('textbox', { name: 'Issue summary', exact: true }).fill('Report download retry');
+  await diagnostics.getByRole('textbox', { name: 'Steps to reproduce', exact: true }).fill('Temporarily fail URL.createObjectURL.');
+  await page.evaluate(() => {
+    const original = URL.createObjectURL;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: () => {
+        Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: original });
+        throw new Error('Synthetic support-report URL failure.');
+      },
+    });
+  });
+  const downloadButton = diagnostics.getByRole('button', { name: 'Download support report', exact: true });
+  await downloadButton.click();
+  await expect(dialog.locator('.project-error[role="alert"]')).toContainText('Could not download the support report.');
+  await expect(diagnostics.locator('.project-diagnostics-result')).toBeVisible();
+  await expect(downloadButton).toBeEnabled();
+
+  const download = page.waitForEvent('download');
+  await downloadButton.click();
+  expect((await download).suggestedFilename()).toMatch(/^threadpack-support-report-.*\.json$/);
+  await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
+});
+
 test('storage estimate rejection is reported unavailable in diagnostics and support report', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator.storage, 'estimate', {
