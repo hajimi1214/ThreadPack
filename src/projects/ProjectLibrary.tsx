@@ -13,6 +13,8 @@ import {
 } from './store';
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
+import type { MemoryEvidence } from './memory-types';
+import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import { APP_VERSION } from '../version';
@@ -1884,14 +1886,44 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             ref={element => { const key = proposalHistoryRowKey(proposal.projectId, proposal.id); if (element) proposalHistoryRows.current.set(key, element); else proposalHistoryRows.current.delete(key); }}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
-              <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p>
-                {entry.snapshot.evidenceReference || entry.snapshot.evidenceQuote
-                  ? <details><summary>{t.projectUpdateEvidence}</summary>
-                    {entry.snapshot.evidenceReference && <small>{entry.snapshot.evidenceReference}</small>}
-                    {entry.snapshot.evidenceQuote && <blockquote>{entry.snapshot.evidenceQuote}</blockquote>}
-                  </details>
-                  : <small>{t.projectUpdateNoEvidence}</small>}
-              </li>)}</ol>
+              <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => {
+                const snapshot = entry.snapshot;
+                const hasSavedSource = typeof snapshot.sessionId === 'string' && !!snapshot.sessionId.trim()
+                  && typeof snapshot.messageId === 'string' && !!snapshot.messageId.trim()
+                  && Number.isSafeInteger(snapshot.sessionVersion) && (snapshot.sessionVersion ?? 0) > 0;
+                const evidence: MemoryEvidence | null = hasSavedSource ? {
+                  id: `${proposal.id}:${index}`, projectId: selectedProject.id, kind: 'conversation',
+                  reference: snapshot.evidenceReference, quote: snapshot.evidenceQuote,
+                  sessionId: snapshot.sessionId, version: snapshot.sessionVersion, messageId: snapshot.messageId,
+                  recordedAt: entry.changedAt, verification: 'unattached',
+                } : null;
+                return <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{snapshot.topic}: {snapshot.statement}</p>
+                  {snapshot.evidenceReference || snapshot.evidenceQuote
+                    ? <details><summary>{t.projectUpdateEvidence}</summary>
+                      {snapshot.evidenceReference && <small>{snapshot.evidenceReference}</small>}
+                      {snapshot.evidenceQuote && <blockquote>{snapshot.evidenceQuote}</blockquote>}
+                      {evidence && <>
+                        <small>{t.memoryEvidenceUnattached} · {t.memoryBindingUnverified}</small>
+                        <EvidenceSourceViewer projectId={selectedProject.id} evidence={evidence} lang={lang} labels={{
+                          open: t.memoryEvidenceSourceOpen, close: t.memoryEvidenceSourceClose, loading: t.memoryEvidenceSourceLoading,
+                          unavailable: t.memoryEvidenceSourceUnavailable, retry: t.memoryEvidenceSourceRetry,
+                          sourceHint: t.memoryEvidenceSourceHint, legacyHint: t.memoryEvidenceSourceLegacyHint,
+                          version: t.memoryEvidenceSourceVersion, message: t.memoryEvidenceSourceMessage, role: t.memoryEvidenceSourceRole,
+                          roles: { system: t.system, user: t.user, assistant: t.assistant, tool: t.tool },
+                          showMore: t.memoryEvidenceSourceShowMore, progress: t.memoryEvidenceSourceProgress,
+                          timeUnavailable: t.memoryStatusHistoryTimeUnavailable,
+                          repositoryChooseFile: t.memoryEvidenceRepositoryChooseFile, repositoryClear: t.memoryEvidenceRepositoryClear,
+                          repositoryDisclaimer: t.memoryEvidenceRepositoryDisclaimer,
+                          repositoryUnsupportedType: t.memoryEvidenceRepositoryUnsupportedType,
+                          repositoryTooLarge: t.memoryEvidenceRepositoryTooLarge,
+                          repositoryInvalidText: t.memoryEvidenceRepositoryInvalidText,
+                          repositoryReadFailed: t.memoryEvidenceRepositoryReadFailed,
+                        }} />
+                      </>}
+                    </details>
+                    : <small>{t.projectUpdateNoEvidence}</small>}
+                </li>;
+              })}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy || !proposal.acceptedFactId} onClick={event => beginProposalRevoke(proposal, event.currentTarget)}>{t.projectUpdateRevoke}</button>}
             {proposalRevokeTarget?.id === proposal.id && <div className="project-confirm project-proposal-revoke-confirmation" role="group" aria-labelledby={proposalRevokeQuestionId}
               onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeProposalRevoke(); } }}>

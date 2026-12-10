@@ -417,6 +417,13 @@ test('MCP task claims and results flow through shared project review', async ({ 
   const acceptedAudit = proposalHistory.locator('.project-update-audit li').filter({ hasText: 'Accept as confirmed fact' });
   await acceptedAudit.locator('details > summary').click();
   await expect(acceptedAudit).toContainText('Restore fixture verification completed successfully.');
+  await acceptedAudit.getByRole('button', { name: 'View saved source', exact: true }).click();
+  const savedSource = acceptedAudit.getByRole('region', { name: 'View saved source', exact: true });
+  await expect(savedSource).toContainText('coordination.json');
+  await expect(savedSource).toContainText(`Saved version v${session.currentVersion}`);
+  await expect(savedSource).toContainText(`Message ${resultMessage.id}`);
+  await expect(savedSource).toContainText('This citation has no retained revision fingerprint.');
+  await expect(savedSource.locator('pre')).toContainText('Restore fixture verification completed successfully.');
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
   await expect(originalFact).toContainText('Needs review');
