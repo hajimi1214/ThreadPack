@@ -2047,7 +2047,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           </div>
           <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
             <input type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
-              onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })} />
+              onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })}
+              onKeyDown={event => { if (event.key === 'Escape' && taskClaimsQuery) {
+                event.preventDefault(); setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
+              } }} />
           </label>
           <small id="project-task-claims-search-scope">{taskClaimsFullHistory
             ? t.projectTaskClaimsFullHistorySearchScope : t.projectTaskClaimsSearchScope}</small>

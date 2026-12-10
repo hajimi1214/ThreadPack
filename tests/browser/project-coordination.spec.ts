@@ -366,6 +366,13 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(coordination).toContainText('Claim active');
   await expect(coordination).toContainText('Claim created');
   const taskFact = library.locator(`.memory-fact[data-fact-id="${taskId}"]`);
+  const claimSearch = library.getByRole('searchbox', { name: 'Search task claims', exact: true });
+  await claimSearch.fill('no matching claim query');
+  await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toBeVisible();
+  await claimSearch.press('Escape');
+  await expect(claimSearch).toHaveValue('');
+  await expect(claimSearch).toBeFocused();
+  await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toHaveCount(0);
   await library.getByRole('searchbox', { name: 'Search memories', exact: true }).fill('no matching task query');
   await expect(taskFact).toHaveCount(0);
   await library.getByRole('button', { name: 'Clear filters', exact: true }).click();
