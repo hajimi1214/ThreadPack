@@ -773,12 +773,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setRecoveryImportPassphrase('');
     setRecoveryFingerprintConfirmation('');
     if (!file) return;
+    if (file.size > 256 * 1024) {
+      setError(t.memoryTrustRecoveryFileTooLarge);
+      return;
+    }
     try {
       const parsed = JSON.parse(await file.text()) as RecoveryBundle;
       if (readSequence !== recoveryFileReadSequence.current) return;
       setRecoveryImport(parsed);
       setRecoveryImportFilename(file.name.split(/[\\/]/).pop() ?? file.name);
-      setErrorState(current => current === t.memoryTrustRecoveryFile ? '' : current);
+      setErrorState(current => current === t.memoryTrustRecoveryFile || current === t.memoryTrustRecoveryFileTooLarge ? '' : current);
     } catch {
       if (readSequence !== recoveryFileReadSequence.current) return;
       setRecoveryImportFilename('');

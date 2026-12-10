@@ -2208,6 +2208,30 @@ test('rejected claims stay terminal until the user creates a linked review candi
       name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from('{ invalid json'),
     });
     await expect(restoredDialog.locator('.project-memory > .project-error')).toHaveText('Recovery kit JSON file');
+    await page.evaluate(() => {
+      const state = window as unknown as {
+        __recoveryFileTextReads?: number;
+        __recoveryFileOriginalText?: typeof File.prototype.text;
+      };
+      state.__recoveryFileTextReads = 0;
+      state.__recoveryFileOriginalText = File.prototype.text;
+      File.prototype.text = function () {
+        state.__recoveryFileTextReads = (state.__recoveryFileTextReads ?? 0) + 1;
+        return state.__recoveryFileOriginalText!.call(this);
+      };
+    });
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'oversized-recovery-kit.json', mimeType: 'application/json', buffer: Buffer.alloc(256 * 1024 + 1),
+    });
+    await expect(restoredDialog.locator('.project-memory > .project-error')).toContainText('256 KiB');
+    await expect(trustPanel.getByText(/Selected file: oversized-recovery-kit\.json/)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __recoveryFileTextReads?: number }).__recoveryFileTextReads)).toBe(0);
+    await page.evaluate(() => {
+      const state = window as unknown as { __recoveryFileOriginalText?: typeof File.prototype.text };
+      if (state.__recoveryFileOriginalText) File.prototype.text = state.__recoveryFileOriginalText;
+      delete (window as unknown as { __recoveryFileOriginalText?: typeof File.prototype.text }).__recoveryFileOriginalText;
+      delete (window as unknown as { __recoveryFileTextReads?: number }).__recoveryFileTextReads;
+    });
     await trustPanel.locator('input[type="file"]').setInputFiles({
       name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
     });
