@@ -199,6 +199,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const projectDetailsDrafts = useRef(new Map<string, ProjectDetailsDraft>());
   const [projectDetailsConflict, setProjectDetailsConflict] = useState(false);
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
+  const projectSearchInput = useRef<HTMLInputElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
   const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -2204,7 +2205,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     </>}
     {!projectsLoading && !projectsReadFailed && (projects.length > 0 || archivedProjects.length > 0) && <label className="project-search">
       <Search size={14} aria-hidden="true" />
-      <input type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
+      <input ref={projectSearchInput} type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
         placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)} />
     </label>}
     {!!projectNameQuery && <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
@@ -2251,7 +2252,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {!!projectNameQuery && !pinnedSelectedProject && visibleProjects.length === 0 && visibleArchivedProjects.length === 0
           && <><p className="project-empty" role="status">{t.projectLibraryNoMatches}</p>
-            <button type="button" className="text-button" onClick={() => setProjectSearch('')}>{t.clearFilters}</button></>}
+            <button type="button" className="text-button" onClick={() => { setProjectSearch(''); requestAnimationFrame(() => projectSearchInput.current?.focus()); }}>{t.clearFilters}</button></>}
       </section>
       {selectedProject && <section className="project-detail">
         <div className="project-detail-heading"><div><h3>{selectedProject.name}</h3><small>{t.projectUpdated} · {formatDate(selectedProject.updatedAt)}</small></div><button className="icon-button muted" aria-label={t.projectBackupExport} title={t.projectBackupExport} disabled={!!busy} onClick={() => downloadBackup()}><ArrowDownToLine size={16} /></button><button className="icon-button muted" aria-label={t.projectArchive} title={t.projectArchive} disabled={!!busy} onClick={archiveSelectedProject}><Archive size={16} /></button><button className="icon-button muted" aria-label={t.projectDelete} title={t.projectDelete} disabled={!!busy} onClick={removeSelectedProject}><Trash2 size={16} /></button></div>

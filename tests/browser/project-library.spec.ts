@@ -630,6 +630,7 @@ test('project search filters active and archived projects without showing first-
   await search.fill('no matching project');
   await dialog.locator('.project-list').getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
 });
