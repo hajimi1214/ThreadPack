@@ -11,7 +11,7 @@ interface Props {
 }
 
 type ViewState =
-  | { state: 'idle' | 'reading' | 'invalid' | 'too-large' }
+  | { state: 'idle' }
   | (McpObservedActivity & {
     filename: string;
     eventCounts: McpConnectionLogEventCounts;
@@ -35,6 +35,7 @@ const eventOrder: McpConnectionLogEvent[] = [
 
 export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [view, setView] = useState<ViewState>({ state: 'idle' });
+  const [readState, setReadState] = useState<'reading' | 'invalid' | 'too-large' | null>(null);
   const [downloadFeedback, setDownloadFeedback] = useState<'started' | 'failed' | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<'copied' | 'failed' | null>(null);
   const selectionVersion = useRef(0);
@@ -50,22 +51,22 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     setDownloadFeedback(null);
     setCopyFeedback(null);
     if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {
-      setView({ state: 'too-large' });
+      setReadState('too-large');
       return;
     }
 
-    setView({ state: 'reading' });
+    setReadState('reading');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (selectionVersion.current !== currentVersion) return;
       const result = parseMcpConnectionLogDetails(bytes);
-      if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name,
-        eventCounts: result.eventCounts, recentEvents: result.recentEvents, hasEarlierEvents: result.hasEarlierEvents,
-        summaryJson: serializeMcpConnectionLogActivitySummary(result) });
-    } catch (error) {
       if (selectionVersion.current === currentVersion) {
-        setView({ state: error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid' });
+        setView({ ...result.activity, filename: file.name, eventCounts: result.eventCounts, recentEvents: result.recentEvents,
+          hasEarlierEvents: result.hasEarlierEvents, summaryJson: serializeMcpConnectionLogActivitySummary(result) });
+        setReadState(null);
       }
+    } catch (error) {
+      if (selectionVersion.current === currentVersion) setReadState(error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid');
     }
   }
 
@@ -110,9 +111,10 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       <span>{t.mcpActivitySelectLog}</span>
       <input ref={fileInput} type="file" accept=".jsonl,.ndjson,application/x-ndjson" onChange={event => void readLog(event)} />
     </label>
-    {view.state !== 'idle' && <button type="button" className="button secondary small" onClick={() => {
+    {(view.state !== 'idle' || readState !== null) && <button type="button" className="button secondary small" onClick={() => {
       ++selectionVersion.current;
       setView({ state: 'idle' });
+      setReadState(null);
       setDownloadFeedback(null);
       setCopyFeedback(null);
       if (fileInput.current) fileInput.current.value = '';
@@ -124,10 +126,10 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {'summaryJson' in view && <button type="button" className="button secondary small" onClick={() => void copySummary()}>
       {t.mcpActivityCopySummary}
     </button>}
-    {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
-      {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
-      {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
-      {view.state === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
+    {(view.state !== 'idle' || readState !== null) && <div className="mcp-activity-result" role="status" aria-live="polite">
+      {readState === 'reading' && <p>{t.mcpActivityReading}</p>}
+      {readState === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
+      {readState === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
       {downloadFeedback === 'started' && <p>{t.mcpActivityDownloadStarted}</p>}
       {downloadFeedback === 'failed' && <p>{t.mcpActivityDownloadFailed}</p>}
       {copyFeedback === 'copied' && <p>{t.mcpActivitySummaryCopied}</p>}
