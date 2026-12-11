@@ -372,6 +372,12 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
   onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled }: Props) {
+  const panelMounted = useRef(false);
+  useEffect(() => {
+    panelMounted.current = true;
+    return () => { panelMounted.current = false; };
+  }, []);
+  const notifyWhileMounted = (message: string) => { if (panelMounted.current) notify(message); };
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -764,7 +770,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       setRecoveryKitDownloaded(false);
       if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
-      notify(t.memoryTrustReady);
+      notifyWhileMounted(t.memoryTrustReady);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
   }
@@ -838,7 +844,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       setRecoveryImport(null); setRecoveryImportFilename(''); setRecoveryImportPassphrase(''); setRecoveryFingerprintConfirmation('');
       if (!await refreshTrustSummaryAfterMutation(scopeKey, readSequence)) return;
       await onChanged();
-      notify(t.memoryTrustReady);
+      notifyWhileMounted(t.memoryTrustReady);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { setWorking(''); }
   }
@@ -1183,7 +1189,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       resetFactForm();
       await refreshMemory();
       await onChanged();
-      notify(status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
+      notifyWhileMounted(status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
   }
@@ -1198,7 +1204,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       setGenerated(null);
       await refreshMemory();
       await onChanged();
-      notify(status === 'confirmed' ? t.memoryFactConfirmed : status === 'rejected' ? t.memoryFactRejected
+      notifyWhileMounted(status === 'confirmed' ? t.memoryFactConfirmed : status === 'rejected' ? t.memoryFactRejected
         : status === 'revoked' ? t.memoryStatusRevoked : t.memoryFactNeedsReview);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
@@ -1213,7 +1219,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       setGenerated(null);
       await refreshMemory();
       await onChanged();
-      notify(t.memoryRelationSaved);
+      notifyWhileMounted(t.memoryRelationSaved);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
   }
@@ -1328,7 +1334,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     } catch { if (action === contextActionSequence.current) invalidateGeneratedContext(); return; }
     try {
       await navigator.clipboard.writeText(context.text);
-      notify(t.memoryContextCopied);
+      notifyWhileMounted(t.memoryContextCopied);
     } catch {
       if (isCurrent()) {
         setError(`${t.memoryCopyFailed} ${t.mcpSetupManualCopyHint}`);
@@ -1513,7 +1519,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       operationScope = refreshedSequence;
       await onChanged();
       if (!isOperationCurrent()) return;
-      notify(t.memoryAISaved.replace('{count}', String(savedCount)));
+      notifyWhileMounted(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
       if (aiUserCancelled.current || !isOperationCurrent()) return;
       if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
