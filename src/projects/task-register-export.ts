@@ -26,6 +26,9 @@ export function buildTaskRegisterExport({ project, facts, exportedAt = Date.now(
       statusHistory: fact.statusHistory?.length
         ? fact.statusHistory.map(({ status, changedAt }) => ({ status, changedAt }))
         : [{ status: fact.status, changedAt: fact.createdAt }],
+      ...(fact.supersedes ? { supersedes: fact.supersedes } : {}),
+      ...(fact.supersededBy ? { supersededBy: fact.supersededBy } : {}),
+      ...(fact.reconsiders ? { reconsiders: fact.reconsiders } : {}),
       evidence: fact.evidence.map(({ kind, verification, bindingStatus, relation, relationBasis }) => ({
         kind, verification, bindingStatus, relation, relationBasis,
       })),

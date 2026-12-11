@@ -30,3 +30,19 @@ test('task register export separates current and history while omitting evidence
   assert.doesNotMatch(JSON.stringify(exported), /SYNTHETIC_LOCAL_PATH|SYNTHETIC_PRIVATE_QUOTE|SYNTHETIC_COMMIT/);
   assert.match(exported.trustBoundary, /task claims are not independently verified/);
 });
+
+test('task register export preserves optional task revision links', () => {
+  const exported = JSON.parse(buildTaskRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [
+    fact({ id: 'old-task', status: 'superseded', taskState: 'in-progress', supersededBy: 'new-task', updatedAt: 30 }),
+    fact({ id: 'new-task', supersedes: 'old-task', reconsiders: 'prior-task', updatedAt: 40 }),
+    fact({ id: 'unlinked-task', status: 'needs-review', taskState: 'in-progress', updatedAt: 50 }),
+  ] }));
+
+  const tasks = new Map(exported.tasks.map((item: { id: string }) => [item.id, item]));
+  assert.equal(tasks.get('old-task').supersededBy, 'new-task');
+  assert.equal(tasks.get('new-task').supersedes, 'old-task');
+  assert.equal(tasks.get('new-task').reconsiders, 'prior-task');
+  assert.equal('supersedes' in tasks.get('unlinked-task'), false);
+  assert.equal('supersededBy' in tasks.get('unlinked-task'), false);
+  assert.equal('reconsiders' in tasks.get('unlinked-task'), false);
+});
