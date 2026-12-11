@@ -571,6 +571,12 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustReadFai
   snippetWrap: "Ajustar las líneas de código",
   projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes de las pestañas de ThreadPack abiertas durante la sesión, incluso después de recargarla. Solo se guarda un ID opaco aleatorio para deduplicar eventos entre pestañas. No se registran textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos en esta pestaña ni se han recibido de otras pestañas de ThreadPack abiertas.', projectSupportClearEvents: 'Borrar eventos',
   projectSupportEventCode: 'Código del evento', projectSupportEventApplicationError: 'Error de la aplicación', projectSupportEventBackgroundError: 'Error de una operación en segundo plano', projectSupportEventWorkbenchError: 'Error en una acción del espacio de trabajo', projectSupportEventLibraryError: 'Error en una acción de la biblioteca de proyectos', projectSupportEventMemoryError: 'Error en una acción de la memoria del proyecto',
+  projectDiagnosticIndexedDbGuidance: 'Permite el almacenamiento de este sitio en el navegador. Haz una copia de seguridad antes de borrar los datos del sitio.',
+  projectDiagnosticCryptoGuidance: 'Usa una versión actual de un navegador compatible con Web Crypto.',
+  projectDiagnosticSecureContextGuidance: 'Abre ThreadPack mediante HTTPS o localhost.',
+  projectDiagnosticSharedFilesGuidance: 'Usa un navegador compatible con el acceso a archivos compartidos u otro flujo de archivos compatible.',
+  projectDiagnosticInboxFilesGuidance: 'Usa un navegador compatible con el acceso a archivos de la bandeja de entrada u otro flujo de archivos compatible.',
+  projectDiagnosticStorageEstimateGuidance: 'El navegador no pudo estimar el almacenamiento; esto por sí solo no significa que se hayan perdido datos.',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

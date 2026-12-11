@@ -1874,7 +1874,9 @@ test('disabling IndexedDB reports a project-library error while temporary proces
   await expect(dialog.getByRole('alert')).toContainText('Local project storage is unavailable');
   const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
   await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
-  await expect(diagnostics.locator('li').filter({ hasText: 'Local project database' })).toContainText('Unavailable');
+  const indexedDbDiagnostic = diagnostics.locator('li').filter({ hasText: 'Local project database' });
+  await expect(indexedDbDiagnostic).toContainText('Unavailable');
+  await expect(indexedDbDiagnostic).toContainText('Allow this site to use browser storage. Back up projects before clearing site data.');
   await diagnostics.getByRole('textbox', { name: 'Issue summary', exact: true }).fill('IndexedDB is unavailable');
   await diagnostics.getByRole('textbox', { name: 'Steps to reproduce', exact: true }).fill('Disable IndexedDB, then open the project library.');
   const download = page.waitForEvent('download');

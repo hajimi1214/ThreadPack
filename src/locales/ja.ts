@@ -463,6 +463,12 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   snippetWrap: "コードを折り返す",
   projectSupportRuntimeEvents: '最近のアプリケーションイベント', projectSupportRuntimeEventsHint: 'このタブのセッション中は、開いている ThreadPack タブからの直近 100 件を保持し、再読み込み後も確認できます。タブ間の重複排除にのみランダムで不透明な ID を保存します。エラー文、プロジェクトデータ、スタックトレースは記録しません。', projectSupportNoRuntimeEvents: 'このタブにも他の開いている ThreadPack タブにも、アプリケーションイベントは記録されていません。', projectSupportClearEvents: 'イベントを消去',
   projectSupportEventCode: 'イベントコード', projectSupportEventApplicationError: 'アプリケーションエラー', projectSupportEventBackgroundError: 'バックグラウンド処理エラー', projectSupportEventWorkbenchError: 'ワークベンチ操作エラー', projectSupportEventLibraryError: 'プロジェクトライブラリ操作エラー', projectSupportEventMemoryError: 'プロジェクトメモリー操作エラー',
+  projectDiagnosticIndexedDbGuidance: 'ブラウザーの設定でこのサイトのストレージを許可してください。サイトデータを消去する前にプロジェクトをバックアップしてください。',
+  projectDiagnosticCryptoGuidance: 'Web Crypto に対応した最新のブラウザーを使用してください。',
+  projectDiagnosticSecureContextGuidance: 'HTTPS または localhost で ThreadPack を開いてください。',
+  projectDiagnosticSharedFilesGuidance: '共有ファイルへのアクセスに対応したブラウザー、または別の対応ファイル操作を使用してください。',
+  projectDiagnosticInboxFilesGuidance: '受信箱ファイルへのアクセスに対応したブラウザー、または別の対応ファイル操作を使用してください。',
+  projectDiagnosticStorageEstimateGuidance: 'ブラウザーはストレージを推定できませんでした。これだけでデータが失われたことを意味するわけではありません。',
   thirdPartyNotices: "オープンソースライセンス",
 
 };

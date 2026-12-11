@@ -460,6 +460,12 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   snippetWrap: "代码自动换行",
   projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页会话最多保留此页及其他已打开 ThreadPack 标签页的 100 条近期事件；刷新后仍可查看。仅额外保存随机不透明 ID 用于跨标签页去重，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页及其他已打开 ThreadPack 标签页尚未记录应用事件。', projectSupportClearEvents: '清除事件',
   projectSupportEventCode: '事件代码', projectSupportEventApplicationError: '应用运行出错', projectSupportEventBackgroundError: '后台操作出错', projectSupportEventWorkbenchError: '工作台操作失败', projectSupportEventLibraryError: '项目库操作失败', projectSupportEventMemoryError: '项目记忆操作失败',
+  projectDiagnosticIndexedDbGuidance: '请在浏览器设置中允许此站点使用存储；清除站点数据前先备份项目。',
+  projectDiagnosticCryptoGuidance: '请使用支持 Web Crypto 的较新浏览器。',
+  projectDiagnosticSecureContextGuidance: '请通过 HTTPS 或 localhost 打开 ThreadPack。',
+  projectDiagnosticSharedFilesGuidance: '共享文件访问不可用时，请使用支持该能力的浏览器或其他受支持的文件流程。',
+  projectDiagnosticInboxFilesGuidance: '更新收件箱文件访问不可用时，请使用支持该能力的浏览器或其他受支持的文件流程。',
+  projectDiagnosticStorageEstimateGuidance: '浏览器无法估算存储空间；这本身不表示数据丢失。',
   thirdPartyNotices: "开源许可证",
 
 };

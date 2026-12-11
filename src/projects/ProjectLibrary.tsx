@@ -2112,10 +2112,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <p>{t.projectDiagnosticProjectCounts.replace('{active}', String(diagnosticReport.activeProjectCount ?? '—')).replace('{archived}', String(diagnosticReport.archivedProjectCount ?? '—'))}</p>
         <ul>
           {([
-            ['indexedDb', t.projectDiagnosticIndexedDb], ['webCrypto', t.projectDiagnosticCrypto],
-            ['secureContext', t.projectDiagnosticSecureContext], ['sharedFileAccess', t.projectDiagnosticSharedFiles],
-            ['inboxFileAccess', t.projectDiagnosticInboxFiles], ['storageEstimate', t.projectDiagnosticBrowserStorage],
-          ] as const).map(([id, label]) => <li key={id}><span>{label}</span><strong data-status={diagnosticReport.checks[id]}>{diagnosticStatusText(diagnosticReport.checks[id])}</strong></li>)}
+            ['indexedDb', t.projectDiagnosticIndexedDb, t.projectDiagnosticIndexedDbGuidance],
+            ['webCrypto', t.projectDiagnosticCrypto, t.projectDiagnosticCryptoGuidance],
+            ['secureContext', t.projectDiagnosticSecureContext, t.projectDiagnosticSecureContextGuidance],
+            ['sharedFileAccess', t.projectDiagnosticSharedFiles, t.projectDiagnosticSharedFilesGuidance],
+            ['inboxFileAccess', t.projectDiagnosticInboxFiles, t.projectDiagnosticInboxFilesGuidance],
+            ['storageEstimate', t.projectDiagnosticBrowserStorage, t.projectDiagnosticStorageEstimateGuidance],
+          ] as const).map(([id, label, guidance]) => <li key={id}>
+            <span>{label}{diagnosticReport.checks[id] !== 'available' && <small style={{ display: 'block', fontWeight: 400, lineHeight: 1.4 }}>{guidance}</small>}</span>
+            <strong data-status={diagnosticReport.checks[id]}>{diagnosticStatusText(diagnosticReport.checks[id])}</strong>
+          </li>)}
         </ul>
         <p>{t.projectDiagnosticStorageValues.replace('{usage}', formatBytes(diagnosticReport.originStorageEstimate.usageBytes)).replace('{quota}', formatBytes(diagnosticReport.originStorageEstimate.quotaBytes))}</p>
         <p>{t.projectDiagnosticPersistence.replace('{status}', diagnosticReport.originStorageEstimate.persistent === null

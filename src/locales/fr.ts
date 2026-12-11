@@ -571,6 +571,12 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   snippetWrap: "Activer le retour à la ligne",
   projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents des onglets ThreadPack ouverts pendant la session, même après rechargement. Un ID opaque aléatoire est stocké uniquement pour dédupliquer les événements entre onglets. Aucun texte d’erreur, donnée de projet ni trace de pile n’est enregistré.', projectSupportNoRuntimeEvents: 'Aucun événement n’a été enregistré dans cet onglet ni reçu des autres onglets ThreadPack ouverts.', projectSupportClearEvents: 'Effacer les événements',
   projectSupportEventCode: 'Code de l’événement', projectSupportEventApplicationError: 'Erreur de l’application', projectSupportEventBackgroundError: 'Échec d’une opération en arrière-plan', projectSupportEventWorkbenchError: 'Échec d’une action de l’espace de travail', projectSupportEventLibraryError: 'Échec d’une action de la bibliothèque de projets', projectSupportEventMemoryError: 'Échec d’une action de la mémoire du projet',
+  projectDiagnosticIndexedDbGuidance: 'Autorisez ce site à utiliser le stockage du navigateur. Sauvegardez les projets avant d’effacer les données du site.',
+  projectDiagnosticCryptoGuidance: 'Utilisez une version récente d’un navigateur compatible avec Web Crypto.',
+  projectDiagnosticSecureContextGuidance: 'Ouvrez ThreadPack via HTTPS ou localhost.',
+  projectDiagnosticSharedFilesGuidance: 'Utilisez un navigateur compatible avec l’accès aux fichiers partagés ou un autre parcours de fichiers pris en charge.',
+  projectDiagnosticInboxFilesGuidance: 'Utilisez un navigateur compatible avec l’accès aux fichiers de la boîte de réception ou un autre parcours de fichiers pris en charge.',
+  projectDiagnosticStorageEstimateGuidance: 'Le navigateur n’a pas pu estimer le stockage ; cela ne signifie pas à lui seul que des données ont été perdues.',
   thirdPartyNotices: "Licences open source",
 
 };
