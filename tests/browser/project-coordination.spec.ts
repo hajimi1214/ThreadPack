@@ -520,6 +520,30 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(coordination).toContainText('codex-local', { timeout: 30_000 });
   await expect(coordination).toContainText('Claim active');
   await expect(coordination).toContainText('Claim created');
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __taskClaimMarkdownMime?: string };
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = ((object: Blob | MediaSource) => {
+      if (object instanceof Blob) testWindow.__taskClaimMarkdownMime = object.type;
+      return createObjectURL(object);
+    }) as typeof URL.createObjectURL;
+  });
+  const claimHistoryDownload = library.getByRole('button', { name: 'Download readable task claim history', exact: true });
+  const claimHistoryDownloadEvent = page.waitForEvent('download');
+  await claimHistoryDownload.click();
+  const claimHistoryDownloadResult = await claimHistoryDownloadEvent;
+  expect(claimHistoryDownloadResult.suggestedFilename()).toMatch(/\.md$/i);
+  expect(await page.evaluate(() => (window as Window & { __taskClaimMarkdownMime?: string }).__taskClaimMarkdownMime))
+    .toBe('text/markdown;charset=utf-8');
+  const claimHistoryPath = await claimHistoryDownloadResult.path();
+  expect(claimHistoryPath).toBeTruthy();
+  const claimHistoryMarkdown = await readFile(claimHistoryPath!, 'utf8');
+  expect(claimHistoryMarkdown).toContain('# Task claim history');
+  expect(claimHistoryMarkdown).toContain('Backup recovery');
+  expect(claimHistoryMarkdown).toContain(taskId);
+  expect(claimHistoryMarkdown).toContain(lease.claimId);
+  expect(claimHistoryMarkdown).toContain('codex-local');
+  expect(claimHistoryMarkdown).toContain('Client labels are unverified metadata; claims and leases do not verify client identity');
   const taskFact = library.locator(`.memory-fact[data-fact-id="${taskId}"]`);
   const claimSearch = library.getByRole('searchbox', { name: 'Search task claims', exact: true });
   await claimSearch.fill('no matching claim query');

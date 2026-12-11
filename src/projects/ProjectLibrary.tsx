@@ -23,6 +23,7 @@ import type { ProjectDiagnosticReport } from './support-report';
 import { backupFilenameProjectName } from './backup-filename';
 import { readBrowserStorageDiagnostics } from './browser-storage-diagnostics';
 import { buildTaskClaimExport } from './task-claim-export';
+import { buildTaskClaimMarkdown } from './task-claim-markdown';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -1913,6 +1914,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+  function downloadTaskClaimHistoryMarkdown() {
+    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    const contents = buildTaskClaimMarkdown({
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+    });
+    const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `threadpack-task-claims-${selectedProject.id.slice(0, 8)}.md`;
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
   function restoreBackup() {
     if (!backupFile || backupPreflight?.phase !== 'ready') return;
     setBackupRestoreError('');
@@ -2560,6 +2575,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
           <button className="button secondary small" type="button" onClick={downloadTaskClaimHistory}>
             <ArrowDownToLine size={13} />{t.projectTaskClaimsDownload}
+          </button>
+          <button className="button secondary small" type="button" onClick={downloadTaskClaimHistoryMarkdown}>
+            <ArrowDownToLine size={13} />{t.projectTaskClaimsDownloadMarkdown}
           </button>
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
