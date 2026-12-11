@@ -51,6 +51,16 @@ function handoffSummaryTimeRange(range: HandoffResult['summary']['timeRange'] | 
   return `${format.format(new Date(range.start))} – ${format.format(new Date(range.end))}`;
 }
 
+const FIRST_RUN_WIZARD_STEP_KEY = 'threadpack-first-run-wizard-step';
+
+function readFirstRunWizardStep(): number {
+  try {
+    const step = localStorage.getItem(FIRST_RUN_WIZARD_STEP_KEY);
+    if (step === '0' || step === '1' || step === '2') return Number(step);
+  } catch { /* Keep the setup guide usable when storage is unavailable. */ }
+  return 0;
+}
+
 function shouldShowFirstRunWizard() {
   try {
     const setupState = localStorage.getItem(FIRST_RUN_SETUP_KEY);
@@ -120,7 +130,7 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(() => { try { return resolveLanguage(localStorage.getItem('threadpack-language'), navigator.languages); } catch { return resolveLanguage(null, navigator.languages); } });
   const t = dictionary(lang);
   const [firstRunWizardOpen, setFirstRunWizardOpen] = useState(shouldShowFirstRunWizard);
-  const [firstRunWizardStep, setFirstRunWizardStep] = useState(0);
+  const [firstRunWizardStep, setFirstRunWizardStep] = useState(readFirstRunWizardStep);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
   const [lastSelectedProjectId, setLastSelectedProjectId] = useState('');
@@ -238,6 +248,14 @@ export default function App() {
       }
     } catch { /* Setup remains available for this session when storage is unavailable. */ }
   }, []);
+  useEffect(() => {
+    if (!firstRunWizardOpen) return;
+    try {
+      if (localStorage.getItem(FIRST_RUN_SETUP_KEY) !== 'complete') {
+        localStorage.setItem(FIRST_RUN_WIZARD_STEP_KEY, String(firstRunWizardStep));
+      }
+    } catch { /* Keep setup progress in memory when storage is unavailable. */ }
+  }, [firstRunWizardOpen, firstRunWizardStep]);
   function dismissFirstRunWizard() {
     try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
     setFirstRunWizardOpen(false);
