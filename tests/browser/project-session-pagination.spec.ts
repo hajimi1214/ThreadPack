@@ -573,6 +573,12 @@ test('memory source selectors paginate independently and retain full historical 
     await expect(contextSelect.locator('option')).toHaveCount(3);
     await expect(evidenceSearch).toHaveValue('Saved pagination conversation 104');
     await expect(evidenceSelect).toHaveValue(oldSessionId);
+
+    await contextSearch.fill('no matching source title');
+    const contextPicker = contextSearch.locator('xpath=../..');
+    await expect(contextPicker.getByText(english.memoryAINoSessionMatches, { exact: true })).toBeVisible();
+    await contextSearch.fill('');
+    await expectMemoryPickerPage(contextSelect, contextNavigation, 'en', 0, 4, 30);
   });
 
   await test.step('a failed context source read can retry without losing picker state', async () => {

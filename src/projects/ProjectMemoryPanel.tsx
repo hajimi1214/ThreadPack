@@ -193,6 +193,9 @@ function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelected
         .replace('{end}', number.format(currentPage * PROJECT_MEMORY_SESSION_PAGE_SIZE + visible.length))
         .replace('{total}', number.format(total))}
     </div>
+    {result && query.trim() && total === 0 && <p className="memory-source-session-range memory-wide" role="status" aria-live="polite">
+      {t.memoryAINoSessionMatches}
+    </p>}
     {pageCount > 1 && <nav className="memory-source-session-pagination memory-wide" aria-label={paginationLabel}>
       <button type="button" className="button secondary small" disabled={disabled || read.loading || currentPage === 0}
         onClick={() => setPage(currentPage - 1)}>{t.prev}</button>
