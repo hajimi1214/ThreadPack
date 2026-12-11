@@ -1800,8 +1800,13 @@ test('project records stay isolated and deleting a project removes its history',
   await dialog.getByLabel('Project name', { exact: true }).first().fill('Project Beta');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
   await expect(dialog.getByText('No conversations saved in this project.', { exact: true })).toBeVisible();
-  await dialog.getByLabel('Search project history…', { exact: true }).fill('PROJECT_ALPHA_PRIVATE_MARKER');
+  const historySearch = dialog.getByLabel('Search project history…', { exact: true });
+  await historySearch.fill('PROJECT_ALPHA_PRIVATE_MARKER');
   await expect(dialog.locator('.project-session-item')).toHaveCount(0);
+  const clearHistorySearch = dialog.getByRole('button', { name: 'Clear filters', exact: true });
+  await clearHistorySearch.click();
+  await expect(historySearch).toHaveValue('');
+  await expect(historySearch).toBeFocused();
 
   await dialog.getByRole('button', { name: 'Delete project', exact: true }).click();
   await dialog.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();

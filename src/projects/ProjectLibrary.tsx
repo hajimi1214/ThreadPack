@@ -200,6 +200,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectDetailsConflict, setProjectDetailsConflict] = useState(false);
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
   const projectSearchInput = useRef<HTMLInputElement>(null);
+  const sessionSearchInput = useRef<HTMLInputElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
   const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -2522,13 +2523,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}
           onRequestTaskClaimRelease={beginTaskClaimRelease}
           onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
-        <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
+        <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input ref={sessionSearchInput} type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {sessionsLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}
         {sessionsFailed && <div className="project-error project-session-read-error" role="alert"><p>{t.projectSessionLoadFailed}</p><button className="button secondary small" disabled={!!busy} onClick={() => setSessionReadVersion(value => value + 1)}>{t.projectSessionRetry}</button></div>}
         {sessionsReady && !sessions.length && <div className="project-empty-state">
           <p className="project-empty">{query ? t.projectNoMatches : t.projectNoSessions}</p>
-          {query && <button type="button" className="text-button" onClick={() => changeSessionQuery('')}>{t.clearFilters}</button>}
+          {query && <button type="button" className="text-button" onClick={() => { changeSessionQuery(''); requestAnimationFrame(() => sessionSearchInput.current?.focus()); }}>{t.clearFilters}</button>}
           {!query && !activeSession && <><p className="project-empty-next-step">{t.projectNoSessionsNextStep}</p><button className="text-button" onClick={close}>{t.projectReturnToWorkbench}</button></>}
         </div>}
         <div className="project-session-list" aria-busy={sessionsLoading}>{sessions.map(session => <article key={session.id} className="project-session-item" data-session-id={session.id}><div className="project-session-copy"><strong>{session.title || session.sourceName}</strong><small>{session.platform} · {session.messageCount.toLocaleString()} · {t.projectVersion} {session.currentVersion} · {formatDate(session.updatedAt)}</small>{session.matchedText && <small>{t.projectTextMatch}</small>}</div><button className="button secondary small" disabled={!!busy} onClick={() => openSavedSession(session.id)}>{t.projectOpenSession}</button><button className="icon-button muted" aria-label={t.projectHistory} title={t.projectHistory} disabled={!!busy} onClick={() => setHistorySessionId(historySessionId === session.id ? '' : session.id)}><Clock3 size={15} /></button></article>)}</div>
