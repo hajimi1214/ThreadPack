@@ -23,6 +23,7 @@ import { buildProjectContextPackage } from './memory-export';
 import { buildDecisionRegisterExport } from './decision-register-export';
 import { buildDecisionRegisterMarkdown } from './decision-register-markdown';
 import { buildTaskRegisterExport } from './task-register-export';
+import { buildTaskRegisterMarkdown } from './task-register-markdown';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
@@ -1441,6 +1442,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     notifyWhileMounted(t.projectTaskWorkbenchDownloaded);
   }
 
+  function downloadTaskRegisterMarkdown() {
+    if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
+    const contents = buildTaskRegisterMarkdown({
+      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+    });
+    const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = 'threadpack-tasks.md';
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notifyWhileMounted(t.projectTaskWorkbenchDownloaded);
+  }
+
   async function currentContextSources(context: ReturnType<typeof generateProjectContext>, projectId: string,
     generationSnapshot = contextSessionSnapshot.current) {
     const citationIds = citedSessionIds(context.projectedFacts);
@@ -1740,6 +1754,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {recordWorkbenchCategory === 'task' && <button type="button" className="button secondary small"
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadTaskRegister}>
         <Download size={13} />{t.projectTaskWorkbenchDownload}
+      </button>}
+      {recordWorkbenchCategory === 'task' && <button type="button" className="button secondary small"
+        disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadTaskRegisterMarkdown}>
+        <Download size={13} />{t.projectTaskWorkbenchDownloadMarkdown}
       </button>}
       {recordWorkbenchCategory === 'task' && canCoordinateTaskClaims && <label className="project-task-claim-duration">
         <span>{t.projectTaskClaimDuration}</span>
