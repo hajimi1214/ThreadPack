@@ -586,6 +586,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustReadFai
   projectDiagnosticInboxFilesGuidance: 'Usa un navegador compatible con el acceso a archivos de la bandeja de entrada u otro flujo de archivos compatible.',
   projectDiagnosticStorageEstimateGuidance: 'El navegador no pudo estimar el almacenamiento; esto por sí solo no significa que se hayan perdido datos.',
   projectUpdateRejectionNote: 'Motivo del rechazo (opcional)', projectUpdateRejectConfirm: 'Rechazar propuesta',
+  projectUpdatePreviousRejectionReason: 'Motivo del rechazo anterior',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { ProjectUpdateProposal } from '../src/projects/memory-types';
 import {
   filterProjectUpdateHistory,
+  latestProjectUpdateRejectionNote,
   paginateProjectUpdateHistory,
   PROJECT_UPDATE_HISTORY_PAGE_SIZE,
   searchProjectUpdateHistory,
@@ -39,6 +40,18 @@ function proposal(id: string, status: ProjectUpdateProposal['status'], fields: P
     createdAt: 1,
     ...fields,
   };
+}
+
+function reopenedHistory(...reviewNotes: Array<string | undefined>): ProjectUpdateProposal['auditHistory'] {
+  const snapshot = { category: 'decision' as const, topic: 'Retention', statement: 'Keep logs.', evidenceReference: '', evidenceQuote: '' };
+  return reviewNotes.flatMap((reviewNote, index) => {
+    const changedAt = index * 2 + 2;
+    return [
+      { action: 'rejected' as const, actor: 'user' as const, status: 'rejected' as const, changedAt,
+        ...(reviewNote === undefined ? {} : { reviewNote }), snapshot },
+      { action: 'review-reopened' as const, actor: 'user' as const, status: 'pending' as const, changedAt: changedAt + 1, snapshot },
+    ];
+  });
 }
 
 test('history search excludes pending and reviewing proposals while preserving completed records', () => {
@@ -112,6 +125,22 @@ test('history search includes visible status, audit action, actor, task links an
   assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateAccept, 'zh', historyLabels('zh')), [historical]);
   assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateActorClient, 'zh', historyLabels('zh')), [historical]);
   assert.deepEqual(searchProjectUpdateHistory([historical], dictionary('zh').projectUpdateHistoryFilterRevoked, 'zh', historyLabels('zh')), [historical]);
+});
+
+test('reopened proposal exposes the most recent rejection reason', () => {
+  const reopened = proposal('reopened', 'pending', {
+    auditHistory: reopenedHistory('Earlier reason.', 'Latest reason.'),
+  });
+
+  assert.equal(latestProjectUpdateRejectionNote(reopened), 'Latest reason.');
+});
+
+test('latest rejection without a reason does not fall back to an older reason', () => {
+  const reopened = proposal('reopened', 'pending', {
+    auditHistory: reopenedHistory('Earlier reason.', undefined),
+  });
+
+  assert.equal(latestProjectUpdateRejectionNote(reopened), undefined);
 });
 
 test('history search trims, NFKC-normalizes and case-folds the query without reordering results', () => {

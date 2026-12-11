@@ -15,7 +15,7 @@ import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, Pr
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
 import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
-import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
+import { filterProjectUpdateHistory, latestProjectUpdateRejectionNote, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import { rebaseProjectDetails } from './project-details-conflict';
 import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
@@ -2505,7 +2505,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {scopedProposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>
-          {scopedProposals.filter(proposal => proposal.status === 'pending').map(proposal => <article className="project-update-item" key={proposal.id} data-proposal-id={proposal.id}>
+          {scopedProposals.filter(proposal => proposal.status === 'pending').map(proposal => {
+            const previousRejectionNote = latestProjectUpdateRejectionNote(proposal);
+            return <article className="project-update-item" key={proposal.id} data-proposal-id={proposal.id}>
             <div>
               {editingProposalId === proposal.id ? <div className="project-update-edit">
                 <label><span>{t.memoryCategory}</span><select value={editingProposalCategory} onChange={event => setEditingProposalCategory(event.target.value as ProjectUpdateProposal['category'])}>{['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'].map(category => <option key={category} value={category}>{category}</option>)}</select></label>
@@ -2531,6 +2533,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                     onClick={() => reviewProposal(proposal, 'rejected', proposalRejection.note)}>{t.projectUpdateRejectConfirm}</button>
                 </div>}
               </>}
+              {previousRejectionNote && <p><strong>{t.projectUpdatePreviousRejectionReason}:</strong> {previousRejectionNote}</p>}
             </div>
             <div>
               {!(proposalRejection?.projectId === proposal.projectId && proposalRejection.proposalId === proposal.id) && <>
@@ -2543,7 +2546,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {proposalRejection?.projectId === proposal.projectId && proposalRejection.proposalId === proposal.id ? t.cancel : <><X size={12} />{t.projectUpdateReject}</>}
               </button>
             </div>
-          </article>)}
+            </article>;
+          })}
         </section>}
         {!!proposalHistoryRowsAll.length && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>

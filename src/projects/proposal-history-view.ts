@@ -7,6 +7,14 @@ export function filterProjectUpdateHistory(proposals: ProjectUpdateProposal[], s
     && (status === 'all' || proposal.status === status));
 }
 
+export function latestProjectUpdateRejectionNote(proposal: ProjectUpdateProposal): string | undefined {
+  for (let index = proposal.auditHistory.length - 1; index >= 0; index -= 1) {
+    const entry = proposal.auditHistory[index]!;
+    if (entry.action === 'rejected') return entry.reviewNote;
+  }
+  return undefined;
+}
+
 export function searchProjectUpdateHistory(proposals: ProjectUpdateProposal[], query: string, locale: string, labels: {
   actions: Record<ProjectUpdateAction, string>; actorUser: string; actorClient: string;
   statuses: Record<'accepted' | 'rejected' | 'revoked', string>;
