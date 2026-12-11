@@ -52,6 +52,23 @@ async function importBackup(page: Page, dialog: Locator, name: string, contents:
   await restoreButton.click();
 }
 
+test('creating a project with the current conversation saves and selects that project', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'create-from-current-session.json', 'Create the project from this imported conversation.');
+  const dialog = await openProjects(page);
+  const projectName = 'Conversation starter project';
+  await dialog.getByLabel('Project name', { exact: true }).fill(projectName);
+  await dialog.getByRole('button', { name: 'Create project with current conversation', exact: true }).click();
+
+  const createdProject = dialog.locator('.project-list-item').filter({ hasText: projectName });
+  await expect(createdProject).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText(projectName);
+  const savedSession = dialog.locator('.project-session-item');
+  await expect(savedSession).toHaveCount(1);
+  await expect(savedSession).toContainText('Durable project history');
+  await expect(savedSession.locator('.project-session-copy small')).toContainText(/·\s*1\s*·\s*Version 1\s*·/);
+});
+
 test('a failed initial project-list read does not offer first-project setup and can be retried', async ({ page }) => {
   await page.goto('/');
   let dialog = await openProjects(page);

@@ -1029,10 +1029,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         || fresh.importantNotes !== draft.baseline.importantNotes;
 
       if (dirty) {
-        const conflict = changedElsewhere;
-        projectDetailsDrafts.current.set(projectId, { ...draft, conflict });
+        const rebased = rebaseProjectDetails({ baseline: draft.baseline, draft: draft.values, latest: fresh });
+        const conflict = rebased.conflictFields.length > 0;
+        const values = conflict ? draft.values : rebased.values;
+        const baseline = conflict ? draft.baseline : fresh;
+        projectDetailsDrafts.current.set(projectId, { values, baseline, conflict });
         if (currentProjectId === projectId && projectDetailsBaselineProjectId.current === projectId) {
           setProjectDetailsConflict(conflict);
+          if (!conflict) {
+            setProjectName(values.name);
+            setSummary(values.summary);
+            setImportantNotes(values.importantNotes);
+            projectDetailsBaseline.current = fresh;
+            if (changedElsewhere) notify(t.projectDetailsRebased);
+          }
         }
       } else {
         projectDetailsDrafts.current.set(projectId, { values: fresh, baseline: fresh, conflict: false });
@@ -1288,21 +1298,33 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setSessionReadVersion(value => value + 1);
   }
 
-  function create() {
-    if (projectsLoading || projectsReadFailed) return;
+  function create(withCurrentSession = false) {
+    if (projectsLoading || projectsReadFailed || (withCurrentSession && !activeSession)) return;
     void run('create', async () => {
       const wasFirstProject = firstProjectSetup;
       const initialDetails = projects.length === 0 || newSummary || newImportantNotes
         ? { summary: newSummary, importantNotes: newImportantNotes }
         : undefined;
+      const sessionSnapshot = withCurrentSession && activeSession
+        ? await readActiveSession(activeSession.conversationId) : undefined;
       const project = await createProject(newName, initialDetails);
       setNewName('');
       setNewSummary('');
       setNewImportantNotes('');
       if (projectCreateDetails.current) projectCreateDetails.current.open = false;
       if (wasFirstProject) setInitialSetupProjectId(project.id);
+      if (sessionSnapshot) {
+        try {
+          await saveProjectSession(project.id, sessionSnapshot);
+        } catch {
+          await refreshProjects(project.id).catch(() => {});
+          notify(t.projectCreated);
+          setError(t.projectCreatedSessionSaveFailed);
+          return;
+        }
+      }
       await refreshProjects(project.id);
-      notify(t.projectCreated);
+      notify(sessionSnapshot ? t.projectCreatedWithSession : t.projectCreated);
     });
   }
 
@@ -2270,9 +2292,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <label><span>{t.projectStatus}</span><textarea value={newSummary} maxLength={10_000} rows={2} onChange={event => setNewSummary(event.target.value)} /></label>
         <label><span>{t.projectImportantNotes}</span><textarea value={newImportantNotes} maxLength={20_000} rows={3} onChange={event => setNewImportantNotes(event.target.value)} /></label>
       </div>
-      <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button>
+      <div className="project-first-setup-actions">
+        <button className="button primary small" disabled={!!busy || !newName.trim()} onClick={() => create()}><FolderPlus size={14} />{t.projectCreate}</button>
+        {activeSession && <button className="button secondary small" disabled={!!busy || !newName.trim()}
+          onClick={() => create(true)}><Archive size={14} />{t.projectCreateWithCurrentConversation}</button>}
+      </div>
     </section> : !projectsLoading && !projectsReadFailed && <>
-      <div className="project-create-row"><label><span>{t.projectName}</span><input ref={projectCreateNameInput} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={create}><FolderPlus size={14} />{t.projectCreate}</button></div>
+      <div className="project-create-row"><label><span>{t.projectName}</span><input ref={projectCreateNameInput} value={newName} maxLength={100} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && newName.trim()) create(); }} /></label><button className="button primary small" disabled={!!busy || !newName.trim()} onClick={() => create()}><FolderPlus size={14} />{t.projectCreate}</button>
+        {activeSession && <button className="button secondary small" disabled={!!busy || !newName.trim()}
+          onClick={() => create(true)}><Archive size={14} />{t.projectCreateWithCurrentConversation}</button>}</div>
       <details ref={projectCreateDetails} className="project-create-details">
         <summary>{t.projectCreateOptionalDetails}</summary>
         <div className="project-fields">
