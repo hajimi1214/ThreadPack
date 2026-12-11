@@ -641,11 +641,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setBrowseConflictsOnly(true);
   }
 
-  function showAllMemories() {
+  function showAllMemories(restoreSearchFocus = false) {
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseConflictsOnly(false);
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false), page: 0 });
-    requestAnimationFrame(() => browseSearchInput.current?.focus());
+    if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
   }
 
   function showSavedAIProposals() {
@@ -1703,7 +1703,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
-        {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
+        {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={() => showAllMemories(true)}>{t.memoryBrowseAll}</button>}
       </div>
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
       <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
