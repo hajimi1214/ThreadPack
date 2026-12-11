@@ -1470,6 +1470,7 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await expect(task).toBeVisible();
   await expect(task.locator('.memory-task-progress')).toContainText('In progress');
   await expect(task.locator('.memory-status')).toContainText('Needs review');
+  await expect(workbench.getByRole('button', { name: 'Current tasks', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await setupLocalProjectTrust(page, dialog);
   await task.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
@@ -1478,6 +1479,27 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await expect(confirmedTask.locator('.memory-task-progress')).toContainText('In progress');
   await expect(confirmedTask).toContainText('Signed by this project’s local trusted key');
   await expect(confirmedTask).not.toContainText('authenticated client identity');
+
+  await memory.getByRole('button', { name: 'Add task', exact: true }).click();
+  const rejectionForm = memory.locator('.memory-form');
+  await rejectionForm.locator('input').nth(0).fill('Retire obsolete demo task');
+  await rejectionForm.locator('textarea').nth(0).fill('This demo task should remain in history after rejection.');
+  await rejectionForm.locator('select').nth(1).selectOption('not-started');
+  await rejectionForm.locator('select').nth(2).selectOption('user');
+  await rejectionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const rejectionCandidate = memory.locator('.memory-fact').filter({ hasText: 'This demo task should remain in history after rejection.' });
+  await expect(rejectionCandidate.locator('.memory-status')).toContainText('Needs review');
+  await rejectionCandidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectionCandidate.getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  const rejectedTask = memory.locator('.memory-fact.rejected').filter({ hasText: 'This demo task should remain in history after rejection.' });
+  await expect(rejectedTask).toHaveCount(0);
+  await workbench.getByRole('button', { name: 'Task history', exact: true }).click();
+  await expect(rejectedTask).toBeVisible();
+  await expect(confirmedTask).toHaveCount(0);
+  await workbench.getByRole('button', { name: 'Current tasks', exact: true }).click();
+  await expect(confirmedTask).toBeVisible();
+  await expect(rejectedTask).toHaveCount(0);
   await expect(dialog.getByTestId('project-task-claims-empty')).toBeVisible();
 });
 

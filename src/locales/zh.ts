@@ -339,7 +339,7 @@ const zh: Record<TranslationKey, string> = {
   projectTaskClaimsPagination: '任务认领分页', projectTaskClaimsPage: '第 {page} 页，共 {pages} 页',
   projectWorking: '正在更新项目库…',
   projectMemoryTitle: '项目记忆', projectMemoryHint: '带来源的事实、审查状态、冲突和任务进度。',
-  projectTaskWorkbenchTitle: '项目任务', projectTaskWorkbenchHint: '在同一处查看任务进度与事实审查状态。新任务仍需明确审查后才能确认。', projectTaskWorkbenchOpen: '任务', projectTaskWorkbenchBack: '全部记忆', projectTaskWorkbenchAdd: '添加任务', projectTaskWorkbenchLifecycle: '任务沿用项目记忆审查生命周期。认领租约用于协调工作，不验证客户端身份。', projectTaskWorkbenchCount: '已记录 {count} 个任务',
+  projectTaskWorkbenchTitle: '项目任务', projectTaskWorkbenchHint: '在同一处查看任务进度与事实审查状态。新任务仍需明确审查后才能确认。', projectTaskWorkbenchOpen: '任务', projectTaskWorkbenchBack: '全部记忆', projectTaskWorkbenchAdd: '添加任务', projectTaskWorkbenchLifecycle: '任务沿用项目记忆审查生命周期。认领租约用于协调工作，不验证客户端身份。', projectTaskWorkbenchView: '任务视图', projectTaskWorkbenchCurrent: '当前任务', projectTaskWorkbenchHistory: '任务历史', projectTaskWorkbenchCount: '当前视图共 {count} 个任务',
   projectMemoryAdd: '添加事实', projectMemoryEmpty: '还没有记录项目事实。',
   memoryLoadFailed: '无法读取项目记忆。', memoryEvidenceFailed: '无法读取所选证据。',
   memorySaveFailed: '无法保存这条项目记忆。', memoryContextFailed: '无法生成项目上下文。',
