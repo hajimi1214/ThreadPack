@@ -272,6 +272,8 @@ const ja: Record<TranslationKey, string> = {
   mcpActivityClientInitialized: 'クライアントの初期化完了を確認', mcpActivityRequest: 'MCP リクエストを確認', mcpActivityToolCall: 'ツール呼び出しを確認',
   mcpActivityServerStarted: 'サーバー起動イベントを確認', mcpActivityServerStopped: 'サーバー停止イベントを確認',
   mcpActivityRecentEvents: '最近のイベント', mcpActivityEarlierEventsOmitted: '最新の 50 件のみを表示しています。それ以前のイベントは省略されました。',
+  mcpActivityDownloadSummary: 'サニタイズ済みのアクティビティ概要をダウンロード', mcpActivityDownloadStarted: 'アクティビティ概要のダウンロードを開始しました。',
+  mcpActivityDownloadFailed: 'アクティビティ概要をダウンロードできませんでした。もう一度お試しください。',
   projectBackupImport: 'バックアップを復元', projectBackupExport: 'バックアップをダウンロード',
   projectBackupExported: 'プロジェクトのバックアップをダウンロードしました。', projectBackupRestored: 'バックアップを別のプロジェクトとして復元しました。', projectBackupRestoreResumed: '中断した復元を再開して完了しました。', projectBackupAlreadyImported: 'このバックアップはすでにインポートされています。現在のデータを置き換えず、既存のプロジェクトを開きました。',
   projectBackupCompletionTitle: 'バックアップの取り込み結果', projectBackupCompletionRestored: 'バックアップの検証が完了し、別のプロジェクトとして復元されました。', projectBackupCompletionResumed: '中断した復元を再開して完了しました。', projectBackupCompletionAlreadyImported: 'このバックアップはすでに取り込まれています。現在のデータを置き換えず、既存のプロジェクトを開きました。', projectBackupCompletionVersion: '移行経路', projectBackupCompletionVersionPath: 'v{source} → v{target}', projectBackupCompletionManifestVerified: 'すべてのレコードと v9 マニフェストを検証しました。', projectBackupCompletionLegacyValidated: '取り込み時にすべてのレコードを検証しました。この旧形式に v9 マニフェストはありません。', projectBackupCompletionTrust: '取り込まれた確認とライフサイクル署名は、この端末では未信頼のままです。署名履歴を検証するにはプロジェクトを再信頼してください。', projectBackupCompletionDismiss: '結果を閉じる', projectBackupCompletionShow: '前回の結果を再表示',

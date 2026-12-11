@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
-import { parseMcpConnectionLogDetails, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
+import { parseMcpConnectionLogDetails, serializeMcpConnectionLogActivitySummary, MAX_MCP_CONNECTION_LOG_VIEW_BYTES } from './mcp-connection-log-view';
 import type { McpConnectionLogEvent, McpConnectionLogEventCounts, McpConnectionLogRecentEvent, McpObservedActivity } from './mcp-connection-log-view';
 
 interface Props {
@@ -17,6 +17,7 @@ type ViewState =
     eventCounts: McpConnectionLogEventCounts;
     recentEvents: McpConnectionLogRecentEvent[];
     hasEarlierEvents: boolean;
+    summaryJson: string;
   });
 
 const activityLabels: Record<McpConnectionLogEvent, TranslationKey> = {
@@ -34,6 +35,7 @@ const eventOrder: McpConnectionLogEvent[] = [
 
 export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [view, setView] = useState<ViewState>({ state: 'idle' });
+  const [downloadFeedback, setDownloadFeedback] = useState<'started' | 'failed' | null>(null);
   const selectionVersion = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const dateFormatter = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' });
@@ -44,6 +46,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     if (!file) return;
 
     const currentVersion = ++selectionVersion.current;
+    setDownloadFeedback(null);
     if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {
       setView({ state: 'too-large' });
       return;
@@ -55,11 +58,32 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       if (selectionVersion.current !== currentVersion) return;
       const result = parseMcpConnectionLogDetails(bytes);
       if (selectionVersion.current === currentVersion) setView({ ...result.activity, filename: file.name,
-        eventCounts: result.eventCounts, recentEvents: result.recentEvents, hasEarlierEvents: result.hasEarlierEvents });
+        eventCounts: result.eventCounts, recentEvents: result.recentEvents, hasEarlierEvents: result.hasEarlierEvents,
+        summaryJson: serializeMcpConnectionLogActivitySummary(result) });
     } catch (error) {
       if (selectionVersion.current === currentVersion) {
         setView({ state: error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid' });
       }
+    }
+  }
+
+  function downloadSummary() {
+    if (!('summaryJson' in view)) return;
+    let objectUrl: string | undefined;
+    let anchor: HTMLAnchorElement | undefined;
+    try {
+      objectUrl = URL.createObjectURL(new Blob([view.summaryJson], { type: 'application/json;charset=utf-8' }));
+      anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = 'threadpack-mcp-activity-summary.json';
+      document.body.append(anchor);
+      anchor.click();
+      setDownloadFeedback('started');
+    } catch {
+      setDownloadFeedback('failed');
+    } finally {
+      anchor?.remove();
+      if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl!), 1500);
     }
   }
 
@@ -75,13 +99,19 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {view.state !== 'idle' && <button type="button" className="button secondary small" onClick={() => {
       ++selectionVersion.current;
       setView({ state: 'idle' });
+      setDownloadFeedback(null);
       if (fileInput.current) fileInput.current.value = '';
       fileInput.current?.focus();
     }}>{t.mcpActivityClearLog}</button>}
+    {'summaryJson' in view && <button type="button" className="button secondary small" onClick={downloadSummary}>
+      {t.mcpActivityDownloadSummary}
+    </button>}
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
       {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
       {view.state === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
       {view.state === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
+      {downloadFeedback === 'started' && <p>{t.mcpActivityDownloadStarted}</p>}
+      {downloadFeedback === 'failed' && <p>{t.mcpActivityDownloadFailed}</p>}
       {(view.state === 'empty' || view.state === 'no-client-activity') && <p>{view.state === 'empty' ? t.mcpActivityEmpty : t.mcpActivityNone}</p>}
       {view.state === 'activity' && <div>
         <strong>{t[activityLabels[view.event]]}</strong>

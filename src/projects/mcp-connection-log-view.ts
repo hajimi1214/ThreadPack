@@ -25,6 +25,45 @@ export interface McpConnectionLogDetails {
   hasEarlierEvents: boolean;
 }
 
+export function serializeMcpConnectionLogActivitySummary(details: McpConnectionLogDetails): string {
+  const { activity } = details;
+  const safeActivity: McpObservedActivity = activity.state === 'empty'
+    ? { state: 'empty' }
+    : activity.state === 'no-client-activity'
+      ? {
+        state: 'no-client-activity',
+        ...(activity.serverLifecycle && { serverLifecycle: {
+          event: activity.serverLifecycle.event,
+          timestamp: activity.serverLifecycle.timestamp,
+        } }),
+      }
+      : {
+        state: 'activity',
+        event: activity.event,
+        timestamp: activity.timestamp,
+        ...(activity.serverLifecycle && { serverLifecycle: {
+          event: activity.serverLifecycle.event,
+          timestamp: activity.serverLifecycle.timestamp,
+        } }),
+      };
+
+  return `${JSON.stringify({
+    format: 'threadpack_mcp_activity_summary',
+    version: 1,
+    activity: safeActivity,
+    eventCounts: {
+      server_started: details.eventCounts.server_started,
+      client_initialize_received: details.eventCounts.client_initialize_received,
+      client_initialized: details.eventCounts.client_initialized,
+      rpc_request: details.eventCounts.rpc_request,
+      tool_call: details.eventCounts.tool_call,
+      server_stopped: details.eventCounts.server_stopped,
+    },
+    recentEvents: details.recentEvents.map(({ event, timestamp }) => ({ event, timestamp })),
+    hasEarlierEvents: details.hasEarlierEvents,
+  }, null, 2)}\n`;
+}
+
 const LOG_FORMAT = 'threadpack_mcp_connection_log';
 const LOG_EVENTS = new Set<McpConnectionLogEvent>([
   'server_started', 'client_initialize_received', 'client_initialized', 'rpc_request', 'tool_call', 'server_stopped',
