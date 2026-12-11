@@ -153,6 +153,13 @@ function prepareCandidate() {
 
   const artifacts = [
     { input: 'dist/index.html', name: `ThreadPack-${version}.html` },
+    // The candidate can be opened over loopback HTTP, so keep the worker's full app shell beside it.
+    { input: 'dist/index.html', name: 'index.html' },
+    { input: 'dist/sw.js', name: 'sw.js' },
+    { input: 'dist/import-guide.html', name: 'import-guide.html' },
+    { input: 'dist/manifest.webmanifest', name: 'manifest.webmanifest' },
+    { input: 'dist/icons/icon-192.png', name: 'icons/icon-192.png' },
+    { input: 'dist/icons/icon-512.png', name: 'icons/icon-512.png' },
     { input: 'dist-cli/threadpack.mjs', name: `threadpack-${version}.mjs` },
     { input: 'LICENSE', name: 'LICENSE.txt' },
     { input: 'public/third-party-licenses.txt', name: 'third-party-licenses.txt' },
@@ -172,7 +179,11 @@ function prepareCandidate() {
     if (error.code === 'EEXIST') fail('The candidate directory already exists and will not be overwritten.');
     throw error;
   }
-  const writeExclusive = (name, bytes) => writeFileSync(join(root, output, name), bytes, { flag: 'wx' });
+  const writeExclusive = (name, bytes) => {
+    const parent = name.includes('/') ? `${output}/${name.slice(0, name.lastIndexOf('/'))}` : output;
+    ensureDirectory(parent);
+    writeFileSync(join(root, output, name), bytes, { flag: 'wx' });
+  };
   for (const artifact of [...artifacts, archive]) writeExclusive(artifact.name, artifact.content);
   const verifyOutputs = () => {
     for (const file of files) {

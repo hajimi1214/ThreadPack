@@ -44,8 +44,13 @@ async function fixture(mode = 'success') {
     writeFile(join(root, 'public/third-party-licenses.txt'), 'Synthetic notices.\n'),
     writeFile(join(root, 'scripts/build-fixture.mjs'), `import { mkdirSync, writeFileSync } from 'node:fs';
       ${mode === 'fail' ? 'process.exit(7);' : ''}
-      mkdirSync('dist', { recursive: true }); mkdirSync('dist-cli', { recursive: true });
+      mkdirSync('dist/icons', { recursive: true }); mkdirSync('dist-cli', { recursive: true });
       writeFileSync('dist/index.html', '<!doctype html><p>Synthetic product output.</p>');
+      writeFileSync('dist/sw.js', "const SHELL_URLS = ['./', './index.html', './import-guide.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './third-party-licenses.txt'];");
+      writeFileSync('dist/import-guide.html', '<!doctype html><p>Synthetic import guide.</p>');
+      writeFileSync('dist/manifest.webmanifest', '{\"start_url\":\"./\"}');
+      writeFileSync('dist/icons/icon-192.png', 'synthetic icon 192');
+      writeFileSync('dist/icons/icon-512.png', 'synthetic icon 512');
       writeFileSync('dist-cli/threadpack.mjs', 'console.log("synthetic CLI");');
       ${mode === 'mutate-source' ? 'writeFileSync("src/index.ts", "changed during build");' : ''}
       console.log('Synthetic fixture build only.');\n`),
@@ -122,8 +127,19 @@ test('candidate packaging binds exact committed source and artifact bytes while 
     assert.equal(bytes.length, input.bytes);
     assert.equal(digest(bytes), input.sha256);
   }
-  assert.equal(manifest.files.length, 6);
+  assert.equal(manifest.files.length, 12);
   assert.ok(manifest.files.some(file => file.name === 'README.txt'));
+  for (const file of ['index.html', 'sw.js', 'import-guide.html', 'manifest.webmanifest',
+    'icons/icon-192.png', 'icons/icon-512.png']) {
+    assert.ok(manifest.files.some(entry => entry.name === file), `Offline app shell artifact missing: ${file}`);
+  }
+  const offlineShell = await readFile(join(output, 'sw.js'), 'utf8');
+  for (const file of ['index.html', 'import-guide.html', 'manifest.webmanifest', 'icons/icon-192.png',
+    'icons/icon-512.png', 'third-party-licenses.txt']) {
+    assert.ok(await readFile(join(output, file)), `Offline worker target missing: ${file}`);
+    assert.ok(offlineShell.includes(file), `Offline worker does not declare ${file}`);
+  }
+  assert.deepEqual(await readFile(join(output, 'index.html')), await readFile(join(output, 'ThreadPack-0.0.0.html')));
   const readme = await readFile(join(output, 'README.txt'), 'utf8');
   assert.match(readme, /INCOMPLETE/);
   assert.match(readme, /file:\/\/ mode is NOT VERIFIED/);
@@ -140,13 +156,14 @@ test('candidate packaging binds exact committed source and artifact bytes while 
   assert.ok(archivedPaths.includes('ThreadPack-0.0.0/docs/release/candidate-quickstart.txt'));
   assert.ok(archivedPaths.every(path => !path.includes('trace.zip') && !path.includes('release/candidates/')));
   const checksums = (await readFile(join(output, 'SHA256SUMS.txt'), 'utf8')).trim().split('\n');
-  assert.equal(checksums.length, 7);
+  assert.equal(checksums.length, 13);
   for (const line of checksums) {
     const [hash, name] = line.split('  ');
     assert.ok(name);
     assert.equal(digest(await readFile(join(output, name))), hash);
   }
-  assert.deepEqual((await readdir(output)).sort(), [...manifest.files.map(file => file.name), 'candidate-manifest.json', 'SHA256SUMS.txt'].sort());
+  const topLevel = [...new Set(manifest.files.map(file => file.name.split('/')[0]))];
+  assert.deepEqual((await readdir(output)).sort(), [...topLevel, 'candidate-manifest.json', 'SHA256SUMS.txt'].sort());
   assert.equal(await readFile(join(root, 'docs/trace.zip'), 'utf8'), 'synthetic untracked trace; never package');
   const secondRun = run(root);
   assert.equal(secondRun.status, 1);
