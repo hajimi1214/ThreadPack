@@ -693,6 +693,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }
 
+  function clearTaskClaimsFilters(projectId: string) {
+    setTaskClaimsSearch({ projectId, query: '' });
+    setTaskClaimsStateFilter({ projectId, state: 'all' });
+    setTaskClaimsActiveOnlyProjectIds(current => {
+      const next = new Set(current);
+      next.delete(projectId);
+      return next;
+    });
+    requestAnimationFrame(() => {
+      if (selectedProjectIdRef.current === projectId) taskClaimsSearchInput.current?.focus();
+    });
+  }
+
   function showSharedStatus(scope: ProjectSelectionScope, status: SharedProjectBackupStatus) {
     if (!currentSelection(scope)) return;
     sharedStatusRequestRef.current++;
@@ -2477,17 +2490,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
           {(taskClaimsQuery.trim() || taskClaimsState !== 'all') && visibleTaskClaims.length === 0
             ? <><p role="status" aria-live="polite" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
-              <button type="button" className="text-button" onClick={() => {
-                setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
-                setTaskClaimsStateFilter({ projectId: selectedProject.id, state: 'all' });
-                setTaskClaimsActiveOnlyProjectIds(current => {
-                  const next = new Set(current);
-                  next.delete(selectedProject.id);
-                  return next;
-                });
-                requestAnimationFrame(() => taskClaimsSearchInput.current?.focus());
-              }}>
-                {t.clearFilters}</button></>
+              <button type="button" className="text-button" onClick={() => clearTaskClaimsFilters(selectedProject.id)}>{t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
             : visibleTaskClaims.length === 0 ? <div data-testid="project-task-claims-no-active"><p role="status">{t.projectTaskClaimsNoActive}</p>
               <button type="button" className="text-button" onClick={() => setTaskClaimsActiveOnlyProjectIds(current => {
@@ -2520,6 +2523,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   <button type="button" className="button secondary small" disabled={!!busy} onClick={cancelTaskClaimRelease}>{t.cancel}</button>
                 </div>}
             </article>)}
+          {(taskClaimsQuery.trim() || taskClaimsState !== 'all') && visibleTaskClaims.length > 0
+            && <button type="button" className="text-button" onClick={() => clearTaskClaimsFilters(selectedProject.id)}>{t.clearFilters}</button>}
           {taskClaimsPage.pageCount > 1 && <nav className="project-session-pagination" aria-label={t.projectTaskClaimsPagination}>
             <button className="button secondary small" type="button" disabled={taskClaimsPage.page === 0}
               onClick={() => setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page - 1 })}>{t.prev}</button>

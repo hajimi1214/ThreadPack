@@ -431,6 +431,17 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await library.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(claimSearch).toBeFocused();
   await expect(library.getByLabel('Filter task claims by status', { exact: true })).toHaveValue('all');
+  await claimSearch.fill('codex-local');
+  const claimStatus = library.getByLabel('Filter task claims by status', { exact: true });
+  await claimStatus.selectOption('active');
+  const clearClaimFilters = library.getByRole('button', { name: 'Clear filters', exact: true });
+  await expect(clearClaimFilters).toBeVisible();
+  await expect(coordination.locator('.project-update-item').filter({ hasText: 'codex-local' })).toHaveCount(1);
+  await clearClaimFilters.click();
+  await expect(claimSearch).toHaveValue('');
+  await expect(claimStatus).toHaveValue('all');
+  await expect(claimSearch).toBeFocused();
+  await expect(coordination.locator('.project-update-item').filter({ hasText: 'codex-local' })).toHaveCount(1);
   await library.getByRole('searchbox', { name: 'Search memories', exact: true }).fill('no matching task query');
   await expect(taskFact).toHaveCount(0);
   await library.getByRole('button', { name: 'Clear filters', exact: true }).click();
