@@ -1266,7 +1266,9 @@ test('diagnostics downloads a backup of the selected project', async ({ page }) 
   await expect(backupButton).toBeEnabled();
   const downloadPromise = page.waitForEvent('download');
   await backupButton.click();
-  const backupPath = await (await downloadPromise).path();
+  const backupDownload = await downloadPromise;
+  expect(backupDownload.suggestedFilename()).toBe(`threadpack-project-${selectedProjectId!.slice(0, 8)}-Selected backup project.jsonl`);
+  const backupPath = await backupDownload.path();
   expect(backupPath).toBeTruthy();
   const backupText = await readFile(backupPath!, 'utf8');
   const backupProject = JSON.parse(backupText.split('\n')[0]!) as {
@@ -1530,7 +1532,7 @@ test('an archived project can download its backup without being restored', async
   await expect(archived).toContainText('Archived backup project');
   const download = page.waitForEvent('download');
   await archived.getByRole('button', { name: 'Download backup', exact: true }).click();
-  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}-Archived backup project.jsonl`);
 });
 
 test('a stale archived project restore refreshes the library without a generic error', async ({ page }) => {
@@ -1610,7 +1612,7 @@ test('archived project deletion stays bound to the selected project and offers b
   await expect(confirmation).toBeVisible();
   const download = page.waitForEvent('download');
   await confirmation.getByRole('button', { name: 'Download backup', exact: true }).click();
-  expect((await download).suggestedFilename()).toBe(`threadpack-project-${alphaId!.slice(0, 8)}.jsonl`);
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${alphaId!.slice(0, 8)}-Archived delete alpha.jsonl`);
   await expect(confirmation).toBeVisible();
   await expect(archivedAlpha).toBeVisible();
   await expect(archivedBeta).toBeVisible();
@@ -1814,7 +1816,7 @@ test('delete confirmation offers a backup escape without deleting the project', 
   await expect(confirmation).toBeVisible();
   const download = page.waitForEvent('download');
   await confirmation.getByRole('button', { name: 'Download backup', exact: true }).click();
-  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}.jsonl`);
+  expect((await download).suggestedFilename()).toBe(`threadpack-project-${projectId!.slice(0, 8)}-Backup before delete.jsonl`);
   await expect(confirmation).toBeVisible();
   await expect(dialog.locator(`.project-list-item[data-project-id="${projectId}"]`)).toBeVisible();
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();

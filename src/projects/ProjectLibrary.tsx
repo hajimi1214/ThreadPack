@@ -18,6 +18,7 @@ import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTa
 import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
+import { backupFilenameProjectName } from './backup-filename';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -1695,7 +1696,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `threadpack-project-${projectId.slice(0, 8)}.jsonl`;
+      const projectName = [...projects, ...archivedProjects].find(project => project.id === projectId)?.name ?? '';
+      anchor.download = `threadpack-project-${projectId.slice(0, 8)}-${backupFilenameProjectName(projectName)}.jsonl`;
       document.body.append(anchor); anchor.click(); anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       notify(t.projectBackupExported);
