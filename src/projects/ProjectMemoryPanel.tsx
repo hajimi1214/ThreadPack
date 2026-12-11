@@ -66,8 +66,8 @@ const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked'
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
 function memoryBrowseScopeKey(projectId: string, lang: Lang, query: string, category: MemoryCategory | 'all',
-  status: MemoryStatus | 'all', taskState: TaskState | 'all', conflictsOnly: boolean): string {
-  return JSON.stringify([projectId, lang, query, category, status, taskState, conflictsOnly]);
+  status: MemoryStatus | 'all', taskState: TaskState | 'all', evidenceVersion: 'all' | 'older', conflictsOnly: boolean): string {
+  return JSON.stringify([projectId, lang, query, category, status, taskState, evidenceVersion, conflictsOnly]);
 }
 
 interface SessionChoiceReadState {
@@ -456,6 +456,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseCategory, setBrowseCategory] = useState<MemoryCategory | 'all'>('all');
   const [browseStatus, setBrowseStatus] = useState<MemoryStatus | 'all'>('all');
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
+  const [browseEvidenceVersion, setBrowseEvidenceVersion] = useState<'all' | 'older'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
@@ -547,21 +548,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     (currentTimelinePage + 1) * MEMORY_TIMELINE_PAGE_SIZE);
   // A review candidate without linked conflicts is not part of the conflict queue.
   const conflictingFacts = useMemo(() => projection.currentFacts.filter(fact => fact.conflictsWith.length > 0), [projection]);
-  const hasMemoryBrowseFilters = !!browseQuery.trim() || browseCategory !== 'all' || browseStatus !== 'all' || browseTaskState !== 'all';
+  const evidenceSourceHealthReady = evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready';
+  const browseEvidenceVersionBusy = !evidenceSourceHealthReady;
+  const browseEvidenceVersionUnavailable = browseEvidenceVersion !== 'all' && browseEvidenceVersionBusy;
+  const hasMemoryBrowseFilters = !!browseQuery.trim() || browseCategory !== 'all' || browseStatus !== 'all'
+    || browseTaskState !== 'all' || browseEvidenceVersion !== 'all';
   const visibleMemoryFacts = useMemo(() => {
     const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
     return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
       if (browseCategory !== 'all' && fact.category !== browseCategory) return false;
       if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
       if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
+      if (browseEvidenceVersion === 'older' && (!evidenceSourceHealthReady || !evidenceSourceHealthRead.staleFactIds.has(fact.id))) return false;
       if (!normalizedQuery) return true;
       const evidenceText = fact.evidence.flatMap(evidence => [evidence.reference, evidence.quote, evidence.commit ?? '', evidence.command ?? '']).join('\n');
       const searchableText = `${fact.topic}\n${fact.statement}\n${evidenceText}`.normalize('NFKC').toLocaleLowerCase(lang);
       return searchableText.includes(normalizedQuery);
     });
-  }, [browseCategory, browseConflictsOnly, browseQuery, browseStatus, browseTaskState, conflictingFacts, lang, projectedFacts]);
+  }, [browseCategory, browseConflictsOnly, browseEvidenceVersion, browseQuery, browseStatus, browseTaskState,
+    conflictingFacts, evidenceSourceHealthReady, evidenceSourceHealthRead, lang, projectedFacts]);
   const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
-    browseTaskState, browseConflictsOnly);
+    browseTaskState, browseEvidenceVersion, browseConflictsOnly);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
   const hasActiveMemoryBrowseFilters = hasMemoryBrowseFilters || browseConflictsOnly;
   const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
@@ -661,28 +668,31 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   function showConflictReview(moveFocus = false) {
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all');
     focusConflictFilter.current = moveFocus;
     setBrowseConflictsOnly(true);
   }
 
   function showAllMemories(restoreSearchFocus = false) {
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all');
     setBrowseConflictsOnly(false);
-    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false), page: 0 });
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', 'all', false), page: 0 });
     if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
   }
 
   function showSavedAIProposals() {
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('proposed'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all');
     setBrowseConflictsOnly(false);
-    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'proposed', 'all', false), page: 0 });
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'proposed', 'all', 'all', false), page: 0 });
   }
 
   function showTimelineFact(factId: string) {
     showAllMemories();
     const index = projectedFacts.findIndex(fact => fact.id === factId);
     if (index >= 0) setBrowsePageSelection({
-      scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false),
+      scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', 'all', false),
       page: Math.floor(index / MEMORY_BROWSE_PAGE_SIZE),
     });
     setFocusFactId(factId);
@@ -1741,14 +1751,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label><span>{t.memoryBrowseTaskProgress}</span><select value={browseTaskState} onChange={event => setBrowseTaskState(event.target.value as TaskState | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{taskStates.map(value => <option key={value} value={value}>{taskStateLabel(value, t)}</option>)}
       </select></label>
-      <p className="memory-browse-count" role="status" aria-live="polite">{(browseConflictsOnly ? t.memoryConflictQueueCount : t.memoryBrowseCount)
+      <label aria-busy={browseEvidenceVersionBusy}><span>{t.memoryBrowseEvidenceVersion}</span><select value={browseEvidenceVersion}
+        disabled={browseEvidenceVersionBusy} aria-busy={browseEvidenceVersionBusy}
+        onChange={event => setBrowseEvidenceVersion(event.target.value as 'all' | 'older')}>
+        <option value="all">{t.memoryFilterAll}</option><option value="older">{t.memoryBrowseOlderSessionVersion}</option>
+      </select></label>
+      {browseEvidenceVersionUnavailable
+        ? evidenceSourceHealthRead?.state === 'loading' && <p className="project-memory-loading" role="status">{t.memoryEvidenceSourceLoading}</p>
+        : <p className="memory-browse-count" role="status" aria-live="polite">{(browseConflictsOnly ? t.memoryConflictQueueCount : t.memoryBrowseCount)
         .replace('{shown}', new Intl.NumberFormat(lang).format(visibleBrowseFacts.length))
-        .replace('{total}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))}</p>
+        .replace('{total}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))}</p>}
     </section>}
-    {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
+    {!browseEvidenceVersionUnavailable && !visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
       {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
     </p>}
-    <div className="memory-fact-list">{visibleBrowseFacts.map(fact => {
+    <div className="memory-fact-list">{!browseEvidenceVersionUnavailable && visibleBrowseFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
