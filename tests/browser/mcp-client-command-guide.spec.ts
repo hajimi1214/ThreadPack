@@ -130,7 +130,9 @@ test('client credential command guide is scoped, localized, non-executing and is
       expect(JSON.parse(await argumentsPreview.inputValue())).toEqual({ executable, args: expectedBase });
       expect(await shellPreview.inputValue()).toContain(`& '${executable}'`);
       expect(await shellPreview.inputValue()).toContain(`'--registry=${registryPath}'`);
-      await expect(commandContent.locator('button')).toHaveCount(0);
+      await expect(commandContent.locator('button')).toHaveCount(2);
+      await expect(commandContent.getByRole('button', { name: `${text.copy}: ${text.mcpClientCommandPreview}`, exact: true })).toBeVisible();
+      await expect(commandContent.getByRole('button', { name: `${text.copy}: ${text.mcpClientCommandArguments}`, exact: true })).toBeVisible();
       await expect(commandContent.locator('input')).toHaveCount(0);
       for (const key of ['mcpClientCommandIntro', 'mcpClientCommandFields', 'mcpClientCommandVersion',
         'mcpClientCommandProject', 'mcpClientCommandArgvNote', 'mcpClientCommandGuard',
@@ -227,6 +229,28 @@ test('client credential command guide is scoped, localized, non-executing and is
     await expect(parentCopy).toHaveAttribute('data-state', 'success');
     expect(await page.evaluate(() => (window as unknown as CommandGuideWindow).__commandGuideClipboardWrites)).toEqual([configuration]);
     expect(await readProjectDatabase(page)).toEqual(databaseBeforeCommands);
+
+    await operation.selectOption('list');
+    await shell.selectOption('powershell');
+    const shellCopy = commandContent.getByRole('button', { name: `${copy.copy}: ${copy.mcpClientCommandPreview}`, exact: true });
+    const argumentsCopy = commandContent.getByRole('button', { name: `${copy.copy}: ${copy.mcpClientCommandArguments}`, exact: true });
+    await shellCopy.click();
+    await expect(shellCopy).toHaveAttribute('data-state', 'success');
+    expect(await page.evaluate(() => (window as unknown as CommandGuideWindow).__commandGuideClipboardWrites)).toEqual([
+      configuration, await shellPreview.inputValue(),
+    ]);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async () => { throw new Error('SYNTHETIC_CLIPBOARD_FAILURE'); },
+      } });
+    });
+    await argumentsCopy.click();
+    await expect(argumentsCopy).toHaveAttribute('data-state', 'error');
+    await expect(argumentsPreview).toBeFocused();
+    expect(await argumentsPreview.evaluate(element => {
+      const textarea = element as HTMLTextAreaElement;
+      return textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length;
+    })).toBe(true);
   });
 
   await test.step('project switching resets command selections and all inherited credential fields', async () => {

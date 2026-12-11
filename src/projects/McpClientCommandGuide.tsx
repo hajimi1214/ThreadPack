@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TranslationKey } from '../i18n';
 import { buildMcpClientCommand } from './mcp-client-command';
 import type { McpClientCommandError, McpClientOperation, McpCommandShell } from './mcp-client-command';
@@ -27,9 +27,62 @@ export default function McpClientCommandGuide({ projectId, executable, prefixArg
   allowCandidateUpdates, allowTaskCoordination, t }: Props) {
   const [operation, setOperation] = useState<McpClientOperation>('list');
   const [shell, setShell] = useState<McpCommandShell>('powershell');
+  const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [copyTarget, setCopyTarget] = useState<'shell' | 'argv' | null>(null);
+  const copyGeneration = useRef(0);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const result = useMemo(() => buildMcpClientCommand({ operation, shell, executable, prefixArgs, registryPath,
     clientId, projectId, allowCandidateUpdates, allowTaskCoordination }),
   [operation, shell, executable, prefixArgs, registryPath, clientId, projectId, allowCandidateUpdates, allowTaskCoordination]);
+
+  useEffect(() => {
+    ++copyGeneration.current;
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    copyTimer.current = null;
+    setCopyState('idle');
+    setCopyTarget(null);
+    return () => {
+      ++copyGeneration.current;
+      if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+      copyTimer.current = null;
+    };
+  }, [result]);
+
+  async function copyOutput(target: 'shell' | 'argv', value: string, output: HTMLTextAreaElement) {
+    if (copyState === 'pending' || !value) return;
+    const generation = ++copyGeneration.current;
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    copyTimer.current = null;
+    setCopyTarget(target);
+    setCopyState('pending');
+    try {
+      if (!navigator.clipboard) throw new Error('clipboard-unavailable');
+      await navigator.clipboard.writeText(value);
+      if (generation !== copyGeneration.current) return;
+      setCopyState('success');
+      copyTimer.current = setTimeout(() => {
+        if (generation !== copyGeneration.current) return;
+        copyTimer.current = null;
+        setCopyState('idle');
+        setCopyTarget(null);
+      }, 1800);
+    } catch {
+      if (generation !== copyGeneration.current) return;
+      setCopyState('error');
+      output.focus();
+      output.select();
+    }
+  }
+
+  function copyLabel(target: 'shell' | 'argv') {
+    if (copyTarget !== target) return t.copy;
+    return copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied
+      : copyState === 'error' ? t.mcpSetupManualCopyHint : t.copy;
+  }
+
+  function copyDataState(target: 'shell' | 'argv') {
+    return copyTarget === target ? copyState : 'idle';
+  }
 
   return <details className="mcp-client-command-guide">
     <summary>{t.mcpClientCommandTitle}</summary>
@@ -53,7 +106,17 @@ export default function McpClientCommandGuide({ projectId, executable, prefixArg
       {!result.ok && <p role="status">{t[errorKeys[result.reason]]}</p>}
       {result.ok && result.shellFallback && <p role="status">{t.mcpClientCommandFallback}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpClientCommandPreview}</span><textarea aria-label={t.mcpClientCommandPreview} readOnly wrap="soft" value={result.ok ? result.shellText ?? '' : ''} rows={5} /></label>
+      {result.ok && result.shellText !== null && <button type="button" className="button secondary small" data-state={copyDataState('shell')}
+        aria-label={`${t.copy}: ${t.mcpClientCommandPreview}`} aria-busy={copyTarget === 'shell' && copyState === 'pending'} disabled={copyState === 'pending'} onClick={event => {
+          const output = event.currentTarget.previousElementSibling?.querySelector('textarea') as HTMLTextAreaElement | null;
+          if (output) void copyOutput('shell', result.shellText!, output);
+        }}>{copyLabel('shell')}</button>}
       <label className="mcp-setup-output-label"><span>{t.mcpClientCommandArguments}</span><textarea aria-label={t.mcpClientCommandArguments} readOnly wrap="soft" value={result.ok ? result.argvJson : ''} rows={13} /></label>
+      {result.ok && <button type="button" className="button secondary small" data-state={copyDataState('argv')}
+        aria-label={`${t.copy}: ${t.mcpClientCommandArguments}`} aria-busy={copyTarget === 'argv' && copyState === 'pending'} disabled={copyState === 'pending'} onClick={event => {
+          const output = event.currentTarget.previousElementSibling?.querySelector('textarea') as HTMLTextAreaElement | null;
+          if (output) void copyOutput('argv', result.argvJson, output);
+        }}>{copyLabel('argv')}</button>}
       <p>{t.mcpClientCommandArgvNote}</p>
       <p>{t.mcpClientCommandGuard}</p>
       <p>{t.mcpClientCommandTokenWarning}</p>
