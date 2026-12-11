@@ -80,7 +80,7 @@ function MarkdownViewToggle({ enabled, onChange, t }: { enabled: boolean; onChan
   </div>;
 }
 
-function Dialog({ children, close, label, closeLabel, className = '', restoreFocus }: { children: ReactNode; close: () => void; label: string; closeLabel: string; className?: string; restoreFocus?: HTMLElement | null }) {
+function Dialog({ children, close, label, closeLabel, className = '', restoreFocus, onClickCapture }: { children: ReactNode; close: () => void; label: string; closeLabel: string; className?: string; restoreFocus?: HTMLElement | null; onClickCapture?: (event: ReactMouseEvent<HTMLDivElement>) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
   closeRef.current = close;
@@ -110,7 +110,7 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
     };
   }, []);
   return <div className="dialog-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
-    <div ref={ref} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label}>
+    <div ref={ref} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} onClickCapture={onClickCapture}>
       <button className="icon-button dialog-close" aria-label={closeLabel} onClick={close}><X size={20} /></button>{children}
     </div>
   </div>;
@@ -124,6 +124,8 @@ export default function App() {
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
   const [lastSelectedProjectId, setLastSelectedProjectId] = useState('');
+  const setupProjectSelectionPending = useRef(false);
+  const skipInitialSetupProjectSelection = useRef(false);
   const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
@@ -239,7 +241,9 @@ export default function App() {
     try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
     setFirstRunWizardOpen(false);
   }
-  function openProjectLibrary(showMcpSetupGuide = false) {
+  function openProjectLibrary(showMcpSetupGuide = false, fromFirstRunWizard = false) {
+    setupProjectSelectionPending.current = fromFirstRunWizard;
+    skipInitialSetupProjectSelection.current = fromFirstRunWizard;
     setOpenMcpSetupGuide(showMcpSetupGuide);
     setProjectLibraryOpen(true);
   }
@@ -248,8 +252,28 @@ export default function App() {
     openProjectLibrary();
   }
   function closeProjectLibrary() {
+    setupProjectSelectionPending.current = false;
+    skipInitialSetupProjectSelection.current = false;
     setProjectLibraryOpen(false);
     setOpenMcpSetupGuide(false);
+  }
+  function updateLastSelectedProject(projectId: string) {
+    setLastSelectedProjectId(projectId);
+    if (skipInitialSetupProjectSelection.current) {
+      // The project library reports its initial auto-selection through the same
+      // callback as a user choice. Wait for the user's next selection instead.
+      skipInitialSetupProjectSelection.current = false;
+      return;
+    }
+    if (!projectId || !setupProjectSelectionPending.current || !firstRunWizardOpen || firstRunWizardStep !== 1) return;
+    setupProjectSelectionPending.current = false;
+    setFirstRunWizardStep(2);
+  }
+  function handleProjectLibrarySelectionIntent(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!setupProjectSelectionPending.current || skipInitialSetupProjectSelection.current) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const selectedProject = target?.closest<HTMLButtonElement>('[data-project-id][aria-pressed="true"]');
+    if (selectedProject?.dataset.projectId) updateLastSelectedProject(selectedProject.dataset.projectId);
   }
 
   useEffect(() => {
@@ -727,7 +751,7 @@ export default function App() {
       {firstRunWizardOpen && <FirstRunWizard t={t} step={firstRunWizardStep} onStepChange={setFirstRunWizardStep} busy={importing}
         onSelectFile={() => input.current?.click()}
         onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
-        onOpenProjects={() => openProjectLibrary()} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
+        onOpenProjects={() => openProjectLibrary(false, true)} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
         canInstall={installEntryAvailable} onInstall={event => void installApp(event)} onDismiss={dismissFirstRunWizard} />}
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span />{t.heroLabel}</div><h1>{view === 'handoff' ? t.handoffTitle : t.heroTitle.split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p>{view === 'handoff' ? t.handoffSub : t.heroDescription}</p></div>
@@ -862,10 +886,10 @@ export default function App() {
     {toast && <div key={toast.id} className={`toast ${toast.tone === 'error' ? 'toast-error' : ''} ${overlayOpen ? 'above-dialog' : ''}`} role="status">{toast.tone === 'error' ? <AlertCircle size={16} /> : <Check size={16} />}<span>{toast.text}</span></div>}
     {dragging && <div className="drag-overlay"><div><Upload size={44} /><h2>{t.drop}</h2><p>{t.dropHint}</p></div></div>}
 
-    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} className="project-dialog"><ProjectLibrary
+    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} className="project-dialog" onClickCapture={handleProjectLibrarySelectionIntent}><ProjectLibrary
       activeSession={archive && currentConversation ? { conversationId: selected, title: currentConversation.title, messageCount: currentConversation.messageCount } : null}
       t={t} lang={lang} close={closeProjectLibrary} initialProjectId={lastSelectedProjectId}
-      onSelectedProjectChange={setLastSelectedProjectId} openMcpSetupGuide={openMcpSetupGuide}
+      onSelectedProjectChange={updateLastSelectedProject} openMcpSetupGuide={openMcpSetupGuide}
       onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} readActiveSession={readProjectSession}
       openSession={openProjectSession} notify={notify}
     /></Dialog>}
