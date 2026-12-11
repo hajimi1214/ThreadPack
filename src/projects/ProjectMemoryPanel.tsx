@@ -1874,7 +1874,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <label><span>{t.memoryAIModel}</span><input autoComplete="off" maxLength={200} value={aiModel} onChange={event => setAiModel(event.target.value)} /></label>
         <label><span>{t.memoryAIKey}</span><input type="password" autoComplete="new-password" maxLength={5000} value={aiKey} onChange={event => setAiKey(event.target.value)} /></label>
         <div className="memory-ai-session-selector">
-          <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy} onChange={event => updateAISessionQuery(event.target.value)} /></label>
+          <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy}
+            onChange={event => updateAISessionQuery(event.target.value)} onKeyDown={event => {
+              if (event.key === 'Escape' && aiSessionQuery) { event.preventDefault(); updateAISessionQuery(''); }
+            }} /></label>
           <fieldset className="memory-ai-sessions" disabled={aiBusy || aiSessionChoiceRead.loading}>
             <legend>{t.memoryAISelectSessions}</legend>
             {aiSessionChoiceRead.loading && <p className="memory-ai-session-empty" role="status">{t.projectSessionLoading}</p>}

@@ -332,6 +332,10 @@ test('local AI sources remain reachable after thirty and only explicit simulated
     await query().fill(sourceMarker('selector-031'));
     await expectPage(ai, 'en', 0, 0, []);
     await expect(ai.getByText(english.memoryAINoSessionMatches, { exact: true })).toBeVisible();
+    await query().press('Escape');
+    await expect(query()).toHaveValue('');
+    await expect(query()).toBeFocused();
+    await expectPage(ai, 'en', 0, 32, allIds.slice(0, 30));
     await expectSelected(ai, ['selector-001', 'selector-000']);
     await removeSelected(ai, 'selector-001');
     await expectSelected(ai, ['selector-000']);
