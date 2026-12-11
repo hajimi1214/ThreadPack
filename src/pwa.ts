@@ -44,16 +44,19 @@ export function startPwa(onUpdate: (ready: boolean) => void): () => void {
     };
     result.addEventListener('updatefound', watchInstalling);
     disposers.push(() => result.removeEventListener('updatefound', watchInstalling));
+    const checkForUpdate = () => {
+      try { void result.update().catch(() => {}); } catch { /* Offline and policy failures must not interrupt the current app. */ }
+    };
     let wasHidden = document.visibilityState === 'hidden';
     const checkForVisibleUpdate = () => {
       const isHidden = document.visibilityState === 'hidden';
-      if (wasHidden && document.visibilityState === 'visible') {
-        try { void result.update().catch(() => {}); } catch { /* Offline and policy failures must not interrupt the current app. */ }
-      }
+      if (wasHidden && document.visibilityState === 'visible') checkForUpdate();
       wasHidden = isHidden;
     };
     document.addEventListener('visibilitychange', checkForVisibleUpdate);
     disposers.push(() => document.removeEventListener('visibilitychange', checkForVisibleUpdate));
+    window.addEventListener('online', checkForUpdate);
+    disposers.push(() => window.removeEventListener('online', checkForUpdate));
     watchInstalling();
     notifyWaiting();
   }).catch(() => {

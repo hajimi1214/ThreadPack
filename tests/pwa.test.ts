@@ -181,13 +181,19 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   const messages: unknown[] = [];
   const handlers = new Map<string, () => void>();
   const visibilityHandlers = new Map<string, () => void>();
+  const onlineHandlers = new Map<string, () => void>();
   const workerRegistration = {
     waiting: { postMessage: (message: unknown) => messages.push(message) }, installing: null,
     update: async () => { updateChecks++; throw new Error('Synthetic offline update check'); },
     addEventListener() {}, removeEventListener() {},
   };
   const context: Record<string, unknown> = {
-    window: { location: { protocol: 'https:', href: origin, reload: () => { reloads++; } }, isSecureContext: true },
+    window: {
+      location: { protocol: 'https:', href: origin, reload: () => { reloads++; } },
+      isSecureContext: true,
+      addEventListener: (name: string, handler: () => void) => onlineHandlers.set(name, handler),
+      removeEventListener: (name: string) => onlineHandlers.delete(name),
+    },
     document: {
       get visibilityState() { return visibilityState; },
       addEventListener: (name: string, handler: () => void) => visibilityHandlers.set(name, handler),
@@ -217,6 +223,7 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   assert.deepEqual(updateStates, [true]);
   const visibilityChange = visibilityHandlers.get('visibilitychange')!;
   visibilityChange();
+  assert.equal(updateChecks, 0, 'no update check runs without a visibility or online recovery event');
   visibilityState = 'hidden';
   visibilityChange();
   assert.equal(updateChecks, 0);
@@ -224,6 +231,12 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   visibilityChange();
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(updateChecks, 1);
+  const onNetworkRestored = onlineHandlers.get('online');
+  assert.ok(onNetworkRestored, 'network recovery listener is registered');
+  onNetworkRestored();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(updateChecks, 2, 'network recovery retries the update check once');
+  assert.equal(reloads, 0, 'a failed update check does not reload the current page');
   assert.equal(messages.length, 0, 'update discovery does not send SKIP_WAITING');
   (workerRegistration as { waiting: { postMessage: (message: unknown) => void } | null }).waiting = null;
   handlers.get('controllerchange')!();
@@ -242,4 +255,5 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   dispose();
   assert.equal(handlers.has('controllerchange'), false);
   assert.equal(visibilityHandlers.has('visibilitychange'), false);
+  assert.equal(onlineHandlers.has('online'), false);
 });
