@@ -11,7 +11,7 @@ import {
   PROJECT_DETAILS_CONFLICT_ERROR, readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
   PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_SESSION_PAGE_SIZE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH,
 } from './store';
-import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
+import type { InactiveProjectRestoreCheckpoint, ProjectBackupExportProgress, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
 import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
@@ -240,6 +240,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupCompletionVisible, setBackupCompletionVisible] = useState(false);
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
+  const [backupExportProgress, setBackupExportProgress] = useState<(ProjectBackupExportProgress & { projectName: string }) | null>(null);
+  const backupExportController = useRef<AbortController | null>(null);
+  const backupExportCancelRequested = useRef(false);
+  const projectLibraryMounted = useRef(true);
   const [inactiveRestoreCheckpoints, setInactiveRestoreCheckpoints] = useState<InactiveProjectRestoreCheckpoint[] | null>(null);
   const [restoreCheckpointConfirmation, setRestoreCheckpointConfirmation] = useState<InactiveProjectRestoreCheckpoint | null>(null);
   const [restoreCheckpointError, setRestoreCheckpointError] = useState('');
@@ -557,6 +561,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [busy, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
+  useEffect(() => {
+    projectLibraryMounted.current = true;
+    return () => {
+      projectLibraryMounted.current = false;
+      backupExportController.current?.abort();
+      backupExportController.current = null;
+    };
+  }, []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
   useEffect(() => {
     persistenceRequestMounted.current = true;
@@ -1822,17 +1834,50 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function downloadBackup(projectId = selectedProject?.id) {
-    if (!projectId) return;
+    if (!projectId || busy || backupExportController.current) return;
+    const controller = new AbortController();
+    backupExportController.current = controller;
+    backupExportCancelRequested.current = false;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const projectName = [...projects, ...archivedProjects].find(project => project.id === projectId)?.name ?? '';
+    setBackupExportProgress({ attempt: 1, recordsWritten: 0, bytesWritten: 0, projectName });
     void run('backup', async () => {
-      const blob = await exportProjectBackup(projectId);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      const projectName = [...projects, ...archivedProjects].find(project => project.id === projectId)?.name ?? '';
-      anchor.download = `threadpack-project-${projectId.slice(0, 8)}-${backupFilenameProjectName(projectName)}.jsonl`;
-      document.body.append(anchor); anchor.click(); anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      notify(t.projectBackupExported);
+      let lastProgressUpdate = 0;
+      let url: string | undefined;
+      let anchor: HTMLAnchorElement | undefined;
+      try {
+        const blob = await exportProjectBackup(projectId, async progress => {
+          if (!projectLibraryMounted.current || backupExportController.current !== controller) return;
+          const now = performance.now();
+          if (progress.recordsWritten && now - lastProgressUpdate < 100) return;
+          lastProgressUpdate = now;
+          setBackupExportProgress({ ...progress, projectName });
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+        }, controller.signal);
+        if (controller.signal.aborted || backupExportController.current !== controller) return;
+        url = URL.createObjectURL(blob);
+        anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `threadpack-project-${projectId.slice(0, 8)}-${backupFilenameProjectName(projectName)}.jsonl`;
+        document.body.append(anchor); anchor.click();
+        notify(t.projectBackupExported);
+      } catch (value) {
+        if (!controller.signal.aborted) throw value;
+        if (backupExportCancelRequested.current && projectLibraryMounted.current && backupExportController.current === controller) {
+          notify(t.projectBackupExportCancelled);
+        }
+      } finally {
+        anchor?.remove();
+        if (url) setTimeout(() => URL.revokeObjectURL(url!), 1500);
+        if (backupExportController.current === controller) {
+          backupExportController.current = null;
+          if (projectLibraryMounted.current) setBackupExportProgress(null);
+          if (backupExportCancelRequested.current && projectLibraryMounted.current) requestAnimationFrame(() => {
+            if (trigger?.isConnected) trigger.focus();
+            else backupImportHeading.current?.focus();
+          });
+        }
+      }
     });
   }
 
@@ -2158,6 +2203,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       {backupCompletion && !backupCompletionVisible && <button className="button secondary small" aria-controls="project-backup-completion" aria-expanded={backupCompletionVisible} onClick={() => setBackupCompletionVisible(true)}>{t.projectBackupCompletionShow}</button>}
       <button ref={backupImportButton} className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button>
     </div></div>
+    {backupExportProgress && <section className="project-backup-progress" aria-busy="true">
+      <p role="status">{t.projectBackupExporting.replace('{project}', backupExportProgress.projectName)}{' '}
+        {t.projectBackupExportProgress.replace('{records}', numberFormatter.format(backupExportProgress.recordsWritten))
+          .replace('{bytes}', numberFormatter.format(backupExportProgress.bytesWritten))
+          .replace('{attempt}', numberFormatter.format(backupExportProgress.attempt))}</p>
+      <progress aria-label={t.projectBackupExport} />
+      <button type="button" className="button secondary small" onClick={() => {
+        backupExportCancelRequested.current = true;
+        backupExportController.current?.abort();
+      }}>{t.cancel}</button>
+    </section>}
     {backupCompletion && <section id="project-backup-completion" className="project-backup-completion" aria-labelledby="project-backup-completion-heading" hidden={!backupCompletionVisible}>
       <div><h3 id="project-backup-completion-heading">{t.projectBackupCompletionTitle}</h3><p role="status">{backupCompletion.outcome === 'already-imported' ? t.projectBackupCompletionAlreadyImported
         : backupCompletion.outcome === 'resumed' ? t.projectBackupCompletionResumed : t.projectBackupCompletionRestored}</p></div>

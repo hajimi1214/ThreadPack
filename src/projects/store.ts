@@ -73,6 +73,12 @@ export interface ProjectBackupPreflightProgress {
   totalBytes: number;
 }
 
+export interface ProjectBackupExportProgress {
+  attempt: number;
+  recordsWritten: number;
+  bytesWritten: number;
+}
+
 export interface ProjectBackupMemoryPreview {
   evaluatedAt: number;
   entryCount: number;
@@ -2910,22 +2916,50 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
     recordChainHash: recordChain, recordCounts })}\n`;
 }
 
-export async function exportProjectBackup(projectId: string): Promise<Blob> {
+function throwIfProjectBackupExportAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  if (signal.reason instanceof Error && signal.reason.name === 'AbortError') throw signal.reason;
+  const error = new Error('The project backup export was cancelled.');
+  error.name = 'AbortError';
+  throw error;
+}
+
+export async function exportProjectBackup(
+  projectId: string,
+  onProgress?: (progress: ProjectBackupExportProgress) => void | Promise<void>,
+  signal?: AbortSignal,
+): Promise<Blob> {
   for (let attempt = 0; attempt < 3; attempt++) {
+    throwIfProjectBackupExportAborted(signal);
+    await onProgress?.({ attempt: attempt + 1, recordsWritten: 0, bytesWritten: 0 });
+    throwIfProjectBackupExportAborted(signal);
     await expireProjectMemoryFacts(projectId);
+    throwIfProjectBackupExportAborted(signal);
     const project = await withTransaction(['projects'], 'readonly', async transaction =>
       idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+    throwIfProjectBackupExportAborted(signal);
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
     const iterator = backupLines(projectId, project);
     let result: { blob: Blob } | { error: unknown };
     try {
       try {
+        let recordsWritten = 0;
+        let bytesWritten = 0;
         const stream = new ReadableStream<Uint8Array>({
           async pull(controller) {
             try {
+              throwIfProjectBackupExportAborted(signal);
               const next = await iterator.next();
+              throwIfProjectBackupExportAborted(signal);
               if (next.done) controller.close();
-              else controller.enqueue(encoder.encode(next.value));
+              else {
+                const chunk = encoder.encode(next.value);
+                controller.enqueue(chunk);
+                recordsWritten++;
+                bytesWritten += chunk.byteLength;
+                await onProgress?.({ attempt: attempt + 1, recordsWritten, bytesWritten });
+                throwIfProjectBackupExportAborted(signal);
+              }
             } catch (error) { controller.error(error); }
           },
           async cancel() { await iterator.return(undefined); },
@@ -2934,14 +2968,20 @@ export async function exportProjectBackup(projectId: string): Promise<Blob> {
       } finally {
         await iterator.return(undefined);
       }
-    } catch (error) { result = { error }; }
+    } catch (error) {
+      if (signal?.aborted) throwIfProjectBackupExportAborted(signal);
+      if (error instanceof Error && error.name === 'AbortError') throw error;
+      result = { error };
+    }
     // Records and their hashes are read across transactions. Keep the completed
     // blob private until the project stamp confirms that they share one version.
     const latest = await withTransaction(['projects'], 'readonly', async transaction =>
       idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+    throwIfProjectBackupExportAborted(signal);
     if (!latest || latest.restoringSince) throw new Error('This project is unavailable.');
     if (latest.updatedAt !== project.updatedAt) continue;
     if ('error' in result) throw result.error;
+    throwIfProjectBackupExportAborted(signal);
     return result.blob;
   }
   throw new Error('Project changed while creating the backup. Wait for editing to finish and retry.');
