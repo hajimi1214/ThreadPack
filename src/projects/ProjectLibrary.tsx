@@ -19,6 +19,7 @@ import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDAT
 import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
 import { backupFilenameProjectName } from './backup-filename';
+import { readBrowserStorageDiagnostics } from './browser-storage-diagnostics';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -1766,26 +1767,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         }
       } catch { cryptoAvailable = false; }
 
-      const browserStorage = navigator.storage;
-      let usageBytes: number | null = null;
-      let quotaBytes: number | null = null;
-      let persistent: boolean | null = null;
-      let storageEstimateStatus: DiagnosticStatus = 'unsupported';
-      if (typeof browserStorage?.estimate === 'function') {
-        storageEstimateStatus = 'unavailable';
-        try {
-          const estimate = await browserStorage.estimate();
-          usageBytes = Number.isFinite(estimate.usage) ? estimate.usage! : null;
-          quotaBytes = Number.isFinite(estimate.quota) ? estimate.quota! : null;
-          if (usageBytes !== null || quotaBytes !== null) storageEstimateStatus = 'available';
-        } catch { storageEstimateStatus = 'unavailable'; }
-      }
-      if (typeof browserStorage?.persisted === 'function') {
-        try {
-          const value: unknown = await browserStorage.persisted();
-          persistent = typeof value === 'boolean' ? value : null;
-        } catch { persistent = null; }
-      }
+      const browserStorage = await readBrowserStorageDiagnostics(() => navigator.storage);
 
       setDiagnosticReport({
         format: 'threadpack.support-diagnostics.v2',
@@ -1799,9 +1781,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           secureContext: window.isSecureContext ? 'available' : 'unavailable',
           sharedFileAccess: sharedFileAvailable ? 'available' : 'unsupported',
           inboxFileAccess: inboxFileAvailable ? 'available' : 'unsupported',
-          storageEstimate: storageEstimateStatus,
+          storageEstimate: browserStorage.status,
         },
-        originStorageEstimate: { usageBytes, quotaBytes, persistent },
+        originStorageEstimate: {
+          usageBytes: browserStorage.usageBytes,
+          quotaBytes: browserStorage.quotaBytes,
+          persistent: browserStorage.persistent,
+        },
         runtimeEvents: getSupportEventSnapshot(),
         includesUserContent: false,
       });
