@@ -42,7 +42,7 @@ test('failed initial session save keeps the new project and allows retry', async
   await firstSetup.getByRole('button', { name: 'Create project with current conversation', exact: true }).click();
   const failure = dialog.locator('.project-error[role="alert"]');
   await expect(failure).toContainText('The project was created, but the current conversation could not be saved.');
-  await expect(failure).toContainText('select the new project, and use Save current conversation to retry.');
+  await expect(failure).toContainText('The new project is selected; use Save current conversation to retry.');
   expect(await page.evaluate(() => (window as Window & { __initialSessionSaveFault?: string }).__initialSessionSaveFault))
     .toBe('synthetic initial session save failure');
 
@@ -51,7 +51,9 @@ test('failed initial session save keeps the new project and allows retry', async
   await expect(createdProject).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('.project-session-item')).toHaveCount(0);
 
-  await dialog.getByRole('button', { name: /Save current conversation/ }).click();
+  const retrySave = dialog.getByRole('button', { name: /Save current conversation/ });
+  await expect(retrySave).toBeEnabled();
+  await retrySave.click();
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
   await expect(dialog.locator('.project-session-item')).toContainText('Initial project conversation');
   await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);

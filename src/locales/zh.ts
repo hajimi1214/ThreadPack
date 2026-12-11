@@ -149,7 +149,7 @@ const zh: Record<TranslationKey, string> = {
   projectName: '项目名称', projectLibrarySearch: '搜索项目…', projectLibraryNoMatches: '没有匹配的项目。', projectLibrarySearchCount: '搜索结果：活动项目 {active} 个，归档项目 {archived} 个。', projectLibraryIdLabel: '项目 ID', projectLibrarySelectedOutsideSearch: '当前选中 · 不匹配搜索', projectSelectionAnnouncement: '当前项目：{name}', projectCreate: '新建项目', projectLoading: '正在读取本地项目…', projectLibraryLoadFailed: '无法读取项目列表。已保存的项目数据未更改；请先重试，再创建项目。',
   projectCreated: '项目已创建。',
   projectCreateWithCurrentConversation: '创建项目并保存当前会话', projectCreatedWithSession: '项目和当前会话已保存。',
-  projectCreatedSessionSaveFailed: '项目已创建，但当前会话未能保存。请重新加载项目库，选择新项目，再点击“保存当前会话”重试。',
+  projectCreatedSessionSaveFailed: '项目已创建，但当前会话未能保存。新项目已选中；点击“保存当前会话”即可重试。',
   projectStorageError: '本地项目存储不可用。请检查浏览器存储设置后重试。',
   projectUpdated: '更新于', projectStatus: '当前状态', projectImportantNotes: '重要记录',
   projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。', projectDetailsConflict: '此项目已在其他标签页中变更，未保存当前编辑。', projectDetailsConflictFields: '以下字段在两个标签页中都已修改：{fields}。选择保留本地编辑后，这些字段的远端当前值会被本地值覆盖。', projectDetailsLoadLatest: '加载最新记录', projectDetailsKeepDraft: '保留本地已改字段，未改字段采用最新值', projectDetailsRebased: '已应用其他标签页中未冲突的修改，并保留本地编辑。',
