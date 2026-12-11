@@ -24,7 +24,7 @@ export default function CommandMenu({ actions, t, execute }: { actions: QuickAct
     }} /></label>
     <div ref={list} className="command-list" role="listbox" id={listId} aria-label={t.quickActions}>
       {filtered.map((action, i) => <button key={action.id} type="button" role="option" id={`${listId}-${action.id}`} aria-selected={i === index} tabIndex={-1} className={i === index ? 'active' : ''} onPointerMove={() => setActive(i)} onClick={() => execute(action)}><span>{action.label}</span>{action.shortcut ? <kbd>{action.shortcut}</kbd> : <ArrowUpRight size={14} />}</button>)}
-      {!filtered.length && <p className="command-empty">{t.noActions}</p>}
     </div>
+    {!filtered.length && <p className="command-empty" role="status">{t.noActions}</p>}
   </div>;
 }

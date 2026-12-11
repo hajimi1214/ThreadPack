@@ -135,7 +135,7 @@ test('quick actions support keyboard search and execute with focus and scroll re
   await expect(page.locator('.message-card')).toHaveCount(10);
   await page.getByRole('button', { name: 'Quick actions', exact: true }).click();
   await search.fill('no_matching_action');
-  await expect(menu).toContainText('No matching actions');
+  await expect(menu.getByRole('status')).toHaveText('No matching actions');
   await page.keyboard.press('Escape');
   await expect(menu).not.toBeVisible();
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
