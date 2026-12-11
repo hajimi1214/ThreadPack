@@ -698,17 +698,20 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   const records = [
     { type: 'threadpack_project', version: 2, projectId: 'canonical-project', createdAt: now,
       project: { name: 'Canonical projection', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
-      sessionCount: 0, revisionCount: 0, factCount: 4 },
+      sessionCount: 0, revisionCount: 0, factCount: 8 },
     ...[
-      { id: 'ai-legacy-confirmed', category: 'task', topic: 'Import', statement: 'The import is complete.', origin: 'ai', status: 'confirmed' },
+      { id: 'ai-legacy-confirmed', category: 'task', topic: 'Import', statement: 'The import is complete.', origin: 'ai', status: 'confirmed', taskState: 'in-progress' },
       { id: 'user-legacy-confirmed', category: 'decision', topic: 'Storage', statement: 'Keep the store local.', origin: 'user', status: 'confirmed' },
       { id: 'rejected-record', category: 'decision', topic: 'Transport', statement: 'Use plain HTTP.', origin: 'user', status: 'rejected' },
       { id: 'user-backup-task', category: 'task', topic: 'Backup', statement: 'Restore the last known good version.', origin: 'user', status: 'confirmed', taskState: 'in-progress' },
+      { id: 'blocked-task', category: 'task', topic: 'Package', statement: 'Wait for the signing key.', origin: 'user', status: 'confirmed', taskState: 'blocked' },
+      { id: 'conflict-task-a', category: 'task', topic: 'Release', statement: 'Use the stable channel.', origin: 'user', status: 'confirmed', taskState: 'in-progress', conflictsWith: ['conflict-task-b'] },
+      { id: 'conflict-task-b', category: 'task', topic: 'Release', statement: 'Use the preview channel.', origin: 'user', status: 'confirmed', taskState: 'in-progress', conflictsWith: ['conflict-task-a'] },
+      { id: 'done-task', category: 'task', topic: 'Cleanup', statement: 'The cleanup is complete.', origin: 'user', status: 'confirmed', taskState: 'done' },
     ].map((data, index) => {
       const evidence = data.id === 'user-backup-task' ? [{ id: 'backup-evidence', kind: 'test', reference: 'Restore rehearsal',
         quote: 'The last known good version was restored.', recordedAt: now, verification: 'user-recorded' }] : [];
-      const memory = { ...data, evidence, conflictsWith: [], createdAt: now + index, updatedAt: now + index,
-        ...(data.category === 'task' ? { taskState: 'in-progress' } : {}),
+      const memory = { ...data, evidence, conflictsWith: data.conflictsWith ?? [], createdAt: now + index, updatedAt: now + index,
         statusHistory: [{ status: data.status, changedAt: now + index }] };
       return { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(memory), 'utf8').digest('hex'), data: memory };
     }),
@@ -724,21 +727,24 @@ test('MCP context and tasks use the canonical trust projection and structured fi
     name: 'threadpack_project_tasks', arguments: { factId: 123 },
   } });
   const taskContextRequest = request(5, { category: 'task', status: 'active' });
+  const allTasksRequest = JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: {
+    name: 'threadpack_project_tasks', arguments: {},
+  } });
   const result = spawnSync(process.execPath, [cli, 'mcp', '--backup', backupPath, '--read-only'], {
-    encoding: 'utf8', input: `${request(1, { category: 'decision', status: 'active' })}\n${request(2, { status: 'terminal' })}\n${tasksRequest}\n${invalidTasksRequest}\n${taskContextRequest}\n`,
+    encoding: 'utf8', input: `${request(1, { category: 'decision', status: 'active' })}\n${request(2, { status: 'terminal' })}\n${tasksRequest}\n${invalidTasksRequest}\n${taskContextRequest}\n${allTasksRequest}\n`,
   });
   assert.equal(result.status, 0, result.stderr);
   const responses = result.stdout.trim().split('\n').map(line => JSON.parse(line) as {
-    result?: { structuredContent?: { projectionVersion?: number; projectionStateKey?: string; projectionIndex?: Record<string, unknown>;
+    result?: { structuredContent?: { trustBoundary?: string; projectionVersion?: number; projectionStateKey?: string; projectionIndex?: Record<string, unknown>;
       facts?: { id: string; category: string; origin: string; status: string; trust: string; confirmationTrust: string; lifecycleTrust: string;
         evidence: { id: string; bindingStatus: string; relation: string; relationBasis: string; trust: string }[] }[];
       terminalHistory?: { facts: { id: string; status: string; trust: string }[] }; filtersApplied?: Record<string, unknown>;
-      tasks?: { id: string; category: string; origin: string; status: string; trust: string; confirmationTrust: string; lifecycleTrust: string;
+      tasks?: { id: string; category: string; origin: string; status: string; taskState: string; conflictsWith: string[]; trust: string; confirmationTrust: string; lifecycleTrust: string;
         evidence: { evidenceId: string; bindingStatus: string; relation: string; relationBasis: string; trust: string }[] }[] };
       content?: { text: string }[] };
     error?: { code: number; message: string };
   });
-  assert.equal(responses.length, 5, `${result.stdout}\n${result.stderr}`);
+  assert.equal(responses.length, 6, `${result.stdout}\n${result.stderr}`);
   assert.ok(responses[0]!.result?.structuredContent, `${result.stderr}\n${JSON.stringify(responses[0])}`);
   assert.ok(responses[1]!.result?.structuredContent, `${result.stderr}\n${JSON.stringify(responses[1])}`);
   const active = responses[0]!.result!.structuredContent!;
@@ -771,6 +777,14 @@ test('MCP context and tasks use the canonical trust projection and structured fi
     [contextTask.id, contextTask.category, contextTask.origin, contextTask.status, contextTask.trust, contextTask.confirmationTrust, contextTask.lifecycleTrust]);
   assert.deepEqual(task.evidence.map(({ evidenceId, bindingStatus, relation, relationBasis, trust }) => [evidenceId, bindingStatus, relation, relationBasis, trust]),
     contextTask.evidence.map(({ id, bindingStatus, relation, relationBasis, trust }) => [id, bindingStatus, relation, relationBasis, trust]));
+  const visibleTasks = responses[5]!.result?.structuredContent?.tasks;
+  assert.ok(Array.isArray(visibleTasks));
+  assert.equal(JSON.stringify(visibleTasks).includes('ai-legacy-confirmed'), false);
+  assert.equal(visibleTasks.find(item => item.id === 'blocked-task')?.taskState, 'blocked');
+  assert.deepEqual(visibleTasks.find(item => item.id === 'conflict-task-a')?.conflictsWith, ['conflict-task-b']);
+  assert.deepEqual(visibleTasks.find(item => item.id === 'conflict-task-b')?.conflictsWith, ['conflict-task-a']);
+   assert.equal(visibleTasks.some(item => item.id === 'done-task'), false, 'completed tasks remain excluded');
+   assert.match(responses[5]!.result?.structuredContent?.trustBoundary ?? '', /claim tool separately enforces eligibility/);
 
   const baselineIndex = responses[0]!.result!.structuredContent!.projectionIndex!;
   const updated = records[2] as { type: string; data: Record<string, unknown>; fingerprint: string };
