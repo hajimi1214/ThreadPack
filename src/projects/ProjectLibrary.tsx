@@ -2168,7 +2168,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <span>{t[supportEventLabelKeys[event.code]]}</span>
               <code aria-label={`${t.projectSupportEventCode}: ${event.code}`}>{event.code}</code>
             </li>)}</ol><button className="button secondary small" type="button" onClick={clearSupportEvents}>{t.projectSupportClearEvents}</button></>
-            : <p>{t.projectSupportNoRuntimeEvents}</p>}
+            : <p role="status">{t.projectSupportNoRuntimeEvents}</p>}
         </section>
         <p>{t.projectSupportReportHint}</p>
         <label className="project-support-field"><span>{t.projectSupportIssueSummary}</span><textarea maxLength={2000} rows={2} value={supportIssueSummary} onChange={event => setSupportIssueSummary(event.target.value)} /></label>
