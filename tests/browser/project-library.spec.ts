@@ -1141,9 +1141,12 @@ test('support diagnostics download capability results without project content or
     get: () => { throw new Error('Injected diagnostics storage access failure.'); },
   }));
   await englishDiagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
-  await expect(englishDiagnostics.locator('.project-diagnostics-result')).toHaveCount(0);
-  await expect(englishDiagnostics.getByRole('button', { name: 'Download support report', exact: true })).toHaveCount(0);
-  await expect(dialog.locator('.project-error')).toContainText('Diagnostics could not be completed. Check browser storage settings and try again.');
+  const diagnosticsAfterStorageGetterFailure = englishDiagnostics.locator('.project-diagnostics-result');
+  await expect(diagnosticsAfterStorageGetterFailure).toBeVisible();
+  await expect(diagnosticsAfterStorageGetterFailure.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong'))
+    .toHaveAttribute('data-status', 'unavailable');
+  await expect(englishDiagnostics.getByRole('button', { name: 'Download support report', exact: true })).toBeEnabled();
+  await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
   const stagingProjectStillExists = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('threadpack-project-library', 7);
