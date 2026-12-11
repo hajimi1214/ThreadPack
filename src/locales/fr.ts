@@ -594,6 +594,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   projectDiagnosticStorageEstimateGuidance: 'Le navigateur n’a pas pu estimer le stockage ; cela ne signifie pas à lui seul que des données ont été perdues.',
   projectUpdateRejectionNote: 'Motif du rejet (facultatif)', projectUpdateRejectConfirm: 'Rejeter le candidat',
   projectUpdatePreviousRejectionReason: 'Motif du rejet précédent',
+  projectRegisterMarkdownCopy: 'Copier le registre lisible', projectRegisterMarkdownCopied: 'Le registre lisible a été copié dans le presse-papiers.',
   thirdPartyNotices: "Licences open source",
 
 };

@@ -482,6 +482,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   projectDiagnosticStorageEstimateGuidance: 'The browser could not estimate storage; this alone does not mean data was lost.',
   projectUpdateRejectionNote: 'Rejection reason (optional)', projectUpdateRejectConfirm: 'Reject candidate',
   projectUpdatePreviousRejectionReason: 'Previous rejection reason',
+  projectRegisterMarkdownCopy: 'Copy readable register', projectRegisterMarkdownCopied: 'Readable register copied to the clipboard.',
   thirdPartyNotices: "Open-source licenses",
 
 } as const;

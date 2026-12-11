@@ -393,7 +393,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     panelMounted.current = true;
     return () => { panelMounted.current = false; };
   }, []);
-  const notifyWhileMounted = (message: string) => { if (panelMounted.current) notify(message); };
+  const notifyWhileMounted = (message: string, tone?: 'success' | 'error') => { if (panelMounted.current) notify(message, tone); };
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [evidenceSourceHealthRead, setEvidenceSourceHealthRead] = useState<EvidenceSourceHealthRead | null>(null);
   const [projectionAsOf, setProjectionAsOf] = useState(Date.now);
@@ -475,6 +475,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseEvidenceVersion, setBrowseEvidenceVersion] = useState<'all' | 'older'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
   const [recordWorkbenchCategory, setRecordWorkbenchCategory] = useState<'task' | 'decision' | null>(null);
+  const recordWorkbenchCategoryRef = useRef(recordWorkbenchCategory);
+  recordWorkbenchCategoryRef.current = recordWorkbenchCategory;
   const [recordWorkbenchView, setRecordWorkbenchView] = useState<'current' | 'history'>('current');
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
@@ -1460,6 +1462,22 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     notifyWhileMounted(t.projectTaskWorkbenchDownloaded);
   }
 
+  async function copyRecordWorkbenchMarkdown() {
+    const category = recordWorkbenchCategory;
+    if ((category !== 'task' && category !== 'decision') || working || refreshing || memoryDataReadFailed) return;
+    const projectId = project.id;
+    const contents = category === 'decision'
+      ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() })
+      : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() });
+    const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category;
+    try {
+      await navigator.clipboard.writeText(contents);
+      if (isCurrent()) notifyWhileMounted(t.projectRegisterMarkdownCopied);
+    } catch {
+      if (isCurrent()) notifyWhileMounted(t.clipboardError, 'error');
+    }
+  }
+
   async function currentContextSources(context: ReturnType<typeof generateProjectContext>, projectId: string,
     generationSnapshot = contextSessionSnapshot.current) {
     const citationIds = citedSessionIds(context.projectedFacts);
@@ -1763,6 +1781,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {recordWorkbenchCategory === 'task' && <button type="button" className="button secondary small"
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadTaskRegisterMarkdown}>
         <Download size={13} />{t.projectTaskWorkbenchDownloadMarkdown}
+      </button>}
+      {recordWorkbenchCategory && <button type="button" className="button secondary small"
+        disabled={!!working || refreshing || memoryDataReadFailed} onClick={() => void copyRecordWorkbenchMarkdown()}>
+        <Clipboard size={13} />{t.projectRegisterMarkdownCopy}
       </button>}
       {recordWorkbenchCategory === 'task' && canCoordinateTaskClaims && <label className="project-task-claim-duration">
         <span>{t.projectTaskClaimDuration}</span>

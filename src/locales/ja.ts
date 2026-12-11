@@ -484,6 +484,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   projectDiagnosticStorageEstimateGuidance: 'ブラウザーはストレージを推定できませんでした。これだけでデータが失われたことを意味するわけではありません。',
   projectUpdateRejectionNote: '却下理由（任意）', projectUpdateRejectConfirm: '候補を却下',
   projectUpdatePreviousRejectionReason: '前回の却下理由',
+  projectRegisterMarkdownCopy: '読みやすい登録簿をコピー', projectRegisterMarkdownCopied: '読みやすい登録簿をクリップボードにコピーしました。',
   thirdPartyNotices: "オープンソースライセンス",
 
 };

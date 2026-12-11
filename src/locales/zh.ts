@@ -481,6 +481,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   projectDiagnosticStorageEstimateGuidance: '浏览器无法估算存储空间；这本身不表示数据丢失。',
   projectUpdateRejectionNote: '拒绝原因（可选）', projectUpdateRejectConfirm: '确认拒绝',
   projectUpdatePreviousRejectionReason: '此前的拒绝原因',
+  projectRegisterMarkdownCopy: '复制可读登记册', projectRegisterMarkdownCopied: '可读登记册已复制到剪贴板。',
   thirdPartyNotices: "开源许可证",
 
 };

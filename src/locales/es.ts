@@ -594,6 +594,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustReadFai
   projectDiagnosticStorageEstimateGuidance: 'El navegador no pudo estimar el almacenamiento; esto por sí solo no significa que se hayan perdido datos.',
   projectUpdateRejectionNote: 'Motivo del rechazo (opcional)', projectUpdateRejectConfirm: 'Rechazar propuesta',
   projectUpdatePreviousRejectionReason: 'Motivo del rechazo anterior',
+  projectRegisterMarkdownCopy: 'Copiar registro legible', projectRegisterMarkdownCopied: 'El registro legible se copió al portapapeles.',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

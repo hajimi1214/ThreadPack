@@ -1590,6 +1590,54 @@ test('the decision register preserves review and separates current decisions fro
   await expect(rejectedDecision).toHaveCount(0);
 });
 
+test('copying a readable register writes the matching decision or task Markdown', async ({ page }) => {
+  await page.addInitScript(() => {
+    const testWindow = window as Window & { __registerMarkdownClipboard?: string };
+    testWindow.__registerMarkdownClipboard = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (value: string) => { testWindow.__registerMarkdownClipboard = value; } },
+    });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  if (!await dialog.locator('.project-list-item').count()) {
+    await dialog.getByLabel('Project name', { exact: true }).first().fill('Register copy project');
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  }
+
+  const memory = dialog.locator('.project-memory');
+  await memory.getByRole('button', { name: 'Decisions', exact: true }).click();
+  await memory.getByRole('button', { name: 'Add decision', exact: true }).click();
+  let form = memory.locator('.memory-form');
+  await form.locator('input').nth(0).fill('Copyable decision fixture');
+  await form.locator('textarea').nth(0).fill('Decision Markdown should be copied.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const decisionRegister = memory.locator('.project-decision-register');
+  await decisionRegister.getByRole('button', { name: /copy .*markdown/i }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
+    .__registerMarkdownClipboard ?? '')).toContain('# Decision register');
+  await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
+    .__registerMarkdownClipboard ?? '')).toContain('Copyable decision fixture');
+
+  await memory.getByRole('button', { name: 'All memory', exact: true }).click();
+  await memory.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await memory.getByRole('button', { name: 'Add task', exact: true }).click();
+  form = memory.locator('.memory-form');
+  await form.locator('input').nth(0).fill('Copyable task fixture');
+  await form.locator('textarea').nth(0).fill('Task Markdown should be copied.');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const taskWorkbench = memory.locator('.project-task-workbench');
+  await taskWorkbench.getByRole('button', { name: /copy .*markdown/i }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
+    .__registerMarkdownClipboard ?? '')).toContain('# Project task register');
+  await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
+    .__registerMarkdownClipboard ?? '')).toContain('Copyable task fixture');
+});
+
 test('first project setup and backup recovery prompts are localized in all supported interface languages', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
