@@ -504,6 +504,43 @@ test('MCP setup clears paths, identity, credentials, permissions and copy feedba
   await expectDefaultGuide(guide);
 });
 
+test('MCP activity summary copies only sanitized activity details', async ({ page }) => {
+  await installClipboard(page, true);
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP sanitized summary copy project');
+  const guide = await openGuide(dialog);
+  const timestamp = '2001-01-01T00:00:02.000Z';
+  const log = JSON.stringify({
+    format: 'threadpack_mcp_connection_log', version: 1, event: 'tool_call', timestamp,
+    clientName: 'PRIVATE_CLIENT_MARKER', toolName: 'PRIVATE_TOOL_MARKER',
+    payload: 'PRIVATE_PAYLOAD_MARKER', localPath: 'PRIVATE_PATH_MARKER',
+  }) + '\n';
+
+  await guide.getByLabel('Select a metadata log file', { exact: true }).setInputFiles({
+    name: 'PRIVATE_FILENAME_MARKER.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log),
+  });
+  const copySummary = guide.getByRole('button', { name: 'Copy sanitized activity summary', exact: true });
+  await expect(copySummary).toBeEnabled();
+  await copySummary.click();
+  await expect(guide.locator('.mcp-activity-result')).toContainText('Sanitized activity summary copied to the clipboard.');
+  await expectCopyCount(page, 1);
+
+  const copiedText = await page.evaluate(() => (window as unknown as ClipboardWindow).mcpClipboardCalls[0]!.text);
+  expect(JSON.parse(copiedText)).toEqual({
+    format: 'threadpack_mcp_activity_summary', version: 1,
+    activity: { state: 'activity', event: 'tool_call', timestamp },
+    eventCounts: {
+      server_started: 0, client_initialize_received: 0, client_initialized: 0,
+      rpc_request: 0, tool_call: 1, server_stopped: 0,
+    },
+    recentEvents: [{ event: 'tool_call', timestamp }], hasEarlierEvents: false,
+  });
+  for (const privateValue of [
+    'PRIVATE_CLIENT_MARKER', 'PRIVATE_TOOL_MARKER', 'PRIVATE_PAYLOAD_MARKER',
+    'PRIVATE_PATH_MARKER', 'PRIVATE_FILENAME_MARKER',
+  ]) expect(copiedText).not.toContain(privateValue);
+});
+
 test('MCP copy ignores old resolve and reject after configuration changes and project switches', async ({ page }) => {
   await installClipboard(page);
   const dialog = await openProjects(page);

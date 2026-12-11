@@ -36,6 +36,7 @@ const eventOrder: McpConnectionLogEvent[] = [
 export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [view, setView] = useState<ViewState>({ state: 'idle' });
   const [downloadFeedback, setDownloadFeedback] = useState<'started' | 'failed' | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<'copied' | 'failed' | null>(null);
   const selectionVersion = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const dateFormatter = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' });
@@ -47,6 +48,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
 
     const currentVersion = ++selectionVersion.current;
     setDownloadFeedback(null);
+    setCopyFeedback(null);
     if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {
       setView({ state: 'too-large' });
       return;
@@ -87,6 +89,18 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     }
   }
 
+  async function copySummary() {
+    if (!('summaryJson' in view)) return;
+    const currentVersion = selectionVersion.current;
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(view.summaryJson);
+      if (selectionVersion.current === currentVersion) setCopyFeedback('copied');
+    } catch {
+      if (selectionVersion.current === currentVersion) setCopyFeedback('failed');
+    }
+  }
+
   return <section className="mcp-observed-activity" aria-labelledby="mcp-observed-activity-heading">
     <div>
       <h3 id="mcp-observed-activity-heading">{t.mcpActivityTitle}</h3>
@@ -100,11 +114,15 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       ++selectionVersion.current;
       setView({ state: 'idle' });
       setDownloadFeedback(null);
+      setCopyFeedback(null);
       if (fileInput.current) fileInput.current.value = '';
       fileInput.current?.focus();
     }}>{t.mcpActivityClearLog}</button>}
     {'summaryJson' in view && <button type="button" className="button secondary small" onClick={downloadSummary}>
       {t.mcpActivityDownloadSummary}
+    </button>}
+    {'summaryJson' in view && <button type="button" className="button secondary small" onClick={() => void copySummary()}>
+      {t.mcpActivityCopySummary}
     </button>}
     {view.state !== 'idle' && <div className="mcp-activity-result" role="status" aria-live="polite">
       {view.state === 'reading' && <p>{t.mcpActivityReading}</p>}
@@ -112,6 +130,8 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       {view.state === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
       {downloadFeedback === 'started' && <p>{t.mcpActivityDownloadStarted}</p>}
       {downloadFeedback === 'failed' && <p>{t.mcpActivityDownloadFailed}</p>}
+      {copyFeedback === 'copied' && <p>{t.mcpActivitySummaryCopied}</p>}
+      {copyFeedback === 'failed' && <p>{t.mcpActivitySummaryCopyFailed}</p>}
       {(view.state === 'empty' || view.state === 'no-client-activity') && <p>{view.state === 'empty' ? t.mcpActivityEmpty : t.mcpActivityNone}</p>}
       {view.state === 'activity' && <div>
         <strong>{t[activityLabels[view.event]]}</strong>

@@ -271,6 +271,8 @@ const zh: Record<TranslationKey, string> = {
   mcpActivityRecentEvents: '最近的事件', mcpActivityEarlierEventsOmitted: '仅显示最近 50 条事件；更早的事件已省略。',
   mcpActivityDownloadSummary: '下载脱敏活动摘要', mcpActivityDownloadStarted: '已开始下载活动摘要。',
   mcpActivityDownloadFailed: '无法启动摘要下载，请重试。',
+  mcpActivityCopySummary: '复制脱敏活动摘要 JSON', mcpActivitySummaryCopied: '已将脱敏活动摘要复制到剪贴板。',
+  mcpActivitySummaryCopyFailed: '无法复制摘要。请允许剪贴板访问，或改用下载。',
   projectBackupImport: '恢复备份', projectBackupExport: '下载备份',
   projectBackupExported: '项目备份已下载。', projectBackupRestored: '备份已恢复为独立项目。', projectBackupRestoreResumed: '已从中断处继续并完成恢复。', projectBackupAlreadyImported: '此备份已导入，已打开现有项目，未覆盖当前数据。',
   projectBackupCompletionTitle: '备份导入结果', projectBackupCompletionRestored: '备份已完成校验，并恢复为独立项目。', projectBackupCompletionResumed: '已从中断处继续并完成恢复。', projectBackupCompletionAlreadyImported: '此备份此前已导入。已打开现有项目，没有替换其当前数据。', projectBackupCompletionVersion: '迁移路径', projectBackupCompletionVersionPath: 'v{source} → v{target}', projectBackupCompletionManifestVerified: '所有记录和 v9 清单均已通过验证。', projectBackupCompletionLegacyValidated: '导入时所有记录均已通过验证。此旧版格式没有 v9 清单。', projectBackupCompletionTrust: '导入的确认和生命周期签名在此设备上仍未建立信任。重新信任项目后才能验证签名历史。', projectBackupCompletionDismiss: '关闭结果', projectBackupCompletionShow: '重新查看上次结果',
