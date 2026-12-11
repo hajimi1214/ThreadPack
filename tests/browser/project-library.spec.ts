@@ -390,6 +390,47 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
   }
 });
 
+test('an open project library removes an expired restore checkpoint without a visibility change', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-11T00:00:00.000Z') });
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption('en');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = Date.now();
+    const transaction = db.transaction('projects', 'readwrite');
+    transaction.objectStore('projects').put({
+      id: 'timer-expiry-checkpoint', name: 'Timer expiry checkpoint', summary: '', importantNotes: '',
+      createdAt: now - 10_000, updatedAt: now - 1_000, restoringSince: now - 5_000,
+      restoreLeaseToken: 'synthetic-lease', restoreLeaseUntil: now - 1_000,
+      restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 1,
+      restoreCheckpointChainHash: 'b'.repeat(64),
+      restoreCheckpointRecordCounts: { session: 1, revision: 0, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 },
+      restoreResumeUntil: now + 1_000,
+    });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  });
+
+  dialog = await openProjects(page);
+  const recovery = dialog.getByRole('region', { name: 'Interrupted backup restores', exact: true });
+  const checkpoint = recovery.locator('li').filter({ hasText: 'Timer expiry checkpoint' });
+  await expect(checkpoint).toContainText('Validated records saved so far: 1.');
+
+  await page.clock.fastForward(1_001);
+  await expect(recovery).toHaveCount(0);
+});
+
 test('project list previews the status entered during first-project setup', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
