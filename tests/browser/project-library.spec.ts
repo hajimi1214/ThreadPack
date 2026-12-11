@@ -486,21 +486,30 @@ test('a later project can save optional status and important notes during creati
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'First project' })).toBeVisible();
 
   const createRow = dialog.locator('.project-create-row');
+  const importantRecordQuery = 'quartz lantern 7391';
   await createRow.getByLabel('Project name', { exact: true }).fill('Second project');
   const optionalDetails = dialog.locator('.project-create-details');
   await optionalDetails.locator('summary').click();
   await optionalDetails.getByLabel('Current status', { exact: true }).fill('Preparing the second project handoff.');
-  await optionalDetails.getByLabel('Important records', { exact: true }).fill('Keep the second project context with its local notes.');
+  await optionalDetails.getByLabel('Important records', { exact: true }).fill(`Keep ${importantRecordQuery} with this project's local notes.`);
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
 
   const project = dialog.locator('.project-list-item').filter({ hasText: 'Second project' });
   await expect(project).toContainText('Preparing the second project handoff.');
   const projectDetails = dialog.locator('.project-detail .project-fields');
-  await expect(projectDetails.getByLabel('Important records', { exact: true })).toHaveValue('Keep the second project context with its local notes.');
+  await expect(projectDetails.getByLabel('Important records', { exact: true })).toHaveValue(`Keep ${importantRecordQuery} with this project's local notes.`);
+  const secondProjectId = await project.getAttribute('data-project-id');
+  expect(secondProjectId).toBeTruthy();
+  expect(`Second project Preparing the second project handoff. ${secondProjectId}`.toLocaleLowerCase()).not.toContain(importantRecordQuery);
+
+  await dialog.locator('.project-list-item').filter({ hasText: 'First project' }).click();
   const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
   await search.fill('Preparing the second project handoff.');
-  await expect(dialog.locator('.project-list-item')).toHaveCount(1);
+  await expect(dialog.locator('.project-list-item:not(.search-pinned)')).toHaveCount(1);
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Second project' })).toBeVisible();
+  await search.fill(importantRecordQuery);
+  await expect(dialog.locator('.project-list-item:not(.search-pinned)')).toHaveCount(1);
+  await expect(project).toBeVisible();
 });
 
 test('project detail save is enabled only for unsaved changes', async ({ page }) => {
