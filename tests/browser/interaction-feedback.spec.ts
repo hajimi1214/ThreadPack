@@ -116,6 +116,7 @@ test('filtered export covers other pages and keeps original-mode matches cleaned
 
 test('quick actions support keyboard search and execute with focus and scroll restored', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('.command-trigger kbd')).toHaveText('Ctrl/⌘ K');
   await page.keyboard.press('Control+k');
   const menu = page.getByRole('dialog', { name: 'Quick actions', exact: true });
   const search = menu.getByRole('combobox', { name: 'Search actions…', exact: true });
