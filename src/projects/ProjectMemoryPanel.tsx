@@ -567,6 +567,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     ...(filterUpdatedAfter ? { updatedAfter: new Date(`${filterUpdatedAfter}T00:00:00`).getTime() } : {}),
   }), [filterCategory, filterStatus, filterTrust, filterFactId, filterSession, filterVersion, filterSourceKind, filterSourceReference, filterUpdatedAfter]);
 
+  useLayoutEffect(() => {
+    contextActionSequence.current++;
+    contextSessionSnapshot.current.clear();
+    setContextBusy(false);
+    setGenerated(null);
+  }, [query, budget, contextFilters, deltaOnly, projectionBaseline?.stateKey, lang]);
+
   useEffect(() => {
     setBrowsePageSelection(current => current?.scopeKey === browseScopeKey && current.page === currentBrowsePage
       ? current : { scopeKey: browseScopeKey, page: currentBrowsePage });

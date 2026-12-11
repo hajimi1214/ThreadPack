@@ -891,6 +891,9 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   expect(strFromU8(packageFiles['PROJECT_CONTEXT.md']!)).toContain('The runtime must stay offline.');
   expect(JSON.parse(strFromU8(packageFiles['threadpack-memory.json']!)).facts[0].evidence[0].sessionTitle).toBe('Runtime decisions');
   expect(strFromU8(packageFiles['AGENTS.md']!)).toContain('AI proposals are not confirmed facts');
+  await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill('a different context query');
+  await expect(context).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Export AI context pack', exact: true })).toHaveCount(0);
 });
 
 test('project fact metadata and evidence meet readable contrast', async ({ page }) => {
