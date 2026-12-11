@@ -174,7 +174,7 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
     define: { 'import.meta.env.PROD': String(prod) },
   })).outputFiles[0].text;
   let calls = 0;
-  let updates = 0;
+  const updateStates: boolean[] = [];
   let reloads = 0;
   let updateChecks = 0;
   let visibilityState = 'visible';
@@ -202,19 +202,19 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   };
   const start = (code: string) => {
     runInNewContext(code, context);
-    return context.pwa as { startPwa: (callback: () => void) => () => void; applyUpdate: () => boolean };
+    return context.pwa as { startPwa: (callback: (ready: boolean) => void) => () => void; applyUpdate: () => boolean };
   };
-  start(await compiled(false)).startPwa(() => { updates++; });
+  start(await compiled(false)).startPwa(ready => { updateStates.push(ready); });
   assert.equal(calls, 0);
   (context.window as { location: { protocol: string } }).location.protocol = 'file:';
-  start(await compiled(true)).startPwa(() => { updates++; });
+  start(await compiled(true)).startPwa(ready => { updateStates.push(ready); });
   assert.equal(calls, 0);
   (context.window as { location: { protocol: string } }).location.protocol = 'https:';
   const api = start(await compiled(true));
-  const dispose = api.startPwa(() => { updates++; });
+  const dispose = api.startPwa(ready => { updateStates.push(ready); });
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(calls, 1);
-  assert.equal(updates, 1);
+  assert.deepEqual(updateStates, [true]);
   const visibilityChange = visibilityHandlers.get('visibilitychange')!;
   visibilityChange();
   visibilityState = 'hidden';
@@ -225,8 +225,13 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(updateChecks, 1);
   assert.equal(messages.length, 0, 'update discovery does not send SKIP_WAITING');
+  (workerRegistration as { waiting: { postMessage: (message: unknown) => void } | null }).waiting = null;
   handlers.get('controllerchange')!();
   assert.equal(reloads, 0);
+  assert.deepEqual(updateStates, [true, false], 'external activation clears the stale notice without reloading this tab');
+  (workerRegistration as { waiting: { postMessage: (message: unknown) => void } | null }).waiting = {
+    postMessage: (message: unknown) => messages.push(message),
+  };
   assert.equal(api.applyUpdate(), true);
   assert.equal((messages[0] as { type: string }).type, 'SKIP_WAITING');
   handlers.get('controllerchange')!();

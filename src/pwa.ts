@@ -3,16 +3,19 @@ let registrationPromise: Promise<ServiceWorkerRegistration> | null = null;
 let updateRequested = false;
 
 /** Register the application shell on production HTTP(S), never on file:// or Vite dev. */
-export function startPwa(onUpdate: () => void): () => void {
+export function startPwa(onUpdate: (ready: boolean) => void): () => void {
   if (!import.meta.env.PROD || typeof window === 'undefined'
     || !/^https?:$/.test(window.location.protocol) || !window.isSecureContext
     || !('serviceWorker' in navigator)) return () => {};
 
   let disposed = false;
+  let updateNoticeReported = false;
+  let notifyWaiting = () => {};
   const disposers: (() => void)[] = [];
   const onControllerChange = () => {
     // Do not reload other tabs or discard in-memory work unless this tab asked.
     if (updateRequested) { updateRequested = false; window.location.reload(); }
+    else notifyWaiting();
   };
   navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
   disposers.push(() => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange));
@@ -23,8 +26,12 @@ export function startPwa(onUpdate: () => void): () => void {
   registrationPromise.then(result => {
     if (disposed) return;
     registration = result;
-    const notifyWaiting = () => {
-      if (!disposed && result.waiting && navigator.serviceWorker.controller) onUpdate();
+    notifyWaiting = () => {
+      if (disposed) return;
+      const ready = !!(result.waiting && navigator.serviceWorker.controller);
+      if (ready === updateNoticeReported) return;
+      updateNoticeReported = ready;
+      onUpdate(ready);
     };
     const watchInstalling = () => {
       const installing = result.installing;

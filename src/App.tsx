@@ -309,7 +309,7 @@ export default function App() {
     ++handoffCopyGeneration.current; handoffCopyLock.current = false; setHandoffCopyState('idle');
   }, [handoffCopyContext]);
   useEffect(() => {
-    const stop = startPwa(() => { setUpdateReady(true); setUpdateNoticeVisible(true); });
+    const stop = startPwa(ready => { setUpdateReady(ready); setUpdateNoticeVisible(ready); });
     const installContextAvailable = import.meta.env.PROD && window.isSecureContext
       && /^https?:$/.test(window.location.protocol) && 'serviceWorker' in navigator;
     const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches === true
