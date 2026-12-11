@@ -1241,10 +1241,12 @@ test('a support-report download failure preserves diagnostics and can be retried
   await downloadButton.click();
   await expect(dialog.locator('.project-error[role="alert"]')).toContainText('Could not download the support report.');
   await expect(diagnostics.locator('.project-diagnostics-result')).toBeVisible();
-  await expect(downloadButton).toBeEnabled();
+  const retryButton = diagnostics.getByRole('button', { name: 'Retry loading', exact: true });
+  await expect(retryButton).toHaveAttribute('data-testid', 'project-support-report-retry');
+  await expect(retryButton).toBeEnabled();
 
   const download = page.waitForEvent('download');
-  await downloadButton.click();
+  await retryButton.click();
   expect((await download).suggestedFilename()).toMatch(/^threadpack-support-report-.*\.json$/);
   await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
 });

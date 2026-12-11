@@ -2406,7 +2406,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {supportReportCopyState === 'manual' && <p role="alert">{t.projectSupportReportCopyFailed}</p>}
         {supportReportDownloadFailed && <p className="project-error" role="alert">{t.projectSupportReportDownloadFailed}</p>}
         <button className="button secondary small" disabled={!supportReportJson} onClick={() => void copyDiagnosticReport()}><Clipboard size={14} />{t.projectSupportReportCopy}</button>
-        <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
+        <button className="button secondary small" data-testid={supportReportDownloadFailed ? 'project-support-report-retry' : 'project-support-report-download'}
+          disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />
+          {supportReportDownloadFailed ? t.projectSessionRetry : t.projectDiagnosticDownload}</button>
       </div>}
     </section>
     {projectsReadFailed && <section className="project-library-read-error" role="alert">
