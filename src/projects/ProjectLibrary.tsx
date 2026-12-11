@@ -316,6 +316,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     && (projectDetailsBaselineForSelected.name !== projectName
       || projectDetailsBaselineForSelected.summary !== summary
       || projectDetailsBaselineForSelected.importantNotes !== importantNotes);
+  const projectDetailsDraftForSelected = selectedProject ? projectDetailsDrafts.current.get(selectedProject.id) : undefined;
+  const projectDetailsConflictFieldLabels = {
+    name: t.projectName, summary: t.projectStatus, importantNotes: t.projectImportantNotes,
+  };
+  const projectDetailsConflictFields = projectDetailsConflict && selectedProject && projectDetailsDraftForSelected?.conflict
+    ? rebaseProjectDetails({ baseline: projectDetailsDraftForSelected.baseline, draft: projectDetailsDraftForSelected.values,
+      latest: projectDetailsSnapshot(selectedProject) }).conflictFields
+    : [];
 
   useEffect(() => {
     if (projectDetailsConflict || !focusProjectDetailsSaveAfterRebase.current) return;
@@ -2618,6 +2626,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button>
           <button className="button secondary small" disabled={!!busy} onClick={() => setConfirmDeleteProjectId('')}>{t.cancel}</button></div>}
         {projectDetailsConflict && <div className="project-error" role="alert"><p>{t.projectDetailsConflict}</p>
+          {projectDetailsConflictFields.length > 0 && <p>{t.projectDetailsConflictFields.replace('{fields}', projectDetailsConflictFields
+            .map(field => projectDetailsConflictFieldLabels[field]).join(' · '))}</p>}
           <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
             onClick={loadLatestProjectDetails}>{t.projectDetailsLoadLatest}</button>
           <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}

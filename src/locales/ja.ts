@@ -155,7 +155,7 @@ const ja: Record<TranslationKey, string> = {
   projectCreatedSessionSaveFailed: 'プロジェクトは作成されましたが、現在の会話を保存できませんでした。プロジェクト一覧を再読み込みして新しいプロジェクトを選び、「現在の会話を保存」から再試行してください。',
   projectStorageError: 'ローカル保存を利用できません。ブラウザーの保存設定を確認して再試行してください。',
   projectUpdated: '更新', projectStatus: '現在の状況', projectImportantNotes: '重要な記録',
-  projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。', projectDetailsConflict: 'このプロジェクトは別のタブで変更されました。未保存の編集は保存されていません。', projectDetailsLoadLatest: '最新情報を読み込む', projectDetailsKeepDraft: 'ローカルで編集した項目を保持し、編集していない項目には最新値を使う', projectDetailsRebased: '別のタブでの競合しない変更を反映し、ローカルの編集は保持しました。',
+  projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。', projectDetailsConflict: 'このプロジェクトは別のタブで変更されました。未保存の編集は保存されていません。', projectDetailsConflictFields: '両方のタブで変更された項目：{fields}。ローカルの編集を保持すると、これらの項目の最新値はローカルの値に置き換わります。', projectDetailsLoadLatest: '最新情報を読み込む', projectDetailsKeepDraft: 'ローカルで編集した項目を保持し、編集していない項目には最新値を使う', projectDetailsRebased: '別のタブでの競合しない変更を反映し、ローカルの編集は保持しました。',
   projectSessions: '会話', projectSearch: 'プロジェクト履歴を検索…', projectNoMatches: '一致する会話はありません。',
   projectNoSessions: 'このプロジェクトには会話がありません。', projectNoSessionsNextStep: '履歴を追加するには、ワークベンチに戻って会話を読み込み、このプロジェクトに保存してください。', projectReturnToWorkbench: 'ワークベンチに戻る', projectSaveSession: '現在の会話を保存',
   projectSessionSaved: '会話をプロジェクト履歴に保存しました。', projectDuplicate: 'この会話はすでに最新です。',

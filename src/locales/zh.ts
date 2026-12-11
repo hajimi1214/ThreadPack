@@ -152,7 +152,7 @@ const zh: Record<TranslationKey, string> = {
   projectCreatedSessionSaveFailed: '项目已创建，但当前会话未能保存。请重新加载项目库，选择新项目，再点击“保存当前会话”重试。',
   projectStorageError: '本地项目存储不可用。请检查浏览器存储设置后重试。',
   projectUpdated: '更新于', projectStatus: '当前状态', projectImportantNotes: '重要记录',
-  projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。', projectDetailsConflict: '此项目已在其他标签页中变更，未保存当前编辑。', projectDetailsLoadLatest: '加载最新记录', projectDetailsKeepDraft: '保留本地已改字段，未改字段采用最新值', projectDetailsRebased: '已应用其他标签页中未冲突的修改，并保留本地编辑。',
+  projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。', projectDetailsConflict: '此项目已在其他标签页中变更，未保存当前编辑。', projectDetailsConflictFields: '以下字段在两个标签页中都已修改：{fields}。选择保留本地编辑后，这些字段的远端当前值会被本地值覆盖。', projectDetailsLoadLatest: '加载最新记录', projectDetailsKeepDraft: '保留本地已改字段，未改字段采用最新值', projectDetailsRebased: '已应用其他标签页中未冲突的修改，并保留本地编辑。',
   projectSessions: '会话', projectSearch: '搜索项目历史…', projectNoMatches: '没有匹配的会话。',
   projectNoSessions: '此项目还没有保存会话。', projectNoSessionsNextStep: '要添加项目历史，请返回工作台，导入一段对话，再保存到此项目。', projectReturnToWorkbench: '返回工作台', projectSaveSession: '保存当前会话',
   projectSessionSaved: '会话已保存到项目历史。', projectDuplicate: '此会话已是最新版本。',

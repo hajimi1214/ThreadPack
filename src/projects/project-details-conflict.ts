@@ -39,7 +39,7 @@ export function rebaseProjectDetails({ baseline, draft, latest }: ProjectDetails
     }
     values[field] = draft[field];
     preservedFields.push(field);
-    if (latest[field] !== baseline[field]) conflictFields.push(field);
+    if (latest[field] !== baseline[field] && latest[field] !== draft[field]) conflictFields.push(field);
   }
 
   return { values, preservedFields, adoptedFields, conflictFields };

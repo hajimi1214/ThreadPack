@@ -32,3 +32,15 @@ test('rebase preserves local edits and reports only overlapping remote changes a
   assert.deepEqual(result.adoptedFields, ['summary']);
   assert.deepEqual(result.conflictFields, ['name']);
 });
+
+test('matching local and remote edits to the same value do not conflict', () => {
+  const sharedValue = 'Shared name';
+  const result = rebaseProjectDetails({
+    baseline: details(),
+    draft: details({ name: sharedValue }),
+    latest: details({ name: sharedValue }),
+  });
+
+  assert.deepEqual(result.values, details({ name: sharedValue }));
+  assert.deepEqual(result.conflictFields, []);
+});
