@@ -40,11 +40,11 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
   const [copyFeedback, setCopyFeedback] = useState<'copied' | 'failed' | null>(null);
   const selectionVersion = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
+  const retryFile = useRef<File | null>(null);
   const dateFormatter = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' });
 
-  async function readLog(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
+  async function readLogFile(file: File) {
+    retryFile.current = file;
     if (!file) return;
 
     const currentVersion = ++selectionVersion.current;
@@ -68,6 +68,12 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     } catch (error) {
       if (selectionVersion.current === currentVersion) setReadState(error instanceof Error && error.message === 'log-too-large' ? 'too-large' : 'invalid');
     }
+  }
+
+  function readLog(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file) void readLogFile(file);
   }
 
   function downloadSummary() {
@@ -117,6 +123,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       setReadState(null);
       setDownloadFeedback(null);
       setCopyFeedback(null);
+      retryFile.current = null;
       if (fileInput.current) fileInput.current.value = '';
       fileInput.current?.focus();
     }}>{t.mcpActivityClearLog}</button>}
@@ -129,6 +136,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     {(view.state !== 'idle' || readState !== null) && <div className="mcp-activity-result" role="status" aria-live="polite">
       {readState === 'reading' && <p>{t.mcpActivityReading}</p>}
       {readState === 'invalid' && <p>{t.mcpActivityInvalid}</p>}
+      {readState === 'invalid' && retryFile.current && <button type="button" className="text-button" onClick={() => void readLogFile(retryFile.current!)}>{t.projectSessionRetry}</button>}
       {readState === 'too-large' && <p>{t.mcpActivityTooLarge}</p>}
       {downloadFeedback === 'started' && <p>{t.mcpActivityDownloadStarted}</p>}
       {downloadFeedback === 'failed' && <p>{t.mcpActivityDownloadFailed}</p>}
