@@ -449,6 +449,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
+  const browseSearchInput = useRef<HTMLInputElement>(null);
   const focusConflictFilter = useRef(false);
   const [timelinePage, setTimelinePage] = useState(0);
   const [focusFactId, setFocusFactId] = useState('');
@@ -642,6 +643,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseConflictsOnly(false);
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', false), page: 0 });
+    requestAnimationFrame(() => browseSearchInput.current?.focus());
   }
 
   function showSavedAIProposals() {
@@ -1701,7 +1703,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
         {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={showAllMemories}>{t.memoryBrowseAll}</button>}
       </div>
-      <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
+      <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
       <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>)}
       </select></label>

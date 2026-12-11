@@ -2083,6 +2083,7 @@ test('project memory empty filters can reset to the full browse list', async ({ 
   await recoverButton.click();
 
   await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
   await expect(filters.nth(0)).toHaveValue('all');
   await expect(filters.nth(1)).toHaveValue('all');
   await expect(filters.nth(2)).toHaveValue('all');
