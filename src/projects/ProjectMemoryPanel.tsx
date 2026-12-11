@@ -67,6 +67,11 @@ const MAX_FACT_EVIDENCE_INPUTS = 5;
 const taskStates: TaskState[] = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
 const memoryStatuses: MemoryStatus[] = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
 
+function isRecordWorkbenchHistory(fact: ProjectMemoryFact, category: 'task' | 'decision'): boolean {
+  return isTerminalMemoryStatus(fact.status)
+    || (category === 'task' && fact.status === 'confirmed' && fact.taskState === 'done');
+}
+
 function memoryBrowseScopeKey(projectId: string, lang: Lang, query: string, category: MemoryCategory | 'all',
   status: MemoryStatus | 'all', taskState: TaskState | 'all', evidenceVersion: 'all' | 'older', conflictsOnly: boolean): string {
   return JSON.stringify([projectId, lang, query, category, status, taskState, evidenceVersion, conflictsOnly]);
@@ -543,7 +548,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
   const workbenchFactCount = useMemo(() => recordWorkbenchCategory
     ? projectedFacts.filter(fact => fact.category === recordWorkbenchCategory
-      && isTerminalMemoryStatus(fact.status) === (recordWorkbenchView === 'history')).length : 0,
+      && isRecordWorkbenchHistory(fact, recordWorkbenchCategory) === (recordWorkbenchView === 'history')).length : 0,
   [projectedFacts, recordWorkbenchCategory, recordWorkbenchView]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
     const history = fact.statusHistory.length ? fact.statusHistory : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -571,7 +576,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
       if (recordWorkbenchCategory && fact.category !== recordWorkbenchCategory) return false;
       if (browseCategory !== 'all' && fact.category !== browseCategory) return false;
-      if (recordWorkbenchCategory && isTerminalMemoryStatus(fact.status) !== (recordWorkbenchView === 'history')) return false;
+      if (recordWorkbenchCategory
+        && isRecordWorkbenchHistory(fact, recordWorkbenchCategory) !== (recordWorkbenchView === 'history')) return false;
       if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
       if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
       if (browseEvidenceVersion === 'older' && (!evidenceSourceHealthReady || !evidenceSourceHealthRead.staleFactIds.has(fact.id))) return false;

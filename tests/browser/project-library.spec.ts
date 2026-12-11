@@ -1481,6 +1481,31 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await expect(confirmedTask).not.toContainText('authenticated client identity');
 
   await memory.getByRole('button', { name: 'Add task', exact: true }).click();
+  const completedReviewForm = memory.locator('.memory-form');
+  await completedReviewForm.locator('input').nth(0).fill('Archive completed release handoff');
+  await completedReviewForm.locator('textarea').nth(0).fill('This completed task must stay current until review confirms it.');
+  await completedReviewForm.locator('select').nth(1).selectOption('done');
+  await completedReviewForm.locator('select').nth(2).selectOption('user');
+  await completedReviewForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const completedReviewCandidate = memory.locator('.memory-fact.needs-review')
+    .filter({ hasText: 'This completed task must stay current until review confirms it.' });
+  await expect(completedReviewCandidate).toBeVisible();
+  await expect(completedReviewCandidate.locator('.memory-task-progress')).toContainText('Done');
+  await expect(workbench.getByRole('button', { name: 'Current tasks', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(confirmedTask).toBeVisible();
+
+  await completedReviewCandidate.getByRole('button', { name: 'Confirm', exact: true }).click();
+  const completedTask = memory.locator('.memory-fact.confirmed')
+    .filter({ hasText: 'This completed task must stay current until review confirms it.' });
+  await expect(completedTask).toHaveCount(0);
+  await expect(confirmedTask).toBeVisible();
+  await workbench.getByRole('button', { name: 'Task history', exact: true }).click();
+  await expect(completedTask).toBeVisible();
+  await expect(confirmedTask).toHaveCount(0);
+  await workbench.getByRole('button', { name: 'Current tasks', exact: true }).click();
+
+  await memory.getByRole('button', { name: 'Add task', exact: true }).click();
   const rejectionForm = memory.locator('.memory-form');
   await rejectionForm.locator('input').nth(0).fill('Retire obsolete demo task');
   await rejectionForm.locator('textarea').nth(0).fill('This demo task should remain in history after rejection.');
