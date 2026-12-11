@@ -1145,6 +1145,8 @@ test('support diagnostics download capability results without project content or
   await expect(diagnosticsAfterStorageGetterFailure).toBeVisible();
   await expect(diagnosticsAfterStorageGetterFailure.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong'))
     .toHaveAttribute('data-status', 'unavailable');
+  await expect(englishDiagnostics).toContainText('Persistent browser storage Unavailable');
+  await expect(englishDiagnostics).not.toContainText('Persistent storage requests are not supported in this browser.');
   await expect(englishDiagnostics.getByRole('button', { name: 'Download support report', exact: true })).toBeEnabled();
   await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
   const stagingProjectStillExists = await page.evaluate(async () => {

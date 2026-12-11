@@ -30,6 +30,7 @@ import type { SupportEventCode } from '../support-event-log';
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type PersistenceRequestStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported' | 'error';
+type StoragePersistenceCapability = 'supported' | 'unsupported' | 'unavailable';
 
 function storageEstimateNearQuota(usageBytes: number | null, quotaBytes: number | null): boolean {
   return usageBytes !== null && Number.isFinite(usageBytes) && usageBytes >= 0
@@ -411,7 +412,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const historyFailed = historyReadErrorKey === historyReadKey;
   const historyLoading = historyVisible && !historyReady && !historyFailed;
   const history = historyResult?.key === historyReadKey ? historyResult.revisions : [];
-  const storagePersistenceSupported = supportsStoragePersistence();
+  const storagePersistenceCapabilityStatus = storagePersistenceCapability();
+  const storagePersistenceSupported = storagePersistenceCapabilityStatus === 'supported';
 
   useLayoutEffect(() => { selectedProjectIdRef.current = selectedProjectId; }, [selectedProjectId]);
 
@@ -1799,10 +1801,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }
 
-  function supportsStoragePersistence(): boolean {
+  function storagePersistenceCapability(): StoragePersistenceCapability {
     try {
-      return typeof navigator.storage?.persisted === 'function' && typeof navigator.storage?.persist === 'function';
-    } catch { return false; }
+      const storage = navigator.storage;
+      return typeof storage?.persisted === 'function' && typeof storage.persist === 'function' ? 'supported' : 'unsupported';
+    } catch { return 'unavailable'; }
   }
 
   async function requestStoragePersistence() {
@@ -2139,7 +2142,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           onClick={() => void requestStoragePersistence()}>
           {persistenceRequestStatus === 'requesting' ? t.projectPersistenceRequesting : t.projectPersistenceRequest}
         </button>}
-        {diagnosticReport.originStorageEstimate.persistent !== true && !storagePersistenceSupported && persistenceRequestStatus !== 'unsupported' && <p role="status">{t.projectPersistenceUnsupported}</p>}
+        {diagnosticReport.originStorageEstimate.persistent !== true && storagePersistenceCapabilityStatus === 'unsupported' && persistenceRequestStatus !== 'unsupported' && <p role="status">{t.projectPersistenceUnsupported}</p>}
+        {diagnosticReport.originStorageEstimate.persistent !== true && storagePersistenceCapabilityStatus === 'unavailable' && <p role="status">
+          {t.projectDiagnosticPersistence.replace('{status}', t.projectDiagnosticUnavailable)}
+        </p>}
         {persistenceRequestFeedback(persistenceRequestStatus) && <p className="project-persistence-feedback" role={persistenceRequestStatus === 'error' ? 'alert' : 'status'}>
           {persistenceRequestFeedback(persistenceRequestStatus)}
         </p>}
