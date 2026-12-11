@@ -52,6 +52,8 @@ interface Props {
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
   taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
   onTaskFocusHandled: (requestId: number) => void;
+  taskWorkbenchRequest: { projectId: string; requestId: number } | null;
+  onTaskWorkbenchHandled: (requestId: number) => void;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -371,7 +373,8 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
-  onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled }: Props) {
+  onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
+  taskWorkbenchRequest, onTaskWorkbenchHandled }: Props) {
   const panelMounted = useRef(false);
   useEffect(() => {
     panelMounted.current = true;
@@ -458,10 +461,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
   const [browseEvidenceVersion, setBrowseEvidenceVersion] = useState<'all' | 'older'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
+  const [taskWorkbenchActive, setTaskWorkbenchActive] = useState(false);
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
   const browseSearchInput = useRef<HTMLInputElement>(null);
+  const memoryBrowseSection = useRef<HTMLElement>(null);
+  const taskWorkbenchHeading = useRef<HTMLHeadingElement>(null);
+  const addTaskButton = useRef<HTMLButtonElement>(null);
   const focusConflictFilter = useRef(false);
   const [timelinePage, setTimelinePage] = useState(0);
   const [focusFactId, setFocusFactId] = useState('');
@@ -532,6 +539,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }, [aiSessionChoicePage, aiSessionPage]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, projectionAsOf, project.id), [facts, project.id, projectionAsOf]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const taskFactCount = useMemo(() => projectedFacts.filter(fact => fact.category === 'task').length, [projectedFacts]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
     const history = fact.statusHistory.length ? fact.statusHistory : [{ status: fact.status, changedAt: fact.createdAt }];
     return history.map((change, historyIndex) => ({ fact, change, historyIndex, timestamp: new Date(change.changedAt).getTime() }));
@@ -677,8 +685,23 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseEvidenceVersion('all');
     setBrowseConflictsOnly(false);
+    setTaskWorkbenchActive(false);
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', 'all', false), page: 0 });
     if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
+  }
+
+  function openTaskWorkbench() {
+    setBrowseQuery(''); setBrowseCategory('task'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setTaskWorkbenchActive(true);
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'task', 'all', 'all', 'all', false), page: 0 });
+  }
+
+  function addTaskFromWorkbench() {
+    resetFactForm();
+    setCategory('task'); setTaskState('unclear');
+    setError(''); setTaskWorkbenchActive(true);
+    const trigger = addTaskButton.current;
+    if (trigger) openFactForm(trigger);
   }
 
   function showSavedAIProposals() {
@@ -704,6 +727,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     showTimelineFact(taskFocusRequest.taskId);
     onTaskFocusHandled(taskFocusRequest.requestId);
   }, [facts, onTaskFocusHandled, project.id, taskFocusRequest]);
+
+  useEffect(() => {
+    if (!taskWorkbenchRequest || taskWorkbenchRequest.projectId !== project.id || refreshing
+      || trustSummaryReadScope !== memoryReadScopeKey || memoryReadFailureScope === memoryReadScopeKey) return;
+    openTaskWorkbench();
+    onTaskWorkbenchHandled(taskWorkbenchRequest.requestId);
+  }, [memoryReadFailureScope, memoryReadScopeKey, onTaskWorkbenchHandled, project.id, refreshing, taskWorkbenchRequest, trustSummaryReadScope]);
+
+  useLayoutEffect(() => {
+    if (!taskWorkbenchActive) return;
+    memoryBrowseSection.current?.scrollIntoView({ block: 'start' });
+    taskWorkbenchHeading.current?.focus({ preventScroll: true });
+  }, [taskWorkbenchActive]);
 
   useLayoutEffect(() => {
     if (!focusFactId) return;
@@ -1552,16 +1588,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading">
-      <div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div>
-      <button ref={addFactButton} className="button secondary small" aria-expanded={createOpen} aria-controls={factFormId}
+      <div><h3 ref={taskWorkbenchHeading} id="project-memory-heading" tabIndex={taskWorkbenchActive ? -1 : undefined}><Sparkles size={15} />{taskWorkbenchActive ? t.projectTaskWorkbenchTitle : t.projectMemoryTitle}<span>{taskWorkbenchActive ? taskFactCount : facts.length}</span></h3><p>{taskWorkbenchActive ? t.projectTaskWorkbenchHint : t.projectMemoryHint}</p></div>
+      <button className="button secondary small" type="button" aria-pressed={taskWorkbenchActive}
+        onClick={taskWorkbenchActive ? () => showAllMemories() : openTaskWorkbench}>
+        {taskWorkbenchActive ? t.projectTaskWorkbenchBack : t.projectTaskWorkbenchOpen}
+      </button>
+      {taskWorkbenchActive
+        ? <button ref={addTaskButton} className="button primary small" aria-expanded={createOpen} aria-controls={factFormId}
+          disabled={!!working || refreshing} onClick={addTaskFromWorkbench}><Plus size={14} />{t.projectTaskWorkbenchAdd}</button>
+        : <button ref={addFactButton} className="button secondary small" aria-expanded={createOpen} aria-controls={factFormId}
         disabled={!!working || refreshing} onClick={event => {
           if (createOpen) {
             factFormTrigger.current = event.currentTarget;
             resetFactForm();
           } else openFactForm(event.currentTarget);
           setError('');
-        }}><Plus size={14} />{t.projectMemoryAdd}</button>
+        }}><Plus size={14} />{t.projectMemoryAdd}</button>}
     </div>
+    {taskWorkbenchActive && <section className="project-task-workbench" aria-label={t.projectTaskWorkbenchTitle}>
+      <p>{t.projectTaskWorkbenchLifecycle}</p>
+      <p role="status">{t.projectTaskWorkbenchCount.replace('{count}', new Intl.NumberFormat(lang).format(taskFactCount))}</p>
+    </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
       && error === t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(partialAISaveResult.count))
@@ -1733,7 +1780,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         </nav>
       </>}
     </details>
-    {!!facts.length && <section className="memory-browse" aria-label={t.memoryBrowseTitle}>
+    {!!facts.length && <section ref={memoryBrowseSection} className="memory-browse" aria-label={t.memoryBrowseTitle}>
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>

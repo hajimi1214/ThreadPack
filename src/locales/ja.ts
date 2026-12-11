@@ -342,6 +342,7 @@ const ja: Record<TranslationKey, string> = {
   projectWorking: 'プロジェクトライブラリを更新中…',
   projectTaskClaimsPagination: 'タスク予約のページ', projectTaskClaimsPage: '{pages} ページ中 {page} ページ',
   projectMemoryTitle: 'プロジェクトメモリー', projectMemoryHint: '出典付きの事実、確認状態、競合、タスクの進行状況。',
+  projectTaskWorkbenchTitle: 'プロジェクトタスク', projectTaskWorkbenchHint: 'タスクの進捗とメモリーの確認状態をまとめて確認できます。新しいタスクは確認後にのみ確定されます。', projectTaskWorkbenchOpen: 'タスク', projectTaskWorkbenchBack: 'すべてのメモリー', projectTaskWorkbenchAdd: 'タスクを追加', projectTaskWorkbenchLifecycle: 'タスクはプロジェクトメモリーの確認ライフサイクルを使用します。担当リースは作業調整用で、クライアントの本人確認ではありません。', projectTaskWorkbenchCount: '記録済みタスク {count} 件',
   projectMemoryAdd: '事実を追加', projectMemoryEmpty: 'プロジェクトの事実はまだありません。',
   memoryLoadFailed: 'プロジェクトメモリーを読み込めませんでした。', memoryEvidenceFailed: '選択した証拠を読み込めませんでした。',
   memorySaveFailed: 'プロジェクトメモリーを保存できませんでした。', memoryContextFailed: 'プロジェクトの文脈を生成できませんでした。',

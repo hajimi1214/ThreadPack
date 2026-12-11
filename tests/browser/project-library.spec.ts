@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { setupLocalProjectTrust } from './helpers/project-trust';
 
 async function importConversation(page: Page, name: string, content: string) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -1439,6 +1440,45 @@ test('first project setup saves its name and optional details and restores them 
   await expect(restoredDetails.getByLabel('Project name', { exact: true })).toHaveValue('Product acceptance');
   await expect(restoredDetails.getByRole('textbox', { name: 'Current status', exact: true })).toHaveValue('Validate the project handoff flow.');
   await expect(restoredDetails.getByRole('textbox', { name: 'Important records', exact: true })).toHaveValue('Only synthetic project information is stored here.');
+});
+
+test('the task workbench creates a reviewable task and shows its lifecycle and claim state', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  if (!await dialog.locator('.project-list-item').count()) {
+    await dialog.getByLabel('Project name', { exact: true }).first().fill('Task workbench project');
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  }
+
+  await expect(dialog.getByTestId('project-task-claims-empty')).toBeVisible();
+  const memory = dialog.locator('.project-memory');
+  await memory.getByRole('button', { name: 'Tasks', exact: true }).click();
+  const workbench = memory.locator('.project-task-workbench');
+  await expect(workbench).toBeVisible();
+  await expect(workbench).toContainText('Claim leases coordinate work but do not verify client identity.');
+
+  await memory.getByRole('button', { name: 'Add task', exact: true }).click();
+  const form = memory.locator('.memory-form');
+  await expect(form.locator('select').nth(0)).toHaveValue('task');
+  await form.locator('input').nth(0).fill('Prepare release handoff');
+  await form.locator('textarea').nth(0).fill('Verify the release bundle before handoff.');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const task = memory.locator('.memory-fact.needs-review').filter({ hasText: 'Verify the release bundle before handoff.' });
+  await expect(task).toBeVisible();
+  await expect(task.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(task.locator('.memory-status')).toContainText('Needs review');
+
+  await setupLocalProjectTrust(page, dialog);
+  await task.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmedTask = memory.locator('.memory-fact.confirmed').filter({ hasText: 'Verify the release bundle before handoff.' });
+  await expect(confirmedTask).toBeVisible();
+  await expect(confirmedTask.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(confirmedTask).toContainText('Signed by this project’s local trusted key');
+  await expect(confirmedTask).not.toContainText('authenticated client identity');
+  await expect(dialog.getByTestId('project-task-claims-empty')).toBeVisible();
 });
 
 test('first project setup and backup recovery prompts are localized in all supported interface languages', async ({ page }) => {

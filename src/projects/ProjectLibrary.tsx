@@ -304,6 +304,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
   const taskMemoryFocusSequence = useRef(0);
+  const [taskWorkbenchRequest, setTaskWorkbenchRequest] = useState<{ projectId: string; requestId: number } | null>(null);
+  const taskWorkbenchSequence = useRef(0);
   const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
   const claimReleaseConfirmButton = useRef<HTMLButtonElement>(null);
   const claimReleaseOrigin = useRef<HTMLButtonElement | null>(null);
@@ -361,6 +363,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
     setTaskMemoryFocusRequest(current => current?.projectId === selectedProjectId && current.requestId === requestId ? null : current);
+  }, [selectedProjectId]);
+  const openTaskWorkbench = useCallback(() => {
+    if (!selectedProjectId) return;
+    setTaskWorkbenchRequest({ projectId: selectedProjectId, requestId: ++taskWorkbenchSequence.current });
+  }, [selectedProjectId]);
+  const handleTaskWorkbenchHandled = useCallback((requestId: number) => {
+    setTaskWorkbenchRequest(current => current?.projectId === selectedProjectId && current.requestId === requestId ? null : current);
   }, [selectedProjectId]);
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
@@ -2510,14 +2519,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           autoOpen={initialSetupProjectId === selectedProject.id}
           onAutoOpenHandled={() => setInitialSetupProjectId(current => current === selectedProject.id ? '' : current)} />
         {taskClaimsLoading && <section className="project-update-list" aria-label={t.projectTaskCoordination} aria-busy="true">
-          <h4>{t.projectTaskCoordination}</h4><p role="status" data-testid="project-task-claims-loading">{t.projectTaskClaimsLoading}</p>
+          <h4>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+          <p role="status" data-testid="project-task-claims-loading">{t.projectTaskClaimsLoading}</p>
         </section>}
         {taskClaimsRecord?.phase === 'failed' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
-          <h4>{t.projectTaskCoordination}</h4><p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
+          <h4>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+          <p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
           <button className="button secondary small" data-testid="project-task-claims-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>
         </section>}
         {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
+          <button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
           <p>{t.projectTaskClaimBoundary}</p>
           <button className="button secondary small" type="button" disabled={!!busy}
             onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
@@ -2765,6 +2777,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}
+          taskWorkbenchRequest={taskWorkbenchRequest?.projectId === selectedProject.id ? taskWorkbenchRequest : null}
+          onTaskWorkbenchHandled={handleTaskWorkbenchHandled}
           taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
           canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
           onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}

@@ -452,6 +452,7 @@ const fr: Record<TranslationKey, string> = {
   projectWorking: 'Mise à jour de la bibliothèque…',
   projectTaskClaimsPagination: 'Pages des réservations de tâche', projectTaskClaimsPage: 'Page {page} sur {pages}',
   projectMemoryTitle: 'Mémoire du projet', projectMemoryHint: 'Faits sourcés, états de vérification, conflits et progression des tâches.',
+  projectTaskWorkbenchTitle: 'Tâches du projet', projectTaskWorkbenchHint: 'Consultez ensemble la progression des tâches et leur état de vérification. Les nouvelles tâches doivent être examinées avant confirmation.', projectTaskWorkbenchOpen: 'Tâches', projectTaskWorkbenchBack: 'Toute la mémoire', projectTaskWorkbenchAdd: 'Ajouter une tâche', projectTaskWorkbenchLifecycle: 'Les tâches suivent le cycle de vérification de la mémoire du projet. Les baux coordonnent le travail sans vérifier l’identité du client.', projectTaskWorkbenchCount: '{count} tâches enregistrées',
   projectMemoryAdd: 'Ajouter un fait', projectMemoryEmpty: 'Aucun fait de projet enregistré.',
   memoryLoadFailed: 'Impossible de charger la mémoire du projet.', memoryEvidenceFailed: 'Impossible de charger la preuve choisie.',
   memorySaveFailed: 'Impossible d’enregistrer ce fait.', memoryContextFailed: 'Impossible de générer le contexte du projet.',

@@ -452,6 +452,7 @@ const es: Record<TranslationKey, string> = {
   projectWorking: 'Actualizando la biblioteca…',
   projectTaskClaimsPagination: 'Páginas de reservas de tareas', projectTaskClaimsPage: 'Página {page} de {pages}',
   projectMemoryTitle: 'Memoria del proyecto', projectMemoryHint: 'Hechos con fuentes, estados de revisión, conflictos y progreso de tareas.',
+  projectTaskWorkbenchTitle: 'Tareas del proyecto', projectTaskWorkbenchHint: 'Consulta el progreso y el estado de revisión de las tareas en un mismo lugar. Las nuevas tareas requieren una revisión explícita antes de confirmarse.', projectTaskWorkbenchOpen: 'Tareas', projectTaskWorkbenchBack: 'Toda la memoria', projectTaskWorkbenchAdd: 'Añadir tarea', projectTaskWorkbenchLifecycle: 'Las tareas siguen el ciclo de revisión de la memoria del proyecto. Las reservas coordinan el trabajo, pero no verifican la identidad del cliente.', projectTaskWorkbenchCount: '{count} tareas registradas',
   projectMemoryAdd: 'Añadir hecho', projectMemoryEmpty: 'Aún no hay hechos del proyecto.',
   memoryLoadFailed: 'No se pudo cargar la memoria del proyecto.', memoryEvidenceFailed: 'No se pudo cargar la evidencia seleccionada.',
   memorySaveFailed: 'No se pudo guardar este hecho.', memoryContextFailed: 'No se pudo generar el contexto del proyecto.',

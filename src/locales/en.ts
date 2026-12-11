@@ -340,6 +340,7 @@ const en = {
   projectTaskClaimsPagination: 'Task claim pages', projectTaskClaimsPage: 'Page {page} of {pages}',
   projectWorking: 'Updating project library…',
   projectMemoryTitle: 'Project memory', projectMemoryHint: 'Source-linked facts, review states, conflicts, and task progress.',
+  projectTaskWorkbenchTitle: 'Project tasks', projectTaskWorkbenchHint: 'Review task progress and lifecycle status together. New tasks still require explicit review before confirmation.', projectTaskWorkbenchOpen: 'Tasks', projectTaskWorkbenchBack: 'All memory', projectTaskWorkbenchAdd: 'Add task', projectTaskWorkbenchLifecycle: 'Tasks use the project memory review lifecycle. Claim leases coordinate work but do not verify client identity.', projectTaskWorkbenchCount: '{count} recorded tasks',
   projectMemoryAdd: 'Add fact', projectMemoryEmpty: 'No project facts have been recorded.',
   memoryLoadFailed: 'Could not load project memory.', memoryEvidenceFailed: 'Could not load the selected evidence.',
   memorySaveFailed: 'Could not save this project memory entry.', memoryContextFailed: 'Could not generate project context.',
