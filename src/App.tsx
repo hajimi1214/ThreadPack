@@ -94,7 +94,8 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
     const handle = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeRef.current();
       if (event.key !== 'Tab') return;
-      const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]') ?? [])].filter(item => item.getClientRects().length > 0);
+      const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex]') ?? [])]
+        .filter(item => item.getClientRects().length > 0 && item.tabIndex >= 0);
       if (!items.length) return;
       const index = items.indexOf(document.activeElement as HTMLElement);
       if (index < 0 || event.shiftKey && index === 0 || !event.shiftKey && index === items.length - 1) {

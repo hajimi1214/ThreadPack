@@ -164,6 +164,21 @@ test('bundled license notices are available offline in the application help', as
   expect(await page.evaluate(() => document.querySelector<HTMLAnchorElement>('.site-footer a[href$="third-party-licenses.txt"]')?.getAttribute('href'))).toBe('./third-party-licenses.txt');
 });
 
+test('help dialog keyboard loop includes the license disclosure summary', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'How it works', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'How it works', exact: true });
+  const share = help.getByRole('button', { name: 'Share ThreadPack', exact: true });
+  const notices = help.locator('.third-party-notices > summary');
+  const close = help.getByRole('button', { name: 'Close', exact: true });
+
+  await share.focus();
+  await page.keyboard.press('Tab');
+  await expect(notices).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+});
+
 test('portable context bundle exports cleaned files from the main export dialog', async ({ page }) => {
   await page.goto('/');
   const secret = 'portable_bundle_private_fixture_7391';
