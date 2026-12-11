@@ -201,6 +201,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
   const projectSearchInput = useRef<HTMLInputElement>(null);
   const sessionSearchInput = useRef<HTMLInputElement>(null);
+  const taskClaimsSearchInput = useRef<HTMLInputElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
   const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -2309,7 +2310,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               })}>{t.projectTaskClaimsActiveOnly}</button>
           </div>
           <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
-            <input type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
+            <input ref={taskClaimsSearchInput} type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
               onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })}
               onKeyDown={event => { if (event.key === 'Escape' && taskClaimsQuery) {
                 event.preventDefault(); setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
@@ -2338,6 +2339,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   next.delete(selectedProject.id);
                   return next;
                 });
+                requestAnimationFrame(() => taskClaimsSearchInput.current?.focus());
               }}>
                 {t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>

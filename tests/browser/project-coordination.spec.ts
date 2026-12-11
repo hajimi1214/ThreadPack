@@ -426,6 +426,11 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(claimSearch).toHaveValue('');
   await expect(claimSearch).toBeFocused();
   await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toHaveCount(0);
+  await library.getByLabel('Filter task claims by status', { exact: true }).selectOption('released');
+  await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toBeVisible();
+  await library.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(claimSearch).toBeFocused();
+  await expect(library.getByLabel('Filter task claims by status', { exact: true })).toHaveValue('all');
   await library.getByRole('searchbox', { name: 'Search memories', exact: true }).fill('no matching task query');
   await expect(taskFact).toHaveCount(0);
   await library.getByRole('button', { name: 'Clear filters', exact: true }).click();
