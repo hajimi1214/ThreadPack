@@ -176,14 +176,23 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   let calls = 0;
   let updates = 0;
   let reloads = 0;
+  let updateChecks = 0;
+  let visibilityState = 'visible';
   const messages: unknown[] = [];
   const handlers = new Map<string, () => void>();
+  const visibilityHandlers = new Map<string, () => void>();
   const workerRegistration = {
     waiting: { postMessage: (message: unknown) => messages.push(message) }, installing: null,
+    update: async () => { updateChecks++; throw new Error('Synthetic offline update check'); },
     addEventListener() {}, removeEventListener() {},
   };
   const context: Record<string, unknown> = {
     window: { location: { protocol: 'https:', href: origin, reload: () => { reloads++; } }, isSecureContext: true },
+    document: {
+      get visibilityState() { return visibilityState; },
+      addEventListener: (name: string, handler: () => void) => visibilityHandlers.set(name, handler),
+      removeEventListener: (name: string) => visibilityHandlers.delete(name),
+    },
     navigator: { serviceWorker: {
       controller: {},
       register: async () => { calls++; return workerRegistration; },
@@ -206,6 +215,16 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(calls, 1);
   assert.equal(updates, 1);
+  const visibilityChange = visibilityHandlers.get('visibilitychange')!;
+  visibilityChange();
+  visibilityState = 'hidden';
+  visibilityChange();
+  assert.equal(updateChecks, 0);
+  visibilityState = 'visible';
+  visibilityChange();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(updateChecks, 1);
+  assert.equal(messages.length, 0, 'update discovery does not send SKIP_WAITING');
   handlers.get('controllerchange')!();
   assert.equal(reloads, 0);
   assert.equal(api.applyUpdate(), true);
@@ -217,4 +236,5 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   assert.equal(messages.length, 1);
   dispose();
   assert.equal(handlers.has('controllerchange'), false);
+  assert.equal(visibilityHandlers.has('visibilitychange'), false);
 });
