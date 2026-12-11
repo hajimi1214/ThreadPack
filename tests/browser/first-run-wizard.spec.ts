@@ -60,3 +60,25 @@ test('existing language preference suppresses the new-user guide', async ({ page
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
 });
+
+test('failed native install prompt opens manual installation help', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Language / 语言').selectOption('en');
+  const guide = page.getByRole('region', { name: 'Get started with ThreadPack' });
+  await expect(guide).toBeVisible();
+  await expect(guide.getByRole('button', { name: 'Install app', exact: true })).toBeVisible();
+  const handled = await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.defineProperties(event, {
+      prompt: { value: async () => { throw new Error('Synthetic installation prompt failure'); } },
+      userChoice: { value: Promise.resolve({ outcome: 'dismissed' }) },
+    });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(handled).toBe(true);
+  await guide.getByRole('button', { name: 'Install app', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Help', exact: true });
+  await expect(help).toContainText('Install ThreadPack');
+  await expect(help).toContainText('Add to Home Screen');
+});

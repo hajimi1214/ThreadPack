@@ -657,7 +657,9 @@ export default function App() {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       if (choice.outcome === 'accepted') setInstallEntryAvailable(false);
-    } catch { /* Installation is optional. */ }
+    } catch {
+      openDialogFrom('help', event.currentTarget);
+    }
     setInstallPrompt(null);
   }
 
