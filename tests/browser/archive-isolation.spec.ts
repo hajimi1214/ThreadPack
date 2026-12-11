@@ -86,7 +86,29 @@ test('a cancelled parse cannot replace the accepted archive when the next import
   expect(errors).toEqual([]);
 });
 
-test('a failed replacement import leaves the accepted archive available for cleaning and export', async ({ page }) => {
+test('a failed replacement import keeps the accepted archive and retries the retained file', async ({ page }) => {
+  await page.addInitScript(`(() => {
+    const NativeWorker = window.Worker;
+    const retryNames = window.__threadpackImportRetryNames = [];
+    window.Worker = class extends NativeWorker {
+      constructor(...args) { super(...args); this.requests = new Map(); }
+      postMessage(message, ...rest) {
+        this.requests.set(message.id, message);
+        if (message.type === 'parse' && message.filename === 'retryable.json') retryNames.push(message.file?.name ?? 'text');
+        return super.postMessage(message, ...rest);
+      }
+      set onmessage(handler) {
+        super.onmessage = event => {
+          const request = this.requests.get(event.data.id);
+          if (request?.type === 'parse' && request.filename === 'retryable.json' && !event.data.progress
+              && !window.__threadpackImportRetryFailed) {
+            window.__threadpackImportRetryFailed = true;
+            handler.call(this, new MessageEvent('message', { data: { id: event.data.id, error: 'Synthetic first import failure.' } }));
+          } else handler.call(this, event);
+        };
+      }
+    };
+  })();`);
   await page.goto('/');
   const acceptedBytes = Buffer.from(JSON.stringify({ messages: [{ role: 'user', content: acceptedText }] }));
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -94,13 +116,25 @@ test('a failed replacement import leaves the accepted archive available for clea
   });
   await expectAcceptedArchive(page);
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
-    name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"messages": [invalid}'),
+    name: 'retryable.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ messages: [{ role: 'user', content: 'RETRIED_ARCHIVE_B: retained file content.' }] })),
   });
-  await expect(page.getByRole('alert')).toContainText('Invalid JSON');
+  await expect(page.getByRole('alert')).toContainText('Synthetic first import failure.');
+  const retry = page.getByTestId('import-retry');
+  await expect(retry).toHaveText('Retry loading');
+  await expectAcceptedArchive(page);
   const originalDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download original file', exact: true }).click();
   expect(await readFile((await (await originalDownload).path())!)).toEqual(acceptedBytes);
   await page.getByRole('switch', { name: 'Redact email addresses', exact: true }).click();
   await expectAcceptedArchive(page);
   await expectAcceptedExport(page);
+
+  await retry.click();
+  await expect(page.locator('.file-details > strong')).toHaveText('retryable.json');
+  await expect(page.locator('.messages-list')).toContainText('RETRIED_ARCHIVE_B');
+  await expect(page.locator('.messages-list')).not.toContainText(acceptedText);
+  await expect(page.getByTestId('import-retry')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __threadpackImportRetryNames: string[] }).__threadpackImportRetryNames))
+    .toEqual(['retryable.json', 'retryable.json']);
 });

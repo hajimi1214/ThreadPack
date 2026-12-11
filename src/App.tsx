@@ -37,6 +37,7 @@ interface InstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 type PendingAction = { kind: 'clear' } | { kind: 'import'; name: string; content: { text?: string; file?: File }; isDemo: boolean; projectSession: boolean };
+type FailedImport = { name: string; content: { text?: string; file?: File }; isDemo: boolean; projectSession: boolean };
 type PendingHandoffDraft = HandoffDraft & { resolvedPins: string[] };
 const MAX_BYTES = 100 * 1024 * 1024;
 const FIRST_RUN_SETUP_KEY = 'threadpack-first-run-setup-v1';
@@ -163,6 +164,7 @@ export default function App() {
   const [handoffSummary, setHandoffSummary] = useState<HandoffResult['summary'] | null>(null);
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffError, setHandoffError] = useState(false);
+  const [handoffRetry, setHandoffRetry] = useState(0);
   const [draftOperation, setDraftOperation] = useState<'import' | 'export' | null>(null);
   const [messageReview, setMessageReview] = useState<{ messageId: string; result: CompareMessageResult } | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -175,9 +177,11 @@ export default function App() {
   const [demo, setDemo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [failedImport, setFailedImport] = useState<FailedImport | null>(null);
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('workbench.operation_error');
+    setFailedImport(null);
     setErrorState(message);
   }, []);
   const [options, setOptions] = useState<CleanOptions>({ ...DEFAULT_OPTIONS });
@@ -437,13 +441,14 @@ export default function App() {
       }).catch(err => { if (active && processed.generation === cleanupGeneration.current && err.message !== 'Cancelled') { setError(err.message); setHandoffBusy(false); setHandoffError(true); } });
     }, 120);
     return () => { active = false; clearTimeout(timer); };
-  }, [archive, processed, selected, busy, optionsKey, notes, pins, recent, recentMode, budget, lang, request]);
+  }, [archive, processed, selected, busy, optionsKey, notes, pins, recent, recentMode, budget, lang, request, handoffRetry]);
 
   async function performImport(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false) {
     ++exportGeneration.current; exportLock.current = false; setExporting(false); setExportFormat(null);
     if (dialog === 'compare') closeMessageReview();
     else if (dialog === 'commands' || dialog === 'excerpt' || dialog === 'snippets') setDialog(null);
     const generation = ++importGeneration.current;
+    setFailedImport(null);
     const importLimit = projectSession ? MAX_PROJECT_SESSION_BYTES : MAX_BYTES;
     if ((content.file?.size ?? byteLength(content.text ?? '')) > importLimit) { setError(projectSession ? t.projectSessionTooLarge : t.tooLarge); setImporting(false); return; }
     setImporting(true); setImportProgress(null); setError('');
@@ -462,10 +467,16 @@ export default function App() {
       setCustomText(''); setCustomError(''); setOptions(previous => ({ ...previous, customSecrets: [] })); setChangedOnly(false); setPinnedOnly(false);
       setFilename(name); setDemo(isDemo); clearDrafts(); setQuery(''); setFilter('all'); setMode('cleaned'); setPage(0);
       setSettingsOpen(false); setView('workbench'); setDialog(null); setPasteText(''); setHandoffCopyState('idle'); window.scrollTo({ top: 0 });
-    } catch (err) { if (generation === importGeneration.current && (err as Error).message !== 'Cancelled') setError(err instanceof Error ? err.message : 'Could not open this conversation.'); }
+    } catch (err) {
+      if (generation === importGeneration.current && (err as Error).message !== 'Cancelled') {
+        setError(err instanceof Error ? err.message : 'Could not open this conversation.');
+        setFailedImport({ name, content, isDemo, projectSession });
+      }
+    }
     finally { if (generation === importGeneration.current) { setImporting(false); setImportProgress(null); } }
   }
-  function importArchive(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false) {
+  function importArchive(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false, preserveFailedImport = false) {
+    if (!preserveFailedImport) setFailedImport(null);
     if (hasNotes && !importing) {
       if (dialog === 'compare') closeMessageReview(); else setDialog(null);
       setSettingsOpen(false); setPendingAction({ kind: 'import', name, content, isDemo, projectSession }); return Promise.resolve();
@@ -495,6 +506,7 @@ export default function App() {
     ++exportGeneration.current; exportLock.current = false;
     ++messageReviewGeneration.current; setMessageReview(null); setReviewBusy(false);
     activeArchiveId.current = null; ++importGeneration.current; ++cleanupGeneration.current; stopWorker();
+    setFailedImport(null);
     setCustomText(''); setCustomError(''); setOptions(previous => ({ ...previous, customSecrets: [] })); setChangedOnly(false); setPinnedOnly(false);
     setArchive(null); setOriginalSource(null); setProcessed(null); setPreview(null); setSelected(''); setFilename(''); clearDrafts(); setQuery(''); setPasteText('');
     setError(''); setBusy(false); setImporting(false); setImportProgress(null); setQuerying(false); setExporting(false); setHandoffBusy(false);
@@ -798,7 +810,10 @@ export default function App() {
       <div className="workbench-surface"><div className="workspace-kicker"><span /><strong>{view === 'handoff' ? t.handoff : t.workbench}</strong><span>{t.privacy}</span></div>
       <div className="privacy-strip"><span><LockKeyhole size={13} /><strong>{t.local}</strong></span><span className="privacy-formats">{t.supported}</span></div>
 
-      {error && <div className="error-banner" role="alert"><div><strong>{t.errorTitle}</strong><p>{localizeDiagnostic(error, lang)}</p></div><button className="icon-button" aria-label={t.close} onClick={() => setError('')}><X size={17} /></button></div>}
+      {error && <div className="error-banner" role="alert"><div><strong>{t.errorTitle}</strong><p>{localizeDiagnostic(error, lang)}</p>
+        {failedImport && <button className="button secondary small" type="button" data-testid="import-retry" disabled={importing}
+          onClick={() => void importArchive(failedImport.name, failedImport.content, failedImport.isDemo, failedImport.projectSession, true)}>{t.projectSessionRetry}</button>}
+      </div><button className="icon-button" aria-label={t.close} onClick={() => setError('')}><X size={17} /></button></div>}
 
       <section className={`import-panel ${archive ? 'has-file' : ''}`}>
         <input ref={input} type="file" tabIndex={-1} accept=".zip,.jsonl,.ndjson,.json,.md,.txt,.log" aria-label={t.import} className="file-input" onChange={e => { const f = e.target.files?.[0]; if (f) void openFile(f); e.target.value = ''; }} />
@@ -870,7 +885,7 @@ export default function App() {
             <div className="handoff-preview-tools"><MarkdownViewToggle enabled={markdownPreview} onChange={() => setMarkdownPreview(value => !value)} t={t} /><span className="document-badge">.md</span></div>
           </div>
           {handoffBusy && <p className="handoff-refresh" role="status"><LoaderCircle size={13} className="spin" />{t.handoffUpdating}</p>}
-          {handoffError && <p className="handoff-refresh handoff-refresh-error" role="alert">{t.handoffFailed}</p>}
+          {handoffError && <div className="handoff-refresh handoff-refresh-error" role="alert"><span>{t.handoffFailed}</span><button type="button" className="text-button" onClick={() => { setError(''); setHandoffRetry(value => value + 1); }}>{t.projectSessionRetry}</button></div>}
           {handoffSummary && <div className="handoff-summary" role="group" aria-label={t.handoffSummary}>
             <div className="handoff-summary-grid">
               <div><span>{t.recentMode}</span><strong>{handoffSummary.selectionMode === 'timestamp' ? t.timestampOrder : t.sourceOrder}</strong></div>

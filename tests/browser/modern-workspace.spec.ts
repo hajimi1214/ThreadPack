@@ -9,6 +9,7 @@ interface WorkerEvidence {
   textImports: number;
   progress: number;
   mainFileTextCalls: number;
+  handoffCalls: number;
 }
 
 test.beforeEach(async ({ page }) => {
@@ -16,7 +17,7 @@ test.beforeEach(async ({ page }) => {
     const NativeWorker = window.Worker;
     const evidence = window.__threadpackWorkerEvidence = {
       querySizes: [], cleanContainedMessages: [], fileImports: 0,
-      textImports: 0, progress: 0, mainFileTextCalls: 0
+      textImports: 0, progress: 0, mainFileTextCalls: 0, handoffCalls: 0
     };
     File.prototype.text = function() {
       evidence.mainFileTextCalls++;
@@ -30,6 +31,7 @@ test.beforeEach(async ({ page }) => {
           if (message.file instanceof File) evidence.fileImports++;
           if (typeof message.text === 'string') evidence.textImports++;
         }
+        if (message.type === 'handoff') evidence.handoffCalls++;
         return super.postMessage(message, ...rest);
       }
       set onmessage(handler) {
@@ -261,9 +263,12 @@ test('failed handoff regeneration disables stale output and recovers after a suc
   await expect(copyButton).toBeEnabled();
 
   await page.evaluate(() => { (window as unknown as { __threadpackFailHandoff: boolean }).__threadpackFailHandoff = false; });
-  await goal.fill('NEW_HANDOFF_GOAL: run the synthetic concurrency test and verify retries.');
-  await expect(document).toContainText('NEW_HANDOFF_GOAL');
+  const failedCalls = (await evidence(page)).handoffCalls;
+  await page.getByRole('button', { name: 'Retry loading', exact: true }).click();
+  await expect.poll(async () => (await evidence(page)).handoffCalls).toBe(failedCalls + 1);
+  await expect(document).toContainText('NEW_HANDOFF_GOAL: run the synthetic concurrency test.');
   await expect(document).not.toContainText('OLD_HANDOFF_GOAL');
+  await expect(page.getByRole('alert').filter({ hasText: 'Synthetic handoff failure.' })).toHaveCount(0);
   await expect(downloadButton).toBeEnabled();
   await expect(copyButton).toBeEnabled();
   const download = page.waitForEvent('download');
