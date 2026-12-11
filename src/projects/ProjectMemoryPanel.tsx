@@ -628,6 +628,26 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     requestAnimationFrame(() => contextFactIdFilter.current?.focus());
   }
 
+  function focusTaskContext(factId: string) {
+    setQuery('');
+    setFilterCategory('all');
+    setFilterStatus('all');
+    setFilterTrust('all');
+    setFilterFactId(factId);
+    setFilterSession('');
+    setFilterSessionChoice(undefined);
+    setFilterVersion(undefined);
+    setFilterSourceKind('all');
+    setFilterSourceReference('');
+    setFilterUpdatedAfter('');
+    setDeltaOnly(false);
+    requestAnimationFrame(() => {
+      const input = contextFactIdFilter.current;
+      input?.closest('.memory-context-builder')?.scrollIntoView({ block: 'start' });
+      input?.focus();
+    });
+  }
+
   useLayoutEffect(() => {
     contextActionSequence.current++;
     contextSessionSnapshot.current.clear();
@@ -2011,6 +2031,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
+        {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
+          && <button className="text-button" type="button"
+            onClick={() => focusTaskContext(fact.id)}>{t.projectTaskWorkbenchPrepareContext}</button>}
         {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
           ? <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim.replace('{minutes}', String(taskClaimLeaseSeconds / 60))}</button>

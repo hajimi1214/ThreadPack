@@ -321,6 +321,43 @@ test('an uncoordinated task opens its project shared-file setup and becomes clai
   expect(localClaim?.expiresAt).toBe(localClaim?.createdAt! + 10 * 60 * 1000);
 });
 
+test('a task can be sent to the project context builder for handoff', async ({ page }) => {
+  await page.goto('/');
+  const library = await openProjectMemory(page);
+  await library.getByLabel('Project name', { exact: true }).fill('Task handoff context project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await setupLocalProjectTrust(page, library);
+
+  await library.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = library.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill('Prepare task handoff');
+  await form.locator('textarea').nth(0).fill('TASK_HANDOFF_CONTEXT_SENTINEL: verify the candidate package.');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  const task = library.locator('.memory-fact.confirmed')
+    .filter({ hasText: 'TASK_HANDOFF_CONTEXT_SENTINEL: verify the candidate package.' });
+  await expect(task).toBeVisible();
+  const taskId = await task.getAttribute('data-fact-id');
+  expect(taskId).toBeTruthy();
+
+  await library.getByRole('button', { name: 'Tasks', exact: true }).click();
+  const workbench = library.locator('.project-task-workbench');
+  await expect(workbench).toBeVisible();
+  const contextCategory = library.locator('.memory-context-filters select').first();
+  await contextCategory.selectOption('decision');
+  await expect(contextCategory).toHaveValue('decision');
+
+  await task.getByRole('button', { name: 'Use for handoff context', exact: true }).click();
+  await expect(library.getByLabel('Fact ID', { exact: true })).toHaveValue(taskId!);
+  await expect(contextCategory).toHaveValue('all');
+  await library.getByRole('button', { name: 'Build context', exact: true }).click();
+  await expect(library.locator('.memory-context-output'))
+    .toContainText('TASK_HANDOFF_CONTEXT_SENTINEL: verify the candidate package.');
+});
+
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {
