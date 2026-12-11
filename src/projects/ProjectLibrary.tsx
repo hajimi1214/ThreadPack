@@ -28,6 +28,13 @@ import type { SupportEventCode } from '../support-event-log';
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type PersistenceRequestStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported' | 'error';
+
+function storageEstimateNearQuota(usageBytes: number | null, quotaBytes: number | null): boolean {
+  return usageBytes !== null && Number.isFinite(usageBytes) && usageBytes >= 0
+    && quotaBytes !== null && Number.isFinite(quotaBytes) && quotaBytes > 0
+    && usageBytes / quotaBytes >= 0.9;
+}
+
 type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
@@ -2135,6 +2142,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           </li>)}
         </ul>
         <p>{t.projectDiagnosticStorageValues.replace('{usage}', formatBytes(diagnosticReport.originStorageEstimate.usageBytes)).replace('{quota}', formatBytes(diagnosticReport.originStorageEstimate.quotaBytes))}</p>
+        {storageEstimateNearQuota(diagnosticReport.originStorageEstimate.usageBytes, diagnosticReport.originStorageEstimate.quotaBytes)
+          && <p className="project-backup-warning" role="status">{t.projectDiagnosticStorageHighWarning}</p>}
         <p>{t.projectDiagnosticPersistence.replace('{status}', diagnosticReport.originStorageEstimate.persistent === null
           ? t.projectDiagnosticUnknown : diagnosticStatusText(diagnosticReport.originStorageEstimate.persistent ? 'available' : 'unavailable'))}</p>
         {diagnosticReport.originStorageEstimate.persistent !== true && storagePersistenceSupported && <button className="button secondary small project-persistence-request" type="button"

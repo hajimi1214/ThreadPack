@@ -303,6 +303,7 @@ const ja: Record<TranslationKey, string> = {
   projectPersistenceRequesting: '永続ストレージをリクエスト中…',
   projectPersistenceScope: 'このリクエストは、このブラウザーでこのサイトが保存するすべての ThreadPack プロジェクトに適用されます。',
   projectPersistenceBackupHint: '永続ストレージでも、消去されたサイトデータや失われたブラウザープロファイルは復元できません。別途バックアップを保存してください。',
+  projectDiagnosticStorageHighWarning: 'ストレージ使用量がブラウザーの報告する割り当て上限に近づいています。空き容量を増やす場合は、必要なプロジェクトをバックアップして内容を確認してから、このサイトのデータを消去してください。',
   projectPersistenceBackupAction: '選択中のプロジェクトのバックアップをダウンロード',
   projectPersistenceGranted: 'このサイトのストレージが永続としてブラウザーから報告されました。別途バックアップを保存してください。',
   projectPersistenceDenied: 'ブラウザーは永続ストレージを許可しませんでした。後で再試行できます。',

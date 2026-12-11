@@ -413,6 +413,7 @@ const fr: Record<TranslationKey, string> = {
   projectPersistenceRequesting: 'Demande de stockage persistant…',
   projectPersistenceScope: 'Cette demande concerne tous les projets ThreadPack stockés par ce site dans ce navigateur.',
   projectPersistenceBackupHint: 'Le stockage persistant ne restaure pas les données du site effacées ni un profil de navigateur perdu. Conservez une sauvegarde séparée.',
+  projectDiagnosticStorageHighWarning: 'L’espace utilisé approche du quota indiqué par le navigateur. Pour libérer de l’espace, exportez les sauvegardes des projets nécessaires et vérifiez-les avant d’effacer les données de ce site.',
   projectPersistenceBackupAction: 'Télécharger la sauvegarde du projet sélectionné',
   projectPersistenceGranted: 'Le navigateur indique maintenant que le stockage de ce site est persistant. Conservez une sauvegarde séparée.',
   projectPersistenceDenied: 'Le navigateur n’a pas accordé le stockage persistant. Vous pourrez réessayer plus tard.',

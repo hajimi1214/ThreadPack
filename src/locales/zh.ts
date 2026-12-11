@@ -300,6 +300,7 @@ const zh: Record<TranslationKey, string> = {
   projectPersistenceRequesting: '正在请求持久存储…',
   projectPersistenceScope: '此请求适用于此站点在当前浏览器中存储的全部 ThreadPack 项目。',
   projectPersistenceBackupHint: '持久存储不能恢复已清除的站点数据或丢失的浏览器配置。请另行保留备份。',
+  projectDiagnosticStorageHighWarning: '存储用量已接近浏览器报告的配额。如需释放空间，请先导出所需项目的备份并确认备份可用，再清除本站点数据。',
   projectPersistenceBackupAction: '下载当前选中项目的备份',
   projectPersistenceGranted: '浏览器已报告此站点的存储为持久模式。请另行保留备份。',
   projectPersistenceDenied: '浏览器未授予持久存储。你可以稍后重试。',

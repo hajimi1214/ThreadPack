@@ -301,6 +301,7 @@ const en = {
   projectPersistenceRequesting: 'Requesting storage persistence…',
   projectPersistenceScope: 'This request applies to all ThreadPack projects stored by this site in this browser.',
   projectPersistenceBackupHint: 'Persistent storage does not restore cleared site data or a lost browser profile. Keep a separate backup.',
+  projectDiagnosticStorageHighWarning: 'Storage use is near the browser-reported quota. Export backups of needed projects and verify them before clearing this site’s data to free space.',
   projectPersistenceBackupAction: 'Download backup of selected project',
   projectPersistenceGranted: 'The browser now reports persistent storage for this site. Keep a separate backup.',
   projectPersistenceDenied: 'The browser did not grant persistent storage. You can try again later.',

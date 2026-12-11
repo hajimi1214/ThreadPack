@@ -1227,6 +1227,23 @@ test('missing storage estimate API is reported unsupported in diagnostics', asyn
   await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
   const storageEstimate = diagnostics.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong');
   await expect(storageEstimate).toHaveAttribute('data-status', 'unsupported');
+  await expect(diagnostics.locator('.project-backup-warning[role="status"]')).toHaveCount(0);
+});
+
+test('diagnostics warns when estimated browser storage reaches 90 percent of quota', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.storage, 'estimate', {
+      configurable: true,
+      value: async () => ({ usage: 900, quota: 1_000 }),
+    });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const diagnostics = dialog.getByRole('region', { name: 'System diagnostics', exact: true });
+  await diagnostics.getByRole('button', { name: 'Run diagnostics', exact: true }).click();
+  const storageEstimate = diagnostics.locator('li').filter({ hasText: 'Browser storage estimate' }).locator('strong');
+  await expect(storageEstimate).toHaveAttribute('data-status', 'available');
+  await expect(diagnostics.locator('.project-backup-warning[role="status"]')).toBeVisible();
 });
 
 test('diagnostics downloads a backup of the selected project', async ({ page }) => {
