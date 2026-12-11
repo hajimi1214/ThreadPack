@@ -806,6 +806,11 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   await importConversation(page, 'runtime.json', 'The runtime must stay offline and use JSONL for backups.');
   const dialog = await openProjectMemory(page);
   await saveCurrentSession(dialog);
+  const sourceSessionSearch = dialog.getByRole('searchbox', { name: 'Search source conversation titles', exact: true });
+  await sourceSessionSearch.fill('no matching source title');
+  await sourceSessionSearch.press('Escape');
+  await expect(sourceSessionSearch).toHaveValue('');
+  await expect(sourceSessionSearch).toBeFocused();
   await setupLocalProjectTrust(page, dialog);
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
 

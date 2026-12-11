@@ -169,7 +169,9 @@ function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelected
 
   return <div className="memory-source-session-picker" aria-busy={read.loading}>
     <label className="memory-source-session-search"><span>{searchLabel}</span><input type="search" maxLength={1000} value={query} disabled={disabled}
-      onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
+      onChange={event => { setQuery(event.target.value); setPage(0); }} onKeyDown={event => {
+        if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); setPage(0); }
+      }} /></label>
     <label><span>{label}</span><select value={value} disabled={disabled || read.loading} onChange={event => {
       const nextValue = event.target.value;
       const choice = visible.find(item => item.id === nextValue) ?? result?.selected.find(item => item.id === nextValue);
