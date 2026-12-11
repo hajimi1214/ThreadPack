@@ -358,6 +358,42 @@ test('a task can be sent to the project context builder for handoff', async ({ p
     .toContainText('TASK_HANDOFF_CONTEXT_SENTINEL: verify the candidate package.');
 });
 
+test('completing a task remains an explicit save from the existing edit form', async ({ page }) => {
+  await page.goto('/');
+  const library = await openProjectMemory(page);
+  await library.getByLabel('Project name', { exact: true }).fill('Complete task confirmation project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await setupLocalProjectTrust(page, library);
+
+  await library.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = library.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill('Finish candidate verification');
+  await form.locator('textarea').nth(0).fill('Verify the candidate package before sharing it.');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  const originalTask = library.locator('.memory-fact.confirmed')
+    .filter({ hasText: 'Verify the candidate package before sharing it.' });
+  await expect(originalTask.locator('.memory-task-progress')).toContainText('In progress');
+  await library.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await originalTask.getByRole('button', { name: 'Complete task…', exact: true }).click();
+
+  const completionForm = library.locator('.memory-form');
+  await expect(completionForm.locator('select').nth(1)).toHaveValue('done');
+  await expect(originalTask.locator('.memory-status')).toHaveText('Confirmed');
+  await expect(originalTask.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(originalTask.getByText('Done', { exact: true })).toHaveCount(0);
+
+  await completionForm.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const workbench = library.locator('.project-task-workbench');
+  await workbench.getByRole('button', { name: 'Task history', exact: true }).click();
+  const taskHistory = library.locator('.memory-fact').filter({ hasText: 'Verify the candidate package before sharing it.' });
+  await expect(taskHistory.locator('.memory-task-progress').filter({ hasText: 'Done' })).toHaveCount(1);
+  await expect(taskHistory.locator('.memory-status').filter({ hasText: 'Superseded' })).toHaveCount(1);
+});
+
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {

@@ -1336,6 +1336,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setReconsidersId(''); openFactForm(trigger);
   }
 
+  function startTaskCompletion(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
+    void startCorrection(fact, trigger);
+    setTaskState('done');
+  }
+
   function startReconsideration(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
@@ -2034,6 +2039,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
           && <button className="text-button" type="button"
             onClick={() => focusTaskContext(fact.id)}>{t.projectTaskWorkbenchPrepareContext}</button>}
+        {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
+          && fact.taskState !== 'done' && <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+            onClick={event => startTaskCompletion(fact, event.currentTarget)}>{t.projectTaskWorkbenchCompleteTask}</button>}
         {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
           ? <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim.replace('{minutes}', String(taskClaimLeaseSeconds / 60))}</button>
