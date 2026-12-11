@@ -1615,7 +1615,7 @@ test('copying a readable register writes the matching decision or task Markdown'
   await form.locator('select').nth(1).selectOption('user');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const decisionRegister = memory.locator('.project-decision-register');
-  await decisionRegister.getByRole('button', { name: /copy .*markdown/i }).click();
+  await decisionRegister.getByRole('button', { name: 'Copy readable register', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
     .__registerMarkdownClipboard ?? '')).toContain('# Decision register');
   await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
@@ -1631,7 +1631,7 @@ test('copying a readable register writes the matching decision or task Markdown'
   await form.locator('select').nth(2).selectOption('user');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const taskWorkbench = memory.locator('.project-task-workbench');
-  await taskWorkbench.getByRole('button', { name: /copy .*markdown/i }).click();
+  await taskWorkbench.getByRole('button', { name: 'Copy readable register', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })
     .__registerMarkdownClipboard ?? '')).toContain('# Project task register');
   await expect.poll(() => page.evaluate(() => (window as Window & { __registerMarkdownClipboard?: string })

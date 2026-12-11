@@ -1928,6 +1928,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+  async function copyTaskClaimHistoryMarkdown() {
+    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    const scope = { projectId: selectedProject.id, generation: selectionGeneration };
+    const includeFullHistory = taskClaimsFullHistory;
+    const isCurrent = () => projectLibraryMounted.current && currentSelection(scope)
+      && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory;
+    const contents = buildTaskClaimMarkdown({
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      scope: includeFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+    });
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(contents);
+      if (isCurrent()) notify(t.projectTaskClaimsMarkdownCopied);
+    } catch {
+      if (isCurrent()) notify(t.clipboardError, 'error');
+    }
+  }
+
   function restoreBackup() {
     if (!backupFile || backupPreflight?.phase !== 'ready') return;
     setBackupRestoreError('');
@@ -2578,6 +2597,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           </button>
           <button className="button secondary small" type="button" onClick={downloadTaskClaimHistoryMarkdown}>
             <ArrowDownToLine size={13} />{t.projectTaskClaimsDownloadMarkdown}
+          </button>
+          <button className="button secondary small" type="button" onClick={() => void copyTaskClaimHistoryMarkdown()}>
+            <Clipboard size={13} />{t.projectTaskClaimsCopyMarkdown}
           </button>
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
