@@ -313,6 +313,22 @@ test('backup memory preview supports each legacy memory format and rejects unver
   ])), /memory record that cannot be previewed safely/);
 });
 
+test('backup memory fingerprints accept equivalent uppercase hexadecimal digests', async () => {
+  const data = { id: 'legacy-memory', category: 'decision', topic: 'Runtime', normalizedTopic: 'runtime',
+    statement: 'Keep this local.', origin: 'user', status: 'needs-review', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
+  const fingerprint = createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex').toUpperCase();
+  const header = {
+    type: 'threadpack_project', version: 2, createdAt: 1,
+    project: { name: 'Legacy backup', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 1,
+  };
+
+  const result = await preflightProjectBackup(new Blob([`${JSON.stringify(header)}\n${JSON.stringify({ type: 'memory', fingerprint, data })}\n`]));
+
+  assert.equal(result.version, 2);
+  assert.equal(result.recordCounts.memory, 1);
+});
+
 test('backup preflight verifies v9 manifests and rejects count or chain mismatches', async () => {
   const header = {
     type: 'threadpack_project', version: 9, projectId: 'source-project', createdAt: 1,

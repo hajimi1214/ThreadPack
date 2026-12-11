@@ -4110,7 +4110,7 @@ export async function preflightProjectBackup(
       if (record.type === 'memory') {
         const data = record.data;
         if (!isRecord(data) || typeof record.fingerprint !== 'string' || !/^[a-f0-9]{64}$/i.test(record.fingerprint)
-          || await memoryBackupFingerprint(data as Omit<ProjectMemoryFact, 'key' | 'projectId'>) !== record.fingerprint
+          || (await memoryBackupFingerprint(data as Omit<ProjectMemoryFact, 'key' | 'projectId'>)).toLowerCase() !== record.fingerprint.toLowerCase()
           || !MEMORY_CATEGORIES.includes(data.category as MemoryCategory)
           || !['user', 'ai'].includes(data.origin as string) || !MEMORY_STATUSES.includes(data.status as MemoryStatus)
           || !Number.isSafeInteger(data.createdAt)
@@ -4708,13 +4708,13 @@ export async function restoreProjectBackup(
         revisionCount++;
       } else if (record.type === 'memory') {
         if (header.version < 2 || seenUpdates || seenClaims || !isRecord(record.data) || typeof record.fingerprint !== 'string'
-          || !/^[a-f0-9]{64}$/.test(record.fingerprint) || facts.length >= header.factCount) {
+          || !/^[a-f0-9]{64}$/i.test(record.fingerprint) || facts.length >= header.factCount) {
           throw new Error('The project backup contains unexpected memory records.');
         }
         if (activeSession && expectedVersion <= activeSession.currentVersion) throw new Error('The project backup has an incomplete conversation history.');
         seenMemory = true;
         const fingerprint = await memoryBackupFingerprint(record.data as Omit<ProjectMemoryFact, 'key' | 'projectId'>);
-        if (fingerprint !== record.fingerprint) throw new Error('A project memory record failed its integrity check.');
+        if (fingerprint.toLowerCase() !== record.fingerprint.toLowerCase()) throw new Error('A project memory record failed its integrity check.');
         const fact = await validateBackupMemory(record.data, project.id, factIds, assess);
         facts.push(fact);
         stageStores = ['memory'];
