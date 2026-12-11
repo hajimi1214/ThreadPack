@@ -96,6 +96,8 @@ for (const language of SUPPORTED_LANGUAGES) {
     const dialog = page.getByRole('dialog', { name: t.help, exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: t.helpTitle, exact: true })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: t.helpProjectsBackupsTitle, exact: true })).toBeVisible();
+    await expect(dialog).toContainText(t.helpProjectsBackupsText);
     await expect(dialog.getByRole('button', { name: t.close, exact: true })).toBeFocused();
     await noHorizontalOverflow(page);
     await page.keyboard.press('Escape');
