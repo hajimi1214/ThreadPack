@@ -59,6 +59,9 @@ export function startPwa(onUpdate: (ready: boolean) => void): () => void {
     disposers.push(() => window.removeEventListener('online', checkForUpdate));
     watchInstalling();
     notifyWaiting();
+    // Refresh the worker on startup so a cached older shell can discover a new build
+    // without waiting for the next visibility or network recovery event.
+    checkForUpdate();
   }).catch(() => {
     // Offline first visits and unsupported browser policies must not break the app.
     registrationPromise = null;
