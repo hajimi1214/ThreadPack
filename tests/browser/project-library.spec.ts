@@ -1503,6 +1503,64 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await expect(dialog.getByTestId('project-task-claims-empty')).toBeVisible();
 });
 
+test('the decision register preserves review and separates current decisions from terminal history', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  if (!await dialog.locator('.project-list-item').count()) {
+    await dialog.getByLabel('Project name', { exact: true }).first().fill('Decision register project');
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  }
+
+  const memory = dialog.locator('.project-memory');
+  await memory.getByRole('button', { name: 'Decisions', exact: true }).click();
+  const register = memory.locator('.project-decision-register');
+  await expect(register).toBeVisible();
+  await memory.getByRole('button', { name: 'Add decision', exact: true }).click();
+
+  const form = memory.locator('.memory-form');
+  await expect(form.locator('select').nth(0)).toHaveValue('decision');
+  await form.locator('input').nth(0).fill('Use signed release manifests');
+  await form.locator('textarea').nth(0).fill('Every release candidate must include a verified manifest.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const reviewDecision = memory.locator('.memory-fact.needs-review')
+    .filter({ hasText: 'Every release candidate must include a verified manifest.' });
+  await expect(reviewDecision).toBeVisible();
+  await expect(reviewDecision.locator('.memory-status')).toContainText('Needs review');
+  await expect(register.getByRole('button', { name: 'Current decisions', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await setupLocalProjectTrust(page, dialog);
+  await reviewDecision.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmedDecision = memory.locator('.memory-fact.confirmed')
+    .filter({ hasText: 'Every release candidate must include a verified manifest.' });
+  await expect(confirmedDecision).toBeVisible();
+
+  await memory.getByRole('button', { name: 'Add decision', exact: true }).click();
+  const rejectionForm = memory.locator('.memory-form');
+  await rejectionForm.locator('input').nth(0).fill('Keep unsigned release manifests');
+  await rejectionForm.locator('textarea').nth(0).fill('This rejected choice must stay in decision history.');
+  await rejectionForm.locator('select').nth(1).selectOption('user');
+  await rejectionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const rejectionCandidate = memory.locator('.memory-fact.needs-review')
+    .filter({ hasText: 'This rejected choice must stay in decision history.' });
+  await expect(rejectionCandidate).toBeVisible();
+  await rejectionCandidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectionCandidate.getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+
+  const rejectedDecision = memory.locator('.memory-fact.rejected')
+    .filter({ hasText: 'This rejected choice must stay in decision history.' });
+  await expect(rejectedDecision).toHaveCount(0);
+  await register.getByRole('button', { name: 'Decision history', exact: true }).click();
+  await expect(rejectedDecision).toBeVisible();
+  await expect(confirmedDecision).toHaveCount(0);
+  await expect(memory.locator('.memory-fact').filter({ hasText: 'Use signed release manifests' })).toHaveCount(0);
+  await register.getByRole('button', { name: 'Current decisions', exact: true }).click();
+  await expect(confirmedDecision).toBeVisible();
+  await expect(rejectedDecision).toHaveCount(0);
+});
+
 test('first project setup and backup recovery prompts are localized in all supported interface languages', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

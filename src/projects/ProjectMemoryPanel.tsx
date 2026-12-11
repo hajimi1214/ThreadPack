@@ -461,15 +461,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
   const [browseEvidenceVersion, setBrowseEvidenceVersion] = useState<'all' | 'older'>('all');
   const [browseConflictsOnly, setBrowseConflictsOnly] = useState(false);
-  const [taskWorkbenchActive, setTaskWorkbenchActive] = useState(false);
-  const [taskWorkbenchView, setTaskWorkbenchView] = useState<'current' | 'history'>('current');
+  const [recordWorkbenchCategory, setRecordWorkbenchCategory] = useState<'task' | 'decision' | null>(null);
+  const [recordWorkbenchView, setRecordWorkbenchView] = useState<'current' | 'history'>('current');
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
   const browseSearchInput = useRef<HTMLInputElement>(null);
   const memoryBrowseSection = useRef<HTMLElement>(null);
-  const taskWorkbenchHeading = useRef<HTMLHeadingElement>(null);
+  const recordWorkbenchHeading = useRef<HTMLHeadingElement>(null);
   const addTaskButton = useRef<HTMLButtonElement>(null);
+  const addDecisionButton = useRef<HTMLButtonElement>(null);
   const focusConflictFilter = useRef(false);
   const [timelinePage, setTimelinePage] = useState(0);
   const [focusFactId, setFocusFactId] = useState('');
@@ -540,8 +541,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }, [aiSessionChoicePage, aiSessionPage]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, projectionAsOf, project.id), [facts, project.id, projectionAsOf]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
-  const taskFactCount = useMemo(() => projectedFacts.filter(fact => fact.category === 'task'
-    && isTerminalMemoryStatus(fact.status) === (taskWorkbenchView === 'history')).length, [projectedFacts, taskWorkbenchView]);
+  const workbenchFactCount = useMemo(() => recordWorkbenchCategory
+    ? projectedFacts.filter(fact => fact.category === recordWorkbenchCategory
+      && isTerminalMemoryStatus(fact.status) === (recordWorkbenchView === 'history')).length : 0,
+  [projectedFacts, recordWorkbenchCategory, recordWorkbenchView]);
   const timelineEvents = useMemo(() => projectedFacts.flatMap(fact => {
     const history = fact.statusHistory.length ? fact.statusHistory : [{ status: fact.status, changedAt: fact.createdAt }];
     return history.map((change, historyIndex) => ({ fact, change, historyIndex, timestamp: new Date(change.changedAt).getTime() }));
@@ -566,9 +569,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const visibleMemoryFacts = useMemo(() => {
     const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
     return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
-      if (taskWorkbenchActive && fact.category !== 'task') return false;
+      if (recordWorkbenchCategory && fact.category !== recordWorkbenchCategory) return false;
       if (browseCategory !== 'all' && fact.category !== browseCategory) return false;
-      if (taskWorkbenchActive && isTerminalMemoryStatus(fact.status) !== (taskWorkbenchView === 'history')) return false;
+      if (recordWorkbenchCategory && isTerminalMemoryStatus(fact.status) !== (recordWorkbenchView === 'history')) return false;
       if (browseStatus !== 'all' && fact.status !== browseStatus) return false;
       if (browseTaskState !== 'all' && (fact.category !== 'task' || (fact.taskState ?? 'unclear') !== browseTaskState)) return false;
       if (browseEvidenceVersion === 'older' && (!evidenceSourceHealthReady || !evidenceSourceHealthRead.staleFactIds.has(fact.id))) return false;
@@ -578,7 +581,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       return searchableText.includes(normalizedQuery);
     });
   }, [browseCategory, browseConflictsOnly, browseEvidenceVersion, browseQuery, browseStatus, browseTaskState,
-    conflictingFacts, evidenceSourceHealthReady, evidenceSourceHealthRead, lang, projectedFacts, taskWorkbenchActive, taskWorkbenchView]);
+    conflictingFacts, evidenceSourceHealthReady, evidenceSourceHealthRead, lang, projectedFacts, recordWorkbenchCategory, recordWorkbenchView]);
   const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
     browseTaskState, browseEvidenceVersion, browseConflictsOnly);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
@@ -689,24 +692,39 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseEvidenceVersion('all');
     setBrowseConflictsOnly(false);
-    setTaskWorkbenchActive(false);
-    setTaskWorkbenchView('current');
+    setRecordWorkbenchCategory(null);
+    setRecordWorkbenchView('current');
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'all', 'all', 'all', 'all', false), page: 0 });
     if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
   }
 
   function openTaskWorkbench() {
     setBrowseQuery(''); setBrowseCategory('task'); setBrowseStatus('all'); setBrowseTaskState('all');
-    setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setTaskWorkbenchActive(true);
-    setTaskWorkbenchView('current');
+    setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setRecordWorkbenchCategory('task');
+    setRecordWorkbenchView('current');
     setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'task', 'all', 'all', 'all', false), page: 0 });
+  }
+
+  function openDecisionRegister() {
+    setBrowseQuery(''); setBrowseCategory('decision'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setRecordWorkbenchCategory('decision');
+    setRecordWorkbenchView('current');
+    setBrowsePageSelection({ scopeKey: memoryBrowseScopeKey(project.id, lang, '', 'decision', 'all', 'all', 'all', false), page: 0 });
   }
 
   function addTaskFromWorkbench() {
     resetFactForm();
-    setCategory('task'); setTaskState('unclear'); setTaskWorkbenchView('current'); setBrowsePageSelection(null);
-    setError(''); setTaskWorkbenchActive(true);
+    setCategory('task'); setTaskState('unclear'); setRecordWorkbenchView('current'); setBrowsePageSelection(null);
+    setError(''); setRecordWorkbenchCategory('task');
     const trigger = addTaskButton.current;
+    if (trigger) openFactForm(trigger);
+  }
+
+  function addDecisionFromRegister() {
+    resetFactForm();
+    setCategory('decision'); setRecordWorkbenchView('current'); setBrowsePageSelection(null);
+    setError(''); setRecordWorkbenchCategory('decision');
+    const trigger = addDecisionButton.current;
     if (trigger) openFactForm(trigger);
   }
 
@@ -742,10 +760,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }, [memoryReadFailureScope, memoryReadScopeKey, onTaskWorkbenchHandled, project.id, refreshing, taskWorkbenchRequest, trustSummaryReadScope]);
 
   useLayoutEffect(() => {
-    if (!taskWorkbenchActive) return;
+    if (!recordWorkbenchCategory) return;
     memoryBrowseSection.current?.scrollIntoView({ block: 'start' });
-    taskWorkbenchHeading.current?.focus({ preventScroll: true });
-  }, [taskWorkbenchActive]);
+    recordWorkbenchHeading.current?.focus({ preventScroll: true });
+  }, [recordWorkbenchCategory]);
 
   useLayoutEffect(() => {
     if (!focusFactId) return;
@@ -1594,32 +1612,46 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading">
-      <div><h3 ref={taskWorkbenchHeading} id="project-memory-heading" tabIndex={taskWorkbenchActive ? -1 : undefined}><Sparkles size={15} />{taskWorkbenchActive ? t.projectTaskWorkbenchTitle : t.projectMemoryTitle}<span>{taskWorkbenchActive ? taskFactCount : facts.length}</span></h3><p>{taskWorkbenchActive ? t.projectTaskWorkbenchHint : t.projectMemoryHint}</p></div>
-      <button className="button secondary small" type="button" aria-pressed={taskWorkbenchActive}
-        onClick={taskWorkbenchActive ? () => showAllMemories() : openTaskWorkbench}>
-        {taskWorkbenchActive ? t.projectTaskWorkbenchBack : t.projectTaskWorkbenchOpen}
-      </button>
-      {taskWorkbenchActive
-        ? <button ref={addTaskButton} className="button primary small" aria-expanded={createOpen} aria-controls={factFormId}
-          disabled={!!working || refreshing} onClick={addTaskFromWorkbench}><Plus size={14} />{t.projectTaskWorkbenchAdd}</button>
-        : <button ref={addFactButton} className="button secondary small" aria-expanded={createOpen} aria-controls={factFormId}
-        disabled={!!working || refreshing} onClick={event => {
+      <div><h3 ref={recordWorkbenchHeading} id="project-memory-heading" tabIndex={recordWorkbenchCategory ? -1 : undefined}><Sparkles size={15} />
+        {recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchTitle
+          : recordWorkbenchCategory === 'decision' ? t.projectDecisionRegisterTitle : t.projectMemoryTitle}
+        <span>{recordWorkbenchCategory ? workbenchFactCount : facts.length}</span></h3>
+        <p>{recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchHint
+          : recordWorkbenchCategory === 'decision' ? t.projectDecisionRegisterHint : t.projectMemoryHint}</p></div>
+      {recordWorkbenchCategory
+        ? <><button className="button secondary small" type="button" onClick={() => showAllMemories()}>{t.projectTaskWorkbenchBack}</button>
+          {recordWorkbenchCategory === 'task'
+            ? <button ref={addTaskButton} className="button primary small" aria-expanded={createOpen} aria-controls={factFormId}
+              disabled={!!working || refreshing} onClick={addTaskFromWorkbench}><Plus size={14} />{t.projectTaskWorkbenchAdd}</button>
+            : <button ref={addDecisionButton} className="button primary small" aria-expanded={createOpen} aria-controls={factFormId}
+              disabled={!!working || refreshing} onClick={addDecisionFromRegister}><Plus size={14} />{t.projectDecisionRegisterAdd}</button>}
+        </>
+        : <><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+          <button className="button secondary small" type="button" onClick={openDecisionRegister}>{t.projectDecisionRegisterOpen}</button>
+          <button ref={addFactButton} className="button secondary small" aria-expanded={createOpen} aria-controls={factFormId}
+            disabled={!!working || refreshing} onClick={event => {
           if (createOpen) {
             factFormTrigger.current = event.currentTarget;
             resetFactForm();
           } else openFactForm(event.currentTarget);
           setError('');
-        }}><Plus size={14} />{t.projectMemoryAdd}</button>}
+        }}><Plus size={14} />{t.projectMemoryAdd}</button></>}
     </div>
-    {taskWorkbenchActive && <section className="project-task-workbench" aria-label={t.projectTaskWorkbenchTitle}>
-      <p>{t.projectTaskWorkbenchLifecycle}</p>
-      <div role="group" aria-label={t.projectTaskWorkbenchView}>
-        <button className="button secondary small" type="button" aria-pressed={taskWorkbenchView === 'current'}
-          onClick={() => { setTaskWorkbenchView('current'); setBrowsePageSelection(null); }}>{t.projectTaskWorkbenchCurrent}</button>
-        <button className="button secondary small" type="button" aria-pressed={taskWorkbenchView === 'history'}
-          onClick={() => { setTaskWorkbenchView('history'); setBrowsePageSelection(null); }}>{t.projectTaskWorkbenchHistory}</button>
+    {recordWorkbenchCategory && <section className={recordWorkbenchCategory === 'task' ? 'project-task-workbench' : 'project-decision-register'}
+      aria-label={recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchTitle : t.projectDecisionRegisterTitle}>
+      <p>{recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchLifecycle : t.projectDecisionRegisterLifecycle}</p>
+      <div role="group" aria-label={recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchView : t.projectDecisionRegisterView}>
+        <button className="button secondary small" type="button" aria-pressed={recordWorkbenchView === 'current'}
+          onClick={() => { setRecordWorkbenchView('current'); setBrowsePageSelection(null); }}>
+          {recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchCurrent : t.projectDecisionRegisterCurrent}
+        </button>
+        <button className="button secondary small" type="button" aria-pressed={recordWorkbenchView === 'history'}
+          onClick={() => { setRecordWorkbenchView('history'); setBrowsePageSelection(null); }}>
+          {recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchHistory : t.projectDecisionRegisterHistory}
+        </button>
       </div>
-      <p role="status">{t.projectTaskWorkbenchCount.replace('{count}', new Intl.NumberFormat(lang).format(taskFactCount))}</p>
+      <p role="status">{(recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchCount : t.projectDecisionRegisterCount)
+        .replace('{count}', new Intl.NumberFormat(lang).format(workbenchFactCount))}</p>
     </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
@@ -1801,7 +1833,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} onKeyDown={event => {
         if (event.key === 'Escape' && browseQuery) { event.preventDefault(); event.stopPropagation(); setBrowseQuery(''); setBrowsePageSelection(null); }
       }} /></label>
-      <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} disabled={taskWorkbenchActive} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
+      <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} disabled={!!recordWorkbenchCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>)}
       </select></label>
       <label><span>{t.memoryBrowseStatus}</span><select value={browseStatus} onChange={event => setBrowseStatus(event.target.value as MemoryStatus | 'all')}>
