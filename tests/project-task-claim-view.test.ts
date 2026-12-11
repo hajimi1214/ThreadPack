@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
+import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_LEASE_SECONDS, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
+
+test('task claim duration choices stay inside the store lease range', () => {
+  assert.deepEqual(PROJECT_TASK_CLAIM_LEASE_SECONDS, [60, 300, 600, 900]);
+  for (const seconds of PROJECT_TASK_CLAIM_LEASE_SECONDS) assert.equal(isProjectTaskClaimLeaseSeconds(seconds), true);
+  assert.equal(isProjectTaskClaimLeaseSeconds(59), false);
+  assert.equal(isProjectTaskClaimLeaseSeconds(901), false);
+});
 
 function claim(id: string, state: ProjectTaskClaim['state'], expiresAt?: number): ProjectTaskClaim {
   return {

@@ -11,6 +11,8 @@ import {
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, TaskState } from './memory-types';
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
+import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
+import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
@@ -49,6 +51,8 @@ interface Props {
   taskClaimsReady: boolean;
   canCoordinateTaskClaims: boolean;
   taskClaimBusy: boolean;
+  taskClaimLeaseSeconds: ProjectTaskClaimLeaseSeconds;
+  onTaskClaimLeaseSecondsChange: (seconds: ProjectTaskClaimLeaseSeconds) => void;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
   onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
@@ -379,7 +383,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 }
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
-  taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, onCoordinateTaskClaim,
+  taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, taskClaimLeaseSeconds, onTaskClaimLeaseSecondsChange, onCoordinateTaskClaim,
   onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
   taskWorkbenchRequest, onTaskWorkbenchHandled }: Props) {
   const panelMounted = useRef(false);
@@ -1694,6 +1698,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadTaskRegister}>
         <Download size={13} />{t.projectTaskWorkbenchDownload}
       </button>}
+      {recordWorkbenchCategory === 'task' && canCoordinateTaskClaims && <label className="project-task-claim-duration">
+        <span>{t.projectTaskClaimDuration}</span>
+        <select aria-label={t.projectTaskClaimDuration} value={taskClaimLeaseSeconds}
+          disabled={!!working || taskClaimBusy || memoryDataReadFailed}
+          onChange={event => onTaskClaimLeaseSecondsChange(Number(event.target.value) as ProjectTaskClaimLeaseSeconds)}>
+          {PROJECT_TASK_CLAIM_LEASE_SECONDS.map(seconds => <option key={seconds} value={seconds}>
+            {t.projectTaskClaimMinutes.replace('{minutes}', String(seconds / 60))}
+          </option>)}
+        </select>
+      </label>}
     </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
@@ -1999,12 +2013,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {taskEligible && taskClaimsReady && !activeTaskClaim && (canCoordinateTaskClaims
           ? <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
-            onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim}</button>
+            onClick={() => onCoordinateTaskClaim(fact.id)}>{t.projectTaskClaimLocalClaim.replace('{minutes}', String(taskClaimLeaseSeconds / 60))}</button>
           : <><small role="status">{t.projectTaskClaimNeedsBackup}</small>
             <button className="text-button" type="button" onClick={() => onOpenSharedSetup(project.id)}>{t.projectTaskClaimSetupBackup}</button></>)}
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
           && <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
-            onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew}</button>}
+            onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew.replace('{minutes}', String(taskClaimLeaseSeconds / 60))}</button>}
         {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed || evidenceSourceHealthReadFailed || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>

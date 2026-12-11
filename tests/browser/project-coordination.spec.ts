@@ -254,8 +254,15 @@ test('an uncoordinated task opens its project shared-file setup and becomes clai
     const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
     if (typeof storage.getDirectory !== 'function') return;
     const getDirectory = storage.getDirectory.bind(storage);
-    (window as Window & { showSaveFilePicker?: () => Promise<FileSystemFileHandle> }).showSaveFilePicker = async () =>
-      await (await getDirectory()).getFileHandle(`task-claim-shared-${crypto.randomUUID()}.jsonl`, { create: true });
+    const testWindow = window as Window & {
+      showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
+      readTaskClaimBackup?: () => Promise<string>;
+    };
+    testWindow.showSaveFilePicker = async () => {
+      const handle = await (await getDirectory()).getFileHandle(`task-claim-shared-${crypto.randomUUID()}.jsonl`, { create: true });
+      testWindow.readTaskClaimBackup = async () => await (await handle.getFile()).text();
+      return handle;
+    };
   });
   await page.goto('/');
   const supported = await page.evaluate(() => {
@@ -289,7 +296,29 @@ test('an uncoordinated task opens its project shared-file setup and becomes clai
   await expect(sharedState).toBeFocused();
   await sharedState.getByRole('button', { name: 'Connect live local state', exact: true }).click();
   await expect(sharedState).toContainText('Shared file is current', { timeout: 30_000 });
-  await expect(task.getByRole('button', { name: 'Claim locally (5 min)', exact: true })).toBeVisible();
+  await library.getByRole('button', { name: 'Tasks', exact: true }).click();
+  const duration = library.getByLabel('Task claim duration', { exact: true });
+  await expect(duration).toHaveValue('300');
+  await duration.selectOption('600');
+  const claimButton = task.getByRole('button', { name: 'Claim locally (10 min)', exact: true });
+  await expect(claimButton).toBeVisible();
+  await claimButton.click();
+  await expect(task).toContainText('Claim active');
+  async function readLocalClaim() {
+    return page.evaluate(async () => {
+      const testWindow = window as Window & { readTaskClaimBackup?: () => Promise<string> };
+      const contents = await testWindow.readTaskClaimBackup?.();
+      if (!contents) return undefined;
+      return contents.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+        type: string; data?: { action?: string; client?: string; leaseSeconds?: number; createdAt?: number; expiresAt?: number };
+      }).find(record => record.type === 'claim' && record.data?.action === 'claimed'
+        && record.data.client === 'local-user')?.data;
+    });
+  }
+  await expect.poll(readLocalClaim, { timeout: 30_000 }).toMatchObject({ leaseSeconds: 600 });
+  const localClaim = await readLocalClaim();
+  expect(localClaim).toMatchObject({ leaseSeconds: 600 });
+  expect(localClaim?.expiresAt).toBe(localClaim?.createdAt! + 10 * 60 * 1000);
 });
 
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {

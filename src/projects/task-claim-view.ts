@@ -1,6 +1,12 @@
 import type { ProjectTaskClaim } from './memory-types';
 
 export const PROJECT_TASK_CLAIM_PAGE_SIZE = 25;
+export const PROJECT_TASK_CLAIM_LEASE_SECONDS = [60, 300, 600, 900] as const;
+export type ProjectTaskClaimLeaseSeconds = typeof PROJECT_TASK_CLAIM_LEASE_SECONDS[number];
+
+export function isProjectTaskClaimLeaseSeconds(value: number): value is ProjectTaskClaimLeaseSeconds {
+  return PROJECT_TASK_CLAIM_LEASE_SECONDS.includes(value as ProjectTaskClaimLeaseSeconds);
+}
 
 export function getNextProjectTaskClaimExpiry(claims: readonly ProjectTaskClaim[], now: number): number | null {
   let nextExpiry = Infinity;

@@ -14,7 +14,8 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupExportProgress, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
 import { filterProjectUpdateHistory, latestProjectUpdateRejectionNote, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import { rebaseProjectDetails } from './project-details-conflict';
 import { createSupportReport } from './support-report';
@@ -299,6 +300,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimExpiryTick, setTaskClaimExpiryTick] = useState(0);
+  const [taskClaimLeaseSeconds, setTaskClaimLeaseSeconds] = useState<ProjectTaskClaimLeaseSeconds>(300);
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
@@ -1290,8 +1292,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!currentSelection(scope) || scope.projectId !== projectId) return;
     void run(claim ? 'task-claim-renew' : 'task-claim-create', async () => {
       try {
-        if (claim) await renewProjectTaskClaim(projectId, claim.claimId, claim.eventId, 300);
-        else await claimProjectTask(projectId, taskId, 300);
+        if (claim) await renewProjectTaskClaim(projectId, claim.claimId, claim.eventId, taskClaimLeaseSeconds);
+        else await claimProjectTask(projectId, taskId, taskClaimLeaseSeconds);
       } catch (value) {
         await refreshTaskClaims(scope).catch(() => []);
         throw value;
@@ -1306,6 +1308,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       }
       notify(claim ? t.projectTaskClaimActionRenewed : t.projectTaskClaimActionClaimed);
     });
+  }
+
+  function changeTaskClaimLeaseSeconds(value: number) {
+    if (isProjectTaskClaimLeaseSeconds(value)) setTaskClaimLeaseSeconds(value);
   }
 
   function confirmTaskClaimRelease() {
@@ -2785,6 +2791,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           onTaskWorkbenchHandled={handleTaskWorkbenchHandled}
           taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
           canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
+          taskClaimLeaseSeconds={taskClaimLeaseSeconds} onTaskClaimLeaseSecondsChange={changeTaskClaimLeaseSeconds}
           onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}
           onRequestTaskClaimRelease={beginTaskClaimRelease}
           onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
