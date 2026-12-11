@@ -123,7 +123,8 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
     return () => {
       document.body.style.overflow = overflow;
       document.removeEventListener('keydown', handle);
-      if (previous) requestAnimationFrame(() => previous.focus({ preventScroll: true }));
+      const focusTarget = previous?.isConnected ? previous : document.querySelector<HTMLElement>('.help-button');
+      if (focusTarget) requestAnimationFrame(() => focusTarget.isConnected && focusTarget.focus({ preventScroll: true }));
     };
   }, []);
   return <div className="dialog-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
