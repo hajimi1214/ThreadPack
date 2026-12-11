@@ -14,7 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
@@ -279,6 +279,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedTaskClaimsRead | null>(null);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
+  const [taskClaimExpiryTick, setTaskClaimExpiryTick] = useState(0);
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
@@ -327,6 +328,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId]);
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
+
+  useEffect(() => {
+    if (!taskClaimsActiveOnly) return;
+    const now = Date.now();
+    const nextExpiry = getNextProjectTaskClaimExpiry(taskClaims, now);
+    if (nextExpiry === null) return;
+    const delay = Math.min(Math.max(1, nextExpiry - now + 1), 2_147_483_647);
+    const timer = window.setTimeout(() => setTaskClaimExpiryTick(current => current + 1), delay);
+    return () => window.clearTimeout(timer);
+  }, [taskClaims, taskClaimsActiveOnly, taskClaimExpiryTick]);
+
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
     && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration]) ? proposalSnapshot.proposals : [];
   const proposalReadFailed = proposalReadFailureScope === JSON.stringify([selectedProjectId, selectionGeneration]);

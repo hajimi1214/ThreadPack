@@ -2,6 +2,18 @@ import type { ProjectTaskClaim } from './memory-types';
 
 export const PROJECT_TASK_CLAIM_PAGE_SIZE = 25;
 
+export function getNextProjectTaskClaimExpiry(claims: readonly ProjectTaskClaim[], now: number): number | null {
+  let nextExpiry = Infinity;
+  for (const claim of claims) {
+    const expiresAt = claim.expiresAt;
+    if ((claim.state === 'active' || claim.state === 'task-ineligible')
+      && typeof expiresAt === 'number' && Number.isFinite(expiresAt) && expiresAt > now) {
+      nextExpiry = Math.min(nextExpiry, expiresAt);
+    }
+  }
+  return Number.isFinite(nextExpiry) ? nextExpiry : null;
+}
+
 export function getVisibleProjectTaskClaims(claims: ProjectTaskClaim[], activeOnly: boolean, now: number): ProjectTaskClaim[] {
   return activeOnly
     ? claims.filter(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > now)

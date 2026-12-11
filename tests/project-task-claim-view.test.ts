@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterProjectTaskClaims, getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
+import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
@@ -52,6 +52,19 @@ test('active-only task claim view excludes a claim at its exact expiry boundary'
   const boundary = claim('boundary', 'active', now);
 
   assert.deepEqual(getVisibleProjectTaskClaims([boundary], true, now), []);
+});
+
+test('active claim filter schedules its next expiry and ignores terminal or elapsed leases', () => {
+  const claims = [
+    claim('active-later', 'active', now + 20),
+    claim('ineligible-soon', 'task-ineligible', now + 5),
+    claim('expired', 'active', now),
+    claim('released', 'released', now + 1),
+    claim('no-expiry', 'active'),
+  ];
+
+  assert.equal(getNextProjectTaskClaimExpiry(claims, now), now + 5);
+  assert.equal(getNextProjectTaskClaimExpiry(claims.slice(2), now), null);
 });
 
 test('task claim pages preserve order and stay within the fixed page size', () => {
