@@ -9,7 +9,7 @@ import {
   claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, reopenRejectedProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   PROJECT_DETAILS_CONFLICT_ERROR, readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
-  PROJECT_SESSION_PAGE_SIZE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH,
+  PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_SESSION_PAGE_SIZE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH,
 } from './store';
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -42,7 +42,7 @@ function storageEstimateNearQuota(usageBytes: number | null, quotaBytes: number 
 type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
-  | { phase: 'failed'; error: string };
+  | { phase: 'failed'; error: string; errorCode?: typeof PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE };
 interface BackupCompletionSummary {
   outcome: 'restored' | 'resumed' | 'already-imported';
   projectId: string;
@@ -587,7 +587,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       .catch(value => {
         if (backupPreflightController.current === controller && (value as Error).name !== 'AbortError') {
           recordSupportEvent('project_library.operation_error');
-          setBackupPreflight({ phase: 'failed', error: value instanceof Error ? value.message : t.projectBackupPreflightFailed });
+          const error = value instanceof Error ? value : null;
+          const errorCode = error && 'code' in error && error.code === PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE
+            ? PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE : undefined;
+          setBackupPreflight({ phase: 'failed', error: error?.message ?? t.projectBackupPreflightFailed,
+            ...(errorCode ? { errorCode } : {}) });
         }
       })
       .finally(() => {
@@ -2246,7 +2250,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         })()}
       </div>}
       {backupPreflight?.phase === 'failed' && <div className="project-backup-preflight-error" role="alert">
-        <p>{t.projectBackupPreflightFailed}</p>
+        <p>{backupPreflight.errorCode === PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE
+          ? t.projectBackupPreflightUnsupportedVersion : t.projectBackupPreflightFailed}</p>
         <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupPreflight.error}</p></details>
       </div>}
       {busy === 'backup-import' && backupRestoreProgress && <div className="project-backup-progress" role="status">

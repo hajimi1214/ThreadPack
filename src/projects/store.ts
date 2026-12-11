@@ -3980,6 +3980,17 @@ function parseBackupLine(line: string): Record<string, unknown> {
   return value;
 }
 
+export const PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE = 'PROJECT_BACKUP_UNSUPPORTED_VERSION';
+
+class UnsupportedProjectBackupVersionError extends Error {
+  readonly code = PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE;
+
+  constructor(version: number) {
+    super(`Unsupported project backup version ${version}; supported versions are 1 through ${PROJECT_BACKUP_VERSION}.`);
+    this.name = 'UnsupportedProjectBackupVersionError';
+  }
+}
+
 interface ProjectBackupHeader {
   version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   projectId?: string;
@@ -3995,6 +4006,10 @@ interface ProjectBackupHeader {
 }
 
 function validateBackupHeader(value: Record<string, unknown>): ProjectBackupHeader {
+  if (value.type === 'threadpack_project' && Number.isSafeInteger(value.version)
+    && (value.version as number) > PROJECT_BACKUP_VERSION) {
+    throw new UnsupportedProjectBackupVersionError(value.version as number);
+  }
   const project = value.project;
   if (value.type !== 'threadpack_project' || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== PROJECT_BACKUP_VERSION || !isRecord(project)
     || !Number.isSafeInteger(value.createdAt)

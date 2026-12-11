@@ -8,7 +8,7 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
+import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent, ProjectUpdateAction, ProjectUpdateProposal, ProjectUpdateStatus } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -42,6 +42,16 @@ function updateProposal(overrides: Partial<ProjectUpdateProposal> = {}): Project
     createdAt: 1, reviewedAt: 3, ...overrides,
   };
 }
+
+test('backup preflight gives newer unsupported versions a stable error code and supported-range detail', async () => {
+  const file = new Blob([JSON.stringify({ type: 'threadpack_project', version: 10 })]);
+  await assert.rejects(preflightProjectBackup(file), error => {
+    assert.ok(error instanceof Error);
+    assert.equal((error as Error & { code?: string }).code, PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE);
+    assert.match(error.message, /version 10; supported versions are 1 through 9/);
+    return true;
+  });
+});
 
 test('rejected candidate reopening appends audited pending state and respects its review history capacity', () => {
   const proposal = updateProposal();
