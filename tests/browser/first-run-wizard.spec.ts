@@ -82,3 +82,16 @@ test('failed native install prompt opens manual installation help', async ({ pag
   await expect(help).toContainText('Install ThreadPack');
   await expect(help).toContainText('Add to Home Screen');
 });
+
+test('manual installation help remains available without a native install entry', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false }));
+  await page.goto('/');
+  await page.getByLabel('Language / 语言').selectOption('en');
+  const guide = page.getByRole('region', { name: 'Get started with ThreadPack' });
+  await expect(guide).toBeVisible();
+  await expect(guide.getByRole('button', { name: 'Install app', exact: true })).toHaveCount(0);
+  await guide.getByRole('button', { name: 'Installation help', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Help', exact: true });
+  await expect(help).toContainText('Install ThreadPack');
+  await expect(help).toContainText('Add to Home Screen');
+});
