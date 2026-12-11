@@ -193,7 +193,7 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   };
   const start = (code: string) => {
     runInNewContext(code, context);
-    return context.pwa as { startPwa: (callback: () => void) => () => void; applyUpdate: () => void };
+    return context.pwa as { startPwa: (callback: () => void) => () => void; applyUpdate: () => boolean };
   };
   start(await compiled(false)).startPwa(() => { updates++; });
   assert.equal(calls, 0);
@@ -208,10 +208,13 @@ test('PWA helper skips file URLs and development, and only explicit acceptance r
   assert.equal(updates, 1);
   handlers.get('controllerchange')!();
   assert.equal(reloads, 0);
-  api.applyUpdate();
+  assert.equal(api.applyUpdate(), true);
   assert.equal((messages[0] as { type: string }).type, 'SKIP_WAITING');
   handlers.get('controllerchange')!();
   assert.equal(reloads, 1);
+  (workerRegistration as { waiting: { postMessage: (message: unknown) => void } | null }).waiting = null;
+  assert.equal(api.applyUpdate(), false);
+  assert.equal(messages.length, 1);
   dispose();
   assert.equal(handlers.has('controllerchange'), false);
 });

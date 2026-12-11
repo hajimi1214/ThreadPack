@@ -51,9 +51,14 @@ export function startPwa(onUpdate: () => void): () => void {
 }
 
 /** Activate a waiting build and reload this tab; the UI must let users save work first. */
-export function applyUpdate(): void {
+export function applyUpdate(): boolean {
   const waiting = registration?.waiting;
-  if (!waiting) return;
-  updateRequested = true;
-  waiting.postMessage({ type: 'SKIP_WAITING' });
+  if (!waiting) return false;
+  try {
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+    updateRequested = true;
+    return true;
+  } catch {
+    return false;
+  }
 }
