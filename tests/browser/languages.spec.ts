@@ -104,6 +104,15 @@ for (const language of SUPPORTED_LANGUAGES) {
     await expect(dialog).not.toBeVisible();
     await expect(help).toBeFocused();
 
+    await help.click();
+    const helpWithProjectAction = page.getByRole('dialog', { name: t.help, exact: true });
+    await helpWithProjectAction.getByRole('button', { name: t.helpOpenProjects, exact: true }).click();
+    await expect(helpWithProjectAction).not.toBeVisible();
+    const projectLibrary = page.getByRole('dialog', { name: t.projectsTitle, exact: true });
+    await expect(projectLibrary).toBeVisible();
+    await projectLibrary.getByRole('button', { name: t.close, exact: true }).click();
+    await expect(projectLibrary).not.toBeVisible();
+
     const markdown = await exportFromDialog(page, t.export, t.markdown);
     expect(markdown).toContain(outputLabels[language.code].transcript);
     expect(markdown).toContain('[EMAIL_1]');

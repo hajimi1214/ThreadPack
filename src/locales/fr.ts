@@ -176,6 +176,7 @@ const fr: Record<TranslationKey, string> = {
   help2: "Choisissez un préréglage, vérifiez les messages modifiés et épinglez le contexte à conserver.",
   help3Title: "03 / Exporter",
   help3: "Téléchargez la conversation nettoyée ou ajoutez des notes pour créer un dossier de reprise.",
+  helpOpenProjects: "Ouvrir la bibliothèque de projets",
   helpProjectsBackupsTitle: "Projets et sauvegardes",
   helpProjectsBackupsText: "Utilisez la bibliothèque locale pour conserver les notes du projet et le contexte que vous y enregistrez explicitement. Les propositions issues de l’IA ou d’un import ne sont pas fiables avant votre vérification. Exportez une sauvegarde avant d’effacer les données du site dans le navigateur et examinez-la avant toute restauration.",
   helpPrivacy: "Traitement local",

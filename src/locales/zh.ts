@@ -79,7 +79,7 @@ const zh: Record<TranslationKey, string> = {
   help1Title: "01 / 导入", help1: "选择本地 JSONL、JSON、Markdown 或文本文件。文件含多段对话时，可切换查看。",
   help2Title: "02 / 检查", help2: "选择清理预设，逐条检查变更，固定要保留的消息。",
   help3Title: "03 / 导出", help3: "下载清理后的对话，或加入笔记后导出交接包。",
-  helpProjectsBackupsTitle: "项目与备份", helpProjectsBackupsText: "使用本地项目库保存项目记录和你明确保存的上下文。AI 或导入的候选内容在审阅前均不可信。清除浏览器站点数据前先导出备份，恢复前先检查备份内容。",
+  helpProjectsBackupsTitle: "项目与备份", helpProjectsBackupsText: "使用本地项目库保存项目记录和你明确保存的上下文。AI 或导入的候选内容在审阅前均不可信。清除浏览器站点数据前先导出备份，恢复前先检查备份内容。", helpOpenProjects: "打开项目库",
   helpPrivacy: "本地处理", helpPrivacyText: "对话只保留在当前标签页，除非你主动保存到本地项目库。使用 AI 记忆时，项目状态、已确认事实摘要以及你选中的会话摘录会发送到配置的接口；AI 结果在你审查前只是建议。",
   helpLimits: "分享前检查", helpLimitsText: "脱敏可能遗漏密钥。只有 URL 或资源引用而无图片数据的内容无法恢复。清理导出不含已移除图片和裁剪文本；下载原始文件可保留原始字节。",
   processing: "正在应用清理设置…", errorTitle: '未能打开这段对话', tooLarge: '文件超过 100 MiB，请先拆分为较小的导出文件。', projectSessionTooLarge: '此项目历史记录超过 200 MiB 限制。',

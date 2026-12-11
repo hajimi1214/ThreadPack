@@ -176,6 +176,7 @@ const es: Record<TranslationKey, string> = {
   help2: "Elige un perfil, revisa los mensajes modificados y fija el contexto que quieras conservar.",
   help3Title: "03 / Exportar",
   help3: "Descarga la conversación limpia o añade notas para crear un traspaso.",
+  helpOpenProjects: "Abrir biblioteca de proyectos",
   helpProjectsBackupsTitle: "Proyectos y copias de seguridad",
   helpProjectsBackupsText: "Usa la biblioteca local para guardar notas del proyecto y el contexto que guardes explícitamente. Las propuestas de IA o importadas no son de confianza hasta que las revises. Exporta una copia antes de borrar los datos del sitio en el navegador y revísala antes de restaurarla.",
   helpPrivacy: "Procesamiento local",
