@@ -282,6 +282,13 @@ test('saved project conversations page beyond 100 without stale results or chang
     await dialog.locator('.project-empty-state').getByRole('button', { name: english.clearFilters, exact: true }).click();
     await expect(query).toHaveValue('');
     await expectPage(dialog, 'en', 0, 105, allIds.slice(0, 100));
+    await query.fill(historicalMarker);
+    await expectPage(dialog, 'en', 0, 1, [oldSessionId]);
+    await query.press('Escape');
+    await expect(query).toHaveValue('');
+    await expect(query).toBeFocused();
+    await expect(dialog).toBeVisible();
+    await expectPage(dialog, 'en', 0, 105, allIds.slice(0, 100));
     await query.fill('no-such-pagination-content');
     await expectPage(dialog, 'en', 0, 0, []);
     await holdNextRead(page, 'sessions');

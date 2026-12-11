@@ -2705,7 +2705,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}
           onRequestTaskClaimRelease={beginTaskClaimRelease}
           onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
-        <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input ref={sessionSearchInput} type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} /></label></div>
+        <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input ref={sessionSearchInput} type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} onKeyDown={event => {
+          if (event.key === 'Escape' && query) { event.preventDefault(); event.stopPropagation(); changeSessionQuery(''); }
+        }} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {sessionsLoading && <p className="project-session-read-status" role="status">{t.projectSessionLoading}</p>}
         {sessionsFailed && <div className="project-error project-session-read-error" role="alert"><p>{t.projectSessionLoadFailed}</p><button className="button secondary small" disabled={!!busy} onClick={() => setSessionReadVersion(value => value + 1)}>{t.projectSessionRetry}</button></div>}
