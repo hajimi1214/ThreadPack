@@ -125,6 +125,45 @@ test('MCP registry explains when secure credential delivery is unavailable', asy
   await expect(guide.getByRole('button', { name: 'Revoke access', exact: true })).toBeVisible();
 });
 
+test('MCP registry retries a failed credential capability read', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+      };
+      mcpManagementCapabilityReads: number;
+    };
+    state.mcpManagementCapabilityReads = 0;
+    state.threadpackHost = {
+      getManagementCapability: async () => {
+        state.mcpManagementCapabilityReads += 1;
+        if (state.mcpManagementCapabilityReads === 1) throw new Error('synthetic management capability read failure');
+        return { status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false };
+      },
+      listProjectClients: async () => ({ status: 'selected', clients: [] }),
+    };
+  });
+
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP capability retry project');
+  const guide = await openGuide(dialog);
+  const registry = guide.locator('.mcp-project-client-registry');
+  const deliveryUnavailable = 'credential issuance and rotation are unavailable';
+  const capabilityAlert = registry.getByRole('alert').filter({ hasText: deliveryUnavailable });
+  await expect(capabilityAlert).toBeVisible();
+  await expect(registry.getByRole('status').filter({ hasText: deliveryUnavailable })).toHaveCount(0);
+
+  await guide.getByRole('button', { name: 'Select registry', exact: true }).click();
+  await expect(registry.getByRole('status').filter({ hasText: 'No clients are registered' })).toBeVisible();
+  await capabilityAlert.getByRole('button', { name: 'Retry loading', exact: true }).click();
+
+  await expect(capabilityAlert).toHaveCount(0);
+  await expect(guide.getByRole('button', { name: 'Issue credential', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & { mcpManagementCapabilityReads: number }).mcpManagementCapabilityReads))
+    .toBe(2);
+});
+
 test('MCP registry keeps the revoked row visible and invalidates all handles from its old revision', async ({ page }) => {
   await page.addInitScript(() => {
     const state = window as unknown as Window & {

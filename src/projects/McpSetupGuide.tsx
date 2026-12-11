@@ -137,6 +137,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
   const [managementCapabilityLoaded, setManagementCapabilityLoaded] = useState(false);
+  const [managementCapabilityReadFailed, setManagementCapabilityReadFailed] = useState(false);
+  const [managementCapabilityRetry, setManagementCapabilityRetry] = useState(0);
   const [managedClientId, setManagedClientId] = useState('');
   const [managedCandidateUpdates, setManagedCandidateUpdates] = useState(false);
   const [managedTaskCoordination, setManagedTaskCoordination] = useState(false);
@@ -210,14 +212,20 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
 
   useEffect(() => {
     let active = true;
+    setManagementCapabilityLoaded(false);
+    setManagementCapabilityReadFailed(false);
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
     void Promise.resolve().then(() => host?.getManagementCapability?.()).then(capability => {
       if (active) setNativeSecretDeliveryAvailable(isRecord(capability)
         && capability.nativeSecretDeliveryAvailable === true);
-    }).catch(() => { if (active) setNativeSecretDeliveryAvailable(false); })
+    }).catch(() => {
+      if (!active) return;
+      setNativeSecretDeliveryAvailable(false);
+      setManagementCapabilityReadFailed(true);
+    })
       .finally(() => { if (active) setManagementCapabilityLoaded(true); });
     return () => { active = false; };
-  }, []);
+  }, [managementCapabilityRetry]);
 
   useEffect(() => {
     mounted.current = true;
@@ -607,6 +615,10 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
                 ? t.mcpRegistryReselect : t.mcpRegistrySelect}
           </button>}
         </div>
+        {managementCapabilityLoaded && managementCapabilityReadFailed && <div className="mcp-registry-message" role="alert">
+          <p>{t.mcpRegistryCredentialDeliveryUnavailable}</p>
+          <button className="text-button" type="button" onClick={() => setManagementCapabilityRetry(value => value + 1)}>{t.projectSessionRetry}</button>
+        </div>}
         {nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready' && <div className="mcp-registry-issue">
           <label><span>{t.mcpRegistryNewClientId}</span><input value={managedClientId} onChange={event => setManagedClientId(event.target.value)} autoComplete="off" maxLength={64} /></label>
           <label><input type="checkbox" checked={managedCandidateUpdates} onChange={event => setManagedCandidateUpdates(event.target.checked)} />{t.mcpRegistryCandidatePermission}</label>
@@ -614,7 +626,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           <button className="button secondary small" type="button" disabled={permissionEditPending || registryActionPending.current || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(managedClientId)} onClick={() => void issueManagedClient()}>{credentialAction?.status === 'pending' && credentialAction.operation === 'issue' ? t.mcpRegistryIssuing : t.mcpRegistryIssue}</button>
           <p className="mcp-registry-revoke-warning">{t.mcpRegistrySecretDeliveryNotice}</p>
         </div>}
-        {managementCapabilityLoaded && !nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready'
+        {managementCapabilityLoaded && !managementCapabilityReadFailed && !nativeSecretDeliveryAvailable && visibleRegistryState?.status === 'ready'
           && <p className="mcp-registry-message" role="status">{t.mcpRegistryCredentialDeliveryUnavailable}</p>}
         {!registryAvailable && <p className="mcp-registry-message" role="status">{t.mcpRegistryUnavailable}</p>}
         {visibleRegistryState?.status === 'loading' && <p className="mcp-registry-message" role="status">{t.mcpRegistryLoading}</p>}
