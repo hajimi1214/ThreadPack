@@ -427,7 +427,26 @@ test('an open project library removes an expired restore checkpoint without a vi
   const checkpoint = recovery.locator('li').filter({ hasText: 'Timer expiry checkpoint' });
   await expect(checkpoint).toContainText('Validated records saved so far: 1.');
 
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __restoreCheckpointReadComplete?: number };
+    const originalGetAll = IDBObjectStore.prototype.getAll;
+    testWindow.__restoreCheckpointReadComplete = 0;
+    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
+      const request = originalGetAll.apply(this, args);
+      if (this.name === 'projects' && this.transaction.mode === 'readonly') {
+        request.addEventListener('success', () => {
+          testWindow.__restoreCheckpointReadComplete = (testWindow.__restoreCheckpointReadComplete ?? 0) + 1;
+        });
+      }
+      return request;
+    };
+  });
+  const checkpointReadsBeforeExpiry = await page.evaluate(() => (window as Window & { __restoreCheckpointReadComplete?: number })
+    .__restoreCheckpointReadComplete ?? 0);
+
   await page.clock.fastForward(1_001);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __restoreCheckpointReadComplete?: number })
+    .__restoreCheckpointReadComplete ?? 0)).toBeGreaterThan(checkpointReadsBeforeExpiry);
   await expect(recovery).toHaveCount(0);
 });
 
