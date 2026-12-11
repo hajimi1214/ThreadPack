@@ -9,7 +9,7 @@ import {
   claimProjectTask, importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, renewProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, reopenRejectedProjectUpdateProposal, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   PROJECT_DETAILS_CONFLICT_ERROR, readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
-  PROJECT_SESSION_PAGE_SIZE,
+  PROJECT_SESSION_PAGE_SIZE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH,
 } from './store';
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -305,6 +305,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalTaskState, setEditingProposalTaskState] = useState<ProjectUpdateProposal['taskState']>('unclear');
   const [editingProposalEvidence, setEditingProposalEvidence] = useState('');
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
+  const [proposalRejection, setProposalRejection] = useState<{ projectId: string; proposalId: string; note: string } | null>(null);
   const backupInput = useRef<HTMLInputElement>(null);
   const backupImportButton = useRef<HTMLButtonElement>(null);
   const backupImportHeading = useRef<HTMLHeadingElement>(null);
@@ -645,6 +646,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       projectDetailsBaselineProjectId.current = '';
       setProjectDetailsConflict(false);
       setTaskClaimsSearch(null);
+      setProposalRejection(null);
     }
     setSelectedProjectId(projectId);
     onSelectedProjectChange?.(projectId);
@@ -1477,14 +1479,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  function reviewProposal(proposal: ProjectUpdateProposal, decision: 'accepted' | 'rejected') {
+  function reviewProposal(proposal: ProjectUpdateProposal, decision: 'accepted' | 'rejected', reviewNote?: string) {
     if (!selectedProject || busy || proposal.projectId !== selectedProjectId
       || selectedProjectIdRef.current !== proposal.projectId || proposal.status !== 'pending') return;
     const scope = { ...selectionScopeRef.current };
     proposalReviewFocus.current = null;
     void run('proposal-review', async () => {
-      const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision);
+      const factStatus = await reviewProjectUpdateProposal(scope.projectId, proposal.id, decision, reviewNote);
       if (!currentSelection(scope)) return;
+      setProposalRejection(null);
       try {
         const nextProposals = await listProjectUpdateProposals(scope.projectId);
         if (!currentSelection(scope)) return;
@@ -2513,6 +2516,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <label><span>{t.memoryReference}</span><input maxLength={1000} value={editingProposalEvidence} onChange={event => setEditingProposalEvidence(event.target.value)} /></label>
                 <label><span>{t.memoryQuote}</span><textarea maxLength={1000} value={editingProposalQuote} onChange={event => setEditingProposalQuote(event.target.value)} /></label>
                 <button className="button secondary small" disabled={!!busy} onClick={() => saveProposalEdit(proposal)}>{t.projectUpdateSaveEdit}</button>
+              </div> : proposalRejection?.projectId === proposal.projectId && proposalRejection.proposalId === proposal.id ? <div className="project-update-edit"
+                onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); setProposalRejection(null); } }}>
+                <label><span>{t.projectUpdateRejectionNote}</span><textarea aria-label={t.projectUpdateRejectionNote}
+                  maxLength={PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH} value={proposalRejection.note}
+                  onChange={event => setProposalRejection({ ...proposalRejection, note: event.target.value })} /></label>
+                <div><button className="button danger small" disabled={!!busy}
+                  onClick={() => reviewProposal(proposal, 'rejected', proposalRejection.note)}>{t.projectUpdateRejectConfirm}</button>
+                  <button className="button secondary small" disabled={!!busy} onClick={() => setProposalRejection(null)}>{t.cancel}</button></div>
               </div> : <>
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
@@ -2522,11 +2533,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {proposal.evidenceQuote && <blockquote>{proposal.evidenceQuote}</blockquote>}
               </>}
             </div>
-            <div>
+            {!(proposalRejection?.projectId === proposal.projectId && proposalRejection.proposalId === proposal.id) && <div>
               <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
               <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
-              <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
-            </div>
+              <button className="text-button danger-text" disabled={!!busy}
+                onClick={() => setProposalRejection({ projectId: proposal.projectId, proposalId: proposal.id, note: '' })}><X size={12} />{t.projectUpdateReject}</button>
+            </div>}
           </article>)}
         </section>}
         {!!proposalHistoryRowsAll.length && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
@@ -2571,6 +2583,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   recordedAt: entry.changedAt, verification: 'unattached',
                 } : null;
                 return <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{snapshot.topic}: {snapshot.statement}</p>
+                  {entry.reviewNote && <p><strong>{t.projectUpdateRejectionNote}:</strong> {entry.reviewNote}</p>}
                   {snapshot.evidenceReference || snapshot.evidenceQuote
                     ? <details open={index === focusedDecisionIndex || undefined}><summary>{t.projectUpdateEvidence}</summary>
                       {snapshot.evidenceReference && <small>{snapshot.evidenceReference}</small>}

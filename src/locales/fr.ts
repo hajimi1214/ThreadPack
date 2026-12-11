@@ -585,6 +585,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   projectDiagnosticSharedFilesGuidance: 'Utilisez un navigateur compatible avec l’accès aux fichiers partagés ou un autre parcours de fichiers pris en charge.',
   projectDiagnosticInboxFilesGuidance: 'Utilisez un navigateur compatible avec l’accès aux fichiers de la boîte de réception ou un autre parcours de fichiers pris en charge.',
   projectDiagnosticStorageEstimateGuidance: 'Le navigateur n’a pas pu estimer le stockage ; cela ne signifie pas à lui seul que des données ont été perdues.',
+  projectUpdateRejectionNote: 'Motif du rejet (facultatif)', projectUpdateRejectConfirm: 'Rejeter le candidat',
   thirdPartyNotices: "Licences open source",
 
 };

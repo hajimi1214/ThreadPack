@@ -30,6 +30,7 @@ const RESTORE_LEASE_DURATION = 2 * 60 * 1000;
 const RESUMABLE_RESTORE_RETENTION = 30 * 24 * 60 * 60 * 1000;
 const RESTORE_LEASE_RENEW_INTERVAL = 30 * 1000;
 const UPDATE_REVIEW_STALE_AFTER = 5 * 60 * 1000;
+export const PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH = 1000;
 const encoder = new TextEncoder();
 
 export interface ProjectRecord {
@@ -307,6 +308,7 @@ function proposalSnapshot(proposal: Pick<ProjectUpdateProposal, 'category' | 'to
 
 function appendProposalAudit(proposal: ProjectUpdateProposal, action: ProjectUpdateAction, actor: ProjectUpdateAuditEntry['actor'], changedAt: number): void {
   proposal.auditHistory.push({ action, actor, ...(actor === 'mcp-client' ? { clientClaim: proposal.client } : {}),
+    ...(action === 'rejected' && proposal.reviewNote ? { reviewNote: proposal.reviewNote } : {}),
     status: proposal.status, changedAt, snapshot: proposalSnapshot(proposal) });
 }
 
@@ -314,6 +316,14 @@ function assertProposalHistoryCapacity(proposal: ProjectUpdateProposal, statusCh
   if (proposal.statusHistory.length + statusChanges > 100 || proposal.auditHistory.length + auditEntries > 200) {
     throw new Error('This project update reached the supported history limit. Preserve its history and submit a new candidate.');
   }
+}
+
+export function normalizeProjectUpdateReviewNote(note: string | undefined): string | undefined {
+  if (note === undefined) return undefined;
+  if (typeof note !== 'string' || note.length > PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH) {
+    throw new Error(`The project update review note must be ${PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH} characters or fewer.`);
+  }
+  return note.trim() || undefined;
 }
 
 export function reopenRejectedProposalRecord(proposal: ProjectUpdateProposal, now = Date.now()): number {
@@ -3534,7 +3544,9 @@ export async function reconnectSharedProjectInbox(projectId: string): Promise<Pr
   return importSharedProjectUpdates(projectId);
 }
 
-export async function reviewProjectUpdateProposal(projectId: string, proposalId: string, decision: 'accepted' | 'rejected'): Promise<MemoryStatus | undefined> {
+export async function reviewProjectUpdateProposal(projectId: string, proposalId: string, decision: 'accepted' | 'rejected', reviewNote?: string): Promise<MemoryStatus | undefined> {
+  if (decision !== 'rejected' && reviewNote !== undefined) throw new Error('A review note can only accompany a rejection.');
+  const normalizedReviewNote = decision === 'rejected' ? normalizeProjectUpdateReviewNote(reviewNote) : undefined;
   await expireProjectMemoryFacts(projectId);
   const now = Date.now();
   const proposal = await withTransaction(['projects', 'updates'], 'readwrite', async transaction => {
@@ -3588,6 +3600,8 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
       current.status = decision;
       current.reviewedAt = Date.now();
       if (acceptedFactId) current.acceptedFactId = acceptedFactId;
+      if (decision === 'rejected' && normalizedReviewNote) current.reviewNote = normalizedReviewNote;
+      else delete current.reviewNote;
       delete current.reviewingSince;
       current.statusHistory.push({ status: decision, changedAt: current.reviewedAt });
       appendProposalAudit(current, decision, 'user', current.reviewedAt);
@@ -4307,6 +4321,8 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     || !Array.isArray(value.statusHistory) || value.statusHistory.length < 1 || value.statusHistory.length > 100
     || !Array.isArray(value.auditHistory) || value.auditHistory.length < 1 || value.auditHistory.length > 200
     || value.acceptedFactId !== undefined && (typeof value.acceptedFactId !== 'string' || !value.acceptedFactId || value.acceptedFactId.length > 200)
+    || value.reviewNote !== undefined && (typeof value.reviewNote !== 'string' || value.reviewNote.length > PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH
+      || value.reviewNote !== value.reviewNote.trim())
     || !Number.isSafeInteger(value.createdAt) || value.reviewedAt !== undefined && !Number.isSafeInteger(value.reviewedAt)) {
     throw new Error('The project backup contains an invalid candidate update.');
   }
@@ -4322,6 +4338,8 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     if (!isRecord(entry) || !['submitted', 'review-started', 'edited', 'accepted', 'rejected', 'revoked', 'review-reopened'].includes(entry.action as string)
       || !['mcp-client', 'user'].includes(entry.actor as string) || !['pending', 'reviewing', 'accepted', 'rejected', 'revoked'].includes(entry.status as string)
       || !Number.isSafeInteger(entry.changedAt) || !isRecord(entry.snapshot)
+      || entry.reviewNote !== undefined && (entry.action !== 'rejected' || typeof entry.reviewNote !== 'string'
+        || entry.reviewNote.length > PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH || entry.reviewNote !== entry.reviewNote.trim())
       || !MEMORY_CATEGORIES.includes(entry.snapshot.category as MemoryCategory) || typeof entry.snapshot.topic !== 'string'
       || typeof entry.snapshot.statement !== 'string' || typeof entry.snapshot.evidenceReference !== 'string' || typeof entry.snapshot.evidenceQuote !== 'string'
       || typeof entry.snapshot.sessionId !== 'string' || !Number.isSafeInteger(entry.snapshot.sessionVersion)
@@ -4332,7 +4350,8 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
       throw new Error('The project backup contains invalid candidate update audit history.');
     }
     return { action: entry.action as ProjectUpdateAuditEntry['action'], actor: entry.actor as ProjectUpdateAuditEntry['actor'],
-      ...(typeof entry.clientClaim === 'string' ? { clientClaim: entry.clientClaim } : {}), status: entry.status as ProjectUpdateStatus,
+      ...(typeof entry.clientClaim === 'string' ? { clientClaim: entry.clientClaim } : {}),
+      ...(typeof entry.reviewNote === 'string' ? { reviewNote: entry.reviewNote } : {}), status: entry.status as ProjectUpdateStatus,
       changedAt: entry.changedAt as number, snapshot: entry.snapshot as ProjectUpdateAuditEntry['snapshot'] };
   });
   if (auditHistory.at(-1)?.status !== (value.status === 'reviewing' ? 'reviewing' : value.status)) {

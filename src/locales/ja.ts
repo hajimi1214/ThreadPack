@@ -475,6 +475,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   projectDiagnosticSharedFilesGuidance: '共有ファイルへのアクセスに対応したブラウザー、または別の対応ファイル操作を使用してください。',
   projectDiagnosticInboxFilesGuidance: '受信箱ファイルへのアクセスに対応したブラウザー、または別の対応ファイル操作を使用してください。',
   projectDiagnosticStorageEstimateGuidance: 'ブラウザーはストレージを推定できませんでした。これだけでデータが失われたことを意味するわけではありません。',
+  projectUpdateRejectionNote: '却下理由（任意）', projectUpdateRejectConfirm: '候補を却下',
   thirdPartyNotices: "オープンソースライセンス",
 
 };

@@ -103,6 +103,7 @@ export interface ProjectUpdateAuditEntry {
   action: ProjectUpdateAction;
   actor: 'mcp-client' | 'user';
   clientClaim?: string;
+  reviewNote?: string;
   status: ProjectUpdateStatus;
   changedAt: number;
   snapshot: {

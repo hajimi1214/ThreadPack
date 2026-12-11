@@ -473,6 +473,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   projectDiagnosticSharedFilesGuidance: 'Use a browser that supports shared-file access, or choose a supported file workflow.',
   projectDiagnosticInboxFilesGuidance: 'Use a browser that supports inbox-file access, or choose a supported file workflow.',
   projectDiagnosticStorageEstimateGuidance: 'The browser could not estimate storage; this alone does not mean data was lost.',
+  projectUpdateRejectionNote: 'Rejection reason (optional)', projectUpdateRejectConfirm: 'Reject candidate',
   thirdPartyNotices: "Open-source licenses",
 
 } as const;

@@ -8,7 +8,7 @@ import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
-import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, preflightProjectBackup, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, visibleProjectTaskClaimEvents } from '../src/projects/store';
+import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent, ProjectUpdateAction, ProjectUpdateProposal, ProjectUpdateStatus } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -73,6 +73,25 @@ test('rejected candidate reopening appends audited pending state and respects it
   const auditLimitBefore = structuredClone(auditLimit);
   assert.throws(() => reopenRejectedProposalRecord(auditLimit), /supported history limit/);
   assert.deepEqual(auditLimit, auditLimitBefore);
+});
+
+test('project update review notes are trimmed and blank notes become absent', () => {
+  assert.equal(normalizeProjectUpdateReviewNote(undefined), undefined);
+  assert.equal(normalizeProjectUpdateReviewNote(''), undefined);
+  assert.equal(normalizeProjectUpdateReviewNote(' \t\n '), undefined);
+  assert.equal(normalizeProjectUpdateReviewNote('  Please verify this source.  '), 'Please verify this source.');
+});
+
+test('project update review notes accept the limit and reject overlong values', () => {
+  const atLimit = 'x'.repeat(PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH);
+  assert.equal(normalizeProjectUpdateReviewNote(atLimit), atLimit);
+  assert.throws(() => normalizeProjectUpdateReviewNote(`${atLimit}x`),
+    new RegExp(`${PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH} characters or fewer`));
+});
+
+test('review notes cannot be attached to accepted candidate updates', async () => {
+  await assert.rejects(reviewProjectUpdateProposal('project', 'proposal', 'accepted', 'not an acceptance note'),
+    /A review note can only accompany a rejection/);
 });
 
 test('chunked UTF-8 byte counting matches encoding across surrogate boundaries', () => {

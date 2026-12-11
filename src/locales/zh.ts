@@ -472,6 +472,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustReadFailed: '无法读�
   projectDiagnosticSharedFilesGuidance: '共享文件访问不可用时，请使用支持该能力的浏览器或其他受支持的文件流程。',
   projectDiagnosticInboxFilesGuidance: '更新收件箱文件访问不可用时，请使用支持该能力的浏览器或其他受支持的文件流程。',
   projectDiagnosticStorageEstimateGuidance: '浏览器无法估算存储空间；这本身不表示数据丢失。',
+  projectUpdateRejectionNote: '拒绝原因（可选）', projectUpdateRejectConfirm: '确认拒绝',
   thirdPartyNotices: "开源许可证",
 
 };
