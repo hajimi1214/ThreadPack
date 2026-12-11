@@ -428,6 +428,9 @@
   .memory-context-filters>label{flex:1;min-width:145px;}
   .memory-context-filters select,.memory-context-filters input{max-width:none;width:100%;}
 }
+@media(max-width:480px){
+  .mcp-setup-fields{grid-template-columns:minmax(0,1fr);}
+}
 
 .mcp-registry-issue{display:grid;gap:6px;padding:8px;border:1px solid #e4eaf2;border-radius:4px;background:#fbfcfe;font-size:12px;line-height:1.5;}
 .mcp-registry-issue>label:first-child{display:grid;gap:3px;color:#5a6d86;}
