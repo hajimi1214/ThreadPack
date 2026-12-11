@@ -170,7 +170,7 @@ function SessionChoicePicker({ projectId, reloadKey, value, onChange, onSelected
   return <div className="memory-source-session-picker" aria-busy={read.loading}>
     <label className="memory-source-session-search"><span>{searchLabel}</span><input type="search" maxLength={1000} value={query} disabled={disabled}
       onChange={event => { setQuery(event.target.value); setPage(0); }} onKeyDown={event => {
-        if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); setPage(0); }
+        if (event.key === 'Escape' && query) { event.preventDefault(); event.stopPropagation(); setQuery(''); setPage(0); }
       }} /></label>
     <label><span>{label}</span><select value={value} disabled={disabled || read.loading} onChange={event => {
       const nextValue = event.target.value;
@@ -1876,7 +1876,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <div className="memory-ai-session-selector">
           <label className="memory-ai-session-search"><span>{t.memoryAISessionSearch}</span><input type="search" maxLength={1000} value={aiSessionQuery} disabled={aiBusy}
             onChange={event => updateAISessionQuery(event.target.value)} onKeyDown={event => {
-              if (event.key === 'Escape' && aiSessionQuery) { event.preventDefault(); updateAISessionQuery(''); }
+              if (event.key === 'Escape' && aiSessionQuery) { event.preventDefault(); event.stopPropagation(); updateAISessionQuery(''); }
             }} /></label>
           <fieldset className="memory-ai-sessions" disabled={aiBusy || aiSessionChoiceRead.loading}>
             <legend>{t.memoryAISelectSessions}</legend>

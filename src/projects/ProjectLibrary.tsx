@@ -2354,7 +2354,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <Search size={14} aria-hidden="true" />
       <input ref={projectSearchInput} type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
         placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)}
-        onKeyDown={event => { if (event.key === 'Escape' && projectSearch) { event.preventDefault(); setProjectSearch(''); } }} />
+        onKeyDown={event => { if (event.key === 'Escape' && projectSearch) { event.preventDefault(); event.stopPropagation(); setProjectSearch(''); } }} />
     </label>}
     {!!projectNameQuery && <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
       padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
@@ -2459,7 +2459,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <input ref={taskClaimsSearchInput} type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
               onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })}
               onKeyDown={event => { if (event.key === 'Escape' && taskClaimsQuery) {
-                event.preventDefault(); setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
+                event.preventDefault(); event.stopPropagation(); setTaskClaimsSearch({ projectId: selectedProject.id, query: '' });
               } }} />
           </label>
           <label className="project-search"><span>{t.projectTaskClaimsStatusFilter}</span>
@@ -2591,11 +2591,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <label className="project-search"><Search size={14} /><input ref={proposalHistorySearchInput} type="search" maxLength={1000}
             aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
             disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)}
-            onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); changeProposalHistorySearch(''); } }} /></label>
+            onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); event.stopPropagation(); changeProposalHistorySearch(''); } }} /></label>
           <label><span>{t.projectUpdateHistoryFilter}</span><select aria-label={t.projectUpdateHistoryFilter} value={proposalHistoryStatusFilter}
             disabled={!!busy} onChange={event => changeProposalHistoryStatus(event.target.value as ProjectUpdateProposal['status'] | 'all')}
             onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryStatusFilter !== 'all') {
-              event.preventDefault(); changeProposalHistoryStatus('all');
+              event.preventDefault(); event.stopPropagation(); changeProposalHistoryStatus('all');
             } }}>
             <option value="all">{t.projectUpdateHistoryFilterAll}</option>
             <option value="accepted">{t.projectUpdateHistoryFilterAccepted}</option>
