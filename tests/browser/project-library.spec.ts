@@ -851,7 +851,9 @@ test('backup restore failure explains recovery and keeps the source available fo
   expect(await page.evaluate(() => (window as unknown as { __restoreFault?: string }).__restoreFault))
     .toBe('synthetic mid-restore storage failure');
   await expect(recovery).toContainText('retryable-restore.jsonl');
-  await expect(restoreButton).toBeEnabled();
+  const retryButton = recovery.getByRole('button', { name: 'Retry restoring this backup', exact: true });
+  await expect(retryButton).toHaveAttribute('data-testid', 'project-backup-restore-retry');
+  await expect(retryButton).toBeEnabled();
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   await expect(dialog.locator('.project-list-item')).toContainText('Restore failure source');
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: '简体中文' });
@@ -863,7 +865,7 @@ test('backup restore failure explains recovery and keeps the source available fo
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
   const retryDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
   const retryRecovery = retryDialog.getByRole('region', { name: 'Review backup before restoring' });
-  await retryRecovery.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await retryRecovery.getByRole('button', { name: 'Retry restoring this backup', exact: true }).click();
   await expect(retryDialog.locator('.project-list-item')).toHaveCount(2);
   await expect(retryDialog.locator('.project-backup-completion')).toContainText('The backup was restored and validated as a separate project.');
   await expect(retryDialog.locator('.project-error[role="alert"]')).toHaveCount(0);

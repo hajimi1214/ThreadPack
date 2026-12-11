@@ -2333,7 +2333,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>}
       <div className="project-backup-restore-actions">
         {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
-        <button className="button primary small" disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
+        <button className="button primary small" data-testid={backupRestoreError ? 'project-backup-restore-retry' : 'project-backup-restore-confirm'}
+          disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring
+            : backupRestoreError ? t.projectBackupRestoreRetry : t.projectBackupRestoreConfirm}</button>
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>
     </section>}
