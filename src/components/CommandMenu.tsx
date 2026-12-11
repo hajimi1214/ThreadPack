@@ -17,7 +17,12 @@ export default function CommandMenu({ actions, t, execute }: { actions: QuickAct
   return <div className="command-menu">
     <div className="command-title"><Command size={17} /><h2>{t.quickActions}</h2><kbd>Esc</kbd></div>
     <label className="command-search"><Search size={17} /><input data-autofocus role="combobox" aria-label={t.searchActions} aria-autocomplete="list" aria-expanded="true" aria-controls={listId} aria-activedescendant={filtered[index] ? `${listId}-${filtered[index].id}` : undefined} value={query} placeholder={t.searchActions} onChange={event => { setQuery(event.target.value); setActive(0); }} onKeyDown={event => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (event.key === 'Escape' && query) {
+        event.preventDefault();
+        event.stopPropagation();
+        setQuery('');
+        setActive(0);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (filtered.length) setActive((index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length);
       } else if (event.key === 'Enter' && filtered[index]) { event.preventDefault(); execute(filtered[index]); }

@@ -141,6 +141,25 @@ test('quick actions support keyboard search and execute with focus and scroll re
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
 });
 
+test('Escape clears quick action search before closing the menu', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Quick actions', exact: true });
+  await trigger.click();
+  const menu = page.getByRole('dialog', { name: 'Quick actions', exact: true });
+  const search = menu.getByRole('combobox', { name: 'Search actions…', exact: true });
+  await search.fill('demo');
+  await expect(menu.getByRole('option')).toHaveText('Try the demo');
+
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(menu).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
 test('a replacement archive remains usable after an older export response arrives', async ({ page }) => {
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
