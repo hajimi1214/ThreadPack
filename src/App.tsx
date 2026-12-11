@@ -129,6 +129,7 @@ export default function App() {
   const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
+  const wasOverlayOpen = useRef(false);
   const [shareState, setShareState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [shareFailureSource, setShareFailureSource] = useState<'landing' | 'help' | null>(null);
   const [archive, setArchive] = useState<ParseInfo | null>(null);
@@ -358,10 +359,13 @@ export default function App() {
   }, [view, archive, selected, isCompact]);
   useEffect(() => { if (!isCompact) setSettingsOpen(false); }, [isCompact]);
   useEffect(() => {
-    if (overlayOpen) return;
+    const overlayJustClosed = wasOverlayOpen.current && !overlayOpen;
+    wasOverlayOpen.current = overlayOpen;
+    if (!overlayJustClosed) return;
     const trigger = dialogReturnFocus.current;
     if (trigger?.isConnected) requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
-  }, [overlayOpen]);
+    else if (firstRunWizardOpen) requestAnimationFrame(() => document.querySelector<HTMLElement>('.first-run-wizard-steps [aria-current="step"]')?.focus({ preventScroll: true }));
+  }, [overlayOpen, firstRunWizardOpen]);
 
   useEffect(() => {
     if (!archive || !selected) return;
