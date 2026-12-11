@@ -120,6 +120,7 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(() => { try { return resolveLanguage(localStorage.getItem('threadpack-language'), navigator.languages); } catch { return resolveLanguage(null, navigator.languages); } });
   const t = dictionary(lang);
   const [firstRunWizardOpen, setFirstRunWizardOpen] = useState(shouldShowFirstRunWizard);
+  const [firstRunWizardStep, setFirstRunWizardStep] = useState(0);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
   const [lastSelectedProjectId, setLastSelectedProjectId] = useState('');
@@ -398,7 +399,7 @@ export default function App() {
       if (generation !== importGeneration.current) return;
       if (!result.conversations.length) throw new Error('This conversation contains no usable messages.');
       activeArchiveId.current = result.archiveId;
-      dismissFirstRunWizard();
+      if (firstRunWizardOpen) setFirstRunWizardStep(current => Math.max(current, 1));
       setOriginalSource(projectSession ? null : { blob: content.file ?? new Blob([content.text ?? ''], { type: 'text/plain;charset=utf-8' }), name });
       setArchive(result); setSelected(result.conversations[0].id); setProcessed(null); setPreview(null);
       readingPositions.current.clear();
@@ -723,6 +724,11 @@ export default function App() {
 
     <main id="main-content" tabIndex={-1} className={archive ? 'loaded' : ''}>
       {updateNoticeVisible && <div className="update-notice" role="status"><p>{t.updateReady}</p><button className="button secondary small" onClick={() => setDialog('update-confirm')}>{t.updateApp}</button><button className="icon-button" aria-label={t.close} onClick={() => setUpdateNoticeVisible(false)}><X size={16} /></button></div>}
+      {firstRunWizardOpen && <FirstRunWizard t={t} step={firstRunWizardStep} onStepChange={setFirstRunWizardStep} busy={importing}
+        onSelectFile={() => input.current?.click()}
+        onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
+        onOpenProjects={() => openProjectLibrary()} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
+        canInstall={installEntryAvailable} onInstall={event => void installApp(event)} onDismiss={dismissFirstRunWizard} />}
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span />{t.heroLabel}</div><h1>{view === 'handoff' ? t.handoffTitle : t.heroTitle.split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p>{view === 'handoff' ? t.handoffSub : t.heroDescription}</p></div>
         <div className="hero-art" aria-hidden="true">
@@ -848,12 +854,7 @@ export default function App() {
         </div>
       </section>}
 
-      {!archive && !importing && <>{firstRunWizardOpen && <FirstRunWizard t={t} onSelectFile={() => input.current?.click()}
-        onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
-        onOpenProjects={() => openProjectLibrary()} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
-        canInstall={installEntryAvailable} onInstall={event => void installApp(event)}
-        onDismiss={dismissFirstRunWizard} />}
-        <LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p>{!firstRunWizardOpen && <button type="button" className="text-button" onClick={() => setFirstRunWizardOpen(true)}>{t.setupWizardReopen}</button>}</div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
+      {!archive && !importing && <><LandingShowcase t={t} onDemo={() => void openText(createDemo(), 'checkout-session.jsonl', true)} onShare={() => void shareProject('landing')} sharing={shareState === 'pending'} shared={shareState === 'success'} shareFailed={shareState === 'error' && shareFailureSource === 'landing'} projectUrl={PROJECT_URL} /><section className="import-guide-card" aria-labelledby="import-guide-heading"><div><h2 id="import-guide-heading">{t.guideTitle}</h2><p>{t.guideCodex}</p><p>{t.guideChatgpt}</p><p>{t.guideText}</p>{!firstRunWizardOpen && <button type="button" className="text-button" onClick={() => setFirstRunWizardOpen(true)}>{t.setupWizardReopen}</button>}</div><a className="button secondary small" href="https://hajimi1214.github.io/ThreadPack/import-guide.html" target="_blank" rel="noopener noreferrer">{t.guideLink}<ArrowUpRight size={14} /></a></section><div className="empty-formats landing-formats"><span><Terminal size={13} />Codex & Claude Code</span><span><FileJson size={13} />ChatGPT & Claude</span><span><FileText size={13} />Markdown & text</span></div></>}
       </div>
     </main>
 
