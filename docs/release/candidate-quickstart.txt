@@ -1,0 +1,7 @@
+ThreadPack local candidate — quick start
+
+1. Open the HTML file in a current browser. This candidate's file:// mode is NOT VERIFIED.
+2. Inspect candidate-manifest.json. Confirm status is INCOMPLETE and source.commit is the expected source commit.
+3. Compare every entry in SHA256SUMS.txt, including candidate-manifest.json, with the named file.
+4. Optional CLI: install Node.js, then run the packaged .mjs file with --help.
+5. This local candidate is not a formal release or product acceptance result.

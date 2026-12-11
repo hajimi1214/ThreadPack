@@ -10,6 +10,7 @@ import { unzipSync } from 'fflate';
 
 const directories: string[] = [];
 const scriptUrl = new URL('../scripts/package-candidate.mjs', import.meta.url);
+const quickstartUrl = new URL('../docs/release/candidate-quickstart.txt', import.meta.url);
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 after(async () => {
@@ -29,9 +30,11 @@ async function fixture(mode = 'success') {
   const root = await mkdtemp(join(tmpdir(), 'threadpack-candidate-package-'));
   directories.push(root);
   await Promise.all(['src', 'scripts', 'public', 'tests'].map(path => mkdir(join(root, path))));
+  await mkdir(join(root, 'docs/release'), { recursive: true });
   await Promise.all([
     writeFile(join(root, 'scripts/package-candidate.mjs'), await readFile(scriptUrl)),
-    writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\nrelease/\n*.local\n'),
+    writeFile(join(root, 'docs/release/candidate-quickstart.txt'), await readFile(quickstartUrl)),
+    writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\n/release/\n*.local\n'),
     writeFile(join(root, 'package.json'), JSON.stringify({ name: 'threadpack-synthetic-candidate-fixture', version: '0.0.0', type: 'module',
       scripts: { build: 'node scripts/build-fixture.mjs' } })),
     writeFile(join(root, 'package-lock.json'), '{}'),
@@ -113,12 +116,17 @@ test('candidate packaging binds exact committed source and artifact bytes while 
   assert.equal(manifest.build.exitCode, 0);
   assert.match(manifest.build.dependencies, /no clean install/i);
   assert.ok(manifest.inputs.some(input => input.path === 'tests/input.test.ts'));
+  assert.ok(manifest.inputs.some(input => input.path === 'docs/release/candidate-quickstart.txt'));
   for (const input of manifest.inputs) {
     const bytes = await readFile(join(root, input.path));
     assert.equal(bytes.length, input.bytes);
     assert.equal(digest(bytes), input.sha256);
   }
-  assert.equal(manifest.files.length, 5);
+  assert.equal(manifest.files.length, 6);
+  assert.ok(manifest.files.some(file => file.name === 'README.txt'));
+  const readme = await readFile(join(output, 'README.txt'), 'utf8');
+  assert.match(readme, /INCOMPLETE/);
+  assert.match(readme, /file:\/\/ mode is NOT VERIFIED/);
   for (const file of manifest.files) {
     const bytes = await readFile(join(output, file.name));
     assert.equal(bytes.length, file.bytes);
@@ -129,9 +137,10 @@ test('candidate packaging binds exact committed source and artifact bytes while 
   assert.ok(archiveBytes.equals(expectedArchive), 'Source archive must use the fixed full commit.');
   const archivedPaths = Object.keys(unzipSync(archiveBytes));
   assert.ok(archivedPaths.includes('ThreadPack-0.0.0/src/index.ts'));
-  assert.ok(archivedPaths.every(path => !path.includes('trace.zip') && !path.includes('release/')));
+  assert.ok(archivedPaths.includes('ThreadPack-0.0.0/docs/release/candidate-quickstart.txt'));
+  assert.ok(archivedPaths.every(path => !path.includes('trace.zip') && !path.includes('release/candidates/')));
   const checksums = (await readFile(join(output, 'SHA256SUMS.txt'), 'utf8')).trim().split('\n');
-  assert.equal(checksums.length, 6);
+  assert.equal(checksums.length, 7);
   for (const line of checksums) {
     const [hash, name] = line.split('  ');
     assert.ok(name);

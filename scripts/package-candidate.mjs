@@ -156,6 +156,7 @@ function prepareCandidate() {
     { input: 'dist-cli/threadpack.mjs', name: `threadpack-${version}.mjs` },
     { input: 'LICENSE', name: 'LICENSE.txt' },
     { input: 'public/third-party-licenses.txt', name: 'third-party-licenses.txt' },
+    { input: 'docs/release/candidate-quickstart.txt', name: 'README.txt' },
   ].map(artifact => ({ ...artifact, content: readRegular(artifact.input) }));
   const archive = { name: `ThreadPack-${version}-source.zip`, content: git([
     'archive', '--format=zip', `--prefix=ThreadPack-${version}/`, source.commit,
