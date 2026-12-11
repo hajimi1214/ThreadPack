@@ -1723,7 +1723,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
         {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={() => showAllMemories(true)}>{t.memoryBrowseAll}</button>}
       </div>
-      <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} /></label>
+      <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} onKeyDown={event => {
+        if (event.key === 'Escape' && browseQuery) { event.preventDefault(); event.stopPropagation(); setBrowseQuery(''); setBrowsePageSelection(null); }
+      }} /></label>
       <label><span>{t.memoryBrowseCategory}</span><select value={browseCategory} onChange={event => setBrowseCategory(event.target.value as MemoryCategory | 'all')}>
         <option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>)}
       </select></label>

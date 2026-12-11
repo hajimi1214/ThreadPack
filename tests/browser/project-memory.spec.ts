@@ -3297,6 +3297,12 @@ test('saving a replacement for review keeps the earlier fact in nonterminal conf
   await memorySearch.fill('isolated internal network');
   const originalFactCard = dialog.locator(`.memory-fact[data-fact-id="${originalFactId}"]`);
   await expect(originalFactCard).toHaveCount(0);
+  await memorySearch.press('Escape');
+  await expect(memorySearch).toHaveValue('');
+  await expect(memorySearch).toBeFocused();
+  await expect(originalFactCard).toBeVisible();
+  await memorySearch.fill('isolated internal network');
+  await expect(originalFactCard).toHaveCount(0);
   const linkedOriginal = conflictDetails.locator('.memory-conflict-entry').filter({
     hasText: 'The service must use the internal network.',
   });
