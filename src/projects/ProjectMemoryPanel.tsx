@@ -2071,10 +2071,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
       </div>}
+      {fact.category === 'task' && recordWorkbenchCategory === 'task'
+        && !fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
+          <button className="text-button" type="button"
+            onClick={() => focusTaskContext(fact.id)}>{t.projectTaskWorkbenchPrepareContext}</button>
+        </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
-        {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
-          && <button className="text-button" type="button"
-            onClick={() => focusTaskContext(fact.id)}>{t.projectTaskWorkbenchPrepareContext}</button>}
         {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
           && fact.taskState !== 'done' && <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
             onClick={event => startTaskCompletion(fact, event.currentTarget)}>{t.projectTaskWorkbenchCompleteTask}</button>}
