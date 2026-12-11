@@ -2828,15 +2828,20 @@ export async function updateProjectMemoryStatus(
 }
 
 
-async function* backupLines(projectId: string, project: ProjectRecord): AsyncGenerator<string> {
+async function* backupLines(projectId: string, project: ProjectRecord, signal?: AbortSignal): AsyncGenerator<string> {
   const sessions = await withTransaction(['sessions'], 'readonly', async transaction =>
     idbRequest<ProjectSessionRecord[]>(transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId))));
+  throwIfProjectBackupExportAborted(signal);
   const facts = await listProjectMemory(projectId);
+  throwIfProjectBackupExportAborted(signal);
   const updates = await listProjectUpdateProposals(projectId);
+  throwIfProjectBackupExportAborted(signal);
   const claims = await withTransaction(['claims'], 'readonly', async transaction =>
     idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))));
+  throwIfProjectBackupExportAborted(signal);
   claims.sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id));
   const trust = await getProjectTrustSummary(projectId);
+  throwIfProjectBackupExportAborted(signal);
   if (trust.issue) throw new Error('Project trust history failed integrity validation. Resolve the trust diagnostic before exporting a backup.');
   const trustState = trust.state ? { ...trust.state, trustStatus: 'untrusted-import' as const, recoveryAcknowledgedAt: undefined } : undefined;
   const trustEvents = trust.events;
@@ -2848,7 +2853,11 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
   const recordCounts = emptyBackupRecordCounts();
   let recordCount = 0;
   const emitRecord = async (record: Record<string, unknown>): Promise<string> => {
-    recordChain = await extendProjectBackupRecordChain(recordChain, await digestProjectBackupRecord(record));
+    throwIfProjectBackupExportAborted(signal);
+    const digest = await digestProjectBackupRecord(record);
+    throwIfProjectBackupExportAborted(signal);
+    recordChain = await extendProjectBackupRecordChain(recordChain, digest);
+    throwIfProjectBackupExportAborted(signal);
     recordCount++;
     if (record.type !== 'threadpack_project') incrementBackupRecordCount(recordCounts, record.type as string);
     return `${JSON.stringify(record)}\n`;
@@ -2858,6 +2867,7 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
   }, sessionCount: sessions.length, revisionCount, factCount: facts.length, updateCount: updates.length, claimCount: claims.length,
     trustStateCount: trustState ? 1 : 0, trustEventCount: trustEvents.length, migrationCount: migrations.length });
   for (const session of sessions) {
+    throwIfProjectBackupExportAborted(signal);
     yield await emitRecord({ type: 'session', data: {
       id: session.id, sessionKey: session.sessionKey, title: session.title, sourceName: session.sourceName,
       platform: session.platform, ...(session.sourceId ? { sourceId: session.sourceId } : {}), format: session.format,
@@ -2865,8 +2875,10 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
       createdAt: session.createdAt, updatedAt: session.updatedAt,
     } });
     for (let version = 1; version <= session.currentVersion; version++) {
+      throwIfProjectBackupExportAborted(signal);
       const revision = await withTransaction(['revisions'], 'readonly', async transaction =>
         idbRequest<RevisionRecord | undefined>(transaction.objectStore('revisions').get([projectId, session.id, version])));
+      throwIfProjectBackupExportAborted(signal);
       if (!revision) throw new Error('Project history is incomplete. The backup was canceled.');
       yield await emitRecord({ type: 'revision', data: {
         sessionId: session.id, version: revision.version, fingerprint: revision.fingerprint,
@@ -2877,10 +2889,12 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
     }
   }
   for (const fact of facts) {
+    throwIfProjectBackupExportAborted(signal);
     const { key: _key, projectId: _projectId, confirmationTrust: _confirmationTrust, lifecycleTrust: _lifecycleTrust, ...data } = fact;
     yield await emitRecord({ type: 'memory', fingerprint: await memoryBackupFingerprint(data), data });
   }
   for (const update of updates) {
+    throwIfProjectBackupExportAborted(signal);
     const { key: _key, reviewingSince: _reviewingSince, ...record } = update;
     const exportRecord = { ...record, projectId };
     let data = exportRecord;
@@ -2897,18 +2911,22 @@ async function* backupLines(projectId: string, project: ProjectRecord): AsyncGen
     yield await emitRecord({ type: 'update', fingerprint: await sha256Fingerprint(JSON.stringify(data)), data });
   }
   for (const claim of claims) {
+    throwIfProjectBackupExportAborted(signal);
     const { key: _key, ...record } = claim;
     const data = { ...record, projectId };
     yield await emitRecord({ type: 'claim', fingerprint: await sha256Fingerprint(JSON.stringify(data)), data });
   }
   if (trustState) {
+    throwIfProjectBackupExportAborted(signal);
     yield await emitRecord({ type: 'trust_state', fingerprint: await sha256Fingerprint(JSON.stringify(trustState)), data: trustState });
   }
   for (const event of trustEvents) {
+    throwIfProjectBackupExportAborted(signal);
     const data = { projectId, sequence: event.sequence, event };
     yield await emitRecord({ type: 'trust_event', fingerprint: await sha256Fingerprint(JSON.stringify(data)), data });
   }
   for (const migration of migrations) {
+    throwIfProjectBackupExportAborted(signal);
     const { key: _key, ...data } = migration;
     yield await emitRecord({ type: 'migration', fingerprint: await sha256Fingerprint(JSON.stringify(data)), data });
   }
@@ -2939,7 +2957,7 @@ export async function exportProjectBackup(
       idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
     throwIfProjectBackupExportAborted(signal);
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
-    const iterator = backupLines(projectId, project);
+    const iterator = backupLines(projectId, project, signal);
     let result: { blob: Blob } | { error: unknown };
     try {
       try {
