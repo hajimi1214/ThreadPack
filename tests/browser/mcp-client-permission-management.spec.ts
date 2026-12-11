@@ -107,3 +107,63 @@ test('MCP client permissions update, preserve edit on confirmation cancel, and r
     { projectId, clientHandle: 'D'.repeat(43), candidateUpdates: false, taskCoordination: false },
   ]);
 });
+
+test('MCP client revocation requires confirmation before calling the host', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('threadpack-language', 'zh');
+    const state = window as unknown as Window & {
+      threadpackHost?: {
+        getManagementCapability: () => Promise<unknown>;
+        listProjectClients: (projectId: string) => Promise<unknown>;
+        revokeProjectClient: (projectId: string, clientHandle: string) => Promise<unknown>;
+      };
+      mcpRevokeActions: Array<{ projectId: string; clientHandle: string }>;
+    };
+    const clientHandle = 'A'.repeat(43);
+    state.mcpRevokeActions = [];
+    state.threadpackHost = {
+      getManagementCapability: async () => ({ status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false }),
+      listProjectClients: async projectId => ({ status: 'selected', clients: [{
+        maskedId: 'co••••ex', projectId, clientHandle,
+        permissions: { readProject: true, candidateUpdates: true, taskCoordination: true },
+        createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000, revokedAt: null,
+      }] }),
+      revokeProjectClient: async (projectId, handle) => {
+        state.mcpRevokeActions.push({ projectId, clientHandle: handle });
+        return { status: 'revoked', maskedId: 'co••••ex', revokedAt: 1_800_000_000_000 };
+      },
+    };
+  });
+
+  const dialog = await openProjects(page);
+  const projectId = await createProject(dialog);
+  const guide = await openGuide(dialog);
+  await guide.getByRole('button', { name: '选择注册表', exact: true }).click();
+  const target = guide.locator('.mcp-registry-client').filter({ hasText: 'co••••ex' });
+  const revoke = target.getByRole('button', { name: '撤销访问权限', exact: true });
+  await expect(revoke).toBeVisible();
+
+  await revoke.click();
+  const confirmation = target.getByRole('group', { name: '确认撤销此客户端凭据？', exact: true });
+  await expect(confirmation).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & {
+    mcpRevokeActions: Array<unknown>;
+  }).mcpRevokeActions)).toHaveLength(0);
+
+  await confirmation.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(revoke).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as Window & {
+    mcpRevokeActions: Array<unknown>;
+  }).mcpRevokeActions)).toHaveLength(0);
+
+  await revoke.click();
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: '撤销访问权限', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as Window & {
+    mcpRevokeActions: Array<{ projectId: string; clientHandle: string }>;
+  }).mcpRevokeActions.length)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as Window & {
+    mcpRevokeActions: Array<{ projectId: string; clientHandle: string }>;
+  }).mcpRevokeActions)).toEqual([{ projectId, clientHandle: 'A'.repeat(43) }]);
+});

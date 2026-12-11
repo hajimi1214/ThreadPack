@@ -209,7 +209,7 @@ const zh: Record<TranslationKey, string> = {
   mcpRegistryPermissionsFailed: '无法安全更新权限。重试前请刷新注册表。',
   mcpRegistryActive: '有效', mcpRegistryRevoked: '已撤销', mcpRegistryCreated: '创建时间', mcpRegistryUpdated: '更新时间',
   mcpRegistryRevokedAt: '撤销时间', mcpRegistryTimeUnavailable: '时间不可用',
-  mcpRegistryRevokeButton: '撤销访问权限', mcpRegistryRevoking: '正在撤销…',
+  mcpRegistryRevokeButton: '撤销访问权限', mcpRegistryRevokePrompt: '确认撤销此客户端凭据？', mcpRegistryRevoking: '正在撤销…',
   mcpRegistryRevokeWarning: '撤销会立即移除此凭据在 ThreadPack 注册表中的授权，但不会终止第三方客户端进程，也不会删除客户端本地保存的令牌。要恢复 ThreadPack 访问权限，请签发新凭据并更新客户端配置。',
   mcpRegistryRevokeFailed: '无法安全撤销访问权限。请刷新注册表后重试。',
   mcpRegistryRevokeSuccess: '已撤销此凭据在 ThreadPack 注册表中的授权。第三方客户端进程可能仍在运行，客户端本地保存的令牌仍然存在。若要恢复 ThreadPack 访问，请签发新凭据并更新客户端配置。请重新选择注册表以刷新可用操作。',

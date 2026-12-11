@@ -210,7 +210,7 @@ const en = {
   mcpRegistryPermissionsFailed: 'Could not update permissions safely. Refresh the registry before trying again.',
   mcpRegistryActive: 'Active', mcpRegistryRevoked: 'Revoked', mcpRegistryCreated: 'Created', mcpRegistryUpdated: 'Updated',
   mcpRegistryRevokedAt: 'Revoked at', mcpRegistryTimeUnavailable: 'Time unavailable',
-  mcpRegistryRevokeButton: 'Revoke access', mcpRegistryRevoking: 'Revoking…',
+  mcpRegistryRevokeButton: 'Revoke access', mcpRegistryRevokePrompt: 'Confirm revoking this client credential?', mcpRegistryRevoking: 'Revoking…',
   mcpRegistryRevokeWarning: 'Revocation immediately removes this credential’s authorization in ThreadPack. It does not stop the third-party client process or delete its locally stored token. To restore ThreadPack access, issue a new credential and update the client configuration.',
   mcpRegistryRevokeFailed: 'Could not revoke access safely. Refresh the registry and try again.',
   mcpRegistryRevokeSuccess: 'This credential’s ThreadPack authorization was revoked. The third-party client process may still be running and its locally stored token remains. To restore ThreadPack access, issue a new credential and update the client configuration. Select the registry again to refresh its actions.',

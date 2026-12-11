@@ -320,7 +320,7 @@ const es: Record<TranslationKey, string> = {
   mcpRegistryPermissionsFailed: 'No se pudieron actualizar los permisos de forma segura. Actualiza el registro antes de volver a intentarlo.',
   mcpRegistryActive: 'Activo', mcpRegistryRevoked: 'Revocado', mcpRegistryCreated: 'Creado', mcpRegistryUpdated: 'Actualizado',
   mcpRegistryRevokedAt: 'Revocado el', mcpRegistryTimeUnavailable: 'Hora no disponible',
-  mcpRegistryRevokeButton: 'Revocar acceso', mcpRegistryRevoking: 'Revocando…',
+  mcpRegistryRevokeButton: 'Revocar acceso', mcpRegistryRevokePrompt: '¿Confirmas que quieres revocar esta credencial de cliente?', mcpRegistryRevoking: 'Revocando…',
   mcpRegistryRevokeWarning: 'La revocación elimina de inmediato la autorización de esta credencial en ThreadPack. No detiene el proceso del cliente externo ni elimina el token que guarda localmente. Para recuperar el acceso a ThreadPack, emite una credencial nueva y actualiza la configuración del cliente.',
   mcpRegistryRevokeFailed: 'No se pudo revocar el acceso de forma segura. Actualiza el registro e inténtalo de nuevo.',
   mcpRegistryRevokeSuccess: 'Se revocó la autorización de esta credencial en ThreadPack. El proceso del cliente externo puede seguir ejecutándose y su token local permanece. Para recuperar el acceso a ThreadPack, emite una credencial nueva y actualiza la configuración del cliente. Vuelve a seleccionar el registro para actualizar las acciones.',

@@ -212,7 +212,7 @@ const ja: Record<TranslationKey, string> = {
   mcpRegistryPermissionsFailed: '権限を安全に更新できませんでした。再試行する前にレジストリを読み込んでください。',
   mcpRegistryActive: '有効', mcpRegistryRevoked: '取り消し済み', mcpRegistryCreated: '作成日時', mcpRegistryUpdated: '更新日時',
   mcpRegistryRevokedAt: '取り消し日時', mcpRegistryTimeUnavailable: '時刻を利用できません',
-  mcpRegistryRevokeButton: 'アクセスを取り消す', mcpRegistryRevoking: '取り消し中…',
+  mcpRegistryRevokeButton: 'アクセスを取り消す', mcpRegistryRevokePrompt: 'このクライアント認証情報を取り消しますか？', mcpRegistryRevoking: '取り消し中…',
   mcpRegistryRevokeWarning: '取り消すと、ThreadPack 内でこの認証情報に付与された権限は直ちに無効になります。第三者クライアントのプロセスは終了せず、ローカルに保存されたトークンも削除されません。ThreadPack へのアクセスを再開するには、新しい認証情報を発行し、クライアント設定を更新してください。',
   mcpRegistryRevokeFailed: '安全にアクセスを取り消せませんでした。レジストリを再読み込みして再試行してください。',
   mcpRegistryRevokeSuccess: 'この認証情報の ThreadPack 内での権限を取り消しました。第三者クライアントのプロセスは終了せず、ローカルに保存されたトークンも残っています。ThreadPack へのアクセスを再開するには新しい認証情報を発行し、クライアント設定を更新してください。操作を更新するにはレジストリを選び直してください。',

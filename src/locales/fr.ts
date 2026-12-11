@@ -320,7 +320,7 @@ const fr: Record<TranslationKey, string> = {
   mcpRegistryPermissionsFailed: 'Impossible de modifier les autorisations en toute sécurité. Actualisez le registre avant de réessayer.',
   mcpRegistryActive: 'Actif', mcpRegistryRevoked: 'Révoqué', mcpRegistryCreated: 'Créé', mcpRegistryUpdated: 'Modifié',
   mcpRegistryRevokedAt: 'Révoqué le', mcpRegistryTimeUnavailable: 'Heure indisponible',
-  mcpRegistryRevokeButton: 'Révoquer l’accès', mcpRegistryRevoking: 'Révocation…',
+  mcpRegistryRevokeButton: 'Révoquer l’accès', mcpRegistryRevokePrompt: 'Confirmer la révocation de cet identifiant client ?', mcpRegistryRevoking: 'Révocation…',
   mcpRegistryRevokeWarning: 'La révocation supprime immédiatement l’autorisation de cet identifiant dans ThreadPack. Elle n’arrête pas le processus du client tiers et ne supprime pas le jeton qu’il conserve localement. Pour rétablir l’accès à ThreadPack, émettez de nouvelles informations d’identification et mettez à jour la configuration du client.',
   mcpRegistryRevokeFailed: 'Impossible de révoquer l’accès en toute sécurité. Actualisez le registre et réessayez.',
   mcpRegistryRevokeSuccess: 'L’autorisation de cet identifiant dans ThreadPack a été révoquée. Le processus du client tiers peut toujours fonctionner et son jeton local reste présent. Pour rétablir l’accès à ThreadPack, émettez de nouvelles informations d’identification et mettez à jour la configuration du client. Sélectionnez de nouveau le registre pour actualiser ses actions.',

@@ -135,6 +135,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkCopyState, setCheckCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
+  const [revokeConfirmation, setRevokeConfirmation] = useState<{ projectId: string; clientHandle: string } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
   const [managementCapabilityLoaded, setManagementCapabilityLoaded] = useState(false);
   const [managedClientId, setManagedClientId] = useState('');
@@ -235,6 +236,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     ++registryRequest.current;
     setRegistryState(null);
     setRegistryAction(null);
+    setRevokeConfirmation(null);
     setCredentialAction(null);
     setPermissionEdit(null);
     return () => { ++registryRequest.current; };
@@ -264,6 +266,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   async function selectClientRegistry() {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
     if (typeof host?.listProjectClients !== 'function' || registryActionPending.current) return;
+    setRevokeConfirmation(null);
     const request = ++registryRequest.current;
     setRegistryState({ projectId, status: 'loading', clients: [] });
     try {
@@ -441,10 +444,27 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       candidateUpdates: client.candidateUpdates, taskCoordination: client.taskCoordination });
   }
 
+  function requestProjectClientRevocation(client: ProjectClientSummary) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle) || client.revokedAt !== null
+      || permissionEditPending || registryActionPending.current || registryState?.status !== 'ready'
+      || registryState.projectId !== projectId
+      || !registryState.clients.some(row => row.clientHandle === client.clientHandle && row.revokedAt === null)) return;
+    setRevokeConfirmation({ projectId, clientHandle: client.clientHandle });
+  }
+
   async function revokeProjectClient(client: ProjectClientSummary) {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
+    const confirmation = revokeConfirmation;
     if (typeof host?.revokeProjectClient !== 'function' || !/^[A-Za-z0-9_-]{43}$/.test(client.clientHandle)
-      || client.revokedAt !== null || permissionEditPending || registryActionPending.current) return;
+      || !confirmation || confirmation.projectId !== projectId || confirmation.clientHandle !== client.clientHandle
+      || currentProjectId.current !== projectId || client.revokedAt !== null || permissionEditPending || registryActionPending.current
+      || registryState?.status !== 'ready' || registryState.projectId !== projectId
+      || !registryState.clients.some(row => row.clientHandle === client.clientHandle
+        && row.maskedId === client.maskedId && row.revokedAt === null)) {
+      setRevokeConfirmation(null);
+      return;
+    }
+    setRevokeConfirmation(null);
     const request = registryRequest.current;
     registryActionPending.current = true;
     setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'pending' });
@@ -455,6 +475,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       if (request !== registryRequest.current || currentProjectId.current !== projectId) return;
       if (isRecord(result) && result.status === 'cancelled'
         && typeof result.clientHandle === 'string' && /^[A-Za-z0-9_-]{43}$/.test(result.clientHandle)) {
+        setRevokeConfirmation(null);
         setRegistryState(current => current?.projectId === projectId && current.status === 'ready'
           ? { ...current, clients: current.clients.map(row => row.clientHandle === client.clientHandle
             ? { ...row, clientHandle: result.clientHandle as string }
@@ -472,9 +493,11 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           ...(row.clientHandle === client.clientHandle ? { revokedAt: result.revokedAt as number } : {}),
         })) }
         : current);
+      setRevokeConfirmation(null);
       setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'success' });
     } catch {
       if (request === registryRequest.current && currentProjectId.current === projectId) {
+        setRevokeConfirmation(null);
         setRegistryState(null);
         setRegistryAction({ projectId, clientHandle: client.clientHandle, status: 'error' });
       }
@@ -624,6 +647,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           : <ul className="mcp-registry-list">{visibleRegistryState.clients.map((client, index) => {
             const editingPermissions = permissionEdit?.projectId === projectId
               && permissionEdit.clientHandle === client.clientHandle ? permissionEdit : null;
+            const confirmingRevocation = revokeConfirmation?.projectId === projectId
+              && revokeConfirmation.clientHandle === client.clientHandle;
             return <li className="mcp-registry-client" key={`${client.maskedId}-${index}`}>
               <div className="mcp-registry-client-heading">
                 <strong>{t.mcpRegistryClient}: {client.maskedId}</strong>
@@ -666,18 +691,28 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
                 <div><dt>{t.mcpRegistryUpdated}</dt><dd>{formatRegistryTime(client.updatedAt)}</dd></div>
                 {client.revokedAt !== null && <div><dt>{t.mcpRegistryRevokedAt}</dt><dd>{formatRegistryTime(client.revokedAt)}</dd></div>}
               </dl>
-              {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && !editingPermissions && <button
+              {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable && typeof registryHost?.rotateProjectClient === 'function' && !editingPermissions && !confirmingRevocation && <button
                 className="button secondary small mcp-registry-revoke" type="button" disabled={permissionEditPending || registryActionPending.current}
                 onClick={() => void rotateManagedClient(client)}>{credentialAction?.status === 'pending' && credentialAction.operation === 'rotate' ? t.mcpRegistryRotating : t.mcpRegistryRotate}</button>}
               {client.revokedAt === null && client.clientHandle && nativeSecretDeliveryAvailable
-                && typeof registryHost?.updateProjectClientPermissions === 'function' && !editingPermissions && <button
+                && typeof registryHost?.updateProjectClientPermissions === 'function' && !editingPermissions && !confirmingRevocation && <button
                 className="button secondary small mcp-registry-revoke" type="button" disabled={permissionEditPending || registryActionPending.current}
                 onClick={() => beginPermissionEdit(client)}>{t.mcpRegistryEditPermissions}</button>}
-              {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && !editingPermissions && <button
+              {confirmingRevocation && <div className="mcp-registry-issue" role="group" aria-label={t.mcpRegistryRevokePrompt}>
+                <strong>{t.mcpRegistryRevokePrompt}</strong>
+                <p className="mcp-registry-revoke-warning">{t.mcpRegistryRevokeWarning}</p>
+                <div className="mcp-registry-client-heading">
+                  <button className="button danger small" type="button" disabled={registryActionPending.current}
+                    onClick={() => void revokeProjectClient(client)}>{t.mcpRegistryRevokeButton}</button>
+                  <button className="button secondary small" type="button" disabled={registryActionPending.current}
+                    onClick={() => setRevokeConfirmation(null)}>{t.cancel}</button>
+                </div>
+              </div>}
+              {client.revokedAt === null && client.clientHandle && typeof registryHost?.revokeProjectClient === 'function' && !editingPermissions && !confirmingRevocation && <button
                 className="button secondary small mcp-registry-revoke" type="button"
                 disabled={permissionEditPending || registryActionPending.current || visibleRegistryAction?.status === 'pending'}
                 aria-busy={visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'}
-                onClick={() => void revokeProjectClient(client)}>
+                onClick={() => requestProjectClientRevocation(client)}>
                 {visibleRegistryAction?.clientHandle === client.clientHandle && visibleRegistryAction.status === 'pending'
                   ? t.mcpRegistryRevoking : t.mcpRegistryRevokeButton}
               </button>}
