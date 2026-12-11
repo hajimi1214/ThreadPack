@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
+import { Archive, ArrowDownToLine, Check, Clipboard, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
@@ -16,6 +16,7 @@ import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, Proj
 import type { MemoryEvidence } from './memory-types';
 import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import { filterProjectUpdateHistory, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
+import { rebaseProjectDetails } from './project-details-conflict';
 import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
 import { backupFilenameProjectName } from './backup-filename';
@@ -197,6 +198,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const projectDetailsBaseline = useRef<ProjectDetailsSnapshot | null>(null);
   const projectDetailsBaselineProjectId = useRef('');
   const projectDetailsDrafts = useRef(new Map<string, ProjectDetailsDraft>());
+  const projectDetailsNameInput = useRef<HTMLInputElement>(null);
+  const projectDetailsSaveButton = useRef<HTMLButtonElement>(null);
+  const focusProjectDetailsSaveAfterRebase = useRef(false);
   const [projectDetailsConflict, setProjectDetailsConflict] = useState(false);
   const projectCreateNameInput = useRef<HTMLInputElement>(null);
   const projectSearchInput = useRef<HTMLInputElement>(null);
@@ -251,6 +255,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const persistenceRequestMounted = useRef(true);
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
+  const [supportReportCopyState, setSupportReportCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const supportReportPreview = useRef<HTMLDetailsElement>(null);
+  const supportReportOutput = useRef<HTMLPreElement>(null);
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const supportReport = useMemo(() => diagnosticReport && createSupportReport({
     diagnostics: { ...diagnosticReport, runtimeEvents },
@@ -262,6 +269,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     generatedAt: new Date().toISOString(),
   }), [diagnosticReport, runtimeEvents, supportIssueSummary, supportReproductionSteps]);
   const supportReportJson = supportReport ? JSON.stringify(supportReport, null, 2) : '';
+  useEffect(() => setSupportReportCopyState('idle'), [supportReportJson]);
   const [sharedStatusRead, setSharedStatusRead] = useState<ScopedRead<SharedProjectBackupStatus> | null>(null);
   const [proposalSnapshot, setProposalSnapshot] = useState<(ProjectSelectionScope & { proposals: ProjectUpdateProposal[] }) | null>(null);
   const [proposalReadFailureScope, setProposalReadFailureScope] = useState('');
@@ -307,6 +315,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     && (projectDetailsBaselineForSelected.name !== projectName
       || projectDetailsBaselineForSelected.summary !== summary
       || projectDetailsBaselineForSelected.importantNotes !== importantNotes);
+
+  useEffect(() => {
+    if (projectDetailsConflict || !focusProjectDetailsSaveAfterRebase.current) return;
+    focusProjectDetailsSaveAfterRebase.current = false;
+    const saveButton = projectDetailsSaveButton.current;
+    if (saveButton && !saveButton.disabled) saveButton.focus();
+    else projectDetailsNameInput.current?.focus();
+  }, [projectDetailsConflict, projectDetailsChanged]);
   const sharedStatusRecord = sharedStatusRead?.projectId === selectedProjectId
     && sharedStatusRead.generation === selectionGeneration ? sharedStatusRead : null;
   const sharedStatus = sharedStatusRecord?.phase === 'ready' ? sharedStatusRecord.data : undefined;
@@ -1316,6 +1332,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setError('');
   }
 
+  function keepProjectDetailsDraft() {
+    const project = selectedProject;
+    if (!project || projectDetailsBaselineProjectId.current !== project.id) return;
+    const draft = projectDetailsDrafts.current.get(project.id);
+    if (!draft?.conflict) return;
+    const latest = projectDetailsSnapshot(project);
+    const rebased = rebaseProjectDetails({ baseline: draft.baseline, draft: draft.values, latest });
+    projectDetailsBaseline.current = latest;
+    projectDetailsDrafts.current.set(project.id, { values: rebased.values, baseline: latest, conflict: false });
+    setProjectName(rebased.values.name);
+    setSummary(rebased.values.summary);
+    setImportantNotes(rebased.values.importantNotes);
+    focusProjectDetailsSaveAfterRebase.current = true;
+    setProjectDetailsConflict(false);
+  }
+
   function connectSharedFile() {
     if (!selectedProject) return;
     const scope = { ...selectionScopeRef.current };
@@ -1901,6 +1933,33 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }
 
+  function selectSupportReportForManualCopy(): boolean {
+    try {
+      supportReportPreview.current?.setAttribute('open', '');
+      const output = supportReportOutput.current;
+      const selection = window.getSelection();
+      if (!output || !selection) return false;
+      output.focus();
+      const range = document.createRange();
+      range.selectNodeContents(output);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    } catch { return false; }
+  }
+
+  async function copyDiagnosticReport() {
+    if (!supportReportJson) return;
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(supportReportJson);
+      setSupportReportCopyState('copied');
+    } catch {
+      selectSupportReportForManualCopy();
+      setSupportReportCopyState('manual');
+    }
+  }
+
   function downloadMigrationReceipt() {
     if (!backupCompletion) return;
     if (error === t.projectBackupReceiptDownloadFailed) setError('');
@@ -2186,10 +2245,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <label className="project-support-field"><span>{t.projectSupportIssueSummary}</span><textarea maxLength={2000} rows={2} value={supportIssueSummary} onChange={event => setSupportIssueSummary(event.target.value)} /></label>
         <label className="project-support-field"><span>{t.projectSupportReproductionSteps}</span><textarea maxLength={5000} rows={4} value={supportReproductionSteps} onChange={event => setSupportReproductionSteps(event.target.value)} /></label>
         <p>{t.projectSupportReportPrivacy}</p>
-        {supportReportJson && <details className="project-support-report-preview">
+        {supportReportJson && <details ref={supportReportPreview} className="project-support-report-preview">
           <summary>{t.projectSupportReportPreview}</summary>
-          <pre style={{ maxHeight: '24rem', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{supportReportJson}</pre>
+          <pre ref={supportReportOutput} tabIndex={0} aria-label={t.projectSupportReportPreview}
+            style={{ maxHeight: '24rem', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{supportReportJson}</pre>
         </details>}
+        {supportReportCopyState === 'copied' && <p role="status">{t.projectSupportReportCopied}</p>}
+        {supportReportCopyState === 'manual' && <p role="alert">{t.projectSupportReportCopyFailed}</p>}
+        <button className="button secondary small" disabled={!supportReportJson} onClick={() => void copyDiagnosticReport()}><Clipboard size={14} />{t.projectSupportReportCopy}</button>
         <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
       </div>}
     </section>
@@ -2527,8 +2590,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {projectDetailsConflict && <div className="project-error" role="alert"><p>{t.projectDetailsConflict}</p>
           <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
             onClick={loadLatestProjectDetails}>{t.projectDetailsLoadLatest}</button>
+          <button className="button secondary small" disabled={!!busy || projectsLoading || projectsReadFailed}
+            onClick={keepProjectDetailsDraft}>{t.projectDetailsKeepDraft}</button>
         </div>}
-        <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button className="button secondary small" disabled={!!busy || !projectDetailsChanged || projectDetailsConflict} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
+        <div className="project-fields"><label><span>{t.projectName}</span><input ref={projectDetailsNameInput} value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button ref={projectDetailsSaveButton} className="button secondary small" disabled={!!busy || !projectDetailsChanged || projectDetailsConflict} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}
