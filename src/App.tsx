@@ -258,9 +258,7 @@ export default function App() {
   useEffect(() => {
     if (!firstRunWizardOpen) return;
     try {
-      if (localStorage.getItem(FIRST_RUN_SETUP_KEY) !== 'complete') {
-        localStorage.setItem(FIRST_RUN_WIZARD_STEP_KEY, String(firstRunWizardStep));
-      }
+      localStorage.setItem(FIRST_RUN_WIZARD_STEP_KEY, String(firstRunWizardStep));
     } catch { /* Keep setup progress in memory when storage is unavailable. */ }
   }, [firstRunWizardOpen, firstRunWizardStep]);
   function dismissFirstRunWizard() {
