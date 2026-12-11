@@ -318,6 +318,7 @@ test('saved source stays historical, read-only, bounded and project-isolated wit
     expect(await page.evaluate(() => (window as SourceTestWindow).__sourceReadKeys)).toEqual([[projectId, sessionId, 1]]);
     await viewer.getByRole('button', { name: 'Retry', exact: true }).click();
     await expect(sourceText).toHaveText(originalMessage.slice(0, 12_000), { useInnerText: false });
+    await expect(sourceText).toBeFocused();
     expect(await page.evaluate(() => (window as SourceTestWindow).__sourceReadKeys))
       .toEqual([[projectId, sessionId, 1], [projectId, sessionId, 1]]);
     await close().click();

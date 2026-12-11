@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import type { MemoryEvidence } from './memory-types';
 import { loadEvidenceSource, uniqueExactQuoteRange } from './evidence-source-view';
@@ -57,10 +57,19 @@ export default function EvidenceSourceViewer(props: Props) {
 function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
   const [view, setView] = useState<SourceView>({ state: 'closed' });
   const requestSequence = useRef(0);
+  const focusSourceOnReady = useRef(false);
+  const sourceContent = useRef<HTMLPreElement>(null);
   const panelId = useId();
   useEffect(() => () => { ++requestSequence.current; }, []);
+  useLayoutEffect(() => {
+    if (view.state === 'ready' && focusSourceOnReady.current) {
+      focusSourceOnReady.current = false;
+      sourceContent.current?.focus();
+    }
+  }, [view.state]);
 
-  async function openSource() {
+  async function openSource(retry = false) {
+    if (retry) focusSourceOnReady.current = true;
     const request = ++requestSequence.current;
     setView({ state: 'loading' });
     try {
@@ -74,6 +83,7 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
 
   function closeSource() {
     ++requestSequence.current;
+    focusSourceOnReady.current = false;
     setView({ state: 'closed' });
   }
 
@@ -91,7 +101,7 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
       {view.state === 'loading' && <p role="status">{labels.loading}</p>}
       {view.state === 'unavailable' && <>
         <p role="alert">{labels.unavailable}</p>
-        <button type="button" className="text-button" onClick={() => void openSource()}>{labels.retry}</button>
+        <button type="button" className="text-button" onClick={() => void openSource(true)}>{labels.retry}</button>
       </>}
       {view.state === 'ready' && <>
         <p>{labels.sourceHint}</p>
@@ -103,7 +113,7 @@ function EvidenceSourceView({ projectId, evidence, labels, lang }: Props) {
         {view.source.timestamp && <p>{validTimestamp
           ? <time dateTime={timestamp!.toISOString()}>{timestampLabel}</time>
           : labels.timeUnavailable}</p>}
-        <pre className="memory-evidence-source-content" tabIndex={0}>{renderSourceExcerpt(view.source, view.shown)}</pre>
+        <pre ref={sourceContent} className="memory-evidence-source-content" tabIndex={0}>{renderSourceExcerpt(view.source, view.shown)}</pre>
         <p aria-live="polite">{labels.progress.replace('{shown}', String(view.shown)).replace('{total}', String(view.source.content.length))}</p>
         {view.shown < view.source.content.length && <button type="button" className="text-button" onClick={() => {
           setView({ ...view, shown: Math.min(view.shown + SOURCE_CHUNK_CHARACTERS, view.source.content.length) });
