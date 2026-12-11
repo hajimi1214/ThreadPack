@@ -31,8 +31,8 @@ test('decision register export includes current and terminal decisions with trus
   ]);
   assert.equal(exported.decisions[0].confirmationTrust, 'authenticated');
   assert.equal(exported.decisions[0].lifecycleTrust, 'authenticated');
-  assert.deepEqual(exported.decisions[0].evidence, [{ kind: 'repository', reference: 'src/release.ts',
+  assert.deepEqual(exported.decisions[0].evidence, [{ kind: 'repository',
     verification: 'source-matched', bindingStatus: 'source_matched', relation: 'supports', relationBasis: 'user_attestation' }]);
-  assert.doesNotMatch(JSON.stringify(exported), /PRIVATE QUOTE|PRIVATE SESSION/);
+  assert.doesNotMatch(JSON.stringify(exported), /PRIVATE QUOTE|PRIVATE SESSION|src\/release\.ts/);
   assert.match(exported.trustBoundary, /not independently verified/);
 });

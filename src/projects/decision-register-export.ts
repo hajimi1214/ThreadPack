@@ -24,8 +24,8 @@ export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.
         : [{ status: fact.status, changedAt: fact.createdAt }],
       ...(fact.supersedes ? { supersedes: fact.supersedes } : {}),
       ...(fact.supersededBy ? { supersededBy: fact.supersededBy } : {}),
-      evidence: fact.evidence.map(({ kind, reference, verification, bindingStatus, relation, relationBasis }) => ({
-        kind, reference, verification, bindingStatus, relation, relationBasis,
+      evidence: fact.evidence.map(({ kind, verification, bindingStatus, relation, relationBasis }) => ({
+        kind, verification, bindingStatus, relation, relationBasis,
       })),
     }));
 
