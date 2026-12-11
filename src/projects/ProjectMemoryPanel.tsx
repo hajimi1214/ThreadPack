@@ -477,6 +477,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const projectIdRef = useRef(project.id);
   projectIdRef.current = project.id;
   const contextOutput = useRef<HTMLTextAreaElement>(null);
+  const contextFactIdFilter = useRef<HTMLInputElement>(null);
   const [contextBusy, setContextBusy] = useState(false);
   const contextActionSequence = useRef(0);
   const contextSessionSnapshot = useRef(new Map<string, { id: string; title: string; currentVersion: number }>());
@@ -572,6 +573,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     ...(filterSourceReference ? { sourceReference: filterSourceReference } : {}),
     ...(filterUpdatedAfter ? { updatedAfter: new Date(`${filterUpdatedAfter}T00:00:00`).getTime() } : {}),
   }), [filterCategory, filterStatus, filterTrust, filterFactId, filterSession, filterVersion, filterSourceKind, filterSourceReference, filterUpdatedAfter]);
+
+  function clearContextFilters() {
+    setFilterCategory('all');
+    setFilterStatus('all');
+    setFilterTrust('all');
+    setFilterFactId('');
+    setFilterSession('');
+    setFilterSessionChoice(undefined);
+    setFilterVersion(undefined);
+    setFilterSourceKind('all');
+    setFilterSourceReference('');
+    setFilterUpdatedAfter('');
+    requestAnimationFrame(() => contextFactIdFilter.current?.focus());
+  }
 
   useLayoutEffect(() => {
     contextActionSequence.current++;
@@ -1932,7 +1947,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <label><span>{t.memoryContextCategoryFilter}</span><select value={filterCategory} onChange={event => setFilterCategory(event.target.value as MemoryCategory | 'all')}><option value="all">{t.memoryFilterAll}</option>{categoryOptions.map(category => <option key={category} value={category}>{memoryCategoryLabel(category, t)}</option>)}</select></label>
         <label><span>{t.memoryContextStatusFilter}</span><select value={filterStatus ?? 'all'} onChange={event => setFilterStatus(event.target.value as MemoryProjectionFilters['status'] | 'all')}><option value="all">{t.memoryFilterAll}</option><option value="active">{t.memoryFilterActive}</option><option value="terminal">{t.memoryFilterTerminal}</option>{(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'] as MemoryStatus[]).map(status => <option key={status} value={status}>{memoryStatusLabel(status, t)}</option>)}</select></label>
         <label><span>{t.memoryContextTrustFilter}</span><select value={filterTrust} onChange={event => setFilterTrust(event.target.value as typeof filterTrust)}><option value="all">{t.memoryFilterAll}</option><option value="authenticated">{t.memoryTrustAuthenticated}</option><option value="unverified">{t.memoryTrustUnverified}</option><option value="ai-proposal">{t.memoryTrustAIProposal}</option></select></label>
-        <label><span>{t.memoryContextFactFilter}</span><input maxLength={200} value={filterFactId} onChange={event => setFilterFactId(event.target.value.trim())} /></label>
+        <label><span>{t.memoryContextFactFilter}</span><input ref={contextFactIdFilter} maxLength={200} value={filterFactId} onChange={event => setFilterFactId(event.target.value.trim())} /></label>
         <SessionChoicePicker projectId={project.id} reloadKey={reloadKey} value={filterSession}
           onChange={(sessionId, choice) => { setFilterSession(sessionId); setFilterSessionChoice(choice); setFilterVersion(undefined); }}
           onSelectedChoiceChange={choice => setFilterSessionChoice(choice)}
@@ -1944,6 +1959,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <label><span>{t.memoryContextSourceReference}</span><input maxLength={1000} value={filterSourceReference} onChange={event => setFilterSourceReference(event.target.value)} /></label>
         <label><span>{t.memoryContextUpdatedAfter}</span><input type="date" value={filterUpdatedAfter} onChange={event => setFilterUpdatedAfter(event.target.value)} /></label>
       </div>
+      {Object.keys(contextFilters).length > 0 && <button type="button" className="text-button memory-wide" onClick={clearContextFilters}>{t.clearFilters}</button>}
       <input ref={projectionBaselineInput} className="file-input" type="file" accept=".json,application/json" aria-label={t.memoryDeltaBaselineImport} disabled={!!working || refreshing} onChange={event => void importProjectionBaseline(event.target.files?.[0])} />
       <div className="memory-context-delta-controls">
         <button className="button secondary small" disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadProjectionBaseline}>{t.memoryDeltaBaselineDownload}</button>

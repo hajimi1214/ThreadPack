@@ -996,6 +996,29 @@ test('the context builder applies filters and exports an untrusted incremental d
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
 
+  const contextBuilder = dialog.locator('.memory-context-builder');
+  const contextFilters = contextBuilder.locator('.memory-context-filters');
+  const categoryFilter = contextFilters.getByLabel('Category', { exact: true });
+  const lifecycleFilter = contextFilters.getByLabel('Lifecycle', { exact: true });
+  const factIdFilter = contextFilters.getByLabel('Fact ID', { exact: true });
+  const runtimeBoundaryFact = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'The runtime stays local.' });
+  await categoryFilter.selectOption('constraint');
+  await lifecycleFilter.selectOption('active');
+  await factIdFilter.fill((await runtimeBoundaryFact.getAttribute('data-fact-id'))!);
+  const clearContextFilters = contextBuilder.getByRole('button', { name: 'Clear filters', exact: true });
+  await expect(clearContextFilters).toBeVisible();
+  await expect(runtimeBoundaryFact).toBeVisible();
+  await contextBuilder.getByRole('button', { name: 'Build context', exact: true }).click();
+  const generatedContext = contextBuilder.getByRole('textbox', { name: 'Generate project context', exact: true });
+  await expect(generatedContext).toHaveValue(/The runtime stays local/);
+  await clearContextFilters.click();
+  await expect(categoryFilter).toHaveValue('all');
+  await expect(lifecycleFilter).toHaveValue('all');
+  await expect(factIdFilter).toHaveValue('');
+  await expect(factIdFilter).toBeFocused();
+  await expect(generatedContext).toHaveCount(0);
+  await expect(runtimeBoundaryFact).toBeVisible();
+
   const baselineDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download state baseline', exact: true }).click();
   const baselinePath = await (await baselineDownload).path();
