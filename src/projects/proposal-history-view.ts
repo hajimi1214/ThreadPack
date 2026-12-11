@@ -19,7 +19,7 @@ export function searchProjectUpdateHistory(proposals: ProjectUpdateProposal[], q
       proposal.status === 'accepted' || proposal.status === 'rejected' || proposal.status === 'revoked'
         ? labels.statuses[proposal.status] : undefined, proposal.evidenceQuote,
       ...proposal.auditHistory.flatMap(entry => [entry.action, labels.actions[entry.action], entry.actor,
-        entry.actor === 'user' ? labels.actorUser : labels.actorClient, entry.clientClaim, entry.snapshot.topic,
+        entry.actor === 'user' ? labels.actorUser : labels.actorClient, entry.clientClaim, entry.reviewNote, entry.snapshot.topic,
         entry.snapshot.statement, entry.snapshot.evidenceReference, entry.snapshot.evidenceQuote, entry.snapshot.taskId, entry.snapshot.claimId])]
       .some(matchesQuery)));
 }

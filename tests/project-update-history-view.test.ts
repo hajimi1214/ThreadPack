@@ -70,12 +70,17 @@ test('history search matches every user-visible searchable field', () => {
   const client = proposal('client', 'revoked', { client: 'ReviewBot' });
   const id = proposal('proposal-id', 'accepted');
   const evidence = proposal('evidence', 'rejected', { evidenceReference: 'ticket-4821' });
+  const rejectionReason = proposal('rejection-reason', 'rejected', {
+    auditHistory: [{ action: 'rejected', actor: 'user', status: 'rejected', changedAt: 1, reviewNote: 'Check the source provenance.',
+      snapshot: { category: 'decision', topic: 'Retention', statement: 'Keep the archive local.', evidenceReference: '', evidenceQuote: '' } }],
+  });
 
   assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'backup', 'en', historyLabels('en')), [topic]);
   assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'archive offline', 'en', historyLabels('en')), [statement]);
   assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'reviewbot', 'en', historyLabels('en')), [client]);
   assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'PROPOSAL-ID', 'en', historyLabels('en')), [id]);
   assert.deepEqual(searchProjectUpdateHistory([topic, statement, client, id, evidence], 'ticket-4821', 'en', historyLabels('en')), [evidence]);
+  assert.deepEqual(searchProjectUpdateHistory([rejectionReason], 'source provenance', 'en', historyLabels('en')), [rejectionReason]);
 });
 
 test('history search includes edited candidate snapshots retained in audit history', () => {
