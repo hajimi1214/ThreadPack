@@ -22,6 +22,7 @@ import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
 import { backupFilenameProjectName } from './backup-filename';
 import { readBrowserStorageDiagnostics } from './browser-storage-diagnostics';
+import { buildTaskClaimExport } from './task-claim-export';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -1898,6 +1899,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
+  function downloadTaskClaimHistory() {
+    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    const contents = buildTaskClaimExport({
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+    });
+    const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `threadpack-task-claims-${selectedProject.id.slice(0, 8)}.json`;
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
   function restoreBackup() {
     if (!backupFile || backupPreflight?.phase !== 'ready') return;
     setBackupRestoreError('');
@@ -2543,6 +2558,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p>{t.projectTaskClaimBoundary}</p>
           <button className="button secondary small" type="button" disabled={!!busy}
             onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
+          <button className="button secondary small" type="button" onClick={downloadTaskClaimHistory}>
+            <ArrowDownToLine size={13} />{t.projectTaskClaimsDownload}
+          </button>
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
               onClick={() => updateTaskClaimsHistoryMode(selectedProject.id, false)}>{t.projectTaskClaimsRecentHistory}</button>
