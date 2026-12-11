@@ -9,6 +9,10 @@ const MANAGEMENT_ROTATE_CLIENT_CHANNEL = 'threadpack:management:rotate-client';
 const MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL = 'threadpack:management:update-client-permissions';
 const MANAGEMENT_LOCALE_CHANNEL = 'threadpack:management:set-locale';
 const MANAGEMENT_LOCALES = new Set(['en', 'zh', 'ja', 'fr', 'es']);
+const EXTERNAL_WINDOW_URLS = new Set([
+  'https://github.com/hajimi1214/ThreadPack/releases',
+  'https://hajimi1214.github.io/ThreadPack/import-guide.html',
+]);
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const CLIENT_HANDLE = /^[A-Za-z0-9_-]{43}$/;
@@ -24,6 +28,16 @@ function isAllowedAppUrl(value) {
   } catch {
     return false;
   }
+}
+
+function createExternalWindowOpenHandler(openExternal) {
+  return (details) => {
+    const url = typeof details?.url === 'string' ? details.url : '';
+    if (EXTERNAL_WINDOW_URLS.has(url)) {
+      try { void Promise.resolve(openExternal(url)).catch(() => {}); } catch {}
+    }
+    return { action: 'deny' };
+  };
 }
 
 function contentSecurityPolicy(html) {
@@ -153,6 +167,7 @@ module.exports = {
   assertTrustedProjectClientPermissionsRequest,
   assertTrustedManagementLocaleRequest,
   contentSecurityPolicy,
+  createExternalWindowOpenHandler,
   createManagementCapabilityHandler,
   isExactProjectId,
   isAllowedAppUrl,

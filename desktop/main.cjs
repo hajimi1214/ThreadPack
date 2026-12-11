@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { app, BrowserWindow, dialog, ipcMain, protocol } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electron');
 const { createManagementRegistryHandlers } = require('./management-adapter.cjs');
 const { getManagementDialogCopy } = require('./management-dialogs.cjs');
 const {
@@ -15,6 +15,7 @@ const {
   MANAGEMENT_UPDATE_CLIENT_PERMISSIONS_CHANNEL,
   assertTrustedManagementLocaleRequest,
   contentSecurityPolicy,
+  createExternalWindowOpenHandler,
   createManagementCapabilityHandler,
   isAllowedAppUrl,
 } = require('./security.cjs');
@@ -47,7 +48,7 @@ function denyExternalNavigation(window) {
     if (!isAllowedAppUrl(url)) event.preventDefault();
   });
   window.webContents.on('will-attach-webview', (event) => event.preventDefault());
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.setWindowOpenHandler(createExternalWindowOpenHandler((url) => shell.openExternal(url)));
 }
 
 function failSmoke(message) {

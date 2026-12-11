@@ -18,9 +18,50 @@ const {
   assertTrustedProjectClientPermissionsRequest,
   contentSecurityPolicy,
   createManagementCapabilityHandler,
+  createExternalWindowOpenHandler,
   isExactProjectId,
   isAllowedAppUrl,
 } = require('./security.cjs');
+
+test('external window requests open only the two exact approved HTTPS destinations and remain denied as windows', () => {
+  const opened = [];
+  const handler = createExternalWindowOpenHandler(url => { opened.push(url); });
+  const approved = [
+    'https://github.com/hajimi1214/ThreadPack/releases',
+    'https://hajimi1214.github.io/ThreadPack/import-guide.html',
+  ];
+
+  for (const url of approved) assert.deepEqual(handler({ url }), { action: 'deny' });
+  assert.deepEqual(opened, approved);
+});
+
+test('external window requests reject lookalike URLs without invoking the system browser', () => {
+  let openCount = 0;
+  const handler = createExternalWindowOpenHandler(() => { openCount++; });
+  const rejected = [
+    'http://github.com/hajimi1214/ThreadPack/releases',
+    'https://github.com.evil.example/hajimi1214/ThreadPack/releases',
+    'https://github.com/hajimi1214/ThreadPack/releases/extra',
+    'https://github.com/hajimi1214/ThreadPack/releases?source=app',
+    'https://github.com/hajimi1214/ThreadPack/releases#latest',
+    'https://user@github.com/hajimi1214/ThreadPack/releases',
+    'https://hajimi1214.github.io.evil.example/ThreadPack/import-guide.html',
+    'https://hajimi1214.github.io/ThreadPack/import-guide.html/extra',
+    'javascript:alert(1)',
+    'file:///C:/ThreadPack/index.html',
+    'not a URL',
+  ];
+
+  for (const url of rejected) assert.deepEqual(handler({ url }), { action: 'deny' }, url);
+  assert.equal(openCount, 0);
+});
+
+test('external open failures are contained and never permit a child window', async () => {
+  const handler = createExternalWindowOpenHandler(() => Promise.reject(new Error('OS browser unavailable')));
+
+  assert.deepEqual(handler({ url: 'https://github.com/hajimi1214/ThreadPack/releases' }), { action: 'deny' });
+  await new Promise(resolve => setImmediate(resolve));
+});
 
 test('only the exact packaged application URL is allowed', () => {
   assert.equal(isAllowedAppUrl(APP_URL), true);
