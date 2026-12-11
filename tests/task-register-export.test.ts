@@ -38,11 +38,14 @@ test('task register export preserves optional task revision links', () => {
     fact({ id: 'unlinked-task', status: 'needs-review', taskState: 'in-progress', updatedAt: 50 }),
   ] }));
 
-  const tasks = new Map(exported.tasks.map((item: { id: string }) => [item.id, item]));
-  assert.equal(tasks.get('old-task').supersededBy, 'new-task');
-  assert.equal(tasks.get('new-task').supersedes, 'old-task');
-  assert.equal(tasks.get('new-task').reconsiders, 'prior-task');
-  assert.equal('supersedes' in tasks.get('unlinked-task'), false);
-  assert.equal('supersededBy' in tasks.get('unlinked-task'), false);
-  assert.equal('reconsiders' in tasks.get('unlinked-task'), false);
+  const tasks = exported.tasks as Array<{ id: string; supersedes?: string; supersededBy?: string; reconsiders?: string }>;
+  const linkedTasks = new Map(tasks.map(item => [item.id, item] as const));
+  assert.equal(linkedTasks.get('old-task')?.supersededBy, 'new-task');
+  assert.equal(linkedTasks.get('new-task')?.supersedes, 'old-task');
+  assert.equal(linkedTasks.get('new-task')?.reconsiders, 'prior-task');
+  const unlinked = linkedTasks.get('unlinked-task');
+  assert.ok(unlinked);
+  assert.equal('supersedes' in unlinked, false);
+  assert.equal('supersededBy' in unlinked, false);
+  assert.equal('reconsiders' in unlinked, false);
 });
