@@ -21,6 +21,7 @@ import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds,
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
 import { buildDecisionRegisterExport } from './decision-register-export';
+import { buildDecisionRegisterMarkdown } from './decision-register-markdown';
 import { buildTaskRegisterExport } from './task-register-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
@@ -1414,6 +1415,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     notifyWhileMounted(t.projectDecisionRegisterDownloaded);
   }
 
+  function downloadDecisionRegisterMarkdown() {
+    if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
+    const contents = buildDecisionRegisterMarkdown({
+      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+    });
+    const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = 'threadpack-decisions.md';
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notifyWhileMounted(t.projectDecisionRegisterDownloaded);
+  }
+
   function downloadTaskRegister() {
     if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildTaskRegisterExport({
@@ -1718,6 +1732,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {recordWorkbenchCategory === 'decision' && <button type="button" className="button secondary small"
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadDecisionRegister}>
         <Download size={13} />{t.projectDecisionRegisterDownload}
+      </button>}
+      {recordWorkbenchCategory === 'decision' && <button type="button" className="button secondary small"
+        disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadDecisionRegisterMarkdown}>
+        <Download size={13} />{t.projectDecisionRegisterDownloadMarkdown}
       </button>}
       {recordWorkbenchCategory === 'task' && <button type="button" className="button secondary small"
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadTaskRegister}>
