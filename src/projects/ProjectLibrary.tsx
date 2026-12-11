@@ -258,6 +258,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const persistenceRequestMounted = useRef(true);
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
+  const [supportReportDownloadFailed, setSupportReportDownloadFailed] = useState(false);
   const [supportReportCopyState, setSupportReportCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const supportReportPreview = useRef<HTMLDetailsElement>(null);
   const supportReportOutput = useRef<HTMLPreElement>(null);
@@ -1990,7 +1991,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function downloadDiagnosticReport() {
     if (!supportReport) return;
-    if (error === t.projectSupportReportDownloadFailed) setError('');
+    setSupportReportDownloadFailed(false);
     let objectUrl: string | undefined;
     let anchor: HTMLAnchorElement | undefined;
     try {
@@ -2006,7 +2007,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     } catch {
       anchor?.remove();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setError(t.projectSupportReportDownloadFailed);
+      setSupportReportDownloadFailed(true);
     }
   }
 
@@ -2329,6 +2330,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </details>}
         {supportReportCopyState === 'copied' && <p role="status">{t.projectSupportReportCopied}</p>}
         {supportReportCopyState === 'manual' && <p role="alert">{t.projectSupportReportCopyFailed}</p>}
+        {supportReportDownloadFailed && <p className="project-error" role="alert">{t.projectSupportReportDownloadFailed}</p>}
         <button className="button secondary small" disabled={!supportReportJson} onClick={() => void copyDiagnosticReport()}><Clipboard size={14} />{t.projectSupportReportCopy}</button>
         <button className="button secondary small" disabled={!supportIssueSummary.trim() || !supportReproductionSteps.trim()} onClick={downloadDiagnosticReport}><ArrowDownToLine size={14} />{t.projectDiagnosticDownload}</button>
       </div>}
