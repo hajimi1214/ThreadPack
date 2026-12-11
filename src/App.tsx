@@ -61,6 +61,13 @@ function readFirstRunWizardStep(): number {
   return 0;
 }
 
+const LAST_SELECTED_PROJECT_KEY = 'threadpack-last-selected-project';
+
+function readLastSelectedProjectId(): string {
+  try { return localStorage.getItem(LAST_SELECTED_PROJECT_KEY) ?? ''; }
+  catch { return ''; }
+}
+
 function shouldShowFirstRunWizard() {
   try {
     const setupState = localStorage.getItem(FIRST_RUN_SETUP_KEY);
@@ -133,7 +140,7 @@ export default function App() {
   const [firstRunWizardStep, setFirstRunWizardStep] = useState(readFirstRunWizardStep);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
-  const [lastSelectedProjectId, setLastSelectedProjectId] = useState('');
+  const [lastSelectedProjectId, setLastSelectedProjectId] = useState(readLastSelectedProjectId);
   const setupProjectSelectionPending = useRef(false);
   const skipInitialSetupProjectSelection = useRef(false);
   const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
@@ -278,6 +285,10 @@ export default function App() {
   }
   function updateLastSelectedProject(projectId: string) {
     setLastSelectedProjectId(projectId);
+    try {
+      if (projectId) localStorage.setItem(LAST_SELECTED_PROJECT_KEY, projectId);
+      else localStorage.removeItem(LAST_SELECTED_PROJECT_KEY);
+    } catch { /* Keep project selection available when browser storage is unavailable. */ }
     if (skipInitialSetupProjectSelection.current) {
       // The project library reports its initial auto-selection through the same
       // callback as a user choice. Wait for the user's next selection instead.
