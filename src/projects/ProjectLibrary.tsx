@@ -2353,7 +2353,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     {!projectsLoading && !projectsReadFailed && (projects.length > 0 || archivedProjects.length > 0) && <label className="project-search">
       <Search size={14} aria-hidden="true" />
       <input ref={projectSearchInput} type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
-        placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)} />
+        placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)}
+        onKeyDown={event => { if (event.key === 'Escape' && projectSearch) { event.preventDefault(); setProjectSearch(''); } }} />
     </label>}
     {!!projectNameQuery && <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
       padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>

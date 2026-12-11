@@ -652,6 +652,27 @@ test('project search filters active and archived projects without showing first-
   await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
 });
 
+test('Escape clears the project search and keeps focus on the search box', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Alpha escape search project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByLabel('Project name', { exact: true }).fill('Beta escape search project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const search = dialog.getByRole('searchbox', { name: 'Search projects…', exact: true });
+  await search.fill('Beta escape');
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Beta escape search project' })).toBeVisible();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Alpha escape search project' })).toHaveCount(0);
+
+  await search.press('Escape');
+
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Alpha escape search project' })).toBeVisible();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Beta escape search project' })).toBeVisible();
+});
+
 test('project library search finds an active project by a partial project ID', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
