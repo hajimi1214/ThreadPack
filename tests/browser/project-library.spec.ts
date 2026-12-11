@@ -613,11 +613,13 @@ test('project search filters active and archived projects without showing first-
   await search.fill('beta');
   await expect(dialog.locator('.project-list-item')).toHaveCount(0);
   await expect(dialog.locator('.project-archived-item')).toHaveCount(1);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Search results: 0 active, 1 archived.' })).toBeAttached();
 
   await search.fill('alpha');
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   await expect(dialog.locator('.project-list-item').filter({ hasText: 'Alpha project' })).toBeVisible();
   await expect(dialog.locator('.project-archived-item')).toHaveCount(0);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Search results: 1 active, 0 archived.' })).toBeAttached();
 
   await search.fill('no matching project');
   await expect(dialog.locator('.project-list').getByRole('status')).toContainText('No projects match this search.');

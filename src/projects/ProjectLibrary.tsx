@@ -2207,6 +2207,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <input type="search" maxLength={200} value={projectSearch} aria-label={t.projectLibrarySearch}
         placeholder={t.projectLibrarySearch} onChange={event => setProjectSearch(event.target.value)} />
     </label>}
+    {!!projectNameQuery && <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
+      padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
+      {t.projectLibrarySearchCount
+        .replace('{active}', numberFormatter.format(visibleProjects.length))
+        .replace('{archived}', numberFormatter.format(visibleArchivedProjects.length))}
+    </p>}
     <div className={projectGridClass}>
       <section className="project-list" aria-label={t.projects} aria-busy={projectsLoading}>
         <p role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1,
