@@ -2088,6 +2088,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
             onClick={event => startTaskReopening(fact, event.currentTarget)}>{t.projectTaskWorkbenchReopenTask}</button>
         </div>}
+      {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
+        && fact.status === 'confirmed' && fact.taskState === 'blocked' && fact.confirmationTrust === 'authenticated'
+        && !!fact.confirmationEventId && fact.conflictsWith.length === 0
+        && !fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
+          <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+            onClick={event => startTaskReopening(fact, event.currentTarget)}>{t.projectTaskWorkbenchResumeTask}</button>
+        </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
           && fact.taskState !== 'done' && <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
