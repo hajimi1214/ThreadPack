@@ -282,6 +282,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeTrigger = useRef<{ projectId: string; proposalId: string; element: HTMLButtonElement } | null>(null);
   const proposalReviewFocus = useRef<ProposalReviewFocus | null>(null);
   const proposalHistoryRows = useRef(new Map<string, HTMLElement>());
+  const proposalHistorySearchInput = useRef<HTMLInputElement>(null);
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedTaskClaimsRead | null>(null);
@@ -2494,7 +2495,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {!!proposalHistoryRowsAll.length && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>
-          <label className="project-search"><Search size={14} /><input type="search" maxLength={1000}
+          <label className="project-search"><Search size={14} /><input ref={proposalHistorySearchInput} type="search" maxLength={1000}
             aria-label={t.projectUpdateHistorySearch} placeholder={t.projectUpdateHistorySearch} value={proposalHistoryQuery}
             disabled={!!busy} onChange={event => changeProposalHistorySearch(event.target.value)}
             onKeyDown={event => { if (event.key === 'Escape' && proposalHistoryQuery) { event.preventDefault(); changeProposalHistorySearch(''); } }} /></label>
@@ -2513,7 +2514,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             .replace('{total}', numberFormatter.format(proposalHistoryMatches.length))}</p>
           {!proposalHistoryMatches.length && <><p role="status" aria-live="polite">{t.projectUpdateHistoryNoMatches}</p>
             <button type="button" className="text-button" disabled={!!busy}
-              onClick={() => { changeProposalHistorySearch(''); changeProposalHistoryStatus('all'); }}>{t.clearFilters}</button></>}
+              onClick={() => { changeProposalHistorySearch(''); changeProposalHistoryStatus('all');
+                requestAnimationFrame(() => proposalHistorySearchInput.current?.focus()); }}>{t.clearFilters}</button></>}
           {proposalHistoryPage.items.map(proposal => {
             const focusedDecisionIndex = proposal.auditHistory.reduce((lastIndex, auditEntry, index) =>
               auditEntry.action === proposal.status && auditEntry.status === proposal.status ? index : lastIndex, -1);
