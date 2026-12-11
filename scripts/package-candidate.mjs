@@ -160,6 +160,7 @@ function prepareCandidate() {
     { input: 'dist/manifest.webmanifest', name: 'manifest.webmanifest' },
     { input: 'dist/icons/icon-192.png', name: 'icons/icon-192.png' },
     { input: 'dist/icons/icon-512.png', name: 'icons/icon-512.png' },
+    { input: 'scripts/serve-candidate.mjs', name: 'serve-candidate.mjs' },
     { input: 'dist-cli/threadpack.mjs', name: `threadpack-${version}.mjs` },
     { input: 'LICENSE', name: 'LICENSE.txt' },
     { input: 'public/third-party-licenses.txt', name: 'third-party-licenses.txt' },
