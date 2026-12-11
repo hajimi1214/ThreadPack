@@ -23,6 +23,7 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
   const [languages, setLanguages] = useState<{ language: string; count: number }[]>([]);
   const [wrap, setWrap] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [action, setAction] = useState<{ id: string; kind: 'copy' | 'download' | 'zip'; state: 'pending' | 'success' | 'error' } | null>(null);
   const mounted = useRef(false);
   const actionLock = useRef(false);
@@ -37,7 +38,7 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
       if (active) { setResult(data); setLanguages(data.languages); setLoading(false); }
     }).catch(() => { if (active) { setFailed(true); setLoading(false); } });
     return () => { active = false; };
-  }, [archiveId, conversationId, revision, page, deferredQuery, language, request]);
+  }, [archiveId, conversationId, revision, page, deferredQuery, language, request, retryNonce]);
   useEffect(() => {
     if (!action || action.state === 'pending' || action.state === 'error' && action.kind === 'copy') return;
     const timer = setTimeout(() => setAction(null), 2200);
@@ -109,7 +110,9 @@ export default function SnippetExplorer({ archiveId, conversationId, revision, r
       <button className="button primary small snippet-zip" aria-label={t.snippetDownloadZip} title={t.snippetZipHint} aria-busy={pending && action?.kind === 'zip'} disabled={pending || searching || !result?.total} onClick={() => void exportZip()}>{pending && action?.kind === 'zip' ? <LoaderCircle size={14} className="spin" /> : action?.kind === 'zip' && action.state === 'success' ? <Check size={14} /> : <Archive size={14} />}{pending && action?.kind === 'zip' ? t.exporting : t.snippetDownloadZip}</button>
     </div>
     {loading && <p className="snippet-loading" role="status"><LoaderCircle size={18} className="spin" />{t.processing}</p>}
-    {failed && <p role="alert" className="snippet-empty"><AlertCircle size={18} />{t.snippetLoadFailed}</p>}
+    {failed && <div role="alert" className="snippet-empty"><AlertCircle size={18} /><span>{t.snippetLoadFailed}</span>
+      <button className="button secondary small" type="button" onClick={() => { setFailed(false); setRetryNonce(value => value + 1); }}>{t.projectSessionRetry}</button>
+    </div>}
     {result && <><div className="snippet-total">{result.total.toLocaleString()}{(query || language) && ` / ${result.allTotal.toLocaleString()}`} {t.snippetReady}</div>
       {!result.total && <div className="snippet-empty"><Code2 size={28} /><span>{query || language ? t.snippetNoMatches : t.noSnippets}</span>{(query || language) && <button className="button secondary small" onClick={() => { setQuery(''); setLanguage(''); setPage(0); }}>{t.clearFilters}</button>}</div>}
       <div className="snippet-list">{result.items.map(item => <article className="snippet-card" key={item.id} tabIndex={-1} ref={card => { if (card) snippetCards.current.set(item.id, card); else snippetCards.current.delete(item.id); }}>
