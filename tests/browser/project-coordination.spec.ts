@@ -671,6 +671,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await rejectedHistory.getByRole('button', { name: 'Reopen review', exact: true }).click();
   const reopenedCandidate = library.locator(`.project-update-item[data-proposal-id="${rejectedProposalId}"]`);
   await expect(reopenedCandidate).toContainText('Keep project logs for 30 days.');
+  await expect(reopenedCandidate).toBeFocused();
   const reopenedRecords = (await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile()))
     .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { id?: string; status?: string; auditHistory?: { action: string }[] } });
   const reopenedRecord = reopenedRecords.find(record => record.type === 'update' && record.data?.id === rejectedProposalId)?.data;

@@ -74,6 +74,9 @@ interface ProposalReviewFocus extends ProjectSelectionScope {
   proposalId: string;
   decision: 'accepted' | 'rejected';
 }
+interface ProposalReopenFocus extends ProjectSelectionScope {
+  proposalId: string;
+}
 function proposalHistoryRowKey(projectId: string, proposalId: string): string {
   return JSON.stringify([projectId, proposalId]);
 }
@@ -281,7 +284,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const proposalRevokeCancel = useRef<HTMLButtonElement>(null);
   const proposalRevokeTrigger = useRef<{ projectId: string; proposalId: string; element: HTMLButtonElement } | null>(null);
   const proposalReviewFocus = useRef<ProposalReviewFocus | null>(null);
+  const proposalReopenFocus = useRef<ProposalReopenFocus | null>(null);
   const proposalHistoryRows = useRef(new Map<string, HTMLElement>());
+  const proposalPendingRows = useRef(new Map<string, HTMLElement>());
   const proposalHistorySearchInput = useRef<HTMLInputElement>(null);
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
@@ -528,6 +533,27 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     row.focus();
   }, [busy, lang, proposalHistoryMatches, proposalHistoryPage.page, proposalHistoryPageScope, proposalHistoryQuery,
     proposalHistoryScope, proposalHistoryStatusFilter, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
+
+  useLayoutEffect(() => {
+    const pending = proposalReopenFocus.current;
+    if (!pending) return;
+    if (pending.projectId !== selectedProjectId || pending.generation !== selectionGeneration || !currentSelection(pending)) {
+      proposalReopenFocus.current = null;
+      return;
+    }
+    if (busy || proposalReadFailed || proposalSnapshot?.projectId !== pending.projectId
+      || proposalSnapshot.generation !== pending.generation) return;
+    const reopened = proposalSnapshot.proposals.find(proposal => proposal.projectId === pending.projectId
+      && proposal.id === pending.proposalId);
+    if (reopened?.status !== 'pending') {
+      proposalReopenFocus.current = null;
+      return;
+    }
+    const row = proposalPendingRows.current.get(proposalHistoryRowKey(pending.projectId, pending.proposalId));
+    if (!row?.isConnected) return;
+    proposalReopenFocus.current = null;
+    row.focus();
+  }, [busy, proposalReadFailed, proposalSnapshot, selectedProjectId, selectionGeneration]);
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -1543,6 +1569,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (!currentSelection(scope)) return;
       const nextProposals = await listProjectUpdateProposals(scope.projectId);
       if (!currentSelection(scope)) return;
+      if (nextProposals.some(candidate => candidate.projectId === scope.projectId
+        && candidate.id === proposal.id && candidate.status === 'pending')) {
+        proposalReopenFocus.current = { ...scope, proposalId: proposal.id };
+      }
       showProposals(scope, nextProposals);
       await refreshProjectMetadata(scope.projectId);
       if (currentSelection(scope)) notify(t.projectUpdateReopened);
@@ -2507,7 +2537,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectUpdateReview}</h4>
           {scopedProposals.filter(proposal => proposal.status === 'pending').map(proposal => {
             const previousRejectionNote = latestProjectUpdateRejectionNote(proposal);
-            return <article className="project-update-item" key={proposal.id} data-proposal-id={proposal.id}>
+            return <article className="project-update-item" key={proposal.id} data-proposal-id={proposal.id}
+              tabIndex={-1} aria-label={`${t.projectUpdateReview}: ${proposal.topic}`}
+              ref={element => {
+                const key = proposalHistoryRowKey(proposal.projectId, proposal.id);
+                if (element) proposalPendingRows.current.set(key, element);
+                else proposalPendingRows.current.delete(key);
+              }}>
             <div>
               {editingProposalId === proposal.id ? <div className="project-update-edit">
                 <label><span>{t.memoryCategory}</span><select value={editingProposalCategory} onChange={event => setEditingProposalCategory(event.target.value as ProjectUpdateProposal['category'])}>{['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'].map(category => <option key={category} value={category}>{category}</option>)}</select></label>
