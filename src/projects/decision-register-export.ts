@@ -1,0 +1,40 @@
+import type { ProjectMemoryFact } from './memory-types';
+
+export interface DecisionRegisterExportInput {
+  project: { id: string; name: string };
+  facts: readonly ProjectMemoryFact[];
+  exportedAt?: number;
+}
+
+export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.now() }: DecisionRegisterExportInput): string {
+  const decisions = facts.filter(fact => fact.projectId === project.id && fact.category === 'decision')
+    .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id))
+    .map(fact => ({
+      id: fact.id,
+      topic: fact.topic,
+      statement: fact.statement,
+      status: fact.status,
+      origin: fact.origin,
+      confirmationTrust: fact.confirmationTrust ?? null,
+      lifecycleTrust: fact.lifecycleTrust ?? null,
+      createdAt: fact.createdAt,
+      updatedAt: fact.updatedAt,
+      statusHistory: fact.statusHistory?.length
+        ? fact.statusHistory.map(({ status, changedAt }) => ({ status, changedAt }))
+        : [{ status: fact.status, changedAt: fact.createdAt }],
+      ...(fact.supersedes ? { supersedes: fact.supersedes } : {}),
+      ...(fact.supersededBy ? { supersededBy: fact.supersededBy } : {}),
+      evidence: fact.evidence.map(({ kind, reference, verification, bindingStatus, relation, relationBasis }) => ({
+        kind, reference, verification, bindingStatus, relation, relationBasis,
+      })),
+    }));
+
+  return `${JSON.stringify({
+    format: 'threadpack-decision-register',
+    version: 1,
+    exportedAt,
+    project: { id: project.id, name: project.name },
+    trustBoundary: 'Local record export. Evidence and recorded statuses are not independently verified by this file.',
+    decisions,
+  }, null, 2)}\n`;
+}

@@ -18,6 +18,7 @@ import { generateProjectContext, memoryProjectStateKey } from './memory-context'
 import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
+import { buildDecisionRegisterExport } from './decision-register-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
@@ -1370,6 +1371,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setTimeout(() => URL.revokeObjectURL(anchor.href), 1500);
   }
 
+  function downloadDecisionRegister() {
+    if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
+    const contents = buildDecisionRegisterExport({
+      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+    });
+    const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = 'threadpack-decisions.json';
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notifyWhileMounted(t.projectDecisionRegisterDownloaded);
+  }
+
   async function currentContextSources(context: ReturnType<typeof generateProjectContext>, projectId: string,
     generationSnapshot = contextSessionSnapshot.current) {
     const citationIds = citedSessionIds(context.projectedFacts);
@@ -1658,6 +1672,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       </div>
       <p role="status">{(recordWorkbenchCategory === 'task' ? t.projectTaskWorkbenchCount : t.projectDecisionRegisterCount)
         .replace('{count}', new Intl.NumberFormat(lang).format(workbenchFactCount))}</p>
+      {recordWorkbenchCategory === 'decision' && <button type="button" className="button secondary small"
+        disabled={!!working || refreshing || memoryDataReadFailed} onClick={downloadDecisionRegister}>
+        <Download size={13} />{t.projectDecisionRegisterDownload}
+      </button>}
     </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
