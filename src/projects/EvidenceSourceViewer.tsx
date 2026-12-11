@@ -141,10 +141,12 @@ type LocalSourceView =
 function LocalEvidenceSourceViewer({ labels, evidence }: { labels: EvidenceSourceViewerLabels; evidence: MemoryEvidence }) {
   const [view, setView] = useState<LocalSourceView>({ state: 'empty' });
   const requestSequence = useRef(0);
+  const retryFile = useRef<File | null>(null);
   useEffect(() => () => { ++requestSequence.current; }, []);
 
   async function selectFile(file: File | undefined) {
     if (!file) return;
+    retryFile.current = file;
     const request = ++requestSequence.current;
     if (!file.type.startsWith('text/') && !/\.(txt|md|markdown|json|jsonl|yaml|yml|toml|xml|html|css|scss|js|jsx|ts|tsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|sh|sql|log)$/i.test(file.name)) {
       setView({ state: 'unavailable', reason: 'unsupportedType' });
@@ -203,9 +205,11 @@ function LocalEvidenceSourceViewer({ labels, evidence }: { labels: EvidenceSourc
       </label>
       {(view.state === 'loading' || view.state === 'ready') && <button type="button" className="text-button" onClick={() => {
         ++requestSequence.current;
+        retryFile.current = null;
         setView({ state: 'empty' });
       }}>{labels.repositoryClear}</button>}
       {view.state === 'unavailable' && <p role="alert">{unavailableLabel}</p>}
+      {view.state === 'unavailable' && view.reason === 'readFailed' && retryFile.current && <button type="button" className="text-button" onClick={() => void selectFile(retryFile.current ?? undefined)}>{labels.retry}</button>}
       {view.state === 'ready' && <>
         <p>{view.name}</p>
         <pre className="memory-evidence-source-content" tabIndex={0}>{renderSourceContent(view.content, view.quoteRange, view.shown)}</pre>
