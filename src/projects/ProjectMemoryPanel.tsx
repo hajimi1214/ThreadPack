@@ -1375,7 +1375,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
-      const updateReviewSource = evidenceSourceFact?.category === category && updateReviewSourceEligible
+      const updateReviewSource = !reconsidersId && evidenceSourceFact?.category === category && updateReviewSourceEligible
         ? { factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt }
         : undefined;
