@@ -1958,7 +1958,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimExport({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+      scope: taskClaimsFullHistory ? 'full' : 'recent', taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');

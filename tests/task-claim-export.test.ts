@@ -28,6 +28,18 @@ test('task claim export records its recent or full scope and excludes other proj
   }
 });
 
+test('task claim export retains an active task filter, including when it has no claims', () => {
+  const project = { id: 'project', name: 'Demo' };
+  const filtered = JSON.parse(buildTaskClaimExport({ project, claims: [claim()], scope: 'recent', taskFilter: 'task-1' }));
+  const unfiltered = JSON.parse(buildTaskClaimExport({ project, claims: [claim()], scope: 'recent' }));
+  const emptyFiltered = JSON.parse(buildTaskClaimExport({ project, claims: [], scope: 'recent', taskFilter: 'task-with-no-claims' }));
+
+  assert.equal(filtered.taskFilter, 'task-1');
+  assert.equal(Object.hasOwn(unfiltered, 'taskFilter'), false);
+  assert.equal(emptyFiltered.taskFilter, 'task-with-no-claims');
+  assert.deepEqual(emptyFiltered.claims, []);
+});
+
 test('task claim export uses an allowlist, states the trust boundary and serializes deterministically', () => {
   const noisyClaim = {
     ...claim({ eventId: 'b', claimedAt: 20, releasedAt: 30, releasedBy: 'local-user' }),
