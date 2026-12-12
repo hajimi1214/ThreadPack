@@ -1211,7 +1211,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const selectedEvidenceMessageIsVisible = visibleEvidenceMessages.some(({ message }) => message.id === evidenceMessageId);
   const updateReviewSourceEligible = evidenceSourceFact?.origin === 'user'
     && evidenceSourceFact.status === 'needs-review' && !evidenceSourceFact.confirmationEventId
-    && evidenceSourceFact.confirmationTrust === undefined && evidenceSourceFact.confirmationProjectId === undefined
+    && (evidenceSourceFact.confirmationTrust === undefined || evidenceSourceFact.confirmationTrust === 'inactive')
+    && evidenceSourceFact.confirmationProjectId === undefined
     && evidenceSourceFact.confirmationVersion === undefined && evidenceSourceFact.confirmationRevocationEventId === undefined;
   useEffect(() => {
     if (!evidenceMessagesReady) return;
