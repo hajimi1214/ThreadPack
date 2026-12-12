@@ -6,10 +6,10 @@ import type { ProjectRecord, ProjectSessionChoice, ProjectSessionChoicePage, Pro
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   getProjectSessionStates, listProjectMemory, listProjectRevisions, listProjectSessionChoices, retrustProjectDevice,
-  rotateProjectTrustKey, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  matchesAcceptedProposalFact, rotateProjectTrustKey, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   PROJECT_MEMORY_SESSION_PAGE_SIZE,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, ProjectUpdateProposal, TaskState } from './memory-types';
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
@@ -59,10 +59,15 @@ interface Props {
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
   onRequestTaskClaimHistory: (projectId: string, taskId: string) => void;
   taskMemoryFocusGeneration: number;
-  onTaskMemoryFactIdsChange: (projectId: string, generation: number, reloadKey: number, taskIds: string[] | null) => void;
+  onTaskMemoryFactIdsChange: (projectId: string, generation: number, reloadKey: number,
+    index: { taskIds: string[]; proposalFactLinks: { proposalId: string; factId: string; targetKey: string }[] } | null) => void;
+  proposalFactTargets: (Pick<ProjectUpdateProposal,
+    'id' | 'projectId' | 'sessionId' | 'sessionVersion' | 'messageId' | 'evidenceQuote' | 'acceptedFactId' | 'status'> & { targetKey: string })[];
   onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
-  taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
+  taskFocusRequest: {
+    projectId: string; generation: number; reloadKey: number; factId: string; requestId: number;
+  } & ({ kind: 'task' } | { kind: 'proposal'; proposalId: string }) | null;
   onTaskFocusHandled: (requestId: number) => void;
   taskWorkbenchRequest: { projectId: string; requestId: number } | null;
   onTaskWorkbenchHandled: (requestId: number) => void;
@@ -391,6 +396,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, taskClaimLeaseSeconds, onTaskClaimLeaseSecondsChange, onCoordinateTaskClaim,
   onRequestTaskClaimHistory, taskMemoryFocusGeneration, onTaskMemoryFactIdsChange,
+  proposalFactTargets,
   onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
   taskWorkbenchRequest, onTaskWorkbenchHandled }: Props) {
   const panelMounted = useRef(false);
@@ -799,6 +805,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setFocusFactId(factId);
   }
 
+  function proposalFactLinks(currentFacts: ProjectMemoryFact[]) {
+    const factsById = new Map(currentFacts.map(fact => [fact.id, fact]));
+    return proposalFactTargets.flatMap(target => {
+      if (target.projectId !== project.id || !target.acceptedFactId
+        || (target.status !== 'accepted' && target.status !== 'revoked')) return [];
+      const fact = factsById.get(target.acceptedFactId);
+      return fact?.projectId === project.id && matchesAcceptedProposalFact(fact, target)
+        ? [{ proposalId: target.id, factId: fact.id, targetKey: target.targetKey }] : [];
+    });
+  }
+
   function linkedFact(relation: string, fact: ProjectMemoryFact | undefined) {
     if (!fact) return <small>{relation} · {t.memoryLinkedFactUnavailable}</small>;
     const label = `${relation} · ${memoryCategoryLabel(fact.category, t)} · ${fact.topic} · ${memoryStatusLabel(fact.status, t)}`;
@@ -808,10 +825,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   useEffect(() => {
     if (!taskFocusRequest || taskFocusRequest.projectId !== project.id
-      || !facts.some(fact => fact.id === taskFocusRequest.taskId && fact.category === 'task')) return;
-    showTimelineFact(taskFocusRequest.taskId);
+      || taskFocusRequest.generation !== taskMemoryFocusGeneration || taskFocusRequest.reloadKey !== reloadKey
+      || !memoryReadReady) return;
+    const fact = facts.find(candidate => candidate.id === taskFocusRequest.factId && candidate.projectId === project.id);
+    if (!fact) return;
+    if (taskFocusRequest.kind === 'task' && fact.category !== 'task') return;
+    if (taskFocusRequest.kind === 'proposal') {
+      const target = proposalFactTargets.find(candidate => candidate.id === taskFocusRequest.proposalId
+        && candidate.projectId === project.id && candidate.acceptedFactId === fact.id
+        && (candidate.status === 'accepted' || candidate.status === 'revoked'));
+      if (!target || !matchesAcceptedProposalFact(fact, target)) return;
+    }
+    showTimelineFact(fact.id);
     onTaskFocusHandled(taskFocusRequest.requestId);
-  }, [facts, onTaskFocusHandled, project.id, taskFocusRequest]);
+  }, [facts, memoryReadReady, onTaskFocusHandled, project.id, proposalFactTargets, reloadKey,
+    taskFocusRequest, taskMemoryFocusGeneration]);
 
   useEffect(() => {
     if (!taskWorkbenchRequest || taskWorkbenchRequest.projectId !== project.id || refreshing
@@ -1043,8 +1071,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   useEffect(() => {
     if (factsReadScope !== memoryReadScopeKey || memoryDataReadFailed) return;
     onTaskMemoryFactIdsChange(project.id, taskMemoryFocusGeneration, reloadKey,
-      facts.filter(fact => fact.category === 'task').map(fact => fact.id));
-  }, [facts, factsReadScope, memoryDataReadFailed, memoryReadScopeKey, onTaskMemoryFactIdsChange,
+      { taskIds: facts.filter(fact => fact.category === 'task').map(fact => fact.id), proposalFactLinks: proposalFactLinks(facts) });
+  }, [facts, factsReadScope, memoryDataReadFailed, memoryReadScopeKey, onTaskMemoryFactIdsChange, proposalFactTargets,
     project.id, reloadKey, taskMemoryFocusGeneration]);
 
   useEffect(() => {

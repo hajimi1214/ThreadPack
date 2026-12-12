@@ -67,6 +67,11 @@ interface RevisionRestoreConfirmation {
 function revisionRestoreKey(projectId: string, sessionId: string, version: number): string {
   return JSON.stringify([projectId, sessionId, version]);
 }
+function proposalFactTargetKey(proposal: Pick<ProjectUpdateProposal,
+  'id' | 'projectId' | 'sessionId' | 'sessionVersion' | 'messageId' | 'evidenceQuote' | 'acceptedFactId'>): string {
+  return JSON.stringify([proposal.projectId, proposal.id, proposal.acceptedFactId,
+    proposal.sessionId, proposal.sessionVersion, proposal.messageId, proposal.evidenceQuote]);
+}
 interface ProposalRevokeConfirmation {
   projectId: string;
   proposalId: string;
@@ -96,6 +101,16 @@ interface SessionPageResult {
   total: number;
 }
 interface ProjectSelectionScope { projectId: string; generation: number }
+type ProposalFactTarget = Pick<ProjectUpdateProposal,
+  'id' | 'projectId' | 'sessionId' | 'sessionVersion' | 'messageId' | 'evidenceQuote' | 'acceptedFactId' | 'status'> & { targetKey: string };
+interface ProposalFactLink { proposalId: string; factId: string; targetKey: string }
+type MemoryFactFocusRequest = {
+  projectId: string;
+  generation: number;
+  reloadKey: number;
+  factId: string;
+  requestId: number;
+} & ({ kind: 'task' } | { kind: 'proposal'; proposalId: string });
 interface ScopedRead<T> extends ProjectSelectionScope {
   phase: 'loading' | 'ready' | 'failed';
   data?: T;
@@ -314,9 +329,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
   const [taskMemoryFactIndex, setTaskMemoryFactIndex] = useState<{
     projectId: string; generation: number; reloadKey: number; taskIds: string[] | null;
+    proposalFactLinks: ProposalFactLink[] | null;
   } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
-  const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
+  const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<MemoryFactFocusRequest | null>(null);
   const taskMemoryFocusSequence = useRef(0);
   const [taskWorkbenchRequest, setTaskWorkbenchRequest] = useState<{ projectId: string; requestId: number } | null>(null);
   const taskWorkbenchSequence = useRef(0);
@@ -376,6 +392,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const currentTaskMemoryFactIds = taskMemoryFactIndex?.projectId === selectedProjectId
     && taskMemoryFactIndex.generation === selectionGeneration && taskMemoryFactIndex.reloadKey === projectReload
     ? taskMemoryFactIndex.taskIds : null;
+  const currentProposalFactLinks = taskMemoryFactIndex?.projectId === selectedProjectId
+    && taskMemoryFactIndex.generation === selectionGeneration && taskMemoryFactIndex.reloadKey === projectReload
+    ? taskMemoryFactIndex.proposalFactLinks : null;
   const taskClaimsForExport = taskClaimsTaskId ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims;
   const visibleTaskClaims = searchProjectTaskClaims(
     filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaimsTaskId
@@ -386,10 +405,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
     setTaskMemoryFocusRequest(current => current?.projectId === selectedProjectId && current.requestId === requestId ? null : current);
   }, [selectedProjectId]);
-  const handleTaskMemoryFactIdsChange = useCallback((projectId: string, generation: number, reloadKey: number, taskIds: string[] | null) => {
-    if (selectionScopeRef.current.projectId !== projectId || selectionScopeRef.current.generation !== generation) return;
-    setTaskMemoryFactIndex({ projectId, generation, reloadKey, taskIds });
-  }, []);
+  const handleTaskMemoryFactIdsChange = useCallback((projectId: string, generation: number, reloadKey: number,
+    index: { taskIds: string[]; proposalFactLinks: ProposalFactLink[] } | null) => {
+    if (selectionScopeRef.current.projectId !== projectId || selectionScopeRef.current.generation !== generation
+      || projectReload !== reloadKey) return;
+    setTaskMemoryFactIndex({ projectId, generation, reloadKey, taskIds: index?.taskIds ?? null,
+      proposalFactLinks: index?.proposalFactLinks ?? null });
+  }, [projectReload]);
   const openTaskWorkbench = useCallback(() => {
     if (!selectedProjectId) return;
     setTaskWorkbenchRequest({ projectId: selectedProjectId, requestId: ++taskWorkbenchSequence.current });
@@ -399,6 +421,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId]);
   const taskClaimsLoading = !!selectedProjectId && (!taskClaimsRecord || taskClaimsRecord.phase === 'loading');
   const canReleaseTaskClaims = !!sharedStatus?.connected && ['current', 'out-of-date'].includes(sharedStatus.state);
+
+  function focusProposalMemoryFact(proposal: ProjectUpdateProposal) {
+    const scope = selectionScopeRef.current;
+    if (!selectedProject || selectedProject.id !== selectedProjectId || proposal.projectId !== selectedProject.id
+      || scope.projectId !== selectedProject.id || scope.generation !== selectionGeneration
+      || (proposal.status !== 'accepted' && proposal.status !== 'revoked') || !proposal.acceptedFactId
+      || !currentProposalFactLinks?.some(link => link.proposalId === proposal.id && link.factId === proposal.acceptedFactId
+        && link.targetKey === proposalFactTargetKey(proposal))) return;
+    setTaskMemoryFocusRequest({ kind: 'proposal', projectId: selectedProject.id, generation: selectionGeneration,
+      reloadKey: projectReload, proposalId: proposal.id, factId: proposal.acceptedFactId,
+      requestId: ++taskMemoryFocusSequence.current });
+  }
 
   useEffect(() => {
     if (!taskClaimsActiveOnly) return;
@@ -412,6 +446,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
     && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration]) ? proposalSnapshot.proposals : [];
+  const proposalFactTargets = useMemo<ProposalFactTarget[]>(() => scopedProposals
+    .filter(proposal => (proposal.status === 'accepted' || proposal.status === 'revoked') && !!proposal.acceptedFactId)
+    .map(({ id, projectId, sessionId, sessionVersion, messageId, evidenceQuote, acceptedFactId, status }) => ({
+      id, projectId, sessionId, sessionVersion, messageId, evidenceQuote, acceptedFactId, status,
+      targetKey: proposalFactTargetKey({ id, projectId, sessionId, sessionVersion, messageId, evidenceQuote, acceptedFactId }),
+    })), [scopedProposals]);
   const proposalReadFailed = proposalReadFailureScope === JSON.stringify([selectedProjectId, selectionGeneration]);
   const proposalHistoryScope = JSON.stringify([selectedProjectId, selectionGeneration]);
   const proposalHistoryQuery = proposalHistorySearch?.scope === proposalHistoryScope ? proposalHistorySearch.query : '';
@@ -2726,8 +2766,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   if (claim.projectId !== selectedProject.id || selectedProject.id !== selectedProjectId
                     || scope.projectId !== selectedProject.id || scope.generation !== selectionGeneration
                     || !currentTaskMemoryFactIds?.includes(claim.taskId)) return;
-                  setTaskMemoryFocusRequest({ projectId: selectedProject.id, taskId: claim.taskId,
-                    requestId: ++taskMemoryFocusSequence.current });
+                  setTaskMemoryFocusRequest({ kind: 'task', projectId: selectedProject.id, generation: selectionGeneration,
+                    reloadKey: projectReload, factId: claim.taskId, requestId: ++taskMemoryFocusSequence.current });
                 }}>{t.projectTaskClaimViewTask}</button>}
               {canReleaseTaskClaims && ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now()
                 && <button type="button" className="text-button" disabled={!!busy}
@@ -2877,7 +2917,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                     : <small>{t.projectUpdateNoEvidence}</small>}
                 </li>;
               })}</ol>
-            </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy || !proposal.acceptedFactId} onClick={event => beginProposalRevoke(proposal, event.currentTarget)}>{t.projectUpdateRevoke}</button>}
+            </div>{(proposal.status === 'accepted' || proposal.status === 'revoked') && proposal.acceptedFactId
+              && currentProposalFactLinks?.some(link => link.proposalId === proposal.id && link.factId === proposal.acceptedFactId
+                && link.targetKey === proposalFactTargetKey(proposal))
+              && <button className="text-button" type="button" disabled={!!busy}
+                onClick={() => focusProposalMemoryFact(proposal)}>{t.memoryTimelineViewFact}</button>}
+            {proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy || !proposal.acceptedFactId} onClick={event => beginProposalRevoke(proposal, event.currentTarget)}>{t.projectUpdateRevoke}</button>}
             {proposal.status === 'rejected' && <button className="text-button" disabled={!!busy} onClick={() => reopenRejectedProposal(proposal)}>{t.projectUpdateReopen}</button>}
             {proposalRevokeTarget?.id === proposal.id && <div className="project-confirm project-proposal-revoke-confirmation" role="group" aria-labelledby={proposalRevokeQuestionId}
               onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeProposalRevoke(); } }}>
@@ -2916,6 +2961,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <div className="project-fields"><label><span>{t.projectName}</span><input ref={projectDetailsNameInput} value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button ref={projectDetailsSaveButton} className="button secondary small" disabled={!!busy || !projectDetailsChanged || projectDetailsConflict} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
           taskMemoryFocusGeneration={selectionGeneration} onTaskMemoryFactIdsChange={handleTaskMemoryFactIdsChange}
+          proposalFactTargets={proposalFactTargets}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}
           taskWorkbenchRequest={taskWorkbenchRequest?.projectId === selectedProject.id ? taskWorkbenchRequest : null}

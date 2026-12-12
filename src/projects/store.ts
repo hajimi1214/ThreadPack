@@ -3352,7 +3352,7 @@ export async function releaseProjectTaskClaim(projectId: string, claimId: string
   });
 }
 
-function matchesAcceptedProposalFact(fact: ProjectMemoryFact,
+export function matchesAcceptedProposalFact(fact: ProjectMemoryFact,
   proposal: Pick<ProjectUpdateProposal, 'id' | 'sessionId' | 'sessionVersion' | 'messageId' | 'evidenceQuote'>): boolean {
   return fact.evidence.some(evidence => evidence.proposalId === proposal.id
     && evidence.kind === 'conversation' && evidence.sessionId === proposal.sessionId

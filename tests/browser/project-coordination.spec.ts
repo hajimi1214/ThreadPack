@@ -840,6 +840,10 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(historyStatus).toHaveValue('all');
   await expect(historySearch).toBeFocused();
   await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
+  const viewAcceptedFact = proposalHistory.getByRole('button', { name: 'View fact', exact: true });
+  await expect(viewAcceptedFact).toBeVisible();
+  await viewAcceptedFact.click();
+  await expect(library.locator('.memory-fact.confirmed').filter({ hasText: 'The backup restore completed successfully.' })).toBeFocused();
   await historyStatus.selectOption('all');
   await expect(library.getByRole('status').filter({ hasText: '1 of 1 entries' })).toBeVisible();
   await historySearch.fill('no matching history');
