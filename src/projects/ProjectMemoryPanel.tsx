@@ -1374,7 +1374,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
       const updateTaskSource = category === 'task' && evidenceSourceFact?.category === 'task' && evidenceSourceFact.origin === 'user'
-        && evidenceSourceFact.status === 'needs-review' && evidenceSourceFact.conflictsWith.length === 0
+        && evidenceSourceFact.status === 'needs-review'
         && !evidenceSourceFact.confirmationEventId
         ? { factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt }

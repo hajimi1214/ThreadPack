@@ -2418,19 +2418,53 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       const current = projectFacts.find(previous => previous.id === source.factId);
       if (!current || current.key !== `${projectId}\0${source.factId}` || current.id !== source.factId
         || current.projectId !== projectId || current.category !== 'task' || current.origin !== 'user'
-        || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith) || current.conflictsWith.length
+        || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith)
         || (current.revision ?? 1) !== source.expectedRevision || current.updatedAt !== source.expectedUpdatedAt
         || current.confirmationEventId !== undefined || current.confirmationTrust !== undefined
         || current.confirmationProjectId !== undefined || current.confirmationVersion !== undefined
         || current.confirmationRevocationEventId !== undefined) {
         throw new Error('The task fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
       }
-      const hasNewConflict = projectFacts.some(previous => previous.id !== current.id
+      const nextConflicts = projectFacts.filter(previous => previous.id !== current.id
         && previous.category === 'task' && previous.normalizedTopic === fact.normalizedTopic
         && !isTerminalMemoryStatus(previous.status)
         && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
           || previous.taskState !== fact.taskState));
-      if (hasNewConflict) throw new Error('The edited task would conflict with another active fact. Review that fact before saving.');
+      const nextConflictIds = new Set(nextConflicts.map(previous => previous.id));
+      for (const previous of projectFacts) {
+        if (previous.id === current.id || isTerminalMemoryStatus(previous.status)) continue;
+        const linked = current.conflictsWith.includes(previous.id) || previous.conflictsWith.includes(current.id);
+        const shouldLink = nextConflictIds.has(previous.id);
+        if (!linked && !shouldLink) continue;
+        const previousConflictIds = [...previous.conflictsWith];
+        const previousStatus = previous.status;
+        if (shouldLink) {
+          previous.conflictsWith = [...new Set([...previousConflictIds, current.id])];
+          if (previous.status !== 'needs-review') {
+            previous.reviewStateBeforeConflict ??= previous.status === 'proposed' ? 'proposed' : 'confirmed';
+            previous.status = 'needs-review';
+            appendStatusChange(previous, 'needs-review', now);
+          }
+        } else {
+          previous.conflictsWith = previous.conflictsWith.filter(id => id !== current.id);
+          if (!previous.conflictsWith.length) {
+            const restoredStatus = previous.reviewStateBeforeConflict === 'proposed' ? 'proposed' : 'needs-review';
+            if (previous.status !== restoredStatus) {
+              previous.status = restoredStatus;
+              appendStatusChange(previous, restoredStatus, now);
+            }
+            delete previous.reviewStateBeforeConflict;
+          }
+        }
+        if (JSON.stringify(previousConflictIds) !== JSON.stringify(previous.conflictsWith)
+          || previousStatus !== previous.status) {
+          previous.updatedAt = now;
+          previous.revision = (previous.revision ?? 1) + 1;
+          memory.put(previous);
+        }
+      }
+      current.conflictsWith = [...nextConflictIds];
+      delete current.reviewStateBeforeConflict;
       current.topic = fact.topic;
       current.normalizedTopic = fact.normalizedTopic;
       current.statement = fact.statement;

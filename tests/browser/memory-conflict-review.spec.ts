@@ -122,3 +122,46 @@ test('conflict review clears filters, isolates projects, preserves failed operat
   await expect(conflictingReplacement).toHaveClass(/rejected/);
   await expect(conflictFilter).not.toBeChecked();
 });
+
+test('editing a conflicting task from the conflict queue updates the same fact and clears the conflict', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await dialog.getByRole('textbox', { name: 'Project name', exact: true }).first().fill('Conflicting task edit project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const topic = 'Release bundle';
+  const keptStatement = 'Verify the release bundle before handoff.';
+  const changedStatement = 'Recheck the release bundle before handoff.';
+  await addReviewFact(dialog, topic, keptStatement, 'task');
+  const changedFact = await addReviewFact(dialog, topic, changedStatement, 'task');
+  const changedFactId = await changedFact.getAttribute('data-fact-id');
+  expect(changedFactId).toBeTruthy();
+
+  const browse = dialog.locator('.memory-browse');
+  const conflictFilter = browse.getByRole('checkbox', { name: 'Unresolved conflicts only', exact: true });
+  await dialog.getByRole('button', { name: 'Review conflicts', exact: true }).click();
+  await expect(conflictFilter).toBeChecked();
+  const conflictCards = dialog.locator('.memory-fact-list > .memory-fact');
+  await expect(conflictCards).toHaveCount(2);
+
+  const taskToEdit = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
+  await taskToEdit.locator('.memory-fact-actions').getByRole('button', { name: 'Update task', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('textarea').nth(0).fill(keptStatement);
+  await form.locator('select').nth(1).selectOption('unclear');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(form).toHaveCount(0, { timeout: 30_000 });
+
+  const updatedFact = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
+  await expect(updatedFact).toContainText(keptStatement);
+  await expect(updatedFact).toHaveClass(/needs-review/);
+  await expect(updatedFact.locator('.memory-conflict-details')).toHaveCount(0);
+  await expect(dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`)).toHaveCount(1);
+  await expect(conflictFilter).not.toBeChecked();
+
+  await conflictFilter.check();
+  await expect(conflictCards).toHaveCount(0);
+  await expect(dialog.locator('.memory-browse-empty')).toHaveText('There are no unresolved conflicts.');
+});
