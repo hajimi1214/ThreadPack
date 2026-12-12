@@ -594,8 +594,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const evidenceSourceHealthReady = evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready';
   const browseEvidenceVersionBusy = !evidenceSourceHealthReady;
   const browseEvidenceVersionUnavailable = browseEvidenceVersion !== 'all' && browseEvidenceVersionBusy;
-  const hasMemoryBrowseFilters = !!browseQuery.trim() || browseCategory !== 'all' || browseStatus !== 'all'
-    || browseTaskState !== 'all' || browseEvidenceVersion !== 'all';
   const visibleMemoryFacts = useMemo(() => {
     const normalizedQuery = browseQuery.trim().normalize('NFKC').toLocaleLowerCase(lang);
     return (browseConflictsOnly ? conflictingFacts : projectedFacts).filter(fact => {
@@ -627,7 +625,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     recordWorkbenchCopyOutput.current?.select();
   }, [recordWorkbenchCopyFallback, recordWorkbenchCopyScope]);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
-  const hasActiveMemoryBrowseFilters = hasMemoryBrowseFilters || browseConflictsOnly;
   const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
   const currentBrowsePage = Math.min(requestedBrowsePage, browsePageCount - 1);
   const visibleBrowseFacts = visibleMemoryFacts.slice(currentBrowsePage * MEMORY_BROWSE_PAGE_SIZE,
@@ -636,6 +633,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     && memoryReadFailureScope !== memoryReadScopeKey;
   const recordWorkbenchFiltersActive = !!browseQuery.trim() || browseStatus !== 'all' || browseTaskState !== 'all'
     || browseEvidenceVersion !== 'all' || browseConflictsOnly;
+  const hasActiveMemoryBrowseFilters = recordWorkbenchFiltersActive || (!recordWorkbenchCategory && browseCategory !== 'all');
   const recordWorkbenchEmpty = !!recordWorkbenchCategory && memoryReadReady && !workbenchFactCount
     && !recordWorkbenchFiltersActive;
   const recordWorkbenchOtherViewHasFacts = !!recordWorkbenchCategory && projectedFacts.some(fact =>
@@ -756,7 +754,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   function showConflictReview(moveFocus = false) {
-    setBrowseQuery(''); setBrowseCategory('all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseQuery(''); setBrowseCategory(recordWorkbenchCategory ?? 'all'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseEvidenceVersion('all');
     focusConflictFilter.current = moveFocus;
     setBrowseConflictsOnly(true);
@@ -2092,7 +2090,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     {!!facts.length && <section ref={memoryBrowseSection} className="memory-browse" aria-label={t.memoryBrowseTitle}>
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
-          onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
+          onChange={event => event.target.checked ? showConflictReview() : clearMemoryBrowseFilters()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
         {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={() => clearMemoryBrowseFilters(true)}>{t.clearFilters}</button>}
       </div>
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} onKeyDown={event => {

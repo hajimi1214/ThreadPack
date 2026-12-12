@@ -1507,6 +1507,17 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await workbench.getByRole('button', { name: 'Task history', exact: true }).click();
   await expect(completedTask).toBeVisible();
   await expect(confirmedTask).toHaveCount(0);
+  const memoryBrowse = memory.locator('.memory-browse');
+  const conflictsOnly = memoryBrowse.getByRole('checkbox', { name: 'Unresolved conflicts only' });
+  const clearBrowse = memoryBrowse.getByRole('button', { name: 'Clear filters', exact: true });
+  await expect(clearBrowse).toHaveCount(0);
+  await conflictsOnly.check();
+  await expect(memoryBrowse.getByLabel('Memory type')).toHaveValue('task');
+  await expect(clearBrowse).toBeVisible();
+  await conflictsOnly.uncheck();
+  await expect(workbench.getByRole('button', { name: 'Task history', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(completedTask).toBeVisible();
+  await expect(clearBrowse).toHaveCount(0);
   await workbench.getByRole('button', { name: 'Current tasks', exact: true }).click();
 
   await memory.getByRole('button', { name: 'Add task', exact: true }).click();
