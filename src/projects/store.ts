@@ -2323,7 +2323,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       || input.clearExpiresAt && (input.origin !== 'user' || input.expiresAt !== undefined))
     || input.reconsiders !== undefined && (typeof input.reconsiders !== 'string' || !input.reconsiders || input.reconsiders.length > 200)
     || input.supersedes !== undefined && (typeof input.supersedes !== 'string' || !input.supersedes || input.supersedes.length > 200)
-    || input.updateReviewSource !== undefined && (input.origin !== 'user' || !['task', 'decision'].includes(input.category)
+    || input.updateReviewSource !== undefined && (input.origin !== 'user'
       || input.reconsiders !== undefined || input.supersedes !== undefined || !isRecord(input.updateReviewSource)
       || typeof input.updateReviewSource.factId !== 'string' || !input.updateReviewSource.factId.trim()
       || input.updateReviewSource.factId.length > 200
@@ -2417,8 +2417,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       const source = input.updateReviewSource;
       const current = projectFacts.find(previous => previous.id === source.factId);
       if (!current || current.key !== `${projectId}\0${source.factId}` || current.id !== source.factId
-        || current.projectId !== projectId || current.category !== input.category
-        || !['task', 'decision'].includes(current.category) || current.origin !== 'user'
+        || current.projectId !== projectId || current.category !== input.category || current.origin !== 'user'
         || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith)
         || (current.revision ?? 1) !== source.expectedRevision || current.updatedAt !== source.expectedUpdatedAt
         || current.confirmationEventId !== undefined || current.confirmationTrust !== undefined
