@@ -19,13 +19,16 @@ function fact(overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
 }
 
 test('Markdown decision register includes current and terminal decisions with status history, but omits evidence details', () => {
-  const current = fact({ id: 'current', topic: 'Current policy', updatedAt: 40 });
+  const current = fact({ id: 'current', topic: 'Current policy', expiresAt: 50, updatedAt: 40 });
   const terminal = fact({ id: 'terminal', topic: 'Replaced policy', statement: 'Use the signed manifest.', status: 'superseded',
     statusHistory: [{ status: 'confirmed', changedAt: 20 }, { status: 'superseded', changedAt: 30 }],
     supersededBy: 'replacement', updatedAt: 30 });
+  const reconsidered = fact({ id: 'reconsidered-terminal', topic: 'Replaced policy', status: 'needs-review',
+    statusHistory: [{ status: 'needs-review', changedAt: 35 }], reconsiders: 'terminal', updatedAt: 35 });
   const markdown = buildDecisionRegisterMarkdown({ project: { id: 'project', name: 'Demo project' }, facts: [
     terminal,
     current,
+    reconsidered,
     fact({ id: 'other-project', projectId: 'other', topic: 'Other project decision' }),
     fact({ id: 'risk', category: 'risk', topic: 'Not a decision' }),
   ], exportedAt: 99 });
@@ -33,8 +36,16 @@ test('Markdown decision register includes current and terminal decisions with st
   assert.match(markdown, /# Decision register/);
   assert.match(markdown, /Project: `+Demo project`+/);
   assert.match(markdown, /Local record export[\s\S]*not independently verified/);
-  assert.match(markdown, /Decisions \(2\)/);
+  assert.match(markdown, /Decisions \(3\)/);
   assert.ok(markdown.indexOf('Current policy') < markdown.indexOf('Replaced policy'));
+  assert.match(markdown, /Decision ID: `+current`+/);
+  assert.match(markdown, /Decision ID: `+terminal`+/);
+  assert.match(markdown, /Decision ID: `+reconsidered-terminal`+/);
+  assert.match(markdown, /Lifecycle: `+current`+/);
+  assert.match(markdown, /Lifecycle: `+history`+/);
+  assert.match(markdown, /Expires: `+1970-01-01T00:00:00.050Z`+/);
+  assert.match(markdown, /Reconsiders decision: `+terminal`+/);
+  assert.equal((markdown.match(/- Expires:/g) ?? []).length, 1);
   assert.match(markdown, /Status: `+confirmed`+/);
   assert.match(markdown, /Status: `+superseded`+/);
   assert.match(markdown, /`+needs-review`+ — `+1970-01-01T00:00:00.010Z`+/);

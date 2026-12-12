@@ -1,4 +1,5 @@
 import type { ProjectMemoryFact } from './memory-types';
+import { isTerminalMemoryStatus } from './memory-lifecycle';
 
 export interface DecisionRegisterMarkdownInput {
   project: { id: string; name: string };
@@ -46,6 +47,7 @@ export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Dat
   if (decisions.length === 0) lines.push('', 'No decisions recorded.');
 
   decisions.forEach((fact, index) => {
+    const lifecycle = isTerminalMemoryStatus(fact.status) ? 'history' : 'current';
     const history = fact.statusHistory?.length
       ? fact.statusHistory
       : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -53,6 +55,8 @@ export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Dat
       '',
       `### ${index + 1}. ${inlineLiteral(fact.topic)}`,
       '',
+      `- Decision ID: ${inlineLiteral(fact.id)}`,
+      `- Lifecycle: ${inlineLiteral(lifecycle)}`,
       `- Status: ${inlineLiteral(fact.status)}`,
       `- Origin: ${inlineLiteral(fact.origin)}`,
       `- Confirmation trust: ${inlineLiteral(fact.confirmationTrust ?? 'unknown')}`,
@@ -62,8 +66,10 @@ export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Dat
       '- Status history:',
       ...history.map(change => `  - ${inlineLiteral(change.status)} — ${inlineLiteral(timestamp(change.changedAt))}`),
     );
+    if (fact.expiresAt !== undefined) lines.push(`- Expires: ${inlineLiteral(timestamp(fact.expiresAt))}`);
     if (fact.supersedes) lines.push(`- Supersedes record: ${inlineLiteral(fact.supersedes)}`);
     if (fact.supersededBy) lines.push(`- Superseded by record: ${inlineLiteral(fact.supersededBy)}`);
+    if (fact.reconsiders) lines.push(`- Reconsiders decision: ${inlineLiteral(fact.reconsiders)}`);
     lines.push('', 'Statement:', '', literalBlock(fact.statement));
   });
 

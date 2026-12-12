@@ -36,3 +36,16 @@ test('decision register export includes current and terminal decisions with trus
   assert.doesNotMatch(JSON.stringify(exported), /PRIVATE QUOTE|PRIVATE SESSION|src\/release\.ts/);
   assert.match(exported.trustBoundary, /not independently verified/);
 });
+
+test('decision register export preserves optional reconsideration links', () => {
+  const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [
+    fact({ id: 'prior', supersededBy: 'replacement' }),
+    fact({ id: 'replacement', status: 'needs-review', reconsiders: 'prior', updatedAt: 40 }),
+    fact({ id: 'unlinked', status: 'needs-review', updatedAt: 50 }),
+  ] }));
+
+  const decisions = new Map(exported.decisions.map((decision: { id: string }) => [decision.id, decision]));
+  assert.equal(decisions.get('prior')?.supersededBy, 'replacement');
+  assert.equal(decisions.get('replacement')?.reconsiders, 'prior');
+  assert.equal('reconsiders' in decisions.get('unlinked'), false);
+});
