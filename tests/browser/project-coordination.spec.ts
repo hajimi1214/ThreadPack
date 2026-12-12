@@ -524,6 +524,9 @@ test('MCP task claims and results flow through shared project review', async ({ 
     const testWindow = window as Window & {
       __taskClaimMarkdownMime?: string;
       __taskClaimMarkdownClipboard?: string;
+      __taskClaimMarkdownHold?: boolean;
+      __taskClaimMarkdownWriteStarted?: boolean;
+      __taskClaimMarkdownResolve?: () => void;
       __taskClaimOriginalDateNow?: typeof Date.now;
     };
     testWindow.__taskClaimOriginalDateNow = Date.now;
@@ -531,7 +534,14 @@ test('MCP task claims and results flow through shared project review', async ({ 
     Date.now = () => exportedAt;
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async (value: string) => { testWindow.__taskClaimMarkdownClipboard = value; } },
+      value: { writeText: async (value: string) => {
+        testWindow.__taskClaimMarkdownClipboard = value;
+        if (!testWindow.__taskClaimMarkdownHold) return;
+        testWindow.__taskClaimMarkdownWriteStarted = true;
+        await new Promise<void>(resolve => { testWindow.__taskClaimMarkdownResolve = resolve; });
+        testWindow.__taskClaimMarkdownWriteStarted = false;
+        testWindow.__taskClaimMarkdownHold = false;
+      } },
     });
     const createObjectURL = URL.createObjectURL.bind(URL);
     URL.createObjectURL = ((object: Blob | MediaSource) => {
@@ -579,6 +589,16 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await focusedClaimHistory.getByRole('button', { name: 'Clear task filter', exact: true }).click();
   await expect(focusedClaimHistory).toHaveCount(0);
   await expect(claimRows).toHaveCount(1);
+  const copiedClaimHistoryNotice = page.getByText('Readable claim history copied to the clipboard as Markdown.', { exact: true });
+  await expect(copiedClaimHistoryNotice).toHaveCount(0);
+  await taskFact.getByRole('button', { name: 'View claim history', exact: true }).click();
+  await page.evaluate(() => { (window as Window & { __taskClaimMarkdownHold?: boolean }).__taskClaimMarkdownHold = true; });
+  await library.getByRole('button', { name: 'Copy readable claim history as Markdown', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __taskClaimMarkdownWriteStarted?: boolean })
+    .__taskClaimMarkdownWriteStarted)).toBe(true);
+  await library.locator('.project-task-claim-focus').getByRole('button', { name: 'Clear task filter', exact: true }).click();
+  await page.evaluate(() => (window as Window & { __taskClaimMarkdownResolve?: () => void }).__taskClaimMarkdownResolve?.());
+  await expect(copiedClaimHistoryNotice).toHaveCount(0);
   const claimSearch = library.getByRole('searchbox', { name: 'Search task claims', exact: true });
   await claimSearch.fill('no matching claim query');
   await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toBeVisible();

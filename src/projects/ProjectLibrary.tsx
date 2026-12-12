@@ -306,7 +306,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimLeaseSeconds, setTaskClaimLeaseSeconds] = useState<ProjectTaskClaimLeaseSeconds>(300);
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
-  const [taskClaimsTaskFilter, setTaskClaimsTaskFilter] = useState<{ projectId: string; generation: number; taskId: string } | null>(null);
+  const [taskClaimsTaskFilter, setTaskClaimsTaskFilterState] = useState<{ projectId: string; generation: number; taskId: string } | null>(null);
+  const taskClaimsTaskFilterRef = useRef(taskClaimsTaskFilter);
+  function updateTaskClaimsTaskFilter(next: typeof taskClaimsTaskFilter) {
+    taskClaimsTaskFilterRef.current = next;
+    setTaskClaimsTaskFilterState(next);
+  }
   const [taskMemoryFactIndex, setTaskMemoryFactIndex] = useState<{
     projectId: string; generation: number; reloadKey: number; taskIds: string[] | null;
   } | null>(null);
@@ -726,7 +731,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       projectDetailsBaselineProjectId.current = '';
       setProjectDetailsConflict(false);
       setTaskClaimsSearch(null);
-      setTaskClaimsTaskFilter(null);
+      updateTaskClaimsTaskFilter(null);
       setProposalRejection(null);
     }
     setSelectedProjectId(projectId);
@@ -751,7 +756,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function openTaskClaimHistory(projectId: string, taskId: string) {
     const scope = selectionScopeRef.current;
     if (!taskId || selectedProjectIdRef.current !== projectId || scope.projectId !== projectId) return;
-    setTaskClaimsTaskFilter({ projectId, generation: scope.generation, taskId });
+    updateTaskClaimsTaskFilter({ projectId, generation: scope.generation, taskId });
     setTaskClaimsSearch({ projectId, query: '' });
     setTaskClaimsStateFilter({ projectId, state: 'all' });
     setTaskClaimsActiveOnlyProjectIds(current => {
@@ -766,14 +771,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function clearTaskClaimTaskFilter(projectId: string) {
     if (selectedProjectIdRef.current !== projectId) return;
-    setTaskClaimsTaskFilter(current => current?.projectId === projectId ? null : current);
+    const current = taskClaimsTaskFilterRef.current;
+    updateTaskClaimsTaskFilter(current?.projectId === projectId ? null : current);
     setTaskClaimsPageSelection(null);
   }
 
   function clearTaskClaimsFilters(projectId: string) {
     setTaskClaimsSearch({ projectId, query: '' });
     setTaskClaimsStateFilter({ projectId, state: 'all' });
-    setTaskClaimsTaskFilter(current => current?.projectId === projectId ? null : current);
+    const current = taskClaimsTaskFilterRef.current;
+    updateTaskClaimsTaskFilter(current?.projectId === projectId ? null : current);
     setTaskClaimsActiveOnlyProjectIds(current => {
       const next = new Set(current);
       next.delete(projectId);
@@ -1977,9 +1984,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   async function copyTaskClaimHistoryMarkdown() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const scope = { projectId: selectedProject.id, generation: selectionGeneration };
+    const taskId = taskClaimsTaskId;
     const includeFullHistory = taskClaimsFullHistory;
     const isCurrent = () => projectLibraryMounted.current && currentSelection(scope)
-      && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory;
+      && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory
+      && (taskClaimsTaskFilterRef.current?.projectId === scope.projectId
+        && taskClaimsTaskFilterRef.current.generation === scope.generation ? taskClaimsTaskFilterRef.current.taskId : '') === taskId;
     const contents = buildTaskClaimMarkdown({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
       scope: includeFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
