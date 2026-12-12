@@ -2596,7 +2596,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>}
     </section>
     {projectsReadFailed && <section className="project-library-read-error" role="alert">
-      <p>{t.projectLibraryLoadFailed}</p>
+      <p>{globalThis.indexedDB ? t.projectLibraryLoadFailed : t.projectStorageError}</p>
       <button type="button" className="button secondary small" disabled={projectsLoading}
         onClick={() => void loadProjectLists(true)}><RefreshCw size={13} />{t.projectSessionRetry}</button>
     </section>}
