@@ -1209,6 +1209,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     (currentEvidenceMessagePage + 1) * EVIDENCE_MESSAGE_PAGE_SIZE);
   const selectedEvidenceMessageOrdinal = evidenceMessage ? evidenceMessages.indexOf(evidenceMessage) + 1 : 0;
   const selectedEvidenceMessageIsVisible = visibleEvidenceMessages.some(({ message }) => message.id === evidenceMessageId);
+  const updateReviewSourceEligible = evidenceSourceFact?.origin === 'user'
+    && evidenceSourceFact.status === 'needs-review' && !evidenceSourceFact.confirmationEventId
+    && evidenceSourceFact.confirmationTrust === undefined && evidenceSourceFact.confirmationProjectId === undefined
+    && evidenceSourceFact.confirmationVersion === undefined && evidenceSourceFact.confirmationRevocationEventId === undefined;
   useEffect(() => {
     if (!evidenceMessagesReady) return;
     setEvidenceMessagePage(current => current.scopeKey === evidenceScopeKey && current.query === messageSearch
@@ -1373,9 +1377,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
-      const updateReviewSource = evidenceSourceFact?.category === category && evidenceSourceFact.origin === 'user'
-        && evidenceSourceFact.status === 'needs-review'
-        && !evidenceSourceFact.confirmationEventId
+      const updateReviewSource = evidenceSourceFact?.category === category && updateReviewSourceEligible
         ? { factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt }
         : undefined;
@@ -2004,7 +2006,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       </>}
     </section>
     {createOpen && <div id={factFormId} className="memory-form">
-      <label><span>{t.memoryCategory}</span><select value={category} onChange={event => setCategory(event.target.value as MemoryCategory)}>{categoryChoices}</select></label>
+      <label><span>{t.memoryCategory}</span><select value={category} disabled={updateReviewSourceEligible}
+        onChange={event => setCategory(event.target.value as MemoryCategory)}>{categoryChoices}</select></label>
       <label><span>{t.memoryTopic}</span><input ref={topicInput} maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}

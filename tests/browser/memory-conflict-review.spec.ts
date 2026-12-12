@@ -149,6 +149,7 @@ test('editing a conflicting task from the conflict queue updates the same fact a
   const taskToEdit = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
   await taskToEdit.locator('.memory-fact-actions').getByRole('button', { name: 'Update task', exact: true }).click();
   const form = dialog.locator('.memory-form');
+  await expect(form.getByRole('combobox', { name: 'Category', exact: true })).toBeDisabled();
   await form.locator('textarea').nth(0).fill(keptStatement);
   await form.locator('select').nth(1).selectOption('unclear');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
