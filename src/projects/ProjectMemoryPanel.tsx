@@ -1385,6 +1385,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
+      const isReconsideration = !!reconsidersId;
       const updateReviewSource = !reconsidersId && evidenceSourceFact?.category === category && updateReviewSourceEligible
         ? { factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt }
@@ -1416,6 +1417,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         restoreFactFormFocus.current = false;
         setBrowseQuery(''); setBrowseCategory(savedFact.category); setBrowseStatus('all'); setBrowseTaskState('all');
         setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
+        setBrowsePageSelection(null);
+        setFocusFactId(savedFact.id);
+      } else if (isReconsideration) {
+        restoreFactFormFocus.current = false;
+        setBrowseQuery(''); setBrowseCategory(savedFact.category); setBrowseStatus('all'); setBrowseTaskState('all');
+        setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
+        setRecordWorkbenchCategory(savedFact.category === 'decision' ? 'decision' : null);
+        setRecordWorkbenchView('current');
         setBrowsePageSelection(null);
         setFocusFactId(savedFact.id);
       }
