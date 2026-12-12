@@ -56,6 +56,7 @@ interface Props {
   taskClaimLeaseSeconds: ProjectTaskClaimLeaseSeconds;
   onTaskClaimLeaseSecondsChange: (seconds: ProjectTaskClaimLeaseSeconds) => void;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
+  onRequestTaskClaimHistory: (projectId: string, taskId: string) => void;
   onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
   taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
@@ -386,7 +387,7 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, taskClaimLeaseSeconds, onTaskClaimLeaseSecondsChange, onCoordinateTaskClaim,
-  onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
+  onRequestTaskClaimHistory, onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
   taskWorkbenchRequest, onTaskWorkbenchHandled }: Props) {
   const panelMounted = useRef(false);
   useEffect(() => {
@@ -2091,6 +2092,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {!!evidence.legacyRelationHistory?.length && <small>{t.memoryRelationHistoryUntrusted}</small>}
         {!!evidence.relationHistory?.length && evidence.relationBasis !== 'user_attestation' && <small>{t.memoryRelationHistoryUntrusted}</small>}
       </div>)}</div>
+      {fact.category === 'task' && <div className="memory-fact-actions">
+        <button className="text-button" type="button" onClick={() => onRequestTaskClaimHistory(project.id, fact.id)}>
+          {t.projectTaskClaimViewHistory}
+        </button>
+      </div>}
       {activeTaskClaim && canCoordinateTaskClaims && (activeTaskClaim.expiresAt ?? 0) > Date.now() && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
           onClick={event => onRequestTaskClaimRelease(activeTaskClaim, event.currentTarget)}>{t.projectTaskClaimRelease}</button>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_LEASE_SECONDS, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
+import { filterProjectTaskClaims, filterProjectTaskClaimsByTask, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, PROJECT_TASK_CLAIM_LEASE_SECONDS, PROJECT_TASK_CLAIM_PAGE_SIZE, searchProjectTaskClaims } from '../src/projects/task-claim-view';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 const now = 1_000;
@@ -19,6 +19,22 @@ function claim(id: string, state: ProjectTaskClaim['state'], expiresAt?: number)
     ...(expiresAt === undefined ? {} : { expiresAt }),
   };
 }
+
+test('task claim focus matches the exact task id in input order without mixing other projects', () => {
+  const firstMatch = { ...claim('first', 'released'), taskId: 'task-1' };
+  const prefixCollision = { ...claim('prefix', 'released'), taskId: 'task-10' };
+  const otherProject = { ...claim('other-project', 'released'), projectId: 'other-project', taskId: 'task-other' };
+  const lastMatch = { ...claim('last', 'active', now + 10), taskId: 'task-1' };
+  const claims = [firstMatch, prefixCollision, otherProject, lastMatch];
+  const original = [...claims];
+
+  const focused = filterProjectTaskClaimsByTask(claims, 'task-1');
+
+  assert.deepEqual(focused, [firstMatch, lastMatch]);
+  assert.deepEqual(focused.map(item => item.projectId), ['project', 'project']);
+  assert.deepEqual(claims, original);
+  assert.notStrictEqual(focused, claims);
+});
 
 test('active-only task claim view keeps unexpired active and ineligible claims', () => {
   const active = claim('active', 'active', now + 1);

@@ -565,6 +565,18 @@ test('MCP task claims and results flow through shared project review', async ({ 
     delete testWindow.__taskClaimOriginalDateNow;
   });
   const taskFact = library.locator(`.memory-fact[data-fact-id="${taskId}"]`);
+  await taskFact.getByRole('button', { name: 'View claim history', exact: true }).click();
+  const focusedClaimHistory = library.locator('.project-task-claim-focus');
+  await expect(focusedClaimHistory).toContainText(`Showing claim history for task ${taskId}.`);
+  await expect(taskClaimMode.getByRole('button', { name: 'Full history', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(taskClaimMode.getByRole('button', { name: 'Active only', exact: true })).not.toHaveAttribute('aria-pressed', 'true');
+  const claimRows = coordination.locator('.project-update-item');
+  await expect(claimRows).toHaveCount(1);
+  await expect(claimRows.first()).toContainText('Backup recovery');
+  await expect(claimRows.first()).toContainText('codex-local');
+  await focusedClaimHistory.getByRole('button', { name: 'Clear task filter', exact: true }).click();
+  await expect(focusedClaimHistory).toHaveCount(0);
+  await expect(claimRows).toHaveCount(1);
   const claimSearch = library.getByRole('searchbox', { name: 'Search task claims', exact: true });
   await claimSearch.fill('no matching claim query');
   await expect(library.locator('[data-testid="project-task-claims-no-matches"]')).toBeVisible();

@@ -14,7 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupExportProgress, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
-import { filterProjectTaskClaims, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
+import { filterProjectTaskClaims, filterProjectTaskClaimsByTask, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
 import { filterProjectUpdateHistory, latestProjectUpdateRejectionNote, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
 import { rebaseProjectDetails } from './project-details-conflict';
@@ -212,6 +212,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const projectSearchInput = useRef<HTMLInputElement>(null);
   const sessionSearchInput = useRef<HTMLInputElement>(null);
   const taskClaimsSearchInput = useRef<HTMLInputElement>(null);
+  const taskClaimsHeadingRef = useRef<HTMLHeadingElement>(null);
   const projectCreateDetails = useRef<HTMLDetailsElement>(null);
   const pendingArchiveFocusProjectId = useRef<string | null>(null);
   const archivedRestoreButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -305,6 +306,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimLeaseSeconds, setTaskClaimLeaseSeconds] = useState<ProjectTaskClaimLeaseSeconds>(300);
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
+  const [taskClaimsTaskFilter, setTaskClaimsTaskFilter] = useState<{ projectId: string; generation: number; taskId: string } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
   const taskMemoryFocusSequence = useRef(0);
@@ -360,9 +362,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsActiveOnly = !!selectedProjectId && taskClaimsActiveOnlyProjectIds.has(selectedProjectId);
   const taskClaimsQuery = taskClaimsSearch?.projectId === selectedProjectId ? taskClaimsSearch.query : '';
   const taskClaimsState = taskClaimsStateFilter?.projectId === selectedProjectId ? taskClaimsStateFilter.state : 'all';
+  const taskClaimsTaskId = taskClaimsTaskFilter?.projectId === selectedProjectId
+    && taskClaimsTaskFilter.generation === selectionGeneration ? taskClaimsTaskFilter.taskId : '';
+  const taskClaimsForExport = taskClaimsTaskId ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims;
   const visibleTaskClaims = searchProjectTaskClaims(
-    filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsState), taskClaimsQuery, lang);
-  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsState, taskClaimsQuery]);
+    filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaimsTaskId
+      ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsState), taskClaimsQuery, lang);
+  const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsState, taskClaimsQuery, taskClaimsTaskId]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
@@ -500,6 +506,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       || taskClaimsPageSelection.page === taskClaimsPage.page) return;
     setTaskClaimsPageSelection({ scope: taskClaimsPageScope, page: taskClaimsPage.page });
   }, [taskClaimsPage.page, taskClaimsPageScope, taskClaimsPageSelection, taskClaimsRecord?.phase]);
+
+  useEffect(() => {
+    if (!taskClaimsTaskId || taskClaimsTaskFilter?.generation !== selectionGeneration) return;
+    taskClaimsHeadingRef.current?.scrollIntoView({ block: 'nearest' });
+    taskClaimsHeadingRef.current?.focus({ preventScroll: true });
+  }, [selectedProjectId, selectionGeneration, taskClaimsRecord?.phase, taskClaimsTaskFilter, taskClaimsTaskId]);
 
   useEffect(() => {
     setProposalHistoryPageSelection(current => current?.scope === proposalHistoryPageScope
@@ -704,6 +716,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       projectDetailsBaselineProjectId.current = '';
       setProjectDetailsConflict(false);
       setTaskClaimsSearch(null);
+      setTaskClaimsTaskFilter(null);
       setProposalRejection(null);
     }
     setSelectedProjectId(projectId);
@@ -725,9 +738,32 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     }
   }
 
+  function openTaskClaimHistory(projectId: string, taskId: string) {
+    const scope = selectionScopeRef.current;
+    if (!taskId || selectedProjectIdRef.current !== projectId || scope.projectId !== projectId) return;
+    setTaskClaimsTaskFilter({ projectId, generation: scope.generation, taskId });
+    setTaskClaimsSearch({ projectId, query: '' });
+    setTaskClaimsStateFilter({ projectId, state: 'all' });
+    setTaskClaimsActiveOnlyProjectIds(current => {
+      if (!current.has(projectId)) return current;
+      const next = new Set(current);
+      next.delete(projectId);
+      return next;
+    });
+    setTaskClaimsPageSelection(null);
+    updateTaskClaimsHistoryMode(projectId, true);
+  }
+
+  function clearTaskClaimTaskFilter(projectId: string) {
+    if (selectedProjectIdRef.current !== projectId) return;
+    setTaskClaimsTaskFilter(current => current?.projectId === projectId ? null : current);
+    setTaskClaimsPageSelection(null);
+  }
+
   function clearTaskClaimsFilters(projectId: string) {
     setTaskClaimsSearch({ projectId, query: '' });
     setTaskClaimsStateFilter({ projectId, state: 'all' });
+    setTaskClaimsTaskFilter(current => current?.projectId === projectId ? null : current);
     setTaskClaimsActiveOnlyProjectIds(current => {
       const next = new Set(current);
       next.delete(projectId);
@@ -1903,7 +1939,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function downloadTaskClaimHistory() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimExport({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
       scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
@@ -1917,7 +1953,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function downloadTaskClaimHistoryMarkdown() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimMarkdown({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
       scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
@@ -2577,17 +2613,23 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <McpSetupGuide key={`mcp-setup-${selectedProject.id}`} projectId={selectedProject.id} t={t} lang={lang}
           autoOpen={initialSetupProjectId === selectedProject.id}
           onAutoOpenHandled={() => setInitialSetupProjectId(current => current === selectedProject.id ? '' : current)} />
-        {taskClaimsLoading && <section className="project-update-list" aria-label={t.projectTaskCoordination} aria-busy="true">
-          <h4>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+        {taskClaimsLoading && <section className={`project-update-list${taskClaimsTaskId ? ' project-task-claim-focus' : ''}`} aria-label={t.projectTaskCoordination} aria-busy="true">
+          <h4 ref={taskClaimsHeadingRef} tabIndex={-1}>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+          {taskClaimsTaskId && <div role="status"><p>{t.projectTaskClaimsTaskScope.replace('{taskId}', taskClaimsTaskId)}</p>
+            <button type="button" className="text-button" onClick={() => clearTaskClaimTaskFilter(selectedProject.id)}>{t.projectTaskClaimsClearTaskFilter}</button>
+          </div>}
           <p role="status" data-testid="project-task-claims-loading">{t.projectTaskClaimsLoading}</p>
         </section>}
-        {taskClaimsRecord?.phase === 'failed' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
-          <h4>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+        {taskClaimsRecord?.phase === 'failed' && <section className={`project-update-list${taskClaimsTaskId ? ' project-task-claim-focus' : ''}`} aria-label={t.projectTaskCoordination}>
+          <h4 ref={taskClaimsHeadingRef} tabIndex={-1}>{t.projectTaskCoordination}</h4><button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
+          {taskClaimsTaskId && <div role="status"><p>{t.projectTaskClaimsTaskScope.replace('{taskId}', taskClaimsTaskId)}</p>
+            <button type="button" className="text-button" onClick={() => clearTaskClaimTaskFilter(selectedProject.id)}>{t.projectTaskClaimsClearTaskFilter}</button>
+          </div>}
           <p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
           <button className="button secondary small" data-testid="project-task-claims-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>
         </section>}
-        {taskClaimsRecord?.phase === 'ready' && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
-          <h4>{t.projectTaskCoordination}</h4>
+        {taskClaimsRecord?.phase === 'ready' && <section className={`project-update-list${taskClaimsTaskId ? ' project-task-claim-focus' : ''}`} aria-label={t.projectTaskCoordination}>
+          <h4 ref={taskClaimsHeadingRef} tabIndex={-1}>{t.projectTaskCoordination}</h4>
           <button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
           <p>{t.projectTaskClaimBoundary}</p>
           <button className="button secondary small" type="button" disabled={!!busy}
@@ -2613,6 +2655,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 return next;
               })}>{t.projectTaskClaimsActiveOnly}</button>
           </div>
+          {taskClaimsTaskId && <div>
+            <p role="status">{t.projectTaskClaimsTaskScope.replace('{taskId}', taskClaimsTaskId)}</p>
+            <button type="button" className="text-button" onClick={() => clearTaskClaimTaskFilter(selectedProject.id)}>
+              {t.projectTaskClaimsClearTaskFilter}
+            </button>
+          </div>}
           <label className="project-search"><span>{t.projectTaskClaimsSearch}</span>
             <input ref={taskClaimsSearchInput} type="search" maxLength={1000} value={taskClaimsQuery} aria-describedby="project-task-claims-search-scope"
               onChange={event => setTaskClaimsSearch({ projectId: selectedProject.id, query: event.target.value })}
@@ -2633,7 +2681,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             ? t.projectTaskClaimsFullHistorySearchScope : t.projectTaskClaimsSearchScope}</small>
           {!!taskClaims.some(claim => ['active', 'task-ineligible'].includes(claim.state) && (claim.expiresAt ?? 0) > Date.now())
             && !canReleaseTaskClaims && <p role="status">{t.projectTaskClaimReleaseNeedsBackup}</p>}
-          {(taskClaimsQuery.trim() || taskClaimsState !== 'all') && visibleTaskClaims.length === 0
+          {(taskClaimsTaskId || taskClaimsQuery.trim() || taskClaimsState !== 'all') && visibleTaskClaims.length === 0
             ? <><p role="status" aria-live="polite" data-testid="project-task-claims-no-matches">{t.projectTaskClaimsNoMatches}</p>
               <button type="button" className="text-button" onClick={() => clearTaskClaimsFilters(selectedProject.id)}>{t.clearFilters}</button></>
             : taskClaims.length === 0 ? <p role="status" data-testid="project-task-claims-empty">{t.projectTaskClaimsEmpty}</p>
@@ -2850,7 +2898,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           taskClaims={taskClaims} taskClaimsReady={taskClaimsRecord?.phase === 'ready'}
           canCoordinateTaskClaims={canReleaseTaskClaims} taskClaimBusy={!!busy || taskClaimsLoading}
           taskClaimLeaseSeconds={taskClaimLeaseSeconds} onTaskClaimLeaseSecondsChange={changeTaskClaimLeaseSeconds}
-          onCoordinateTaskClaim={coordinateTaskClaim} onOpenSharedSetup={openSharedSetup}
+          onCoordinateTaskClaim={coordinateTaskClaim} onRequestTaskClaimHistory={openTaskClaimHistory} onOpenSharedSetup={openSharedSetup}
           onRequestTaskClaimRelease={beginTaskClaimRelease}
           onChanged={async () => { await refreshProjectMetadata(selectedProject.id); }} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} {sessionsReady && <span>{numberFormatter.format(sessionTotal)}</span>}</h3><label className="project-search"><Search size={14} /><input ref={sessionSearchInput} type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} disabled={!!busy} onChange={event => changeSessionQuery(event.target.value)} onKeyDown={event => {

@@ -33,6 +33,10 @@ export function filterProjectTaskClaims(
   return state === 'all' ? claims : claims.filter(claim => claim.state === state);
 }
 
+export function filterProjectTaskClaimsByTask(claims: readonly ProjectTaskClaim[], taskId: string): ProjectTaskClaim[] {
+  return claims.filter(claim => claim.taskId === taskId);
+}
+
 export function searchProjectTaskClaims(claims: ProjectTaskClaim[], query: string, locale: string): ProjectTaskClaim[] {
   const normalizedQuery = query.trim().normalize('NFKC').toLocaleLowerCase(locale);
   if (!normalizedQuery) return claims;
