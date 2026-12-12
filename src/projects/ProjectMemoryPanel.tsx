@@ -479,6 +479,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [replacesId, setReplacesId] = useState('');
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
+  const [rejectedTopicFactId, setRejectedTopicFactId] = useState('');
   const [working, setWorking] = useState('');
   const [browseQuery, setBrowseQuery] = useState('');
   const [browseCategory, setBrowseCategory] = useState<MemoryCategory | 'all'>('all');
@@ -1268,7 +1269,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
-    setReconsidersId(''); setMessageSearch(''); setEvidenceSourceFact(null);
+    setReconsidersId(''); setRejectedTopicFactId(''); setMessageSearch(''); setEvidenceSourceFact(null);
     setRetainedEvidenceIds([]);
     setEvidenceKind('conversation'); setEvidenceSessionId(''); setEvidenceSessionChoice(undefined); setQueuedEvidenceInputs([]);
     setEvidenceVersion(1); setEvidenceMessageId('');
@@ -1353,7 +1354,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
     if (evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave) return;
-    setWorking('save'); setError('');
+    setWorking('save'); setError(''); setRejectedTopicFactId('');
     try {
       let currentEvidence: MemoryEvidenceInput[] = [];
       if (evidenceSelectionEmpty && queuedEvidenceInputs.length) {
@@ -1411,8 +1412,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       await onChanged();
       notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed
         : updateReviewSource ? t.memoryReviewFactUpdated : t.memorySavedReview);
-    } catch (value) { setError(value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
-      ? t.memoryRejectedTopicReconsiderationRequired : value instanceof Error ? value.message : t.memorySaveFailed); }
+    } catch (value) {
+      if (value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED) {
+        const normalizedTopic = topic.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+        const rejected = projectedFacts.find(candidate => candidate.projectId === project.id && candidate.status === 'rejected'
+          && candidate.category === category && candidate.normalizedTopic === normalizedTopic);
+        setRejectedTopicFactId(rejected?.id ?? '');
+        setError(t.memoryRejectedTopicReconsiderationRequired);
+      } else {
+        setRejectedTopicFactId('');
+        setError(value instanceof Error ? value.message : t.memorySaveFailed);
+      }
+    }
     finally { setWorking(''); }
   }
 
@@ -1745,7 +1756,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const operationScopeKey = memoryReadScopeKey;
     const isOperationCurrent = () => operationScope === memoryReadSequence.current
       && operationScopeKey === memoryReadScopeRef.current;
-    setAiPhase('reading'); setPartialAISaveResult(null); setError('');
+    setAiPhase('reading'); setPartialAISaveResult(null); setError(''); setRejectedTopicFactId('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
@@ -1814,7 +1825,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (saveFailed) {
         if (!isOperationCurrent() || aiUserCancelled.current) return;
         if (savedCount === 0) {
-          setError(diagnosticMessage(saveFailure, t.memorySaveFailed));
+          setError(saveFailure instanceof Error && saveFailure.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
+            ? t.memoryRejectedTopicReconsiderationRequired : diagnosticMessage(saveFailure, t.memorySaveFailed));
           return;
         }
         const refreshedSequence = await refreshMemory();
@@ -1949,6 +1961,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       </div>}
     </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {error === t.memoryRejectedTopicReconsiderationRequired && rejectedTopicFactId && <button type="button" className="button secondary small"
+      disabled={evidenceControlsBusy || memoryDataReadFailed || !memoryReadReady}
+      onClick={() => { setReconsidersId(rejectedTopicFactId); setReplacesId(''); showTimelineFact(rejectedTopicFactId);
+        setRejectedTopicFactId(''); setError(''); }}>{t.memoryReconsiderFact}</button>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
       && error === t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(partialAISaveResult.count))
       && <button type="button" className="button secondary small" onClick={showSavedAIProposals}>{t.memoryAIShowSavedProposals}</button>}

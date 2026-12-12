@@ -2174,7 +2174,7 @@ test('rejected-claim duplicate protection is scoped to its project', async ({ pa
   await form.locator('textarea').nth(0).fill(statement);
   await form.locator('select').nth(1).selectOption('user');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText('terminal record in this project');
+  await expect(dialog.getByRole('alert')).toContainText('A memory with this category and topic was rejected earlier.');
 });
 
 test('rejected claims stay terminal until the user creates a linked review candidate', async ({ page }) => {
@@ -2239,7 +2239,17 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await duplicateForm.locator('input').nth(0).fill('Release transport');
   await duplicateForm.locator('textarea').nth(0).fill('The release transport must use HTTPS only.');
   await duplicateForm.getByRole('button', { name: 'Save for review', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText('rejected or inactive terminal record');
+  await expect(dialog.getByRole('alert')).toContainText('A memory with this category and topic was rejected earlier.');
+  await duplicateForm.locator('textarea').nth(0).fill('All release downloads require HTTPS.');
+  await duplicateForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('A memory with this category and topic was rejected earlier.');
+  const useRejectedTopic = dialog.locator('.project-error + button');
+  await expect(useRejectedTopic).toHaveAccessibleName('Reconsider as a new review item');
+  await useRejectedTopic.click();
+  await expect(duplicateForm.locator('textarea').nth(0)).toHaveValue('All release downloads require HTTPS.');
+  await expect(duplicateForm).toContainText('Reconsiders a terminal historical record');
+  await expect(duplicateForm.getByRole('button', { name: 'Confirm and save', exact: true })).toBeDisabled();
+  await duplicateForm.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog.locator('.memory-fact')).toHaveCount(1);
 
   const reconsiderButton = original.getByRole('button', { name: 'Reconsider as a new review item', exact: true });
@@ -2259,6 +2269,13 @@ test('rejected claims stay terminal until the user creates a linked review candi
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The release transport must use HTTPS only.' });
   await expect(reconsidered).toContainText('Needs review');
   await expect(reconsidered).not.toContainText('Signed by this project’s local trusted key');
+  const reconsideredId = await reconsidered.getAttribute('data-fact-id');
+  expect(reconsideredId).toBeTruthy();
+  await reconsidered.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(reconsiderForm).toHaveCount(0);
+  await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+  await expect(dialog.locator(`.memory-fact[data-fact-id="${reconsideredId}"]`)).toContainText('Needs review');
 
   const downloadReady = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -2273,6 +2290,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
   expect((rejected?.statusHistory as { trustEventId?: string }[]).at(-1)?.trustEventId).toBeTruthy();
   expect(candidate?.status).toBe('needs-review');
   expect(candidate?.origin).toBe('user');
+  expect(candidate?.id).toBe(reconsideredId);
 
   const restoredPage = await page.context().browser()!.newPage();
   try {

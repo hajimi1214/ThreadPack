@@ -35,7 +35,7 @@
 | Revoked | VERIFIED | 用户撤销事实或已接受客户端更新进入独立 revoked 状态，不与用户拒绝混为一谈。 |
 | 用户偏好 | VERIFIED | 新增 preference 记忆类别，覆盖五种 UI 语言、AI 提取候选解析、MCP 候选 schema、上下文和备份。 |
 | AI 不自动确认 | VERIFIED | AI 候选写入被强制限制为 proposed。模型输出不能自动改变审阅状态。 |
-| 拒绝事实防止换 ID 重入 | VERIFIED | 同一项目内按 NFKC、空格折叠、大小写归一后的主张文本和 task state 检查 rejected、superseded、expired、revoked 历史。重复候选被阻止，语义近似检测仍依赖冲突审核。 |
+| 拒绝事实防止换 ID 重入 | VERIFIED（原精确规则）；增量 UI NOT VERIFIED | 同一项目内按 NFKC、空格折叠、大小写归一后的主张文本和 task state 检查终态历史。2026-12-13 增加同项目/类别/规范化主题的 rejected 新建守卫：helper 专项 1/1、TypeScript 已通过；显式关联草稿及原位更正的浏览器断言已补但未运行，不计为整体验收。跨主题语义近似检测仍依赖人工审核。 |
 | 显式重新考虑 | VERIFIED | 用户新建 needs-review 项并用 reconsiders 指向终态旧记录。旧事实只读，历史状态与 evidence 不变。 |
 | 冲突处理 | VERIFIED | 冲突事实标记 needs-review；冲突解除不会把剩余事实自动升级为 confirmed。 |
 | 生命周期认证 | VERIFIED | 本地信任密钥可用时为拒绝、撤销、过期、取代事件签名，状态历史项绑定事件 ID、哈希和 signer key ID。 |

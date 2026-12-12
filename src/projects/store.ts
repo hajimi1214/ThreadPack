@@ -2397,14 +2397,18 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         throw new Error('The source fact changed while saving. Reopen it before retaining evidence.');
       }
     }
+    // In-place corrections retain the original explicit reconsideration link.
+    const reconsidersId = input.reconsiders ?? (input.updateReviewSource
+      ? projectFacts.find(previous => previous.id === input.updateReviewSource?.factId)?.reconsiders : undefined);
     let reconsideredFact: ProjectMemoryFact | undefined;
-    if (input.reconsiders) {
-      reconsideredFact = projectFacts.find(previous => previous.id === input.reconsiders);
+    if (reconsidersId) {
+      reconsideredFact = projectFacts.find(previous => previous.id === reconsidersId);
       if (!reconsideredFact || !isTerminalMemoryStatus(reconsideredFact.status)) {
         throw new Error('The selected historical fact is not available for reconsideration.');
       }
     }
-    if (findRejectedTopicForReconsideration(projectFacts, projectId, input.category, normalizedTopic, input.reconsiders)) {
+    if (!input.updateReviewSource
+      && findRejectedTopicForReconsideration(projectFacts, projectId, input.category, normalizedTopic, reconsidersId)) {
       throw new Error(REJECTED_TOPIC_RECONSIDERATION_REQUIRED);
     }
     const normalizedClaim = normalizeMemoryClaimText(fact.statement);

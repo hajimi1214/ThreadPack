@@ -14,6 +14,7 @@ import {
 import type { InactiveProjectRestoreCheckpoint, ProjectBackupExportProgress, ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectDetailsSnapshot, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import type { MemoryEvidence } from './memory-types';
+import { REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { filterProjectTaskClaims, filterProjectTaskClaimsByTask, getNextProjectTaskClaimExpiry, getVisibleProjectTaskClaims, isProjectTaskClaimLeaseSeconds, paginateProjectTaskClaims, searchProjectTaskClaims } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
 import { filterProjectUpdateHistory, latestProjectUpdateRejectionNote, paginateProjectUpdateHistory, PROJECT_UPDATE_HISTORY_PAGE_SIZE, searchProjectUpdateHistory } from './proposal-history-view';
@@ -1374,7 +1375,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (busy) return;
     setBusy(action); setError('');
     try { await operation(); }
-    catch (value) { setError(value instanceof Error ? value.message : t.projectStorageError); }
+    catch (value) { setError(value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
+      ? t.memoryRejectedTopicReconsiderationRequired : value instanceof Error ? value.message : t.projectStorageError); }
     finally { setBusy(''); }
   }
 
