@@ -1512,7 +1512,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function downloadTaskRegister() {
     if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildTaskRegisterExport({
-      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+      project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1525,7 +1525,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function downloadTaskRegisterMarkdown() {
     if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildTaskRegisterMarkdown({
-      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+      project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1542,9 +1542,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const copyScope = recordWorkbenchCopyScopeRef.current;
     const contents = category === 'decision'
       ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() })
-      : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() });
+      : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() });
     const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category
-      && (category !== 'decision' || recordWorkbenchCopyScopeRef.current === copyScope);
+      && recordWorkbenchCopyScopeRef.current === copyScope;
     try {
       await navigator.clipboard.writeText(contents);
       if (isCurrent()) notifyWhileMounted(t.projectRegisterMarkdownCopied);
