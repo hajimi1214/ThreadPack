@@ -325,7 +325,6 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsMarkdownCopySequence = useRef(0);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
-  const [taskClaimExpiryTick, setTaskClaimExpiryTick] = useState(0);
   const [taskClaimLeaseSeconds, setTaskClaimLeaseSeconds] = useState<ProjectTaskClaimLeaseSeconds>(300);
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
@@ -456,14 +455,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   useEffect(() => {
-    if (!taskClaimsActiveOnly) return;
+    if (!selectedProjectId) return;
     const now = Date.now();
     const nextExpiry = getNextProjectTaskClaimExpiry(taskClaims, now);
     if (nextExpiry === null) return;
+    const scope = { projectId: selectedProjectId, generation: selectionGeneration };
     const delay = Math.min(Math.max(1, nextExpiry - now + 1), 2_147_483_647);
-    const timer = window.setTimeout(() => setTaskClaimExpiryTick(current => current + 1), delay);
+    const timer = window.setTimeout(() => { void refreshTaskClaims(scope).catch(() => {}); }, delay);
     return () => window.clearTimeout(timer);
-  }, [taskClaims, taskClaimsActiveOnly, taskClaimExpiryTick]);
+  }, [selectedProjectId, selectionGeneration, taskClaims]);
 
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
     && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration])
