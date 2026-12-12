@@ -474,6 +474,21 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await library.getByRole('button', { name: /Save current conversation/ }).click();
   await expect(library.locator('.project-session-item')).toContainText('Backup recovery work');
   await setupLocalProjectTrust(page, library);
+
+  await library.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const rejectedMemoryForm = library.locator('.memory-form');
+  await rejectedMemoryForm.locator('select').nth(0).selectOption('decision');
+  await rejectedMemoryForm.locator('select').nth(1).selectOption('user');
+  await rejectedMemoryForm.locator('input').nth(0).fill('Log retention');
+  await rejectedMemoryForm.locator('textarea').nth(0).fill('Keep project logs for 30 days.');
+  await rejectedMemoryForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const rejectedMemory = library.locator('.memory-fact.needs-review').filter({ hasText: 'Keep project logs for 30 days.' });
+  await expect(rejectedMemory).toBeVisible();
+  await rejectedMemory.getByRole('button', { name: 'Reject', exact: true }).click();
+  await rejectedMemory.locator('.memory-fact-reject-confirmation')
+    .getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  await expect(library.locator('.memory-fact.rejected').filter({ hasText: 'Keep project logs for 30 days.' })).toBeVisible();
+
   await library.getByRole('button', { name: 'Connect live local state', exact: true }).click();
   await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   await library.getByRole('button', { name: 'Connect inbox', exact: true }).click();
@@ -918,10 +933,40 @@ test('MCP task claims and results flow through shared project review', async ({ 
   expect(reopenedRecord?.auditHistory?.map(entry => entry.action)).toContain('review-reopened');
   await reopenedCandidate.getByRole('button', { name: 'Edit candidate', exact: true }).click();
   const reopenedEdit = reopenedCandidate.locator('.project-update-edit');
-  await reopenedEdit.getByRole('textbox', { name: 'Topic', exact: true }).fill('Log retention follow-up');
+  await reopenedEdit.getByRole('textbox', { name: 'Topic', exact: true }).fill('Log retention');
   await reopenedEdit.getByRole('textbox', { name: 'Candidate statement', exact: true }).fill('Keep project logs for 45 days.');
   await reopenedEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
   await expect(reopenedCandidate).toContainText('Keep project logs for 45 days.');
+  await reopenedCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await expect(library.locator('.project-error[role="alert"]')).toContainText(
+    'A memory with this category and topic was rejected earlier.');
+  const viewRejectedMemory = library.locator('.project-error[role="alert"]')
+    .getByRole('button', { name: 'View fact', exact: true });
+  await expect(viewRejectedMemory).toBeVisible();
+  await expect(reopenedCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
+  const blockedSnapshot = await page.evaluate(async ({ projectId, proposalId }) => {
+    const open = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result); open.onerror = () => reject(open.error);
+    });
+    try {
+      const transaction = db.transaction(['updates', 'memory'], 'readonly');
+      const read = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const [proposal, memories] = await Promise.all([
+        read(transaction.objectStore('updates').get(`${projectId}\0${proposalId}`)),
+        read(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      ]);
+      return { proposal, memories };
+    } finally { db.close(); }
+  }, { projectId: projectRecord!.projectId!, proposalId: rejectedProposalId! });
+  expect(blockedSnapshot.proposal).toMatchObject({ topic: 'Log retention', statement: 'Keep project logs for 45 days.', status: 'pending' });
+  expect(blockedSnapshot.proposal.acceptedFactId).toBeUndefined();
+  expect(blockedSnapshot.memories.filter(fact => fact.statement === 'Keep project logs for 45 days.')).toHaveLength(0);
+  await viewRejectedMemory.click();
+  const focusedRejectedMemory = library.locator('.memory-fact.rejected').filter({ hasText: 'Keep project logs for 30 days.' });
+  await expect(focusedRejectedMemory).toBeFocused();
 
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');

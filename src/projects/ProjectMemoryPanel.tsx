@@ -66,8 +66,10 @@ interface Props {
   onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
   taskFocusRequest: {
-    projectId: string; generation: number; reloadKey: number; factId: string; requestId: number;
-  } & ({ kind: 'task' } | { kind: 'proposal'; proposalId: string }) | null;
+    projectId: string; generation: number; reloadKey: number; requestId: number;
+  } & ({ kind: 'task'; factId: string }
+    | { kind: 'proposal'; factId: string; proposalId: string }
+    | { kind: 'rejected-topic'; category: MemoryCategory; normalizedTopic: string }) | null;
   onTaskFocusHandled: (requestId: number) => void;
   taskWorkbenchRequest: { projectId: string; requestId: number } | null;
   onTaskWorkbenchHandled: (requestId: number) => void;
@@ -848,6 +850,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (!taskFocusRequest || taskFocusRequest.projectId !== project.id
       || taskFocusRequest.generation !== taskMemoryFocusGeneration || taskFocusRequest.reloadKey !== reloadKey
       || !memoryReadReady) return;
+    if (taskFocusRequest.kind === 'rejected-topic') {
+      const fact = facts.find(candidate => candidate.projectId === project.id && candidate.status === 'rejected'
+        && candidate.category === taskFocusRequest.category && candidate.normalizedTopic === taskFocusRequest.normalizedTopic);
+      if (fact) showTimelineFact(fact.id);
+      else notifyWhileMounted(t.memoryLinkedFactUnavailable, 'error');
+      onTaskFocusHandled(taskFocusRequest.requestId);
+      return;
+    }
     const fact = facts.find(candidate => candidate.id === taskFocusRequest.factId && candidate.projectId === project.id);
     if (!fact) return;
     if (taskFocusRequest.kind === 'task' && fact.category !== 'task') return;

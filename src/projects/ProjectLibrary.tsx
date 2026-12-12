@@ -109,9 +109,15 @@ type MemoryFactFocusRequest = {
   projectId: string;
   generation: number;
   reloadKey: number;
-  factId: string;
   requestId: number;
-} & ({ kind: 'task' } | { kind: 'proposal'; proposalId: string });
+} & ({ kind: 'task'; factId: string }
+  | { kind: 'proposal'; factId: string; proposalId: string }
+  | { kind: 'rejected-topic'; category: MemoryCategory; normalizedTopic: string });
+interface RejectedProposalMemoryNavigation extends ProjectSelectionScope {
+  proposalId: string;
+  category: MemoryCategory;
+  normalizedTopic: string;
+}
 interface ScopedRead<T> extends ProjectSelectionScope {
   phase: 'loading' | 'ready' | 'failed';
   data?: T;
@@ -147,6 +153,10 @@ function isReleasableTaskClaim(claim: ProjectTaskClaim | undefined): claim is Pr
 
 function isAbortError(value: unknown): boolean {
   return typeof value === 'object' && value !== null && 'name' in value && value.name === 'AbortError';
+}
+
+function normalizeMemoryTopic(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function proposalRevokeSnapshot(proposal: ProjectUpdateProposal): string {
@@ -342,6 +352,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<MemoryFactFocusRequest | null>(null);
   const taskMemoryFocusSequence = useRef(0);
+  const [rejectedProposalMemoryNavigation, setRejectedProposalMemoryNavigation] = useState<RejectedProposalMemoryNavigation | null>(null);
   const [taskWorkbenchRequest, setTaskWorkbenchRequest] = useState<{ projectId: string; requestId: number } | null>(null);
   const taskWorkbenchSequence = useRef(0);
   const [claimReleaseConfirmation, setClaimReleaseConfirmation] = useState<ProjectTaskClaim | null>(null);
@@ -453,6 +464,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTaskMemoryFocusRequest({ kind: 'proposal', projectId: selectedProject.id, generation: selectionGeneration,
       reloadKey: projectReload, proposalId: proposal.id, factId: proposal.acceptedFactId,
       requestId: ++taskMemoryFocusSequence.current });
+  }
+
+  function focusRejectedMemoryForProposal(target: RejectedProposalMemoryNavigation) {
+    if (busy || selectedProjectIdRef.current !== target.projectId || !currentSelection(target)
+      || !scopedProposals.some(proposal => proposal.projectId === target.projectId
+        && proposal.id === target.proposalId && proposal.status === 'pending')) return;
+    setTaskMemoryFocusRequest({ kind: 'rejected-topic', projectId: target.projectId, generation: target.generation,
+      reloadKey: projectReload, category: target.category, normalizedTopic: target.normalizedTopic,
+      requestId: ++taskMemoryFocusSequence.current });
+    setRejectedProposalMemoryNavigation(null);
+    setError('');
   }
 
   useEffect(() => {
@@ -782,6 +804,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function updateSelectedProject(projectId: string) {
     if (selectionScopeRef.current.projectId !== projectId) {
       setTaskMemoryFocusRequest(null);
+      setRejectedProposalMemoryNavigation(null);
       const scope = { projectId, generation: selectionScopeRef.current.generation + 1 };
       // Invalidate reads before the next effect, including a quick A → B → A.
       selectionScopeRef.current = scope;
@@ -1371,12 +1394,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     else projectCreateNameInput.current?.focus();
   }, [busy, archivedProjects, projectSearch]);
 
-  async function run(action: string, operation: () => Promise<void>): Promise<void> {
+  async function run(action: string, operation: () => Promise<void>, onError?: (value: unknown) => void): Promise<void> {
     if (busy) return;
+    setRejectedProposalMemoryNavigation(null);
     setBusy(action); setError('');
     try { await operation(); }
-    catch (value) { setError(value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
-      ? t.memoryRejectedTopicReconsiderationRequired : value instanceof Error ? value.message : t.projectStorageError); }
+    catch (value) {
+      setError(value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
+        ? t.memoryRejectedTopicReconsiderationRequired : value instanceof Error ? value.message : t.projectStorageError);
+      onError?.(value);
+    }
     finally { setBusy(''); }
   }
 
@@ -1729,6 +1756,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       notify(decision === 'accepted'
         ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
         : t.projectUpdateRejected);
+    }, value => {
+      if (decision !== 'accepted' || !(value instanceof Error)
+        || value.message !== REJECTED_TOPIC_RECONSIDERATION_REQUIRED || !currentSelection(scope)) return;
+      setRejectedProposalMemoryNavigation({ ...scope, proposalId: proposal.id,
+        category: proposal.category, normalizedTopic: normalizeMemoryTopic(proposal.topic) });
     });
   }
 
@@ -2460,7 +2492,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <button className="button secondary small" onClick={() => setBackupCompletionVisible(false)}>{t.projectBackupCompletionDismiss}</button>
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
-    {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
+    {error && <div className="project-error" role="alert"><p>{error}</p>
+      {rejectedProposalMemoryNavigation && error === t.memoryRejectedTopicReconsiderationRequired
+        && rejectedProposalMemoryNavigation.projectId === selectedProjectId
+        && rejectedProposalMemoryNavigation.generation === selectionGeneration
+        && currentSelection(rejectedProposalMemoryNavigation)
+        && scopedProposals.some(proposal => proposal.projectId === rejectedProposalMemoryNavigation.projectId
+          && proposal.id === rejectedProposalMemoryNavigation.proposalId && proposal.status === 'pending')
+        && <button type="button" className="button secondary small" disabled={!!busy}
+          onClick={() => focusRejectedMemoryForProposal(rejectedProposalMemoryNavigation)}>{t.memoryTimelineViewFact}</button>}
+      {backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {createdProjectRefreshRetryId && <div className="project-error project-create-refresh-error" role="alert">
       <p>{t.projectCreatedRefreshFailed.replace('{name}', projects.find(project => project.id === createdProjectRefreshRetryId)?.name ?? createdProjectRefreshRetryId)}</p>
       <button type="button" className="button secondary small" data-testid="project-create-refresh-retry"
