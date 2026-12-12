@@ -13,7 +13,7 @@ import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProje
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
-import { isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus } from './memory-lifecycle';
+import { isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -1411,7 +1411,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       await onChanged();
       notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed
         : updateReviewSource ? t.memoryReviewFactUpdated : t.memorySavedReview);
-    } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
+    } catch (value) { setError(value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
+      ? t.memoryRejectedTopicReconsiderationRequired : value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
   }
 

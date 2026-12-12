@@ -8,7 +8,8 @@ import {
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
-import { canReviewMemoryStatusTransition, isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus, normalizeMemoryClaimText } from './memory-lifecycle';
+import { canReviewMemoryStatusTransition, findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate,
+  isTerminalMemoryStatus, normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2402,6 +2403,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       if (!reconsideredFact || !isTerminalMemoryStatus(reconsideredFact.status)) {
         throw new Error('The selected historical fact is not available for reconsideration.');
       }
+    }
+    if (findRejectedTopicForReconsideration(projectFacts, projectId, input.category, normalizedTopic, input.reconsiders)) {
+      throw new Error(REJECTED_TOPIC_RECONSIDERATION_REQUIRED);
     }
     const normalizedClaim = normalizeMemoryClaimText(fact.statement);
     const explicitlyReconsidersThisClaim = !!reconsideredFact

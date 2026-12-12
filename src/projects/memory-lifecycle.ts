@@ -1,6 +1,15 @@
-import type { MemoryStatus, ProjectMemoryFact } from './memory-types';
+import type { MemoryCategory, MemoryStatus, ProjectMemoryFact } from './memory-types';
 
 export const TERMINAL_MEMORY_STATUSES: readonly MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
+export const REJECTED_TOPIC_RECONSIDERATION_REQUIRED = 'rejected-topic-reconsideration-required';
+
+export function findRejectedTopicForReconsideration(facts: readonly ProjectMemoryFact[], projectId: string,
+  category: MemoryCategory, normalizedTopic: string, reconsidersId?: string): ProjectMemoryFact | undefined {
+  const matching = facts.filter(fact => fact.status === 'rejected' && fact.category === category
+    && fact.projectId === projectId && fact.normalizedTopic === normalizedTopic);
+  if (!matching.length || matching.some(fact => fact.id === reconsidersId)) return undefined;
+  return matching[0];
+}
 
 export function isTerminalMemoryStatus(status: MemoryStatus): boolean {
   return TERMINAL_MEMORY_STATUSES.includes(status);

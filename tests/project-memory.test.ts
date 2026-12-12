@@ -6,7 +6,7 @@ import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint 
 import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
-import { isEligibleForInPlaceReviewUpdate } from '../src/projects/memory-lifecycle';
+import { findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate } from '../src/projects/memory-lifecycle';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
@@ -84,6 +84,35 @@ test('rejected candidate reopening appends audited pending state and respects it
   const auditLimitBefore = structuredClone(auditLimit);
   assert.throws(() => reopenRejectedProposalRecord(auditLimit), /supported history limit/);
   assert.deepEqual(auditLimit, auditLimitBefore);
+});
+
+test('rejected topics block different claims unless their matching record is explicitly reconsidered', () => {
+  const rejected = fact({ id: 'rejected-topic', category: 'decision', topic: 'Deployment region', normalizedTopic: 'deployment region',
+    statement: 'Keep deployments local.', status: 'rejected' });
+  const differentClaim = fact({ id: 'different-claim', category: 'decision', topic: 'Deployment region', normalizedTopic: 'deployment region',
+    statement: 'Deploy in a remote region.', status: 'needs-review' });
+  const sameTopicFacts = [rejected, differentClaim];
+
+  assert.strictEqual(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region'), rejected);
+  assert.equal(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region', rejected.id), undefined);
+  assert.strictEqual(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region', 'another-id'), rejected);
+
+  assert.equal(findRejectedTopicForReconsideration([
+    fact({ id: 'other-topic', category: 'decision', topic: 'Storage policy', normalizedTopic: 'storage policy',
+      statement: 'Keep storage local.', status: 'rejected' }),
+  ], 'project', 'decision', 'deployment region'), undefined);
+  assert.equal(findRejectedTopicForReconsideration([
+    fact({ id: 'other-category', category: 'constraint', topic: 'Deployment region', normalizedTopic: 'deployment region',
+      statement: 'Keep deployments local.', status: 'rejected' }),
+  ], 'project', 'decision', 'deployment region'), undefined);
+  assert.equal(findRejectedTopicForReconsideration([
+    fact({ id: 'non-rejected', category: 'decision', topic: 'Deployment region', normalizedTopic: 'deployment region',
+      statement: 'Keep deployments local.', status: 'needs-review' }),
+  ], 'project', 'decision', 'deployment region'), undefined);
+  assert.equal(findRejectedTopicForReconsideration([
+    fact({ id: 'other-project', key: 'another-project\0other-project', projectId: 'another-project', category: 'decision',
+      topic: 'Deployment region', normalizedTopic: 'deployment region', statement: 'Keep deployments local.', status: 'rejected' }),
+  ], 'project', 'decision', 'deployment region'), undefined);
 });
 
 test('project update review notes are trimmed and blank notes become absent', () => {
