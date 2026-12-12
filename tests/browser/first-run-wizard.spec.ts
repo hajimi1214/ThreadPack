@@ -91,8 +91,13 @@ test('manual installation help remains available without a native install entry'
   const guide = page.getByRole('region', { name: 'Get started with ThreadPack' });
   await expect(guide).toBeVisible();
   await expect(guide.getByRole('button', { name: 'Install app', exact: true })).toHaveCount(0);
+  const localImportGuideUrl = new URL('./import-guide.html', page.url()).href;
+  await expect(page.locator('.import-guide-card').getByRole('link', { name: 'Import guide', exact: true }))
+    .toHaveJSProperty('href', localImportGuideUrl);
   await guide.getByRole('button', { name: 'Installation help', exact: true }).click();
   const help = page.getByRole('dialog', { name: 'Help', exact: true });
   await expect(help).toContainText('Install ThreadPack');
   await expect(help).toContainText('Add to Home Screen');
+  await expect(help.getByRole('link', { name: 'Import guide', exact: true }))
+    .toHaveJSProperty('href', localImportGuideUrl);
 });
