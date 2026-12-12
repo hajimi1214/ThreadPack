@@ -557,10 +557,10 @@ test('MCP activity can reselect the same log file to read appended events', asyn
   });
   await expect(guide.locator('.mcp-activity-result')).toContainText('Tool call observed');
 
-  const refresh = guide.getByRole('button', { name: 'Select a metadata log file again to refresh', exact: true });
-  await expect(refresh).toBeVisible();
+  const refreshInput = guide.getByLabel('Select the file again to read updated events', { exact: true });
+  await expect(refreshInput).toHaveAttribute('type', 'file');
   const chooserPromise = page.waitForEvent('filechooser');
-  await refresh.click();
+  await refreshInput.locator('..').click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: filename, mimeType: 'application/x-ndjson',
