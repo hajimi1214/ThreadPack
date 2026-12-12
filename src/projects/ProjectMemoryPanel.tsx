@@ -1487,6 +1487,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildDecisionRegisterExport({
       project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
+      scope: { view: recordWorkbenchView, filtered: recordWorkbenchFiltersActive },
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1500,6 +1501,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildDecisionRegisterMarkdown({
       project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
+      scope: { view: recordWorkbenchView, filtered: recordWorkbenchFiltersActive },
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1513,6 +1515,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildTaskRegisterExport({
       project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
+      scope: { view: recordWorkbenchView, filtered: recordWorkbenchFiltersActive },
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1526,6 +1529,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (recordWorkbenchCategory !== 'task' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildTaskRegisterMarkdown({
       project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
+      scope: { view: recordWorkbenchView, filtered: recordWorkbenchFiltersActive },
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1540,9 +1544,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if ((category !== 'task' && category !== 'decision') || working || refreshing || memoryDataReadFailed) return;
     const projectId = project.id;
     const copyScope = recordWorkbenchCopyScopeRef.current;
+    const scope = { view: recordWorkbenchView, filtered: recordWorkbenchFiltersActive };
     const contents = category === 'decision'
-      ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() })
-      : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() });
+      ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, scope, exportedAt: Date.now() })
+      : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, scope, exportedAt: Date.now() });
     const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category
       && recordWorkbenchCopyScopeRef.current === copyScope;
     try {

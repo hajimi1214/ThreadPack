@@ -32,6 +32,7 @@ test('decision register export includes current and terminal decisions with trus
 
   assert.equal(exported.format, 'threadpack-decision-register');
   assert.equal(exported.exportedAt, 99);
+  assert.equal('scope' in exported, false);
   assert.equal(exported.decisions.length, 1);
   assert.equal(exported.decisions[0].lifecycle, 'history');
   assert.equal(exported.decisions[0].status, 'superseded');
@@ -65,4 +66,13 @@ test('decision register export preserves optional reconsideration links', () => 
   assert.ok(unlinkedDecision);
   assert.equal('reconsiders' in unlinkedDecision, false);
   assert.equal('expiresAt' in unlinkedDecision, false);
+});
+
+test('scoped decision export labels an empty filtered view and emits only safe scope fields', () => {
+  const scope = { view: 'history' as const, filtered: true, privateNote: 'omit me' };
+  const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [], scope }));
+
+  assert.deepEqual(exported.scope, { view: 'history', filtered: true });
+  assert.deepEqual(exported.decisions, []);
+  assert.equal(JSON.stringify(exported).includes('privateNote'), false);
 });

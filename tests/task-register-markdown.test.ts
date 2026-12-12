@@ -67,4 +67,15 @@ test('empty Markdown task register is explicit', () => {
 
   assert.match(markdown, /tasks?\s*\(0\)|no tasks recorded/i);
   assert.match(markdown, /no tasks recorded/i);
+  assert.doesNotMatch(markdown, /Additional filters applied:/);
+});
+
+test('scoped empty task export names its view and applied filters', () => {
+  const markdown = buildTaskRegisterMarkdown({ project: { id: 'project', name: 'Filtered project' }, facts: [],
+    scope: { view: 'current', filtered: false } });
+
+  assert.match(markdown, /View: `+current`+/);
+  assert.match(markdown, /Additional filters applied: no/);
+  assert.match(markdown, /No tasks in this export\./);
+  assert.doesNotMatch(markdown, /No tasks recorded\./);
 });

@@ -5,6 +5,7 @@ export interface TaskRegisterMarkdownInput {
   project: { id: string; name: string };
   facts: readonly ProjectMemoryFact[];
   exportedAt?: number;
+  scope?: { view: 'current' | 'history'; filtered: boolean };
 }
 
 function fenceFor(value: string): string {
@@ -30,13 +31,14 @@ function timestamp(value: number): string {
   return Number.isFinite(value) && !Number.isNaN(date.getTime()) ? date.toISOString() : String(value);
 }
 
-export function buildTaskRegisterMarkdown({ project, facts, exportedAt = Date.now() }: TaskRegisterMarkdownInput): string {
+export function buildTaskRegisterMarkdown({ project, facts, exportedAt = Date.now(), scope }: TaskRegisterMarkdownInput): string {
   const tasks = facts.filter(fact => fact.projectId === project.id && fact.category === 'task')
     .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id));
   const lines = [
     '# Project task register',
     '',
     `Project: ${inlineLiteral(project.name)}`,
+    ...(scope ? [`View: ${inlineLiteral(scope.view)}`, `Additional filters applied: ${scope.filtered ? 'yes' : 'no'}`] : []),
     `Exported: ${inlineLiteral(timestamp(exportedAt))}`,
     '',
     '> Local record export. Evidence, recorded statuses and task claims are not independently verified by this file. Evidence content, source references and claim coordination metadata are excluded.',
@@ -44,7 +46,7 @@ export function buildTaskRegisterMarkdown({ project, facts, exportedAt = Date.no
     `## Tasks (${tasks.length})`,
   ];
 
-  if (tasks.length === 0) lines.push('', 'No tasks recorded.');
+  if (tasks.length === 0) lines.push('', scope ? 'No tasks in this export.' : 'No tasks recorded.');
 
   tasks.forEach((fact, index) => {
     const lifecycle = isTerminalMemoryStatus(fact.status) || (fact.status === 'confirmed' && fact.taskState === 'done')

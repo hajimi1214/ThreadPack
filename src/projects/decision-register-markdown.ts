@@ -5,6 +5,7 @@ export interface DecisionRegisterMarkdownInput {
   project: { id: string; name: string };
   facts: readonly ProjectMemoryFact[];
   exportedAt?: number;
+  scope?: { view: 'current' | 'history'; filtered: boolean };
 }
 
 function fenceFor(value: string): string {
@@ -30,13 +31,14 @@ function timestamp(value: number): string {
   return Number.isFinite(value) && !Number.isNaN(date.getTime()) ? date.toISOString() : String(value);
 }
 
-export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Date.now() }: DecisionRegisterMarkdownInput): string {
+export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Date.now(), scope }: DecisionRegisterMarkdownInput): string {
   const decisions = facts.filter(fact => fact.projectId === project.id && fact.category === 'decision')
     .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id));
   const lines = [
     '# Decision register',
     '',
     `Project: ${inlineLiteral(project.name)}`,
+    ...(scope ? [`View: ${inlineLiteral(scope.view)}`, `Additional filters applied: ${scope.filtered ? 'yes' : 'no'}`] : []),
     `Exported: ${inlineLiteral(timestamp(exportedAt))}`,
     '',
     '> Local record export. Evidence and recorded statuses are not independently verified by this file. Evidence content and source references are excluded.',
@@ -44,7 +46,7 @@ export function buildDecisionRegisterMarkdown({ project, facts, exportedAt = Dat
     `## Decisions (${decisions.length})`,
   ];
 
-  if (decisions.length === 0) lines.push('', 'No decisions recorded.');
+  if (decisions.length === 0) lines.push('', scope ? 'No decisions in this export.' : 'No decisions recorded.');
 
   decisions.forEach((fact, index) => {
     const lifecycle = isTerminalMemoryStatus(fact.status) ? 'history' : 'current';

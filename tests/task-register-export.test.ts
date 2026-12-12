@@ -22,6 +22,7 @@ test('task register export separates current and history while omitting evidence
 
   assert.equal(exported.format, 'threadpack-task-register');
   assert.equal(exported.exportedAt, 99);
+  assert.equal('scope' in exported, false);
   assert.deepEqual(exported.tasks.map((item: { id: string; lifecycle: string }) => [item.id, item.lifecycle]), [['active', 'current'], ['task', 'history']]);
   const completed = exported.tasks.find((item: { id: string }) => item.id === 'task');
   assert.equal(completed.taskState, 'done');
@@ -48,4 +49,13 @@ test('task register export preserves optional task revision links', () => {
   assert.equal('supersedes' in unlinked, false);
   assert.equal('supersededBy' in unlinked, false);
   assert.equal('reconsiders' in unlinked, false);
+});
+
+test('scoped task export labels an empty filtered view and emits only safe scope fields', () => {
+  const scope = { view: 'current' as const, filtered: true, privateNote: 'omit me' };
+  const exported = JSON.parse(buildTaskRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [], scope }));
+
+  assert.deepEqual(exported.scope, { view: 'current', filtered: true });
+  assert.deepEqual(exported.tasks, []);
+  assert.equal(JSON.stringify(exported).includes('privateNote'), false);
 });

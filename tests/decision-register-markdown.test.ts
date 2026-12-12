@@ -76,4 +76,15 @@ test('an empty decision register is represented explicitly', () => {
 
   assert.match(markdown, /Decisions \(0\)/);
   assert.match(markdown, /No decisions recorded\./);
+  assert.doesNotMatch(markdown, /Additional filters applied:/);
+});
+
+test('scoped empty decision export names its view and applied filters', () => {
+  const markdown = buildDecisionRegisterMarkdown({ project: { id: 'project', name: 'Filtered project' }, facts: [],
+    scope: { view: 'history', filtered: true } });
+
+  assert.match(markdown, /View: `+history`+/);
+  assert.match(markdown, /Additional filters applied: yes/);
+  assert.match(markdown, /No decisions in this export\./);
+  assert.doesNotMatch(markdown, /No decisions recorded\./);
 });

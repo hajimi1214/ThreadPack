@@ -5,9 +5,10 @@ export interface TaskRegisterExportInput {
   project: { id: string; name: string };
   facts: readonly ProjectMemoryFact[];
   exportedAt?: number;
+  scope?: { view: 'current' | 'history'; filtered: boolean };
 }
 
-export function buildTaskRegisterExport({ project, facts, exportedAt = Date.now() }: TaskRegisterExportInput): string {
+export function buildTaskRegisterExport({ project, facts, exportedAt = Date.now(), scope }: TaskRegisterExportInput): string {
   const tasks = facts.filter(fact => fact.projectId === project.id && fact.category === 'task')
     .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id))
     .map(fact => ({
@@ -40,6 +41,7 @@ export function buildTaskRegisterExport({ project, facts, exportedAt = Date.now(
     exportedAt,
     project: { id: project.id, name: project.name },
     trustBoundary: 'Local task register export. Evidence, recorded statuses and task claims are not independently verified by this file.',
+    ...(scope ? { scope: { view: scope.view, filtered: scope.filtered } } : {}),
     tasks,
   }, null, 2)}\n`;
 }

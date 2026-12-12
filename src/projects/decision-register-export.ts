@@ -5,9 +5,10 @@ export interface DecisionRegisterExportInput {
   project: { id: string; name: string };
   facts: readonly ProjectMemoryFact[];
   exportedAt?: number;
+  scope?: { view: 'current' | 'history'; filtered: boolean };
 }
 
-export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.now() }: DecisionRegisterExportInput): string {
+export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.now(), scope }: DecisionRegisterExportInput): string {
   const decisions = facts.filter(fact => fact.projectId === project.id && fact.category === 'decision')
     .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id))
     .map(fact => ({
@@ -39,6 +40,7 @@ export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.
     exportedAt,
     project: { id: project.id, name: project.name },
     trustBoundary: 'Local record export. Evidence and recorded statuses are not independently verified by this file.',
+    ...(scope ? { scope: { view: scope.view, filtered: scope.filtered } } : {}),
     decisions,
   }, null, 2)}\n`;
 }
