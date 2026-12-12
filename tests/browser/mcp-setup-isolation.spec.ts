@@ -541,6 +541,39 @@ test('MCP activity summary copies only sanitized activity details', async ({ pag
   ]) expect(copiedText).not.toContain(privateValue);
 });
 
+test('MCP activity can reselect the same log file to read appended events', async ({ page }) => {
+  const dialog = await openProjects(page);
+  await createProject(dialog, 'MCP connection log refresh project');
+  const guide = await openGuide(dialog);
+  const input = guide.getByLabel('Select a metadata log file', { exact: true });
+  const filename = 'synthetic-connection-log.jsonl';
+  const record = (event: string, timestamp: string) => `${JSON.stringify({
+    format: 'threadpack_mcp_connection_log', version: 1, event, timestamp,
+  })}\n`;
+
+  await input.setInputFiles({
+    name: filename, mimeType: 'application/x-ndjson',
+    buffer: Buffer.from(record('tool_call', '2001-01-01T00:00:01.000Z')),
+  });
+  await expect(guide.locator('.mcp-activity-result')).toContainText('Tool call observed');
+
+  const refresh = guide.getByRole('button', { name: 'Select a metadata log file again to refresh', exact: true });
+  await expect(refresh).toBeVisible();
+  const chooserPromise = page.waitForEvent('filechooser');
+  await refresh.click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: filename, mimeType: 'application/x-ndjson',
+    buffer: Buffer.from(record('tool_call', '2001-01-01T00:00:01.000Z')
+      + record('client_initialize_received', '2001-01-01T00:00:02.000Z')),
+  });
+
+  await expect(guide.locator('.mcp-activity-result')).toContainText('Client initialization request observed');
+  const counts = guide.locator('.mcp-activity-counts > div');
+  await expect(counts.nth(1)).toContainText('Client initialization request observed1');
+  await expect(counts.nth(4)).toContainText('Tool call observed1');
+});
+
 test('MCP copy ignores old resolve and reject after configuration changes and project switches', async ({ page }) => {
   await installClipboard(page);
   const dialog = await openProjects(page);

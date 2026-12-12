@@ -376,7 +376,7 @@ const es: Record<TranslationKey, string> = {
   mcpReadingRetry: 'Ante BUDGET_TOO_SMALL o INDEX_ROW_TOO_LARGE, aumenta maxBytes dentro del intervalo admitido antes de reintentar.',
   mcpReadingTrust: 'Un snapshot comprueba la coherencia de versiones. No autentica la identidad, no autoriza el acceso ni demuestra que un recuerdo sea verdadero.',
   mcpActivityTitle: 'Actividad de MCP observada', mcpActivityIntro: 'Elige un registro local de metadatos. Esta pestaña lee solo el tipo de evento y la hora. Un evento anterior no indica una conexión actual.',
-  mcpActivitySelectLog: 'Seleccionar registro de metadatos', mcpActivityReading: 'Leyendo el registro seleccionado…',
+  mcpActivitySelectLog: 'Seleccionar registro de metadatos', mcpActivityReselectToRefresh: 'Selecciona el archivo de nuevo para leer los eventos actualizados', mcpActivityReading: 'Leyendo el registro seleccionado…',
   mcpActivityClearLog: 'Borrar el registro de la vista',
   mcpActivityInvalid: 'El registro de ThreadPack MCP está incompleto o no es compatible.', mcpActivityTooLarge: 'Este registro supera los 4 MiB. Elige un archivo de registro de 4 MiB o menos.', mcpActivityEmpty: 'Este registro no contiene entradas.',
   mcpActivityNone: 'No hay actividad del cliente en este registro.', mcpActivityInitializeReceived: 'Solicitud de inicialización del cliente observada',

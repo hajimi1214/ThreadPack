@@ -115,7 +115,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
       <p>{t.mcpActivityIntro}</p>
     </div>
     <label className="mcp-activity-file">
-      <span>{t.mcpActivitySelectLog}</span>
+      <span>{'summaryJson' in view ? t.mcpActivityReselectToRefresh : t.mcpActivitySelectLog}</span>
       <input ref={fileInput} type="file" accept=".jsonl,.ndjson,application/x-ndjson" onChange={event => void readLog(event)} />
     </label>
     {(view.state !== 'idle' || readState !== null) && <button type="button" className="button secondary small" onClick={() => {
