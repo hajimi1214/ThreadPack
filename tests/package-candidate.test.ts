@@ -12,6 +12,7 @@ const directories: string[] = [];
 const scriptUrl = new URL('../scripts/package-candidate.mjs', import.meta.url);
 const launcherUrl = new URL('../scripts/serve-candidate.mjs', import.meta.url);
 const windowsLauncherUrl = new URL('../scripts/start-threadpack.cmd', import.meta.url);
+const portableWindowsLauncherUrl = new URL('../scripts/start-threadpack-portable.cmd', import.meta.url);
 const quickstartUrl = new URL('../docs/release/candidate-quickstart.txt', import.meta.url);
 const fflatePackageUrl = new URL(import.meta.resolve('fflate/package.json'));
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -32,14 +33,25 @@ function git(root: string, args: string[]): string {
 async function fixture(mode = 'success') {
   const root = await mkdtemp(join(tmpdir(), 'threadpack-candidate-package-'));
   directories.push(root);
+  const runtimeNode = Buffer.from('synthetic pinned node runtime');
+  const runtimeLicense = Buffer.from('synthetic pinned runtime license');
+  const runtimeNodeSha = digest(runtimeNode);
+  const runtimeLicenseSha = digest(runtimeLicense);
+  let candidateScript = await readFile(scriptUrl, 'utf8');
+  if (mode === 'mutate-runtime') {
+    candidateScript = candidateScript
+      .replace(/nodeSha256: '[a-f\d]{64}'/, `nodeSha256: '${runtimeNodeSha}'`)
+      .replace(/licenseSha256: '[a-f\d]{64}'/, `licenseSha256: '${runtimeLicenseSha}'`);
+  }
   await Promise.all(['src', 'scripts', 'public', 'tests'].map(path => mkdir(join(root, path))));
   await mkdir(join(root, 'docs/release'), { recursive: true });
   await mkdir(join(root, 'node_modules'));
   await symlink(dirname(fileURLToPath(fflatePackageUrl)), join(root, 'node_modules/fflate'), 'junction');
   await Promise.all([
-    writeFile(join(root, 'scripts/package-candidate.mjs'), await readFile(scriptUrl)),
+    writeFile(join(root, 'scripts/package-candidate.mjs'), candidateScript),
     writeFile(join(root, 'scripts/serve-candidate.mjs'), await readFile(launcherUrl)),
     writeFile(join(root, 'scripts/start-threadpack.cmd'), await readFile(windowsLauncherUrl)),
+    writeFile(join(root, 'scripts/start-threadpack-portable.cmd'), await readFile(portableWindowsLauncherUrl)),
     writeFile(join(root, 'docs/release/candidate-quickstart.txt'), await readFile(quickstartUrl)),
     writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\n/release/\n/node_modules/\n*.local\n'),
     writeFile(join(root, 'package.json'), JSON.stringify({ name: 'threadpack-synthetic-candidate-fixture', version: '0.0.0', type: 'module',
@@ -60,8 +72,18 @@ async function fixture(mode = 'success') {
       writeFileSync('dist/icons/icon-512.png', 'synthetic icon 512');
       writeFileSync('dist-cli/threadpack.mjs', 'console.log("synthetic CLI");');
       ${mode === 'mutate-source' ? 'writeFileSync("src/index.ts", "changed during build");' : ''}
+      ${mode === 'mutate-runtime' ? 'writeFileSync("release/runtime-inputs/node-v24.14.1-win-x64/node.exe", "changed runtime during build");' : ''}
       console.log('Synthetic fixture build only.');\n`),
   ]);
+  if (mode === 'mutate-runtime') {
+    const runtimeDirectory = join(root, 'release/runtime-inputs/node-v24.14.1-win-x64');
+    await mkdir(runtimeDirectory, { recursive: true });
+    await Promise.all([
+      writeFile(join(runtimeDirectory, 'node.exe'), runtimeNode),
+      writeFile(join(runtimeDirectory, 'LICENSE'), runtimeLicense),
+      writeFile(join(runtimeDirectory, 'SHASUMS256.txt'), `${runtimeNodeSha}  win-x64/node.exe\n`),
+    ]);
+  }
   git(root, ['init', '-b', 'release-candidate/synthetic']);
   git(root, ['config', 'user.name', 'ThreadPack Synthetic Test']);
   git(root, ['config', 'user.email', 'synthetic@example.invalid']);
@@ -224,4 +246,14 @@ test('build failures and source mutations leave no completed candidate, and arti
   candidate.verifyArtifactInputs([{ input: 'dist/index.html', content: snapshot }]);
   await writeFile(join(root, 'dist/index.html'), 'changed synthetic output');
   assert.throws(() => candidate.verifyArtifactInputs([{ input: 'dist/index.html', content: snapshot }]), /source artifact changed/);
+});
+
+test('portable runtime changes after preflight are rejected without packaging changed bytes', async () => {
+  const { root, output } = await fixture('mutate-runtime');
+  const result = run(root);
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(`${result.stdout}${result.stderr}`, /source artifact changed/i);
+  assert.equal(await readFile(join(output, 'runtime/node.exe'), 'utf8'), 'synthetic pinned node runtime');
+  await assert.rejects(readFile(join(output, 'candidate-manifest.json')), { code: 'ENOENT' });
+  await assert.rejects(readFile(`${output}.zip`), { code: 'ENOENT' });
 });

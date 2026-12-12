@@ -144,16 +144,17 @@ function portableRuntimeArtifacts() {
   if (!present.every(entry => entry?.isFile() && !entry.isSymbolicLink())) {
     fail('The optional Windows runtime inputs are incomplete. Provide node.exe, LICENSE and SHASUMS256.txt together.');
   }
-  const checksums = readRegular(files[2].input).toString('utf8').split(/\r?\n/);
+  const snapshots = files.map(file => ({ ...file, content: readRegular(file.input) }));
+  const checksums = snapshots[2].content.toString('utf8').split(/\r?\n/);
   const nodeChecksum = checksums.some(line => {
     const match = line.match(/^([a-f\d]{64})\s+\*?(.+)$/i);
     return match?.[1].toLowerCase() === windowsRuntime.nodeSha256 && match[2] === 'win-x64/node.exe';
   });
-  if (!nodeChecksum || sha256(readRegular(files[0].input)) !== windowsRuntime.nodeSha256
-    || sha256(readRegular(files[1].input)) !== windowsRuntime.licenseSha256) {
+  if (!nodeChecksum || sha256(snapshots[0].content) !== windowsRuntime.nodeSha256
+    || sha256(snapshots[1].content) !== windowsRuntime.licenseSha256) {
     fail('The optional Windows runtime files do not match the pinned official release.');
   }
-  return [...files, { input: 'scripts/start-threadpack-portable.cmd', name: 'start-threadpack-portable.cmd' }];
+  return [...snapshots, { input: 'scripts/start-threadpack-portable.cmd', name: 'start-threadpack-portable.cmd' }];
 }
 
 function prepareCandidate() {
@@ -203,7 +204,7 @@ function prepareCandidate() {
     { input: 'public/third-party-licenses.txt', name: 'third-party-licenses.txt' },
     { input: 'docs/release/candidate-quickstart.txt', name: 'README.txt' },
     ...optionalRuntimeArtifacts,
-  ].map(artifact => ({ ...artifact, content: readRegular(artifact.input) }));
+  ].map(artifact => ({ ...artifact, content: artifact.content ?? readRegular(artifact.input) }));
   const archive = { name: `ThreadPack-${version}-source.zip`, content: git([
     'archive', '--format=zip', `--prefix=ThreadPack-${version}/`, source.commit,
   ], true) };
