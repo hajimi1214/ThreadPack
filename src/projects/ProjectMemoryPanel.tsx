@@ -2160,6 +2160,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           <button className="text-button" type="button"
             onClick={() => focusTaskContext(fact.id)}>{t.projectTaskWorkbenchPrepareContext}</button>
         </div>}
+      {fact.category === 'decision' && recordWorkbenchCategory === 'decision'
+        && !fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
+          <button className="text-button" type="button"
+            onClick={() => focusTaskContext(fact.id)}>{t.projectDecisionRegisterPrepareContext}</button>
+        </div>}
       {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'history'
         && fact.status === 'confirmed' && fact.taskState === 'done' && fact.confirmationTrust === 'authenticated'
         && !!fact.confirmationEventId && fact.conflictsWith.length === 0
