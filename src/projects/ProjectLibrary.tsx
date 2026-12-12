@@ -124,6 +124,7 @@ interface ProjectDetailsDraft {
   conflict: boolean;
 }
 const BACKUP_MEMORY_PREVIEW_PAGE_SIZE = 50;
+const EMPTY_PROJECT_UPDATE_PROPOSALS: ProjectUpdateProposal[] = [];
 const taskClaimActionLabelKeys: Record<ProjectTaskClaim['action'], TranslationKey> = {
   claimed: 'projectTaskClaimActionClaimed', renewed: 'projectTaskClaimActionRenewed', released: 'projectTaskClaimActionReleased',
 };
@@ -445,7 +446,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [taskClaims, taskClaimsActiveOnly, taskClaimExpiryTick]);
 
   const scopedProposals = proposalSnapshot?.projectId === selectedProjectId && proposalSnapshot.generation === selectionGeneration
-    && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration]) ? proposalSnapshot.proposals : [];
+    && proposalReadFailureScope !== JSON.stringify([selectedProjectId, selectionGeneration])
+    ? proposalSnapshot.proposals : EMPTY_PROJECT_UPDATE_PROPOSALS;
   const proposalFactTargets = useMemo<ProposalFactTarget[]>(() => scopedProposals
     .filter(proposal => (proposal.status === 'accepted' || proposal.status === 'revoked') && !!proposal.acceptedFactId)
     .map(({ id, projectId, sessionId, sessionVersion, messageId, evidenceQuote, acceptedFactId, status }) => ({
