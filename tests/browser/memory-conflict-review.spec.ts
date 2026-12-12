@@ -64,21 +64,21 @@ test('conflict review clears filters, isolates projects, preserves failed operat
   }
 
   const locales = [
-    { label: 'English', filter: 'Unresolved conflicts only', all: 'View all memories', count: 'Showing 2 of 2 conflicting facts.' },
-    { label: '简体中文', filter: '仅显示未解决的冲突', all: '查看全部记忆', count: '显示 2/2 条冲突事实。' },
-    { label: '日本語', filter: '未解決の競合のみ', all: 'すべての記憶を表示', count: '競合する事実 2 件中 2 件を表示。' },
-    { label: 'Français', filter: 'Conflits non résolus uniquement', all: 'Voir toutes les mémoires', count: '2 faits en conflit affichés sur 2.' },
-    { label: 'Español', filter: 'Solo conflictos sin resolver', all: 'Ver todos los recuerdos', count: 'Se muestran 2 de 2 hechos en conflicto.' },
+    { label: 'English', filter: 'Unresolved conflicts only', clear: 'Clear filters', count: 'Showing 2 of 2 conflicting facts.' },
+    { label: '简体中文', filter: '仅显示未解决的冲突', clear: '清除筛选', count: '显示 2/2 条冲突事实。' },
+    { label: '日本語', filter: '未解決の競合のみ', clear: '絞り込みを解除', count: '競合する事実 2 件中 2 件を表示。' },
+    { label: 'Français', filter: 'Conflits non résolus uniquement', clear: 'Effacer les filtres', count: '2 faits en conflit affichés sur 2.' },
+    { label: 'Español', filter: 'Solo conflictos sin resolver', clear: 'Borrar filtros', count: 'Se muestran 2 de 2 hechos en conflicto.' },
   ];
   for (const locale of locales) {
     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
     const localizedBrowse = page.locator('.project-dialog .memory-browse');
     await expect(localizedBrowse.getByRole('checkbox', { name: locale.filter, exact: true })).toBeChecked();
-    await expect(localizedBrowse.getByRole('button', { name: locale.all, exact: true })).toBeVisible();
+    await expect(localizedBrowse.getByRole('button', { name: locale.clear, exact: true })).toBeVisible();
     await expect(localizedBrowse.getByRole('status')).toHaveText(locale.count);
   }
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
-  await browse.getByRole('button', { name: 'View all memories', exact: true }).click();
+  await browse.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(conflictFilter).not.toBeChecked();
   await expect(cards).toHaveCount(4);
   await conflictFilter.check();
@@ -117,7 +117,7 @@ test('conflict review clears filters, isolates projects, preserves failed operat
   await expect(dialog.locator('.memory-browse-empty')).toHaveText('There are no unresolved conflicts.');
   await expect(browse.getByRole('status')).toHaveText('Showing 0 of 0 conflicting facts.');
   await expect(dialog.locator('.memory-conflict-banner')).toHaveCount(0);
-  await browse.getByRole('button', { name: 'View all memories', exact: true }).click();
+  await browse.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(cards).toHaveCount(4);
   await expect(conflictingReplacement).toHaveClass(/rejected/);
   await expect(conflictFilter).not.toBeChecked();

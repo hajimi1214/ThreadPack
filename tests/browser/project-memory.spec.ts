@@ -2029,7 +2029,7 @@ test('project memory browse filters combine task progress, lifecycle, category a
   await progress.selectOption('all');
   await status.selectOption('confirmed');
   await expect(browse.getByRole('status')).toHaveText('Showing 0 of 3 entries.');
-  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No entries match these filters.');
+  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No memory entries match the current filters. Clear filters to see more entries.');
 
   await status.selectOption('all');
   await category.selectOption('all');
@@ -2109,9 +2109,9 @@ test('project memory empty filters can reset to the full browse list', async ({ 
   await filters.nth(1).selectOption('confirmed');
   await filters.nth(2).selectOption('done');
   await search.fill('no matching memory');
-  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No entries match these filters.');
+  await expect(dialog.locator('.memory-browse-empty')).toHaveText('No memory entries match the current filters. Clear filters to see more entries.');
 
-  const recoverButton = dialog.getByRole('button', { name: 'View all memories', exact: true });
+  const recoverButton = dialog.getByRole('button', { name: 'Clear filters', exact: true });
   await expect(recoverButton).toBeVisible();
   await recoverButton.click();
 

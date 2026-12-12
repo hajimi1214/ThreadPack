@@ -86,7 +86,7 @@ test('project memory filters facts whose saved conversation evidence is from an 
   await expect(facts).toContainText('Keep the original deployment target.');
   await expect(facts).not.toContainText('Keep the reviewed rollback route.');
 
-  await browse.getByRole('button', { name: 'View all memories', exact: true }).click();
+  await browse.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(facts).toHaveCount(2);
   await expect(facts).toContainText('Keep the original deployment target.');
   await expect(facts).toContainText('Keep the reviewed rollback route.');
