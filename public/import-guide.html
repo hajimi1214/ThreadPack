@@ -14,11 +14,13 @@
   <title>ThreadPack Import Guide — Codex, Claude Code, ChatGPT and Claude</title>
   <style>
     *{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#29415f;font:15px/1.8 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}main{width:min(860px,calc(100% - 32px));margin:32px auto 48px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:32px}a{color:#2e5da9;text-underline-offset:4px}header a{font-size:14px}header strong{font-size:21px;letter-spacing:-.5px;color:#253f64}.intro{padding:30px;background:#fff;border:1px solid #dfe7f3;border-radius:14px}h1{font-size:34px;line-height:1.2;letter-spacing:-.9px;margin:0 0 15px;color:#1f3555}h2{font-size:22px;margin:30px 0 12px;color:#29466d}h3{font-size:16px;margin:0 0 7px}p{margin:0 0 13px}.intro p{color:#627590}.button{display:inline-block;border-radius:7px;padding:10px 17px;background:#285df4;color:#fff;text-decoration:none;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.card{padding:20px;background:#fff;border:1px solid #dfe7f3;border-radius:10px}.card p{font-size:14px;margin:0;color:#61748f}ol{padding-left:22px}li{padding:5px 0}code{font-size:.9em;background:#eaf0fb;border-radius:4px;padding:2px 5px;overflow-wrap:anywhere}.note{padding:15px 18px;border-left:3px solid #b6caed;background:#eaf1fd;font-size:14px}.language{font-size:13px}footer{font-size:13px;color:#71819b;margin-top:30px}section[lang]{padding-top:8px;border-top:1px solid #dce5f3;margin-top:35px}@media(max-width:600px){main{margin-top:18px}.intro{padding:22px}h1{font-size:28px}.grid{grid-template-columns:1fr}header{align-items:flex-start}header>div{display:flex;flex-direction:column;align-items:flex-end}}
+    .language-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 8px;font-size:13px}
   </style>
 </head>
 <body>
 <main>
-  <header><strong>ThreadPack</strong><div><a href="./">Open app</a> · <a href="https://github.com/hajimi1214/ThreadPack">GitHub</a><br /><a class="language" href="#zh">简体中文</a></div></header>
+  <header><strong>ThreadPack</strong><div><a href="./">Open app</a> · <a href="https://github.com/hajimi1214/ThreadPack">GitHub</a><nav class="language-nav" aria-label="Guide language"><a href="#en">English</a><a href="#zh">简体中文</a><a href="#ja">日本語</a><a href="#fr">Français</a><a href="#es">Español</a></nav></div></header>
+  <section lang="en" id="en">
   <div class="intro"><h1>Open your conversation export.</h1><p>Use a local file or paste a conversation. ThreadPack processes it in your browser and downloads a separate copy.</p><a class="button" href="./">Open ThreadPack</a></div>
   <h2>Choose the right file</h2>
   <div class="grid">
@@ -33,13 +35,70 @@
   <h2>Missing content or unsupported files</h2>
   <p>ZIP imports are limited to 100 MiB compressed input, 256 entries, and 100 MiB expanded text. Provider formats can change; check import notes for skipped records. External image references cannot reconstruct an image, and a cleaned export cannot restore removed content.</p>
   <p>If a file does not open, try a smaller JSONL or text excerpt. For a bug report, use a small synthetic example and include the source tool and version. <a href="https://github.com/hajimi1214/ThreadPack/issues">Report a format issue</a>.</p>
+  </section>
   <section lang="zh-CN" id="zh">
     <h2>导入指南</h2>
     <p>选择本地对话文件，或直接粘贴文本。所有处理在浏览器中完成，导出会生成新副本。</p>
     <ol><li><strong>Codex / Claude Code：</strong>打开 <code>.jsonl</code> 会话日志，保留原始文件。</li><li><strong>ChatGPT：</strong>可以直接导入下载的 ZIP，也可以导入其中常见的 <code>conversations.json</code>。</li><li><strong>Claude：</strong>打开包含 <code>chat_messages</code> 的 JSON 导出。多会话文件可在导入后切换。</li><li><strong>文本和 Markdown：</strong>导入 <code>.txt</code>、<code>.md</code>，或使用“粘贴文本”。通用 JSON/JSONL 支持 <code>role</code> 和 <code>content</code> 消息字段。</li></ol>
     <p>文件上限为 100 MiB。导入后选择清理预设，检查原文和清理结果。可搜索、筛选、固定消息，或在“代码片段”里搜索代码、筛选语言、把所有匹配代码打包为 ZIP，也可复制或单独下载完整代码。需要交接时，补充笔记后导出交接包。</p>
     <p class="note">关闭或刷新前请下载需要的内容。脱敏可能漏检，分享前检查导出文件。标准化导出不能直接恢复原生代理会话。</p>
+    <p>ZIP 压缩文件上限为 100 MiB，最多 256 个条目，解压后的文本上限为 100 MiB。导入说明会列出被跳过的记录；外部图片链接无法还原图片，清理后的导出也无法恢复已删除的内容。</p>
+    <p>如果文件无法打开，请尝试较小的 JSONL 或文本片段。提交格式问题时，请使用小型合成示例，并附上来源工具和版本。</p>
     <a class="button" href="./">打开 ThreadPack</a>
+  </section>
+  <section lang="ja" id="ja">
+    <h2>会話のエクスポートを開く</h2>
+    <p>ローカルの会話ファイルを選ぶか、テキストを貼り付けます。処理はブラウザー内で行われ、別のコピーとしてダウンロードできます。</p>
+    <h3>ファイルを選ぶ</h3>
+    <div class="grid">
+      <article class="card"><h3>Codex / Claude Code</h3><p>ローカルの <code>.jsonl</code> セッションログを選びます。元のログはそのまま保管し、セッションが進行中ならコピーを読み込んでください。</p></article>
+      <article class="card"><h3>ChatGPT</h3><p>ダウンロードした ZIP、または ZIP 内の JSON（多くの場合 <code>conversations.json</code>）を選びます。対応するテキスト形式がローカルで選択され、読み込み後に会話を選べます。</p></article>
+      <article class="card"><h3>Claude</h3><p>データエクスポート内の会話 JSON を使います。<code>chat_messages</code> を含む形式に対応しています。複数会話のアーカイブは読み込み後に個別に表示できます。</p></article>
+      <article class="card"><h3>テキスト、Markdown、一般的な JSON</h3><p><code>.txt</code> / <code>.md</code> を開くか、テキストを貼り付けます。<code>role</code> と <code>content</code> を持つ JSON/JSONL にも対応します。プレーンテキストでは明示的なロール見出しが分割に役立ちます。</p></article>
+    </div>
+    <h3>ダウンロード前に確認する</h3>
+    <ol><li><strong>ファイルを開く</strong>を選ぶ、ファイルをドロップする、または<strong>貼り付け</strong>を選びます。上限は 100 MiB です。</li><li>クリーンアップのプリセットを選び、整形後と元の表示を確認します。必要なら対象を指定したカスタム置換を追加します。</li><li>必要なメッセージを検索、絞り込み、ピン留めします。<strong>コードスニペット</strong>では言語別に検索し、一致したクリーン済みコードを ZIP にまとめるか、コードブロックを個別にコピー/ダウンロードできます。</li><li>全体または絞り込んだ結果をダウンロードします。別のチャットへ引き継ぐ場合は<strong>引き継ぎパック</strong>にメモを追加します。</li></ol>
+    <p class="note">会話テキスト、メモ、カスタムルールはタブのメモリー内に保持されます。閉じる/再読み込みの前に必要な内容をダウンロードしてください。マスキングで秘密情報を見落とす場合があるため、共有前に出力を確認してください。標準化したエクスポートから元のエージェントセッションを再開することはできません。</p>
+    <h3>内容がない、またはファイルを開けない場合</h3>
+    <p>ZIP は圧縮時 100 MiB、256 エントリー、展開後テキスト 100 MiB が上限です。プロバイダーの形式は変わることがあります。読み込み時にスキップされた記録はインポートの説明を確認してください。外部画像への参照から画像そのものを復元することはできず、クリーン済みエクスポートから削除済み内容を戻すこともできません。</p>
+    <p>開けない場合は、より小さい JSONL またはテキストの抜粋を試してください。不具合報告には小さな合成例と、元のツール名およびバージョンを添えてください。<a href="https://github.com/hajimi1214/ThreadPack/issues">形式の問題を報告</a>できます。</p>
+    <a class="button" href="./">ThreadPack を開く</a>
+  </section>
+  <section lang="fr" id="fr">
+    <h2>Ouvrir un export de conversation</h2>
+    <p>Sélectionnez un fichier local ou collez une conversation. Le traitement se fait dans le navigateur et le téléchargement crée une copie distincte.</p>
+    <h3>Choisir le bon fichier</h3>
+    <div class="grid">
+      <article class="card"><h3>Codex et Claude Code</h3><p>Sélectionnez un journal de session local au format <code>.jsonl</code>. Conservez le fichier d’origine et importez-en une copie si la session est encore active.</p></article>
+      <article class="card"><h3>ChatGPT</h3><p>Sélectionnez directement le ZIP téléchargé ou le fichier JSON qu’il contient, souvent <code>conversations.json</code>. ThreadPack choisit localement un export texte compatible ; vous pourrez choisir une conversation après l’import.</p></article>
+      <article class="card"><h3>Claude</h3><p>Utilisez le JSON de conversation de votre export de données. Les exports contenant <code>chat_messages</code> sont pris en charge ; les archives contenant plusieurs conversations peuvent être parcourues séparément après l’import.</p></article>
+      <article class="card"><h3>Texte, Markdown et JSON générique</h3><p>Ouvrez un fichier <code>.txt</code> ou <code>.md</code>, collez du texte ou utilisez des messages JSON/JSONL avec <code>role</code> et <code>content</code>. Des titres de rôle explicites aident à séparer le texte brut.</p></article>
+    </div>
+    <h3>Vérifier avant le téléchargement</h3>
+    <ol><li>Cliquez sur <strong>Importer un fichier</strong>, déposez un fichier ou choisissez <strong>Coller du texte</strong>. La limite est de 100 MiB.</li><li>Choisissez une règle de nettoyage, puis vérifiez les vues nettoyée et originale. Ajoutez des masquages personnalisés précis si nécessaire.</li><li>Recherchez, filtrez et épinglez les messages utiles. Dans <strong>Extraits de code</strong>, recherchez par langage et téléchargez tous les blocs nettoyés correspondants dans un ZIP, ou copiez/téléchargez un bloc complet.</li><li>Téléchargez la transcription complète ou les résultats filtrés. Ajoutez des notes dans <strong>Dossier de reprise</strong> pour transmettre le contexte choisi à un nouveau chat.</li></ol>
+    <p class="note">Le texte des conversations, les notes et les règles personnalisées restent dans la mémoire de l’onglet. Téléchargez ce dont vous avez besoin avant de fermer ou de recharger la page. Le masquage peut manquer des secrets : vérifiez les fichiers exportés avant de les partager. Un export normalisé ne rouvre pas une session native d’agent.</p>
+    <h3>Contenu manquant ou fichier non pris en charge</h3>
+    <p>Les ZIP sont limités à 100 MiB compressés, 256 entrées et 100 MiB de texte décompressé. Les formats des fournisseurs peuvent changer ; consultez les notes d’import pour les enregistrements ignorés. Les références à des images externes ne permettent pas de reconstruire les images, et un export nettoyé ne peut pas restaurer le contenu supprimé.</p>
+    <p>Si un fichier ne s’ouvre pas, essayez un extrait JSONL ou texte plus petit. Pour signaler un problème, utilisez un petit exemple synthétique et indiquez l’outil source et sa version. <a href="https://github.com/hajimi1214/ThreadPack/issues">Signaler un problème de format</a>.</p>
+    <a class="button" href="./">Ouvrir ThreadPack</a>
+  </section>
+  <section lang="es" id="es">
+    <h2>Abre una exportación de conversación</h2>
+    <p>Elige un archivo local o pega una conversación. ThreadPack la procesa en el navegador y descarga una copia independiente.</p>
+    <h3>Elige el archivo adecuado</h3>
+    <div class="grid">
+      <article class="card"><h3>Codex y Claude Code</h3><p>Elige un registro de sesión local en formato <code>.jsonl</code>. Conserva intacto el original e importa una copia si la sesión sigue activa.</p></article>
+      <article class="card"><h3>ChatGPT</h3><p>Elige directamente el ZIP descargado o el JSON que contiene, normalmente <code>conversations.json</code>. ThreadPack selecciona localmente una exportación de texto compatible; después de importarla puedes elegir una conversación.</p></article>
+      <article class="card"><h3>Claude</h3><p>Usa el JSON de conversación de tu exportación de datos. Se admiten exportaciones con <code>chat_messages</code>; los archivos con varias conversaciones se pueden explorar por separado tras la importación.</p></article>
+      <article class="card"><h3>Texto, Markdown y JSON genérico</h3><p>Abre <code>.txt</code> o <code>.md</code>, pega texto o usa mensajes JSON/JSONL con <code>role</code> y <code>content</code>. Los encabezados explícitos de rol ayudan a separar el texto sin formato.</p></article>
+    </div>
+    <h3>Revisa antes de descargar</h3>
+    <ol><li>Haz clic en <strong>Importar archivo</strong>, arrastra un archivo o elige <strong>Pegar texto</strong>. El límite es de 100 MiB.</li><li>Elige una receta de limpieza y revisa las vistas original y preparada. Si hace falta, añade reglas exactas de ocultación personalizadas.</li><li>Busca, filtra y fija los mensajes necesarios. En <strong>Fragmentos de código</strong>, busca por lenguaje y descarga en un ZIP todos los bloques de código limpiados que coincidan, o copia/descarga un bloque completo.</li><li>Descarga la transcripción completa o los resultados filtrados. Añade notas en <strong>Traspaso</strong> para llevar el contexto elegido a un chat nuevo.</li></ol>
+    <p class="note">El texto de las conversaciones, las notas y las reglas personalizadas permanecen en la memoria de la pestaña. Descarga lo que necesites antes de cerrarla o recargarla. La ocultación puede pasar por alto secretos; revisa el contenido exportado antes de compartirlo. Las exportaciones normalizadas no reabren una sesión nativa del agente.</p>
+    <h3>Contenido ausente o archivos no compatibles</h3>
+    <p>Los ZIP están limitados a 100 MiB comprimidos, 256 entradas y 100 MiB de texto expandido. Los formatos de los proveedores pueden cambiar; consulta las notas de importación para ver registros omitidos. Las referencias a imágenes externas no permiten reconstruirlas y una exportación limpiada no puede recuperar contenido eliminado.</p>
+    <p>Si un archivo no se abre, prueba un fragmento JSONL o de texto más pequeño. Para informar de un problema, usa un ejemplo sintético pequeño e incluye la herramienta de origen y su versión. <a href="https://github.com/hajimi1214/ThreadPack/issues">Informar de un problema de formato</a>.</p>
+    <a class="button" href="./">Abrir ThreadPack</a>
   </section>
   <footer>ThreadPack is an independent MIT-licensed project. <a href="https://github.com/hajimi1214/ThreadPack">Source and CLI instructions</a>.</footer>
 </main>
