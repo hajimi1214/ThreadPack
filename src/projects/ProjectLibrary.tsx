@@ -316,6 +316,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const restoreProposalRevokeFocus = useRef(false);
   const proposalRevokeInFlight = useRef(false);
   const [taskClaimsRead, setTaskClaimsRead] = useState<ScopedTaskClaimsRead | null>(null);
+  const [taskClaimsMarkdownFallback, setTaskClaimsMarkdownFallback] = useState<{
+    scope: string; read: ScopedTaskClaimsRead; contents: string;
+  } | null>(null);
+  const taskClaimsMarkdownFallbackOutput = useRef<HTMLTextAreaElement>(null);
+  const taskClaimsMarkdownCopySequence = useRef(0);
   const [taskClaimsActiveOnlyProjectIds, setTaskClaimsActiveOnlyProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimsFullHistoryProjectIds, setTaskClaimsFullHistoryProjectIds] = useState<Set<string>>(() => new Set());
   const [taskClaimExpiryTick, setTaskClaimExpiryTick] = useState(0);
@@ -401,6 +406,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaimsTaskId
       ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsState), taskClaimsQuery, lang);
   const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsState, taskClaimsQuery, taskClaimsTaskId]);
+  const taskClaimsMarkdownScope = JSON.stringify([selectionGeneration, taskClaimsPageScope]);
+  const taskClaimsMarkdownScopeRef = useRef(taskClaimsMarkdownScope);
+  taskClaimsMarkdownScopeRef.current = taskClaimsMarkdownScope;
+  useLayoutEffect(() => {
+    if (!taskClaimsMarkdownFallback) return;
+    if (taskClaimsMarkdownFallback.scope !== taskClaimsMarkdownScope || taskClaimsMarkdownFallback.read !== taskClaimsRecord) {
+      setTaskClaimsMarkdownFallback(null);
+      return;
+    }
+    const output = taskClaimsMarkdownFallbackOutput.current;
+    output?.focus();
+    output?.select();
+  }, [taskClaimsMarkdownFallback, taskClaimsMarkdownScope, taskClaimsRecord]);
   const requestedTaskClaimsPage = taskClaimsPageSelection?.scope === taskClaimsPageScope ? taskClaimsPageSelection.page : 0;
   const taskClaimsPage = paginateProjectTaskClaims(visibleTaskClaims, requestedTaskClaimsPage);
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
@@ -2027,9 +2045,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   async function copyTaskClaimHistoryMarkdown() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const scope = { projectId: selectedProject.id, generation: selectionGeneration };
+    const read = taskClaimsRecord;
+    const readGeneration = taskClaimsRequestRef.current;
+    const copyScope = taskClaimsMarkdownScope;
+    const copySequence = ++taskClaimsMarkdownCopySequence.current;
+    setTaskClaimsMarkdownFallback(null);
     const taskId = taskClaimsTaskId;
     const includeFullHistory = taskClaimsFullHistory;
     const isCurrent = () => projectLibraryMounted.current && currentSelection(scope)
+      && taskClaimsMarkdownCopySequence.current === copySequence
+      && taskClaimsRequestRef.current === readGeneration
+      && taskClaimsMarkdownScopeRef.current === copyScope
       && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory
       && (taskClaimsTaskFilterRef.current?.projectId === scope.projectId
         && taskClaimsTaskFilterRef.current.generation === scope.generation ? taskClaimsTaskFilterRef.current.taskId : '') === taskId;
@@ -2042,7 +2068,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       await navigator.clipboard.writeText(contents);
       if (isCurrent()) notify(t.projectTaskClaimsMarkdownCopied);
     } catch {
-      if (isCurrent()) notify(t.clipboardError, 'error');
+      if (isCurrent()) setTaskClaimsMarkdownFallback({ scope: copyScope, read, contents });
     }
   }
 
@@ -2707,6 +2733,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={() => void copyTaskClaimHistoryMarkdown()}>
             <Clipboard size={13} />{t.projectTaskClaimsCopyMarkdown}
           </button>
+          {taskClaimsMarkdownFallback?.scope === taskClaimsMarkdownScope && taskClaimsMarkdownFallback.read === taskClaimsRecord
+            && <><p role="alert">{t.mcpSetupManualCopyHint}</p>
+              <textarea ref={taskClaimsMarkdownFallbackOutput} className="memory-context-output"
+                aria-label={t.projectTaskClaimsCopyMarkdown} readOnly value={taskClaimsMarkdownFallback.contents} />
+            </>}
           <div role="group" aria-label={t.projectTaskClaimsView}>
             <button className="button secondary small" type="button" aria-pressed={!taskClaimsFullHistory}
               onClick={() => updateTaskClaimsHistoryMode(selectedProject.id, false)}>{t.projectTaskClaimsRecentHistory}</button>
