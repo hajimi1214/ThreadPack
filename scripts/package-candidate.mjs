@@ -8,6 +8,14 @@ import { unzipSync, zipSync } from 'fflate';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildDirectories = ['src', 'cli', 'public', 'scripts', 'tests'];
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const windowsRuntime = {
+  version: '24.14.1',
+  platform: 'win-x64',
+  source: 'https://nodejs.org/dist/v24.14.1/',
+  archiveSha256: '6e50ce5498c0cebc20fd39ab3ff5df836ed2f8a31aa093cecad8497cff126d70',
+  nodeSha256: '58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f',
+  licenseSha256: '8efdacdc1cfa3460aeb7fe98e3c54337b971d5da70e6eee292b73b981acb220c',
+};
 
 class CandidateError extends Error {}
 const fail = message => { throw new CandidateError(message); };
@@ -124,6 +132,30 @@ function ensureDirectory(relative) {
   }
 }
 
+function portableRuntimeArtifacts() {
+  const inputDirectory = 'release/runtime-inputs/node-v24.14.1-win-x64';
+  const files = [
+    { input: `${inputDirectory}/node.exe`, name: 'runtime/node.exe' },
+    { input: `${inputDirectory}/LICENSE`, name: 'runtime/LICENSE.txt' },
+    { input: `${inputDirectory}/SHASUMS256.txt`, name: 'runtime/SHASUMS256.txt' },
+  ];
+  const present = files.map(file => info(join(root, file.input)));
+  if (!present.some(Boolean)) return [];
+  if (!present.every(entry => entry?.isFile() && !entry.isSymbolicLink())) {
+    fail('The optional Windows runtime inputs are incomplete. Provide node.exe, LICENSE and SHASUMS256.txt together.');
+  }
+  const checksums = readRegular(files[2].input).toString('utf8').split(/\r?\n/);
+  const nodeChecksum = checksums.some(line => {
+    const match = line.match(/^([a-f\d]{64})\s+\*?(.+)$/i);
+    return match?.[1].toLowerCase() === windowsRuntime.nodeSha256 && match[2] === 'win-x64/node.exe';
+  });
+  if (!nodeChecksum || sha256(readRegular(files[0].input)) !== windowsRuntime.nodeSha256
+    || sha256(readRegular(files[1].input)) !== windowsRuntime.licenseSha256) {
+    fail('The optional Windows runtime files do not match the pinned official release.');
+  }
+  return [...files, { input: 'scripts/start-threadpack-portable.cmd', name: 'start-threadpack-portable.cmd' }];
+}
+
 function prepareCandidate() {
   if (process.argv.length !== 2) fail('This local candidate command does not accept arguments.');
   if (resolve(git(['rev-parse', '--show-toplevel']).trim()) !== resolve(root)) fail('Run from an ordinary repository checkout.');
@@ -138,6 +170,7 @@ function prepareCandidate() {
   checkPath('release/candidates', true);
   if (info(join(root, output))) fail('The candidate directory already exists and will not be overwritten.');
   if (info(join(root, portable))) fail('The candidate ZIP already exists and will not be overwritten.');
+  const optionalRuntimeArtifacts = portableRuntimeArtifacts();
 
   const npm = npmCommand();
   let npmVersion;
@@ -169,6 +202,7 @@ function prepareCandidate() {
     { input: 'LICENSE', name: 'LICENSE.txt' },
     { input: 'public/third-party-licenses.txt', name: 'third-party-licenses.txt' },
     { input: 'docs/release/candidate-quickstart.txt', name: 'README.txt' },
+    ...optionalRuntimeArtifacts,
   ].map(artifact => ({ ...artifact, content: readRegular(artifact.input) }));
   const archive = { name: `ThreadPack-${version}-source.zip`, content: git([
     'archive', '--format=zip', `--prefix=ThreadPack-${version}/`, source.commit,
@@ -202,8 +236,13 @@ function prepareCandidate() {
   const manifest = {
     format: 'threadpack_local_candidate', version: 1, status: 'INCOMPLETE',
     source: { commit: source.commit, tree: source.tree, branch: source.branch, packageVersion: version },
-    inputScope: 'Every tracked regular file, including tests and documentation; raw worktree bytes before and after the build and packaging.',
+    inputScope: 'Every tracked regular file, including tests and documentation; raw worktree bytes before and after the build and packaging. Optional Windows runtime inputs are external artifacts listed in files and windowsPortableRuntime.',
     inputs: source.inputs,
+    ...(artifacts.some(file => file.name === 'runtime/node.exe') ? { windowsPortableRuntime: {
+      version: windowsRuntime.version, platform: windowsRuntime.platform, source: windowsRuntime.source,
+      sourceArchive: `node-v${windowsRuntime.version}-win-x64.zip`, archiveSha256: windowsRuntime.archiveSha256,
+      files: { 'runtime/node.exe': windowsRuntime.nodeSha256, 'runtime/LICENSE.txt': windowsRuntime.licenseSha256 },
+    } } : {}),
     build: { command: 'npm run build', exitCode: result.status, startedAt, finishedAt, node: process.version, npm: npmVersion,
       dependencies: 'Existing local node_modules; no clean install was performed.' },
     files,

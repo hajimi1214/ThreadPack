@@ -84,12 +84,16 @@ function run(root: string, overrides: Record<string, string> = {}, args: string[
 }
 
 test('candidate preflight refuses dirty, hidden and out-of-scope build inputs without starting the build or overwriting output', async () => {
-  for (const scenario of ['dirty', 'untracked', 'ignored', 'environment-file', 'environment-override', 'assume-unchanged', 'skip-worktree', 'branch', 'arguments', 'existing-output', 'existing-zip']) {
+  for (const scenario of ['dirty', 'untracked', 'ignored', 'environment-file', 'environment-override', 'partial-runtime', 'assume-unchanged', 'skip-worktree', 'branch', 'arguments', 'existing-output', 'existing-zip']) {
     const { root, output } = await fixture();
     if (scenario === 'dirty') await writeFile(join(root, 'src/index.ts'), 'dirty');
     if (scenario === 'untracked') await writeFile(join(root, 'src/new.ts'), 'untracked');
     if (scenario === 'ignored') await writeFile(join(root, 'src/ignored.local'), 'ignored');
     if (scenario === 'environment-file') await writeFile(join(root, '.env.local'), 'DO_NOT_LOG_THIS_SYNTHETIC_VALUE');
+    if (scenario === 'partial-runtime') {
+      await mkdir(join(root, 'release/runtime-inputs/node-v24.14.1-win-x64'), { recursive: true });
+      await writeFile(join(root, 'release/runtime-inputs/node-v24.14.1-win-x64/node.exe'), 'partial runtime fixture');
+    }
     if (scenario === 'assume-unchanged') git(root, ['update-index', '--assume-unchanged', 'src/index.ts']);
     if (scenario === 'skip-worktree') git(root, ['update-index', '--skip-worktree', 'src/index.ts']);
     if (scenario === 'branch') git(root, ['branch', '-m', 'main']);
@@ -104,7 +108,7 @@ test('candidate preflight refuses dirty, hidden and out-of-scope build inputs wi
     const result = run(root, scenario === 'environment-override' ? { VITE_SYNTHETIC: 'DO_NOT_LOG_THIS_SYNTHETIC_VALUE' } : {},
       scenario === 'arguments' ? ['--not-an-option'] : []);
     assert.equal(result.status, 1, `${scenario}: ${result.stdout} ${result.stderr}`);
-    assert.ok(!result.stdout.includes('Synthetic fixture build only.'), 'Preflight refusal must precede npm build.');
+    assert.ok(!result.stdout.includes('Synthetic fixture build only.'), `${scenario}: preflight refusal must precede npm build.`);
     assert.ok(!`${result.stdout}${result.stderr}`.includes('DO_NOT_LOG_THIS_SYNTHETIC_VALUE'), 'Environment values must not be reported.');
     await assert.rejects(readFile(join(root, 'dist/index.html')), { code: 'ENOENT' });
     if (scenario === 'existing-output') assert.equal(await readFile(join(output, 'keep.txt'), 'utf8'), 'keep-existing-output');
