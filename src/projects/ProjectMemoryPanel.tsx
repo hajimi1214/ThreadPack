@@ -693,9 +693,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }, [query, budget, contextFilters, deltaOnly, projectionBaseline?.stateKey, lang]);
 
   useEffect(() => {
-    setBrowsePageSelection(current => current?.scopeKey === browseScopeKey && current.page === currentBrowsePage
-      ? current : { scopeKey: browseScopeKey, page: currentBrowsePage });
-  }, [browseScopeKey, currentBrowsePage]);
+    const focusIndex = visibleMemoryFacts.findIndex(fact => fact.id === focusFactId);
+    const page = focusIndex >= 0 ? Math.floor(focusIndex / MEMORY_BROWSE_PAGE_SIZE) : currentBrowsePage;
+    setBrowsePageSelection(current => current?.scopeKey === browseScopeKey && current.page === page
+      ? current : { scopeKey: browseScopeKey, page });
+  }, [browseScopeKey, currentBrowsePage, focusFactId, visibleMemoryFacts]);
 
   async function refreshMemory(): Promise<number | null> {
     const readSequence = ++memoryReadSequence.current;
@@ -874,12 +876,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
 
   useLayoutEffect(() => {
     if (!focusFactId) return;
+    const factIndex = visibleMemoryFacts.findIndex(fact => fact.id === focusFactId);
+    if (factIndex < 0) return;
+    const targetPage = Math.floor(factIndex / MEMORY_BROWSE_PAGE_SIZE);
+    if (targetPage !== currentBrowsePage) {
+      setBrowsePageSelection({ scopeKey: browseScopeKey, page: targetPage });
+      return;
+    }
     const card = factCards.current.get(focusFactId);
     if (!card) return;
     card.scrollIntoView({ block: 'nearest' });
     card.focus({ preventScroll: true });
     setFocusFactId('');
-  }, [focusFactId, visibleBrowseFacts]);
+  }, [browseScopeKey, currentBrowsePage, focusFactId, visibleBrowseFacts, visibleMemoryFacts]);
 
   useLayoutEffect(() => {
     if (browseConflictsOnly && focusConflictFilter.current) conflictFilterInput.current?.focus();
@@ -1364,7 +1373,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
-      await createProjectMemoryFact(project.id, {
+      const savedFact = await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status,
         ...(category === 'task' ? { taskState } : {}), evidence,
         ...(evidenceSourceFact ? { evidenceSource: {
@@ -1378,8 +1387,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       });
       resetFactForm();
       await refreshMemory();
+      if (savedFact.category === 'task') {
+        setBrowseQuery(''); setBrowseCategory('task'); setBrowseStatus('all'); setBrowseTaskState('all');
+        setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
+        setRecordWorkbenchCategory('task');
+        setRecordWorkbenchView(isRecordWorkbenchHistory(savedFact, 'task') ? 'history' : 'current');
+        setBrowsePageSelection(null);
+        setFocusFactId(savedFact.id);
+      }
       await onChanged();
-      notifyWhileMounted(status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
+      notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
   }

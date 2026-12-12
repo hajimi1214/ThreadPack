@@ -1495,6 +1495,7 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   const completedReviewCandidate = memory.locator('.memory-fact.needs-review')
     .filter({ hasText: 'This completed task must stay current until review confirms it.' });
   await expect(completedReviewCandidate).toBeVisible();
+  await expect(completedReviewCandidate).toBeFocused();
   await expect(completedReviewCandidate.locator('.memory-task-progress')).toContainText('Done');
   await expect(workbench.getByRole('button', { name: 'Current tasks', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(confirmedTask).toBeVisible();
