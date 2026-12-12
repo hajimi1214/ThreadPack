@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildTaskClaimExport, taskClaimHistoryFilename } from '../src/projects/task-claim-export';
+import { buildTaskClaimMarkdown } from '../src/projects/task-claim-markdown';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 function claim(overrides: Partial<ProjectTaskClaim> = {}): ProjectTaskClaim {
@@ -38,6 +39,28 @@ test('task claim export retains an active task filter, including when it has no 
   assert.equal(Object.hasOwn(unfiltered, 'taskFilter'), false);
   assert.equal(emptyFiltered.taskFilter, 'task-with-no-claims');
   assert.deepEqual(emptyFiltered.claims, []);
+});
+
+test('filtered claim exports mark the view without serializing search or status filters', () => {
+  const project = { id: 'project', name: 'Demo' };
+  const input = {
+    project, claims: [claim()], scope: 'recent' as const, taskFilter: 'task-1', filteredView: true, exportedAt: 99,
+    searchQuery: 'PRIVATE_SEARCH_QUERY', stateFilter: 'PRIVATE_STATUS_FILTER',
+  };
+  const json = buildTaskClaimExport(input);
+  const output = JSON.parse(json);
+  const markdown = buildTaskClaimMarkdown(input);
+
+  assert.equal(output.filteredView, true);
+  assert.equal(output.scope, 'recent');
+  assert.equal(output.taskFilter, 'task-1');
+  assert.deepEqual(Object.keys(output).sort(), [
+    'claims', 'exportedAt', 'filteredView', 'format', 'project', 'scope', 'taskFilter', 'trustBoundary', 'version',
+  ]);
+  assert.match(markdown, /^Export scope: `+recent`+$/m);
+  assert.match(markdown, /^Filtered view: `+true`+$/m);
+  assert.match(markdown, /^Task filter: `+task-1`+$/m);
+  assert.doesNotMatch(json + markdown, /PRIVATE_SEARCH_QUERY|PRIVATE_STATUS_FILTER/);
 });
 
 test('task-filtered claim export filenames identify a task without exposing unsafe path characters', () => {

@@ -5,6 +5,7 @@ export interface TaskClaimExportInput {
   claims: readonly ProjectTaskClaim[];
   scope: 'recent' | 'full';
   taskFilter?: string;
+  filteredView?: boolean;
   exportedAt?: number;
 }
 
@@ -20,7 +21,7 @@ export function taskClaimHistoryFilename(projectId: string, extension: 'json' | 
   return `threadpack-task-claims-${projectPrefix}-task-${readableId}-${hash.toString(16).padStart(16, '0')}.${extension}`;
 }
 
-export function buildTaskClaimExport({ project, claims, scope, taskFilter, exportedAt = Date.now() }: TaskClaimExportInput): string {
+export function buildTaskClaimExport({ project, claims, scope, taskFilter, filteredView = false, exportedAt = Date.now() }: TaskClaimExportInput): string {
   const records = claims.filter(claim => claim.projectId === project.id)
     .sort((first, second) => second.claimedAt - first.claimedAt || first.eventId.localeCompare(second.eventId))
     .map(claim => ({
@@ -44,6 +45,7 @@ export function buildTaskClaimExport({ project, claims, scope, taskFilter, expor
     version: 1,
     exportedAt,
     scope,
+    filteredView,
     ...(taskFilter ? { taskFilter } : {}),
     project: { id: project.id, name: project.name },
     trustBoundary: 'Client labels are unverified coordination metadata. Claims and leases do not verify identity or prove task progress or completion.',

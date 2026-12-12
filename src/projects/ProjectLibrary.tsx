@@ -401,10 +401,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const currentProposalFactLinks = taskMemoryFactIndex?.projectId === selectedProjectId
     && taskMemoryFactIndex.generation === selectionGeneration && taskMemoryFactIndex.reloadKey === projectReload
     ? taskMemoryFactIndex.proposalFactLinks : null;
-  const taskClaimsForExport = taskClaimsTaskId ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims;
   const visibleTaskClaims = searchProjectTaskClaims(
     filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaimsTaskId
       ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims, taskClaimsActiveOnly, Date.now()), taskClaimsState), taskClaimsQuery, lang);
+  const taskClaimsFilteredView = !!taskClaimsTaskId || taskClaimsActiveOnly || taskClaimsState !== 'all' || !!taskClaimsQuery.trim();
   const taskClaimsPageScope = JSON.stringify([selectedProjectId, taskClaimsFullHistory, taskClaimsActiveOnly, taskClaimsState, taskClaimsQuery, taskClaimsTaskId]);
   const taskClaimsMarkdownScope = JSON.stringify([selectionGeneration, taskClaimsPageScope]);
   const taskClaimsMarkdownScopeRef = useRef(taskClaimsMarkdownScope);
@@ -2017,8 +2017,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function downloadTaskClaimHistory() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimExport({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: taskClaimsFullHistory ? 'full' : 'recent', taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: visibleTaskClaims,
+      scope: taskClaimsFullHistory ? 'full' : 'recent', filteredView: taskClaimsFilteredView,
+      taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -2031,8 +2032,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function downloadTaskClaimHistoryMarkdown() {
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimMarkdown({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: taskClaimsFullHistory ? 'full' : 'recent', taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: visibleTaskClaims,
+      scope: taskClaimsFullHistory ? 'full' : 'recent', filteredView: taskClaimsFilteredView,
+      taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -2052,6 +2054,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setTaskClaimsMarkdownFallback(null);
     const taskId = taskClaimsTaskId;
     const includeFullHistory = taskClaimsFullHistory;
+    const filteredView = taskClaimsFilteredView;
     const isCurrent = () => projectLibraryMounted.current && currentSelection(scope)
       && taskClaimsMarkdownCopySequence.current === copySequence
       && taskClaimsRequestRef.current === readGeneration
@@ -2060,8 +2063,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       && (taskClaimsTaskFilterRef.current?.projectId === scope.projectId
         && taskClaimsTaskFilterRef.current.generation === scope.generation ? taskClaimsTaskFilterRef.current.taskId : '') === taskId;
     const contents = buildTaskClaimMarkdown({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: includeFullHistory ? 'full' : 'recent', taskFilter: taskId || undefined, exportedAt: Date.now(),
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: visibleTaskClaims,
+      scope: includeFullHistory ? 'full' : 'recent', filteredView,
+      taskFilter: taskId || undefined, exportedAt: Date.now(),
     });
     try {
       if (!navigator.clipboard) throw new Error('Clipboard unavailable');
