@@ -182,12 +182,10 @@ function prepareCandidate() {
     }).trim();
   } catch { fail('The local npm version could not be checked.'); }
   const startedAt = new Date().toISOString();
-  const result = spawnSync(npm.executable, [...npm.args, 'run', 'build'], {
+  const result = spawnSync(npm.executable, [
+    ...npm.args, 'run', `--node-options=--max-old-space-size=${buildNodeMemory.maxOldSpaceSizeMiB}`, 'build',
+  ], {
     cwd: root, windowsHide: true, stdio: 'inherit',
-    env: {
-      ...process.env,
-      NODE_OPTIONS: `--max-old-space-size=${buildNodeMemory.maxOldSpaceSizeMiB}`,
-    },
   });
   const finishedAt = new Date().toISOString();
   if (result.error || result.status !== 0) fail('The candidate build failed. No candidate package was created.');
