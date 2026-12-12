@@ -2203,6 +2203,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             {(conflict.status === 'confirmed' || conflict.confirmationTrust === 'revoked') && <small>{confirmationTrustLabel(conflict, t)}</small>}
             {isTerminalMemoryStatus(conflict.status) && <small>{lifecycleTrustLabel(conflict, t)}</small>}
             <button className="text-button" type="button" onClick={() => showTimelineFact(conflict.id)}>{t.memoryTimelineViewFact}</button>
+            {conflict.origin === 'user' && conflict.status === 'needs-review' && !conflict.confirmationEventId
+              && conflict.confirmationTrust === undefined && conflict.confirmationProjectId === undefined
+              && conflict.confirmationVersion === undefined && conflict.confirmationRevocationEventId === undefined
+              && <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+                onClick={event => void startCorrection(conflict, event.currentTarget)}>{t.memoryCorrectFact}</button>}
           </article>)}
           {missingConflictCount > 0 && <p className="memory-conflict-missing">{t.memoryConflictMissing.replace('{count}', String(missingConflictCount))}</p>}
         </div>

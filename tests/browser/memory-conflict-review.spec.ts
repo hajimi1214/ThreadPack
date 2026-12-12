@@ -231,7 +231,8 @@ test('editing a conflicting user preference updates the original fact', async ({
   const conflictCards = dialog.locator('.memory-fact-list > .memory-fact');
   await expect(conflictCards).toHaveCount(2);
 
-  await dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`).locator('.memory-fact-actions')
+  const changedPreference = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
+  await changedPreference.locator('.memory-conflict-entry').filter({ hasText: keptStatement })
     .getByRole('button', { name: 'Correct fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
   await form.locator('textarea').nth(0).fill(keptStatement);
