@@ -1476,11 +1476,28 @@ test('the task workbench creates a reviewable task and shows its lifecycle and c
   await expect(task.locator('.memory-status')).toContainText('Needs review');
   await expect(workbench.getByRole('button', { name: 'Current tasks', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
+  const taskId = await task.getAttribute('data-fact-id');
+  if (!taskId) throw new Error('The reviewable task should expose its fact id.');
+  await task.locator('.memory-fact-actions').getByRole('button', { name: 'Update task', exact: true }).click();
+  const taskEditForm = memory.locator('.memory-form');
+  const updatedTaskStatement = 'Recheck the release bundle before handoff.';
+  await taskEditForm.locator('textarea').nth(0).fill(updatedTaskStatement);
+  await taskEditForm.locator('select').nth(1).selectOption('not-started');
+  await taskEditForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const updatedTask = memory.locator('.memory-fact.needs-review').filter({ hasText: updatedTaskStatement });
+  await expect(updatedTask).toHaveCount(1);
+  await expect(updatedTask).toHaveAttribute('data-fact-id', taskId);
+  await expect(memory.locator(`.memory-fact[data-fact-id="${taskId}"]`)).toHaveCount(1);
+  await expect(updatedTask.locator('.memory-task-progress')).toContainText('Not started');
+  await expect(updatedTask.locator('.memory-status')).toContainText('Needs review');
+  await expect(updatedTask.locator('.memory-conflict-details')).toHaveCount(0);
+
   await setupLocalProjectTrust(page, dialog);
-  await task.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
-  const confirmedTask = memory.locator('.memory-fact.confirmed').filter({ hasText: 'Verify the release bundle before handoff.' });
+  await updatedTask.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmedTask = memory.locator('.memory-fact.confirmed').filter({ hasText: updatedTaskStatement });
   await expect(confirmedTask).toBeVisible();
-  await expect(confirmedTask.locator('.memory-task-progress')).toContainText('In progress');
+  await expect(confirmedTask.locator('.memory-task-progress')).toContainText('Not started');
   await expect(confirmedTask).toContainText('Signed by this project’s local trusted key');
   await expect(confirmedTask).not.toContainText('authenticated client identity');
 

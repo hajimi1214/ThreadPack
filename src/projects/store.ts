@@ -2323,6 +2323,12 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       || input.clearExpiresAt && (input.origin !== 'user' || input.expiresAt !== undefined))
     || input.reconsiders !== undefined && (typeof input.reconsiders !== 'string' || !input.reconsiders || input.reconsiders.length > 200)
     || input.supersedes !== undefined && (typeof input.supersedes !== 'string' || !input.supersedes || input.supersedes.length > 200)
+    || input.updateTaskSource !== undefined && (input.origin !== 'user' || input.category !== 'task'
+      || input.reconsiders !== undefined || input.supersedes !== undefined || !isRecord(input.updateTaskSource)
+      || typeof input.updateTaskSource.factId !== 'string' || !input.updateTaskSource.factId.trim()
+      || input.updateTaskSource.factId.length > 200
+      || !Number.isSafeInteger(input.updateTaskSource.expectedRevision) || input.updateTaskSource.expectedRevision < 1
+      || !Number.isSafeInteger(input.updateTaskSource.expectedUpdatedAt) || input.updateTaskSource.expectedUpdatedAt < 0)
     || input.taskState !== undefined && !TASK_STATES.includes(input.taskState)
     || input.category !== 'task' && input.taskState !== undefined) {
     throw new Error('Enter a category, topic, statement, and up to five evidence entries.');
@@ -2406,6 +2412,43 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       && (previous.taskState ?? 'unclear') === (fact.taskState ?? 'unclear'));
     if (blockedDuplicate) {
       throw new Error(`This claim has a rejected or inactive terminal record in this project. Review that record or explicitly reconsider it (${blockedDuplicate.id}).`);
+    }
+    if (input.updateTaskSource) {
+      const source = input.updateTaskSource;
+      const current = projectFacts.find(previous => previous.id === source.factId);
+      if (!current || current.key !== `${projectId}\0${source.factId}` || current.id !== source.factId
+        || current.projectId !== projectId || current.category !== 'task' || current.origin !== 'user'
+        || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith) || current.conflictsWith.length
+        || (current.revision ?? 1) !== source.expectedRevision || current.updatedAt !== source.expectedUpdatedAt
+        || current.confirmationEventId !== undefined || current.confirmationTrust !== undefined
+        || current.confirmationProjectId !== undefined || current.confirmationVersion !== undefined
+        || current.confirmationRevocationEventId !== undefined) {
+        throw new Error('The task fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
+      }
+      const hasNewConflict = projectFacts.some(previous => previous.id !== current.id
+        && previous.category === 'task' && previous.normalizedTopic === fact.normalizedTopic
+        && !isTerminalMemoryStatus(previous.status)
+        && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
+          || previous.taskState !== fact.taskState));
+      if (hasNewConflict) throw new Error('The edited task would conflict with another active fact. Review that fact before saving.');
+      current.topic = fact.topic;
+      current.normalizedTopic = fact.normalizedTopic;
+      current.statement = fact.statement;
+      current.taskState = fact.taskState;
+      current.evidence = fact.evidence;
+      if (input.clearExpiresAt) {
+        delete current.expiresAt;
+        delete current.expiredAt;
+      } else if (input.expiresAt !== undefined) {
+        current.expiresAt = input.expiresAt;
+        delete current.expiredAt;
+      }
+      current.updatedAt = now;
+      current.revision = (current.revision ?? 1) + 1;
+      memory.put(current);
+      touchProject(project, now);
+      projects.put(project);
+      return current;
     }
     if (input.supersedes) {
       const previous = projectFacts.find(item => item.id === input.supersedes);

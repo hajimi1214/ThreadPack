@@ -242,6 +242,11 @@ export interface ProjectMemoryInput {
     expectedUpdatedAt: number;
     retainedEvidenceIds: string[];
   };
+  updateTaskSource?: {
+    factId: string;
+    expectedRevision: number;
+    expectedUpdatedAt: number;
+  };
   supersedes?: string;
   expiresAt?: number;
   clearExpiresAt?: boolean;
