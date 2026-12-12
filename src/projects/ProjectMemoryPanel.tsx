@@ -13,7 +13,7 @@ import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProje
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
-import { isTerminalMemoryStatus } from './memory-lifecycle';
+import { isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -1209,11 +1209,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     (currentEvidenceMessagePage + 1) * EVIDENCE_MESSAGE_PAGE_SIZE);
   const selectedEvidenceMessageOrdinal = evidenceMessage ? evidenceMessages.indexOf(evidenceMessage) + 1 : 0;
   const selectedEvidenceMessageIsVisible = visibleEvidenceMessages.some(({ message }) => message.id === evidenceMessageId);
-  const updateReviewSourceEligible = evidenceSourceFact?.origin === 'user'
-    && evidenceSourceFact.status === 'needs-review' && !evidenceSourceFact.confirmationEventId
-    && (evidenceSourceFact.confirmationTrust === undefined || evidenceSourceFact.confirmationTrust === 'inactive')
-    && evidenceSourceFact.confirmationProjectId === undefined
-    && evidenceSourceFact.confirmationVersion === undefined && evidenceSourceFact.confirmationRevocationEventId === undefined;
+  const updateReviewSourceEligible = evidenceSourceFact !== null && isEligibleForInPlaceReviewUpdate(evidenceSourceFact);
   useEffect(() => {
     if (!evidenceMessagesReady) return;
     setEvidenceMessagePage(current => current.scopeKey === evidenceScopeKey && current.query === messageSearch
@@ -2208,9 +2204,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
             {(conflict.status === 'confirmed' || conflict.confirmationTrust === 'revoked') && <small>{confirmationTrustLabel(conflict, t)}</small>}
             {isTerminalMemoryStatus(conflict.status) && <small>{lifecycleTrustLabel(conflict, t)}</small>}
             <button className="text-button" type="button" onClick={() => showTimelineFact(conflict.id)}>{t.memoryTimelineViewFact}</button>
-            {conflict.origin === 'user' && conflict.status === 'needs-review' && !conflict.confirmationEventId
-              && conflict.confirmationTrust === undefined && conflict.confirmationProjectId === undefined
-              && conflict.confirmationVersion === undefined && conflict.confirmationRevocationEventId === undefined
+            {isEligibleForInPlaceReviewUpdate(conflict)
               && <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
                 onClick={event => void startCorrection(conflict, event.currentTarget)}>{t.memoryCorrectFact}</button>}
           </article>)}

@@ -8,7 +8,7 @@ import {
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
-import { canReviewMemoryStatusTransition, isTerminalMemoryStatus, normalizeMemoryClaimText } from './memory-lifecycle';
+import { canReviewMemoryStatusTransition, isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus, normalizeMemoryClaimText } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2417,12 +2417,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       const source = input.updateReviewSource;
       const current = projectFacts.find(previous => previous.id === source.factId);
       if (!current || current.key !== `${projectId}\0${source.factId}` || current.id !== source.factId
-        || current.projectId !== projectId || current.category !== input.category || current.origin !== 'user'
-        || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith)
+        || current.projectId !== projectId || current.category !== input.category || !Array.isArray(current.conflictsWith)
         || (current.revision ?? 1) !== source.expectedRevision || current.updatedAt !== source.expectedUpdatedAt
-        || current.confirmationEventId !== undefined || current.confirmationTrust !== undefined
-        || current.confirmationProjectId !== undefined || current.confirmationVersion !== undefined
-        || current.confirmationRevocationEventId !== undefined) {
+        || !isEligibleForInPlaceReviewUpdate(current)) {
         throw new Error('The review fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
       }
       const nextConflicts = projectFacts.filter(previous => previous.id !== current.id

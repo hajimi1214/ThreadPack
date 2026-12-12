@@ -6,6 +6,7 @@ import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint 
 import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
+import { isEligibleForInPlaceReviewUpdate } from '../src/projects/memory-lifecycle';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
@@ -90,6 +91,24 @@ test('project update review notes are trimmed and blank notes become absent', ()
   assert.equal(normalizeProjectUpdateReviewNote(''), undefined);
   assert.equal(normalizeProjectUpdateReviewNote(' \t\n '), undefined);
   assert.equal(normalizeProjectUpdateReviewNote('  Please verify this source.  '), 'Please verify this source.');
+});
+
+test('in-place review updates accept only unauthenticated user review facts without confirmation metadata', () => {
+  const source = fact({ id: 'review-source', topic: 'Runtime', statement: 'Keep the service local.', status: 'needs-review' });
+  assert.equal(isEligibleForInPlaceReviewUpdate(source), true);
+  assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, confirmationTrust: 'inactive' }), true);
+
+  for (const confirmationTrust of ['authenticated', 'legacy-unverified', 'invalid', 'revoked'] as const) {
+    assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, confirmationTrust }), false);
+  }
+  for (const metadata of [
+    { confirmationEventId: 'event' }, { confirmationProjectId: 'source-project' },
+    { confirmationVersion: 1 }, { confirmationRevocationEventId: 'revoke-event' },
+  ]) {
+    assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, ...metadata }), false);
+  }
+  assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, origin: 'ai' }), false);
+  assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, status: 'confirmed' }), false);
 });
 
 test('project update review notes accept the limit and reject overlong values', () => {
