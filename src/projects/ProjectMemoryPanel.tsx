@@ -1418,6 +1418,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         restoreFactFormFocus.current = false;
         setBrowseQuery(''); setBrowseCategory(savedFact.category); setBrowseStatus('all'); setBrowseTaskState('all');
         setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
+        setRecordWorkbenchCategory(recordWorkbenchCategory === savedFact.category ? recordWorkbenchCategory : null);
+        setRecordWorkbenchView('current');
         setBrowsePageSelection(null);
         setFocusFactId(savedFact.id);
       } else if (isReconsideration) {
