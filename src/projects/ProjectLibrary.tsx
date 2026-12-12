@@ -2047,7 +2047,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function downloadTaskClaimHistory() {
-    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    if (taskClaimSyncing || !selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimExport({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: visibleTaskClaims,
       scope: taskClaimsFullHistory ? 'full' : 'recent', filteredView: taskClaimsFilteredView,
@@ -2062,7 +2062,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function downloadTaskClaimHistoryMarkdown() {
-    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    if (taskClaimSyncing || !selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimMarkdown({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: visibleTaskClaims,
       scope: taskClaimsFullHistory ? 'full' : 'recent', filteredView: taskClaimsFilteredView,
@@ -2077,7 +2077,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   async function copyTaskClaimHistoryMarkdown() {
-    if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
+    if (taskClaimSyncing || !selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const scope = { projectId: selectedProject.id, generation: selectionGeneration };
     const read = taskClaimsRecord;
     const readGeneration = taskClaimsRequestRef.current;
