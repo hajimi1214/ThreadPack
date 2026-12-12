@@ -17,7 +17,7 @@ import { isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus, REJECTED_TOPI
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
-import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
+import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, saveAISuggestionBatch, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
 import { buildDecisionRegisterExport } from './decision-register-export';
@@ -1806,29 +1806,26 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (!proposals.length) throw new Error(t.memoryAINoSuggestions);
       if (aiUserCancelled.current) return;
       setAiPhase('saving');
-      let saveFailed = false;
-      let saveFailure: unknown;
-      for (const proposal of proposals) {
-        if (aiUserCancelled.current || !isOperationCurrent()) return;
-        try {
+      const batchSave = await saveAISuggestionBatch(proposals, async proposal => {
           await createProjectMemoryFact(project.id, {
             ...proposal, origin: 'ai', status: 'proposed',
             evidence: proposal.evidence.map(item => ({ kind: 'conversation', reference: '', ...item })),
           });
-        } catch (value) {
-          saveFailed = true;
-          saveFailure = value;
-          break;
+      }, () => isOperationCurrent() && !aiUserCancelled.current);
+      savedCount = batchSave.savedCount;
+      if (batchSave.cancelled || !isOperationCurrent() || aiUserCancelled.current) return;
+      if ((batchSave.failed || batchSave.skippedRejectedCount > 0) && savedCount === 0) {
+        const skipped = batchSave.skippedRejectedCount;
+        if (batchSave.failed) {
+          const failure = diagnosticMessage(batchSave.failure, t.memorySaveFailed);
+          setError(skipped > 0 ? `${failure} ${t.memoryAISkippedRejected.replace('{count}', String(skipped))}` : failure);
+        } else {
+          setError(t.memoryAISkippedRejected.replace('{count}', String(skipped)));
         }
-        savedCount++;
+        return;
       }
-      if (saveFailed) {
+      if (batchSave.failed) {
         if (!isOperationCurrent() || aiUserCancelled.current) return;
-        if (savedCount === 0) {
-          setError(saveFailure instanceof Error && saveFailure.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED
-            ? t.memoryRejectedTopicReconsiderationRequired : diagnosticMessage(saveFailure, t.memorySaveFailed));
-          return;
-        }
         const refreshedSequence = await refreshMemory();
         if (refreshedSequence === null || refreshedSequence !== memoryReadSequence.current
           || operationScopeKey !== memoryReadScopeRef.current || aiUserCancelled.current) return;
@@ -1836,7 +1833,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         try { await onChanged(); } catch { /* Keep the partial-save result visible if project metadata refresh fails. */ }
         if (!isOperationCurrent() || aiUserCancelled.current) return;
         setPartialAISaveResult({ count: savedCount, projectId: project.id, reloadKey });
-        setError(t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(savedCount)));
+        setError(`${t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(savedCount))}${batchSave.skippedRejectedCount
+          ? ` ${t.memoryAISkippedRejected.replace('{count}', new Intl.NumberFormat(lang).format(batchSave.skippedRejectedCount))}` : ''}`);
+        return;
+      }
+      if (batchSave.skippedRejectedCount > 0) {
+        if (!isOperationCurrent()) return;
+        const refreshedSequence = await refreshMemory();
+        if (refreshedSequence === null || refreshedSequence !== memoryReadSequence.current
+          || operationScopeKey !== memoryReadScopeRef.current || aiUserCancelled.current) return;
+        operationScope = refreshedSequence;
+        try { await onChanged(); } catch { /* Keep the saved suggestions visible if project metadata refresh fails. */ }
+        if (!isOperationCurrent() || aiUserCancelled.current) return;
+        setPartialAISaveResult({ count: savedCount, projectId: project.id, reloadKey });
+        setError(`${t.memoryAISaved.replace('{count}', new Intl.NumberFormat(lang).format(savedCount))} ${t.memoryAISkippedRejected.replace('{count}',
+          new Intl.NumberFormat(lang).format(batchSave.skippedRejectedCount))}`);
         return;
       }
       if (!isOperationCurrent()) return;
@@ -1866,6 +1877,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     && evidenceSourceHealthRead.staleFactIds.has(fact.id);
   const missingEvidenceSource = (fact: ProjectMemoryFact) => evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'ready'
     && evidenceSourceHealthRead.missingSourceFactIds.has(fact.id);
+
+  const savedProposalCount = partialAISaveResult
+    ? new Intl.NumberFormat(lang).format(partialAISaveResult.count) : '';
+  const showSavedProposalAction = partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
+    && (error.startsWith(t.memoryAISavedPartial.replace('{count}', savedProposalCount))
+      || error.startsWith(t.memoryAISaved.replace('{count}', savedProposalCount)));
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading">
@@ -1965,8 +1982,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       disabled={evidenceControlsBusy || memoryDataReadFailed || !memoryReadReady}
       onClick={() => { setReconsidersId(rejectedTopicFactId); setReplacesId(''); showTimelineFact(rejectedTopicFactId);
         setRejectedTopicFactId(''); setError(''); }}>{t.memoryReconsiderFact}</button>}
-    {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
-      && error === t.memoryAISavedPartial.replace('{count}', new Intl.NumberFormat(lang).format(partialAISaveResult.count))
+    {showSavedProposalAction
       && <button type="button" className="button secondary small" onClick={showSavedAIProposals}>{t.memoryAIShowSavedProposals}</button>}
     {error === t.memoryAISourceReadFailed && <button type="button" className="button secondary small"
       disabled={aiSessionChoiceRead.loading || aiBusy} onClick={() => { setError(''); aiSessionChoiceRead.retry(); }}>{t.projectSessionRetry}</button>}

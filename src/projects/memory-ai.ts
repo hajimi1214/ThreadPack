@@ -1,4 +1,5 @@
 import type { MemoryCategory } from './memory-types';
+import { REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import type { ProjectSessionChoicePage } from './store';
 
 export interface AIEvidenceMessage {
@@ -22,6 +23,36 @@ export interface AISuggestedFact {
   topic: string;
   statement: string;
   evidence: AIEvidenceCitation[];
+}
+
+export interface AISuggestionBatchSaveResult {
+  savedCount: number;
+  skippedRejectedCount: number;
+  cancelled: boolean;
+  failed: boolean;
+  failure?: unknown;
+}
+
+export async function saveAISuggestionBatch(proposals: readonly AISuggestedFact[],
+  save: (proposal: AISuggestedFact) => Promise<unknown>, isCurrent: () => boolean): Promise<AISuggestionBatchSaveResult> {
+  let savedCount = 0;
+  let skippedRejectedCount = 0;
+  for (const proposal of proposals) {
+    if (!isCurrent()) return { savedCount, skippedRejectedCount, cancelled: true, failed: false };
+    try {
+      await save(proposal);
+      savedCount++;
+    } catch (failure) {
+      if (failure instanceof Error && failure.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED) {
+        skippedRejectedCount++;
+        continue;
+      }
+      return { savedCount, skippedRejectedCount, cancelled: false, failed: true, failure };
+    }
+  }
+  return isCurrent()
+    ? { savedCount, skippedRejectedCount, cancelled: false, failed: false }
+    : { savedCount, skippedRejectedCount, cancelled: true, failed: false };
 }
 
 export function findMissingSelectedSessionIds(selectedIds: readonly string[], page?: ProjectSessionChoicePage): string[] {
