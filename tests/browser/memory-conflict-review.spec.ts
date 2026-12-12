@@ -240,6 +240,7 @@ test('editing a conflicting user preference updates the original fact', async ({
     .getByRole('button', { name: 'Correct fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
   await expect(form.locator('textarea').nth(0)).toHaveValue(changedStatement);
+  await expect(form.getByRole('combobox', { name: 'Category', exact: true })).toBeDisabled();
   await form.locator('textarea').nth(0).fill(keptStatement);
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(form).toHaveCount(0, { timeout: 30_000 });
@@ -247,6 +248,7 @@ test('editing a conflicting user preference updates the original fact', async ({
   const updatedFact = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
   await expect(updatedFact).toContainText(keptStatement);
   await expect(updatedFact).toHaveClass(/needs-review/);
+  await expect(updatedFact.locator('.memory-conflict-details')).toHaveCount(0);
   await expect(dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`)).toHaveCount(1);
   await expect(dialog.locator(`.memory-fact[data-fact-id="${keptFactId}"]`)).toContainText(keptStatement);
   await expect(conflictFilter).not.toBeChecked();
