@@ -3,6 +3,14 @@ import { test } from 'node:test';
 import { buildDecisionRegisterExport } from '../src/projects/decision-register-export';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
+interface DecisionExportRecord {
+  id: string;
+  lifecycle: string;
+  supersededBy?: string;
+  reconsiders?: string;
+  expiresAt?: number;
+}
+
 function fact(overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
   return {
     key: 'project\0decision', id: 'decision', projectId: 'project', normalizedTopic: 'release',
@@ -45,12 +53,16 @@ test('decision register export preserves optional reconsideration links', () => 
     fact({ id: 'unlinked', status: 'needs-review', updatedAt: 50 }),
   ] }));
 
-  const decisions = new Map(exported.decisions.map((decision: { id: string }) => [decision.id, decision]));
+  const decisions = new Map<string, DecisionExportRecord>(
+    exported.decisions.map((decision: DecisionExportRecord) => [decision.id, decision] as const),
+  );
   assert.equal(decisions.get('prior')?.supersededBy, 'replacement');
   assert.equal(decisions.get('replacement')?.reconsiders, 'prior');
   assert.equal(decisions.get('prior')?.lifecycle, 'history');
   assert.equal(decisions.get('replacement')?.lifecycle, 'current');
   assert.equal(decisions.get('replacement')?.expiresAt, 12345);
-  assert.equal('reconsiders' in decisions.get('unlinked'), false);
-  assert.equal('expiresAt' in decisions.get('unlinked'), false);
+  const unlinkedDecision = decisions.get('unlinked');
+  assert.ok(unlinkedDecision);
+  assert.equal('reconsiders' in unlinkedDecision, false);
+  assert.equal('expiresAt' in unlinkedDecision, false);
 });
