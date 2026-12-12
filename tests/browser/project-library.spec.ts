@@ -70,6 +70,46 @@ test('creating a project with the current conversation saves and selects that pr
   await expect(savedSession.locator('.project-session-copy small')).toContainText(/·\s*1\s*·\s*Version 1\s*·/);
 });
 
+test('a created project stays visible and selected when the follow-up project-list read fails', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  const projectName = 'Created before refresh failure';
+  await dialog.getByLabel('Project name', { exact: true }).fill(projectName);
+  await page.evaluate(() => {
+    const originalGetAll = IDBObjectStore.prototype.getAll;
+    const originalAdd = IDBObjectStore.prototype.add;
+    let failProjectListRead = false;
+    IDBObjectStore.prototype.add = function (...args: Parameters<IDBObjectStore['add']>) {
+      const request = originalAdd.apply(this, args);
+      if (this.name === 'projects' && this.transaction.mode === 'readwrite') {
+        request.addEventListener('success', () => { failProjectListRead = true; }, { once: true });
+      }
+      return request;
+    };
+    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
+      if (failProjectListRead && this.name === 'projects' && this.transaction.mode === 'readonly') {
+        failProjectListRead = false;
+        IDBObjectStore.prototype.getAll = originalGetAll;
+        IDBObjectStore.prototype.add = originalAdd;
+        throw new DOMException('Synthetic post-create project-list read failure.', 'UnknownError');
+      }
+      return originalGetAll.apply(this, args);
+    };
+  });
+
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const createdProject = dialog.locator('.project-list-item').filter({ hasText: projectName });
+  await expect(createdProject).toBeVisible();
+  await expect(createdProject).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
+  await expect(dialog.getByRole('alert')).toContainText('The project was created and remains selected, but the follow-up refresh did not complete.');
+
+  await dialog.getByTestId('project-create-refresh-retry').click();
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  await expect(dialog.getByTestId('project-create-refresh-retry')).toHaveCount(0);
+  await expect(dialog.locator('.project-list-item').filter({ hasText: projectName })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a failed initial project-list read does not offer first-project setup and can be retried', async ({ page }) => {
   await page.goto('/');
   let dialog = await openProjects(page);

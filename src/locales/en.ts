@@ -151,6 +151,7 @@ const en = {
   projectCreated: 'Project created.',
   projectCreateWithCurrentConversation: 'Create project and save current conversation', projectCreatedWithSession: 'Project and current conversation saved.',
   projectCreatedSessionSaveFailed: 'The project was created, but the current conversation could not be saved. The new project is selected; use Save current conversation to retry.',
+  projectCreatedRefreshFailed: 'The project was created and remains selected, but the follow-up refresh did not complete. Retry to confirm the latest project state.',
   projectStorageError: 'Local project storage is unavailable. Check browser storage settings and try again.',
   projectUpdated: 'Updated', projectStatus: 'Current status', projectImportantNotes: 'Important records',
   projectSaveDetails: 'Save project details', projectDetailsSaved: 'Project details saved.', projectDetailsConflict: 'This project changed in another tab. Your unsaved edits were not saved.', projectDetailsConflictFields: 'Both tabs changed {fields}. Keeping your draft will replace the current values of those fields with your local edits.', projectDetailsLoadLatest: 'Reload latest project details', projectDetailsKeepDraft: 'Keep locally edited fields and use the latest values for fields you did not edit', projectDetailsRebased: 'Non-conflicting changes from another tab were applied. Your local edits were kept.',

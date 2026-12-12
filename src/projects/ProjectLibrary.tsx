@@ -191,6 +191,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectsReadFailed, setProjectsReadFailed] = useState(false);
+  const [createdProjectRefreshRetryId, setCreatedProjectRefreshRetryId] = useState('');
   const projectsReadSequence = useRef(0);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectSelectionAnnouncement, setProjectSelectionAnnouncement] = useState('');
@@ -1489,6 +1490,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setSessionReadVersion(value => value + 1);
   }
 
+  function retryCreatedProjectRefresh() {
+    const projectId = createdProjectRefreshRetryId;
+    if (!projectId || busy) return;
+    setBusy('create-refresh');
+    void refreshProjects(projectId).then(() => {
+      setCreatedProjectRefreshRetryId('');
+    }).catch(() => {
+      // Keep the saved project visible and leave the retry available.
+    }).finally(() => setBusy(''));
+  }
+
   function selectProject(projectId: string) {
     if (busy || projectId === selectedProjectId) return;
     const project = projects.find(item => item.id === projectId);
@@ -1507,6 +1519,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const sessionSnapshot = withCurrentSession && activeSession
         ? await readActiveSession(activeSession.conversationId) : undefined;
       const project = await createProject(newName, initialDetails);
+      setCreatedProjectRefreshRetryId('');
+      setProjects(current => [project, ...current.filter(item => item.id !== project.id)]);
+      setArchivedProjects(current => current.filter(item => item.id !== project.id));
+      updateSelectedProject(project.id);
+      setProjectReload(value => value + 1);
       setNewName('');
       setNewSummary('');
       setNewImportantNotes('');
@@ -1516,13 +1533,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         try {
           await saveProjectSession(project.id, sessionSnapshot);
         } catch {
-          await refreshProjects(project.id).catch(() => {});
+          try {
+            await refreshProjects(project.id);
+            setCreatedProjectRefreshRetryId('');
+          } catch {
+            setCreatedProjectRefreshRetryId(project.id);
+          }
           notify(t.projectCreated);
           setError(t.projectCreatedSessionSaveFailed);
           return;
         }
       }
-      await refreshProjects(project.id);
+      try {
+        await refreshProjects(project.id);
+        setCreatedProjectRefreshRetryId('');
+      } catch {
+        setCreatedProjectRefreshRetryId(project.id);
+        notify(sessionSnapshot ? t.projectCreatedWithSession : t.projectCreated);
+        return;
+      }
       notify(sessionSnapshot ? t.projectCreatedWithSession : t.projectCreated);
     });
   }
@@ -2427,6 +2456,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
+    {createdProjectRefreshRetryId && <div className="project-error project-create-refresh-error" role="alert">
+      <p>{t.projectCreatedRefreshFailed}</p>
+      <button type="button" className="button secondary small" data-testid="project-create-refresh-retry"
+        disabled={!!busy} onClick={retryCreatedProjectRefresh}>{t.projectSessionRetry}</button>
+    </div>}
     {inactiveRestoreCheckpoints !== null && inactiveRestoreCheckpoints.length > 0 && <section className="project-backup-restore" aria-label={t.projectRestoreCheckpointTitle} aria-busy={restoreCheckpointBusy}>
       <div><h3>{t.projectRestoreCheckpointTitle}</h3><p>{t.projectRestoreCheckpointDescription}</p></div>
       <ul>{inactiveRestoreCheckpoints.map(checkpoint => <li key={checkpoint.projectId}>
