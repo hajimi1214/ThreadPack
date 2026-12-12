@@ -760,6 +760,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
   }
 
+  function clearMemoryBrowseFilters(restoreSearchFocus = false) {
+    setBrowseQuery(''); setBrowseCategory(recordWorkbenchCategory ?? 'all'); setBrowseStatus('all'); setBrowseTaskState('all');
+    setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setBrowsePageSelection(null);
+    if (restoreSearchFocus) requestAnimationFrame(() => browseSearchInput.current?.focus());
+  }
+
   function openTaskWorkbench() {
     setBrowseQuery(''); setBrowseCategory('task'); setBrowseStatus('all'); setBrowseTaskState('all');
     setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false); setRecordWorkbenchCategory('task');
@@ -2067,7 +2073,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <div className="memory-browse-mode">
         <label className="memory-browse-conflicts"><input ref={conflictFilterInput} type="checkbox" checked={browseConflictsOnly}
           onChange={event => event.target.checked ? showConflictReview() : showAllMemories()} /><span>{t.memoryBrowseConflictsOnly}</span></label>
-        {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={() => showAllMemories(true)}>{t.memoryBrowseAll}</button>}
+        {hasActiveMemoryBrowseFilters && <button className="text-button" onClick={() => clearMemoryBrowseFilters(true)}>{t.clearFilters}</button>}
       </div>
       <label className="memory-browse-search"><span>{t.memoryBrowseSearch}</span><input ref={browseSearchInput} type="search" maxLength={1000} value={browseQuery} placeholder={t.memoryBrowseSearchPlaceholder} onChange={event => setBrowseQuery(event.target.value)} onKeyDown={event => {
         if (event.key === 'Escape' && browseQuery) { event.preventDefault(); event.stopPropagation(); setBrowseQuery(''); setBrowsePageSelection(null); }
