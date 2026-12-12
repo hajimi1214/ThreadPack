@@ -1388,6 +1388,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       resetFactForm();
       await refreshMemory();
       if (savedFact.category === 'task') {
+        restoreFactFormFocus.current = false;
         setBrowseQuery(''); setBrowseCategory('task'); setBrowseStatus('all'); setBrowseTaskState('all');
         setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
         setRecordWorkbenchCategory('task');
