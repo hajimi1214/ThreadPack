@@ -611,6 +611,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const currentBrowsePage = Math.min(requestedBrowsePage, browsePageCount - 1);
   const visibleBrowseFacts = visibleMemoryFacts.slice(currentBrowsePage * MEMORY_BROWSE_PAGE_SIZE,
     (currentBrowsePage + 1) * MEMORY_BROWSE_PAGE_SIZE);
+  const memoryReadReady = factsReadScope === memoryReadScopeKey && !memoryDataReadFailed
+    && memoryReadFailureScope !== memoryReadScopeKey;
+  const recordWorkbenchFiltersActive = !!browseQuery.trim() || browseStatus !== 'all' || browseTaskState !== 'all'
+    || browseEvidenceVersion !== 'all' || browseConflictsOnly;
+  const recordWorkbenchEmpty = !!recordWorkbenchCategory && memoryReadReady && !workbenchFactCount
+    && !recordWorkbenchFiltersActive;
+  const recordWorkbenchOtherViewHasFacts = !!recordWorkbenchCategory && projectedFacts.some(fact =>
+    fact.category === recordWorkbenchCategory
+    && isRecordWorkbenchHistory(fact, recordWorkbenchCategory) !== (recordWorkbenchView === 'history'));
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -1817,6 +1826,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           </option>)}
         </select>
       </label>}
+      {recordWorkbenchEmpty && <div className="project-empty memory-browse-empty">
+        <p role="status">{recordWorkbenchCategory === 'task'
+          ? recordWorkbenchView === 'current' ? t.projectTaskWorkbenchCurrentEmpty : t.projectTaskWorkbenchHistoryEmpty
+          : recordWorkbenchView === 'current' ? t.projectDecisionRegisterCurrentEmpty : t.projectDecisionRegisterHistoryEmpty}</p>
+        {recordWorkbenchView === 'current' && !createOpen && <button type="button" className="button secondary small"
+          disabled={!!working} onClick={recordWorkbenchCategory === 'task' ? addTaskFromWorkbench : addDecisionFromRegister}>
+          <Plus size={14} />{t.projectRecordWorkbenchEmptyAdd}
+        </button>}
+        {(recordWorkbenchView === 'history' || recordWorkbenchOtherViewHasFacts) && <button type="button" className="text-button"
+          onClick={() => { setRecordWorkbenchView(recordWorkbenchView === 'current' ? 'history' : 'current'); setBrowsePageSelection(null); }}>
+          {t.projectRecordWorkbenchOtherView.replace('{view}', recordWorkbenchCategory === 'task'
+            ? recordWorkbenchView === 'current' ? t.projectTaskWorkbenchHistory : t.projectTaskWorkbenchCurrent
+            : recordWorkbenchView === 'current' ? t.projectDecisionRegisterHistory : t.projectDecisionRegisterCurrent)}
+        </button>}
+      </div>}
     </section>}
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
     {partialAISaveResult?.projectId === project.id && partialAISaveResult.reloadKey === reloadKey
@@ -1960,7 +1984,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={evidenceControlsBusy || memoryDataReadFailed || !evidenceCanSave || !!reconsidersId || !trustReadyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
-    {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
+    {!recordWorkbenchCategory && !facts.length && memoryReadReady && <p className="project-empty">{t.projectMemoryEmpty}</p>}
     <details className="memory-timeline">
       <summary>{t.memoryTimelineTitle}</summary>
       <p>{t.memoryTimelineHint}</p>
@@ -2018,7 +2042,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         .replace('{shown}', new Intl.NumberFormat(lang).format(visibleBrowseFacts.length))
         .replace('{total}', new Intl.NumberFormat(lang).format(visibleMemoryFacts.length))}</p>}
     </section>}
-    {!browseEvidenceVersionUnavailable && !visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty" role={browseConflictsOnly ? 'status' : undefined}>
+    {memoryReadReady && !recordWorkbenchEmpty && !browseEvidenceVersionUnavailable && !visibleMemoryFacts.length
+      && (!!facts.length || !!recordWorkbenchCategory) && <p className="project-empty memory-browse-empty" role={browseConflictsOnly || recordWorkbenchCategory ? 'status' : undefined}>
       {browseConflictsOnly && !conflictingFacts.length ? t.memoryConflictQueueEmpty : t.memoryBrowseEmpty}
     </p>}
     <div className="memory-fact-list">{!browseEvidenceVersionUnavailable && visibleBrowseFacts.map(fact => {
