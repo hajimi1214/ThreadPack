@@ -337,6 +337,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupImportHeading = useRef<HTMLHeadingElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const taskClaimSyncing = busy === 'task-claim-create' || busy === 'task-claim-renew' || busy === 'task-claim-release';
   const projectDetailsBaselineForSelected = selectedProject && projectDetailsBaselineProjectId.current === selectedProject.id
     ? projectDetailsBaseline.current : null;
   const projectDetailsChanged = !!projectDetailsBaselineForSelected
@@ -2654,13 +2655,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p>{t.projectTaskClaimBoundary}</p>
           <button className="button secondary small" type="button" disabled={!!busy}
             onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
-          <button className="button secondary small" type="button" onClick={downloadTaskClaimHistory}>
+          <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={downloadTaskClaimHistory}>
             <ArrowDownToLine size={13} />{t.projectTaskClaimsDownload}
           </button>
-          <button className="button secondary small" type="button" onClick={downloadTaskClaimHistoryMarkdown}>
+          <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={downloadTaskClaimHistoryMarkdown}>
             <ArrowDownToLine size={13} />{t.projectTaskClaimsDownloadMarkdown}
           </button>
-          <button className="button secondary small" type="button" onClick={() => void copyTaskClaimHistoryMarkdown()}>
+          <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={() => void copyTaskClaimHistoryMarkdown()}>
             <Clipboard size={13} />{t.projectTaskClaimsCopyMarkdown}
           </button>
           <div role="group" aria-label={t.projectTaskClaimsView}>
