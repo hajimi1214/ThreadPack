@@ -24,6 +24,7 @@ import { buildDecisionRegisterExport } from './decision-register-export';
 import { buildDecisionRegisterMarkdown } from './decision-register-markdown';
 import { buildTaskRegisterExport } from './task-register-export';
 import { buildTaskRegisterMarkdown } from './task-register-markdown';
+import { projectRegisterFilename } from './register-filename';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
@@ -1452,7 +1453,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = 'threadpack-decisions.json';
+    anchor.href = url; anchor.download = projectRegisterFilename(project.id, project.name, 'decisions', 'json');
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     notifyWhileMounted(t.projectDecisionRegisterDownloaded);
@@ -1465,7 +1466,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = 'threadpack-decisions.md';
+    anchor.href = url; anchor.download = projectRegisterFilename(project.id, project.name, 'decisions', 'md');
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     notifyWhileMounted(t.projectDecisionRegisterDownloaded);
@@ -1478,7 +1479,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = 'threadpack-tasks.json';
+    anchor.href = url; anchor.download = projectRegisterFilename(project.id, project.name, 'tasks', 'json');
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     notifyWhileMounted(t.projectTaskWorkbenchDownloaded);
@@ -1491,7 +1492,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = 'threadpack-tasks.md';
+    anchor.href = url; anchor.download = projectRegisterFilename(project.id, project.name, 'tasks', 'md');
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     notifyWhileMounted(t.projectTaskWorkbenchDownloaded);
