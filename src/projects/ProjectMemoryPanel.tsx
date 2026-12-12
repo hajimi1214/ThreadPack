@@ -1410,7 +1410,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         setFocusFactId(savedFact.id);
       }
       await onChanged();
-      notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
+      notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed
+        : updateReviewSource ? t.memoryReviewFactUpdated : t.memorySavedReview);
     } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
     finally { setWorking(''); }
   }

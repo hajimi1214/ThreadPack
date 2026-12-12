@@ -379,7 +379,7 @@ const ja: Record<TranslationKey, string> = {
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし', memoryUpdateTask: 'タスクを更新',
   memorySaveConfirmed: '確認して保存', memorySaveReview: '確認待ちで保存', memorySavedConfirmed: '確認済みの事実を保存しました。',
-  memorySavedReview: '事実を確認待ちで保存しました。', memoryStatusConfirmed: 'ユーザーが確認済み', memoryStatusProposed: 'AI の提案 · 未確認',
+  memorySavedReview: '事実を確認待ちで保存しました。', memoryReviewFactUpdated: '既存の事実を確認待ちとして更新しました。', memoryStatusConfirmed: 'ユーザーが確認済み', memoryStatusProposed: 'AI の提案 · 未確認',
   memoryStatusNeedsReview: '確認が必要', memoryStatusRejected: '却下', memoryStatusSuperseded: '置き換え済み',
   memoryStatusExpired: '期限切れ', memoryStatusRevoked: '撤回済み', memoryRevokeFact: '撤回', memoryRevokeFactConfirmPrompt: 'この確認を取り消しますか？事実はプロジェクト履歴に残ります。', memoryRevokeFactConfirm: '確認を取り消す',
   memoryStatusHistory: 'ステータス履歴（{count}）', memoryStatusHistoryHint: '記録されたステータス変更を表示します。ステータスの変更だけでは事実が独立して検証されたことを示しません。', memoryStatusHistoryTimeUnavailable: '日時を利用できません', memoryStatusHistoryProjectedExpiry: '有効期限から投影された状態', memoryStatusHistorySignedEvent: 'ステータスイベントはこのプロジェクトのローカル鍵で認証済みです', memoryStatusHistoryUnverifiedEvent: 'このデバイスではステータスイベントを認証していません',

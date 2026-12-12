@@ -377,7 +377,7 @@ const en = {
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact', memoryUpdateTask: 'Update task',
   memorySaveConfirmed: 'Confirm and save', memorySaveReview: 'Save for review', memorySavedConfirmed: 'Confirmed fact saved.',
-  memorySavedReview: 'Fact saved for review.', memoryStatusConfirmed: 'Confirmed by user', memoryStatusProposed: 'AI proposal · not confirmed',
+  memorySavedReview: 'Fact saved for review.', memoryReviewFactUpdated: 'Existing fact updated for review.', memoryStatusConfirmed: 'Confirmed by user', memoryStatusProposed: 'AI proposal · not confirmed',
   memoryStatusNeedsReview: 'Needs review', memoryStatusRejected: 'Rejected', memoryStatusSuperseded: 'Superseded',
   memoryStatusExpired: 'Expired', memoryStatusRevoked: 'Revoked', memoryRevokeFact: 'Revoke', memoryRevokeFactConfirmPrompt: 'Revoke this confirmation? The fact will remain in project history.', memoryRevokeFactConfirm: 'Confirm revocation',
   memoryStatusHistory: 'Status history ({count})', memoryStatusHistoryHint: 'This history shows recorded status changes. Status changes do not independently verify the claim.', memoryStatusHistoryTimeUnavailable: 'Date unavailable', memoryStatusHistoryProjectedExpiry: 'Projected from the expiration date', memoryStatusHistorySignedEvent: 'Status event authenticated by this local project key', memoryStatusHistoryUnverifiedEvent: 'Status event is not authenticated on this device',

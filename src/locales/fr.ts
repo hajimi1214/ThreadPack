@@ -489,7 +489,7 @@ const fr: Record<TranslationKey, string> = {
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement', memoryUpdateTask: 'Mettre à jour la tâche',
   memorySaveConfirmed: 'Confirmer et enregistrer', memorySaveReview: 'Enregistrer à vérifier', memorySavedConfirmed: 'Fait confirmé enregistré.',
-  memorySavedReview: 'Fait enregistré pour vérification.', memoryStatusConfirmed: 'Confirmé par l’utilisateur', memoryStatusProposed: 'Proposition IA · non confirmée',
+  memorySavedReview: 'Fait enregistré pour vérification.', memoryReviewFactUpdated: 'Fait existant mis à jour pour vérification.', memoryStatusConfirmed: 'Confirmé par l’utilisateur', memoryStatusProposed: 'Proposition IA · non confirmée',
   memoryStatusNeedsReview: 'À vérifier', memoryStatusRejected: 'Rejeté', memoryStatusSuperseded: 'Remplacé',
   memoryStatusExpired: 'Expiré', memoryStatusRevoked: 'Révoqué', memoryRevokeFact: 'Révoquer', memoryRevokeFactConfirmPrompt: 'Révoquer cette confirmation ? Le fait restera dans l’historique du projet.', memoryRevokeFactConfirm: 'Confirmer la révocation',
   memoryStatusHistory: 'Historique des statuts ({count})', memoryStatusHistoryHint: 'Cet historique montre les changements de statut enregistrés. Ces changements ne vérifient pas le fait de manière indépendante.', memoryStatusHistoryTimeUnavailable: 'Date indisponible', memoryStatusHistoryProjectedExpiry: 'Statut projeté depuis la date d’expiration', memoryStatusHistorySignedEvent: 'Événement de statut authentifié par la clé locale du projet', memoryStatusHistoryUnverifiedEvent: 'Événement de statut non authentifié sur cet appareil',

@@ -194,6 +194,7 @@ test('correcting a conflicting review decision updates the same fact and clears 
   const form = dialog.locator('.memory-form');
   await form.locator('textarea').nth(0).fill(keptStatement);
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Existing fact updated for review.');
   await expect(form).toHaveCount(0, { timeout: 30_000 });
 
   const updatedFact = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
