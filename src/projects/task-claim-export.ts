@@ -8,6 +8,18 @@ export interface TaskClaimExportInput {
   exportedAt?: number;
 }
 
+export function taskClaimHistoryFilename(projectId: string, extension: 'json' | 'md', taskFilter?: string): string {
+  const projectPrefix = projectId.slice(0, 8);
+  if (!taskFilter) return `threadpack-task-claims-${projectPrefix}.${extension}`;
+
+  const readableId = taskFilter.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'task';
+  let hash = 14695981039346656037n;
+  for (let index = 0; index < taskFilter.length; index += 1) {
+    hash = BigInt.asUintN(64, (hash ^ BigInt(taskFilter.charCodeAt(index))) * 1099511628211n);
+  }
+  return `threadpack-task-claims-${projectPrefix}-task-${readableId}-${hash.toString(16).padStart(16, '0')}.${extension}`;
+}
+
 export function buildTaskClaimExport({ project, claims, scope, taskFilter, exportedAt = Date.now() }: TaskClaimExportInput): string {
   const records = claims.filter(claim => claim.projectId === project.id)
     .sort((first, second) => second.claimedAt - first.claimedAt || first.eventId.localeCompare(second.eventId))

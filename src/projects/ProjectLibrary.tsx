@@ -22,7 +22,7 @@ import { createSupportReport } from './support-report';
 import type { ProjectDiagnosticReport } from './support-report';
 import { backupFilenameProjectName } from './backup-filename';
 import { readBrowserStorageDiagnostics } from './browser-storage-diagnostics';
-import { buildTaskClaimExport } from './task-claim-export';
+import { buildTaskClaimExport, taskClaimHistoryFilename } from './task-claim-export';
 import { buildTaskClaimMarkdown } from './task-claim-markdown';
 import EvidenceSourceViewer from './EvidenceSourceViewer';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
@@ -1963,7 +1963,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `threadpack-task-claims-${selectedProject.id.slice(0, 8)}.json`;
+    anchor.download = taskClaimHistoryFilename(selectedProject.id, 'json', taskClaimsTaskId || undefined);
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
@@ -1977,7 +1977,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `threadpack-task-claims-${selectedProject.id.slice(0, 8)}.md`;
+    anchor.download = taskClaimHistoryFilename(selectedProject.id, 'md', taskClaimsTaskId || undefined);
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }

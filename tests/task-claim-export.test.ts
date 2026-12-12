@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildTaskClaimExport } from '../src/projects/task-claim-export';
+import { buildTaskClaimExport, taskClaimHistoryFilename } from '../src/projects/task-claim-export';
 import type { ProjectTaskClaim } from '../src/projects/memory-types';
 
 function claim(overrides: Partial<ProjectTaskClaim> = {}): ProjectTaskClaim {
@@ -38,6 +38,18 @@ test('task claim export retains an active task filter, including when it has no 
   assert.equal(Object.hasOwn(unfiltered, 'taskFilter'), false);
   assert.equal(emptyFiltered.taskFilter, 'task-with-no-claims');
   assert.deepEqual(emptyFiltered.claims, []);
+});
+
+test('task-filtered claim export filenames identify a task without exposing unsafe path characters', () => {
+  const unfiltered = taskClaimHistoryFilename('project-1234', 'json');
+  const filtered = taskClaimHistoryFilename('project-1234', 'json', 'task/alpha');
+  const otherTask = taskClaimHistoryFilename('project-1234', 'json', 'task\\alpha');
+  const unsafe = taskClaimHistoryFilename('project-1234', 'md', '../secret\nname');
+
+  assert.equal(unfiltered, 'threadpack-task-claims-project-.json');
+  assert.match(filtered, /^threadpack-task-claims-project--task-task-alpha-[0-9a-f]{16}\.json$/);
+  assert.notEqual(filtered, otherTask);
+  assert.doesNotMatch(unsafe, /[/\\\x00-\x1f\x7f]/);
 });
 
 test('task claim export uses an allowlist, states the trust boundary and serializes deterministically', () => {
