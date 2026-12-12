@@ -490,6 +490,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const recordWorkbenchCategoryRef = useRef(recordWorkbenchCategory);
   recordWorkbenchCategoryRef.current = recordWorkbenchCategory;
   const [recordWorkbenchView, setRecordWorkbenchView] = useState<'current' | 'history'>('current');
+  const recordWorkbenchCopyScopeRef = useRef('');
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
@@ -612,6 +613,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     conflictingFacts, evidenceSourceHealthReady, evidenceSourceHealthRead, lang, projectedFacts, recordWorkbenchCategory, recordWorkbenchView]);
   const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
     browseTaskState, browseEvidenceVersion, browseConflictsOnly);
+  recordWorkbenchCopyScopeRef.current = JSON.stringify([browseScopeKey, recordWorkbenchCategory, recordWorkbenchView]);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
   const hasActiveMemoryBrowseFilters = hasMemoryBrowseFilters || browseConflictsOnly;
   const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
@@ -1537,10 +1539,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const category = recordWorkbenchCategory;
     if ((category !== 'task' && category !== 'decision') || working || refreshing || memoryDataReadFailed) return;
     const projectId = project.id;
+    const copyScope = recordWorkbenchCopyScopeRef.current;
     const contents = category === 'decision'
       ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() })
       : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() });
-    const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category;
+    const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category
+      && (category !== 'decision' || recordWorkbenchCopyScopeRef.current === copyScope);
     try {
       await navigator.clipboard.writeText(contents);
       if (isCurrent()) notifyWhileMounted(t.projectRegisterMarkdownCopied);
