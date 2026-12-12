@@ -48,6 +48,7 @@ export default function McpConnectionLogPanel({ t, lang }: Props) {
     if (!file) return;
 
     const currentVersion = ++selectionVersion.current;
+    setView({ state: 'idle' });
     setDownloadFeedback(null);
     setCopyFeedback(null);
     if (file.size > MAX_MCP_CONNECTION_LOG_VIEW_BYTES) {

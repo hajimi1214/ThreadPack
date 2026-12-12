@@ -2458,13 +2458,10 @@ test('MCP activity panel localizes and summarizes a selected log without exposin
 
   await fileInput.setInputFiles({ name: 'broken.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(`${log.slice(0, -1)}{"truncated":`) });
   await expect(result).toContainText('This is not a complete, supported ThreadPack MCP log.');
-  await expect(result).toContainText('Tool call observed');
-  await expect(result).toContainText('private-log-name.jsonl');
-  await expect(englishPanel.getByRole('button', { name: 'Download sanitized activity summary', exact: true })).toBeEnabled();
-  await expect(englishPanel.getByRole('button', { name: 'Copy sanitized activity summary JSON', exact: true })).toBeEnabled();
-  const retainedSummaryDownload = page.waitForEvent('download');
-  await englishPanel.getByRole('button', { name: 'Download sanitized activity summary', exact: true }).click();
-  expect((await retainedSummaryDownload).suggestedFilename()).toBe('threadpack-mcp-activity-summary.json');
+  await expect(result).not.toContainText('Tool call observed');
+  await expect(result).not.toContainText('private-log-name.jsonl');
+  await expect(englishPanel.getByRole('button', { name: 'Download sanitized activity summary', exact: true })).toHaveCount(0);
+  await expect(englishPanel.getByRole('button', { name: 'Copy sanitized activity summary JSON', exact: true })).toHaveCount(0);
   await expect(result).not.toContainText('private-query-sentinel');
 
   await fileInput.setInputFiles({ name: 'empty.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.alloc(0) });
