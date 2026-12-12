@@ -33,4 +33,5 @@ test('a dismissed post-import setup guide can be reopened from Help at the same 
   await expect(guide).toBeVisible();
   await expect(guide).toContainText('Step 2 of 3');
   await expect(guide).toContainText('Create a project');
+  await expect(guide.locator('.first-run-wizard-steps [aria-current="step"]')).toBeFocused();
 });

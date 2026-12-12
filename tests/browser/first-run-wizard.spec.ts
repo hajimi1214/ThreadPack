@@ -32,6 +32,7 @@ test('first-run guide walks through setup and stays dismissed after reload', asy
   await projects.getByRole('button', { name: 'Close', exact: true }).click();
   await guide.getByRole('button', { name: 'Finish guide', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
+  await expect(page.locator('#main-content')).toBeFocused();
   await page.reload();
   await expect(page.getByRole('region', { name: 'Get started with ThreadPack' })).toHaveCount(0);
   const storageBeforeReopen = await page.evaluate(() => Object.fromEntries(
