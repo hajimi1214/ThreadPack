@@ -491,6 +491,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   recordWorkbenchCategoryRef.current = recordWorkbenchCategory;
   const [recordWorkbenchView, setRecordWorkbenchView] = useState<'current' | 'history'>('current');
   const recordWorkbenchCopyScopeRef = useRef('');
+  const [recordWorkbenchCopyFallback, setRecordWorkbenchCopyFallback] = useState<{ scopeKey: string; text: string } | null>(null);
+  const recordWorkbenchCopyOutput = useRef<HTMLTextAreaElement>(null);
   const [browsePageSelection, setBrowsePageSelection] = useState<{ scopeKey: string; page: number } | null>(null);
   const [partialAISaveResult, setPartialAISaveResult] = useState<{ count: number; projectId: string; reloadKey: number } | null>(null);
   const conflictFilterInput = useRef<HTMLInputElement>(null);
@@ -613,7 +615,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     conflictingFacts, evidenceSourceHealthReady, evidenceSourceHealthRead, lang, projectedFacts, recordWorkbenchCategory, recordWorkbenchView]);
   const browseScopeKey = memoryBrowseScopeKey(project.id, lang, browseQuery, browseCategory, browseStatus,
     browseTaskState, browseEvidenceVersion, browseConflictsOnly);
-  recordWorkbenchCopyScopeRef.current = JSON.stringify([browseScopeKey, recordWorkbenchCategory, recordWorkbenchView]);
+  const recordWorkbenchCopyScope = JSON.stringify([browseScopeKey, recordWorkbenchCategory, recordWorkbenchView,
+    reloadKey, memoryReadSequence.current]);
+  recordWorkbenchCopyScopeRef.current = recordWorkbenchCopyScope;
+  useLayoutEffect(() => {
+    setRecordWorkbenchCopyFallback(null);
+  }, [recordWorkbenchCopyScope]);
+  useLayoutEffect(() => {
+    if (recordWorkbenchCopyFallback?.scopeKey !== recordWorkbenchCopyScope) return;
+    recordWorkbenchCopyOutput.current?.focus({ preventScroll: true });
+    recordWorkbenchCopyOutput.current?.select();
+  }, [recordWorkbenchCopyFallback, recordWorkbenchCopyScope]);
   const browsePageCount = Math.max(1, Math.ceil(visibleMemoryFacts.length / MEMORY_BROWSE_PAGE_SIZE));
   const hasActiveMemoryBrowseFilters = hasMemoryBrowseFilters || browseConflictsOnly;
   const requestedBrowsePage = browsePageSelection?.scopeKey === browseScopeKey ? browsePageSelection.page : 0;
@@ -1554,13 +1566,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     const contents = category === 'decision'
       ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, scope, exportedAt: Date.now() })
       : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, scope, exportedAt: Date.now() });
-    const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category
+    const isCurrent = () => panelMounted.current && projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category
       && recordWorkbenchCopyScopeRef.current === copyScope;
     try {
       await navigator.clipboard.writeText(contents);
-      if (isCurrent()) notifyWhileMounted(t.projectRegisterMarkdownCopied);
+      if (isCurrent()) {
+        setRecordWorkbenchCopyFallback(null);
+        notifyWhileMounted(t.projectRegisterMarkdownCopied);
+      }
     } catch {
-      if (isCurrent()) notifyWhileMounted(t.clipboardError, 'error');
+      if (isCurrent()) setRecordWorkbenchCopyFallback({ scopeKey: copyScope, text: contents });
     }
   }
 
@@ -1872,6 +1887,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         disabled={!!working || refreshing || memoryDataReadFailed} onClick={() => void copyRecordWorkbenchMarkdown()}>
         <Clipboard size={13} />{t.projectRegisterMarkdownCopy}
       </button>}
+      {recordWorkbenchCopyFallback?.scopeKey === recordWorkbenchCopyScope && <>
+        <p role="status">{t.mcpSetupManualCopyHint}</p>
+        <textarea ref={recordWorkbenchCopyOutput} className="memory-context-output"
+          aria-label={t.projectRegisterMarkdownCopy} readOnly value={recordWorkbenchCopyFallback.text} />
+      </>}
       {recordWorkbenchCategory === 'task' && canCoordinateTaskClaims && <label className="project-task-claim-duration">
         <span>{t.projectTaskClaimDuration}</span>
         <select aria-label={t.projectTaskClaimDuration} value={taskClaimLeaseSeconds}
