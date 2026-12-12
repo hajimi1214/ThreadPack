@@ -1,4 +1,5 @@
 import type { ProjectMemoryFact } from './memory-types';
+import { isTerminalMemoryStatus } from './memory-lifecycle';
 
 export interface DecisionRegisterExportInput {
   project: { id: string; name: string };
@@ -13,12 +14,14 @@ export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.
       id: fact.id,
       topic: fact.topic,
       statement: fact.statement,
+      lifecycle: isTerminalMemoryStatus(fact.status) ? 'history' : 'current',
       status: fact.status,
       origin: fact.origin,
       confirmationTrust: fact.confirmationTrust ?? null,
       lifecycleTrust: fact.lifecycleTrust ?? null,
       createdAt: fact.createdAt,
       updatedAt: fact.updatedAt,
+      ...(fact.expiresAt !== undefined ? { expiresAt: fact.expiresAt } : {}),
       statusHistory: fact.statusHistory?.length
         ? fact.statusHistory.map(({ status, changedAt }) => ({ status, changedAt }))
         : [{ status: fact.status, changedAt: fact.createdAt }],

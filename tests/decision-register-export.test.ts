@@ -25,6 +25,7 @@ test('decision register export includes current and terminal decisions with trus
   assert.equal(exported.format, 'threadpack-decision-register');
   assert.equal(exported.exportedAt, 99);
   assert.equal(exported.decisions.length, 1);
+  assert.equal(exported.decisions[0].lifecycle, 'history');
   assert.equal(exported.decisions[0].status, 'superseded');
   assert.deepEqual(exported.decisions[0].statusHistory, [
     { status: 'needs-review', changedAt: 10 }, { status: 'confirmed', changedAt: 20 }, { status: 'superseded', changedAt: 30 },
@@ -40,12 +41,16 @@ test('decision register export includes current and terminal decisions with trus
 test('decision register export preserves optional reconsideration links', () => {
   const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [
     fact({ id: 'prior', supersededBy: 'replacement' }),
-    fact({ id: 'replacement', status: 'needs-review', reconsiders: 'prior', updatedAt: 40 }),
+    fact({ id: 'replacement', status: 'needs-review', reconsiders: 'prior', updatedAt: 40, expiresAt: 12345 }),
     fact({ id: 'unlinked', status: 'needs-review', updatedAt: 50 }),
   ] }));
 
   const decisions = new Map(exported.decisions.map((decision: { id: string }) => [decision.id, decision]));
   assert.equal(decisions.get('prior')?.supersededBy, 'replacement');
   assert.equal(decisions.get('replacement')?.reconsiders, 'prior');
+  assert.equal(decisions.get('prior')?.lifecycle, 'history');
+  assert.equal(decisions.get('replacement')?.lifecycle, 'current');
+  assert.equal(decisions.get('replacement')?.expiresAt, 12345);
   assert.equal('reconsiders' in decisions.get('unlinked'), false);
+  assert.equal('expiresAt' in decisions.get('unlinked'), false);
 });
