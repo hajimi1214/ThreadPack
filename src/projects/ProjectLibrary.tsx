@@ -2691,10 +2691,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <p role="alert" data-testid="project-task-claims-failed">{t.projectTaskClaimsLoadFailed}</p>
           <button className="button secondary small" data-testid="project-task-claims-retry" disabled={!!busy} onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectSessionRetry}</button>
         </section>}
-        {taskClaimsRecord?.phase === 'ready' && <section className={`project-update-list${taskClaimsTaskId ? ' project-task-claim-focus' : ''}`} aria-label={t.projectTaskCoordination}>
+        {taskClaimsRecord?.phase === 'ready' && <section className={`project-update-list${taskClaimsTaskId ? ' project-task-claim-focus' : ''}`} aria-label={t.projectTaskCoordination} aria-busy={taskClaimSyncing}>
           <h4 ref={taskClaimsHeadingRef} tabIndex={-1}>{t.projectTaskCoordination}</h4>
           <button className="button secondary small" type="button" onClick={openTaskWorkbench}>{t.projectTaskWorkbenchOpen}</button>
           <p>{t.projectTaskClaimBoundary}</p>
+          {taskClaimSyncing && <p role="status" data-testid="project-task-claims-updating">{t.projectTaskClaimsUpdating}</p>}
           <button className="button secondary small" type="button" disabled={!!busy}
             onClick={retryCoordinationRead}><RefreshCw size={13} />{t.projectTaskClaimsRefresh}</button>
           <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={downloadTaskClaimHistory}>
