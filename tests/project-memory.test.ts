@@ -6,7 +6,7 @@ import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint 
 import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
-import { findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate } from '../src/projects/memory-lifecycle';
+import { findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate, memoryReconsiderationTarget } from '../src/projects/memory-lifecycle';
 import { utf8ByteLength } from '../src/projects/limits';
 import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, inactiveProjectRestoreCheckpoint, normalizeProjectUpdateReviewNote, preflightProjectBackup, PROJECT_BACKUP_UNSUPPORTED_VERSION_CODE, PROJECT_UPDATE_REVIEW_NOTE_MAX_LENGTH, readProjectBackupMemoryPreviewEntry, reopenRejectedProposalRecord, reviewProjectUpdateProposal, visibleProjectTaskClaimEvents } from '../src/projects/store';
@@ -96,6 +96,13 @@ test('rejected topics block different claims unless their matching record is exp
   assert.strictEqual(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region'), rejected);
   assert.equal(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region', rejected.id), undefined);
   assert.strictEqual(findRejectedTopicForReconsideration(sameTopicFacts, 'project', 'decision', 'deployment region', 'another-id'), rejected);
+  const ordinaryDraft = fact({ id: 'ordinary-draft', category: 'decision', topic: 'Deployment region', normalizedTopic: 'deployment region',
+    statement: 'Another deployment proposal.', status: 'needs-review' });
+  const reconsideredDraft = fact({ ...ordinaryDraft, id: 'reconsidered-draft', reconsiders: rejected.id });
+  assert.strictEqual(findRejectedTopicForReconsideration([...sameTopicFacts, ordinaryDraft], 'project', 'decision',
+    'deployment region', memoryReconsiderationTarget([...sameTopicFacts, ordinaryDraft], undefined, ordinaryDraft.id)), rejected);
+  assert.equal(findRejectedTopicForReconsideration([...sameTopicFacts, reconsideredDraft], 'project', 'decision',
+    'deployment region', memoryReconsiderationTarget([...sameTopicFacts, reconsideredDraft], undefined, reconsideredDraft.id)), undefined);
 
   assert.equal(findRejectedTopicForReconsideration([
     fact({ id: 'other-topic', category: 'decision', topic: 'Storage policy', normalizedTopic: 'storage policy',

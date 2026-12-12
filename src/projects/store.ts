@@ -2407,8 +2407,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         throw new Error('The selected historical fact is not available for reconsideration.');
       }
     }
-    if (!input.updateReviewSource
-      && findRejectedTopicForReconsideration(projectFacts, projectId, input.category, normalizedTopic, reconsidersId)) {
+    if (findRejectedTopicForReconsideration(projectFacts, projectId, input.category, normalizedTopic, reconsidersId)) {
       throw new Error(REJECTED_TOPIC_RECONSIDERATION_REQUIRED);
     }
     const normalizedClaim = normalizeMemoryClaimText(fact.statement);
