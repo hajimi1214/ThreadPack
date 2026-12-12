@@ -2253,6 +2253,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await expect(dialog.locator('.memory-fact')).toHaveCount(1);
 
   const reconsiderButton = original.getByRole('button', { name: 'Reconsider as a new review item', exact: true });
+  await dialog.locator('.memory-browse').getByRole('combobox').nth(1).selectOption('rejected');
   await reconsiderButton.focus();
   await reconsiderButton.press('Enter');
   const reconsiderForm = dialog.locator('.memory-form');
@@ -2267,11 +2268,13 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The release transport must use HTTPS only.' });
+  await expect(reconsidered).toBeFocused();
   await expect(reconsidered).toContainText('Needs review');
   await expect(reconsidered).not.toContainText('Signed by this project’s local trusted key');
   const reconsideredId = await reconsidered.getAttribute('data-fact-id');
   expect(reconsideredId).toBeTruthy();
-  await reconsidered.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  await original.getByRole('button', { name: /^Continue review draft/ }).click();
+  await expect(reconsiderForm.locator('textarea').nth(0)).toHaveValue('The release transport must use HTTPS only.');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(reconsiderForm).toHaveCount(0);
   await expect(dialog.locator('.memory-fact')).toHaveCount(2);
@@ -2359,6 +2362,15 @@ test('rejected claims stay terminal until the user creates a linked review candi
     await expect(importedReconsidered).toContainText('Needs review');
     await expect(importedReconsidered).toContainText(
       'Reconsiders a terminal historical record · Constraints · Release transport · Rejected');
+    const importedDraftId = await importedReconsidered.getAttribute('data-fact-id');
+    await importedRejected.getByRole('button', { name: /^Continue review draft/ }).click();
+    const restoredDraftForm = restoredDialog.locator('.memory-form');
+    await expect(restoredDraftForm.locator('textarea').nth(0)).toHaveValue('The release transport must use HTTPS only.');
+    await restoredDraftForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+    await expect(restoredDraftForm).toHaveCount(0);
+    await expect(restoredDialog.locator('.memory-fact')).toHaveCount(2);
+    await expect(importedReconsidered).toHaveAttribute('data-fact-id', importedDraftId!);
+    await expect(importedRejected).toContainText('Rejected');
     await page.setViewportSize({ width: 360, height: 800 });
     const timelineBounds = await importedRejected.locator('details.memory-status-history').evaluate(element => {
       const bounds = element.getBoundingClientRect();

@@ -13,7 +13,8 @@ import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProje
 import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-binding';
 import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
-import { isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
+import { findReconsiderationReviewDrafts, isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus,
+  REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -2212,6 +2213,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const supersededFact = fact.supersedes ? projectedFacts.find(candidate => candidate.id === fact.supersedes) : undefined;
       const supersedingFact = fact.supersededBy ? projectedFacts.find(candidate => candidate.id === fact.supersededBy) : undefined;
       const reconsideredFact = fact.reconsiders ? projectedFacts.find(candidate => candidate.id === fact.reconsiders) : undefined;
+      const reconsiderationReviewDrafts = findReconsiderationReviewDrafts(projectedFacts, fact);
       const taskEligible = fact.category === 'task' && fact.status === 'confirmed' && fact.conflictsWith.length === 0
         && fact.taskState !== 'done' && fact.taskState !== 'blocked';
       const activeTaskClaim = taskClaims.find(claim => claim.taskId === fact.id
@@ -2265,6 +2267,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       </details>}
       {fact.supersedes && linkedFact(t.memorySupersedes, supersededFact)}
       {fact.supersededBy && linkedFact(t.memorySupersededBy, supersedingFact)}
+      {reconsiderationReviewDrafts.map(draft => <div className="memory-fact-actions" key={`reconsideration-review-${draft.id}`}>
+        <small>{memoryCategoryLabel(draft.category, t)} · {draft.topic}</small>
+        <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+          aria-label={`${t.memoryContinueReviewDraft} · ${draft.topic}`}
+          onClick={event => void startCorrection(draft, event.currentTarget)}>{t.memoryContinueReviewDraft}</button>
+      </div>)}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
         {evidence.commit && <small>{t.memoryCommit}: {evidence.commit}</small>}

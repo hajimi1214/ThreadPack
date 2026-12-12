@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, memoryReconsiderationTarget,
-  normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+  findReconsiderationReviewDrafts, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import type { ProjectMemoryFact } from '../src/projects/memory-types';
+
+function memoryFact(id: string, overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
+  return {
+    key: `project\0${id}`, id, projectId: 'project', normalizedTopic: 'retention', category: 'decision',
+    topic: 'Retention', statement: `Statement for ${id}.`, origin: 'user', status: 'needs-review', evidence: [],
+    conflictsWith: [], createdAt: 1, updatedAt: 1, ...overrides,
+  };
+}
 
 test('in-place edits preserve the explicit reconsideration link while new drafts do not inherit it', () => {
   const facts = [{ id: 'rejected', reconsiders: undefined }, { id: 'candidate', reconsiders: 'rejected' }];
@@ -18,6 +27,26 @@ test('terminal memory statuses cannot re-enter the active lifecycle', () => {
     assert.equal(canReviewMemoryStatusTransition(terminal, 'needs-review'), false);
     assert.equal(canReviewMemoryStatusTransition(terminal, terminal), false);
   }
+});
+
+test('reconsideration resumes only matching user review drafts for a terminal source', () => {
+  const source = memoryFact('rejected-source', { status: 'rejected' });
+  const draft = memoryFact('linked-review-draft', { reconsiders: source.id });
+  const ineligible = [
+    memoryFact('other-project', { projectId: 'other-project', key: 'other-project\0other-project', reconsiders: source.id }),
+    memoryFact('client-claim', { origin: 'ai', reconsiders: source.id }),
+    memoryFact('terminal-draft', { status: 'rejected', reconsiders: source.id }),
+    memoryFact('confirmed-draft', { status: 'confirmed', reconsiders: source.id }),
+    memoryFact('authenticated-draft', { confirmationEventId: 'confirmation-1', reconsiders: source.id }),
+  ];
+  const originalRecords = structuredClone([source, draft, ...ineligible]);
+
+  const matches = findReconsiderationReviewDrafts([source, draft, ...ineligible], source);
+  assert.equal(matches.length, 1);
+  assert.strictEqual(matches[0], draft);
+  assert.equal(matches[0].id, 'linked-review-draft');
+  assert.deepEqual([source, draft, ...ineligible], originalRecords);
+  assert.deepEqual(findReconsiderationReviewDrafts([source, draft], draft), []);
 });
 
 test('review transitions permit only explicit user review actions', () => {

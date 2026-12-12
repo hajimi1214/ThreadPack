@@ -17,6 +17,13 @@ export function memoryReconsiderationTarget(facts: readonly Pick<ProjectMemoryFa
     ? facts.find(fact => fact.id === updateReviewSourceId)?.reconsiders : undefined);
 }
 
+export function findReconsiderationReviewDrafts(facts: readonly ProjectMemoryFact[],
+  source: ProjectMemoryFact): ProjectMemoryFact[] {
+  if (!isTerminalMemoryStatus(source.status)) return [];
+  return facts.filter(fact => fact.projectId === source.projectId && fact.reconsiders === source.id
+    && isEligibleForInPlaceReviewUpdate(fact));
+}
+
 export function isTerminalMemoryStatus(status: MemoryStatus): boolean {
   return TERMINAL_MEMORY_STATUSES.includes(status);
 }
