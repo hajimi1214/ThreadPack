@@ -1484,7 +1484,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function downloadDecisionRegister() {
     if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildDecisionRegisterExport({
-      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+      project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1497,7 +1497,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   function downloadDecisionRegisterMarkdown() {
     if (recordWorkbenchCategory !== 'decision' || working || refreshing || memoryDataReadFailed) return;
     const contents = buildDecisionRegisterMarkdown({
-      project: { id: project.id, name: project.name }, facts: projectedFacts, exportedAt: Date.now(),
+      project: { id: project.id, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1538,7 +1538,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     if ((category !== 'task' && category !== 'decision') || working || refreshing || memoryDataReadFailed) return;
     const projectId = project.id;
     const contents = category === 'decision'
-      ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() })
+      ? buildDecisionRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: visibleMemoryFacts, exportedAt: Date.now() })
       : buildTaskRegisterMarkdown({ project: { id: projectId, name: project.name }, facts: projectedFacts, exportedAt: Date.now() });
     const isCurrent = () => projectIdRef.current === projectId && recordWorkbenchCategoryRef.current === category;
     try {
