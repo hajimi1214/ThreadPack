@@ -1375,6 +1375,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setTaskState('done');
   }
 
+  function startTaskBlocking(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
+    void startCorrection(fact, trigger);
+    setTaskState('blocked');
+  }
+
   function startTaskReopening(fact: ProjectMemoryFact, trigger: HTMLButtonElement) {
     void startCorrection(fact, trigger);
     setTaskState('in-progress');
@@ -2167,6 +2172,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         && !fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
           <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
             onClick={event => startTaskReopening(fact, event.currentTarget)}>{t.projectTaskWorkbenchResumeTask}</button>
+        </div>}
+      {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
+        && fact.status === 'confirmed' && fact.taskState !== 'done' && fact.taskState !== 'blocked'
+        && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && fact.conflictsWith.length === 0
+        && !fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
+          <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+            onClick={event => startTaskBlocking(fact, event.currentTarget)}>{t.projectTaskWorkbenchBlockTask}</button>
         </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {fact.category === 'task' && recordWorkbenchCategory === 'task' && recordWorkbenchView === 'current'
