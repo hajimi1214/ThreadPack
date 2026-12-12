@@ -799,6 +799,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setFocusFactId(factId);
   }
 
+  function linkedFact(relation: string, fact: ProjectMemoryFact | undefined) {
+    if (!fact) return <small>{relation} · {t.memoryLinkedFactUnavailable}</small>;
+    const label = `${relation} · ${memoryCategoryLabel(fact.category, t)} · ${fact.topic} · ${memoryStatusLabel(fact.status, t)}`;
+    return <small>{label} <button type="button" className="text-button" aria-label={`${t.memoryTimelineViewFact} · ${label}`}
+      onClick={() => showTimelineFact(fact.id)}>{t.memoryTimelineViewFact}</button></small>;
+  }
+
   useEffect(() => {
     if (!taskFocusRequest || taskFocusRequest.projectId !== project.id
       || !facts.some(fact => fact.id === taskFocusRequest.taskId && fact.category === 'task')) return;
@@ -2108,12 +2115,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           {missingConflictCount > 0 && <p className="memory-conflict-missing">{t.memoryConflictMissing.replace('{count}', String(missingConflictCount))}</p>}
         </div>
       </details>}
-      {fact.supersedes && <small>{t.memorySupersedes} · {supersededFact
-        ? `${memoryCategoryLabel(supersededFact.category, t)} · ${supersededFact.topic} · ${memoryStatusLabel(supersededFact.status, t)}`
-        : t.memoryLinkedFactUnavailable}</small>}
-      {fact.supersededBy && <small>{t.memorySupersededBy} · {supersedingFact
-        ? `${memoryCategoryLabel(supersedingFact.category, t)} · ${supersedingFact.topic} · ${memoryStatusLabel(supersedingFact.status, t)}`
-        : t.memoryLinkedFactUnavailable}</small>}
+      {fact.supersedes && linkedFact(t.memorySupersedes, supersededFact)}
+      {fact.supersededBy && linkedFact(t.memorySupersededBy, supersedingFact)}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
         <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
         {evidence.commit && <small>{t.memoryCommit}: {evidence.commit}</small>}
@@ -2219,9 +2222,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={event => startReconsideration(fact, event.currentTarget)}>{t.memoryReconsiderFact}</button>
       </div>}
-      {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {reconsideredFact
-        ? `${memoryCategoryLabel(reconsideredFact.category, t)} · ${reconsideredFact.topic} · ${memoryStatusLabel(reconsideredFact.status, t)}`
-        : t.memoryLinkedFactUnavailable}</small>}
+      {fact.reconsiders && linkedFact(t.memoryReconsideredFrom, reconsideredFact)}
       {fact.expiresAt && <small>{t.memoryExpiresAt} · <time dateTime={new Date(fact.expiresAt).toISOString()}>{memoryDateFormatter.format(fact.expiresAt)}</time></small>}
     </article>;
     })}</div>

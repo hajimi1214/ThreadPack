@@ -2546,6 +2546,12 @@ test('superseded facts retain signed history and can only return through an expl
   await expect(replacement).toContainText('Supersedes · Constraints · Deployment boundary · Superseded');
   await expect(reconsidered).toContainText(
     'Reconsiders a terminal historical record · Constraints · Deployment boundary · Superseded');
+  await reconsidered.getByRole('button', { name: /^View fact · Reconsiders/ }).click();
+  await expect(superseded).toBeFocused();
+  await superseded.getByRole('button', { name: /^View fact · Superseded by/ }).click();
+  await expect(replacement).toBeFocused();
+  await replacement.getByRole('button', { name: /^View fact · Supersedes/ }).click();
+  await expect(superseded).toBeFocused();
   const relationLocales = [
     { label: 'English', supersededBy: 'Superseded by', supersedes: 'Supersedes', reconsiders: 'Reconsiders a terminal historical record' },
     { label: '简体中文', supersededBy: '已由以下事实替代', supersedes: '替代', reconsiders: '重新考虑一条已终结的历史记录' },
