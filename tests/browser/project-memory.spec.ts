@@ -2020,6 +2020,8 @@ test('project memory browse filters combine task progress, lifecycle, category a
   await expect(browse.getByRole('status')).toHaveText('Showing 1 of 3 entries.');
   await expect(dialog.locator('.memory-fact-list')).toContainText('Deployment checklist');
   await expect(dialog.locator('.memory-fact-list')).not.toContainText('Migration test');
+  const deploymentTaskId = await dialog.locator('.memory-fact-list .memory-fact').getAttribute('data-fact-id');
+  expect(deploymentTaskId).toBeTruthy();
   await progress.selectOption('blocked');
   await expect(dialog.locator('.memory-fact-list')).toContainText('Migration test');
   await expect(dialog.locator('.memory-fact-list')).not.toContainText('Deployment checklist');
@@ -2037,6 +2039,9 @@ test('project memory browse filters combine task progress, lifecycle, category a
   await expect(dialog.locator('.memory-fact-list')).not.toContainText('Reply style');
   await search.fill('concise');
   await expect(dialog.locator('.memory-fact-list')).toContainText('Reply style');
+  await search.fill(deploymentTaskId!);
+  await expect(dialog.locator('.memory-fact-list .memory-fact')).toHaveCount(1);
+  await expect(dialog.locator('.memory-fact-list')).toContainText('Deployment checklist');
 
   const locales = [
     { label: 'English', dialog: 'Local project library', title: 'Browse project memory', search: 'Search memories', category: 'Memory type', status: 'Lifecycle status', progress: 'Task progress' },

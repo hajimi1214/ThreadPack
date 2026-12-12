@@ -599,7 +599,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (browseEvidenceVersion === 'older' && (!evidenceSourceHealthReady || !evidenceSourceHealthRead.staleFactIds.has(fact.id))) return false;
       if (!normalizedQuery) return true;
       const evidenceText = fact.evidence.flatMap(evidence => [evidence.reference, evidence.quote, evidence.commit ?? '', evidence.command ?? '']).join('\n');
-      const searchableText = `${fact.topic}\n${fact.statement}\n${evidenceText}`.normalize('NFKC').toLocaleLowerCase(lang);
+      const searchableText = `${fact.id}\n${fact.topic}\n${fact.statement}\n${evidenceText}`.normalize('NFKC').toLocaleLowerCase(lang);
       return searchableText.includes(normalizedQuery);
     });
   }, [browseCategory, browseConflictsOnly, browseEvidenceVersion, browseQuery, browseStatus, browseTaskState,
