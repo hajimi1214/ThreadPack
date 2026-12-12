@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,16 +118,48 @@ export function startCandidateServer(root, port = 0) {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export function candidateBrowserLaunch(url, platform = process.platform) {
+  const target = new URL(url);
+  if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1' || !target.port
+    || target.username || target.password || target.pathname !== '/' || target.search || target.hash) {
+    throw new Error('Candidate browser launch must use its local loopback address.');
+  }
+  if (platform === 'win32') return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', target.href] };
+  if (platform === 'darwin') return { command: 'open', args: [target.href] };
+  if (platform === 'linux') return { command: 'xdg-open', args: [target.href] };
+  throw new Error('Automatic browser launch is unavailable on this platform.');
+}
+
+function openCandidateBrowser(url) {
+  const reportFailure = () => console.error(`Could not open a browser automatically. Open this address manually: ${url}`);
   try {
-    const root = new URL('.', import.meta.url);
-    const { url } = await startCandidateServer(fileURLToPath(root), 4173);
-    console.log(`ThreadPack candidate: ${url}`);
-    console.log('Press Ctrl+C to stop.');
-  } catch (error) {
-    console.error(error?.code === 'EADDRINUSE'
-      ? 'Port 4173 is already in use. Close the existing ThreadPack server, then rerun this command and use the same address: http://127.0.0.1:4173/.'
-      : 'Could not start the local candidate server. Run it from a complete candidate package.');
-    process.exitCode = 1;
+    const { command, args } = candidateBrowserLaunch(url);
+    const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('error', reportFailure);
+    child.once('exit', code => { if (code !== 0) reportFailure(); });
+    child.unref();
+  } catch {
+    reportFailure();
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const openBrowser = process.argv.slice(2).includes('--open');
+  if (process.argv.slice(2).some(argument => argument !== '--open')) {
+    console.error('Usage: node serve-candidate.mjs [--open]');
+    process.exitCode = 2;
+  } else {
+    try {
+      const root = new URL('.', import.meta.url);
+      const { url } = await startCandidateServer(fileURLToPath(root), 4173);
+      console.log(`ThreadPack candidate: ${url}`);
+      if (openBrowser) openCandidateBrowser(url);
+      console.log('Press Ctrl+C to stop.');
+    } catch (error) {
+      console.error(error?.code === 'EADDRINUSE'
+        ? 'Port 4173 is already in use. Close the existing ThreadPack server, then rerun this command and use the same address: http://127.0.0.1:4173/.'
+        : 'Could not start the local candidate server. Run it from a complete candidate package.');
+      process.exitCode = 1;
+    }
   }
 }

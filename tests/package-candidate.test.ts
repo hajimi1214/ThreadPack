@@ -204,8 +204,9 @@ test('candidate packaging binds exact committed source and artifact bytes while 
   assert.match(readme, /INCOMPLETE/);
   assert.match(readme, /file:\/\/ mode is NOT VERIFIED/);
   assert.match(readme, /double-click `start-threadpack\.cmd`/i);
+  assert.match(readme, /try to open the default browser/i);
   assert.match(readme, /node\s+serve-candidate\.mjs/i);
-  assert.match(await readFile(join(output, 'start-threadpack.cmd'), 'utf8'), /4173|serve-candidate\.mjs/);
+  assert.match(await readFile(join(output, 'start-threadpack.cmd'), 'utf8'), /serve-candidate\.mjs" --open/);
   for (const file of manifest.files) {
     const bytes = await readFile(join(output, file.name));
     assert.equal(bytes.length, file.bytes);

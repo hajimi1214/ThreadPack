@@ -7,7 +7,7 @@ if errorlevel 1 goto missing_node
 node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 20 || (major === 20 && minor >= 19) ? 0 : 1)"
 if errorlevel 1 goto missing_node
 
-node "%~dp0serve-candidate.mjs"
+node "%~dp0serve-candidate.mjs" --open
 if errorlevel 1 pause
 exit /b %errorlevel%
 

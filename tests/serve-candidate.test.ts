@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import type { Server } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -65,6 +65,22 @@ test('candidate server binds only to IPv4 loopback', () => {
   assert.equal(address.address, '127.0.0.1');
 });
 
+test('candidate browser launch only accepts local HTTP loopback URLs', async () => {
+  const launcher = await import(launcherUrl.href) as {
+    candidateBrowserLaunch: (url: string, platform?: string) => { command: string; args: string[] };
+  };
+  const url = 'http://127.0.0.1:4173/';
+  assert.deepEqual(launcher.candidateBrowserLaunch(url, 'win32'), {
+    command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url],
+  });
+  assert.deepEqual(launcher.candidateBrowserLaunch(url, 'darwin'), { command: 'open', args: [url] });
+  assert.deepEqual(launcher.candidateBrowserLaunch(url, 'linux'), { command: 'xdg-open', args: [url] });
+  for (const unsafe of ['https://127.0.0.1:4173/', 'http://localhost:4173/', 'http://127.0.0.1:4173/?x=1',
+    'http://user@127.0.0.1:4173/']) {
+    assert.throws(() => launcher.candidateBrowserLaunch(unsafe, 'win32'));
+  }
+});
+
 test('candidate server maps the root request to the packaged index', async () => {
   const response = await fetch(`${origin}/`);
   assert.equal(response.status, 200);
@@ -124,4 +140,50 @@ test('candidate CLI requests the stable loopback port without binding a real soc
   });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /ThreadPack candidate: http:\/\/127\.0\.0\.1:4173\//);
+});
+
+test('candidate launchers open only after listening and report browser failures without stopping the server', async () => {
+  assert.ok(root);
+  for (const launcher of ['start-threadpack.cmd', 'start-threadpack-portable.cmd']) {
+    assert.match(await readFile(new URL(`../scripts/${launcher}`, import.meta.url), 'utf8'), /serve-candidate\.mjs" --open/);
+  }
+  const source = await readFile(launcherUrl, 'utf8');
+  const httpImport = "import { createServer } from 'node:http';";
+  const spawnImport = "import { spawn } from 'node:child_process';";
+  assert.ok(source.includes(httpImport) && source.includes(spawnImport));
+  for (const mode of ['manual', 'opened', 'error', 'exit-failure']) {
+    const cli = join(root, `serve-candidate-open-${mode}.mjs`);
+    await writeFile(cli, source.replace(httpImport, `let listening = false;
+      const createServer = () => ({
+        once() {}, off() {}, close() {},
+        listen(port, host, ready) {
+          if (port !== 4173 || host !== '127.0.0.1') throw new Error('Unexpected bind.');
+          listening = true; ready();
+        },
+        address() { return { port: 4173 }; },
+      });`).replace(spawnImport, `const spawn = (command, args, options) => {
+        if (!listening || ${JSON.stringify(mode)} === 'manual') throw new Error('Unexpected browser launch.');
+        const expected = candidateBrowserLaunch('http://127.0.0.1:4173/');
+        if (command !== expected.command || JSON.stringify(args) !== JSON.stringify(expected.args)
+          || options.windowsHide !== true || options.stdio !== 'ignore' || options.shell) throw new Error('Unexpected browser command.');
+        console.log('Synthetic browser launch requested.');
+        return {
+          once(event, callback) {
+            if (event === 'error' && ${JSON.stringify(mode)} === 'error') setImmediate(() => callback(new Error('Synthetic failure.')));
+            if (event === 'exit' && ${JSON.stringify(mode)} === 'exit-failure') setImmediate(() => callback(1));
+          },
+          unref() {},
+        };
+      };`));
+    const result: SpawnSyncReturns<string> = spawnSync(process.execPath, [cli, ...(mode === 'manual' ? [] : ['--open'])], {
+      cwd: root, encoding: 'utf8', timeout: 5_000, windowsHide: true,
+    });
+    assert.equal(result.status, 0, `${mode}: ${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /ThreadPack candidate: http:\/\/127\.0\.0\.1:4173\//);
+    if (mode === 'manual') assert.doesNotMatch(result.stdout, /Synthetic browser launch requested/);
+    else assert.match(result.stdout, /Synthetic browser launch requested/);
+    if (mode === 'error' || mode === 'exit-failure') {
+      assert.match(result.stderr, /Open this address manually: http:\/\/127\.0\.0\.1:4173\//);
+    } else assert.equal(result.stderr, '');
+  }
 });
