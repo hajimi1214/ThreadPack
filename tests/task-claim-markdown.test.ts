@@ -24,6 +24,7 @@ test('Markdown task claim history is scoped, newest first, and states the trust 
   assert.match(markdown, /# Task claim history/);
   assert.match(markdown, /Project:.*Demo project/);
   assert.match(markdown, /Export scope:.*full/);
+  assert.doesNotMatch(markdown, /^Task filter:/m);
   assert.match(markdown, /Claims \(2\)/);
   assert.ok(markdown.indexOf('newer') < markdown.indexOf('older'));
   assert.match(markdown, /Client labels are unverified/);
@@ -53,8 +54,20 @@ test('untrusted claim text stays literal and fields outside the export contract 
 });
 
 test('an empty claim history is represented explicitly', () => {
-  const markdown = buildTaskClaimMarkdown({ project: { id: 'project', name: 'Demo' }, claims: [], scope: 'recent' });
+  const markdown = buildTaskClaimMarkdown({
+    project: { id: 'project', name: 'Demo' }, claims: [], scope: 'recent', taskFilter: 'task-with-no-claims',
+  });
 
+  assert.match(markdown, /^Task filter: `+task-with-no-claims`+$/m);
   assert.match(markdown, /Claims \(0\)/);
   assert.match(markdown, /No task claims recorded\./);
+});
+
+test('a filtered Markdown history labels its task and keeps the identifier literal', () => {
+  const markdown = buildTaskClaimMarkdown({
+    project: { id: 'project', name: 'Demo' }, claims: [claim()], scope: 'full',
+    taskFilter: 'task-1\n### injected heading', exportedAt: 99,
+  });
+
+  assert.match(markdown, /^Task filter: `+task-1 ### injected heading`+$/m);
 });
