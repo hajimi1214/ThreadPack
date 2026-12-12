@@ -242,7 +242,7 @@ export interface ProjectMemoryInput {
     expectedUpdatedAt: number;
     retainedEvidenceIds: string[];
   };
-  updateTaskSource?: {
+  updateReviewSource?: {
     factId: string;
     expectedRevision: number;
     expectedUpdatedAt: number;

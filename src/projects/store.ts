@@ -2323,12 +2323,12 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       || input.clearExpiresAt && (input.origin !== 'user' || input.expiresAt !== undefined))
     || input.reconsiders !== undefined && (typeof input.reconsiders !== 'string' || !input.reconsiders || input.reconsiders.length > 200)
     || input.supersedes !== undefined && (typeof input.supersedes !== 'string' || !input.supersedes || input.supersedes.length > 200)
-    || input.updateTaskSource !== undefined && (input.origin !== 'user' || input.category !== 'task'
-      || input.reconsiders !== undefined || input.supersedes !== undefined || !isRecord(input.updateTaskSource)
-      || typeof input.updateTaskSource.factId !== 'string' || !input.updateTaskSource.factId.trim()
-      || input.updateTaskSource.factId.length > 200
-      || !Number.isSafeInteger(input.updateTaskSource.expectedRevision) || input.updateTaskSource.expectedRevision < 1
-      || !Number.isSafeInteger(input.updateTaskSource.expectedUpdatedAt) || input.updateTaskSource.expectedUpdatedAt < 0)
+    || input.updateReviewSource !== undefined && (input.origin !== 'user' || !['task', 'decision'].includes(input.category)
+      || input.reconsiders !== undefined || input.supersedes !== undefined || !isRecord(input.updateReviewSource)
+      || typeof input.updateReviewSource.factId !== 'string' || !input.updateReviewSource.factId.trim()
+      || input.updateReviewSource.factId.length > 200
+      || !Number.isSafeInteger(input.updateReviewSource.expectedRevision) || input.updateReviewSource.expectedRevision < 1
+      || !Number.isSafeInteger(input.updateReviewSource.expectedUpdatedAt) || input.updateReviewSource.expectedUpdatedAt < 0)
     || input.taskState !== undefined && !TASK_STATES.includes(input.taskState)
     || input.category !== 'task' && input.taskState !== undefined) {
     throw new Error('Enter a category, topic, statement, and up to five evidence entries.');
@@ -2413,23 +2413,24 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     if (blockedDuplicate) {
       throw new Error(`This claim has a rejected or inactive terminal record in this project. Review that record or explicitly reconsider it (${blockedDuplicate.id}).`);
     }
-    if (input.updateTaskSource) {
-      const source = input.updateTaskSource;
+    if (input.updateReviewSource) {
+      const source = input.updateReviewSource;
       const current = projectFacts.find(previous => previous.id === source.factId);
       if (!current || current.key !== `${projectId}\0${source.factId}` || current.id !== source.factId
-        || current.projectId !== projectId || current.category !== 'task' || current.origin !== 'user'
+        || current.projectId !== projectId || current.category !== input.category
+        || !['task', 'decision'].includes(current.category) || current.origin !== 'user'
         || current.status !== 'needs-review' || !Array.isArray(current.conflictsWith)
         || (current.revision ?? 1) !== source.expectedRevision || current.updatedAt !== source.expectedUpdatedAt
         || current.confirmationEventId !== undefined || current.confirmationTrust !== undefined
         || current.confirmationProjectId !== undefined || current.confirmationVersion !== undefined
         || current.confirmationRevocationEventId !== undefined) {
-        throw new Error('The task fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
+        throw new Error('The review fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
       }
       const nextConflicts = projectFacts.filter(previous => previous.id !== current.id
-        && previous.category === 'task' && previous.normalizedTopic === fact.normalizedTopic
+        && previous.category === fact.category && previous.normalizedTopic === fact.normalizedTopic
         && !isTerminalMemoryStatus(previous.status)
         && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
-          || previous.taskState !== fact.taskState));
+          || fact.category === 'task' && previous.taskState !== fact.taskState));
       const nextConflictIds = new Set(nextConflicts.map(previous => previous.id));
       for (const previous of projectFacts) {
         if (previous.id === current.id || isTerminalMemoryStatus(previous.status)) continue;
@@ -2468,7 +2469,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       current.topic = fact.topic;
       current.normalizedTopic = fact.normalizedTopic;
       current.statement = fact.statement;
-      current.taskState = fact.taskState;
+      if (fact.category === 'task') current.taskState = fact.taskState;
+      else delete current.taskState;
       current.evidence = fact.evidence;
       if (input.clearExpiresAt) {
         delete current.expiresAt;

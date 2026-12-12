@@ -1373,7 +1373,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (evidence.length > MAX_FACT_EVIDENCE_INPUTS) throw new Error(t.memorySelectCitation);
       const expiresAt = expiresAtDate ? new Date(`${expiresAtDate}T23:59:59`).getTime() : undefined;
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
-      const updateTaskSource = category === 'task' && evidenceSourceFact?.category === 'task' && evidenceSourceFact.origin === 'user'
+      const updateReviewSource = (category === 'task' || category === 'decision') && evidenceSourceFact?.category === category
+        && evidenceSourceFact.origin === 'user'
         && evidenceSourceFact.status === 'needs-review'
         && !evidenceSourceFact.confirmationEventId
         ? { factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
@@ -1382,7 +1383,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const savedFact = await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status,
         ...(category === 'task' ? { taskState } : {}), evidence,
-        ...(updateTaskSource ? { updateTaskSource } : {}),
+        ...(updateReviewSource ? { updateReviewSource } : {}),
         ...(evidenceSourceFact ? { evidenceSource: {
           factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt, retainedEvidenceIds: selectedRetainedEvidenceIds.map(item => item.id),
@@ -1400,6 +1401,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
         setRecordWorkbenchCategory('task');
         setRecordWorkbenchView(isRecordWorkbenchHistory(savedFact, 'task') ? 'history' : 'current');
+        setBrowsePageSelection(null);
+        setFocusFactId(savedFact.id);
+      } else if (updateReviewSource) {
+        restoreFactFormFocus.current = false;
+        setBrowseQuery(''); setBrowseCategory(savedFact.category); setBrowseStatus('all'); setBrowseTaskState('all');
+        setBrowseEvidenceVersion('all'); setBrowseConflictsOnly(false);
         setBrowsePageSelection(null);
         setFocusFactId(savedFact.id);
       }
