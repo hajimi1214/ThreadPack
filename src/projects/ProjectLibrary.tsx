@@ -1981,7 +1981,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const isCurrent = () => projectLibraryMounted.current && currentSelection(scope)
       && taskClaimsFullHistoryRef.current.has(scope.projectId) === includeFullHistory;
     const contents = buildTaskClaimMarkdown({
-      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaims,
+      project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
       scope: includeFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
     });
     try {
