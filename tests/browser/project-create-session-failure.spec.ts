@@ -16,7 +16,9 @@ test('failed initial session save keeps the new project and allows retry', async
   });
   await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
 
-  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const wizard = page.locator('.first-run-wizard');
+  await expect(wizard).toContainText('Step 2 of 3');
+  await wizard.getByRole('button', { name: 'Create a project from this conversation', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
   await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
   const projectName = 'Retryable first session project';
@@ -43,6 +45,7 @@ test('failed initial session save keeps the new project and allows retry', async
   const failure = dialog.locator('.project-error[role="alert"]');
   await expect(failure).toContainText('The project was created, but the current conversation could not be saved.');
   await expect(failure).toContainText('The new project is selected; use Save current conversation to retry.');
+  await expect(wizard).toContainText('Step 2 of 3');
   expect(await page.evaluate(() => (window as Window & { __initialSessionSaveFault?: string }).__initialSessionSaveFault))
     .toBe('synthetic initial session save failure');
 
@@ -57,4 +60,5 @@ test('failed initial session save keeps the new project and allows retry', async
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
   await expect(dialog.locator('.project-session-item')).toContainText('Initial project conversation');
   await expect(dialog.locator('.project-error[role="alert"]')).toHaveCount(0);
+  await expect(wizard).toContainText('Step 3 of 3');
 });

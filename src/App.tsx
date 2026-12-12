@@ -145,6 +145,8 @@ export default function App() {
   const [lastSelectedProjectId, setLastSelectedProjectId] = useState(readLastSelectedProjectId);
   const setupProjectSelectionPending = useRef(false);
   const skipInitialSetupProjectSelection = useRef(false);
+  const setupProjectSessionSavePending = useRef(false);
+  const setupProjectSessionSaveProjectId = useRef('');
   const [openMcpSetupGuide, setOpenMcpSetupGuide] = useState(false);
   const [dialog, setDialog] = useState<'help' | 'paste' | 'export' | 'excerpt' | 'compare' | 'commands' | 'snippets' | 'draft-confirm' | 'update-confirm' | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
@@ -268,6 +270,8 @@ export default function App() {
   }, [firstRunWizardOpen, firstRunWizardStep]);
   function dismissFirstRunWizard() {
     try { localStorage.setItem(FIRST_RUN_SETUP_KEY, 'complete'); } catch { /* Dismiss for this page session when storage is unavailable. */ }
+    setupProjectSessionSavePending.current = false;
+    setupProjectSessionSaveProjectId.current = '';
     setFirstRunWizardOpen(false);
     requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
   }
@@ -284,6 +288,8 @@ export default function App() {
   function closeProjectLibrary() {
     setupProjectSelectionPending.current = false;
     skipInitialSetupProjectSelection.current = false;
+    setupProjectSessionSavePending.current = false;
+    setupProjectSessionSaveProjectId.current = '';
     setProjectLibraryOpen(false);
     setOpenMcpSetupGuide(false);
   }
@@ -293,15 +299,31 @@ export default function App() {
       if (projectId) localStorage.setItem(LAST_SELECTED_PROJECT_KEY, projectId);
       else localStorage.removeItem(LAST_SELECTED_PROJECT_KEY);
     } catch { /* Keep project selection available when browser storage is unavailable. */ }
+    if (setupProjectSessionSavePending.current) setupProjectSessionSaveProjectId.current = projectId;
     if (skipInitialSetupProjectSelection.current) {
       // The project library reports its initial auto-selection through the same
       // callback as a user choice. Wait for the user's next selection instead.
       skipInitialSetupProjectSelection.current = false;
       return;
     }
+    if (setupProjectSessionSavePending.current) return;
     if (!projectId || !setupProjectSelectionPending.current || !firstRunWizardOpen || firstRunWizardStep !== 1) return;
     setupProjectSelectionPending.current = false;
     setFirstRunWizardStep(2);
+  }
+  function handleSetupProjectSessionSaved(projectId: string) {
+    if (!setupProjectSessionSavePending.current || setupProjectSessionSaveProjectId.current !== projectId) return;
+    setupProjectSessionSavePending.current = false;
+    setupProjectSessionSaveProjectId.current = '';
+    setupProjectSelectionPending.current = false;
+    if (firstRunWizardOpen && firstRunWizardStep === 1) setFirstRunWizardStep(2);
+  }
+  function openProjectsFromFirstRunWizard() {
+    if (archive && currentConversation) {
+      setupProjectSessionSavePending.current = true;
+      setupProjectSessionSaveProjectId.current = '';
+    }
+    openProjectLibrary(false, true);
   }
   function handleProjectLibrarySelectionIntent(event: ReactMouseEvent<HTMLDivElement>) {
     if (!setupProjectSelectionPending.current || skipInitialSetupProjectSelection.current) return;
@@ -797,7 +819,7 @@ export default function App() {
         onSelectFile={() => input.current?.click()}
         onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
         hasImportedConversation={!!archive && !!currentConversation}
-        onOpenProjects={() => openProjectLibrary(false, true)} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
+        onOpenProjects={openProjectsFromFirstRunWizard} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
         canInstall={installEntryAvailable} onInstall={event => void installApp(event)} onDismiss={dismissFirstRunWizard} />}
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span />{t.heroLabel}</div><h1>{view === 'handoff' ? t.handoffTitle : t.heroTitle.split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p>{view === 'handoff' ? t.handoffSub : t.heroDescription}</p></div>
@@ -939,7 +961,7 @@ export default function App() {
       activeSession={archive && currentConversation ? { conversationId: selected, title: currentConversation.title, messageCount: currentConversation.messageCount } : null}
       t={t} lang={lang} close={closeProjectLibrary} initialProjectId={lastSelectedProjectId}
       onSelectedProjectChange={updateLastSelectedProject} openMcpSetupGuide={openMcpSetupGuide}
-      onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} readActiveSession={readProjectSession}
+      onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} onSessionSaved={handleSetupProjectSessionSaved} readActiveSession={readProjectSession}
       openSession={openProjectSession} notify={notify}
     /></Dialog>}
 

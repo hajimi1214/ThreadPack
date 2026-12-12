@@ -181,12 +181,13 @@ interface Props {
   notify: (message: string, tone?: 'success' | 'error') => void;
   initialProjectId?: string;
   onSelectedProjectChange?: (projectId: string) => void;
+  onSessionSaved?: (projectId: string) => void;
   openMcpSetupGuide?: boolean;
   onMcpSetupGuideHandled?: () => void;
 }
 
 export default function ProjectLibrary({ activeSession, t, lang, close, readActiveSession, openSession, notify,
-  initialProjectId, onSelectedProjectChange, openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
+  initialProjectId, onSelectedProjectChange, onSessionSaved, openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -1532,6 +1533,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (sessionSnapshot) {
         try {
           await saveProjectSession(project.id, sessionSnapshot);
+          onSessionSaved?.(project.id);
         } catch {
           try {
             await refreshProjects(project.id);
@@ -1880,6 +1882,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('save-session', async () => {
       const snapshot = await readActiveSession(activeSession.conversationId);
       const result = await saveProjectSession(selectedProject.id, snapshot);
+      onSessionSaved?.(selectedProject.id);
       await refreshProjects(selectedProject.id);
       notify(result.duplicate ? t.projectDuplicate : t.projectSessionSaved);
     });
