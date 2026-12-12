@@ -38,4 +38,19 @@ test('first-run conversation import keeps setup open at project creation', async
     }
     return null;
   })).toBe('started');
+
+  await guide.getByRole('button', { name: 'Create a project from this conversation', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
+  const projectName = 'First-run imported conversation';
+  await dialog.getByRole('textbox', { name: 'Project name', exact: true }).fill(projectName);
+  await dialog.getByRole('button', { name: 'Create project with current conversation', exact: true }).click();
+
+  const createdProject = dialog.locator('.project-list-item').filter({ hasText: projectName });
+  await expect(createdProject).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.project-detail-heading h3')).toHaveText(projectName);
+  const savedSession = dialog.locator('.project-session-item');
+  await expect(savedSession).toHaveCount(1);
+  await expect(savedSession).toContainText('First-run setup conversation');
+  await expect(guide).toContainText('Step 3 of 3');
 });

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, FolderOpen, HelpCircle, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FolderOpen, FolderPlus, HelpCircle, Upload, X } from 'lucide-react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { TranslationKey } from '../i18n';
 
@@ -10,6 +10,7 @@ interface Props {
   onSelectFile: () => void;
   onPaste: () => void;
   onTrySample: () => void;
+  hasImportedConversation: boolean;
   onOpenProjects: () => void;
   onOpenMcpSetupGuide: () => void;
   onOpenHelp: () => void;
@@ -18,7 +19,7 @@ interface Props {
   onDismiss: () => void;
 }
 
-export default function FirstRunWizard({ t, step, onStepChange, busy, onSelectFile, onPaste, onTrySample, onOpenProjects, onOpenMcpSetupGuide, onOpenHelp,
+export default function FirstRunWizard({ t, step, onStepChange, busy, onSelectFile, onPaste, onTrySample, hasImportedConversation, onOpenProjects, onOpenMcpSetupGuide, onOpenHelp,
   canInstall, onInstall, onDismiss }: Props) {
   const steps = [
     [t.setupWizardImportTitle, t.setupWizardImportDescription],
@@ -49,7 +50,8 @@ export default function FirstRunWizard({ t, step, onStepChange, busy, onSelectFi
           <button type="button" className="button secondary small" disabled={busy} onClick={onPaste}>{t.setupWizardPasteAction}</button>
           <button type="button" className="text-button" disabled={busy} onClick={onTrySample}>{t.setupWizardSampleAction}</button>
         </> : step === 1 ? <button type="button" className="button primary small" disabled={busy} onClick={onOpenProjects}>
-          <FolderOpen size={14} />{t.setupWizardProjectsAction}
+          {hasImportedConversation ? <FolderPlus size={14} /> : <FolderOpen size={14} />}
+          {hasImportedConversation ? t.setupWizardCreateProjectFromConversation : t.setupWizardProjectsAction}
         </button> : <button type="button" className="button primary small" disabled={busy} onClick={onOpenMcpSetupGuide}>
           <FolderOpen size={14} />{t.setupWizardClientAction}
         </button>}

@@ -471,7 +471,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustReadFailed: 'Un
   setupWizardImportAction: "Choose a file", setupWizardPasteAction: "Paste text", setupWizardSampleAction: "Try sample",
   setupWizardProjectTitle: "Create a project", setupWizardProjectDescription: "Create or select a project. Add status and notes if useful; nothing is saved until you choose Create or Save.",
   setupWizardClientTitle: "Configure an AI client", setupWizardClientDescription: "In the project library, open the MCP guide to generate configuration and check the local CLI. ThreadPack does not edit client settings; a local check does not prove a client connection.",
-  setupWizardProjectsAction: "Open project library", setupWizardClientAction: "Open MCP setup guide", setupWizardReopen: "Reopen setup guide", setupWizardPrevious: "Previous", setupWizardNext: "Next", setupWizardFinish: "Finish guide", setupWizardDismiss: "Dismiss setup guide",
+  setupWizardProjectsAction: "Open project library", setupWizardCreateProjectFromConversation: "Create a project from this conversation", setupWizardClientAction: "Open MCP setup guide", setupWizardReopen: "Reopen setup guide", setupWizardPrevious: "Previous", setupWizardNext: "Next", setupWizardFinish: "Finish guide", setupWizardDismiss: "Dismiss setup guide",
   guideLink: "Import guide",
   snippetSearch: "Search code…",
   snippetLanguage: "Code language",

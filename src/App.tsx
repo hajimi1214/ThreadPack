@@ -796,6 +796,7 @@ export default function App() {
       {firstRunWizardOpen && <FirstRunWizard t={t} step={firstRunWizardStep} onStepChange={setFirstRunWizardStep} busy={importing}
         onSelectFile={() => input.current?.click()}
         onPaste={() => setDialog('paste')} onTrySample={() => void openText(createDemo(), 'checkout-session.jsonl', true)}
+        hasImportedConversation={!!archive && !!currentConversation}
         onOpenProjects={() => openProjectLibrary(false, true)} onOpenMcpSetupGuide={() => openProjectLibrary(true)} onOpenHelp={() => setDialog('help')}
         canInstall={installEntryAvailable} onInstall={event => void installApp(event)} onDismiss={dismissFirstRunWizard} />}
       <section className="hero">

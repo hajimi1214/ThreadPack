@@ -473,7 +473,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustReadFail
   setupWizardImportAction: "ファイルを選択", setupWizardPasteAction: "テキストを貼り付け", setupWizardSampleAction: "サンプルを試す",
   setupWizardProjectTitle: "プロジェクトを作成", setupWizardProjectDescription: "プロジェクトを作成または選択します。必要に応じて状態やメモを追加できます。作成または保存を選ぶまで書き込まれません。",
   setupWizardClientTitle: "AI クライアントを設定", setupWizardClientDescription: "プロジェクトライブラリで MCP ガイドを開き、設定を生成してローカル CLI を確認します。ThreadPack はクライアント設定を変更しません。ローカル確認だけでは接続を証明できません。",
-  setupWizardProjectsAction: "プロジェクトライブラリを開く", setupWizardClientAction: "MCP 設定ガイドを開く", setupWizardReopen: "セットアップガイドを再度開く", setupWizardPrevious: "戻る", setupWizardNext: "次へ", setupWizardFinish: "ガイドを終了", setupWizardDismiss: "セットアップガイドを閉じる",
+  setupWizardProjectsAction: "プロジェクトライブラリを開く", setupWizardCreateProjectFromConversation: "この会話からプロジェクトを作成", setupWizardClientAction: "MCP 設定ガイドを開く", setupWizardReopen: "セットアップガイドを再度開く", setupWizardPrevious: "戻る", setupWizardNext: "次へ", setupWizardFinish: "ガイドを終了", setupWizardDismiss: "セットアップガイドを閉じる",
   guideLink: "読み込みガイド",
   snippetSearch: "コードを検索…",
   snippetLanguage: "コードの言語",

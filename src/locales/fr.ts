@@ -583,7 +583,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustReadFailed:
   setupWizardImportAction: "Choisir un fichier", setupWizardPasteAction: "Coller du texte", setupWizardSampleAction: "Essayer l’exemple",
   setupWizardProjectTitle: "Créer un projet", setupWizardProjectDescription: "Créez ou sélectionnez un projet. Ajoutez un état et des notes si utile ; rien n’est enregistré avant de choisir Créer ou Enregistrer.",
   setupWizardClientTitle: "Configurer un client IA", setupWizardClientDescription: "Dans la bibliothèque de projets, ouvrez le guide MCP pour générer une configuration et vérifier le CLI local. ThreadPack ne modifie pas les réglages du client ; une vérification locale ne prouve pas la connexion.",
-  setupWizardProjectsAction: "Ouvrir les projets", setupWizardClientAction: "Ouvrir le guide de configuration MCP", setupWizardReopen: "Rouvrir le guide de configuration", setupWizardPrevious: "Précédent", setupWizardNext: "Suivant", setupWizardFinish: "Terminer le guide", setupWizardDismiss: "Fermer le guide de configuration",
+  setupWizardProjectsAction: "Ouvrir les projets", setupWizardCreateProjectFromConversation: "Créer un projet à partir de cette conversation", setupWizardClientAction: "Ouvrir le guide de configuration MCP", setupWizardReopen: "Rouvrir le guide de configuration", setupWizardPrevious: "Précédent", setupWizardNext: "Suivant", setupWizardFinish: "Terminer le guide", setupWizardDismiss: "Fermer le guide de configuration",
   guideLink: "Guide d’import",
   snippetSearch: "Rechercher dans le code…",
   snippetLanguage: "Langage du code",
