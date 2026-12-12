@@ -257,6 +257,27 @@ test('an uncoordinated task opens its project shared-file setup and becomes clai
     const testWindow = window as Window & {
       showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
       readTaskClaimBackup?: () => Promise<string>;
+      holdTaskClaimWrite?: boolean;
+      taskClaimWriteStarted?: boolean;
+      releaseTaskClaimWrite?: () => void;
+    };
+    const originalCreateWritable = FileSystemFileHandle.prototype.createWritable;
+    FileSystemFileHandle.prototype.createWritable = async function (...args) {
+      const writable = await originalCreateWritable.apply(this, args);
+      return new Proxy(writable, {
+        get(target, property, receiver) {
+          if (property === 'close') return async (...closeArgs: Parameters<FileSystemWritableFileStream['close']>) => {
+            if (testWindow.holdTaskClaimWrite) {
+              testWindow.holdTaskClaimWrite = false;
+              testWindow.taskClaimWriteStarted = true;
+              await new Promise<void>(resolve => { testWindow.releaseTaskClaimWrite = resolve; });
+            }
+            return Reflect.apply(target.close, target, closeArgs);
+          };
+          const value = Reflect.get(target, property, receiver);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
     };
     testWindow.showSaveFilePicker = async () => {
       const handle = await (await getDirectory()).getFileHandle(`task-claim-shared-${crypto.randomUUID()}.jsonl`, { create: true });
@@ -302,7 +323,18 @@ test('an uncoordinated task opens its project shared-file setup and becomes clai
   await duration.selectOption('600');
   const claimButton = task.getByRole('button', { name: 'Claim locally (10 min)', exact: true });
   await expect(claimButton).toBeVisible();
+  await page.evaluate(() => { (window as Window & { holdTaskClaimWrite?: boolean }).holdTaskClaimWrite = true; });
   await claimButton.click();
+  try {
+    await expect.poll(() => page.evaluate(() => (window as Window & { taskClaimWriteStarted?: boolean }).taskClaimWriteStarted))
+      .toBe(true);
+    await expect(library.getByTestId('project-task-claims-updating')).toBeVisible();
+    await expect(library.getByRole('button', { name: 'Download loaded claim records', exact: true })).toBeDisabled();
+    await expect(library.getByRole('button', { name: 'Download readable claim history as Markdown', exact: true })).toBeDisabled();
+    await expect(library.getByRole('button', { name: 'Copy readable claim history as Markdown', exact: true })).toBeDisabled();
+  } finally {
+    await page.evaluate(() => (window as Window & { releaseTaskClaimWrite?: () => void }).releaseTaskClaimWrite?.());
+  }
   await expect(task).toContainText('Claim active');
   async function readLocalClaim() {
     return page.evaluate(async () => {
