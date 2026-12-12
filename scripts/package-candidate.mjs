@@ -7,6 +7,7 @@ import { unzipSync, zipSync } from 'fflate';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildDirectories = ['src', 'cli', 'public', 'scripts', 'tests'];
+const buildNodeMemory = Object.freeze({ maxOldSpaceSizeMiB: 768 });
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const windowsRuntime = {
   version: '24.14.1',
@@ -183,6 +184,10 @@ function prepareCandidate() {
   const startedAt = new Date().toISOString();
   const result = spawnSync(npm.executable, [...npm.args, 'run', 'build'], {
     cwd: root, windowsHide: true, stdio: 'inherit',
+    env: {
+      ...process.env,
+      NODE_OPTIONS: `--max-old-space-size=${buildNodeMemory.maxOldSpaceSizeMiB}`,
+    },
   });
   const finishedAt = new Date().toISOString();
   if (result.error || result.status !== 0) fail('The candidate build failed. No candidate package was created.');
@@ -245,6 +250,7 @@ function prepareCandidate() {
       files: { 'runtime/node.exe': windowsRuntime.nodeSha256, 'runtime/LICENSE.txt': windowsRuntime.licenseSha256 },
     } } : {}),
     build: { command: 'npm run build', exitCode: result.status, startedAt, finishedAt, node: process.version, npm: npmVersion,
+      nodeMemory: { maxOldSpaceSizeMiB: buildNodeMemory.maxOldSpaceSizeMiB },
       dependencies: 'Existing local node_modules; no clean install was performed.' },
     files,
     limitations: [

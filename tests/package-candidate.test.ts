@@ -73,6 +73,7 @@ async function fixture(mode = 'success') {
       writeFileSync('dist-cli/threadpack.mjs', 'console.log("synthetic CLI");');
       ${mode === 'mutate-source' ? 'writeFileSync("src/index.ts", "changed during build");' : ''}
       ${mode === 'mutate-runtime' ? 'writeFileSync("release/runtime-inputs/node-v24.14.1-win-x64/node.exe", "changed runtime during build");' : ''}
+      ${mode === 'observe-node-options' ? 'writeFileSync("dist/build-node-options.txt", process.env.NODE_OPTIONS ?? "");' : ''}
       console.log('Synthetic fixture build only.');\n`),
   ]);
   if (mode === 'mutate-runtime') {
@@ -136,6 +137,23 @@ test('candidate preflight refuses dirty, hidden and out-of-scope build inputs wi
     if (scenario === 'existing-output') assert.equal(await readFile(join(output, 'keep.txt'), 'utf8'), 'keep-existing-output');
     if (scenario === 'existing-zip') assert.equal(await readFile(`${output}.zip`, 'utf8'), 'keep-existing-zip');
   }
+});
+
+test('candidate build records its fixed heap limit and rejects external NODE_OPTIONS overrides', async () => {
+  const { root, output } = await fixture('observe-node-options');
+  const result = run(root);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const manifest = JSON.parse(await readFile(join(output, 'candidate-manifest.json'), 'utf8')) as {
+    build: { nodeMemory: { maxOldSpaceSizeMiB: number } };
+  };
+  assert.equal(manifest.build.nodeMemory.maxOldSpaceSizeMiB, 768);
+  assert.equal(await readFile(join(root, 'dist/build-node-options.txt'), 'utf8'), '--max-old-space-size=768');
+
+  const overrideFixture = await fixture();
+  const override = run(overrideFixture.root, { NODE_OPTIONS: '--max-old-space-size=1024' });
+  assert.equal(override.status, 1, `${override.stdout}\n${override.stderr}`);
+  assert.ok(!override.stdout.includes('Synthetic fixture build only.'), 'External NODE_OPTIONS must be refused before the build starts.');
+  await assert.rejects(readFile(join(overrideFixture.root, 'dist/index.html')), { code: 'ENOENT' });
 });
 
 test('candidate packaging binds exact committed source and artifact bytes while leaving unrelated traces outside the package', async () => {
