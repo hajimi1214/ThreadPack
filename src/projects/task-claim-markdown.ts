@@ -23,7 +23,8 @@ function timestamp(value: number): string {
   return Number.isFinite(value) && !Number.isNaN(date.getTime()) ? date.toISOString() : String(value);
 }
 
-export function buildTaskClaimMarkdown({ project, claims, scope, exportedAt = Date.now() }: TaskClaimExportInput): string {
+export function buildTaskClaimMarkdown({ project, claims, scope, taskFilter, exportedAt = Date.now() }:
+  TaskClaimExportInput & { taskFilter?: string }): string {
   const records = claims.filter(claim => claim.projectId === project.id)
     .sort((first, second) => second.claimedAt - first.claimedAt || first.eventId.localeCompare(second.eventId));
   const lines = [
@@ -31,6 +32,7 @@ export function buildTaskClaimMarkdown({ project, claims, scope, exportedAt = Da
     '',
     `Project: ${inlineLiteral(project.name)}`,
     `Export scope: ${inlineLiteral(scope)}`,
+    ...(taskFilter ? [`Task filter: ${inlineLiteral(taskFilter)}`] : []),
     `Exported: ${inlineLiteral(timestamp(exportedAt))}`,
     '',
     '> Local coordination history. Client labels are unverified metadata; claims and leases do not verify client identity or prove task progress or completion.',

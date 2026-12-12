@@ -1971,7 +1971,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject || taskClaimsRecord?.phase !== 'ready') return;
     const contents = buildTaskClaimMarkdown({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: taskClaimsFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+      scope: taskClaimsFullHistory ? 'full' : 'recent', taskFilter: taskClaimsTaskId || undefined, exportedAt: Date.now(),
     });
     const url = URL.createObjectURL(new Blob([contents], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -1992,7 +1992,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         && taskClaimsTaskFilterRef.current.generation === scope.generation ? taskClaimsTaskFilterRef.current.taskId : '') === taskId;
     const contents = buildTaskClaimMarkdown({
       project: { id: selectedProject.id, name: selectedProject.name }, claims: taskClaimsForExport,
-      scope: includeFullHistory ? 'full' : 'recent', exportedAt: Date.now(),
+      scope: includeFullHistory ? 'full' : 'recent', taskFilter: taskId || undefined, exportedAt: Date.now(),
     });
     try {
       if (!navigator.clipboard) throw new Error('Clipboard unavailable');
