@@ -11,6 +11,12 @@ export function findRejectedTopicForReconsideration(facts: readonly ProjectMemor
   return matching[0];
 }
 
+export function memoryReconsiderationTarget(facts: readonly Pick<ProjectMemoryFact, 'id' | 'reconsiders'>[],
+  explicitReconsidersId?: string, updateReviewSourceId?: string): string | undefined {
+  return explicitReconsidersId ?? (updateReviewSourceId
+    ? facts.find(fact => fact.id === updateReviewSourceId)?.reconsiders : undefined);
+}
+
 export function isTerminalMemoryStatus(status: MemoryStatus): boolean {
   return TERMINAL_MEMORY_STATUSES.includes(status);
 }

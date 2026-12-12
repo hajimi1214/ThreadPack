@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, memoryReconsiderationTarget,
+  normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+
+test('in-place edits preserve the explicit reconsideration link while new drafts do not inherit it', () => {
+  const facts = [{ id: 'rejected', reconsiders: undefined }, { id: 'candidate', reconsiders: 'rejected' }];
+  assert.equal(memoryReconsiderationTarget(facts, undefined, 'candidate'), 'rejected');
+  assert.equal(memoryReconsiderationTarget(facts, 'rejected'), 'rejected');
+  assert.equal(memoryReconsiderationTarget(facts, undefined, 'unrelated'), undefined);
+  assert.equal(memoryReconsiderationTarget(facts), undefined);
+});
 
 test('terminal memory statuses cannot re-enter the active lifecycle', () => {
   for (const terminal of ['rejected', 'superseded', 'expired', 'revoked'] as const) {

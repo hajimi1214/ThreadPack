@@ -9,6 +9,7 @@ import {
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
 import { canReviewMemoryStatusTransition, findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate,
+  memoryReconsiderationTarget,
   isTerminalMemoryStatus, normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
@@ -2398,8 +2399,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       }
     }
     // In-place corrections retain the original explicit reconsideration link.
-    const reconsidersId = input.reconsiders ?? (input.updateReviewSource
-      ? projectFacts.find(previous => previous.id === input.updateReviewSource?.factId)?.reconsiders : undefined);
+    const reconsidersId = memoryReconsiderationTarget(projectFacts, input.reconsiders, input.updateReviewSource?.factId);
     let reconsideredFact: ProjectMemoryFact | undefined;
     if (reconsidersId) {
       reconsideredFact = projectFacts.find(previous => previous.id === reconsidersId);
