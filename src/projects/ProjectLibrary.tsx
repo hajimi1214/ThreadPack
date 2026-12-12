@@ -2737,7 +2737,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" type="button" disabled={taskClaimSyncing} onClick={() => void copyTaskClaimHistoryMarkdown()}>
             <Clipboard size={13} />{t.projectTaskClaimsCopyMarkdown}
           </button>
-          {taskClaimsMarkdownFallback?.scope === taskClaimsMarkdownScope && taskClaimsMarkdownFallback.read === taskClaimsRecord
+          {!taskClaimSyncing && taskClaimsMarkdownFallback?.scope === taskClaimsMarkdownScope && taskClaimsMarkdownFallback.read === taskClaimsRecord
             && <><p role="alert">{t.mcpSetupManualCopyHint}</p>
               <textarea ref={taskClaimsMarkdownFallbackOutput} className="memory-context-output"
                 aria-label={t.projectTaskClaimsCopyMarkdown} readOnly value={taskClaimsMarkdownFallback.contents} />
