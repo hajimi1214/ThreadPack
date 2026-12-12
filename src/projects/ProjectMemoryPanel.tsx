@@ -57,6 +57,8 @@ interface Props {
   onTaskClaimLeaseSecondsChange: (seconds: ProjectTaskClaimLeaseSeconds) => void;
   onCoordinateTaskClaim: (taskId: string, claim?: ProjectTaskClaim) => void;
   onRequestTaskClaimHistory: (projectId: string, taskId: string) => void;
+  taskMemoryFocusGeneration: number;
+  onTaskMemoryFactIdsChange: (projectId: string, generation: number, reloadKey: number, taskIds: string[] | null) => void;
   onOpenSharedSetup: (projectId: string) => void;
   onRequestTaskClaimRelease: (claim: ProjectTaskClaim, trigger: HTMLButtonElement) => void;
   taskFocusRequest: { projectId: string; taskId: string; requestId: number } | null;
@@ -387,7 +389,8 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
 
 export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify, onChanged,
   taskClaims, taskClaimsReady, canCoordinateTaskClaims, taskClaimBusy, taskClaimLeaseSeconds, onTaskClaimLeaseSecondsChange, onCoordinateTaskClaim,
-  onRequestTaskClaimHistory, onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
+  onRequestTaskClaimHistory, taskMemoryFocusGeneration, onTaskMemoryFactIdsChange,
+  onOpenSharedSetup, onRequestTaskClaimRelease, taskFocusRequest, onTaskFocusHandled,
   taskWorkbenchRequest, onTaskWorkbenchHandled }: Props) {
   const panelMounted = useRef(false);
   useEffect(() => {
@@ -419,6 +422,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [error, setErrorState] = useState('');
   const [memoryReadFailureScope, setMemoryReadFailureScope] = useState('');
   const [memoryDataReadFailureScope, setMemoryDataReadFailureScope] = useState('');
+  const [factsReadScope, setFactsReadScope] = useState('');
   const memoryReadScopeKey = JSON.stringify([project.id, reloadKey]);
   const memoryDataReadFailed = refreshing || memoryDataReadFailureScope === memoryReadScopeKey;
   const evidenceSourceHealthCurrent = evidenceSourceHealthRead?.projectId === project.id && evidenceSourceHealthRead.reloadKey === reloadKey
@@ -675,6 +679,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setTrustSummaryReadFailureScope('');
     contextSessionSnapshot.current.clear();
     setError('');
+    setFactsReadScope('');
+    onTaskMemoryFactIdsChange(project.id, taskMemoryFocusGeneration, reloadKey, null);
     setMemoryReadFailureScope('');
     let source = 'memory records';
     try {
@@ -693,6 +699,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       if (readSequence !== memoryReadSequence.current) return null;
       source = 'trust summary';
       setFacts(nextFacts);
+      setFactsReadScope(memoryReadScopeKey);
       setMemoryDataReadFailureScope('');
       setTrustSummaryReadScope(memoryReadScopeKey);
       setTrustSummaryReadFailureScope('');
@@ -960,6 +967,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     let active = true;
     const readSequence = ++memoryReadSequence.current;
     setMemoryReadFailureScope('');
+    setFactsReadScope('');
     contextActionSequence.current++;
     setContextBusy(false);
     setGenerated(null);
@@ -982,6 +990,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       .then(async ([nextFacts]) => {
         if (active && readSequence === memoryReadSequence.current) {
           setFacts(nextFacts); setError('');
+          setFactsReadScope(memoryReadScopeKey);
           setTrustSummaryReadScope(memoryReadScopeKey);
           setTrustSummaryReadFailureScope('');
           setMemoryReadFailureScope('');
@@ -1009,6 +1018,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
   }, [project.id, reloadKey, memoryReadScopeKey, t.memoryLoadFailed]);
+
+  useEffect(() => {
+    onTaskMemoryFactIdsChange(project.id, taskMemoryFocusGeneration, reloadKey, null);
+  }, [onTaskMemoryFactIdsChange, project.id, reloadKey, taskMemoryFocusGeneration]);
+
+  useEffect(() => {
+    if (factsReadScope !== memoryReadScopeKey || memoryDataReadFailed) return;
+    onTaskMemoryFactIdsChange(project.id, taskMemoryFocusGeneration, reloadKey,
+      facts.filter(fact => fact.category === 'task').map(fact => fact.id));
+  }, [facts, factsReadScope, memoryDataReadFailed, memoryReadScopeKey, onTaskMemoryFactIdsChange,
+    project.id, reloadKey, taskMemoryFocusGeneration]);
 
   useEffect(() => {
     let active = true;

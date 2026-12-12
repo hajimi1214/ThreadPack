@@ -574,6 +574,8 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(claimRows).toHaveCount(1);
   await expect(claimRows.first()).toContainText('Backup recovery');
   await expect(claimRows.first()).toContainText('codex-local');
+  await claimRows.first().getByRole('button', { name: 'View task', exact: true }).click();
+  await expect(taskFact).toBeFocused();
   await focusedClaimHistory.getByRole('button', { name: 'Clear task filter', exact: true }).click();
   await expect(focusedClaimHistory).toHaveCount(0);
   await expect(claimRows).toHaveCount(1);

@@ -307,6 +307,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaimsSearch, setTaskClaimsSearch] = useState<{ projectId: string; query: string } | null>(null);
   const [taskClaimsStateFilter, setTaskClaimsStateFilter] = useState<{ projectId: string; state: ProjectTaskClaim['state'] | 'all' } | null>(null);
   const [taskClaimsTaskFilter, setTaskClaimsTaskFilter] = useState<{ projectId: string; generation: number; taskId: string } | null>(null);
+  const [taskMemoryFactIndex, setTaskMemoryFactIndex] = useState<{
+    projectId: string; generation: number; reloadKey: number; taskIds: string[] | null;
+  } | null>(null);
   const [taskClaimsPageSelection, setTaskClaimsPageSelection] = useState<{ scope: string; page: number } | null>(null);
   const [taskMemoryFocusRequest, setTaskMemoryFocusRequest] = useState<{ projectId: string; taskId: string; requestId: number } | null>(null);
   const taskMemoryFocusSequence = useRef(0);
@@ -364,6 +367,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const taskClaimsState = taskClaimsStateFilter?.projectId === selectedProjectId ? taskClaimsStateFilter.state : 'all';
   const taskClaimsTaskId = taskClaimsTaskFilter?.projectId === selectedProjectId
     && taskClaimsTaskFilter.generation === selectionGeneration ? taskClaimsTaskFilter.taskId : '';
+  const currentTaskMemoryFactIds = taskMemoryFactIndex?.projectId === selectedProjectId
+    && taskMemoryFactIndex.generation === selectionGeneration && taskMemoryFactIndex.reloadKey === projectReload
+    ? taskMemoryFactIndex.taskIds : null;
   const taskClaimsForExport = taskClaimsTaskId ? filterProjectTaskClaimsByTask(taskClaims, taskClaimsTaskId) : taskClaims;
   const visibleTaskClaims = searchProjectTaskClaims(
     filterProjectTaskClaims(getVisibleProjectTaskClaims(taskClaimsTaskId
@@ -374,6 +380,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const handleTaskMemoryFocusHandled = useCallback((requestId: number) => {
     setTaskMemoryFocusRequest(current => current?.projectId === selectedProjectId && current.requestId === requestId ? null : current);
   }, [selectedProjectId]);
+  const handleTaskMemoryFactIdsChange = useCallback((projectId: string, generation: number, reloadKey: number, taskIds: string[] | null) => {
+    if (selectionScopeRef.current.projectId !== projectId || selectionScopeRef.current.generation !== generation) return;
+    setTaskMemoryFactIndex({ projectId, generation, reloadKey, taskIds });
+  }, []);
   const openTaskWorkbench = useCallback(() => {
     if (!selectedProjectId) return;
     setTaskWorkbenchRequest({ projectId: selectedProjectId, requestId: ++taskWorkbenchSequence.current });
@@ -2699,9 +2709,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   {claim.releasedBy === 'local-user' ? ` · ${t.projectTaskClaimReleasedByLocalUser}` : ''}
                   {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
               </div>
-              {claim.taskTopic && <button type="button" className="text-button" disabled={!!busy}
+              {currentTaskMemoryFactIds?.includes(claim.taskId) && <button type="button" className="text-button" disabled={!!busy}
                 onClick={() => {
-                  if (claim.projectId !== selectedProject.id || selectedProject.id !== selectedProjectId) return;
+                  const scope = selectionScopeRef.current;
+                  if (claim.projectId !== selectedProject.id || selectedProject.id !== selectedProjectId
+                    || scope.projectId !== selectedProject.id || scope.generation !== selectionGeneration
+                    || !currentTaskMemoryFactIds?.includes(claim.taskId)) return;
                   setTaskMemoryFocusRequest({ projectId: selectedProject.id, taskId: claim.taskId,
                     requestId: ++taskMemoryFocusSequence.current });
                 }}>{t.projectTaskClaimViewTask}</button>}
@@ -2891,6 +2904,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input ref={projectDetailsNameInput} value={projectName} maxLength={100} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('name', event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('summary', event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} disabled={!!busy || projectDetailsBaselineProjectId.current !== selectedProject.id} onChange={event => editProjectDetails('importantNotes', event.target.value)} /></label><button ref={projectDetailsSaveButton} className="button secondary small" disabled={!!busy || !projectDetailsChanged || projectDetailsConflict} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
         <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} t={t} lang={lang} notify={notify}
+          taskMemoryFocusGeneration={selectionGeneration} onTaskMemoryFactIdsChange={handleTaskMemoryFactIdsChange}
           taskFocusRequest={taskMemoryFocusRequest?.projectId === selectedProject.id ? taskMemoryFocusRequest : null}
           onTaskFocusHandled={handleTaskMemoryFocusHandled}
           taskWorkbenchRequest={taskWorkbenchRequest?.projectId === selectedProject.id ? taskWorkbenchRequest : null}
