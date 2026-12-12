@@ -2187,7 +2187,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
 
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
-  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('select').nth(0).selectOption('decision');
   await form.locator('input').nth(0).fill('Release transport');
   await form.locator('textarea').nth(0).fill('The release transport must use HTTPS only.');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
@@ -2235,7 +2235,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
 
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const duplicateForm = dialog.locator('.memory-form');
-  await duplicateForm.locator('select').nth(0).selectOption('constraint');
+  await duplicateForm.locator('select').nth(0).selectOption('decision');
   await duplicateForm.locator('input').nth(0).fill('Release transport');
   await duplicateForm.locator('textarea').nth(0).fill('The release transport must use HTTPS only.');
   await duplicateForm.getByRole('button', { name: 'Save for review', exact: true }).click();
@@ -2266,18 +2266,23 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await expect(reconsiderForm.locator('input').nth(0)).toBeFocused();
   await expect(reconsiderForm).toContainText('Reconsiders a terminal historical record');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
-  await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+  await expect(dialog.locator('.memory-fact')).toHaveCount(1);
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The release transport must use HTTPS only.' });
   await expect(reconsidered).toBeFocused();
   await expect(reconsidered).toContainText('Needs review');
   await expect(reconsidered).not.toContainText('Signed by this project’s local trusted key');
   const reconsideredId = await reconsidered.getAttribute('data-fact-id');
   expect(reconsideredId).toBeTruthy();
+  const decisionView = dialog.locator('.project-decision-register').getByRole('group', { name: 'Decision view' });
+  await expect(decisionView.getByRole('button', { name: 'Current decisions', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await decisionView.getByRole('button', { name: 'Decision history', exact: true }).click();
+  await expect(dialog.locator('.memory-fact')).toHaveCount(1);
   await original.getByRole('button', { name: /^Continue review draft/ }).click();
   await expect(reconsiderForm.locator('textarea').nth(0)).toHaveValue('The release transport must use HTTPS only.');
   await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(reconsiderForm).toHaveCount(0);
-  await expect(dialog.locator('.memory-fact')).toHaveCount(2);
+  await expect(dialog.locator('.memory-fact')).toHaveCount(1);
+  await expect(decisionView.getByRole('button', { name: 'Current decisions', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator(`.memory-fact[data-fact-id="${reconsideredId}"]`)).toContainText('Needs review');
 
   const downloadReady = page.waitForEvent('download');
@@ -2361,7 +2366,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
       .filter({ hasText: 'Reconsiders a terminal historical record' });
     await expect(importedReconsidered).toContainText('Needs review');
     await expect(importedReconsidered).toContainText(
-      'Reconsiders a terminal historical record · Constraints · Release transport · Rejected');
+      'Reconsiders a terminal historical record · Decisions · Release transport · Rejected');
     const importedDraftId = await importedReconsidered.getAttribute('data-fact-id');
     await importedRejected.getByRole('button', { name: /^Continue review draft/ }).click();
     const restoredDraftForm = restoredDialog.locator('.memory-form');
