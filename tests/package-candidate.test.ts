@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
 
@@ -13,6 +13,7 @@ const scriptUrl = new URL('../scripts/package-candidate.mjs', import.meta.url);
 const launcherUrl = new URL('../scripts/serve-candidate.mjs', import.meta.url);
 const windowsLauncherUrl = new URL('../scripts/start-threadpack.cmd', import.meta.url);
 const quickstartUrl = new URL('../docs/release/candidate-quickstart.txt', import.meta.url);
+const fflatePackageUrl = new URL(import.meta.resolve('fflate/package.json'));
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 after(async () => {
@@ -33,12 +34,14 @@ async function fixture(mode = 'success') {
   directories.push(root);
   await Promise.all(['src', 'scripts', 'public', 'tests'].map(path => mkdir(join(root, path))));
   await mkdir(join(root, 'docs/release'), { recursive: true });
+  await mkdir(join(root, 'node_modules'));
+  await symlink(dirname(fileURLToPath(fflatePackageUrl)), join(root, 'node_modules/fflate'), 'junction');
   await Promise.all([
     writeFile(join(root, 'scripts/package-candidate.mjs'), await readFile(scriptUrl)),
     writeFile(join(root, 'scripts/serve-candidate.mjs'), await readFile(launcherUrl)),
     writeFile(join(root, 'scripts/start-threadpack.cmd'), await readFile(windowsLauncherUrl)),
     writeFile(join(root, 'docs/release/candidate-quickstart.txt'), await readFile(quickstartUrl)),
-    writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\n/release/\n*.local\n'),
+    writeFile(join(root, '.gitignore'), 'dist/\ndist-cli/\n/release/\n/node_modules/\n*.local\n'),
     writeFile(join(root, 'package.json'), JSON.stringify({ name: 'threadpack-synthetic-candidate-fixture', version: '0.0.0', type: 'module',
       scripts: { build: 'node scripts/build-fixture.mjs' } })),
     writeFile(join(root, 'package-lock.json'), '{}'),
@@ -81,7 +84,7 @@ function run(root: string, overrides: Record<string, string> = {}, args: string[
 }
 
 test('candidate preflight refuses dirty, hidden and out-of-scope build inputs without starting the build or overwriting output', async () => {
-  for (const scenario of ['dirty', 'untracked', 'ignored', 'environment-file', 'environment-override', 'assume-unchanged', 'skip-worktree', 'branch', 'arguments', 'existing-output']) {
+  for (const scenario of ['dirty', 'untracked', 'ignored', 'environment-file', 'environment-override', 'assume-unchanged', 'skip-worktree', 'branch', 'arguments', 'existing-output', 'existing-zip']) {
     const { root, output } = await fixture();
     if (scenario === 'dirty') await writeFile(join(root, 'src/index.ts'), 'dirty');
     if (scenario === 'untracked') await writeFile(join(root, 'src/new.ts'), 'untracked');
@@ -94,6 +97,10 @@ test('candidate preflight refuses dirty, hidden and out-of-scope build inputs wi
       await mkdir(output, { recursive: true });
       await writeFile(join(output, 'keep.txt'), 'keep-existing-output');
     }
+    if (scenario === 'existing-zip') {
+      await mkdir(dirname(output), { recursive: true });
+      await writeFile(`${output}.zip`, 'keep-existing-zip');
+    }
     const result = run(root, scenario === 'environment-override' ? { VITE_SYNTHETIC: 'DO_NOT_LOG_THIS_SYNTHETIC_VALUE' } : {},
       scenario === 'arguments' ? ['--not-an-option'] : []);
     assert.equal(result.status, 1, `${scenario}: ${result.stdout} ${result.stderr}`);
@@ -101,6 +108,7 @@ test('candidate preflight refuses dirty, hidden and out-of-scope build inputs wi
     assert.ok(!`${result.stdout}${result.stderr}`.includes('DO_NOT_LOG_THIS_SYNTHETIC_VALUE'), 'Environment values must not be reported.');
     await assert.rejects(readFile(join(root, 'dist/index.html')), { code: 'ENOENT' });
     if (scenario === 'existing-output') assert.equal(await readFile(join(output, 'keep.txt'), 'utf8'), 'keep-existing-output');
+    if (scenario === 'existing-zip') assert.equal(await readFile(`${output}.zip`, 'utf8'), 'keep-existing-zip');
   }
 });
 
@@ -177,11 +185,23 @@ test('candidate packaging binds exact committed source and artifact bytes while 
   }
   const topLevel = [...new Set(manifest.files.map(file => file.name.split('/')[0]))];
   assert.deepEqual((await readdir(output)).sort(), [...topLevel, 'candidate-manifest.json', 'SHA256SUMS.txt'].sort());
+  const portableBytes = await readFile(`${output}.zip`);
+  const portableEntries = unzipSync(portableBytes);
+  const packagedNames = [...manifest.files.map(file => file.name), 'candidate-manifest.json', 'SHA256SUMS.txt'];
+  assert.deepEqual(Object.keys(portableEntries).sort(), packagedNames.map(name => `${basename(output)}/${name}`).sort(),
+    'Portable ZIP must contain exactly the generated files under one INCOMPLETE candidate directory.');
+  for (const name of packagedNames) {
+    const bytes = await readFile(join(output, name));
+    const entry = portableEntries[`${basename(output)}/${name}`];
+    assert.deepEqual(Buffer.from(entry), bytes, `Portable ZIP entry bytes differ: ${name}`);
+    assert.equal(digest(entry), digest(bytes), `Portable ZIP entry SHA-256 differs: ${name}`);
+  }
   assert.equal(await readFile(join(root, 'docs/trace.zip'), 'utf8'), 'synthetic untracked trace; never package');
   const secondRun = run(root);
   assert.equal(secondRun.status, 1);
   assert.ok(!secondRun.stdout.includes('Synthetic fixture build only.'));
   assert.ok((await readFile(join(output, 'candidate-manifest.json'))).equals(manifestBytes), 'Existing candidates must not be rewritten.');
+  assert.ok((await readFile(`${output}.zip`)).equals(portableBytes), 'Existing portable ZIPs must not be rewritten.');
 });
 
 test('build failures and source mutations leave no completed candidate, and artifact verification rejects changed bytes', async () => {

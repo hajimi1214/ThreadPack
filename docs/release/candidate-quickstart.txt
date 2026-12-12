@@ -1,5 +1,7 @@
 ThreadPack local candidate — quick start
 
+For the portable `ThreadPack-*-INCOMPLETE.zip`, extract the entire archive first. It contains one top-level folder named after the ZIP; open that folder and follow the steps below. You can also use the candidate directory directly without extracting a ZIP.
+
 1. Install Node.js 20.19 or later. On Windows, double-click `start-threadpack.cmd`; on other platforms, run `node serve-candidate.mjs` from the candidate directory. Then open `http://127.0.0.1:4173/` in a current browser. Browser projects belong to this origin; keep using the same address and browser profile to access them. If port 4173 is occupied, close the existing ThreadPack server and rerun; the launcher does not switch ports. Press Ctrl+C in the terminal to stop the server. It does not open a browser automatically. This candidate's file:// mode is NOT VERIFIED.
 2. Inspect candidate-manifest.json. Confirm status is INCOMPLETE and source.commit is the expected source commit.
 3. Compare every entry in SHA256SUMS.txt, including candidate-manifest.json, with the named file.

@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unzipSync, zipSync } from 'fflate';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildDirectories = ['src', 'cli', 'public', 'scripts', 'tests'];
@@ -133,8 +134,10 @@ function prepareCandidate() {
     fail('The package version is not suitable for a candidate filename.');
   }
   const output = `release/candidates/ThreadPack-${version}-${source.commit.slice(0, 7)}-INCOMPLETE`;
+  const portable = `${output}.zip`;
   checkPath('release/candidates', true);
   if (info(join(root, output))) fail('The candidate directory already exists and will not be overwritten.');
+  if (info(join(root, portable))) fail('The candidate ZIP already exists and will not be overwritten.');
 
   const npm = npmCommand();
   let npmVersion;
@@ -215,15 +218,37 @@ function prepareCandidate() {
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
   const checksums = [...files, { name: 'candidate-manifest.json', sha256: sha256(manifestBytes) }]
     .map(file => `${file.sha256}  ${file.name}`).join('\n') + '\n';
-  // The final pair marks completion of packaging, never completion of product acceptance.
+  // This metadata records local packaging, never completion of product acceptance.
   writeExclusive('candidate-manifest.json', manifestBytes);
   writeExclusive('SHA256SUMS.txt', checksums);
   if (!readRegular(`${output}/candidate-manifest.json`).equals(manifestBytes)
     || readRegular(`${output}/SHA256SUMS.txt`).toString('utf8') !== checksums) fail('Candidate metadata verification failed.');
+  // Only explicitly generated files belong in the portable ZIP; never walk the worktree or output directory.
+  const packagedFiles = [...artifacts, archive,
+    { name: 'candidate-manifest.json', content: manifestBytes },
+    { name: 'SHA256SUMS.txt', content: Buffer.from(checksums) },
+  ];
+  const prefix = `${basename(output)}/`;
+  writeFileSync(join(root, portable), zipSync(Object.fromEntries(
+    packagedFiles.map(file => [`${prefix}${file.name}`, file.content]),
+  )), { flag: 'wx' });
+  const unpacked = unzipSync(readRegular(portable));
+  if (Object.keys(unpacked).length !== packagedFiles.length
+    || packagedFiles.some(file => !Object.hasOwn(unpacked, `${prefix}${file.name}`))) {
+    fail('The portable candidate ZIP contains unexpected paths.');
+  }
+  for (const file of packagedFiles) {
+    const bytes = unpacked[`${prefix}${file.name}`];
+    if (bytes.length !== file.content.length || sha256(bytes) !== sha256(file.content)
+      || !Buffer.from(bytes).equals(readRegular(`${output}/${file.name}`))) {
+      fail('A portable candidate ZIP entry failed verification.');
+    }
+  }
   verifyOutputs();
   verifyArtifactInputs(artifacts);
   assertStable(source);
   console.log(`Prepared local INCOMPLETE candidate: ${output}`);
+  console.log(`Prepared local INCOMPLETE ZIP: ${portable}`);
   console.log('Require both manifest and SHA256SUMS.txt with matching hashes. This is not product acceptance.');
 }
 
