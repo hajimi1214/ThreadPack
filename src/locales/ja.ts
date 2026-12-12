@@ -153,7 +153,7 @@ const ja: Record<TranslationKey, string> = {
   projectCreated: 'プロジェクトを作成しました。',
   projectCreateWithCurrentConversation: 'プロジェクトを作成して現在の会話を保存', projectCreatedWithSession: 'プロジェクトと現在の会話を保存しました。',
   projectCreatedSessionSaveFailed: 'プロジェクトは作成されましたが、現在の会話を保存できませんでした。新しいプロジェクトは選択済みです。「現在の会話を保存」から再試行してください。',
-  projectCreatedRefreshFailed: 'プロジェクトは作成され選択されていますが、その後の更新が完了しませんでした。再試行して最新の状態を確認してください。',
+  projectCreatedRefreshFailed: 'プロジェクト「{name}」は作成されましたが、その後の更新が完了しませんでした。再試行して最新の状態を確認してください。',
   projectStorageError: 'ローカル保存を利用できません。ブラウザーの保存設定を確認して再試行してください。',
   projectUpdated: '更新', projectStatus: '現在の状況', projectImportantNotes: '重要な記録',
   projectSaveDetails: 'プロジェクト情報を保存', projectDetailsSaved: 'プロジェクト情報を保存しました。', projectDetailsConflict: 'このプロジェクトは別のタブで変更されました。未保存の編集は保存されていません。', projectDetailsConflictFields: '両方のタブで変更された項目：{fields}。ローカルの編集を保持すると、これらの項目の最新値はローカルの値に置き換わります。', projectDetailsLoadLatest: '最新情報を読み込む', projectDetailsKeepDraft: 'ローカルで編集した項目を保持し、編集していない項目には最新値を使う', projectDetailsRebased: '別のタブでの競合しない変更を反映し、ローカルの編集は保持しました。',

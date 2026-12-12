@@ -150,7 +150,7 @@ const zh: Record<TranslationKey, string> = {
   projectCreated: '项目已创建。',
   projectCreateWithCurrentConversation: '创建项目并保存当前会话', projectCreatedWithSession: '项目和当前会话已保存。',
   projectCreatedSessionSaveFailed: '项目已创建，但当前会话未能保存。新项目已选中；点击“保存当前会话”即可重试。',
-  projectCreatedRefreshFailed: '项目已创建并保持选中，但后续刷新未完成。请重试，以确认项目的最新状态。',
+  projectCreatedRefreshFailed: '项目“{name}”已创建，但后续刷新未完成。请重试，以确认项目的最新状态。',
   projectStorageError: '本地项目存储不可用。请检查浏览器存储设置后重试。',
   projectUpdated: '更新于', projectStatus: '当前状态', projectImportantNotes: '重要记录',
   projectSaveDetails: '保存项目记录', projectDetailsSaved: '项目记录已保存。', projectDetailsConflict: '此项目已在其他标签页中变更，未保存当前编辑。', projectDetailsConflictFields: '以下字段在两个标签页中都已修改：{fields}。选择保留本地编辑后，这些字段的远端当前值会被本地值覆盖。', projectDetailsLoadLatest: '加载最新记录', projectDetailsKeepDraft: '保留本地已改字段，未改字段采用最新值', projectDetailsRebased: '已应用其他标签页中未冲突的修改，并保留本地编辑。',

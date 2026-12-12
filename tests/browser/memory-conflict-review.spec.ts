@@ -219,7 +219,9 @@ test('editing a conflicting user preference updates the original fact', async ({
   const topic = 'Response style';
   const keptStatement = 'Keep answers concise.';
   const changedStatement = 'Keep answers comprehensive.';
-  await addReviewFact(dialog, topic, keptStatement, 'preference');
+  const keptFact = await addReviewFact(dialog, topic, keptStatement, 'preference');
+  const keptFactId = await keptFact.getAttribute('data-fact-id');
+  expect(keptFactId).toBeTruthy();
   const changedFact = await addReviewFact(dialog, topic, changedStatement, 'preference');
   const changedFactId = await changedFact.getAttribute('data-fact-id');
   expect(changedFactId).toBeTruthy();
@@ -231,10 +233,11 @@ test('editing a conflicting user preference updates the original fact', async ({
   const conflictCards = dialog.locator('.memory-fact-list > .memory-fact');
   await expect(conflictCards).toHaveCount(2);
 
-  const changedPreference = dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`);
-  await changedPreference.locator('.memory-conflict-entry').filter({ hasText: keptStatement })
+  const keptPreference = dialog.locator(`.memory-fact[data-fact-id="${keptFactId}"]`);
+  await keptPreference.locator('.memory-conflict-entry').filter({ hasText: changedStatement })
     .getByRole('button', { name: 'Correct fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
+  await expect(form.locator('textarea').nth(0)).toHaveValue(changedStatement);
   await form.locator('textarea').nth(0).fill(keptStatement);
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(form).toHaveCount(0, { timeout: 30_000 });
@@ -243,6 +246,7 @@ test('editing a conflicting user preference updates the original fact', async ({
   await expect(updatedFact).toContainText(keptStatement);
   await expect(updatedFact).toHaveClass(/needs-review/);
   await expect(dialog.locator(`.memory-fact[data-fact-id="${changedFactId}"]`)).toHaveCount(1);
+  await expect(dialog.locator(`.memory-fact[data-fact-id="${keptFactId}"]`)).toContainText(keptStatement);
   await expect(conflictFilter).not.toBeChecked();
   await conflictFilter.check();
   await expect(conflictCards).toHaveCount(0);

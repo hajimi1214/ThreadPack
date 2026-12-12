@@ -1494,7 +1494,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const projectId = createdProjectRefreshRetryId;
     if (!projectId || busy) return;
     setBusy('create-refresh');
-    void refreshProjects(projectId).then(() => {
+    void refreshProjects(selectionScopeRef.current.projectId || projectId).then(() => {
       setCreatedProjectRefreshRetryId('');
     }).catch(() => {
       // Keep the saved project visible and leave the retry available.
@@ -2457,7 +2457,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {createdProjectRefreshRetryId && <div className="project-error project-create-refresh-error" role="alert">
-      <p>{t.projectCreatedRefreshFailed}</p>
+      <p>{t.projectCreatedRefreshFailed.replace('{name}', projects.find(project => project.id === createdProjectRefreshRetryId)?.name ?? createdProjectRefreshRetryId)}</p>
       <button type="button" className="button secondary small" data-testid="project-create-refresh-retry"
         disabled={!!busy} onClick={retryCreatedProjectRefresh}>{t.projectSessionRetry}</button>
     </div>}

@@ -73,6 +73,12 @@ test('creating a project with the current conversation saves and selects that pr
 test('a created project stays visible and selected when the follow-up project-list read fails', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjects(page);
+  const otherProjectName = 'Other selected project';
+  await dialog.getByLabel('Project name', { exact: true }).fill(otherProjectName);
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const otherProject = dialog.locator('.project-list-item').filter({ hasText: otherProjectName });
+  await expect(otherProject).toHaveAttribute('aria-pressed', 'true');
+
   const projectName = 'Created before refresh failure';
   await dialog.getByLabel('Project name', { exact: true }).fill(projectName);
   await page.evaluate(() => {
@@ -102,12 +108,15 @@ test('a created project stays visible and selected when the follow-up project-li
   await expect(createdProject).toBeVisible();
   await expect(createdProject).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('.project-first-setup')).toHaveCount(0);
-  await expect(dialog.getByRole('alert')).toContainText('The project was created and remains selected, but the follow-up refresh did not complete.');
+  await expect(dialog.getByRole('alert')).toContainText(`Project “${projectName}” was created, but the follow-up refresh did not complete.`);
 
+  await otherProject.click();
+  await expect(otherProject).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByTestId('project-create-refresh-retry').click();
   await expect(dialog.locator('.project-list')).toHaveAttribute('aria-busy', 'false');
   await expect(dialog.getByTestId('project-create-refresh-retry')).toHaveCount(0);
-  await expect(dialog.locator('.project-list-item').filter({ hasText: projectName })).toHaveAttribute('aria-pressed', 'true');
+  await expect(createdProject).toBeVisible();
+  await expect(otherProject).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a failed initial project-list read does not offer first-project setup and can be retried', async ({ page }) => {

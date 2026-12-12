@@ -263,7 +263,7 @@ const es: Record<TranslationKey, string> = {
   projectCreated: 'Proyecto creado.',
   projectCreateWithCurrentConversation: 'Crear proyecto y guardar la conversación actual', projectCreatedWithSession: 'Se guardaron el proyecto y la conversación actual.',
   projectCreatedSessionSaveFailed: 'El proyecto se creó, pero no se pudo guardar la conversación actual. El proyecto nuevo ya está seleccionado; vuelve a intentarlo con Guardar conversación actual.',
-  projectCreatedRefreshFailed: 'El proyecto se creó y sigue seleccionado, pero no se completó la actualización posterior. Vuelve a intentarlo para confirmar su estado actual.',
+  projectCreatedRefreshFailed: 'Se creó el proyecto «{name}», pero no se completó la actualización posterior. Vuelve a intentarlo para confirmar su estado actual.',
   projectStorageError: 'El almacenamiento local de proyectos no está disponible. Revisa la configuración del navegador e inténtalo de nuevo.',
   projectUpdated: 'Actualizado', projectStatus: 'Estado actual', projectImportantNotes: 'Registros importantes',
   projectSaveDetails: 'Guardar detalles', projectDetailsSaved: 'Detalles del proyecto guardados.', projectDetailsConflict: 'Este proyecto cambió en otra pestaña. Tus cambios sin guardar no se guardaron.', projectDetailsConflictFields: 'Ambas pestañas cambiaron estos campos: {fields}. Al conservar tu borrador, tus cambios locales reemplazarán los valores actuales de esos campos.', projectDetailsLoadLatest: 'Cargar los detalles más recientes', projectDetailsKeepDraft: 'Conservar los campos editados localmente y usar los valores más recientes para los campos no editados', projectDetailsRebased: 'Se aplicaron los cambios sin conflicto de otra pestaña y se conservaron tus ediciones locales.',
