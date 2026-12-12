@@ -141,7 +141,7 @@ test('sharing copies only the project link and the import guide works without Ja
   await expect(page.getByRole('status')).toContainText('Project link copied');
   expect(await page.evaluate(() => (window as unknown as { sharedLink: string }).sharedLink)).toBe('https://hajimi1214.github.io/ThreadPack/');
   const guide = page.getByRole('link', { name: 'Import guide', exact: true });
-  await expect(guide).toHaveAttribute('href', 'https://hajimi1214.github.io/ThreadPack/import-guide.html');
+  await expect(guide).toHaveAttribute('href', './import-guide.html');
   const base = new URL(page.url()).origin;
   const noJs = await browser.newContext({ javaScriptEnabled: false });
   try {
