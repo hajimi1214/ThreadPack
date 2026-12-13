@@ -1251,6 +1251,43 @@ test('memory confirmation stays disabled when evidence freshness cannot be verif
   await expect(confirm).toBeEnabled();
 });
 
+test('stale conversation evidence cannot be confirmed against a newer session version', async ({ page }) => {
+  const { dialog, fact, projectId, sessionId } = await createConversationEvidenceFact(page);
+  await setupLocalProjectTrust(page, dialog);
+  const factId = await fact.getAttribute('data-fact-id');
+  expect(factId).toBeTruthy();
+
+  await page.evaluate(async ({ projectId, sessionId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['sessions'], 'readwrite');
+    const store = transaction.objectStore('sessions');
+    const key = `${projectId}\0${sessionId}`;
+    const record = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const get = store.get(key);
+      get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session not found.'));
+      get.onerror = () => reject(get.error);
+    });
+    store.put({ ...record, currentVersion: 2 });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { projectId, sessionId });
+
+  await page.reload();
+  const reopenedDialog = await openProjectMemory(page);
+  await reopenedDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  const staleFact = reopenedDialog.locator(`.memory-fact[data-fact-id="${factId}"]`);
+  await expect(staleFact).toContainText('Evidence from an older session version');
+  await expect(staleFact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+});
+
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'memory-key-loss-reject.json', 'The cache must remain local.');

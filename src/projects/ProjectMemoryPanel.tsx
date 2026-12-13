@@ -437,7 +437,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const memoryDataReadFailed = refreshing || memoryDataReadFailureScope === memoryReadScopeKey;
   const evidenceSourceHealthCurrent = evidenceSourceHealthRead?.projectId === project.id && evidenceSourceHealthRead.reloadKey === reloadKey
     && evidenceSourceHealthRead.facts === facts;
-  const evidenceSourceHealthReadFailed = evidenceSourceHealthCurrent && evidenceSourceHealthRead.state === 'error';
   const memoryReadScopeRef = useRef(memoryReadScopeKey);
   memoryReadScopeRef.current = memoryReadScopeKey;
   const trustSummaryReady = trustSummaryReadScope === memoryReadScopeKey && trustSummaryReadFailureScope !== memoryReadScopeKey;
@@ -1452,7 +1451,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   }
 
   async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked'): Promise<boolean> {
-    if (memoryDataReadFailed || status === 'confirmed' && evidenceSourceHealthReadFailed) return false;
+    if (memoryDataReadFailed || status === 'confirmed' && (!evidenceSourceHealthReady || staleCount(fact))) return false;
     setWorking(fact.id); setError('');
     let statusUpdated = false;
     try {
@@ -2361,7 +2360,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         {taskEligible && taskClaimsReady && activeTaskClaim?.client === 'local-user' && activeTaskClaim.state === 'active'
           && <button className="text-button" disabled={!!working || taskClaimBusy || memoryDataReadFailed}
             onClick={() => onCoordinateTaskClaim(fact.id, activeTaskClaim)}>{t.projectTaskClaimLocalRenew.replace('{minutes}', String(taskClaimLeaseSeconds / 60))}</button>}
-        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed || evidenceSourceHealthReadFailed || !trustReadyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
+        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || memoryDataReadFailed
+          || !evidenceSourceHealthReady || staleCount(fact) || !trustReadyForConfirmations}
+          onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
           <div>

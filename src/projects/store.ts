@@ -938,7 +938,8 @@ async function appendProjectTrustEvent(
   if (mutationIds.size !== factMutations.length) throw new Error('A signed trust event cannot mutate the same project fact more than once.');
   const revokeAcceptedProposalFactIds = [...new Set(options.revokeAcceptedProposalFactIds ?? [])];
   await withTransaction(['projects', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors',
-    ...(factMutations.length ? ['memory'] : []), ...(revokeAcceptedProposalFactIds.length || options.proposalMutation ? ['updates'] : [])], 'readwrite', async transaction => {
+    ...(factMutations.length ? ['memory'] : []), ...(draft.eventType === 'claim.confirmed' ? ['sessions'] : []),
+    ...(revokeAcceptedProposalFactIds.length || options.proposalMutation ? ['updates'] : [])], 'readwrite', async transaction => {
     const projects = transaction.objectStore('projects');
     const trustStore = transaction.objectStore('projectTrust');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
@@ -1000,6 +1001,16 @@ async function appendProjectTrustEvent(
       if (!fact || fact.updatedAt !== mutation.expectedUpdatedAt
         || (fact.revision ?? 1) !== mutation.expectedRevision) {
         throw new Error('Project fact changed before its signed trust event could be committed. Reopen the fact and try again.');
+      }
+      if (draft.eventType === 'claim.confirmed') {
+        for (const evidence of fact.evidence) {
+          if (evidence.kind !== 'conversation') continue;
+          const session = await idbRequest<ProjectSessionRecord | undefined>(
+            transaction.objectStore('sessions').get(`${projectId}\0${evidence.sessionId}`));
+          if (!session || session.currentVersion !== evidence.version) {
+            throw new Error('Evidence comes from an older saved session version. Review the fact against the current version before confirming it.');
+          }
+        }
       }
       mutation.apply(fact, event, changedAt);
       memory.put(fact);

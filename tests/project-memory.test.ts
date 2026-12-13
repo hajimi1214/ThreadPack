@@ -684,8 +684,8 @@ test('project context search ranks exact facts, reports stale evidence and omits
       version: 1, messageId: 'm', messageFingerprint: 'a'.repeat(64), recordedAt: 1, verification: 'source-matched' }] });
   const current = fact({ id: 'current', topic: 'Storage', statement: 'Back up project history as JSONL.',
     status: 'needs-review', conflictsWith: ['old'], evidence: [{ ...old.evidence[0]!, version: 1 }] });
-  const irrelevant = fact({ id: 'other', topic: 'Logging', statement: 'Avoid logging sensitive content.' });
-  const oversizedRelevant = fact({ id: 'oversized-history', topic: 'History', statement: `Backup history ${'x'.repeat(1200)}` });
+  const irrelevant = fact({ id: 'other', topic: 'Logging', statement: 'Avoid logging sensitive content.', status: 'needs-review' });
+  const oversizedRelevant = fact({ id: 'oversized-history', topic: 'History', statement: `Backup history ${'x'.repeat(1200)}`, status: 'needs-review' });
   const generated = generateProjectContext({
     project: { name: 'ThreadPack', summary: '', importantNotes: '' },
     facts: [old, current, irrelevant, oversizedRelevant], sessions: [{ id: 'session', title: 'Chat', currentVersion: 2 }],
@@ -699,6 +699,20 @@ test('project context search ranks exact facts, reports stale evidence and omits
   assert.ok(generated.text.includes('NEEDS REVIEW'));
   assert.ok(generated.text.includes('historical version'));
   assert.ok(generated.usedCharacters <= generated.budget);
+});
+
+test('confirmed facts backed only by older conversation evidence stay out of current context', () => {
+  const stale = fact({ id: 'stale-confirmed', topic: 'Deployment', statement: 'Deploy to region A.',
+    evidence: [{ id: 'stale-source', kind: 'conversation', reference: 'chat v1', quote: 'Deploy to region A.',
+      sessionId: 'session', version: 1, messageId: 'm', messageFingerprint: 'a'.repeat(64), recordedAt: 1,
+      verification: 'source-matched' }] });
+  const current = fact({ id: 'current-confirmed', topic: 'Storage', statement: 'Keep data local.',
+    evidence: [{ ...stale.evidence[0]!, id: 'current-source', quote: 'Keep data local.', version: 2 }] });
+  const generated = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [stale, current],
+    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 2 }], query: '', budget: 3000 });
+  assert.deepEqual(generated.includedFactIds, ['current-confirmed']);
+  assert.equal(generated.omissions.find(item => item.id === stale.id)?.reason, 'stale-evidence');
+  assert.equal(generated.text.includes(stale.statement), false);
 });
 
 test('project context never truncates a fact and reports budget omissions', () => {
@@ -799,7 +813,7 @@ test('AI extraction prompt names its limits and sends only supplied evidence', (
 });
 
 test('portable AI context package retains evidence and tool entry instructions without secrets', () => {
-  const entry = fact({ id: 'decision-1', topic: 'Storage', statement: 'Keep project history local.' });
+  const entry = fact({ id: 'decision-1', topic: 'Storage', statement: 'Keep project history local.', status: 'needs-review' });
   entry.evidence = [{ ...entry.evidence[0]!, bindingStatus: 'source_matched', relation: 'unverified', relationBasis: 'none' }];
   const generated = generateProjectContext({ project: { name: 'ThreadPack Stage 5', summary: 'Connect tools.', importantNotes: '' },
     facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], query: 'storage', budget: 2000 });
