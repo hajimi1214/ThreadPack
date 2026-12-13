@@ -98,7 +98,7 @@
 | WebKit 大文件保存恢复和下载 | VERIFIED，隔离进程通过 |
 | Lifecycle 核心流程 | VERIFIED，三浏览器分别通过拒绝、过期、取代、偏好、密钥丢失、确认撤销、evidence 关系、用户 attestation 和共享状态测试 |
 | MCP terminalHistory 与 preference schema | VERIFIED，Node/MCP 测试通过 |
-| Linux | PARTIAL / 全套 Node 测试 FAILED | WSL Node 24 上 `npm run check`、`npm run build` 和阶段2生命周期专项通过；后续对 Linux 全套 `node --import tsx --test --test-concurrency=1 tests/*.test.ts` 的一次运行出现失败，含 MCP 输出预算/stdio 测试失败。该运行快照中的任务认领复制 harness 缺少组件真实作用域变量，随后已补夹具且定向测试通过；MCP 工具清单过期断言也已更新，其每客户端只读和偏好 schema 子集 WSL 2/2 通过。全套测试未重跑，且浏览器/Electron 未验证，因此 Linux 整体验收仍未通过。
+| Linux | CONDITIONAL / Node suite verified with platform skips | WSL Ubuntu、Node 24.14.1，针对候选源码 `721e159` 先执行 `npm run build`，再运行 `node --import tsx --test --test-concurrency=1 tests/*.test.ts`：**473 tests, 467 passed, 0 failed, 6 skipped**。6 项为 Windows PowerShell/ACL 专用能力跳过。此前未构建 CLI 的归档快照测试失败，因为 MCP 子进程用例无法找到 `dist-cli/threadpack.mjs`；完成 Linux 构建后全套 Node 测试通过（除平台专用 skip）。此结果不包含 Linux 浏览器/Electron 验收。
 
 Firefox 和 WebKit 两项 skip 涉及安全本地文件权限及 Chromium Origin Private File System，相关权限共享路径由 Chromium 覆盖。Firefox 早期组合运行有一项用户证据关系用例超时，隔离复测通过，后续项目组运行中该用例通过。WebKit 的导入竞态在完整组合运行中超时，浏览器下载在 workbench 组合运行中遇到 context closed，两项隔离复测均通过。组间按单 worker 执行，测试未被删除或弱化。Firefox 早期超时记录保存在 `e2e-firefox-user-relation-combined-attempt.txt`。
 
@@ -133,4 +133,4 @@ Firefox 和 WebKit 两项 skip 涉及安全本地文件权限及 Chromium Origin
 
 候选提交 `d3469fc` 修复待复核事实在原位修订后直接选择“确认并保存”时，UI 同时传入 `updateReviewSource` 与 `supersedes` 导致 store 拒绝的缺陷。现在原位更新优先保留原记录 ID，通过同一事务提交新的签名确认；旧确认撤销事件与新确认事件保留在同一信任链。Node fake IndexedDB 专项 **3/3 通过**，覆盖直接确认、确认版本递增、无重复事实记录及信任链验证；`npm run check` 与 `git diff --check` 通过。浏览器 UI 与 Electron runtime 未运行，仍为 **NOT VERIFIED**；Stage 2 保持 **CONDITIONAL PASS**。
 
-候选提交 `04c14eb` 加入接收端审计验证：用户必须输入独立保存的恢复公钥指纹，程序验证导出格式、公开密钥、每条签名、事件所属项目、签名链头及活动密钥；错误指纹和事后修改的事件均拒绝。五语言界面提供 JSON 文件选择和验证结果，明确说明验签不证明主张事实。Node fake IndexedDB 回归确认，到期的已确认事实通过单条签名 `claim.confirmation-revoked`（reason=expired、toStatus=expired）同时撤销旧确认并认证过期状态；它会从当前 AI 上下文排除并列为 terminal-status omission。五语言事实卡提示现说明终态记录只属历史，重新考虑会创建关联待审草稿，旧记录和旧确认不恢复，用户需审核证据后明确确认新草稿。新增存储集成路径验证过期事实仍保留为 expired，而重新考虑草稿可经显式确认成为新事实。拒绝事实也有真实存储回归：更换 ID 重提同一主张被拒，只有显式 `reconsiders` 才建立待审事实，且不会自动确认；后来确认保留旧拒绝记录和签名撤销历史。集成专项现为 **5/5** 通过，类型检查和差异检查通过。浏览器交互未运行，标为 **NOT VERIFIED**。本次最新候选包需基于后续源码 SHA 重建；此前包为 INCOMPLETE，不能作为最新源码的制品证明，也不是阶段或整体验收通过的证据。
+候选提交 `04c14eb` 加入接收端审计验证：用户必须输入独立保存的恢复公钥指纹，程序验证导出格式、公开密钥、每条签名、事件所属项目、签名链头及活动密钥；错误指纹和事后修改的事件均拒绝。五语言界面提供 JSON 文件选择和验证结果，明确说明验签不证明主张事实。Node fake IndexedDB 回归确认，到期的已确认事实通过单条签名 `claim.confirmation-revoked`（reason=expired、toStatus=expired）同时撤销旧确认并认证过期状态；它会从当前 AI 上下文排除并列为 terminal-status omission。五语言事实卡提示现说明终态记录只属历史，重新考虑会创建关联待审草稿，旧记录和旧确认不恢复，用户需审核证据后明确确认新草稿。新增存储集成路径验证过期事实仍保留为 expired，而重新考虑草稿可经显式确认成为新事实。拒绝事实也有真实存储回归：更换 ID 重提同一主张被拒，只有显式 `reconsiders` 才建立待审事实，且不会自动确认；后来确认保留旧拒绝记录和签名撤销历史。集成专项现为 **5/5** 通过，类型检查和差异检查通过。浏览器交互未运行，标为 **NOT VERIFIED**。每个本地候选均标记 INCOMPLETE；其源 SHA 与制品状态以各自的 candidate manifest 和 SHA256SUMS 为准，不是阶段或整体验收通过的证据。
