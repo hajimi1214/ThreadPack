@@ -879,6 +879,72 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
+test('backup restore cannot dismiss the library and can pause before resuming', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'pause-restore-session.json', 'Keep the restore dialog mounted while its import is running.');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Pause restore source');
+  await dialog.getByRole('button', { name: 'Create project with current conversation', exact: true }).click();
+  await expect(dialog.locator('.project-session-item')).toContainText('Durable project history');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await download).path();
+  expect(backupPath).toBeTruthy();
+  const backup = await readFile(backupPath!, 'utf8');
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await chooser).setFiles({ name: 'pause-restore.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(backup) });
+  const recovery = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await expect(recovery.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeEnabled();
+  await page.evaluate(() => {
+    const prototype = File.prototype as unknown as { stream: () => ReadableStream<Uint8Array> };
+    const original = prototype.stream;
+    (window as unknown as { __originalFileStream?: typeof original }).__originalFileStream = original;
+    prototype.stream = function () {
+      const reader = original.call(this).getReader();
+      let pending: Uint8Array | undefined;
+      let offset = 0;
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (!pending || offset >= pending.length) {
+            const next = await reader.read();
+            if (next.done) { controller.close(); return; }
+            pending = next.value;
+            offset = 0;
+          }
+          const chunk = pending;
+          if (!chunk) { controller.close(); return; }
+          await new Promise(resolve => setTimeout(resolve, 20));
+          const end = Math.min(offset + 128, chunk.length);
+          controller.enqueue(chunk.slice(offset, end));
+          offset = end;
+        },
+        cancel(reason) { return reader.cancel(reason); },
+      });
+    };
+  });
+
+  await recovery.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(recovery.getByRole('button', { name: 'Pause restore', exact: true })).toBeVisible();
+  await expect(close).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await page.locator('.dialog-backdrop').click({ position: { x: 4, y: 4 } });
+  await expect(dialog).toBeVisible();
+
+  await recovery.getByRole('button', { name: 'Pause restore', exact: true }).click();
+  await expect(recovery.getByRole('status')).toContainText('Restore paused.');
+  await expect(close).toBeEnabled();
+  await recovery.getByRole('button', { name: 'Resume restore', exact: true }).click();
+  await expect(dialog.locator('#project-backup-completion')).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => {
+    const prototype = File.prototype as unknown as { stream: () => ReadableStream<Uint8Array> };
+    const original = (window as unknown as { __originalFileStream?: typeof prototype.stream }).__originalFileStream;
+    if (original) prototype.stream = original;
+  });
+});
+
 test('backup restore failure explains recovery and keeps the source available for retry', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'restore-failure-source.json', 'Keep this source project intact after a failed restore.');
