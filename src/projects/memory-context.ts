@@ -189,15 +189,21 @@ export function generateProjectContext(input: {
       return evidence.kind === 'conversation' && !!session && evidence.version !== undefined
         && evidence.version < session.currentVersion;
     })).map(fact => fact.id));
+  const unavailableConfirmedIds = new Set(projection.currentFacts.filter(fact => fact.status === 'confirmed'
+    && fact.evidence.some(evidence => evidence.kind === 'conversation'
+      && (evidence.bindingStatus === 'invalid' || evidence.bindingIssue === 'missing_revision')))
+    .map(fact => fact.id));
   const queryTerms = terms(input.query);
   const allFacts = projection.currentFacts;
   const terminalStatuses: MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
   const asksForTerminal = filtersApplied.status === 'terminal' || terminalStatuses.includes(filtersApplied.status as MemoryStatus);
   const terminalFilters = filtersApplied.status === undefined ? { ...filtersApplied, status: 'terminal' as const } : filtersApplied;
-  let currentDelta = projectDeltaForContext(input.delta, projection, filtersApplied, queryTerms, staleConfirmedIds);
+  const withheldCurrentIds = new Set([...staleConfirmedIds, ...unavailableConfirmedIds]);
+  let currentDelta = projectDeltaForContext(input.delta, projection, filtersApplied, queryTerms, withheldCurrentIds);
   const deltaCurrentIds = new Set(currentDelta?.changedFacts.map(fact => fact.id) ?? []);
   const facts = filterProjectedMemoryFacts(allFacts, filtersApplied)
     .filter(fact => !isTerminalMemoryStatus(fact.status) && !staleConfirmedIds.has(fact.id)
+      && !unavailableConfirmedIds.has(fact.id)
       && (!deltaOnly || deltaCurrentIds.has(fact.id)));
   const historicalChangeIds = new Set(currentDelta?.historicalChanges.map(fact => fact.id) ?? []);
   const historical = currentDelta
@@ -222,7 +228,8 @@ export function generateProjectContext(input: {
     .map(fact => ({ id: fact.id, topic: fact.topic, category: fact.category, reason: 'terminal-status' as const }));
   omissions.push(...allFacts.filter(fact => !selectedIds.has(fact.id))
     .map(fact => ({ id: fact.id, topic: fact.topic, category: fact.category,
-      reason: staleConfirmedIds.has(fact.id) ? 'stale-evidence' as const : 'filtered' as const })));
+      reason: staleConfirmedIds.has(fact.id) ? 'stale-evidence' as const
+        : unavailableConfirmedIds.has(fact.id) ? 'unavailable-evidence' as const : 'filtered' as const })));
   omissions.push(...facts
     .filter(fact => !relevantIds.has(fact.id))
     .map(fact => ({ id: fact.id, topic: fact.topic, category: fact.category, reason: 'not-relevant' as const })));

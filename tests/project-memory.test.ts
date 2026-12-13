@@ -724,6 +724,30 @@ test('confirmed facts backed only by older conversation evidence stay out of cur
   assert.equal(incremental.text.includes(stale.statement), false);
 });
 
+test('confirmed facts with unavailable or invalid conversation evidence stay out of current context', () => {
+  const unavailable = fact({ id: 'missing-source', topic: 'Deployment', statement: 'Deploy to region A.',
+    evidence: [{ id: 'missing-revision', kind: 'conversation', reference: 'chat v1', quote: 'Deploy to region A.',
+      sessionId: 'session', version: 1, messageId: 'm', messageFingerprint: 'a'.repeat(64), recordedAt: 1,
+      verification: 'source-matched', bindingStatus: 'unverified', bindingIssue: 'missing_revision' }] });
+  const invalid = fact({ id: 'invalid-source', topic: 'Storage', statement: 'Keep data local.',
+    evidence: [{ ...unavailable.evidence[0]!, id: 'invalid-binding', bindingStatus: 'invalid', bindingIssue: 'revision_integrity' }] });
+  const generated = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [unavailable, invalid],
+    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 1 }], query: '', budget: 3000 });
+  assert.deepEqual(generated.includedFactIds, []);
+  assert.equal(generated.omissions.find(item => item.id === unavailable.id)?.reason, 'unavailable-evidence');
+  assert.equal(generated.omissions.find(item => item.id === invalid.id)?.reason, 'unavailable-evidence');
+  assert.equal(generated.text.includes(unavailable.statement), false);
+  assert.equal(generated.text.includes(invalid.statement), false);
+  const baseline = createProjectMemoryProjection([], 1, 'project');
+  const projection = createProjectMemoryProjection([unavailable], 2, 'project');
+  const incremental = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [unavailable],
+    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 1 }], query: '', budget: 3000,
+    projection, delta: createProjectMemoryDelta(createProjectMemoryProjectionIndex(baseline), projection), deltaOnly: true });
+  assert.equal(incremental.delta?.changedFacts.some(item => item.id === unavailable.id), false);
+  assert.equal(incremental.delta?.omittedChangedCount, 1);
+  assert.equal(incremental.text.includes(unavailable.statement), false);
+});
+
 test('project context never truncates a fact and reports budget omissions', () => {
   const oversized = fact({ id: 'oversized', topic: 'Build', statement: 'A'.repeat(1400) });
   const result = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' },

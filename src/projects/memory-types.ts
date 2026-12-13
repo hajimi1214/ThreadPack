@@ -303,7 +303,7 @@ export interface ContextOmission {
   id: string;
   topic: string;
   category: MemoryCategory;
-  reason: 'budget' | 'not-relevant' | 'terminal-status' | 'filtered' | 'stale-evidence';
+  reason: 'budget' | 'not-relevant' | 'terminal-status' | 'filtered' | 'stale-evidence' | 'unavailable-evidence';
 }
 
 export type MemoryTrustFilter = 'all' | 'authenticated' | 'unverified' | 'ai-proposal';
