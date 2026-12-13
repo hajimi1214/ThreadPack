@@ -106,10 +106,12 @@ function projectDeltaForContext(
   projection: ProjectMemoryProjection,
   filters: MemoryProjectionFilters,
   queryTerms: string[],
+  excludedCurrentIds: ReadonlySet<string> = new Set(),
 ): ProjectMemoryDelta | undefined {
   if (!delta) return undefined;
   const maximumDeltaRecords = 200;
-  const currentCandidates = projection.currentFacts.filter(fact => delta.changedFacts.some(changed => changed.id === fact.id));
+  const currentCandidates = projection.currentFacts.filter(fact => !excludedCurrentIds.has(fact.id)
+    && delta.changedFacts.some(changed => changed.id === fact.id));
   const includedCurrent = filterProjectedMemoryFacts(currentCandidates, filters).filter(fact => matchesContextQuery(fact, queryTerms));
   const includedCurrentIds = new Set(includedCurrent.map(fact => fact.id).sort().slice(0, maximumDeltaRecords));
   const terminalFilters = filters.status === undefined ? { ...filters, status: 'terminal' as const } : filters;
@@ -192,7 +194,7 @@ export function generateProjectContext(input: {
   const terminalStatuses: MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
   const asksForTerminal = filtersApplied.status === 'terminal' || terminalStatuses.includes(filtersApplied.status as MemoryStatus);
   const terminalFilters = filtersApplied.status === undefined ? { ...filtersApplied, status: 'terminal' as const } : filtersApplied;
-  let currentDelta = projectDeltaForContext(input.delta, projection, filtersApplied, queryTerms);
+  let currentDelta = projectDeltaForContext(input.delta, projection, filtersApplied, queryTerms, staleConfirmedIds);
   const deltaCurrentIds = new Set(currentDelta?.changedFacts.map(fact => fact.id) ?? []);
   const facts = filterProjectedMemoryFacts(allFacts, filtersApplied)
     .filter(fact => !isTerminalMemoryStatus(fact.status) && !staleConfirmedIds.has(fact.id)

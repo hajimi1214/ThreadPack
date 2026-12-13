@@ -713,6 +713,15 @@ test('confirmed facts backed only by older conversation evidence stay out of cur
   assert.deepEqual(generated.includedFactIds, ['current-confirmed']);
   assert.equal(generated.omissions.find(item => item.id === stale.id)?.reason, 'stale-evidence');
   assert.equal(generated.text.includes(stale.statement), false);
+  const baseline = createProjectMemoryProjection([], 1, 'project');
+  const projection = createProjectMemoryProjection([stale, current], 2, 'project');
+  const delta = createProjectMemoryDelta(createProjectMemoryProjectionIndex(baseline), projection);
+  const incremental = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [stale, current],
+    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 2 }], query: '', budget: 3000,
+    projection, delta, deltaOnly: true });
+  assert.equal(incremental.delta?.changedFacts.some(item => item.id === stale.id), false);
+  assert.equal(incremental.delta?.omittedChangedCount, 1);
+  assert.equal(incremental.text.includes(stale.statement), false);
 });
 
 test('project context never truncates a fact and reports budget omissions', () => {
