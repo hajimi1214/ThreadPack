@@ -85,6 +85,10 @@ Browser restore 和 MCP backup reader 共用 `src/projects/backup-format.ts` 的
 | 真实历史存档集合 | NOT VERIFIED |
 | 任意时点 kill、磁盘耗尽和崩溃恢复续传 | NOT VERIFIED |
 
+### 2026-12-13 恢复入口检查点绑定补充
+
+候选提交 `83c8a9e` 将用户从特定中断恢复检查点发起的文件选择与该暂存的来源链哈希绑定。所选文件预检完成后若来源链哈希不匹配，界面会显示明确提示并禁用恢复；用户可取消选择，再从常规入口把该文件作为独立项目导入。该检查只使用备份完整性摘要，不将摘要解释为来源身份认证。`npm run check` 与 `git diff --check` 通过。对应浏览器回归已补但未运行，NOT VERIFIED；真实进程终止、磁盘耗尽和文件系统故障恢复也仍未验证，阶段 3 继续保持 CONDITIONAL PASS。
+
 可复核日志位于 `docs/release/evidence/ultimate-stage3/`。Playwright 为避免复用旧预览服务器导致代码版本不一致，按浏览器使用独立端口并以单 worker 执行。Firefox/WebKit 各跳过的隔离设备密钥重新信任用例属于浏览器 API 能力限制，v8 迁移自身和 v9 恢复用例没有跳过。
 
 ## 风险与问题分级
