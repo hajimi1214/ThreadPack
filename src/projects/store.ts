@@ -11,7 +11,7 @@ import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, S
 import { assertUserMemoryFactCanMergeInPlace, canReviewMemoryStatusTransition,
   findRejectedTopicForReconsideration, findSameUserMemoryFact, isEligibleForInPlaceReviewUpdate,
   memoryReconsiderationTarget, isTerminalMemoryStatus,
-  normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
+  normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED, sameMemoryClaimText } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2530,7 +2530,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         return sameUserFact;
       }
       const duplicateAIFact = input.origin === 'ai' && matching.find(previous => previous.origin === 'ai' && previous.status === 'proposed'
-        && previous.statement.trim().normalize('NFKC').toLocaleLowerCase() === fact.statement.normalize('NFKC').toLocaleLowerCase()
+        && sameMemoryClaimText(previous.statement, fact.statement)
         && previous.taskState === fact.taskState);
       if (duplicateAIFact) {
         const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
