@@ -29,6 +29,8 @@ interface BoundedContent {
     currentIncluded: number;
     historicalBodyIncluded: number;
     bodyRecordsOmitted: number;
+    confirmedRecordsWithStaleEvidenceOmitted: number;
+    confirmedRecordsWithUnavailableEvidenceOmitted: number;
     bodySectionsOmitted: number;
     terminalLedger: { total: number; included: number; omitted: number };
     activeClaims: { total: number; included: number; omitted: number };
@@ -181,6 +183,8 @@ test('bounded context measures the complete UTF-8 response line and rejects over
   assert.equal(result.coverage!.activeClaims.total, 40);
   assert.equal(result.coverage!.terminalLedger.included + result.coverage!.terminalLedger.omitted, 25);
   assert.equal(result.coverage!.activeClaims.included + result.coverage!.activeClaims.omitted, 40);
+  assert.equal(result.coverage!.confirmedRecordsWithStaleEvidenceOmitted, 0);
+  assert.equal(result.coverage!.confirmedRecordsWithUnavailableEvidenceOmitted, 0);
   assert.ok(result.coverage!.terminalLedger.omitted > 0);
   assert.ok(result.coverage!.activeClaims.omitted > 0);
   for (const forbidden of ['facts', 'projectionIndex', 'activeTaskClaims', 'terminalHistory', 'omissions', 'delta', 'conflictingFactIds']) {
@@ -191,6 +195,22 @@ test('bounded context measures the complete UTF-8 response line and rejects over
   assert.equal(responses[1]!.error?.code, -32600);
   assert.ok(Buffer.byteLength(`${lines[1]}\n`, 'utf8') <= maxBytes);
   assert.doesNotMatch(lines[1]!, /x{201}/);
+});
+
+test('bounded coverage identifies confirmed records withheld for unavailable evidence', async () => {
+  const confirmed = fact('confirmed-missing-source', 'A signed record needs its cited session.', {
+    status: 'confirmed', confirmationTrust: 'authenticated', evidence: [{
+      id: 'missing-source-evidence', kind: 'conversation', reference: 'Missing source v1', quote: 'The source is unavailable.',
+      sessionId: 'missing-session', version: 1, messageId: 'missing-message', messageFingerprint: 'a'.repeat(64),
+      recordedAt: fixtureTime, verification: 'source-matched',
+    }],
+  });
+  const backupPath = await saveBackup('withheld-evidence', [confirmed]);
+  const { lines, responses } = rpc(backupPath, [request(1, 'threadpack_project_context_bounded')]);
+  const result = bounded(responses[0]!, lines[0]!, 24_576, 1);
+  assert.equal(result.coverage?.confirmedRecordsWithUnavailableEvidenceOmitted, 1);
+  assert.equal(result.coverage?.confirmedRecordsWithStaleEvidenceOmitted, 0);
+  assert.match(responses[0]!.result!.content![0]!.text, /unavailable evidence: 1/);
 });
 
 test('bounded response helpers measure safe IDs, stop oversize lines, shrink retries, and serialize fixed errors', () => {

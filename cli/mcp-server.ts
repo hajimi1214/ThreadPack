@@ -712,6 +712,10 @@ function boundedContextResult(state: ReturnType<typeof contextResult>, snapshot:
         currentIncluded: generated.includedFactIds.length,
         historicalBodyIncluded: generated.includedHistoricalIds.length,
         bodyRecordsOmitted: new Set(generated.omissions.map(item => item.id)).size,
+        confirmedRecordsWithStaleEvidenceOmitted: new Set(generated.omissions
+          .filter(item => item.reason === 'stale-evidence').map(item => item.id)).size,
+        confirmedRecordsWithUnavailableEvidenceOmitted: new Set(generated.omissions
+          .filter(item => item.reason === 'unavailable-evidence').map(item => item.id)).size,
         bodySectionsOmitted: generated.omittedSections.length,
         terminalLedger: { total: generated.terminalHistoryCandidateCount,
           included: textBudget.terminalHistory.includedIds.length, omitted: textBudget.terminalHistory.omittedCount },
@@ -740,6 +744,10 @@ function minimalBoundedContextResult(state: ReturnType<typeof contextResult>, sn
       format: 'threadpack-bounded-context', version: 1, snapshot, projectionAsOf: projection.asOf,
       coverage: {
         currentIncluded: 0, historicalBodyIncluded: 0, bodyRecordsOmitted: bodyCandidateIds.size,
+        confirmedRecordsWithStaleEvidenceOmitted: new Set(generated.omissions
+          .filter(item => item.reason === 'stale-evidence').map(item => item.id)).size,
+        confirmedRecordsWithUnavailableEvidenceOmitted: new Set(generated.omissions
+          .filter(item => item.reason === 'unavailable-evidence').map(item => item.id)).size,
         bodySectionsOmitted: state.bodySectionCount,
         terminalLedger: { total: terminalTotal, included: 0, omitted: terminalTotal },
         activeClaims: { total: claimTotal, included: 0, omitted: claimTotal },
