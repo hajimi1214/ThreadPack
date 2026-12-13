@@ -85,7 +85,9 @@ export function canReviewMemoryStatusTransition(from: MemoryStatus, to: MemorySt
 export function isEligibleForInPlaceReviewUpdate(fact: Pick<ProjectMemoryFact,
   'origin' | 'status' | 'confirmationEventId' | 'confirmationTrust' | 'confirmationProjectId' | 'confirmationVersion' | 'confirmationRevocationEventId'>): boolean {
   return fact.origin === 'user' && fact.status === 'needs-review'
-    && (fact.confirmationTrust === undefined || fact.confirmationTrust === 'inactive')
-    && fact.confirmationEventId === undefined && fact.confirmationProjectId === undefined
-    && fact.confirmationVersion === undefined && fact.confirmationRevocationEventId === undefined;
+    && ((fact.confirmationTrust === undefined || fact.confirmationTrust === 'inactive')
+      && fact.confirmationEventId === undefined && fact.confirmationProjectId === undefined
+      && fact.confirmationVersion === undefined && fact.confirmationRevocationEventId === undefined
+      || fact.confirmationTrust === 'revoked' && !!fact.confirmationEventId && !!fact.confirmationProjectId
+        && Number.isSafeInteger(fact.confirmationVersion) && !!fact.confirmationRevocationEventId);
 }

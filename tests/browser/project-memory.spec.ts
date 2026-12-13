@@ -1351,21 +1351,24 @@ test('reviewing an authenticated fact with stale evidence signs the confirmation
   await expect(message.locator('option[data-message-id="message-1"]')).toBeAttached();
   await message.selectOption('message-1');
   await correction.locator('textarea').nth(1).fill('The citation survives a local read retry.');
-  await correction.getByRole('button', { name: 'Confirm and save', exact: true }).click();
-  const replacement = reopenedDialog.locator('.memory-fact.confirmed').filter({ hasText: 'Keep the citation while the evidence editor retries.' });
+  await correction.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const updatedReview = reopenedDialog.locator(`.memory-fact.needs-review[data-fact-id="${factId}"]`);
+  await expect(updatedReview).toContainText('Keep the citation while the evidence editor retries.');
+  await expect(updatedReview).toContainText('Confirmation was revoked');
+  await updatedReview.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const replacement = reopenedDialog.locator(`.memory-fact.confirmed[data-fact-id="${factId}"]`);
   await expect(replacement).toContainText('Signed by this project’s local trusted key');
   const snapshot = await readProjectMemorySnapshot(page, projectId);
   const saved = snapshot.facts.find(item => item.id === factId) as
-    { status?: string; confirmationRevocationEventId?: string; supersededBy?: string; statusHistory?: { status?: string; trustEventId?: string }[] } | undefined;
-  const replacementSaved = snapshot.facts.find(item => item.status === 'confirmed'
-    && item.supersedes === factId) as { id?: string; evidence?: { version?: number }[] } | undefined;
-  expect(saved?.status).toBe('superseded');
-  expect(saved?.confirmationRevocationEventId).toBeTruthy();
-  expect(saved?.supersededBy).toBe(replacementSaved?.id);
-  expect(replacementSaved?.evidence?.some(item => item.version === 2)).toBe(true);
-  expect(snapshot.events.some(event => event.id === saved?.confirmationRevocationEventId
+    { status?: string; confirmationEventId?: string; confirmationRevocationEventId?: string; evidence?: { version?: number }[] } | undefined;
+  expect(saved?.status).toBe('confirmed');
+  expect(saved?.confirmationEventId).toBeTruthy();
+  expect(saved?.confirmationRevocationEventId).toBeUndefined();
+  expect(saved?.evidence?.some(item => item.version === 2)).toBe(true);
+  expect(snapshot.events.some(event => event.details?.reason === 'needs-review'
     && event.eventType === 'claim.confirmation-revoked')).toBe(true);
-  expect(snapshot.events.some(event => event.subjectId === factId && event.eventType === 'claim.superseded')).toBe(true);
+  expect(snapshot.events.some(event => event.id === saved?.confirmationEventId
+    && event.eventType === 'claim.confirmed')).toBe(true);
 });
 
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {

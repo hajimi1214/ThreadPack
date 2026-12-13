@@ -129,7 +129,7 @@ test('project update review notes are trimmed and blank notes become absent', ()
   assert.equal(normalizeProjectUpdateReviewNote('  Please verify this source.  '), 'Please verify this source.');
 });
 
-test('in-place review updates accept only unauthenticated user review facts without confirmation metadata', () => {
+test('in-place review updates accept unauthenticated drafts or signed revoked review facts', () => {
   const source = fact({ id: 'review-source', topic: 'Runtime', statement: 'Keep the service local.', status: 'needs-review' });
   assert.equal(isEligibleForInPlaceReviewUpdate(source), true);
   assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, confirmationTrust: 'inactive' }), true);
@@ -137,6 +137,11 @@ test('in-place review updates accept only unauthenticated user review facts with
   for (const confirmationTrust of ['authenticated', 'legacy-unverified', 'invalid', 'revoked'] as const) {
     assert.equal(isEligibleForInPlaceReviewUpdate({ ...source, confirmationTrust }), false);
   }
+  const revoked = { ...source, confirmationTrust: 'revoked' as const, confirmationEventId: 'confirmation',
+    confirmationProjectId: 'project', confirmationVersion: 1, confirmationRevocationEventId: 'revocation' };
+  assert.equal(isEligibleForInPlaceReviewUpdate(revoked), true);
+  assert.equal(isEligibleForInPlaceReviewUpdate({ ...revoked, confirmationRevocationEventId: undefined }), false);
+  assert.equal(isEligibleForInPlaceReviewUpdate({ ...revoked, confirmationVersion: undefined }), false);
   for (const metadata of [
     { confirmationEventId: 'event' }, { confirmationProjectId: 'source-project' },
     { confirmationVersion: 1 }, { confirmationRevocationEventId: 'revoke-event' },
