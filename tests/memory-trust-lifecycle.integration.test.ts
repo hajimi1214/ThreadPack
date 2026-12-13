@@ -198,6 +198,10 @@ test('trusted expiry removes a confirmed fact from current memory and signs the 
     assert.equal(expired?.expiredAt, expiresAt);
     assert.equal(expired?.lifecycleTrust, 'authenticated');
     assert.equal(expired?.confirmationTrust, 'revoked');
+    const context = generateProjectContext({ project, projectId: project.id, facts: [expired!], sessions: [],
+      sessionStatesComplete: true, query: '', budget: 10_000 });
+    assert.ok(!context.text.includes('Use temporary cache settings.'));
+    assert.ok(context.omissions.some(omission => omission.id === draft.id && omission.reason === 'terminal-status'));
     const trust = await store.getProjectTrustSummary(project.id);
     assert.deepEqual(trust.events.map(event => event.eventType), ['claim.confirmed', 'claim.confirmation-revoked']);
     assert.equal(trust.events.at(-1)?.details?.reason, 'expired');
