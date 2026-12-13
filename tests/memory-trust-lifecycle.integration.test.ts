@@ -209,3 +209,39 @@ test('trusted expiry removes a confirmed fact from current memory and signs the 
     assert.equal(trust.verification?.valid, true);
   } finally { Date.now = actualNow; }
 });
+
+test('a rejected claim cannot re-enter under a new ID without explicit reconsideration', async () => {
+  const project = await store.createProject('Rejected claim lifecycle');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-rejection-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(project.id, recoveryBundle.publicKeyFingerprint);
+  const claim = { category: 'constraint' as const, topic: 'Data retention', statement: 'Retain project data for 30 days.',
+    origin: 'user' as const, evidence: [] };
+  const first = await store.createProjectMemoryFact(project.id, { ...claim, status: 'needs-review' });
+  const confirmed = await store.updateProjectMemoryStatus(project.id, first.id, 'confirmed');
+  assert.equal(confirmed.confirmationTrust, 'authenticated');
+  const rejected = await store.updateProjectMemoryStatus(project.id, first.id, 'rejected');
+  assert.equal(rejected.status, 'rejected');
+  const [projectedRejected] = await store.listProjectMemory(project.id);
+  assert.equal(projectedRejected?.lifecycleTrust, 'authenticated');
+
+  await assert.rejects(store.createProjectMemoryFact(project.id, { ...claim, status: 'needs-review' }),
+    /reconsider/i);
+  assert.deepEqual((await store.listProjectMemory(project.id)).map(fact => fact.id), [first.id]);
+
+  const reconsidered = await store.createProjectMemoryFact(project.id, {
+    ...claim, status: 'needs-review', reconsiders: first.id,
+  });
+  assert.notEqual(reconsidered.id, first.id);
+  assert.equal(reconsidered.status, 'needs-review');
+  assert.equal(reconsidered.reconsiders, first.id);
+  assert.deepEqual((await store.listProjectMemory(project.id)).map(fact => fact.id).sort(), [first.id, reconsidered.id].sort());
+  const reconfirmed = await store.updateProjectMemoryStatus(project.id, reconsidered.id, 'confirmed');
+  assert.equal(reconfirmed.confirmationTrust, 'authenticated');
+  const trust = await store.getProjectTrustSummary(project.id);
+  assert.deepEqual(trust.events.map(event => event.eventType), [
+    'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
+  ]);
+  assert.equal(trust.events[1]?.details?.reason, 'rejected');
+  assert.equal(trust.events[1]?.details?.toStatus, 'rejected');
+  assert.equal(trust.verification?.valid, true);
+});
