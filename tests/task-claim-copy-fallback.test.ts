@@ -25,6 +25,9 @@ function createHarness(clipboard: unknown) {
     taskClaimsMarkdownCopySequence: { current: 0 },
     taskClaimsTaskId: '',
     taskClaimsFullHistory: false,
+    taskClaimSyncing: false,
+    taskClaimsFilteredView: false,
+    visibleTaskClaims: [],
     projectLibraryMounted: { current: true },
     currentSelection: (scope: { projectId: string; generation: number }) =>
       selectionScopeRef.current.projectId === scope.projectId && selectionScopeRef.current.generation === scope.generation,
@@ -76,5 +79,16 @@ test('a clipboard failure after the selection scope changes does not expose stal
   rejectWrite(new Error('Permission denied'));
   await copy;
 
+  assert.equal(harness.fallback(), null);
+});
+
+test('claim history copy does nothing while the shared lease is syncing', async () => {
+  let writes = 0;
+  const harness = createHarness({ writeText: async () => { writes++; } });
+  harness.context.taskClaimSyncing = true;
+
+  await harness.copy();
+
+  assert.equal(writes, 0);
   assert.equal(harness.fallback(), null);
 });
