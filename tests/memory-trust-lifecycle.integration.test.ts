@@ -68,3 +68,22 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
   ]);
   assert.equal(trust.verification?.valid, true);
 });
+
+test('conversation evidence cannot cross project boundaries during memory creation', async () => {
+  const sourceProject = await store.createProject('Evidence owner');
+  const targetProject = await store.createProject('Separate memory scope');
+  const text = 'This source belongs only to its owning project.';
+  const session = await store.saveProjectSession(sourceProject.id, {
+    title: 'Private project source', sourceName: 'source.json', platform: 'generic',
+    sourceId: 'isolated-evidence-session', format: 'JSONL', messageCount: 1,
+    content: `${JSON.stringify({ id: 'private-message', role: 'user', content: text })}\n`,
+  });
+
+  await assert.rejects(store.createProjectMemoryFact(targetProject.id, {
+    category: 'decision', topic: 'Cross-project attempt', statement: text, origin: 'user', status: 'needs-review',
+    evidence: [{ kind: 'conversation', reference: 'borrowed source', quote: text,
+      sessionId: session.sessionId, version: session.version, messageId: 'private-message' }],
+  }), /unavailable in that saved version/);
+  assert.deepEqual(await store.listProjectMemory(targetProject.id), []);
+  assert.equal((await store.listProjectSessions(sourceProject.id)).total, 1);
+});
