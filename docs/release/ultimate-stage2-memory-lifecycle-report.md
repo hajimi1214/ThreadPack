@@ -98,7 +98,7 @@
 | WebKit 大文件保存恢复和下载 | VERIFIED，隔离进程通过 |
 | Lifecycle 核心流程 | VERIFIED，三浏览器分别通过拒绝、过期、取代、偏好、密钥丢失、确认撤销、evidence 关系、用户 attestation 和共享状态测试 |
 | MCP terminalHistory 与 preference schema | VERIFIED，Node/MCP 测试通过 |
-| Linux | NOT VERIFIED |
+| Linux | PARTIAL / 全套 Node 测试 FAILED | WSL Node 24 上 `npm run check`、`npm run build` 和阶段2生命周期专项通过；后续对 Linux 全套 `node --import tsx --test --test-concurrency=1 tests/*.test.ts` 的一次运行出现失败，含 MCP 输出预算/stdio 测试失败。该运行快照中的任务认领复制 harness 缺少组件真实作用域变量，随后已补夹具且定向测试通过；MCP 工具清单过期断言也已更新，其每客户端只读和偏好 schema 子集 WSL 2/2 通过。全套测试未重跑，且浏览器/Electron 未验证，因此 Linux 整体验收仍未通过。
 
 Firefox 和 WebKit 两项 skip 涉及安全本地文件权限及 Chromium Origin Private File System，相关权限共享路径由 Chromium 覆盖。Firefox 早期组合运行有一项用户证据关系用例超时，隔离复测通过，后续项目组运行中该用例通过。WebKit 的导入竞态在完整组合运行中超时，浏览器下载在 workbench 组合运行中遇到 context closed，两项隔离复测均通过。组间按单 worker 执行，测试未被删除或弱化。Firefox 早期超时记录保存在 `e2e-firefox-user-relation-combined-attempt.txt`。
 
