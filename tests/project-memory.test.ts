@@ -731,13 +731,19 @@ test('confirmed facts with unavailable or invalid conversation evidence stay out
       verification: 'source-matched', bindingStatus: 'unverified', bindingIssue: 'missing_revision' }] });
   const invalid = fact({ id: 'invalid-source', topic: 'Storage', statement: 'Keep data local.',
     evidence: [{ ...unavailable.evidence[0]!, id: 'invalid-binding', bindingStatus: 'invalid', bindingIssue: 'revision_integrity' }] });
-  const generated = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [unavailable, invalid],
-    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 1 }], query: '', budget: 3000 });
+  const missingSession = fact({ id: 'missing-session', topic: 'Recovery', statement: 'Keep a signed recovery kit.',
+    evidence: [{ ...unavailable.evidence[0]!, id: 'missing-session-evidence', sessionId: 'deleted-session',
+      bindingIssue: undefined, bindingStatus: 'source_matched' }] });
+  const generated = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [unavailable, invalid, missingSession],
+    sessions: [{ id: 'session', title: 'Runtime decisions', currentVersion: 1 }], query: '', budget: 3000,
+    sessionStatesComplete: true });
   assert.deepEqual(generated.includedFactIds, []);
   assert.equal(generated.omissions.find(item => item.id === unavailable.id)?.reason, 'unavailable-evidence');
   assert.equal(generated.omissions.find(item => item.id === invalid.id)?.reason, 'unavailable-evidence');
+  assert.equal(generated.omissions.find(item => item.id === missingSession.id)?.reason, 'unavailable-evidence');
   assert.equal(generated.text.includes(unavailable.statement), false);
   assert.equal(generated.text.includes(invalid.statement), false);
+  assert.equal(generated.text.includes(missingSession.statement), false);
   const baseline = createProjectMemoryProjection([], 1, 'project');
   const projection = createProjectMemoryProjection([unavailable], 2, 'project');
   const incremental = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' }, facts: [unavailable],

@@ -1528,7 +1528,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       const currentProjection = createProjectMemoryProjection(facts, Date.now(), project.id);
       const delta = projectionBaseline ? createProjectMemoryDelta(projectionBaseline, currentProjection) : undefined;
       const nextGenerated = generateProjectContext({ project, projectId: project.id, facts, sessions, query, budget,
-        filters: contextFilters, projection: currentProjection, delta, deltaOnly });
+        filters: contextFilters, projection: currentProjection, delta, deltaOnly, sessionStatesComplete: true });
       const generatedCitationIds = new Set(citedSessionIds(nextGenerated.projectedFacts));
       contextSessionSnapshot.current = new Map(sessions.filter(session => generatedCitationIds.has(session.id))
         .map(session => [session.id, session]));

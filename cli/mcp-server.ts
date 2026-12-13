@@ -657,7 +657,7 @@ function contextResult(context: BackupContext, query = '', budget = 12000, filte
   const activeTaskClaims = getActiveTaskClaims(claimEvents, context.facts, projection.asOf);
   const output = composeMcpContextOutput({
     context: { ...context, projectId: projectionProjectId, query, budget, projection, filters, delta, deltaOnly,
-      includeProjectionIndex: snapshotOptions.responseByteBudgeted !== true },
+      includeProjectionIndex: snapshotOptions.responseByteBudgeted !== true, sessionStatesComplete: true },
     sourceHeader: contextSourceHeader(context, sourceVersion, projection.asOf, activeTaskClaims.length),
     activeTaskClaims: activeTaskClaims.map(({ event, task }) => ({
       taskId: task.id, topic: task.topic, statement: task.statement, clientLabel: event.client,

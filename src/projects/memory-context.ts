@@ -165,6 +165,7 @@ export function generateProjectContext(input: {
   projectId?: string;
   deltaOnly?: boolean;
   includeProjectionIndex?: boolean;
+  sessionStatesComplete?: boolean;
   reservedCharacters?: number;
 }): GeneratedProjectContext & { terminalHistoryCandidateCount: number } {
   if (!Number.isSafeInteger(input.budget) || input.budget < 1000 || input.budget > 100_000) {
@@ -191,7 +192,8 @@ export function generateProjectContext(input: {
     })).map(fact => fact.id));
   const unavailableConfirmedIds = new Set(projection.currentFacts.filter(fact => fact.status === 'confirmed'
     && fact.evidence.some(evidence => evidence.kind === 'conversation'
-      && (evidence.bindingStatus === 'invalid' || evidence.bindingIssue === 'missing_revision')))
+      && (!evidence.sessionId || input.sessionStatesComplete === true && !sessionMap.has(evidence.sessionId)
+        || evidence.bindingStatus === 'invalid' || evidence.bindingIssue === 'missing_revision')))
     .map(fact => fact.id));
   const queryTerms = terms(input.query);
   const allFacts = projection.currentFacts;
