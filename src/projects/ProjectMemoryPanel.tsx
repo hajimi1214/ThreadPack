@@ -1413,7 +1413,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           factId: evidenceSourceFact.id, expectedRevision: evidenceSourceFact.revision ?? 1,
           expectedUpdatedAt: evidenceSourceFact.updatedAt, retainedEvidenceIds: selectedRetainedEvidenceIds.map(item => item.id),
         } } : {}),
-        ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
+        ...(replacesId && status === 'confirmed' && !updateReviewSource ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(evidenceSourceFact && !expiresAtDate ? { clearExpiresAt: true } : {}),
         ...(reconsidersId ? { reconsiders: reconsidersId } : {}),

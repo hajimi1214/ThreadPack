@@ -55,7 +55,6 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
   assert.equal(corrected.status, 'needs-review');
   assert.equal(corrected.confirmationEventId, confirmed.confirmationEventId);
   assert.equal(corrected.confirmationRevocationEventId, review.confirmationRevocationEventId);
-
   const reconfirmed = await store.updateProjectMemoryStatus(project.id, corrected.id, 'confirmed');
   assert.equal(reconfirmed.confirmationTrust, 'authenticated');
   assert.notEqual(reconfirmed.confirmationEventId, confirmed.confirmationEventId);
@@ -102,6 +101,24 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
   const extraMetadata = structuredClone(rotatedTrust);
   extraMetadata.events[0]!.details!.recoveryBundle = recoveryBundle;
   assert.throws(() => serializeProjectTrustAudit(project.id, extraMetadata), /unsupported signed event metadata/);
+
+  const secondReview = await store.updateProjectMemoryStatus(project.id, draft.id, 'needs-review');
+  const directlyConfirmed = await store.createProjectMemoryFact(project.id, {
+    category: 'decision', topic: 'Cache retention', statement: corrected.statement, origin: 'user', status: 'confirmed',
+    evidence: [], updateReviewSource: { factId: secondReview.id, expectedRevision: secondReview.revision!,
+      expectedUpdatedAt: secondReview.updatedAt },
+    evidenceSource: { factId: secondReview.id, expectedRevision: secondReview.revision!,
+      expectedUpdatedAt: secondReview.updatedAt, retainedEvidenceIds: secondReview.evidence.map(evidence => evidence.id) },
+  });
+  assert.equal(directlyConfirmed.id, draft.id);
+  assert.equal(directlyConfirmed.confirmationTrust, 'authenticated');
+  assert.equal(directlyConfirmed.confirmationVersion, 3);
+  assert.equal(directlyConfirmed.supersedes, undefined);
+  assert.equal((await store.listProjectMemory(project.id)).length, 1);
+  const finalTrust = await store.getProjectTrustSummary(project.id);
+  assert.deepEqual(finalTrust.events.slice(0, 5), rotatedTrust.events);
+  assert.deepEqual(finalTrust.events.slice(5).map(event => event.eventType), ['claim.confirmation-revoked', 'claim.confirmed']);
+  assert.equal(finalTrust.verification?.valid, true);
 });
 
 test('conversation evidence cannot cross project boundaries during memory creation', async () => {
