@@ -100,3 +100,14 @@ test('evidence merge removes duplicates from both stored and incoming entries', 
   assert.deepEqual(mergeUniqueMemoryEvidence([old], [repeated, fresh, { ...fresh, id: 'fresh-repeat' }]), [fresh]);
   assert.deepEqual(mergeUniqueMemoryEvidence([], [old, repeated, fresh, { ...fresh, id: 'fresh-repeat' }]), [old, fresh]);
 });
+
+
+test('evidence merge preserves distinct excerpts and ranges within a single message', () => {
+  const first = { id: 'first', kind: 'conversation' as const, reference: 'Session v1', quote: 'Use TLS',
+    sessionId: 'session', version: 1, messageId: 'message', messageFingerprint: 'a'.repeat(64),
+    quoteByteRange: { start: 0, end: 7 }, recordedAt: 1, verification: 'source-matched' as const };
+  const duplicate = { ...first, id: 'duplicate' };
+  const otherExcerpt = { ...first, id: 'other-excerpt', quote: 'Rotate keys', quoteByteRange: { start: 9, end: 20 } };
+  const otherRange = { ...first, id: 'other-range', quoteByteRange: { start: 22, end: 29 } };
+  assert.deepEqual(mergeUniqueMemoryEvidence([first], [duplicate, otherExcerpt, otherRange]), [otherExcerpt, otherRange]);
+});

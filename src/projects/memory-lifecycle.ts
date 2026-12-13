@@ -48,7 +48,7 @@ export function sameMemoryClaim(first: ProjectMemoryFact, second: ProjectMemoryF
 
 export function mergeUniqueMemoryEvidence(existing: readonly MemoryEvidence[], incoming: readonly MemoryEvidence[]): MemoryEvidence[] {
   const key = (item: MemoryEvidence) => item.kind === 'conversation'
-    ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`
+    ? JSON.stringify([item.kind, item.sessionId, item.version, item.messageId, item.messageFingerprint, item.quote, item.quoteByteRange?.start, item.quoteByteRange?.end])
     : `${item.kind}\0${item.reference}\0${item.commit ?? ''}\0${item.command ?? ''}\0${item.quote}`;
   const seen = new Set(existing.map(key));
   const additions: MemoryEvidence[] = [];
