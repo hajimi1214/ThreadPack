@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
 import { generateProjectContext } from '../src/projects/memory-context';
+import { serializeProjectTrustAudit } from '../src/projects/memory-export';
+import { verifyTrustEventChain } from '../src/projects/trust-crypto';
 import * as store from '../src/projects/store';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
@@ -67,6 +69,39 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
     'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
   ]);
   assert.equal(trust.verification?.valid, true);
+
+  await store.rotateProjectTrustKey(project.id);
+  await store.revokeProjectTrustKey(project.id, trust.state!.rootKeyId);
+  const rotatedTrust = await store.getProjectTrustSummary(project.id);
+  const serializedAudit = serializeProjectTrustAudit(project.id, rotatedTrust);
+  const audit = JSON.parse(serializedAudit);
+  assert.ok(serializedAudit.endsWith('\n'));
+  assert.equal(audit.format, 'threadpack_project_trust_audit');
+  assert.equal(audit.events.length, 5);
+  assert.deepEqual(audit.events, rotatedTrust.events);
+  const verifiedAudit = await verifyTrustEventChain(audit.events, {
+    [audit.publicIdentity.rootKeyId]: audit.publicIdentity.rootPublicKeyJwk,
+    [audit.publicIdentity.recoveryKeyId]: audit.publicIdentity.recoveryPublicKeyJwk,
+  });
+  assert.equal(verifiedAudit.head.eventHash, audit.publicIdentity.headHash);
+  assert.deepEqual(verifiedAudit.revokedKeyIds, [trust.state!.rootKeyId]);
+  assert.deepEqual(Object.keys(audit.publicIdentity).sort(), [
+    'activeKeyId', 'headHash', 'recoveryKeyId', 'recoveryPublicKeyJwk', 'rootKeyId', 'rootPublicKeyJwk', 'sequence',
+  ]);
+  assert.ok(!serializedAudit.includes(recoveryBundle.ciphertext));
+  assert.ok(!serializedAudit.includes('recoveryBundle'));
+  assert.ok(!serializedAudit.includes('privateKey'));
+  assert.throws(() => serializeProjectTrustAudit('another-project', rotatedTrust), /does not belong/);
+  assert.throws(() => serializeProjectTrustAudit(project.id, { ...rotatedTrust, verification: undefined }), /could not be verified/);
+  const crossProject = structuredClone(rotatedTrust);
+  crossProject.events[0]!.projectId = 'another-project';
+  assert.throws(() => serializeProjectTrustAudit(project.id, crossProject), /another project/);
+  const privateKey = structuredClone(rotatedTrust);
+  privateKey.state!.rootPublicKeyJwk.d = 'synthetic-private-value';
+  assert.throws(() => serializeProjectTrustAudit(project.id, privateKey), /only public signing keys/);
+  const extraMetadata = structuredClone(rotatedTrust);
+  extraMetadata.events[0]!.details!.recoveryBundle = recoveryBundle;
+  assert.throws(() => serializeProjectTrustAudit(project.id, extraMetadata), /unsupported signed event metadata/);
 });
 
 test('conversation evidence cannot cross project boundaries during memory creation', async () => {

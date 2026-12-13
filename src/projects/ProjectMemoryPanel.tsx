@@ -20,7 +20,7 @@ import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
 import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, saveAISuggestionBatch, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
-import { buildProjectContextPackage } from './memory-export';
+import { buildProjectContextPackage, serializeProjectTrustAudit } from './memory-export';
 import { buildDecisionRegisterExport } from './decision-register-export';
 import { buildDecisionRegisterMarkdown } from './decision-register-markdown';
 import { buildTaskRegisterExport } from './task-register-export';
@@ -954,6 +954,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
     setRecoveryKitDownloaded(true);
+  }
+
+  function downloadTrustAudit() {
+    if (!trustSummaryReady || !trust.state || working) return;
+    let blobUrl: string | undefined;
+    try {
+      const json = serializeProjectTrustAudit(project.id, trust);
+      blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = blobUrl;
+      anchor.download = `threadpack-trust-audit-${project.id.slice(0, 8)}.json`;
+      anchor.click();
+      notifyWhileMounted(t.memoryTrustAuditDownloaded);
+    } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
+    finally { if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl!), 1500); }
   }
 
   async function acknowledgeRecoveryKit() {
@@ -2036,6 +2051,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
           : trust.issue ? t.memoryTrustIntegrityFailed
             : trustReadyForConfirmations ? t.memoryTrustReady : trust.trusted ? t.memoryTrustSetupRequired : t.memoryTrustUntrustedImport}</p>
         <small>{t.memoryTrustFingerprint}: <code>{trust.state.recoveryBundle.publicKeyFingerprint}</code></small>
+        <button className="button secondary small" type="button" disabled={!!working || !trustSummaryReady || !trust.verification?.valid}
+          onClick={downloadTrustAudit}><Download size={13} />{t.memoryTrustAuditDownload}</button>
         {trust.issue && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{trust.issue}</p></details>}
         {trust.trusted && trust.issue !== 'active-local-signing-key-missing' && <>
           {!trustReadyForConfirmations && <p>{t.memoryTrustHint}</p>}

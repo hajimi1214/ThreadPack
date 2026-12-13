@@ -1,5 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import type { GeneratedProjectContext, ProjectMemoryFact, ProjectedMemoryFactRecord } from './memory-types';
+import type { ProjectTrustSummary } from './store';
+import { isPublicSigningKeyJwk } from './trust-crypto';
 import { memoryProjectStateKey } from './memory-context';
 import { createProjectMemoryProjection, filterProjectedMemoryFacts, serializeProjectedTerminalHistory } from './memory-projection';
 
@@ -10,6 +12,64 @@ export interface ProjectContextPackageInput {
   generated: GeneratedProjectContext;
   projection?: ReturnType<typeof createProjectMemoryProjection>;
   createdAt?: number;
+}
+
+export function serializeProjectTrustAudit(projectId: string, trust: ProjectTrustSummary): string {
+  if (!projectId || projectId.length > 200 || !trust.state) throw new Error('A project trust identity is required to export its audit history.');
+  if (trust.state.projectId !== projectId) throw new Error('The trust identity does not belong to this project.');
+  if (!trust.verification?.valid || trust.verification.head.sequence !== trust.events.length
+    || trust.state.sequence !== trust.events.length || trust.verification.head.eventHash !== trust.state.headHash) {
+    throw new Error('The signed history could not be verified.');
+  }
+  const sourceProjectId = trust.state.sourceProjectId ?? trust.state.projectId;
+  if (!sourceProjectId || trust.events.some(event => event.projectId !== sourceProjectId)) {
+    throw new Error('Project trust history contains events from another project.');
+  }
+  const publicKeyFields = new Set(['kty', 'crv', 'x', 'y', 'key_ops', 'ext', 'alg', 'use', 'kid']);
+  const assertPublicKey = (key: unknown) => {
+    if (!isPublicSigningKeyJwk(key) || Object.entries(key).some(([field, value]) => !publicKeyFields.has(field)
+      || (field === 'key_ops' ? !Array.isArray(value) || value.some(op => op !== 'verify')
+        : typeof value !== (field === 'ext' ? 'boolean' : 'string')))) {
+      throw new Error('The audit can contain only public signing keys.');
+    }
+  };
+  assertPublicKey(trust.state.rootPublicKeyJwk);
+  assertPublicKey(trust.state.recoveryPublicKeyJwk);
+  const detailFields = new Set(['keyId', 'publicKeyJwk', 'revokeKeyId', 'confirmationVersion', 'expiresAt',
+    'toStatus', 'fromStatus', 'lifecycleRevision', 'lifecycleProjectId', 'confirmationEventId', 'reason',
+    'evidenceId', 'relation', 'relationBasis', 'relationEventId']);
+  for (const event of trust.events) {
+    if (!event.details) continue;
+    if (Object.entries(event.details).some(([field, value]) => !detailFields.has(field)
+      || field !== 'publicKeyJwk' && value !== null && !['string', 'number', 'boolean'].includes(typeof value))) {
+      throw new Error('The audit contains unsupported signed event metadata. Export a project backup instead.');
+    }
+    if (event.details.publicKeyJwk !== undefined) assertPublicKey(event.details.publicKeyJwk);
+  }
+  const events = [...trust.events].sort((first, second) => first.sequence - second.sequence).map(event => ({
+    schema: event.schema, projectId: event.projectId, id: event.id, sequence: event.sequence,
+    previousEventHash: event.previousEventHash, eventType: event.eventType, actorKeyId: event.actorKeyId,
+    subjectId: event.subjectId, subjectFingerprint: event.subjectFingerprint, subjectVersion: event.subjectVersion,
+    evidenceFingerprints: event.evidenceFingerprints, changedAt: event.changedAt,
+    ...(event.details ? { details: event.details } : {}), eventHash: event.eventHash, signature: event.signature,
+  }));
+  return `${JSON.stringify({
+    format: 'threadpack_project_trust_audit', version: 1, projectId, sourceProjectId,
+    notice: 'This audit contains public signing metadata and signed events. It is not a recovery kit or project backup. Verify signatures and the public-key fingerprint against a separately trusted record; signatures do not verify the truth of claims.',
+    trustStatus: trust.state.trustStatus, trustedOnThisDevice: trust.trusted,
+    readyForConfirmations: trust.readyForConfirmations,
+    publicIdentity: {
+      rootKeyId: trust.state.rootKeyId, rootPublicKeyJwk: trust.state.rootPublicKeyJwk,
+      recoveryKeyId: trust.state.recoveryKeyId, recoveryPublicKeyJwk: trust.state.recoveryPublicKeyJwk,
+      activeKeyId: trust.state.activeKeyId, sequence: trust.state.sequence, headHash: trust.state.headHash,
+    },
+    verification: {
+      valid: trust.verification.valid, head: trust.verification.head,
+      activeKeyIds: trust.verification.activeKeyIds, revokedKeyIds: trust.verification.revokedKeyIds,
+      verifiedEventIds: trust.verification.verifiedEventIds,
+    },
+    events,
+  }, null, 2)}\n`;
 }
 
 function safeFilename(value: string): string {
