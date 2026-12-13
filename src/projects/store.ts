@@ -5116,6 +5116,7 @@ export async function restoreProjectBackup(
       'readwrite', async transaction => {
         const projects = transaction.objectStore('projects');
         project = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
+        throwIfBackupReadAborted(signal);
         if (project.restoreSourceChainHash !== expectedSourceChainHash
           || project.restoreCheckpointRecordCount !== checkpoint!.recordCount
           || project.restoreCheckpointChainHash !== checkpoint!.chainHash
@@ -5123,6 +5124,7 @@ export async function restoreProjectBackup(
           throw new RestoreCheckpointMismatchError();
         }
         await assertRestoreStageSnapshotInTransaction(transaction, project.id, verifiedStage);
+        throwIfBackupReadAborted(signal);
         completed = { ...project, migrationHistory: migrationEvents, updatedAt: Date.now() };
         delete completed.restoringSince;
         delete completed.restoreLeaseToken;
@@ -5133,11 +5135,13 @@ export async function restoreProjectBackup(
         delete completed.restoreCheckpointRecordCounts;
         delete completed.restoreResumeUntil;
         const existingProjects = await idbRequest<ProjectRecord[]>(projects.getAll());
+        throwIfBackupReadAborted(signal);
         existingImport = existingProjects.find(candidate => candidate.id !== project!.id
           && !candidate.restoringSince
           && candidate.migrationHistory?.some(previous => previous.id === migration.id));
         if (existingImport) {
           await removeProjectRows(transaction, project!.id);
+          throwIfBackupReadAborted(signal);
           if (existingImport.archivedAt !== undefined) {
             delete existingImport.archivedAt;
             touchProject(existingImport);
