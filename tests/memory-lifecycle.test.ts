@@ -98,4 +98,5 @@ test('evidence merge removes duplicates from both stored and incoming entries', 
   const repeated = { ...old, id: 'incoming-repeat' };
   const fresh = { id: 'fresh', kind: 'repository' as const, reference: 'README.md', quote: 'guide', recordedAt: 2, verification: 'user-recorded' as const };
   assert.deepEqual(mergeUniqueMemoryEvidence([old], [repeated, fresh, { ...fresh, id: 'fresh-repeat' }]), [fresh]);
+  assert.deepEqual(mergeUniqueMemoryEvidence([], [old, repeated, fresh, { ...fresh, id: 'fresh-repeat' }]), [old, fresh]);
 });

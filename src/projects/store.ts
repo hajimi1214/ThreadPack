@@ -2353,14 +2353,17 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
   const normalizedTopic = normalizeMemoryTopic(topic);
   const evidenceSource = await readMemoryEvidenceSource(projectId, input);
   const retainedEvidence = evidenceSource?.retained ?? [];
-  if (input.evidence.length + retainedEvidence.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
   const evidenceInputs = input.evidence.length || retainedEvidence.length ? input.evidence : [{ kind: 'user' as const, reference: 'No source attached' }];
   const evidenceRevisions = new Map<string, EvidenceRevisionSnapshot>();
   const evidenceRevisionReads: EvidenceRevisionReadCache = new Map();
-  const evidence = await Promise.all([
+  const preparedEvidence = await Promise.all([
     ...evidenceInputs.map(item => prepareMemoryEvidence(projectId, item, evidenceRevisions, evidenceRevisionReads)),
     ...retainedEvidence.map(item => prepareRetainedMemoryEvidence(projectId, item, evidenceRevisions, evidenceRevisionReads)),
   ]);
+  // Deduplicate selected and retained citations before enforcing the per-fact cap.
+  // The same source message may be selected from both lists when editing evidence.
+  const evidence = mergeUniqueMemoryEvidence([], preparedEvidence);
+  if (evidence.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
   if (input.origin === 'ai' && evidence.some(item => item.bindingStatus !== 'source_matched')) {
     throw new Error('Every AI suggestion must cite selected conversation evidence.');
   }
