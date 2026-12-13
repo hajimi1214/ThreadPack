@@ -56,7 +56,7 @@
 
 最终源码快照的 `tests/project-memory.test.ts` 专项为 **42/42 通过**，`npm run check` 与 `git diff --check` 通过。新增浏览器回归覆盖过时事实确认阻止、签名撤销和修订后重新确认，但本轮未运行，状态为 **NOT VERIFIED**；Electron runtime 也未验证。该增量不改变阶段结论：Stage 2 仍为 **CONDITIONAL PASS**，Linux 浏览器验证、平台能力跳过及真实跨设备/外部客户端验证仍按本报告与后续报告列为未完成。
 
-2026-12-13 后续候选提交 `c0477cc` 新增 Node fake IndexedDB 集成回归：真实 store API 依次完成 v1 事实确认、签名确认撤销、来源会话更新到 v2、原位修订并显式重新确认；断言旧确认及撤销事件保留、新确认使用版本 2 且三事件签名链通过。该专项 1/1 通过，`npm run check` 和 `git diff --check` 通过。候选提交 `b7d523e` 将过时证据提示直接连接到现有修订表单，减少用户从警告到修正的步骤；该 UI 行为的浏览器交互仍为 **NOT VERIFIED**。此补充不改变 Stage 2 CONDITIONAL PASS 结论，也不代表跨设备、浏览器或 Electron 验收。
+2026-12-13 后续候选提交 `c0477cc`、`348eefc` 新增 Node fake IndexedDB 集成回归：真实 store API 依次完成 v1 事实确认、证据版本更新后当前上下文省略旧确认、签名确认撤销、原位修订并显式重新确认；断言 stale-evidence omission、旧确认及撤销事件保留、新确认使用版本 2 且三事件签名链通过。该专项 1/1 通过，`npm run check` 和 `git diff --check` 通过。候选提交 `b7d523e` 将过时证据提示直接连接到现有修订表单，减少用户从警告到修正的步骤；该 UI 行为的浏览器交互仍为 **NOT VERIFIED**。此补充不改变 Stage 2 CONDITIONAL PASS 结论，也不代表跨设备、浏览器或 Electron 验收。
 
 类别、来源、生命周期状态、确认认证、生命周期事件认证、evidence binding 和 evidence relation 互相独立。用户的本地签名只证明该项目密钥签署了事件，不证明现实身份或事实真伪。
 
