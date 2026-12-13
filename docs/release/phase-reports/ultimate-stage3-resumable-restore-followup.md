@@ -62,3 +62,7 @@ An earlier draft run failed the concurrent-import and active-lease regressions b
 ## Evidence
 
 Current-source logs and their SHA-256 values are listed in `docs/release/evidence/ultimate-stage3/restore-resume-20261203/SHA256SUMS.txt`.
+
+## 2026-12-13: user-controlled pause and resume
+
+Candidate `d75203c` connects the existing checkpoint resume behavior to a user-controlled pause action. The UI aborts the current file stream; committed restore records remain hidden in the staging project, the lease is released after any heartbeat settles, and selecting the same backup resumes from the last verified record. A synthetic fake IndexedDB integration test passes **1/1**, verifying the checkpoint boundary, staging-project invisibility, resumed publication, migration receipt count, restored fact set, checkpoint removal and idempotent subsequent import. `npm run check` and `git diff --check` pass. The browser control itself, OS process termination, power loss and disk exhaustion remain **NOT VERIFIED**. This follow-up does not change the Stage 3 **CONDITIONAL PASS** conclusion.
