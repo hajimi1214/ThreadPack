@@ -14,7 +14,7 @@ import { canAttestEvidenceRelation, indexEvidenceMessages } from './evidence-bin
 import { PROJECT_TASK_CLAIM_LEASE_SECONDS } from './task-claim-view';
 import type { ProjectTaskClaimLeaseSeconds } from './task-claim-view';
 import { findReconsiderationReviewDrafts, isEligibleForInPlaceReviewUpdate, isTerminalMemoryStatus,
-  REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
+  EXISTING_USER_FACT_CHANGE_REQUIRED, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -1435,7 +1435,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       notifyWhileMounted(savedFact.status === 'confirmed' ? t.memorySavedConfirmed
         : updateReviewSource ? t.memoryReviewFactUpdated : t.memorySavedReview);
     } catch (value) {
-      if (value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED) {
+      if (value instanceof Error && value.message === EXISTING_USER_FACT_CHANGE_REQUIRED) {
+        setError(t.memoryExistingFactUseCorrection);
+      } else if (value instanceof Error && value.message === REJECTED_TOPIC_RECONSIDERATION_REQUIRED) {
         const normalizedTopic = topic.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
         const rejected = projectedFacts.find(candidate => candidate.projectId === project.id && candidate.status === 'rejected'
           && candidate.category === category && candidate.normalizedTopic === normalizedTopic);

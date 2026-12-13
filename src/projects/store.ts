@@ -8,9 +8,10 @@ import {
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
-import { canReviewMemoryStatusTransition, findRejectedTopicForReconsideration, isEligibleForInPlaceReviewUpdate,
-  memoryReconsiderationTarget,
-  isTerminalMemoryStatus, normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
+import { assertUserMemoryFactCanMergeInPlace, canReviewMemoryStatusTransition,
+  findRejectedTopicForReconsideration, findSameUserMemoryFact, isEligibleForInPlaceReviewUpdate,
+  memoryReconsiderationTarget, isTerminalMemoryStatus,
+  normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2500,11 +2501,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     } else {
       matching = await idbRequest<ProjectMemoryFact[]>(memory.index('projectTopic').getAll(
         IDBKeyRange.only([projectId, fact.category, fact.normalizedTopic])));
-      const sameUserFact = input.origin === 'user' && matching.find(previous => previous.origin === 'user'
-        && !isTerminalMemoryStatus(previous.status)
-        && previous.statement.trim().normalize('NFKC').toLocaleLowerCase() === fact.statement.normalize('NFKC').toLocaleLowerCase()
-        && previous.taskState === fact.taskState && previous.reconsiders === fact.reconsiders);
+      const sameUserFact = input.origin === 'user' ? findSameUserMemoryFact(projectFacts, fact) : undefined;
       if (sameUserFact) {
+        assertUserMemoryFactCanMergeInPlace(sameUserFact);
         if (input.status === 'confirmed' && sameUserFact.conflictsWith.length) throw new Error('Resolve the listed conflicts before confirming this fact.');
         const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
           ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`

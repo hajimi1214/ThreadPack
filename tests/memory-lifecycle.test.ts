@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, memoryReconsiderationTarget,
-  findReconsiderationReviewDrafts, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+  assertUserMemoryFactCanMergeInPlace, findReconsiderationReviewDrafts, findSameUserMemoryFact,
+  EXISTING_USER_FACT_CHANGE_REQUIRED, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
 function memoryFact(id: string, overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
@@ -47,6 +48,19 @@ test('reconsideration resumes only matching user review drafts for a terminal so
   assert.equal(matches[0].id, 'linked-review-draft');
   assert.deepEqual([source, draft, ...ineligible], originalRecords);
   assert.deepEqual(findReconsiderationReviewDrafts([source, draft], draft), []);
+});
+
+test('exact duplicate submissions can merge only into an unauthenticated review fact', () => {
+  const draft = memoryFact('review-draft', { statement: 'Keep releases signed.' });
+  const candidate = memoryFact('new-candidate', { statement: '  Keep   releases signed. ' });
+  assert.strictEqual(findSameUserMemoryFact([draft], candidate), draft);
+  assert.doesNotThrow(() => assertUserMemoryFactCanMergeInPlace(draft));
+
+  const confirmed = memoryFact('confirmed', { statement: candidate.statement, status: 'confirmed', confirmationEventId: 'event-1',
+    confirmationProjectId: 'project', confirmationVersion: 1, confirmationTrust: 'authenticated' });
+  assert.strictEqual(findSameUserMemoryFact([confirmed], candidate), confirmed);
+  assert.throws(() => assertUserMemoryFactCanMergeInPlace(confirmed), { message: EXISTING_USER_FACT_CHANGE_REQUIRED });
+  assert.equal(findSameUserMemoryFact([confirmed], { ...candidate, projectId: 'other-project' }), undefined);
 });
 
 test('review transitions permit only explicit user review actions', () => {

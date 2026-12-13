@@ -2,6 +2,7 @@ import type { MemoryCategory, MemoryStatus, ProjectMemoryFact } from './memory-t
 
 export const TERMINAL_MEMORY_STATUSES: readonly MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
 export const REJECTED_TOPIC_RECONSIDERATION_REQUIRED = 'rejected-topic-reconsideration-required';
+export const EXISTING_USER_FACT_CHANGE_REQUIRED = 'existing-user-fact-change-required';
 
 export function findRejectedTopicForReconsideration(facts: readonly ProjectMemoryFact[], projectId: string,
   category: MemoryCategory, normalizedTopic: string, reconsidersId?: string): ProjectMemoryFact | undefined {
@@ -38,6 +39,18 @@ export function normalizeMemoryClaimText(value: string): string {
 
 export function sameMemoryClaimText(first: string, second: string): boolean {
   return normalizeMemoryClaimText(first) === normalizeMemoryClaimText(second);
+}
+
+export function findSameUserMemoryFact(facts: readonly ProjectMemoryFact[], candidate: ProjectMemoryFact): ProjectMemoryFact | undefined {
+  return facts.find(fact => fact.projectId === candidate.projectId && fact.origin === 'user'
+    && !isTerminalMemoryStatus(fact.status) && fact.category === candidate.category
+    && fact.normalizedTopic === candidate.normalizedTopic && sameMemoryClaimText(fact.statement, candidate.statement)
+    && (fact.taskState ?? 'unclear') === (candidate.taskState ?? 'unclear')
+    && fact.reconsiders === candidate.reconsiders);
+}
+
+export function assertUserMemoryFactCanMergeInPlace(fact: ProjectMemoryFact): void {
+  if (!isEligibleForInPlaceReviewUpdate(fact)) throw new Error(EXISTING_USER_FACT_CHANGE_REQUIRED);
 }
 
 export function canReviewMemoryStatusTransition(from: MemoryStatus, to: MemoryStatus): boolean {
