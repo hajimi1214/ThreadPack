@@ -418,7 +418,7 @@ const es: Record<TranslationKey, string> = {
   projectBackupPreflightFailed: 'No se pudo analizar la copia. Conserva el archivo original e inténtalo de nuevo.',
   projectBackupPreflightUnsupportedVersion: 'Esta copia de seguridad se creó con una versión más reciente de ThreadPack. Actualiza ThreadPack antes de restaurarla.', projectBackupPreflightRetry: 'Reintentar análisis',
   projectBackupPause: 'Pausar la restauración', projectBackupPausing: 'Pausando la restauración…',
-  projectBackupPaused: 'Restauración en pausa. Conserva la copia original y selecciona el mismo archivo para reanudarla más tarde.', projectBackupResume: 'Reanudar la restauración',
+  projectBackupPaused: 'Restauración en pausa tras validar {processed} de {total} registros. Conserva la copia original y selecciona el mismo archivo para reanudar.', projectBackupResume: 'Reanudar la restauración',
   projectBackupRestoreProgress: 'Validados {processed} de {total} registros.', projectBackupRestoreFinalizing: 'Se analizaron todos los registros. Finalizando la validación y el guardado…',
   projectPersistenceRequest: 'Solicitar almacenamiento persistente',
   projectPersistenceRequesting: 'Solicitando almacenamiento persistente…',

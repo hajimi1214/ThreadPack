@@ -308,7 +308,7 @@ const ja: Record<TranslationKey, string> = {
   projectBackupPreflightFailed: 'バックアップをスキャンできませんでした。元のファイルを保持して再スキャンしてください。',
   projectBackupPreflightUnsupportedVersion: 'このバックアップは新しいバージョンの ThreadPack で作成されています。復元する前に ThreadPack を更新してください。', projectBackupPreflightRetry: '再スキャン',
   projectBackupPause: '復元を一時停止', projectBackupPausing: '復元を一時停止しています…',
-  projectBackupPaused: '復元を一時停止しました。元のバックアップを保管し、後で再開するときは同じファイルを選択してください。', projectBackupResume: '復元を再開',
+  projectBackupPaused: '{total} 件中 {processed} 件を検証した時点で復元を一時停止しました。元のバックアップを保管し、同じファイルを選択して再開してください。', projectBackupResume: '復元を再開',
   projectBackupRestoreProgress: '{total} 件中 {processed} 件のレコードを検証しました。', projectBackupRestoreFinalizing: 'レコードのスキャンが完了しました。検証と保存を完了しています…',
   projectPersistenceRequest: '永続ストレージをリクエスト',
   projectPersistenceRequesting: '永続ストレージをリクエスト中…',

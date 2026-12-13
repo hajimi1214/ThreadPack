@@ -2189,12 +2189,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           setBackupRestoreProgress(progress);
         }, backupPreflight.result.sourceChainHash, controller.signal);
       } catch (value) {
-        setBackupRestoreProgress(null);
         setRestoreCheckpointReadRetry(current => current + 1);
         if (controller.signal.aborted && value === controller.signal.reason) {
           setRestorePause('paused');
           return;
         }
+        setBackupRestoreProgress(null);
         setRestorePause(null);
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
         throw new Error(restoreErrorIsQuotaExceeded(value) ? t.projectBackupQuotaExceededRecoveryHint : t.projectBackupRestoreFailed);
@@ -2641,7 +2641,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           value={backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
             ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
       </div>}
-      {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing : t.projectBackupPaused}</p>}
+      {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing
+        : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.recordsProcessed ?? 0))
+          .replace('{total}', numberFormatter.format(backupRestoreProgress?.totalRecords ?? 0))}</p>}
       <div className="project-backup-restore-actions">
         {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0
           && backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords && <button type="button"

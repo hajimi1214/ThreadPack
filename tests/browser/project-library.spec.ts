@@ -934,7 +934,7 @@ test('backup restore cannot dismiss the library and can pause before resuming', 
   await expect(dialog).toBeVisible();
 
   await recovery.getByRole('button', { name: 'Pause restore', exact: true }).click();
-  await expect(recovery.getByRole('status')).toContainText('Restore paused.');
+  await expect(recovery.getByRole('status')).toContainText('Restore paused after validating');
   await expect(close).toBeEnabled();
   await recovery.getByRole('button', { name: 'Resume restore', exact: true }).click();
   await expect(dialog.locator('#project-backup-completion')).toBeVisible({ timeout: 30_000 });
