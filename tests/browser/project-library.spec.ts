@@ -422,6 +422,16 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
   await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 
+  const ordinaryChooserEvent = page.waitForEvent('filechooser');
+  await dialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await ordinaryChooserEvent).setFiles({ name: 'different-backup.jsonl', mimeType: 'application/json', buffer: differentBackup });
+  const ordinaryImport = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await expect(ordinaryImport.getByRole('status', { name: 'Backup content scan complete', exact: true })).toBeVisible();
+  await expect(ordinaryImport.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeEnabled();
+  await ordinaryImport.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await expect(dialog.locator('.project-list-item').filter({ hasText: 'Different backup' })).toBeVisible();
+  await expect(checkpoint).toBeVisible();
+
   const otherPage = await page.context().newPage();
   try {
     await otherPage.goto('/');
