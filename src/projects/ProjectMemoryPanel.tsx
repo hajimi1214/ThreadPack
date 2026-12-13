@@ -20,7 +20,7 @@ import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
 import { awaitWithAbort, buildAIExtractionPrompt, findMissingSelectedSessionIds, parseAISuggestionResponse, saveAISuggestionBatch, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
-import { buildProjectContextPackage, serializeProjectTrustAudit } from './memory-export';
+import { buildProjectContextPackage, serializeProjectTrustAudit, verifyProjectTrustAudit } from './memory-export';
 import { buildDecisionRegisterExport } from './decision-register-export';
 import { buildDecisionRegisterMarkdown } from './decision-register-markdown';
 import { buildTaskRegisterExport } from './task-register-export';
@@ -418,6 +418,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
   const [trust, setTrust] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
   const [trustSummaryReadScope, setTrustSummaryReadScope] = useState('');
   const [trustSummaryReadFailureScope, setTrustSummaryReadFailureScope] = useState('');
+  const [trustAuditFile, setTrustAuditFile] = useState<File | null>(null);
+  const [trustAuditFingerprint, setTrustAuditFingerprint] = useState('');
+  const [trustAuditResult, setTrustAuditResult] = useState('');
   const [recoveryPassphrase, setRecoveryPassphrase] = useState('');
   const [recoveryPassphraseConfirm, setRecoveryPassphraseConfirm] = useState('');
   const [recoveryKitDownloaded, setRecoveryKitDownloaded] = useState(false);
@@ -969,6 +972,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       notifyWhileMounted(t.memoryTrustAuditDownloaded);
     } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
     finally { if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl!), 1500); }
+  }
+
+  async function verifyTrustAuditFile() {
+    if (!trustAuditFile || trustAuditFile.size > 10 * 1024 * 1024 || !trustAuditFingerprint.trim()) return;
+    setTrustAuditResult('');
+    try {
+      const verified = await verifyProjectTrustAudit(await trustAuditFile.text(), trustAuditFingerprint);
+      setTrustAuditResult(t.memoryTrustAuditVerified.replace('{count}', String(verified.eventCount)));
+    } catch { setTrustAuditResult(t.memoryTrustAuditInvalid); }
   }
 
   async function acknowledgeRecoveryKit() {
@@ -2053,6 +2065,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         <small>{t.memoryTrustFingerprint}: <code>{trust.state.recoveryBundle.publicKeyFingerprint}</code></small>
         <button className="button secondary small" type="button" disabled={!!working || !trustSummaryReady || !trust.verification?.valid}
           onClick={downloadTrustAudit}><Download size={13} />{t.memoryTrustAuditDownload}</button>
+        <label><span>{t.memoryTrustAuditFile}</span><input type="file" accept="application/json,.json"
+          onChange={event => { setTrustAuditFile(event.target.files?.[0] ?? null); setTrustAuditResult(''); }} /></label>
+        <label><span>{t.memoryTrustAuditFingerprint}</span><input value={trustAuditFingerprint}
+          onChange={event => { setTrustAuditFingerprint(event.target.value); setTrustAuditResult(''); }} /></label>
+        <button className="button secondary small" type="button" disabled={!trustAuditFile || trustAuditFile.size > 10 * 1024 * 1024
+          || trustAuditFingerprint.trim().length !== 64 || !!working}
+          onClick={() => void verifyTrustAuditFile()}>{t.memoryTrustAuditVerify}</button>
+        {trustAuditResult && <p role="status">{trustAuditResult}</p>}
         {trust.issue && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{trust.issue}</p></details>}
         {trust.trusted && trust.issue !== 'active-local-signing-key-missing' && <>
           {!trustReadyForConfirmations && <p>{t.memoryTrustHint}</p>}

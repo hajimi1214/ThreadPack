@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
 import { generateProjectContext } from '../src/projects/memory-context';
-import { serializeProjectTrustAudit } from '../src/projects/memory-export';
-import { verifyTrustEventChain } from '../src/projects/trust-crypto';
+import { serializeProjectTrustAudit, verifyProjectTrustAudit } from '../src/projects/memory-export';
+import { publicKeyFingerprint, verifyTrustEventChain } from '../src/projects/trust-crypto';
 import * as store from '../src/projects/store';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
@@ -84,6 +84,15 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
   });
   assert.equal(verifiedAudit.head.eventHash, audit.publicIdentity.headHash);
   assert.deepEqual(verifiedAudit.revokedKeyIds, [trust.state!.rootKeyId]);
+  const auditVerification = await verifyProjectTrustAudit(serializedAudit,
+    await publicKeyFingerprint(audit.publicIdentity.recoveryPublicKeyJwk));
+  assert.equal(auditVerification.eventCount, 5);
+  assert.equal(auditVerification.projectId, project.id);
+  await assert.rejects(verifyProjectTrustAudit(serializedAudit, '0'.repeat(64)), /fingerprint does not match/);
+  const changedAudit = structuredClone(audit);
+  changedAudit.events[0].subjectId = 'changed-after-signing';
+  await assert.rejects(verifyProjectTrustAudit(JSON.stringify(changedAudit),
+    await publicKeyFingerprint(audit.publicIdentity.recoveryPublicKeyJwk)));
   assert.deepEqual(Object.keys(audit.publicIdentity).sort(), [
     'activeKeyId', 'headHash', 'recoveryKeyId', 'recoveryPublicKeyJwk', 'rootKeyId', 'rootPublicKeyJwk', 'sequence',
   ]);
