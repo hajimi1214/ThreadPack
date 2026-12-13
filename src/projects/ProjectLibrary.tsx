@@ -711,10 +711,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       backupExportController.current = null;
     };
   }, []);
-  useEffect(() => {
-    onCloseAvailabilityChange?.(busy !== 'backup-import');
-    return () => onCloseAvailabilityChange?.(true);
-  }, [busy, onCloseAvailabilityChange]);
+  useEffect(() => () => onCloseAvailabilityChange?.(true), [onCloseAvailabilityChange]);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
   useEffect(() => {
     persistenceRequestMounted.current = true;
@@ -2177,6 +2174,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!backupFile || backupPreflight?.phase !== 'ready' || busy || restoreCheckpointBusy || backupRestoreController.current) return;
     const controller = new AbortController();
     backupRestoreController.current = controller;
+    onCloseAvailabilityChange?.(false);
     setRestorePause(null);
     setBackupRestoreError('');
     let lastProgressPercent = -1;
@@ -2222,7 +2220,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       await refreshProjects(restored.project.id);
       notify(restored.alreadyImported ? t.projectBackupAlreadyImported
         : restored.resumed ? t.projectBackupRestoreResumed : t.projectBackupRestored);
-    });
+    }).finally(() => onCloseAvailabilityChange?.(true));
   }
 
   async function runDiagnostics() {
