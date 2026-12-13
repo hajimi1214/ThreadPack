@@ -11,7 +11,7 @@ import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, S
 import { assertUserMemoryFactCanMergeInPlace, canReviewMemoryStatusTransition,
   findRejectedTopicForReconsideration, findSameUserMemoryFact, isEligibleForInPlaceReviewUpdate,
   memoryReconsiderationTarget, isTerminalMemoryStatus,
-  normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED, sameMemoryClaimText } from './memory-lifecycle';
+  mergeUniqueMemoryEvidence, normalizeMemoryClaimText, REJECTED_TOPIC_RECONSIDERATION_REQUIRED, sameMemoryClaim } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2433,8 +2433,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       const nextConflicts = projectFacts.filter(previous => previous.id !== current.id
         && previous.category === fact.category && previous.normalizedTopic === fact.normalizedTopic
         && !isTerminalMemoryStatus(previous.status)
-        && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
-          || fact.category === 'task' && previous.taskState !== fact.taskState));
+        && !sameMemoryClaim(previous, fact));
       const nextConflictIds = new Set(nextConflicts.map(previous => previous.id));
       for (const previous of projectFacts) {
         if (previous.id === current.id || isTerminalMemoryStatus(previous.status)) continue;
@@ -2505,11 +2504,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       if (sameUserFact) {
         assertUserMemoryFactCanMergeInPlace(sameUserFact);
         if (input.status === 'confirmed' && sameUserFact.conflictsWith.length) throw new Error('Resolve the listed conflicts before confirming this fact.');
-        const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
-          ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`
-          : `${item.kind}\0${item.reference}\0${item.commit ?? ''}\0${item.command ?? ''}\0${item.quote}`;
-        const knownEvidence = new Set(sameUserFact.evidence.map(evidenceKey));
-        const additions = evidence.filter(item => !knownEvidence.has(evidenceKey(item)));
+        const additions = mergeUniqueMemoryEvidence(sameUserFact.evidence, evidence);
         if (sameUserFact.evidence.length + additions.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
         sameUserFact.evidence.push(...additions);
         const storedStatus = input.status === 'confirmed' ? 'needs-review' : input.status;
@@ -2530,14 +2525,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         return sameUserFact;
       }
       const duplicateAIFact = input.origin === 'ai' && matching.find(previous => previous.origin === 'ai' && previous.status === 'proposed'
-        && sameMemoryClaimText(previous.statement, fact.statement)
-        && previous.taskState === fact.taskState);
+        && sameMemoryClaim(previous, fact));
       if (duplicateAIFact) {
-        const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
-          ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`
-          : `${item.kind}\0${item.reference}\0${item.commit ?? ''}\0${item.command ?? ''}\0${item.quote}`;
-        const knownEvidence = new Set(duplicateAIFact.evidence.map(evidenceKey));
-        const additions = evidence.filter(item => !knownEvidence.has(evidenceKey(item)));
+        const additions = mergeUniqueMemoryEvidence(duplicateAIFact.evidence, evidence);
         if (duplicateAIFact.evidence.length + additions.length > 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
         duplicateAIFact.evidence.push(...additions);
         duplicateAIFact.updatedAt = now;
@@ -2550,8 +2540,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     }
     const conflicts = matching.filter(previous => previous.id !== input.supersedes
       && !isTerminalMemoryStatus(previous.status)
-      && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
-        || fact.category === 'task' && previous.taskState !== fact.taskState));
+      && !sameMemoryClaim(previous, fact));
     if (conflicts.length) {
       if (fact.origin === 'user') {
         if (fact.status === 'confirmed') fact.reviewStateBeforeConflict = 'confirmed';

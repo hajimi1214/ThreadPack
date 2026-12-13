@@ -1,4 +1,4 @@
-import type { MemoryCategory, MemoryStatus, ProjectMemoryFact } from './memory-types';
+import type { MemoryCategory, MemoryEvidence, MemoryStatus, ProjectMemoryFact } from './memory-types';
 
 export const TERMINAL_MEMORY_STATUSES: readonly MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
 export const REJECTED_TOPIC_RECONSIDERATION_REQUIRED = 'rejected-topic-reconsideration-required';
@@ -41,11 +41,30 @@ export function sameMemoryClaimText(first: string, second: string): boolean {
   return normalizeMemoryClaimText(first) === normalizeMemoryClaimText(second);
 }
 
+export function sameMemoryClaim(first: ProjectMemoryFact, second: ProjectMemoryFact): boolean {
+  return sameMemoryClaimText(first.statement, second.statement)
+    && (first.taskState ?? 'unclear') === (second.taskState ?? 'unclear');
+}
+
+export function mergeUniqueMemoryEvidence(existing: readonly MemoryEvidence[], incoming: readonly MemoryEvidence[]): MemoryEvidence[] {
+  const key = (item: MemoryEvidence) => item.kind === 'conversation'
+    ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`
+    : `${item.kind}\0${item.reference}\0${item.commit ?? ''}\0${item.command ?? ''}\0${item.quote}`;
+  const seen = new Set(existing.map(key));
+  const additions: MemoryEvidence[] = [];
+  for (const item of incoming) {
+    const itemKey = key(item);
+    if (seen.has(itemKey)) continue;
+    seen.add(itemKey);
+    additions.push(item);
+  }
+  return additions;
+}
+
 export function findSameUserMemoryFact(facts: readonly ProjectMemoryFact[], candidate: ProjectMemoryFact): ProjectMemoryFact | undefined {
   return facts.find(fact => fact.projectId === candidate.projectId && fact.origin === 'user'
     && !isTerminalMemoryStatus(fact.status) && fact.category === candidate.category
-    && fact.normalizedTopic === candidate.normalizedTopic && sameMemoryClaimText(fact.statement, candidate.statement)
-    && (fact.taskState ?? 'unclear') === (candidate.taskState ?? 'unclear')
+    && fact.normalizedTopic === candidate.normalizedTopic && sameMemoryClaim(fact, candidate)
     && fact.reconsiders === candidate.reconsiders);
 }
 

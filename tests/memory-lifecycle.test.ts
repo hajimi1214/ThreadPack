@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, memoryReconsiderationTarget,
   assertUserMemoryFactCanMergeInPlace, findReconsiderationReviewDrafts, findSameUserMemoryFact,
-  EXISTING_USER_FACT_CHANGE_REQUIRED, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+  EXISTING_USER_FACT_CHANGE_REQUIRED, mergeUniqueMemoryEvidence, normalizeMemoryClaimText, sameMemoryClaim, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
 function memoryFact(id: string, overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
@@ -83,4 +83,19 @@ test('claim normalization catches Unicode width and whitespace duplicates', () =
   assert.equal(normalizeMemoryClaimText('  Ｕse   HTTPS  '), 'use https');
   assert.equal(sameMemoryClaimText('Use HTTPS', '  use   https '), true);
   assert.equal(sameMemoryClaimText('Use HTTPS', 'Use HTTP'), false);
+});
+
+test('cross-origin claims ignore formatting but preserve conflicting task states', () => {
+  const user = memoryFact('user', { category: 'task', statement: 'Use HTTPS' });
+  const ai = memoryFact('ai', { origin: 'ai', category: 'task', statement: 'Ｕse  HTTPS', taskState: 'unclear' });
+  assert.equal(sameMemoryClaim(user, ai), true);
+  assert.equal(sameMemoryClaim({ ...user, taskState: 'blocked' }, { ...ai, taskState: 'done' }), false);
+  assert.equal(sameMemoryClaim(user, { ...ai, statement: 'Use HTTP' }), false);
+});
+
+test('evidence merge removes duplicates from both stored and incoming entries', () => {
+  const old = { id: 'old', kind: 'repository' as const, reference: 'src/app.ts', quote: 'safe', commit: 'abc', recordedAt: 1, verification: 'user-recorded' as const };
+  const repeated = { ...old, id: 'incoming-repeat' };
+  const fresh = { id: 'fresh', kind: 'repository' as const, reference: 'README.md', quote: 'guide', recordedAt: 2, verification: 'user-recorded' as const };
+  assert.deepEqual(mergeUniqueMemoryEvidence([old], [repeated, fresh, { ...fresh, id: 'fresh-repeat' }]), [fresh]);
 });
