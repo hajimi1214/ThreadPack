@@ -87,3 +87,31 @@ test('conversation evidence cannot cross project boundaries during memory creati
   assert.deepEqual(await store.listProjectMemory(targetProject.id), []);
   assert.equal((await store.listProjectSessions(sourceProject.id)).total, 1);
 });
+
+test('restoring a signed confirmation backup does not trust the imported identity on a new local project', async () => {
+  const source = await store.createProject('Backup trust source');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(source.id, 'synthetic-stage-two-backup-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(source.id, recoveryBundle.publicKeyFingerprint);
+  const text = 'A signed decision survives backup as history, not as local authority.';
+  const session = await store.saveProjectSession(source.id, {
+    title: 'Decision source', sourceName: 'source.json', platform: 'generic', sourceId: 'backup-session',
+    format: 'JSONL', messageCount: 1, content: `${JSON.stringify({ id: 'm-1', role: 'user', content: text })}\n`,
+  });
+  const draft = await store.createProjectMemoryFact(source.id, {
+    category: 'decision', topic: 'Backup authority', statement: text, origin: 'user', status: 'needs-review',
+    evidence: [{ kind: 'conversation', reference: 'source message', quote: text,
+      sessionId: session.sessionId, version: session.version, messageId: 'm-1' }],
+  });
+  await store.updateProjectMemoryStatus(source.id, draft.id, 'confirmed');
+  const backup = await store.exportProjectBackup(source.id);
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const restored = await store.restoreProjectBackup(backup, undefined, sourceChainHash);
+  assert.notEqual(restored.project.id, source.id);
+
+  const imported = (await store.listProjectMemory(restored.project.id)).find(fact => fact.id === draft.id);
+  assert.equal(imported?.status, 'confirmed');
+  assert.equal(imported?.confirmationTrust, 'legacy-unverified');
+  const restoredTrust = await store.getProjectTrustSummary(restored.project.id);
+  assert.equal(restoredTrust.trusted, false);
+  assert.equal(restoredTrust.readyForConfirmations, false);
+});

@@ -56,7 +56,7 @@
 
 最终源码快照的 `tests/project-memory.test.ts` 专项为 **42/42 通过**，`npm run check` 与 `git diff --check` 通过。新增浏览器回归覆盖过时事实确认阻止、签名撤销和修订后重新确认，但本轮未运行，状态为 **NOT VERIFIED**；Electron runtime 也未验证。该增量不改变阶段结论：Stage 2 仍为 **CONDITIONAL PASS**，Linux 浏览器验证、平台能力跳过及真实跨设备/外部客户端验证仍按本报告与后续报告列为未完成。
 
-2026-12-13 后续候选提交 `c0477cc`、`348eefc`、`eb0e58e`、`ac15754` 新增 Node fake IndexedDB 集成回归：真实 store API 依次完成 v1 事实确认、证据版本更新后当前上下文省略旧确认、签名确认撤销、原位修订并显式重新确认；断言 stale-evidence omission、旧确认及撤销事件保留、新确认使用版本 2 且三事件签名链通过。第二条用例验证项目 B 无法引用项目 A 的会话证据，失败后项目 B 没有残留记忆。两项专项均通过，最新为 **2/2**，Windows `npm run check` 与 `git diff --check` 通过；Ubuntu WSL 上同一两项专项、`npm run check` 和 `npm run build`（Vite 单文件 Web 产物及 CLI）均通过。该 Linux 定向结果不代表完整 Linux 测试套件、浏览器或正式候选包验收。候选提交 `b7d523e` 将过时证据提示直接连接到现有修订表单，减少用户从警告到修正的步骤；该 UI 行为的浏览器交互仍为 **NOT VERIFIED**。此补充不改变 Stage 2 CONDITIONAL PASS 结论，也不代表跨设备、完整浏览器或 Electron 验收。
+2026-12-13 后续候选提交 `c0477cc`、`348eefc`、`eb0e58e`、`ac15754` 新增 Node fake IndexedDB 集成回归：真实 store API 依次完成 v1 事实确认、证据版本更新后当前上下文省略旧确认、签名确认撤销、原位修订并显式重新确认；断言 stale-evidence omission、旧确认及撤销事件保留、新确认使用版本 2 且三事件签名链通过。第二条用例验证项目 B 无法引用项目 A 的会话证据，失败后项目 B 没有残留记忆。第三条执行签名确认备份的真实导出、预检和恢复，验证导入项目保留 confirmed 状态历史但降级为 `legacy-unverified`，且新本地项目未建立信任。最新 Windows 专项 **3/3** 与 `npm run check` 通过；Ubuntu WSL 上较早的两条生命周期/隔离专项、`npm run check` 和 `npm run build`（Vite 单文件 Web 产物及 CLI）通过。该 Linux 定向结果不代表 Linux 上新增备份用例、完整测试套件、浏览器或正式候选包验收。候选提交 `b7d523e` 将过时证据提示直接连接到现有修订表单，减少用户从警告到修正的步骤；该 UI 行为的浏览器交互仍为 **NOT VERIFIED**。此补充不改变 Stage 2 CONDITIONAL PASS 结论，也不代表跨设备、完整浏览器或 Electron 验收。
 
 类别、来源、生命周期状态、确认认证、生命周期事件认证、evidence binding 和 evidence relation 互相独立。用户的本地签名只证明该项目密钥签署了事件，不证明现实身份或事实真伪。
 
