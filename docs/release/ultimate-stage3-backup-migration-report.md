@@ -89,6 +89,8 @@ Browser restore 和 MCP backup reader 共用 `src/projects/backup-format.ts` 的
 
 候选提交 `83c8a9e` 将用户从特定中断恢复检查点发起的文件选择与该暂存的来源链哈希绑定。所选文件预检完成后若来源链哈希不匹配，界面会显示明确提示并禁用恢复；用户可取消选择，再从常规入口把该文件作为独立项目导入。该检查只使用备份完整性摘要，不将摘要解释为来源身份认证。`npm run check` 与 `git diff --check` 通过。对应浏览器回归已补但未运行，NOT VERIFIED；真实进程终止、磁盘耗尽和文件系统故障恢复也仍未验证，阶段 3 继续保持 CONDITIONAL PASS。
 
+提交 `88f0d23` 补充了存储耗尽恢复指引，并加入写入 `revision` 时触发 `QuotaExceededError` 的浏览器回归。另用 Node 24.14.1 和隔离 fake-indexeddb 进行了一次离线合成故障注入：session 检查点（记录数 2）已持久化后，revision 写入失败；暂存项目保持隐藏且检查点未前进；恢复原始备份后复用同一项目 ID 完成迁移，重复恢复被幂等拦截，源 Blob 字节保持不变。该结果证明受控异常路径的本地存储事务回滚与续传，不代表真实浏览器物理配额耗尽、进程强杀、断电或磁盘故障已验证。浏览器回归未运行，仍为 **NOT VERIFIED**。最终又确认检查点列表状态对比包含来源链哈希，以便跨标签页读取时识别来源身份变化。
+
 可复核日志位于 `docs/release/evidence/ultimate-stage3/`。Playwright 为避免复用旧预览服务器导致代码版本不一致，按浏览器使用独立端口并以单 worker 执行。Firefox/WebKit 各跳过的隔离设备密钥重新信任用例属于浏览器 API 能力限制，v8 迁移自身和 v9 恢复用例没有跳过。
 
 ## 风险与问题分级

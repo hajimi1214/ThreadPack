@@ -1029,6 +1029,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setInactiveRestoreCheckpoints(checkpoints);
     setRestoreCheckpointConfirmation(current => current && checkpoints.some(checkpoint =>
       checkpoint.projectId === current.projectId
+      && checkpoint.sourceChainHash === current.sourceChainHash
       && checkpoint.updatedAt === current.updatedAt
       && checkpoint.recordCount === current.recordCount
       && checkpoint.resumeUntil === current.resumeUntil
