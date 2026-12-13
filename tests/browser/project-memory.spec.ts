@@ -322,7 +322,8 @@ async function selectBackupForReview(page: Page, dialog: Locator, name: string, 
 
 async function confirmBackupRestore(dialog: Locator) {
   const confirmation = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
-  const restoreButton = confirmation.getByRole('button', { name: 'Restore as a separate project', exact: true });
+  const restoreButton = confirmation.getByTestId('project-backup-restore-confirm')
+    .or(confirmation.getByTestId('project-backup-restore-retry'));
   await expect(restoreButton).toBeEnabled();
   await restoreButton.click();
 }
@@ -4099,12 +4100,32 @@ test('an aborted record-checkpoint transaction rolls back both and the same back
   expect(stage?.counts).toMatchObject({ sessions: 0, revisions: 0, memory: 0 });
   await expect(preview).toBeVisible();
 
+  await page.evaluate(() => {
+    const prototype = IDBObjectStore.prototype;
+    const originalAdd = prototype.add;
+    let failNextRevision = true;
+    prototype.add = function (...args: Parameters<typeof originalAdd>) {
+      if (failNextRevision && this.name === 'revisions') {
+        failNextRevision = false;
+        prototype.add = originalAdd;
+        throw new DOMException('Synthetic restore quota exhaustion.', 'QuotaExceededError');
+      }
+      return Reflect.apply(originalAdd, this, args) as IDBRequest<IDBValidKey>;
+    };
+  });
+  await confirmBackupRestore(dialog);
+  await expect(dialog.getByRole('alert')).toContainText('Local storage ran out of space');
+  const quotaStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(quotaStage?.project.id).toBe(stage?.project.id);
+  expect(quotaStage?.project.restoreCheckpointRecordCount).toBe(2);
+  expect(quotaStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+
   await confirmBackupRestore(dialog);
   const completedProject = dialog.locator('.project-list-item').filter({ hasText: 'Legacy v1' });
   await expect(completedProject).toBeVisible();
   await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
   const projectId = await completedProject.getAttribute('data-project-id');
-  expect(projectId).toBeTruthy();
+  expect(projectId).toBe(stage!.project.id);
   expect(await readProjectRecordCounts(page, projectId!)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
   expect(await readRestoreStageSnapshot(page, sourceChainHash)).toBeUndefined();
 });

@@ -43,6 +43,15 @@ function storageEstimateNearQuota(usageBytes: number | null, quotaBytes: number 
     && usageBytes / quotaBytes >= 0.9;
 }
 
+function restoreErrorIsQuotaExceeded(value: unknown, seen = new Set<unknown>()): boolean {
+  if (!value || typeof value !== 'object' || seen.has(value)) return false;
+  seen.add(value);
+  const error = value as { name?: unknown; cause?: unknown; errors?: unknown };
+  return error.name === 'QuotaExceededError'
+    || Array.isArray(error.errors) && error.errors.some(item => restoreErrorIsQuotaExceeded(item, seen))
+    || restoreErrorIsQuotaExceeded(error.cause, seen);
+}
+
 type BackupPreflightState =
   | { phase: 'scanning'; bytesRead: number }
   | { phase: 'ready'; result: ProjectBackupPreflightResult }
@@ -2166,7 +2175,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       } catch (value) {
         setBackupRestoreProgress(null);
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
-        throw new Error(t.projectBackupRestoreFailed);
+        throw new Error(restoreErrorIsQuotaExceeded(value) ? t.projectBackupQuotaExceededRecoveryHint : t.projectBackupRestoreFailed);
       }
       setBackupCompletion({
         outcome: restored.alreadyImported ? 'already-imported' : restored.resumed ? 'resumed' : 'restored',
