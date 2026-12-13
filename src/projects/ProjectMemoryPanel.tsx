@@ -2424,6 +2424,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
         </div> : <button className="text-button danger-text" disabled={!!working || memoryDataReadFailed} onClick={() => setConfirmRejectFactId(fact.id)}>{t.memoryRejectFact}</button>}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
+        <p className="memory-wide">{t.memoryTerminalReconsiderHint}</p>
         <button className="text-button" disabled={!!working || memoryDataReadFailed} onClick={event => startReconsideration(fact, event.currentTarget)}>{t.memoryReconsiderFact}</button>
       </div>}
       {fact.reconsiders && linkedFact(t.memoryReconsideredFrom, reconsideredFact)}

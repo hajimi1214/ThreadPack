@@ -202,10 +202,25 @@ test('trusted expiry removes a confirmed fact from current memory and signs the 
       sessionStatesComplete: true, query: '', budget: 10_000 });
     assert.ok(!context.text.includes('Use temporary cache settings.'));
     assert.ok(context.omissions.some(omission => omission.id === draft.id && omission.reason === 'terminal-status'));
+    const reviewDraft = await store.createProjectMemoryFact(project.id, {
+      category: 'preference', topic: 'Temporary preference', statement: 'Use temporary cache settings.',
+      origin: 'user', status: 'needs-review', evidence: [], reconsiders: expired!.id,
+    });
+    assert.equal(reviewDraft.status, 'needs-review');
+    assert.equal(reviewDraft.reconsiders, expired!.id);
+    const stillExpired = (await store.listProjectMemory(project.id)).find(fact => fact.id === draft.id);
+    assert.equal(stillExpired?.status, 'expired');
+    const reconfirmed = await store.updateProjectMemoryStatus(project.id, reviewDraft.id, 'confirmed');
+    assert.equal(reconfirmed.confirmationTrust, 'authenticated');
+    const currentFacts = await store.listProjectMemory(project.id);
+    assert.equal(currentFacts.find(fact => fact.id === draft.id)?.status, 'expired');
+    assert.equal(currentFacts.find(fact => fact.id === reviewDraft.id)?.status, 'confirmed');
     const trust = await store.getProjectTrustSummary(project.id);
-    assert.deepEqual(trust.events.map(event => event.eventType), ['claim.confirmed', 'claim.confirmation-revoked']);
-    assert.equal(trust.events.at(-1)?.details?.reason, 'expired');
-    assert.equal(trust.events.at(-1)?.details?.toStatus, 'expired');
+    assert.deepEqual(trust.events.map(event => event.eventType), [
+      'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
+    ]);
+    assert.equal(trust.events[1]?.details?.reason, 'expired');
+    assert.equal(trust.events[1]?.details?.toStatus, 'expired');
     assert.equal(trust.verification?.valid, true);
   } finally { Date.now = actualNow; }
 });
