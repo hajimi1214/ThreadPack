@@ -1,0 +1,63 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { test } from 'node:test';
+import * as store from '../src/projects/store';
+
+if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
+
+test('correcting a revoked confirmed fact preserves its signed history and requires fresh confirmation', async () => {
+  const project = await store.createProject('Lifecycle integration');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-recovery-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(project.id, recoveryBundle.publicKeyFingerprint);
+
+  const snapshot = (text: string) => `${JSON.stringify({ id: 'm-1', role: 'user', content: text })}\n`;
+  const originalText = 'We decided to keep the local cache for seven days.';
+  const correctedText = 'We decided to keep the local cache for three days.';
+  const sessionInput = (content: string) => ({
+    title: 'Decision source', sourceName: 'session.json', platform: 'generic' as const,
+    sourceId: 'lifecycle-session', format: 'JSONL', messageCount: 1, content,
+  });
+
+  const firstSession = await store.saveProjectSession(project.id, sessionInput(snapshot(originalText)));
+  const draft = await store.createProjectMemoryFact(project.id, {
+    category: 'decision', topic: 'Cache retention', statement: 'Keep the local cache for seven days.',
+    origin: 'user', status: 'needs-review', evidence: [{ kind: 'conversation', reference: 'message m-1',
+      quote: originalText, sessionId: firstSession.sessionId, version: firstSession.version, messageId: 'm-1' }],
+  });
+  const confirmed = await store.updateProjectMemoryStatus(project.id, draft.id, 'confirmed');
+  assert.equal(confirmed.confirmationTrust, 'authenticated');
+
+  const secondSession = await store.saveProjectSession(project.id, sessionInput(snapshot(correctedText)));
+  assert.equal(secondSession.sessionId, firstSession.sessionId);
+  assert.equal(secondSession.version, 2);
+  await assert.rejects(store.updateProjectMemoryStatus(project.id, draft.id, 'confirmed'));
+
+  const review = await store.updateProjectMemoryStatus(project.id, draft.id, 'needs-review');
+  assert.equal(review.confirmationTrust, 'revoked');
+  assert.ok(review.confirmationRevocationEventId);
+  const corrected = await store.createProjectMemoryFact(project.id, {
+    category: 'decision', topic: 'Cache retention', statement: 'Keep the local cache for three days.',
+    origin: 'user', status: 'needs-review', evidence: [{ kind: 'conversation', reference: 'message m-1',
+      quote: correctedText, sessionId: firstSession.sessionId, version: 2, messageId: 'm-1' }],
+    updateReviewSource: { factId: review.id, expectedRevision: review.revision!, expectedUpdatedAt: review.updatedAt },
+  });
+  assert.equal(corrected.id, review.id);
+  assert.equal(corrected.status, 'needs-review');
+  assert.equal(corrected.confirmationEventId, confirmed.confirmationEventId);
+  assert.equal(corrected.confirmationRevocationEventId, review.confirmationRevocationEventId);
+
+  const reconfirmed = await store.updateProjectMemoryStatus(project.id, corrected.id, 'confirmed');
+  assert.equal(reconfirmed.confirmationTrust, 'authenticated');
+  assert.notEqual(reconfirmed.confirmationEventId, confirmed.confirmationEventId);
+  assert.equal(reconfirmed.confirmationVersion, 2);
+  assert.equal(reconfirmed.evidence[0]?.version, 2);
+
+  const trust = await store.getProjectTrustSummary(project.id);
+  assert.equal(trust.trusted, true);
+  assert.equal(trust.readyForConfirmations, true);
+  assert.deepEqual(trust.events.map(event => event.eventType), [
+    'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
+  ]);
+  assert.equal(trust.verification?.valid, true);
+});
