@@ -2230,7 +2230,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
       return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id} tabIndex={-1}
         ref={element => { if (element) factCards.current.set(fact.id, element); else factCards.current.delete(fact.id); }}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
-      {staleCount(fact) && fact.status === 'confirmed' && <p className="memory-conflict-note" role="status">{t.memoryStaleConfirmedHint}</p>}
+      {staleCount(fact) && fact.status === 'confirmed' && <div className="memory-conflict-note" role="status">
+        <p>{t.memoryStaleConfirmedHint}</p>
+        <button className="text-button" type="button" disabled={!!working || memoryDataReadFailed}
+          onClick={event => void startCorrection(fact, event.currentTarget)}>{t.memoryCorrectFact}</button>
+      </div>}
       {activeTaskClaim && <small role="status">{activeTaskClaim.state === 'task-ineligible' ? t.projectTaskClaimTaskIneligible : t.projectTaskClaimActive} · {t.projectUpdateClientClaim}: {activeTaskClaim.client}
         {activeTaskClaimExpiry && Number.isFinite(activeTaskClaimExpiry.getTime()) && <> · {t.projectTaskClaimExpires} <time dateTime={activeTaskClaimExpiry.toISOString()}>{statusHistoryDateFormatter.format(activeTaskClaimExpiry)}</time></>}</small>}
       {missingEvidenceSource(fact) && <p className="memory-conflict-note" role="status">{t.memoryEvidenceSourceUnavailable}</p>}
