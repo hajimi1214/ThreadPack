@@ -176,3 +176,32 @@ test('restoring a signed confirmation backup does not trust the imported identit
   assert.equal(restoredTrust.trusted, false);
   assert.equal(restoredTrust.readyForConfirmations, false);
 });
+
+test('trusted expiry removes a confirmed fact from current memory and signs the terminal transition', async () => {
+  const project = await store.createProject('Expiring memory');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-expiry-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(project.id, recoveryBundle.publicKeyFingerprint);
+  const expiresAt = Date.now() + 60_000;
+  const draft = await store.createProjectMemoryFact(project.id, {
+    category: 'preference', topic: 'Temporary preference', statement: 'Use temporary cache settings.',
+    origin: 'user', status: 'needs-review', evidence: [], expiresAt,
+  });
+  const confirmed = await store.updateProjectMemoryStatus(project.id, draft.id, 'confirmed');
+  assert.equal(confirmed.confirmationTrust, 'authenticated');
+
+  const actualNow = Date.now;
+  Date.now = () => actualNow() + 120_000;
+  try {
+    const [expired] = await store.listProjectMemory(project.id);
+    assert.equal(expired?.id, draft.id);
+    assert.equal(expired?.status, 'expired');
+    assert.equal(expired?.expiredAt, expiresAt);
+    assert.equal(expired?.lifecycleTrust, 'authenticated');
+    assert.equal(expired?.confirmationTrust, 'revoked');
+    const trust = await store.getProjectTrustSummary(project.id);
+    assert.deepEqual(trust.events.map(event => event.eventType), ['claim.confirmed', 'claim.confirmation-revoked']);
+    assert.equal(trust.events.at(-1)?.details?.reason, 'expired');
+    assert.equal(trust.events.at(-1)?.details?.toStatus, 'expired');
+    assert.equal(trust.verification?.valid, true);
+  } finally { Date.now = actualNow; }
+});

@@ -133,4 +133,4 @@ Firefox 和 WebKit 两项 skip 涉及安全本地文件权限及 Chromium Origin
 
 候选提交 `d3469fc` 修复待复核事实在原位修订后直接选择“确认并保存”时，UI 同时传入 `updateReviewSource` 与 `supersedes` 导致 store 拒绝的缺陷。现在原位更新优先保留原记录 ID，通过同一事务提交新的签名确认；旧确认撤销事件与新确认事件保留在同一信任链。Node fake IndexedDB 专项 **3/3 通过**，覆盖直接确认、确认版本递增、无重复事实记录及信任链验证；`npm run check` 与 `git diff --check` 通过。浏览器 UI 与 Electron runtime 未运行，仍为 **NOT VERIFIED**；Stage 2 保持 **CONDITIONAL PASS**。
 
-候选提交 `04c14eb` 加入接收端审计验证：用户必须输入独立保存的恢复公钥指纹，程序验证导出格式、公开密钥、每条签名、事件所属项目、签名链头及活动密钥；错误指纹和事后修改的事件均拒绝。五语言界面提供 JSON 文件选择和验证结果，明确说明验签不证明主张事实。Node fake IndexedDB 信任生命周期专项 **3/3 通过**，类型检查和差异检查通过；浏览器交互未运行，标为 **NOT VERIFIED**。对应 `ThreadPack-1.7.1-04c14eb-INCOMPLETE` 候选包清单 SHA 与源码一致，19 项制品哈希通过，包内 CLI 输出版本 1.7.1；候选仍为 INCOMPLETE，不代表阶段或整体验收通过。
+候选提交 `04c14eb` 加入接收端审计验证：用户必须输入独立保存的恢复公钥指纹，程序验证导出格式、公开密钥、每条签名、事件所属项目、签名链头及活动密钥；错误指纹和事后修改的事件均拒绝。五语言界面提供 JSON 文件选择和验证结果，明确说明验签不证明主张事实。新增的 Node fake IndexedDB 过期回归确认，到期的已确认事实通过单条签名 `claim.confirmation-revoked`（reason=expired、toStatus=expired）同时撤销旧确认并认证过期状态；集成专项现为 **4/4** 通过，类型检查和差异检查通过。浏览器交互未运行，标为 **NOT VERIFIED**。对应 `ThreadPack-1.7.1-04c14eb-INCOMPLETE` 候选包清单 SHA 与源码一致，19 项制品哈希通过，包内 CLI 输出版本 1.7.1；候选仍为 INCOMPLETE，不代表阶段或整体验收通过。
