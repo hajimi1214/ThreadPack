@@ -3556,6 +3556,7 @@ export async function recoverStaleProjectUpdateReviews(projectId: string, change
 }
 
 export async function listProjectUpdateProposals(projectId: string): Promise<ProjectUpdateProposal[]> {
+  await expireProjectMemoryFacts(projectId);
   return withTransaction(['updates'], 'readonly', async transaction =>
     (await idbRequest<ProjectUpdateProposal[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(projectId))))
       .sort((first, second) => second.createdAt - first.createdAt));

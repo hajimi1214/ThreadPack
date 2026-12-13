@@ -266,13 +266,13 @@ test('expiring an accepted fact also revokes its linked update history', async (
   const actualNow = Date.now;
   Date.now = () => actualNow() + 120_000;
   try {
-    const [expired] = await store.listProjectMemory(project.id);
-    assert.equal(expired?.status, 'expired');
     const [revoked] = await store.listProjectUpdateProposals(project.id);
     assert.equal(revoked?.status, 'revoked');
     assert.equal(revoked?.acceptedFactId, fact.id);
     assert.equal(revoked?.statusHistory.at(-1)?.status, 'revoked');
     assert.equal(revoked?.auditHistory.at(-1)?.action, 'revoked');
+    const [expired] = await store.listProjectMemory(project.id);
+    assert.equal(expired?.status, 'expired');
   } finally { Date.now = actualNow; }
 });
 
