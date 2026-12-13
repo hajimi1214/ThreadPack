@@ -256,7 +256,7 @@ test('restore checkpoint summaries include only inactive resumable staging metad
     restoreCheckpointRecordCounts: emptyBackupRecordCounts(), restoreResumeUntil: 20_000,
   };
   assert.deepEqual(inactiveProjectRestoreCheckpoint(project, 1001), {
-    projectId: 'staging-project', projectName: 'Interrupted import', recordCount: 3, resumeUntil: 20_000,
+    projectId: 'staging-project', projectName: 'Interrupted import', sourceChainHash: 'a'.repeat(64), recordCount: 3, resumeUntil: 20_000,
     updatedAt: 2, checkpointChainHash: 'b'.repeat(64), restoreLeaseUntil: 1000,
   });
   assert.equal(inactiveProjectRestoreCheckpoint({ ...project, restoreLeaseUntil: 1002 }, 1001), undefined,
