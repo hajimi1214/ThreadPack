@@ -84,6 +84,25 @@ test('normal budgets preserve full body, historical records, claims and their tr
   assert.equal(records[1].statement, activeClaim.statement);
 });
 
+test('coverage explains when confirmed records are withheld for stale or unavailable evidence', () => {
+  const evidence = { kind: 'conversation' as const, reference: 'session v1', quote: 'Keep it local.',
+    sessionId: 'session', version: 1, messageId: 'message', messageFingerprint: 'a'.repeat(64),
+    recordedAt: 1, verification: 'source-matched' as const };
+  const stale = fact('stale-confirmed', { status: 'confirmed', confirmationTrust: 'authenticated',
+    evidence: [{ id: 'stale-evidence', ...evidence }] });
+  const unavailable = fact('unavailable-confirmed', { status: 'confirmed', confirmationTrust: 'authenticated',
+    evidence: [{ id: 'unavailable-evidence', ...evidence, sessionId: 'removed-session',
+      bindingStatus: 'invalid', bindingIssue: 'revision_integrity' }] });
+  const output = composeMcpContextOutput({ context: { ...context([stale, unavailable], 4000),
+    sessions: [{ id: 'session', title: 'History', currentVersion: 2 }], sessionStatesComplete: true },
+  sourceHeader, activeTaskClaims: [] });
+
+  assert.equal(output.textBudget.usedCharacters, output.text.length);
+  assert.match(output.text, /Confirmed records withheld for stale evidence: 1; unavailable evidence: 1/);
+  assert.deepEqual(output.generated.includedFactIds, []);
+  assert.deepEqual(output.generated.omissions.map(item => item.reason).sort(), ['stale-evidence', 'unavailable-evidence']);
+});
+
 test('generator reservation keeps default browser output and rejects invalid internal values', () => {
   const input = context([fact('current')], 3000);
   assert.deepEqual(generateProjectContext(input), generateProjectContext({ ...input, reservedCharacters: 0 }));
