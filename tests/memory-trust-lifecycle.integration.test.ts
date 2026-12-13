@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
+import { generateProjectContext } from '../src/projects/memory-context';
 import * as store from '../src/projects/store';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
@@ -31,6 +32,12 @@ test('correcting a revoked confirmed fact preserves its signed history and requi
   const secondSession = await store.saveProjectSession(project.id, sessionInput(snapshot(correctedText)));
   assert.equal(secondSession.sessionId, firstSession.sessionId);
   assert.equal(secondSession.version, 2);
+  const staleFacts = await store.listProjectMemory(project.id);
+  const staleSessionStates = await store.listProjectSessionStates(project.id);
+  const staleContext = generateProjectContext({ project, projectId: project.id, facts: staleFacts,
+    sessions: staleSessionStates, sessionStatesComplete: true, query: '', budget: 10_000 });
+  assert.ok(!staleContext.text.includes('Keep the local cache for seven days.'));
+  assert.ok(staleContext.omissions.some(omission => omission.id === draft.id && omission.reason === 'stale-evidence'));
   await assert.rejects(store.updateProjectMemoryStatus(project.id, draft.id, 'confirmed'));
 
   const review = await store.updateProjectMemoryStatus(project.id, draft.id, 'needs-review');
