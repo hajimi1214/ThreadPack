@@ -282,6 +282,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupCompletionVisible, setBackupCompletionVisible] = useState(false);
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
+  const backupRestoreController = useRef<AbortController | null>(null);
+  const [restorePause, setRestorePause] = useState<'pausing' | 'paused' | null>(null);
   const [backupExportProgress, setBackupExportProgress] = useState<(ProjectBackupExportProgress & { projectName: string }) | null>(null);
   const backupExportController = useRef<AbortController | null>(null);
   const backupExportCancelRequested = useRef(false);
@@ -751,6 +753,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectBackupFile(file: File | null) {
     if (!file) return;
+    setRestorePause(null);
     setBackupCompletionVisible(false);
     setBackupFile(file);
     setBackupRestoreError('');
@@ -761,6 +764,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function clearBackupSelection() {
+    setRestorePause(null);
     requestedRestoreCheckpoint.current = null;
     backupPreflightController.current?.abort();
     backupPreflightController.current = null;
@@ -1093,6 +1097,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         }
       } else {
         setInactiveRestoreCheckpoints(current => current?.filter(item => item.projectId !== checkpoint.projectId) ?? []);
+        if (backupPreflight?.phase === 'ready' && backupPreflight.result.sourceChainHash === checkpoint.sourceChainHash) {
+          setRestorePause(null);
+          requestedRestoreCheckpoint.current = null;
+        }
         restoreCheckpointFocusAfterClose.current = 'backup';
         setRestoreCheckpointConfirmation(null);
       }
@@ -2160,7 +2168,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function restoreBackup() {
-    if (!backupFile || backupPreflight?.phase !== 'ready') return;
+    if (!backupFile || backupPreflight?.phase !== 'ready' || busy || restoreCheckpointBusy || backupRestoreController.current) return;
+    const controller = new AbortController();
+    backupRestoreController.current = controller;
+    setRestorePause(null);
     setBackupRestoreError('');
     let lastProgressPercent = -1;
     void run('backup-import', async () => {
@@ -2172,11 +2183,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           if (percent === lastProgressPercent) return;
           lastProgressPercent = percent;
           setBackupRestoreProgress(progress);
-        }, backupPreflight.result.sourceChainHash);
+        }, backupPreflight.result.sourceChainHash, controller.signal);
       } catch (value) {
         setBackupRestoreProgress(null);
+        setRestoreCheckpointReadRetry(current => current + 1);
+        if (controller.signal.aborted && value === controller.signal.reason) {
+          setRestorePause('paused');
+          return;
+        }
+        setRestorePause(null);
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
         throw new Error(restoreErrorIsQuotaExceeded(value) ? t.projectBackupQuotaExceededRecoveryHint : t.projectBackupRestoreFailed);
+      } finally {
+        backupRestoreController.current = null;
       }
       setBackupCompletion({
         outcome: restored.alreadyImported ? 'already-imported' : restored.resumed ? 'resumed' : 'restored',
@@ -2536,14 +2555,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {restoreCheckpointConfirmation?.projectId === checkpoint.projectId
           ? <div role="group" aria-label={t.projectRestoreCheckpointConfirmTitle}>
             <p>{t.projectRestoreCheckpointConfirmDescription}</p>
-            <button ref={restoreCheckpointConfirmButton} className="button danger small" type="button" disabled={restoreCheckpointBusy}
+            <button ref={restoreCheckpointConfirmButton} className="button danger small" type="button" disabled={restoreCheckpointBusy || busy === 'backup-import'}
               onClick={() => void discardRestoreCheckpoint(checkpoint)}>
               {restoreCheckpointBusy ? t.projectRestoreCheckpointDiscarding : t.projectRestoreCheckpointConfirm}
             </button>
             <button className="button secondary small" type="button" disabled={restoreCheckpointBusy}
               onClick={cancelRestoreCheckpointDiscard}>{t.cancel}</button>
           </div>
-          : <button className="button secondary small" type="button" disabled={restoreCheckpointBusy}
+          : <button className="button secondary small" type="button" disabled={restoreCheckpointBusy || busy === 'backup-import'}
             onClick={event => {
               restoreCheckpointDiscardTrigger.current = event.currentTarget;
               setRestoreCheckpointConfirmation(checkpoint);
@@ -2618,13 +2637,21 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           value={backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
             ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
       </div>}
+      {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing : t.projectBackupPaused}</p>}
       <div className="project-backup-restore-actions">
+        {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0
+          && backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords && <button type="button"
+            className="button secondary small" disabled={!!restorePause} onClick={() => {
+              setRestorePause('pausing');
+              backupRestoreController.current?.abort();
+            }}>{t.projectBackupPause}</button>}
         {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
         <button className="button primary small" data-testid={backupRestoreError ? 'project-backup-restore-retry' : 'project-backup-restore-confirm'}
-          disabled={!!busy || backupPreflight?.phase !== 'ready' || !!requestedRestoreCheckpoint.current
+          disabled={!!busy || restoreCheckpointBusy || backupPreflight?.phase !== 'ready' || !!requestedRestoreCheckpoint.current
             && backupPreflight.result.sourceChainHash !== requestedRestoreCheckpoint.current.sourceChainHash}
           onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring
-            : backupRestoreError ? t.projectBackupRestoreRetry : t.projectBackupRestoreConfirm}</button>
+            : restorePause === 'paused' ? t.projectBackupResume
+              : backupRestoreError ? t.projectBackupRestoreRetry : t.projectBackupRestoreConfirm}</button>
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>
     </section>}

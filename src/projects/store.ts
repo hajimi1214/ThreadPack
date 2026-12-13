@@ -4764,8 +4764,9 @@ export async function restoreProjectBackup(
   file: Blob,
   onProgress?: (progress: ProjectBackupRestoreProgress) => void,
   expectedSourceChainHash?: string,
+  signal?: AbortSignal,
 ): Promise<ProjectBackupRestoreResult> {
-  const iterator = readBackupLines(file);
+  const iterator = readBackupLines(file, undefined, signal);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
   let restoreLeaseToken: string | undefined;
@@ -4817,6 +4818,7 @@ export async function restoreProjectBackup(
     const restoreWaitDeadline = performance.now() + 5 * 60 * 1000;
     let restoreWaitDelay = 100;
     for (;;) {
+      throwIfBackupReadAborted(signal);
       try {
         acquired = await acquireRestoreStage(header, expectedSourceChainHash, {
           recordCount: sourceRecordCount, chainHash: sourceChain, recordCounts: sourceRecordCounts,
@@ -4825,6 +4827,7 @@ export async function restoreProjectBackup(
       } catch (error) {
         if (!(error instanceof RestoreAlreadyActiveError)) throw error;
         const completedImport = await completedImportForSourceFingerprint(expectedSourceChainHash);
+        throwIfBackupReadAborted(signal);
         if (completedImport) {
           const openedProject = completedImport.archivedAt !== undefined
             ? await restoreArchivedProject(completedImport.id) : completedImport;
@@ -4865,6 +4868,7 @@ export async function restoreProjectBackup(
     }, RESTORE_LEASE_RENEW_INTERVAL);
     onProgress?.({ recordsProcessed, totalRecords });
     for (;;) {
+      throwIfBackupReadAborted(signal);
       const next = await iterator.next();
       if (next.done) break;
       const record = parseBackupLine(next.value);
@@ -5107,6 +5111,7 @@ export async function restoreProjectBackup(
     migrationEvents.push({ ...migration, key: [project.id, migration.id] });
     let completed!: ProjectRecord;
     let existingImport: ProjectRecord | undefined;
+    throwIfBackupReadAborted(signal);
     await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
       'readwrite', async transaction => {
         const projects = transaction.objectStore('projects');
@@ -5146,6 +5151,9 @@ export async function restoreProjectBackup(
       ? { project: existingImport, alreadyImported: true, resumed }
       : { project: completed, alreadyImported: false, resumed };
   } catch (error) {
+    // Stop renewing before releasing the checkpoint so an in-flight heartbeat cannot reclaim it.
+    if (restoreHeartbeat !== undefined) clearInterval(restoreHeartbeat);
+    await restoreHeartbeatRequest?.catch(() => {});
     if (project) {
       try {
         if (error instanceof RestoreCheckpointMismatchError || isRecoverableRestoreInterruption(error)) {

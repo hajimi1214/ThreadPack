@@ -304,6 +304,8 @@ const zh: Record<TranslationKey, string> = {
   projectBackupPreflightLegacy: '此旧格式没有 v9 清单。声明计数与扫描记录一致。详细校验和迁移会在恢复时继续执行，导入的信任仍未验证。',
   projectBackupPreflightFailed: '无法扫描此备份。请保留原文件并重试扫描。',
   projectBackupPreflightUnsupportedVersion: '此备份由较新版本的 ThreadPack 创建。请先更新 ThreadPack，再恢复备份。', projectBackupPreflightRetry: '重新扫描',
+  projectBackupPause: '暂停恢复', projectBackupPausing: '正在暂停恢复…',
+  projectBackupPaused: '恢复已暂停。请保留原始备份，稍后可重新选择同一文件继续。', projectBackupResume: '继续恢复',
   projectBackupRestoreProgress: '已校验 {processed}/{total} 条记录。', projectBackupRestoreFinalizing: '记录已扫描完毕，正在完成校验并保存…',
   projectPersistenceRequest: '请求持久存储',
   projectPersistenceRequesting: '正在请求持久存储…',

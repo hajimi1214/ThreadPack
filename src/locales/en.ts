@@ -305,6 +305,8 @@ const en = {
   projectBackupPreflightLegacy: 'This legacy format has no v9 manifest. Declared counts match the scanned records. Detailed validation and migration continue during restore. Imported trust remains unverified.',
   projectBackupPreflightFailed: 'The backup could not be scanned. Keep the original file and retry the scan.',
   projectBackupPreflightUnsupportedVersion: 'This backup was created by a newer version of ThreadPack. Update ThreadPack before restoring it.', projectBackupPreflightRetry: 'Retry scan',
+  projectBackupPause: 'Pause restore', projectBackupPausing: 'Pausing restore…',
+  projectBackupPaused: 'Restore paused. Keep the original backup. To resume later, select the same file.', projectBackupResume: 'Resume restore',
   projectBackupRestoreProgress: 'Validated {processed} of {total} records.', projectBackupRestoreFinalizing: 'All records are scanned. Finishing validation and saving…',
   projectPersistenceRequest: 'Request persistent storage',
   projectPersistenceRequesting: 'Requesting storage persistence…',
