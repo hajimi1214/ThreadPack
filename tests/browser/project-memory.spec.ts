@@ -2877,8 +2877,9 @@ test('corrections and reconsiderations retain bound conversation evidence withou
   expect(superseded?.evidence).toEqual(originalFact?.evidence);
   expect(superseded?.statusHistory?.slice(0, originalFact?.statusHistory?.length)).toEqual(originalFact?.statusHistory);
 
-  await dialog.locator(`.memory-fact.superseded[data-fact-id="${originalFact!.id}"]`)
-    .getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
+  const terminalFact = dialog.locator(`.memory-fact.superseded[data-fact-id="${originalFact!.id}"]`);
+  await expect(terminalFact.locator('.memory-evidence-relation select').first()).toBeDisabled();
+  await terminalFact.getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
   form = dialog.locator('.memory-form');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(form).toHaveCount(0, { timeout: 30_000 });
