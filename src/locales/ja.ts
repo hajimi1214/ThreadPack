@@ -287,7 +287,7 @@ const ja: Record<TranslationKey, string> = {
   projectBackupPreflightReady: 'バックアップの内容を確認しました', projectBackupPreflightVersionPath: '元のバックアップ形式 v{source} → 復元後のコピー形式 v{target}。', projectBackupPreflightSummary: 'スキャンしたバックアップ形式 v{version}、レコード総数 {records}。会話 {sessions}、履歴 {revisions}、メモリ {facts}、候補更新 {updates}、タスクイベント {claims}、信頼記録 {trust}、移行記録 {migrations}。',
   projectBackupMigrationPreview: 'バックアップには AI 由来で確認済みと記録されたメモリが {aiConfirmed} 件あります。スキャン時点で有効な AI 確認は「要確認」として投影され、スキャン時点で期限切れの項目は履歴に残ります。取り込まれた確認はこの端末では未認証です。完全なレコード検証は復元中に続行されます。', projectBackupPreflightManifest: 'v9 マニフェストとスキャンしたレコードが一致しました。復元時に各レコードを引き続き詳細検証します。',
   projectRestoreCheckpointTitle: '中断したバックアップ復元', projectRestoreCheckpointDescription: '同じ元のバックアップファイルを選択すると、停止中の部分インポートから再開できます。表示の日付まで保存されます。',
-  projectRestoreCheckpointProgress: '検証して保存したレコード: {count} 件。', projectRestoreCheckpointUntil: '{date} まで再開できます。',
+  projectRestoreCheckpointProgress: '検証して保存したレコード: {count} 件。', projectRestoreCheckpointUntil: '{date} まで再開できます。', projectRestoreCheckpointSelected: 'この部分インポートを安全に検証して再開するには、「{name}」の元のバックアップを選択してください。', projectRestoreCheckpointMismatch: 'このファイルは選択した中断中の復元と一致しません。元のバックアップを選択するか、キャンセルして別プロジェクトとしてインポートしてください。',
   projectRestoreCheckpointResume: '元のバックアップを選んで再開', projectRestoreCheckpointDiscard: '部分インポートを破棄', projectRestoreCheckpointConfirmTitle: '部分インポートの削除を確認',
   projectRestoreCheckpointConfirmDescription: '未完了のインポートプロジェクトと保存済みレコードだけを完全に削除します。バックアップファイルは変更しません。',
   projectRestoreCheckpointConfirm: '部分インポートを削除', projectRestoreCheckpointDiscarding: '削除中…',

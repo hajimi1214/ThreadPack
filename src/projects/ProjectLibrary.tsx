@@ -285,6 +285,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [restoreCheckpointBusy, setRestoreCheckpointBusy] = useState(false);
   const restoreCheckpointConfirmButton = useRef<HTMLButtonElement>(null);
   const restoreCheckpointDiscardTrigger = useRef<HTMLButtonElement | null>(null);
+  const requestedRestoreCheckpoint = useRef<InactiveProjectRestoreCheckpoint | null>(null);
   const restoreCheckpointFocusAfterClose = useRef<'trigger' | 'backup' | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
@@ -751,6 +752,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function clearBackupSelection() {
+    requestedRestoreCheckpoint.current = null;
     backupPreflightController.current?.abort();
     backupPreflightController.current = null;
     setBackupFile(null);
@@ -759,6 +761,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBackupRestoreProgress(null);
     setBackupMemoryPreviewPage(0);
     setError('');
+  }
+
+  function openBackupPicker(resumeCheckpoint?: InactiveProjectRestoreCheckpoint) {
+    requestedRestoreCheckpoint.current = resumeCheckpoint ?? null;
+    backupInput.current?.click();
   }
   function supportsLocalFilePicker(pickerName: 'showSaveFilePicker' | 'showOpenFilePicker') {
     const pickerWindow = window as Window & { showSaveFilePicker?: unknown; showOpenFilePicker?: unknown };
@@ -2462,7 +2469,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
     <div className="project-library-heading"><div><h2 ref={backupImportHeading} tabIndex={-1}>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><div className="project-library-heading-actions">
       {backupCompletion && !backupCompletionVisible && <button className="button secondary small" aria-controls="project-backup-completion" aria-expanded={backupCompletionVisible} onClick={() => setBackupCompletionVisible(true)}>{t.projectBackupCompletionShow}</button>}
-      <button ref={backupImportButton} className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button>
+      <button ref={backupImportButton} className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => openBackupPicker()}><Upload size={14} />{t.projectBackupImport}</button>
     </div></div>
     {backupExportProgress && <section className="project-backup-progress" aria-busy="true">
       <p role="status">{t.projectBackupExporting.replace('{project}', backupExportProgress.projectName)}{' '}
@@ -2515,7 +2522,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <p>{t.projectRestoreCheckpointUntil.replace('{date}', dateFormatter.format(new Date(checkpoint.resumeUntil)))}</p>
         <button className="button secondary small" type="button" disabled={!!busy || !!backupFile || restoreCheckpointBusy
           || restoreCheckpointConfirmation?.projectId === checkpoint.projectId}
-          onClick={() => backupInput.current?.click()}>{t.projectRestoreCheckpointResume}</button>
+          onClick={() => openBackupPicker(checkpoint)}>{t.projectRestoreCheckpointResume}</button>
         {restoreCheckpointConfirmation?.projectId === checkpoint.projectId
           ? <div role="group" aria-label={t.projectRestoreCheckpointConfirmTitle}>
             <p>{t.projectRestoreCheckpointConfirmDescription}</p>
@@ -2585,6 +2592,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           ? t.projectBackupPreflightUnsupportedVersion : t.projectBackupPreflightFailed}</p>
         <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupPreflight.error}</p></details>
       </div>}
+      {requestedRestoreCheckpoint.current && <p className="memory-unverified-note" role="status">
+        {t.projectRestoreCheckpointSelected.replace('{name}', requestedRestoreCheckpoint.current.projectName)}
+      </p>}
+      {requestedRestoreCheckpoint.current && backupPreflight?.phase === 'ready'
+        && backupPreflight.result.sourceChainHash !== requestedRestoreCheckpoint.current.sourceChainHash
+        && <p className="project-error" role="alert">{t.projectRestoreCheckpointMismatch}</p>}
       {busy === 'backup-import' && backupRestoreProgress && <div className="project-backup-progress" role="status">
         {backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
           ? <span>{t.projectBackupRestoreFinalizing}</span>
@@ -2598,7 +2611,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <div className="project-backup-restore-actions">
         {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
         <button className="button primary small" data-testid={backupRestoreError ? 'project-backup-restore-retry' : 'project-backup-restore-confirm'}
-          disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring
+          disabled={!!busy || backupPreflight?.phase !== 'ready' || !!requestedRestoreCheckpoint.current
+            && backupPreflight.result.sourceChainHash !== requestedRestoreCheckpoint.current.sourceChainHash}
+          onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring
             : backupRestoreError ? t.projectBackupRestoreRetry : t.projectBackupRestoreConfirm}</button>
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>

@@ -64,6 +64,7 @@ export interface ProjectBackupRestoreResult {
 export interface InactiveProjectRestoreCheckpoint {
   projectId: string;
   projectName: string;
+  sourceChainHash: string;
   recordCount: number;
   resumeUntil: number;
   updatedAt: number;
@@ -261,6 +262,7 @@ export function inactiveProjectRestoreCheckpoint(project: ProjectRecord, now: nu
   return {
     projectId: project.id,
     projectName: project.name,
+    sourceChainHash: project.restoreSourceChainHash!,
     recordCount: project.restoreCheckpointRecordCount!,
     resumeUntil: project.restoreResumeUntil!,
     updatedAt: project.updatedAt,

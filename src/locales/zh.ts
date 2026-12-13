@@ -284,7 +284,7 @@ const zh: Record<TranslationKey, string> = {
   projectBackupPreflightReady: '备份内容扫描完成', projectBackupPreflightVersionPath: '来源备份格式 v{source} → 恢复后副本格式 v{target}。', projectBackupPreflightSummary: '已扫描备份格式 v{version}，记录总数 {records}。会话 {sessions}，历史版本 {revisions}，记忆 {facts}，候选更新 {updates}，任务事件 {claims}，信任记录 {trust}，迁移记录 {migrations}。',
   projectBackupMigrationPreview: '备份声明有 {aiConfirmed} 条 AI 来源记忆为已确认。扫描时仍有效的 AI 确认会投影为需要审查；扫描时已过期的记录保留在历史中。导入的确认在此设备上未认证。完整记录校验会在恢复过程中继续执行。', projectBackupPreflightManifest: 'v9 清单与扫描到的记录一致。恢复时仍会继续逐条详细校验。',
   projectRestoreCheckpointTitle: '中断的备份恢复', projectRestoreCheckpointDescription: '选择同一份原始备份文件即可从这些未活动的部分导入中继续。暂存数据会保留到所示日期。',
-  projectRestoreCheckpointProgress: '已验证并保存的记录：{count} 条。', projectRestoreCheckpointUntil: '可续传至 {date}。',
+  projectRestoreCheckpointProgress: '已验证并保存的记录：{count} 条。', projectRestoreCheckpointUntil: '可续传至 {date}。', projectRestoreCheckpointSelected: '请选择“{name}”对应的原始备份，以安全校验并继续此部分导入。', projectRestoreCheckpointMismatch: '此文件与所选中断恢复不匹配。请选择对应的原始备份；或取消后将此文件作为独立项目导入。',
   projectRestoreCheckpointResume: '选择原始备份以继续', projectRestoreCheckpointDiscard: '丢弃部分导入', projectRestoreCheckpointConfirmTitle: '确认移除部分导入',
   projectRestoreCheckpointConfirmDescription: '此操作会永久删除未完成的导入项目及其暂存记录，不会修改任何备份文件。',
   projectRestoreCheckpointConfirm: '移除部分导入', projectRestoreCheckpointDiscarding: '正在移除…',

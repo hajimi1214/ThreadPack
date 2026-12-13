@@ -399,9 +399,24 @@ test('an inactive restore checkpoint opens the original-backup picker and surviv
 
   const chooserEvent = page.waitForEvent('filechooser');
   await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
+  await expect(dialog.getByRole('status')).toContainText('Choose the original backup for “Picker resume checkpoint”');
   const chooser = await chooserEvent;
-  expect(chooser.isMultiple()).toBe(false);
-  await chooser.element().dispatchEvent('cancel');
+  const backupCreatedAt = 1_700_000_000_000;
+  const differentBackup = Buffer.from(`${JSON.stringify({ type: 'threadpack_project', version: 1, createdAt: backupCreatedAt,
+    project: { name: 'Different backup', summary: '', importantNotes: '', createdAt: backupCreatedAt, updatedAt: backupCreatedAt },
+    sessionCount: 0, revisionCount: 0 })}\n`);
+  await chooser.setFiles({ name: 'different-backup.jsonl', mimeType: 'application/json', buffer: differentBackup });
+  const selectedBackup = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await expect(selectedBackup.getByRole('alert')).toContainText('does not match the selected interrupted restore');
+  await expect(selectedBackup.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeDisabled();
+  await expect(checkpoint).toBeVisible();
+  await selectedBackup.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(checkpoint).toBeVisible();
+  const cancelChooserEvent = page.waitForEvent('filechooser');
+  await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
+  const cancelChooser = await cancelChooserEvent;
+  expect(cancelChooser.isMultiple()).toBe(false);
+  await cancelChooser.element().dispatchEvent('cancel');
 
   await expect(checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true })).toBeVisible();
   await expect(checkpoint.getByRole('button', { name: 'Discard partial import', exact: true })).toBeVisible();
