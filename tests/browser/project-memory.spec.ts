@@ -1289,6 +1289,55 @@ test('stale conversation evidence cannot be confirmed against a newer session ve
   await expect(staleFact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 });
 
+test('reviewing an authenticated fact with stale evidence signs the confirmation revocation', async ({ page }) => {
+  const { dialog, fact, projectId, sessionId } = await createConversationEvidenceFact(page);
+  await setupLocalProjectTrust(page, dialog);
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmedFact = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Keep the citation while the evidence editor retries.' });
+  await expect(confirmedFact).toContainText('Signed by this project’s local trusted key');
+  const factId = await confirmedFact.getAttribute('data-fact-id');
+  expect(factId).toBeTruthy();
+
+  await page.evaluate(async ({ projectId, sessionId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['sessions'], 'readwrite');
+    const store = transaction.objectStore('sessions');
+    const record = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const get = store.get(`${projectId}\0${sessionId}`);
+      get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session not found.'));
+      get.onerror = () => reject(get.error);
+    });
+    store.put({ ...record, currentVersion: 2 });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { projectId, sessionId });
+
+  await page.reload();
+  const reopenedDialog = await openProjectMemory(page);
+  await reopenedDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  const staleFact = reopenedDialog.locator(`.memory-fact.confirmed[data-fact-id="${factId}"]`);
+  await expect(staleFact.getByRole('status')).toContainText('excluded from current AI context');
+  await staleFact.locator('.memory-fact-actions').getByRole('button', { name: 'Needs review', exact: true }).click();
+  const reviewFact = reopenedDialog.locator(`.memory-fact.needs-review[data-fact-id="${factId}"]`);
+  await expect(reviewFact).toContainText('Confirmation was revoked');
+  const snapshot = await readProjectMemorySnapshot(page, projectId);
+  const saved = snapshot.facts.find(item => item.id === factId) as
+    { status?: string; confirmationRevocationEventId?: string; statusHistory?: { status?: string; trustEventId?: string }[] } | undefined;
+  expect(saved?.status).toBe('needs-review');
+  expect(saved?.confirmationRevocationEventId).toBeTruthy();
+  expect(saved?.statusHistory?.at(-1)?.trustEventId).toBe(saved?.confirmationRevocationEventId);
+  expect(snapshot.events.some(event => event.id === saved?.confirmationRevocationEventId
+    && event.eventType === 'claim.confirmation-revoked')).toBe(true);
+});
+
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'memory-key-loss-reject.json', 'The cache must remain local.');
