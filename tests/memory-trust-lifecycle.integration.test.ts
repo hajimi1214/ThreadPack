@@ -225,6 +225,57 @@ test('trusted expiry removes a confirmed fact from current memory and signs the 
   } finally { Date.now = actualNow; }
 });
 
+test('expiring an accepted fact also revokes its linked update history', async () => {
+  const project = await store.createProject('Expiring accepted update');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-linked-update-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(project.id, recoveryBundle.publicKeyFingerprint);
+  const expiresAt = Date.now() + 60_000;
+  const fact = await store.createProjectMemoryFact(project.id, {
+    category: 'decision', topic: 'Temporary rollout', statement: 'Deploy during the approved window.',
+    origin: 'user', status: 'needs-review', evidence: [], expiresAt,
+  });
+  await store.updateProjectMemoryStatus(project.id, fact.id, 'confirmed');
+
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('threadpack-project-library');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const proposalId = 'synthetic-accepted-update';
+  const changedAt = Date.now();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction('updates', 'readwrite');
+    transaction.objectStore('updates').put({
+      key: `${project.id}\0${proposalId}`, id: proposalId, projectId: project.id, client: 'synthetic-client',
+      idempotencyKey: 'synthetic-idempotency', category: 'decision', topic: fact.topic, statement: fact.statement,
+      evidenceReference: 'synthetic evidence', evidenceQuote: fact.statement, sessionId: 'synthetic-session',
+      sessionVersion: 1, messageId: 'synthetic-message', createdAt: changedAt, status: 'accepted',
+      acceptedFactId: fact.id, reviewedAt: changedAt,
+      statusHistory: [{ status: 'pending', changedAt: changedAt - 2 }, { status: 'reviewing', changedAt: changedAt - 1 },
+        { status: 'accepted', changedAt }],
+      auditHistory: [{ action: 'submitted', actor: 'mcp-client', changedAt: changedAt - 2 },
+        { action: 'review-started', actor: 'user', changedAt: changedAt - 1 },
+        { action: 'accepted', actor: 'user', changedAt }],
+    });
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+  db.close();
+
+  const actualNow = Date.now;
+  Date.now = () => actualNow() + 120_000;
+  try {
+    const [expired] = await store.listProjectMemory(project.id);
+    assert.equal(expired?.status, 'expired');
+    const [revoked] = await store.listProjectUpdateProposals(project.id);
+    assert.equal(revoked?.status, 'revoked');
+    assert.equal(revoked?.acceptedFactId, fact.id);
+    assert.equal(revoked?.statusHistory.at(-1)?.status, 'revoked');
+    assert.equal(revoked?.auditHistory.at(-1)?.action, 'revoked');
+  } finally { Date.now = actualNow; }
+});
+
 test('a rejected claim cannot re-enter under a new ID without explicit reconsideration', async () => {
   const project = await store.createProject('Rejected claim lifecycle');
   const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-rejection-passphrase');
