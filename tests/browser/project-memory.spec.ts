@@ -1285,6 +1285,7 @@ test('stale conversation evidence cannot be confirmed against a newer session ve
   await reopenedDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
   const staleFact = reopenedDialog.locator(`.memory-fact[data-fact-id="${factId}"]`);
   await expect(staleFact).toContainText('Evidence from an older session version');
+  await expect(staleFact.getByRole('status')).toContainText('excluded from current AI context');
   await expect(staleFact.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 });
 

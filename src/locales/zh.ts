@@ -412,7 +412,7 @@ const zh: Record<TranslationKey, string> = {
   projectRestoreRevisionConfirm: "确认恢复",
   projectRestoreRevisionDuplicateHint: "若内容与当前版本相同，不会新增版本。",
   memoryTimelineTitle: '项目记忆时间线', memoryTimelineHint: '汇总此项目记录的状态变化。主题和类别来自当前事实；这些历史不代表主张经过独立验证。', memoryTimelineCount: '{count} 条状态事件', memoryTimelineEmpty: '尚无记忆状态事件。', memoryTimelineViewFact: '查看事实', memoryTimelinePagination: '记忆时间线分页', memoryTimelinePage: '第 {page}/{pages} 页',
-  memoryPotentialConflict: '可能冲突', memoryConflictDetails: '比较关联事实（{count}）', memoryConflictMissing: '有 {count} 条关联冲突记录无法读取。', memoryLinkedFactUnavailable: '关联事实不可用', memorySupersedes: '替代', memorySupersededBy: '已由以下事实替代', memoryStaleEvidence: '证据来自较旧会话版本',
+  memoryPotentialConflict: '可能冲突', memoryConflictDetails: '比较关联事实（{count}）', memoryConflictMissing: '有 {count} 条关联冲突记录无法读取。', memoryLinkedFactUnavailable: '关联事实不可用', memorySupersedes: '替代', memorySupersededBy: '已由以下事实替代', memoryStaleEvidence: '证据来自较旧会话版本', memoryStaleConfirmedHint: '此已确认事实暂不进入当前 AI 上下文；请依据当前证据复核后再使用。',
   memoryEvidenceMatched: '摘录已与保存的消息匹配', memoryEvidenceUserRecorded: '用户记录 · 应用未独立验证',
   memoryEvidenceUnattached: '未附外部来源', memoryAIAssistant: 'AI 建议', memoryAIEnhancement: '可选 AI 提取',
   memoryEvidenceBinding: '来源绑定', memoryEvidenceRelation: '证据关系', memoryEvidenceRelationHint: '来源匹配仅定位文本。选择关系只记录用户审阅，不代表独立验证。',
