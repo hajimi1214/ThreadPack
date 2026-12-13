@@ -2505,10 +2505,13 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     }
     if (input.supersedes) {
       const previous = projectFacts.find(item => item.id === input.supersedes);
-      if (!previous || previous.status !== 'confirmed' || previous.conflictsWith.length
-        || previous.confirmationTrust !== 'authenticated' || !previous.confirmationEventId
+      const authenticatedCurrent = previous?.status === 'confirmed' && previous.confirmationTrust === 'authenticated'
+        && !!previous.confirmationEventId;
+      const revokedReview = previous?.status === 'needs-review' && previous.confirmationTrust === 'revoked'
+        && !!previous.confirmationEventId && !!previous.confirmationRevocationEventId;
+      if (!previous || (!authenticatedCurrent && !revokedReview) || previous.conflictsWith.length
         || previous.category !== fact.category || normalizeMemoryTopic(previous.topic) !== fact.normalizedTopic) {
-        throw new Error('Only an authenticated, conflict-free fact on the same topic can be selected for replacement.');
+        throw new Error('Only an authenticated current fact or a signed revoked review fact on the same topic can be replaced.');
       }
       matching = projectFacts.filter(item => item.category === fact.category && item.normalizedTopic === fact.normalizedTopic);
     } else {
@@ -2746,9 +2749,13 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
     || replacement.confirmationEventId || replacement.conflictsWith.length) {
     throw new Error('The replacement must remain an unconflicted review candidate until the prior fact is safely superseded.');
   }
-  if (!previous || previous.status !== 'confirmed' || previous.conflictsWith.length
-    || !previous.confirmationEventId || await factConfirmationTrust(previous, trust) !== 'authenticated') {
-    throw new Error('The selected fact changed or is no longer an authenticated current fact. Resolve it before replacing it.');
+  const previousWasConfirmed = !!previous && previous.status === 'confirmed'
+    && !!previous.confirmationEventId && await factConfirmationTrust(previous, trust) === 'authenticated';
+  const previousWasRevokedForReview = !!previous && previous.status === 'needs-review'
+    && !!previous.confirmationEventId && !!previous.confirmationRevocationEventId
+    && await factConfirmationTrust(previous, trust) === 'revoked';
+  if (!previous || (!previousWasConfirmed && !previousWasRevokedForReview) || previous.conflictsWith.length) {
+    throw new Error('The selected fact changed or has no authenticated current or revoked review history. Resolve it before replacing it.');
   }
   if (!trust.readyForConfirmations || !trust.state) throw new Error('Project trust is unavailable. Restore local trust before replacing a confirmed fact.');
 
@@ -2757,6 +2764,46 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
   const previousHistory = readStatusHistory(previous.statusHistory, previous.status, previous.createdAt);
   if (previousHistory.at(-1)?.status !== previous.status) throw new Error('The selected fact has inconsistent lifecycle history.');
   if (previousHistory.length >= 10_000) throw new Error('This fact reached the supported lifecycle-history limit. Preserve its history and create a linked new fact.');
+  if (previousWasRevokedForReview) {
+    const changedAt = Date.now();
+    const candidate = { ...previous, status: 'superseded' as const, revision: nextRevision,
+      updatedAt: changedAt, supersededBy: replacement.id, lifecycleProjectId };
+    const material = await factLifecycleMaterial(candidate);
+    await appendProjectTrustEvent(projectId, {
+      eventType: 'claim.superseded', subjectId: previous.id, subjectFingerprint: material.subjectFingerprint,
+      subjectVersion: nextRevision, evidenceFingerprints: material.evidenceFingerprints, changedAt,
+      details: { fromStatus: previous.status, toStatus: 'superseded', reason: 'replaced-by-new-fact',
+        lifecycleRevision: nextRevision, lifecycleProjectId },
+    }, { factMutations: [
+      {
+        factId: previous.id, expectedUpdatedAt: previous.updatedAt, expectedRevision: previous.revision ?? 1,
+        apply(current, event, committedAt) {
+          if (current.status !== 'needs-review' || current.confirmationRevocationEventId !== previous.confirmationRevocationEventId
+            || current.conflictsWith.length) throw new Error('The revoked review fact changed before replacement could be committed.');
+          current.status = 'superseded';
+          appendStatusChange(current, 'superseded', committedAt, event);
+          current.supersededBy = replacement.id;
+          current.revision = nextRevision;
+          current.lifecycleProjectId = lifecycleProjectId;
+          current.updatedAt = committedAt;
+        },
+      },
+      {
+        factId: replacement.id, expectedUpdatedAt: replacement.updatedAt, expectedRevision: replacement.revision ?? 1,
+        apply(current, _event, committedAt) {
+          if (current.status !== 'needs-review' || current.confirmationEventId || current.conflictsWith.length) {
+            throw new Error('The replacement review candidate changed before its history link could be committed.');
+          }
+          current.supersedes = previous.id;
+          current.updatedAt = committedAt;
+        },
+      },
+    ], revokeAcceptedProposalFactIds: [previous.id] });
+    const updated = (await listProjectMemory(projectId)).find(fact => fact.id === replacement.id);
+    if (!updated) throw new Error('The signed replacement completed but its project fact is unavailable.');
+    return updated;
+  }
+
   const confirmation = trust.events.find(event => event.id === previous.confirmationEventId);
   if (!confirmation) throw new Error('The selected fact confirmation is missing from the project trust history.');
   const material = await factConfirmationMaterial(previous);

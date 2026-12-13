@@ -1484,7 +1484,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, t, lang, notify
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     initializeFactEvidence(fact);
-    setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
+    setReplacesId((fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
+      || fact.status === 'needs-review' && fact.confirmationTrust === 'revoked' && !!fact.confirmationRevocationEventId)
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
     setExpiresAtDate(fact.expiresAt ? localDateInputValue(fact.expiresAt) : '');
     setReconsidersId(''); openFactForm(trigger);

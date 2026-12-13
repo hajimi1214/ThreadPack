@@ -1263,7 +1263,7 @@ test('stale conversation evidence cannot be confirmed against a newer session ve
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const transaction = db.transaction(['sessions'], 'readwrite');
+    const transaction = db.transaction(['sessions', 'revisions'], 'readwrite');
     const store = transaction.objectStore('sessions');
     const key = `${projectId}\0${sessionId}`;
     const record = await new Promise<Record<string, unknown>>((resolve, reject) => {
@@ -1271,7 +1271,14 @@ test('stale conversation evidence cannot be confirmed against a newer session ve
       get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session not found.'));
       get.onerror = () => reject(get.error);
     });
+    const revisionStore = transaction.objectStore('revisions');
+    const revision = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const get = revisionStore.get([projectId, sessionId, 1]);
+      get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session revision not found.'));
+      get.onerror = () => reject(get.error);
+    });
     store.put({ ...record, currentVersion: 2 });
+    revisionStore.put({ ...revision, key: [projectId, sessionId, 2], version: 2 });
     await new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
@@ -1304,14 +1311,21 @@ test('reviewing an authenticated fact with stale evidence signs the confirmation
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const transaction = db.transaction(['sessions'], 'readwrite');
+    const transaction = db.transaction(['sessions', 'revisions'], 'readwrite');
     const store = transaction.objectStore('sessions');
     const record = await new Promise<Record<string, unknown>>((resolve, reject) => {
       const get = store.get(`${projectId}\0${sessionId}`);
       get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session not found.'));
       get.onerror = () => reject(get.error);
     });
+    const revisionStore = transaction.objectStore('revisions');
+    const revision = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const get = revisionStore.get([projectId, sessionId, 1]);
+      get.onsuccess = () => get.result ? resolve(get.result as Record<string, unknown>) : reject(new Error('Synthetic session revision not found.'));
+      get.onerror = () => reject(get.error);
+    });
     store.put({ ...record, currentVersion: 2 });
+    revisionStore.put({ ...revision, key: [projectId, sessionId, 2], version: 2 });
     await new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
@@ -1328,14 +1342,30 @@ test('reviewing an authenticated fact with stale evidence signs the confirmation
   await staleFact.locator('.memory-fact-actions').getByRole('button', { name: 'Needs review', exact: true }).click();
   const reviewFact = reopenedDialog.locator(`.memory-fact.needs-review[data-fact-id="${factId}"]`);
   await expect(reviewFact).toContainText('Confirmation was revoked');
+  await reviewFact.locator('.memory-fact-actions').getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  const correction = reopenedDialog.locator('.memory-form');
+  const version = correction.locator('select').nth(3);
+  await expect(version.locator('option[value="2"]')).toBeAttached();
+  await version.selectOption('2');
+  const message = correction.locator('select').nth(4);
+  await expect(message.locator('option[data-message-id="message-1"]')).toBeAttached();
+  await message.selectOption('message-1');
+  await correction.locator('textarea').nth(1).fill('The citation survives a local read retry.');
+  await correction.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const replacement = reopenedDialog.locator('.memory-fact.confirmed').filter({ hasText: 'Keep the citation while the evidence editor retries.' });
+  await expect(replacement).toContainText('Signed by this project’s local trusted key');
   const snapshot = await readProjectMemorySnapshot(page, projectId);
   const saved = snapshot.facts.find(item => item.id === factId) as
-    { status?: string; confirmationRevocationEventId?: string; statusHistory?: { status?: string; trustEventId?: string }[] } | undefined;
-  expect(saved?.status).toBe('needs-review');
+    { status?: string; confirmationRevocationEventId?: string; supersededBy?: string; statusHistory?: { status?: string; trustEventId?: string }[] } | undefined;
+  const replacementSaved = snapshot.facts.find(item => item.status === 'confirmed'
+    && item.supersedes === factId) as { id?: string; evidence?: { version?: number }[] } | undefined;
+  expect(saved?.status).toBe('superseded');
   expect(saved?.confirmationRevocationEventId).toBeTruthy();
-  expect(saved?.statusHistory?.at(-1)?.trustEventId).toBe(saved?.confirmationRevocationEventId);
+  expect(saved?.supersededBy).toBe(replacementSaved?.id);
+  expect(replacementSaved?.evidence?.some(item => item.version === 2)).toBe(true);
   expect(snapshot.events.some(event => event.id === saved?.confirmationRevocationEventId
     && event.eventType === 'claim.confirmation-revoked')).toBe(true);
+  expect(snapshot.events.some(event => event.subjectId === factId && event.eventType === 'claim.superseded')).toBe(true);
 });
 
 test('memory can be rejected after local signing-key loss without claiming the rejection was signed', async ({ page }) => {
