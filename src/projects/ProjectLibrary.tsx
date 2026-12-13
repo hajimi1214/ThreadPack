@@ -204,10 +204,12 @@ interface Props {
   onSessionSaved?: (projectId: string) => void;
   openMcpSetupGuide?: boolean;
   onMcpSetupGuideHandled?: () => void;
+  onCloseAvailabilityChange?: (available: boolean) => void;
 }
 
 export default function ProjectLibrary({ activeSession, t, lang, close, readActiveSession, openSession, notify,
-  initialProjectId, onSelectedProjectChange, onSessionSaved, openMcpSetupGuide, onMcpSetupGuideHandled }: Props) {
+  initialProjectId, onSelectedProjectChange, onSessionSaved, openMcpSetupGuide, onMcpSetupGuideHandled,
+  onCloseAvailabilityChange }: Props) {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -709,6 +711,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       backupExportController.current = null;
     };
   }, []);
+  useEffect(() => {
+    onCloseAvailabilityChange?.(busy !== 'backup-import');
+    return () => onCloseAvailabilityChange?.(true);
+  }, [busy, onCloseAvailabilityChange]);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
   useEffect(() => {
     persistenceRequestMounted.current = true;

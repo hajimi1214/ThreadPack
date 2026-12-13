@@ -98,10 +98,12 @@ function MarkdownViewToggle({ enabled, onChange, t }: { enabled: boolean; onChan
   </div>;
 }
 
-function Dialog({ children, close, label, closeLabel, className = '', restoreFocus, onClickCapture }: { children: ReactNode; close: () => void; label: string; closeLabel: string; className?: string; restoreFocus?: HTMLElement | null; onClickCapture?: (event: ReactMouseEvent<HTMLDivElement>) => void }) {
+function Dialog({ children, close, label, closeLabel, className = '', restoreFocus, onClickCapture, canClose = true }: { children: ReactNode; close: () => void; label: string; closeLabel: string; className?: string; restoreFocus?: HTMLElement | null; onClickCapture?: (event: ReactMouseEvent<HTMLDivElement>) => void; canClose?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
   closeRef.current = close;
+  const canCloseRef = useRef(canClose);
+  canCloseRef.current = canClose;
   useEffect(() => {
     const activeElement = document.activeElement as HTMLElement | null;
     const previous = activeElement && activeElement !== document.body && !ref.current?.contains(activeElement)
@@ -110,7 +112,7 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
     document.body.style.overflow = 'hidden';
     (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>('button, textarea, input, select'))?.focus();
     const handle = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeRef.current();
+      if (event.key === 'Escape' && canCloseRef.current) closeRef.current();
       if (event.key !== 'Tab') return;
       const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex]') ?? [])]
         .filter(item => item.getClientRects().length > 0 && item.tabIndex >= 0);
@@ -128,9 +130,9 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
       if (focusTarget) requestAnimationFrame(() => focusTarget.isConnected && focusTarget.focus({ preventScroll: true }));
     };
   }, []);
-  return <div className="dialog-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+  return <div className="dialog-backdrop" onMouseDown={e => { if (canClose && e.target === e.currentTarget) close(); }}>
     <div ref={ref} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} onClickCapture={onClickCapture}>
-      <button className="icon-button dialog-close" aria-label={closeLabel} onClick={close}><X size={20} /></button>{children}
+      <button className="icon-button dialog-close" aria-label={closeLabel} disabled={!canClose} onClick={close}><X size={20} /></button>{children}
     </div>
   </div>;
 }
@@ -142,6 +144,7 @@ export default function App() {
   const [firstRunWizardStep, setFirstRunWizardStep] = useState(readFirstRunWizardStep);
   const [view, setView] = useState<'workbench' | 'handoff'>('workbench');
   const [projectLibraryOpen, setProjectLibraryOpen] = useState(false);
+  const [projectLibraryCanClose, setProjectLibraryCanClose] = useState(true);
   const [lastSelectedProjectId, setLastSelectedProjectId] = useState(readLastSelectedProjectId);
   const setupProjectSelectionPending = useRef(false);
   const skipInitialSetupProjectSelection = useRef(false);
@@ -276,6 +279,7 @@ export default function App() {
     requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
   }
   function openProjectLibrary(showMcpSetupGuide = false, fromFirstRunWizard = false) {
+    setProjectLibraryCanClose(true);
     setupProjectSelectionPending.current = fromFirstRunWizard;
     skipInitialSetupProjectSelection.current = fromFirstRunWizard;
     setOpenMcpSetupGuide(showMcpSetupGuide);
@@ -957,10 +961,11 @@ export default function App() {
     {toast && <div key={toast.id} className={`toast ${toast.tone === 'error' ? 'toast-error' : ''} ${overlayOpen ? 'above-dialog' : ''}`} role="status">{toast.tone === 'error' ? <AlertCircle size={16} /> : <Check size={16} />}<span>{toast.text}</span></div>}
     {dragging && <div className="drag-overlay"><div><Upload size={44} /><h2>{t.drop}</h2><p>{t.dropHint}</p></div></div>}
 
-    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} className="project-dialog" onClickCapture={handleProjectLibrarySelectionIntent}><ProjectLibrary
+    {projectLibraryOpen && <Dialog restoreFocus={dialogReturnFocus.current} close={closeProjectLibrary} label={t.projectsTitle} closeLabel={t.close} canClose={projectLibraryCanClose} className="project-dialog" onClickCapture={handleProjectLibrarySelectionIntent}><ProjectLibrary
       activeSession={archive && currentConversation ? { conversationId: selected, title: currentConversation.title, messageCount: currentConversation.messageCount } : null}
       t={t} lang={lang} close={closeProjectLibrary} initialProjectId={lastSelectedProjectId}
       onSelectedProjectChange={updateLastSelectedProject} openMcpSetupGuide={openMcpSetupGuide}
+      onCloseAvailabilityChange={setProjectLibraryCanClose}
       onMcpSetupGuideHandled={() => setOpenMcpSetupGuide(false)} onSessionSaved={handleSetupProjectSessionSaved} readActiveSession={readProjectSession}
       openSession={openProjectSession} notify={notify}
     /></Dialog>}
