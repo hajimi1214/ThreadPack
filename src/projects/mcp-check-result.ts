@@ -6,6 +6,12 @@ export function isMcpCheckResultCurrent(resultKey: string | null, currentKey: st
   return resultKey !== null && resultKey === currentKey;
 }
 
+export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | null {
+  if (code === 'INVALID_PROJECT_BACKUP' || code === 'MISSING_BACKUP_ARGUMENT') return 'backup';
+  if (code === 'INVALID_UPDATE_INBOX') return 'inbox';
+  return null;
+}
+
 const knownTools = new Set([
   'threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page',
   'threadpack_project_tasks', 'threadpack_project_claim_history', 'threadpack_project_claim_status',

@@ -289,6 +289,7 @@ const es: Record<TranslationKey, string> = {
   mcpCheckResultInvalid: 'No es un resultado compatible de ThreadPack. Pega el JSON completo e inténtalo de nuevo.',
   mcpCheckResultStale: 'La configuración MCP cambió y se borró el resultado anterior. Vuelve a ejecutar la comprobación y pega el nuevo resultado.',
   mcpCheckOpenCredentialGuide: 'Abrir los comandos de gestión de credenciales',
+  mcpCheckOpenBackupPath: 'Ir a la ruta de la copia de seguridad del proyecto', mcpCheckOpenInboxPath: 'Ir a la ruta de la bandeja de actualizaciones',
   mcpCheckResultReady: 'Informe pegado: listo', mcpCheckResultFailed: 'Informe pegado: fallido ({code})',
   mcpCheckResultVersion: 'Versión de CLI: {version}', mcpCheckResultBackup: 'Estado de la copia: válida · {sessions} sesiones · {facts} hechos',
   mcpCheckResultInbox: 'Bandeja de actualizaciones: {state} · {records} registros', mcpCheckInboxValid: 'válida', mcpCheckInboxAbsent: 'no encontrada',

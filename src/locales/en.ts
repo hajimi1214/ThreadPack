@@ -177,6 +177,7 @@ const en = {
   mcpCheckResultInvalid: 'This is not a supported ThreadPack check result. Paste the complete JSON output and try again.',
   mcpCheckResultStale: 'The MCP configuration changed, so the previous check was cleared. Run the check again and paste its new output.',
   mcpCheckOpenCredentialGuide: 'Open credential management commands',
+  mcpCheckOpenBackupPath: 'Go to project backup path', mcpCheckOpenInboxPath: 'Go to update inbox path',
   mcpCheckResultReady: 'Pasted report: ready', mcpCheckResultFailed: 'Pasted report: failed ({code})',
   mcpCheckResultVersion: 'CLI version: {version}', mcpCheckResultBackup: 'Backup status: valid · {sessions} sessions · {facts} facts',
   mcpCheckResultInbox: 'Update inbox: {state} · {records} records', mcpCheckInboxValid: 'valid', mcpCheckInboxAbsent: 'not found',

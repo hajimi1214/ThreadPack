@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, parseMcpCheckResult } from '../src/projects/mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult } from '../src/projects/mcp-check-result';
 
 test('MCP local check result projects only bounded safe fields', () => {
   const parsed = parseMcpCheckResult(JSON.stringify({
@@ -127,4 +127,12 @@ test('MCP check result is bound to the project configuration and shell that prod
   assert.equal(isMcpCheckResultCurrent(original, mcpCheckConfigurationKey('project-a', '{\"backup\":\"a.jsonl\"}', 'bash')), false);
   assert.equal(isMcpCheckResultCurrent(original, mcpCheckConfigurationKey('project-b', '{\"backup\":\"a.jsonl\"}', 'powershell')), false);
   assert.equal(isMcpCheckResultCurrent(null, original), false);
+});
+
+test('MCP check failures link only to unambiguous configuration fields', () => {
+  assert.equal(mcpCheckRecoveryField('INVALID_PROJECT_BACKUP'), 'backup');
+  assert.equal(mcpCheckRecoveryField('MISSING_BACKUP_ARGUMENT'), 'backup');
+  assert.equal(mcpCheckRecoveryField('INVALID_UPDATE_INBOX'), 'inbox');
+  assert.equal(mcpCheckRecoveryField('FILE_NOT_FOUND'), null);
+  assert.equal(mcpCheckRecoveryField('CLIENT_AUTHENTICATION_FAILED'), null);
 });

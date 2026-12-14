@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { buildMcpCheckCommand } from './mcp-check-command';
-import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, parseMcpCheckResult } from './mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult } from './mcp-check-result';
 import type { McpCheckResult } from './mcp-check-result';
 import { isValidMcpBundlePath } from './mcp-client-command';
 import type { McpCommandShell } from './mcp-client-command';
@@ -131,7 +131,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [nodeCommand, setNodeCommand] = useState('node');
   const [bundlePath, setBundlePath] = useState('');
   const [backupPath, setBackupPath] = useState('');
+  const backupPathInput = useRef<HTMLInputElement>(null);
   const [inboxPath, setInboxPath] = useState('');
+  const inboxPathInput = useRef<HTMLInputElement>(null);
   const [connectionLogPath, setConnectionLogPath] = useState('');
   const [clientId, setClientId] = useState('');
   const [clientRegistryPath, setClientRegistryPath] = useState('');
@@ -810,6 +812,10 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
+          {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'backup'
+            && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
+          {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'inbox'
+            && <button type="button" className="button secondary small" onClick={() => inboxPathInput.current?.focus()}>{t.mcpCheckOpenInboxPath}</button>}
           {visibleCheckResult.status === 'failed' && visibleCheckResult.code === 'CLIENT_AUTHENTICATION_FAILED'
             && <button type="button" className="button secondary small" onClick={() => setCredentialGuideOpenSignal(value => value + 1)}>{t.mcpCheckOpenCredentialGuide}</button>}
           {visibleCheckResult.status === 'ready' && <>
