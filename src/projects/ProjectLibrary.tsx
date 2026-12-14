@@ -1061,10 +1061,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [projectReload, restoreCheckpointReadRetry, t.projectRestoreCheckpointLoadFailed]);
 
   useEffect(() => {
-    if (restoreCheckpointReadLoading || restoreCheckpointBusy || !!restoreCheckpointError || !inactiveRestoreCheckpoints?.length) return;
-    const nextExpiry = inactiveRestoreCheckpoints.reduce((nearest, checkpoint) =>
-      Math.min(nearest, checkpoint.resumeUntil), Number.POSITIVE_INFINITY);
-    const delay = Math.min(Math.max(0, nextExpiry - Date.now()), 2_147_483_647);
+    if (restoreCheckpointReadLoading || restoreCheckpointBusy || !!restoreCheckpointError) return;
+    const nextExpiry = inactiveRestoreCheckpoints?.reduce((nearest, checkpoint) =>
+      Math.min(nearest, checkpoint.resumeUntil), Number.POSITIVE_INFINITY) ?? Number.POSITIVE_INFINITY;
+    const delay = Math.min(Math.max(0, nextExpiry - Date.now()), 30_000);
     const timer = window.setTimeout(() => {
       setRestoreCheckpointReadRetry(value => value + 1);
     }, delay);
