@@ -257,6 +257,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setRegistryAction(null);
     setCredentialAction(null);
     setPermissionEdit(null);
+    setCheckResultText('');
+    setCheckResult(null);
+    setCheckResultInvalid(false);
     return () => { ++registryRequest.current; };
   }, [projectId]);
   useEffect(() => {
