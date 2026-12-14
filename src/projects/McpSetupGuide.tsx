@@ -814,7 +814,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
           {visibleCheckResult.status === 'failed' && visibleCheckResult.code === 'PROJECT_SCOPE_MISMATCH'
-            && <button type="button" className="button secondary small" disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}>{t.mcpCheckCopyCurrentConfiguration}</button>}
+            && <button type="button" className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}>{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.mcpSetupManualCopyHint : t.mcpCheckCopyCurrentConfiguration}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'paths'
             && <button type="button" className="button secondary small" onClick={() => setupFieldsHeading.current?.focus()}>{t.mcpCheckReviewConfiguredPaths}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'backup'
