@@ -85,6 +85,46 @@ test('listing restore checkpoints reclaims expired staging but preserves active 
   assert.deepEqual((verified.sessions as { projectId: string }[]).map(session => session.projectId), ['active-stage']);
 });
 
+test('a quota failure keeps the source backup and resumes the same hidden staging project', async () => {
+  const source = await store.createProject('Quota recovery source');
+  await store.saveProjectSession(source.id, {
+    title: 'Recovery source', sourceName: 'recovery.jsonl', platform: 'generic', format: 'JSONL', messageCount: 1,
+    content: `${JSON.stringify({ id: 'recovery-message', role: 'user', content: 'Keep the source backup unchanged.' })}\n`,
+  });
+  const backup = await store.exportProjectBackup(source.id);
+  const originalBackup = await backup.text();
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const originalAdd = IDBObjectStore.prototype.add;
+  let injected = false;
+  IDBObjectStore.prototype.add = function (...args: Parameters<typeof originalAdd>) {
+    if (!injected && this.name === 'revisions' && this.transaction.mode === 'readwrite') {
+      injected = true;
+      this.transaction.abort();
+      throw new DOMException('Synthetic storage quota failure.', 'QuotaExceededError');
+    }
+    return Reflect.apply(originalAdd, this, args);
+  };
+  try {
+    await assert.rejects(store.restoreProjectBackup(backup, undefined, sourceChainHash),
+      error => error instanceof Error && error.name === 'QuotaExceededError');
+  } finally { IDBObjectStore.prototype.add = originalAdd; }
+
+  const checkpoint = (await store.listInactiveProjectRestoreCheckpoints()).find(item => item.sourceChainHash === sourceChainHash);
+  assert.equal(injected, true);
+  assert.ok(checkpoint);
+  assert.equal(checkpoint.recordCount, 2, 'the session checkpoint remains before the failed revision write');
+  assert.ok(!(await store.listProjects()).some(project => project.id === checkpoint.projectId),
+    'the failed import remains hidden from the project list');
+  assert.equal(await backup.text(), originalBackup, 'recovery never modifies the original backup');
+
+  const resumed = await store.restoreProjectBackup(backup, undefined, sourceChainHash);
+  assert.equal(resumed.resumed, true);
+  assert.equal(resumed.project.id, checkpoint.projectId);
+  const restored = await store.getProjectSession(resumed.project.id, (await store.listProjectSessions(resumed.project.id)).sessions[0]!.id);
+  assert.match(restored.content, /Keep the source backup unchanged/);
+  assert.ok(!(await store.listInactiveProjectRestoreCheckpoints()).some(item => item.projectId === checkpoint.projectId));
+});
+
 test('a progress observer failure does not discard an otherwise valid restore', async () => {
   const source = await store.createProject('Progress observer failure');
   await store.createProjectMemoryFact(source.id, {
