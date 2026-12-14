@@ -135,6 +135,10 @@
 5. **P2 at this checkpoint** POSIX 注册表/日志权限行为未在 Linux 验证；Windows 注册表 ACL 当时未检查。后续 Stage 7 Windows ACL checkpoint 已验证 ThreadPack 注册表及其直接父目录拒绝其他身份的 allow ACL。POSIX ACL 的 Linux 主机行为仍 NOT VERIFIED，独立 WorkBuddy 客户端配置 ACL 仍不由 ThreadPack 校验。
 6. **P3** `--check` 对预期错误使用 CLI 现有的通用错误隐藏行为，失败可识别但原因可能需要手动检查参数和文件。
 
+### 后续 `mcp --check` 错误诊断改进
+
+`mcp --check` 失败时现在返回有限的 JSON 诊断代码、说明和下一步建议，区分文件不存在、文件访问、项目范围、客户端认证、收件箱和项目备份校验失败。诊断不会回显本机路径、令牌或底层解析文本。定向 CLI 回归 **2/2** 验证了缺失文件和损坏备份的可操作提示及敏感内容不回显；类型检查通过。认证注册表 ACL 失败路径、真实客户端环境和外部客户端能力仍 **NOT VERIFIED**，阶段 6 继续 **IN PROGRESS**。该结果收敛了上列 P3 的本地错误指导，不关闭报告中的 WorkBuddy 本地文件访问 P1 或真实跨客户端验证。
+
 没有发现本检查点造成的 P0/P1 缺陷。阶段 6 仍有真实客户端能力验证和实机验证未完成，保持 IN PROGRESS，不能以本报告宣布阶段完成或正式发布。
 
 ## 提交记录

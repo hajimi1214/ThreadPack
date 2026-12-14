@@ -241,12 +241,12 @@ test('MCP diagnostics validate local files and effective permissions without wri
     ...clientAuthArguments.map((value, index) => index === 3 ? 'another-project' : value)],
     { encoding: 'utf8', env: clientEnvironment });
   assert.notEqual(wrongProject.status, 0);
-  assert.match(wrongProject.stderr, /Processing failed/);
+  assert.equal((JSON.parse(wrongProject.stdout.trim()) as { diagnostic?: { code?: string } }).diagnostic?.code, 'CLIENT_AUTHENTICATION_FAILED');
   const unsafeTokenEnvironment = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
     '--client-id', 'codex', '--project-id', 'diagnostic-project', '--client-registry', registryPath,
     '--client-token-env', 'PATH'], { encoding: 'utf8', env: clientEnvironment });
   assert.notEqual(unsafeTokenEnvironment.status, 0);
-  assert.match(unsafeTokenEnvironment.stderr, /Processing failed/);
+  assert.equal((JSON.parse(unsafeTokenEnvironment.stdout.trim()) as { diagnostic?: { code?: string } }).diagnostic?.code, 'CLIENT_AUTHENTICATION_FAILED');
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   assert.equal(await readFile(inboxPath, 'utf8'), '');
 });

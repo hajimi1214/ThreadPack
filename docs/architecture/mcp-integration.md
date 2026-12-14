@@ -38,6 +38,8 @@ MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能�
 
 `threadpack mcp --check` 以只读方式验证备份、收件箱、项目范围和本地进程配置下可用的工具，并输出诊断 JSON 后退出。它不启动 MCP stdio 会话，不探测外部 AI 客户端，也不证明对端已经连接。
 
+检查失败时同样输出 JSON `status: failed` 与有限的诊断代码/修复提示，覆盖路径缺失、访问权限、项目范围、客户端凭据、收件箱和备份校验；不会回显本地路径、令牌或底层解析文本。认证注册表的 Windows ACL 进程检查仍可能单独失败，失败原因按有限诊断类别呈现。
+
 外部 AI 产品是否能配置 stdio、本地服务进程权限及模型自动调用工具取决于客户端版本和用户授权。仅有 MCP 服务可启动或协议工具可被测试不代表任意客户端真实支持或已完成接续。
 
 ## Credential handling in generated client snippets

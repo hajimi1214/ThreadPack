@@ -1343,6 +1343,34 @@ function failure(id: unknown, code: number, message: string): string {
   return JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }) + '\n';
 }
 
+export function mcpCheckFailureDiagnostic(cause: unknown): { code: string; message: string; nextStep: string } {
+  const message = cause instanceof Error ? cause.message : '';
+  const code = isRecord(cause) && typeof cause.code === 'string' ? cause.code : '';
+  if (code === 'ENOENT') return { code: 'FILE_NOT_FOUND',
+    message: 'The configured project backup, update inbox, or client registry could not be found.',
+    nextStep: 'Check that the selected file still exists and that each configured path is correct.' };
+  if (['EACCES', 'EPERM'].includes(code) || /ACL check|permission denied|access is denied/i.test(message)) return { code: 'FILE_ACCESS_DENIED',
+    message: 'ThreadPack could not read a configured file or validate its access permissions.',
+    nextStep: 'Use a per-user protected directory and confirm the current account has access to the configured files.' };
+  if (/not authorized for the configured project/i.test(message)) return { code: 'PROJECT_SCOPE_MISMATCH',
+    message: 'The configured project ID does not match the project inside the selected backup.',
+    nextStep: 'Set --project-id to the exact project ID stored in that backup.' };
+  if (/client|registry|credential|token|authenticated access/i.test(message)) return { code: 'CLIENT_AUTHENTICATION_FAILED',
+    message: 'The registered client could not be authenticated with the configured project scope and permissions.',
+    nextStep: 'Confirm the client ID, project ID, registry path, token environment variable, and granted permissions.' };
+  if (/inbox/i.test(message)) return { code: 'INVALID_UPDATE_INBOX',
+    message: 'The configured update inbox could not be validated for this project.',
+    nextStep: 'Select the matching ThreadPack inbox file; preserve a copy before attempting recovery.' };
+  if (/backup|manifest|project record|memory record|revision integrity/i.test(message)) return { code: 'INVALID_PROJECT_BACKUP',
+    message: 'The selected project backup could not be validated.',
+    nextStep: 'Choose a valid ThreadPack project backup or restore from a verified backup.' };
+  if (/Use threadpack mcp --backup/i.test(message)) return { code: 'MISSING_BACKUP_ARGUMENT',
+    message: 'A project backup path is required for this check.',
+    nextStep: 'Rerun with --backup <project-backup.jsonl>.' };
+  return { code: 'CHECK_FAILED', message: 'ThreadPack could not complete its local MCP configuration check.',
+    nextStep: 'Review the configured paths, project scope, permissions, and CLI version.' };
+}
+
 function safeClientName(value: unknown): string {
   if (typeof value !== 'string') return 'unrecognized';
   const name = value.trim().toLocaleLowerCase();
@@ -1386,6 +1414,17 @@ function mcpTools(policy: McpAccessPolicy) {
 }
 
 export async function runMcpServer(arguments_: string[], version = 'unknown'): Promise<void> {
+  if (!arguments_.includes('--check')) return runMcpServerProcess(arguments_, version);
+  try {
+    await runMcpServerProcess(arguments_, version);
+  } catch (cause) {
+    process.stdout.write(`${JSON.stringify({ status: 'failed', transport: 'stdio', serverVersion: version,
+      diagnostic: mcpCheckFailureDiagnostic(cause) })}\n`);
+    process.exitCode = 1;
+  }
+}
+
+async function runMcpServerProcess(arguments_: string[], version = 'unknown'): Promise<void> {
   let parsed: ReturnType<typeof parseArgs>;
   try {
     parsed = parseArgs({ args: arguments_, allowPositionals: false, options: {
