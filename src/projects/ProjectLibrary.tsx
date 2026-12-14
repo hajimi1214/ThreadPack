@@ -2178,14 +2178,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setRestorePause(null);
     setBackupRestoreError('');
     let lastProgressPercent = -1;
+    let lastCheckpointRecordCount = -1;
     void run('backup-import', async () => {
       setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords, checkpointRecordCount: 0 });
       let restored;
       try {
         restored = await restoreProjectBackup(backupFile, progress => {
           const percent = progress.totalRecords > 0 ? Math.floor(progress.recordsProcessed / progress.totalRecords * 100) : 0;
-          if (percent === lastProgressPercent) return;
+          if (percent === lastProgressPercent && progress.checkpointRecordCount === lastCheckpointRecordCount) return;
           lastProgressPercent = percent;
+          lastCheckpointRecordCount = progress.checkpointRecordCount;
           setBackupRestoreProgress(progress);
         }, backupPreflight.result.sourceChainHash, controller.signal);
       } catch (value) {
