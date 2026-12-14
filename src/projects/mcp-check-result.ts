@@ -1,3 +1,11 @@
+export function mcpCheckConfigurationKey(projectId: string, configuration: string, shell: string): string {
+  return JSON.stringify([projectId, configuration, shell]);
+}
+
+export function isMcpCheckResultCurrent(resultKey: string | null, currentKey: string): boolean {
+  return resultKey !== null && resultKey === currentKey;
+}
+
 const knownTools = new Set([
   'threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page',
   'threadpack_project_tasks', 'threadpack_project_claim_history', 'threadpack_project_claim_status',

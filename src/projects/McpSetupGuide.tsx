@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { buildMcpCheckCommand } from './mcp-check-command';
-import { parseMcpCheckResult } from './mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, parseMcpCheckResult } from './mcp-check-result';
 import type { McpCheckResult } from './mcp-check-result';
 import { isValidMcpBundlePath } from './mcp-client-command';
 import type { McpCommandShell } from './mcp-client-command';
@@ -144,6 +144,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkCopyState, setCheckCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [checkResultText, setCheckResultText] = useState('');
   const [checkResult, setCheckResult] = useState<McpCheckResult | null>(null);
+  const [checkResultKey, setCheckResultKey] = useState<string | null>(null);
   const [checkResultInvalid, setCheckResultInvalid] = useState(false);
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
@@ -207,6 +208,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
   const checkCopyContext = JSON.stringify([projectId, ready, checkShell, checkCommand.shellText, checkCommand.argvJson]);
+  const checkResultContext = mcpCheckConfigurationKey(projectId, configuration, checkShell);
+  const visibleCheckResult = isMcpCheckResultCurrent(checkResultKey, checkResultContext) ? checkResult : null;
   const checkCopyContextRef = useRef(checkCopyContext);
   checkCopyContextRef.current = checkCopyContext;
   const registryHost = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -259,6 +262,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setPermissionEdit(null);
     setCheckResultText('');
     setCheckResult(null);
+    setCheckResultKey(null);
     setCheckResultInvalid(false);
     return () => { ++registryRequest.current; };
   }, [projectId]);
@@ -283,6 +287,12 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     resetCheckCopyTimer.current = null;
     setCheckCopyState('idle');
   }, [checkCopyContext]);
+  useEffect(() => {
+    setCheckResult(null);
+    setCheckResultKey(null);
+    setCheckResultText('');
+    setCheckResultInvalid(false);
+  }, [checkResultContext]);
 
   async function selectClientRegistry() {
     const host = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -576,16 +586,19 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     const result = parseMcpCheckResult(checkResultText);
     if (!result) {
       setCheckResult(null);
+      setCheckResultKey(null);
       setCheckResultInvalid(true);
       return;
     }
     setCheckResult(result);
+    setCheckResultKey(checkResultContext);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }
 
   function clearCheckResult() {
     setCheckResult(null);
+    setCheckResultKey(null);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }
@@ -779,24 +792,24 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           placeholder={t.mcpCheckResultPlaceholder} rows={6} /></label>
         <div className="mcp-check-result-actions">
           <button className="button secondary small" type="button" disabled={!checkResultText.trim()} onClick={reviewCheckResult}>{t.mcpCheckReviewResult}</button>
-          <button className="button secondary small" type="button" disabled={!checkResult && !checkResultText} onClick={clearCheckResult}>{t.mcpCheckClearResult}</button>
+          <button className="button secondary small" type="button" disabled={!visibleCheckResult && !checkResultText} onClick={clearCheckResult}>{t.mcpCheckClearResult}</button>
         </div>
         <p className="mcp-setup-note">{t.mcpCheckResultPrivacy}</p>
         {checkResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
-        {checkResult && <div className="mcp-check-result-summary" aria-live="polite" role={checkResult.status === 'ready' ? 'status' : 'alert'}>
-          <strong>{checkResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', checkResult.code)}</strong>
-          {checkResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[checkResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
-          {checkResult.status === 'ready' && <>
-            {checkResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', checkResult.serverVersion)}</p>}
-            <p>{t.mcpCheckResultBackup.replace('{sessions}', String(checkResult.sessions)).replace('{facts}', String(checkResult.facts))}</p>
-            <p>{t.mcpCheckResultInbox.replace('{state}', checkResult.inboxState === 'valid' ? t.mcpCheckInboxValid : t.mcpCheckInboxAbsent)
-              .replace('{records}', String(checkResult.inboxRecords))}</p>
-            <p>{t.mcpCheckResultAccess.replace('{candidates}', checkResult.candidateUpdates ? t.on : t.off)
-              .replace('{tasks}', checkResult.taskCoordination ? t.on : t.off)}</p>
-            <p>{t.mcpCheckLocalPrincipal.replace('{status}', t[checkResult.localPrincipalStatus === 'authenticated'
-              ? 'mcpCheckPrincipalAuthenticated' : checkResult.localPrincipalStatus === 'not-configured'
+        {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
+          <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
+          {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
+          {visibleCheckResult.status === 'ready' && <>
+            {visibleCheckResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', visibleCheckResult.serverVersion)}</p>}
+            <p>{t.mcpCheckResultBackup.replace('{sessions}', String(visibleCheckResult.sessions)).replace('{facts}', String(visibleCheckResult.facts))}</p>
+            <p>{t.mcpCheckResultInbox.replace('{state}', visibleCheckResult.inboxState === 'valid' ? t.mcpCheckInboxValid : t.mcpCheckInboxAbsent)
+              .replace('{records}', String(visibleCheckResult.inboxRecords))}</p>
+            <p>{t.mcpCheckResultAccess.replace('{candidates}', visibleCheckResult.candidateUpdates ? t.on : t.off)
+              .replace('{tasks}', visibleCheckResult.taskCoordination ? t.on : t.off)}</p>
+            <p>{t.mcpCheckLocalPrincipal.replace('{status}', t[visibleCheckResult.localPrincipalStatus === 'authenticated'
+              ? 'mcpCheckPrincipalAuthenticated' : visibleCheckResult.localPrincipalStatus === 'not-configured'
                 ? 'mcpCheckPrincipalNotConfigured' : 'mcpCheckPrincipalNotReported'])}</p>
-            <p>{t.mcpCheckResultTools} {checkResult.tools.length ? checkResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
+            <p>{t.mcpCheckResultTools} {visibleCheckResult.tools.length ? visibleCheckResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
           </>}
           <p>{t.mcpCheckResultNotConnected}</p>
           <p>{t.mcpCheckLocalIdentityBoundary}</p>

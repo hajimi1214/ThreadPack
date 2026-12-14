@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseMcpCheckResult } from '../src/projects/mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, parseMcpCheckResult } from '../src/projects/mcp-check-result';
 
 test('MCP local check result projects only bounded safe fields', () => {
   const parsed = parseMcpCheckResult(JSON.stringify({
@@ -118,4 +118,13 @@ test('MCP check parser rejects fractional result counts', () => {
   }));
 
   assert.equal(parsed, null);
+});
+
+test('MCP check result is bound to the project configuration and shell that produced it', () => {
+  const original = mcpCheckConfigurationKey('project-a', '{\"backup\":\"a.jsonl\"}', 'powershell');
+  assert.equal(isMcpCheckResultCurrent(original, original), true);
+  assert.equal(isMcpCheckResultCurrent(original, mcpCheckConfigurationKey('project-a', '{\"backup\":\"b.jsonl\"}', 'powershell')), false);
+  assert.equal(isMcpCheckResultCurrent(original, mcpCheckConfigurationKey('project-a', '{\"backup\":\"a.jsonl\"}', 'bash')), false);
+  assert.equal(isMcpCheckResultCurrent(original, mcpCheckConfigurationKey('project-b', '{\"backup\":\"a.jsonl\"}', 'powershell')), false);
+  assert.equal(isMcpCheckResultCurrent(null, original), false);
 });
