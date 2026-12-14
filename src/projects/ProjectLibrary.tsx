@@ -2180,7 +2180,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     let lastProgressPercent = -1;
     let lastCheckpointRecordCount = -1;
     void run('backup-import', async () => {
-      setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords, checkpointRecordCount: 0 });
+      setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords,
+        checkpointRecordCount: 0,
+        checkpointTotalRecords: backupPreflight.result.totalRecords - 1 - backupPreflight.result.recordCounts.migration
+          - (backupPreflight.result.version === backupPreflight.result.targetVersion ? 1 : 0) });
       let restored;
       try {
         restored = await restoreProjectBackup(backupFile, progress => {
@@ -2645,7 +2648,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>}
       {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing
         : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.checkpointRecordCount ?? 0))
-          .replace('{total}', numberFormatter.format(backupRestoreProgress?.totalRecords ?? 0))}</p>}
+          .replace('{total}', numberFormatter.format(backupRestoreProgress?.checkpointTotalRecords ?? 0))}</p>}
       <div className="project-backup-restore-actions">
         {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0
           && backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords && <button type="button"

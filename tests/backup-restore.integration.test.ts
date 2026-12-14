@@ -62,13 +62,14 @@ test('resume progress reports durable checkpoint count while replaying its prefi
   assert.ok(checkpoint && checkpoint.recordCount >= 3);
   const priorHash = checkpoint.checkpointChainHash;
   const replayPause = new AbortController();
-  let replayProgress: { recordsProcessed: number; checkpointRecordCount: number } | undefined;
+  let replayProgress: { recordsProcessed: number; checkpointRecordCount: number; checkpointTotalRecords: number } | undefined;
   await assert.rejects(store.restoreProjectBackup(backup, progress => {
     replayProgress = progress;
     if (progress.recordsProcessed === checkpoint.recordCount) replayPause.abort();
   }, sourceChainHash, replayPause.signal), error => error === replayPause.signal.reason);
   assert.ok(replayProgress);
-  assert.equal(replayProgress.checkpointRecordCount, checkpoint.recordCount);
+  assert.equal(replayProgress.checkpointRecordCount, checkpoint.recordCount - 1);
+  assert.equal(replayProgress.checkpointTotalRecords, 3);
   const afterPause = (await store.listInactiveProjectRestoreCheckpoints())
     .find(item => item.projectId === checkpoint.projectId);
   assert.equal(afterPause?.recordCount, checkpoint.recordCount);

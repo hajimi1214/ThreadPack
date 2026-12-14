@@ -116,6 +116,7 @@ export interface ProjectBackupRestoreProgress {
   recordsProcessed: number;
   totalRecords: number;
   checkpointRecordCount: number;
+  checkpointTotalRecords: number;
 }
 
 export interface SharedProjectFileHandle extends FileSystemFileHandle {
@@ -4817,6 +4818,8 @@ export async function restoreProjectBackup(
     sourceChain = await extendProjectBackupRecordChain(sourceChain, await digestProjectBackupRecord(headerRecord));
     sourceRecordCount = 1;
     const totalRecords = expectedBackupRecordTotal(header);
+    const checkpointTotalRecords = totalRecords - 1 - header.migrationCount
+      - (header.version === PROJECT_BACKUP_VERSION ? 1 : 0);
     await cleanAbandonedRestores();
     let acquired: AcquiredRestoreStage;
     const restoreWaitDeadline = performance.now() + 5 * 60 * 1000;
@@ -4870,7 +4873,8 @@ export async function restoreProjectBackup(
         .catch(error => { restoreHeartbeatFailure = error; })
         .finally(() => { restoreHeartbeatRequest = undefined; });
     }, RESTORE_LEASE_RENEW_INTERVAL);
-    reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint.recordCount });
+    reportRestoreProgress({ recordsProcessed, totalRecords,
+      checkpointRecordCount: Math.max(0, checkpoint.recordCount - 1), checkpointTotalRecords });
     for (;;) {
       throwIfBackupReadAborted(signal);
       const next = await iterator.next();
@@ -4889,7 +4893,8 @@ export async function restoreProjectBackup(
         }
         seenManifest = true;
         recordsProcessed++;
-        reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
+        reportRestoreProgress({ recordsProcessed, totalRecords,
+          checkpointRecordCount: Math.max(0, checkpoint!.recordCount - 1), checkpointTotalRecords });
         await renewRestoreLeaseIfDue();
         continue;
       }
@@ -5046,7 +5051,8 @@ export async function restoreProjectBackup(
       }
       if (restoreHeartbeatFailure) throw restoreHeartbeatFailure;
       recordsProcessed++;
-      reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
+      reportRestoreProgress({ recordsProcessed, totalRecords,
+        checkpointRecordCount: Math.max(0, checkpoint!.recordCount - 1), checkpointTotalRecords });
       await renewRestoreLeaseIfDue();
     }
     if (activeSession && expectedVersion <= activeSession.currentVersion
