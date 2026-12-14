@@ -119,3 +119,5 @@ MCP 的 threadpack_project_context 和 threadpack_project_tasks 使用同一投�
 另有两个投影范围仍 **NOT VERIFIED**：MCP 返回文本在已计入 `usedCharacters` 的生成正文之外，还附加来源版本、终态历史和任务 claim，因此用户传入的字符预算尚未证明限制 MCP 完整文本；同一状态的跨输出契约尚未用单一 fixture 验收。Linux 当前源码验证与真实客户端接续也仍未完成。阶段 4 继续为 **CONDITIONAL PASS**。
 
 2026-12-14 新增单一混合生命周期 fixture 的跨输出契约回归：对同一组当前、终态、AI 自称已确认、冲突与任务记录，浏览器使用的规范投影、Markdown/`AGENT_HANDOFF.md`、JSON Context Pack、MCP Context projection index 与 MCP Tasks 的状态映射一致；终态记录留在历史而不会进入默认当前文本。MCP 定向测试 **1/1** 与 `npm run check`、`git diff --check` 通过。浏览器渲染本身未运行，NOT VERIFIED；此结果验证共用投影及导出/MCP API 契约，不代表跨浏览器 UI 或真实客户端验收。MCP 旧 Context 工具完整 JSON-RPC 结构化响应仍不受文本字符预算约束，调用方需使用 `threadpack_project_context_bounded`；该边界和 Linux/真实客户端条件项保留，阶段 4 仍为 **CONDITIONAL PASS**。
+
+后续同一契约用例继续断言 evidence 的 `bindingStatus`、`relation`、`relationBasis` 与 `trust` 在 Context Pack 和 MCP Tasks 间逐项一致，并核对 Context Pack terminal history 与 MCP 终态历史的 ID、状态及历史信任标记。聚焦 MCP 用例仍为 **1/1**，最终 `npm run check` 与 `git diff --check` 通过；浏览器 UI、Linux 和真实客户端依旧 **NOT VERIFIED**，本补充不改变阶段 4 **CONDITIONAL PASS** 结论。

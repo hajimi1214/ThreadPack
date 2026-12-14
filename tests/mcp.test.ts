@@ -808,7 +808,8 @@ test('MCP context and tasks use the canonical trust projection and structured fi
     sessions: [], generated: canonicalContext, projection: canonicalProjection });
   const zipEntries = unzipSync(contextPackage.bytes);
   const packageMemory = JSON.parse(strFromU8(zipEntries['threadpack-memory.json']!)) as {
-    facts: { id: string; status: string }[]; terminalHistory: { id: string; status: string }[];
+    facts: { id: string; status: string; evidence: { id: string; bindingStatus: string; relation: string; relationBasis: string; trust: string }[] }[];
+    terminalHistory: { id: string; status: string; trust: string }[];
   };
   const expectedStatuses = Object.fromEntries([...canonicalProjection.currentFacts, ...canonicalProjection.terminalHistory]
     .map(fact => [fact.id, fact.status] as const).sort(([first], [second]) => first.localeCompare(second)));
@@ -821,6 +822,14 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   assert.equal(strFromU8(zipEntries['PROJECT_CONTEXT.md']!), canonicalContext.text);
   assert.equal(strFromU8(zipEntries['AGENT_HANDOFF.md']!), canonicalContext.text);
   assert.doesNotMatch(canonicalContext.text, /Use plain HTTP\./, 'terminal claims stay out of default current context text');
+  const packageTask = packageMemory.facts.find(fact => fact.id === 'user-backup-task');
+  assert.ok(packageTask);
+  assert.deepEqual(packageTask.evidence.map(({ id, bindingStatus, relation, relationBasis, trust }) =>
+    [id, bindingStatus, relation, relationBasis, trust]),
+  task.evidence.map(({ evidenceId, bindingStatus, relation, relationBasis, trust }) =>
+    [evidenceId, bindingStatus, relation, relationBasis, trust]));
+  assert.deepEqual(packageMemory.terminalHistory.map(({ id, status, trust }) => [id, status, trust]),
+    terminal.terminalHistory!.facts.map(({ id, status, trust }) => [id, status, trust]));
 
   const baselineIndex = responses[0]!.result!.structuredContent!.projectionIndex!;
   const updated = records[2] as { type: string; data: Record<string, unknown>; fingerprint: string };
