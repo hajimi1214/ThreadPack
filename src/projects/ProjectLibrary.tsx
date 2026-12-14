@@ -2179,7 +2179,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBackupRestoreError('');
     let lastProgressPercent = -1;
     void run('backup-import', async () => {
-      setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords });
+      setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords, checkpointRecordCount: 0 });
       let restored;
       try {
         restored = await restoreProjectBackup(backupFile, progress => {
@@ -2642,7 +2642,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
       </div>}
       {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing
-        : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.recordsProcessed ?? 0))
+        : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.checkpointRecordCount ?? 0))
           .replace('{total}', numberFormatter.format(backupRestoreProgress?.totalRecords ?? 0))}</p>}
       <div className="project-backup-restore-actions">
         {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0

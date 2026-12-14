@@ -115,6 +115,7 @@ export interface ProjectBackupPreflightResult {
 export interface ProjectBackupRestoreProgress {
   recordsProcessed: number;
   totalRecords: number;
+  checkpointRecordCount: number;
 }
 
 export interface SharedProjectFileHandle extends FileSystemFileHandle {
@@ -4866,7 +4867,7 @@ export async function restoreProjectBackup(
         .catch(error => { restoreHeartbeatFailure = error; })
         .finally(() => { restoreHeartbeatRequest = undefined; });
     }, RESTORE_LEASE_RENEW_INTERVAL);
-    onProgress?.({ recordsProcessed, totalRecords });
+    onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint.recordCount });
     for (;;) {
       throwIfBackupReadAborted(signal);
       const next = await iterator.next();
@@ -4885,7 +4886,7 @@ export async function restoreProjectBackup(
         }
         seenManifest = true;
         recordsProcessed++;
-        onProgress?.({ recordsProcessed, totalRecords });
+        onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
         await renewRestoreLeaseIfDue();
         continue;
       }
@@ -5042,7 +5043,7 @@ export async function restoreProjectBackup(
       }
       if (restoreHeartbeatFailure) throw restoreHeartbeatFailure;
       recordsProcessed++;
-      onProgress?.({ recordsProcessed, totalRecords });
+      onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
       await renewRestoreLeaseIfDue();
     }
     if (activeSession && expectedVersion <= activeSession.currentVersion

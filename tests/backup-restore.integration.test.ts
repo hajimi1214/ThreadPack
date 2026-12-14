@@ -31,6 +31,41 @@ test('pausing a restore releases the last committed checkpoint and resumes exact
   assert.equal(repeated.project.id, result.project.id);
 });
 
+test('resume progress reports durable checkpoint count while replaying its prefix', async () => {
+  const source = await store.createProject('Checkpoint progress');
+  for (const topic of ['One', 'Two', 'Three']) {
+    await store.createProjectMemoryFact(source.id, {
+      category: 'decision', topic, statement: `Review ${topic}`, origin: 'user', status: 'needs-review', evidence: [],
+    });
+  }
+  const backup = await store.exportProjectBackup(source.id);
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const initialPause = new AbortController();
+  await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    if (progress.checkpointRecordCount >= 3) initialPause.abort();
+  }, sourceChainHash, initialPause.signal), error => error === initialPause.signal.reason);
+  const checkpoint = (await store.listInactiveProjectRestoreCheckpoints())
+    .find(item => item.sourceChainHash === sourceChainHash);
+  assert.ok(checkpoint && checkpoint.recordCount >= 3);
+  const priorHash = checkpoint.checkpointChainHash;
+  const replayPause = new AbortController();
+  let replayProgress: { recordsProcessed: number; checkpointRecordCount: number } | undefined;
+  await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    replayProgress = progress;
+    if (progress.recordsProcessed === checkpoint.recordCount) replayPause.abort();
+  }, sourceChainHash, replayPause.signal), error => error === replayPause.signal.reason);
+  assert.ok(replayProgress);
+  assert.equal(replayProgress.checkpointRecordCount, checkpoint.recordCount);
+  const afterPause = (await store.listInactiveProjectRestoreCheckpoints())
+    .find(item => item.projectId === checkpoint.projectId);
+  assert.equal(afterPause?.recordCount, checkpoint.recordCount);
+  assert.equal(afterPause?.checkpointChainHash, priorHash);
+  assert.ok(!(await store.listProjects()).some(item => item.id === checkpoint.projectId));
+  const resumed = await store.restoreProjectBackup(backup, undefined, sourceChainHash);
+  assert.equal(resumed.project.id, checkpoint.projectId);
+  assert.deepEqual((await store.listProjectMemory(resumed.project.id)).map(item => item.topic).sort(), ['One', 'Three', 'Two']);
+});
+
 test('a pause during final restore validation cannot publish a partial project', async () => {
   const source = await store.createProject('Pause before publication');
   await store.createProjectMemoryFact(source.id, {

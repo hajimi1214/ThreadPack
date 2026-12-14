@@ -418,7 +418,7 @@ const fr: Record<TranslationKey, string> = {
   projectBackupPreflightFailed: 'La sauvegarde n’a pas pu être analysée. Conservez le fichier d’origine et réessayez.',
   projectBackupPreflightUnsupportedVersion: 'Cette sauvegarde a été créée avec une version plus récente de ThreadPack. Mettez ThreadPack à jour avant de la restaurer.', projectBackupPreflightRetry: 'Réessayer l’analyse',
   projectBackupPause: 'Suspendre la restauration', projectBackupPausing: 'Suspension en cours…',
-  projectBackupPaused: 'Restauration suspendue après validation de {processed} enregistrements sur {total}. Conservez la sauvegarde originale et sélectionnez le même fichier pour reprendre.', projectBackupResume: 'Reprendre la restauration',
+  projectBackupPaused: 'Restauration suspendue avec {processed} enregistrements sur {total} enregistrés en sécurité au point de reprise. Conservez la sauvegarde originale et sélectionnez le même fichier pour reprendre.', projectBackupResume: 'Reprendre la restauration',
   projectBackupRestoreProgress: '{processed} enregistrements sur {total} validés.', projectBackupRestoreFinalizing: 'Tous les enregistrements sont analysés. Validation et enregistrement en cours…',
   projectPersistenceRequest: 'Demander un stockage persistant',
   projectPersistenceRequesting: 'Demande de stockage persistant…',

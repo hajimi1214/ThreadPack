@@ -306,7 +306,7 @@ const en = {
   projectBackupPreflightFailed: 'The backup could not be scanned. Keep the original file and retry the scan.',
   projectBackupPreflightUnsupportedVersion: 'This backup was created by a newer version of ThreadPack. Update ThreadPack before restoring it.', projectBackupPreflightRetry: 'Retry scan',
   projectBackupPause: 'Pause restore', projectBackupPausing: 'Pausing restore…',
-  projectBackupPaused: 'Restore paused after validating {processed} of {total} records. Keep the original backup and select the same file to resume.', projectBackupResume: 'Resume restore',
+  projectBackupPaused: 'Restore paused with {processed} of {total} records safely saved at its checkpoint. Keep the original backup and select the same file to resume.', projectBackupResume: 'Resume restore',
   projectBackupRestoreProgress: 'Validated {processed} of {total} records.', projectBackupRestoreFinalizing: 'All records are scanned. Finishing validation and saving…',
   projectPersistenceRequest: 'Request persistent storage',
   projectPersistenceRequesting: 'Requesting storage persistence…',
