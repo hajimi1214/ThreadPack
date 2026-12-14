@@ -2557,10 +2557,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>
-      {error === t.projectBackupQuotaExceededRecoveryHint && <button type="button" className="button secondary small" onClick={() => {
-        diagnosticHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        diagnosticHeading.current?.focus({ preventScroll: true });
-      }}>{t.projectBackupOpenStorageDiagnostics}</button>}
+      {error === t.projectBackupQuotaExceededRecoveryHint && <button type="button" className="button secondary small" disabled={diagnosticsBusy}
+        onClick={() => { void runDiagnostics(); diagnosticHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          diagnosticHeading.current?.focus({ preventScroll: true }); }}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectBackupOpenStorageDiagnostics}</button>}
       {rejectedProposalMemoryNavigation && error === t.memoryRejectedTopicReconsiderationRequired
         && rejectedProposalMemoryNavigation.projectId === selectedProjectId
         && rejectedProposalMemoryNavigation.generation === selectionGeneration
