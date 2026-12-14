@@ -125,6 +125,38 @@ test('a quota failure keeps the source backup and resumes the same hidden stagin
   assert.ok(!(await store.listInactiveProjectRestoreCheckpoints()).some(item => item.projectId === checkpoint.projectId));
 });
 
+test('a changed backup is rejected without keeping its checkpoint and the original can restart cleanly', async () => {
+  const source = await store.createProject('Changed source restart');
+  await store.createProjectMemoryFact(source.id, {
+    category: 'decision', topic: 'Original', statement: 'The original file remains recoverable.',
+    origin: 'user', status: 'needs-review', evidence: [],
+  });
+  const backup = await store.exportProjectBackup(source.id);
+  const originalText = await backup.text();
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const pause = new AbortController();
+  await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    if (progress.checkpointRecordCount >= 1) pause.abort();
+  }, sourceChainHash, pause.signal), error => error === pause.signal.reason);
+  const checkpoint = (await store.listInactiveProjectRestoreCheckpoints())
+    .find(item => item.sourceChainHash === sourceChainHash);
+  assert.ok(checkpoint);
+
+  const changedText = originalText.replace('The original file remains recoverable.', 'Changed after preflight.');
+  assert.notEqual(changedText, originalText);
+  const changedBackup = new File([changedText], 'changed.jsonl', { type: 'application/x-ndjson' });
+  await assert.rejects(store.restoreProjectBackup(changedBackup, undefined, sourceChainHash));
+  assert.ok(!(await store.listInactiveProjectRestoreCheckpoints()).some(item => item.projectId === checkpoint.projectId));
+  assert.ok(!(await store.listProjects()).some(item => item.id === checkpoint.projectId));
+
+  const originalBackup = new File([originalText], 'original.jsonl', { type: 'application/x-ndjson' });
+  const restarted = await store.restoreProjectBackup(originalBackup, undefined, sourceChainHash);
+  assert.equal(restarted.resumed, false);
+  assert.notEqual(restarted.project.id, checkpoint.projectId);
+  assert.deepEqual((await store.listProjectMemory(restarted.project.id)).map(item => item.statement),
+    ['The original file remains recoverable.']);
+});
+
 test('a restore waiting on another lease can be cancelled and resumed after that lease expires', async () => {
   const source = await store.createProject('Restore lease waiter source');
   await store.saveProjectSession(source.id, {
