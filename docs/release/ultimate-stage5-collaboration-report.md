@@ -111,6 +111,8 @@ When a client retries an already-appended candidate with the same idempotency ke
 
 Task claim and release retries now reach the inbox idempotency check before reapplying new-operation eligibility rules. An exact claim retry can therefore recover after the task becomes ineligible, while its response reports `task-ineligible`; replaying an older claim after release reports `released` rather than implying that the original lease is still active. Exact release retries also return `already-recorded` after the release becomes the latest claim event. A focused serial MCP subprocess regression verifies these states without appending duplicate events; it passes **1/1**. Browser and real-client behavior remain **NOT VERIFIED**.
 
+Clients with candidate-update permission can now call `threadpack_project_update_status` with only their idempotency key to recover a candidate operation even when its original saved conversation revision is no longer present. The lookup scopes the derived proposal ID to the configured client and project and reads inbox presence plus update-audit status from the selected backup snapshot; it does not write project state or claim live synchronization. A focused serial subprocess regression removes the saved source history after append and still finds the inbox record. Browser and real-client behavior remain **NOT VERIFIED**.
+
 ## Next-stage entry
 
 Stage 6 can build on the documented local permission boundary by adding client setup, health checks, capability diagnostics and clearer per-client configuration. It must preserve the read-only default and must not describe a configured label as external authentication. Actual platform support will require authorized real-client verification.

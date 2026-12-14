@@ -235,7 +235,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(writableDiagnostic.access.candidateUpdates, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalAuthenticated, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalId, 'codex');
-  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_submit_update']);
+  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const wrongProject = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
     ...clientAuthArguments.map((value, index) => index === 3 ? 'another-project' : value)],
@@ -286,7 +286,7 @@ test('registered MCP client credentials are project-scoped, revocable, and store
     { THREADPACK_REGISTERED_TEST_TOKEN: issued.token });
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(((JSON.parse(valid.stdout.trim()) as { result: { tools: { name: string }[] } }).result.tools).map(tool => tool.name),
-    ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_submit_update']);
+    ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const wrongToken = await runMcpProcess(backupPath, inboxPath,
     `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, authArguments,
@@ -1011,6 +1011,50 @@ test('MCP retry reports the candidate review state present in its selected backu
   assert.equal((await readFile(fixture.inboxPath, 'utf8')).trim().split('\n').length, 1);
 });
 
+test('MCP submission status recovers an inbox update by idempotency key after source history is absent', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('submission-status');
+  const permissions = ['--client-id', 'submission-status-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const submitted = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(submitted.status, 0, submitted.stderr);
+
+  const backupRecords = fixture.backup.trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>);
+  const backupHeader = backupRecords[0]!;
+  backupHeader.sessionCount = 0;
+  backupHeader.revisionCount = 0;
+  await writeFile(fixture.backupPath, backupRecords.filter(record => record.type !== 'session' && record.type !== 'revision')
+    .map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+
+  const statusRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+    name: 'threadpack_project_update_status', arguments: { idempotencyKey: 'submission-status-stable-retry-key' },
+  } }) + '\n';
+  const status = await runMcpProcess(fixture.backupPath, fixture.inboxPath, statusRequest, permissions);
+  assert.equal(status.status, 0, status.stderr);
+  const result = JSON.parse(status.stdout.trim()) as {
+    result?: { structuredContent?: { submissionState?: string; reviewStatusAtSnapshot?: string }; content?: { text: string }[] };
+  };
+  assert.equal(result.result?.structuredContent?.submissionState, 'in-inbox');
+  assert.equal(result.result?.structuredContent?.reviewStatusAtSnapshot, 'not-in-backup-snapshot');
+  assert.match(result.result?.content?.[0]?.text ?? '', /present in the inbox/);
+  assert.equal((await readFile(fixture.inboxPath, 'utf8')).trim().split('\n').length, 1);
+
+  const missingRequest = JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: {
+    name: 'threadpack_project_update_status', arguments: { idempotencyKey: 'unknown-submission-key' },
+  } }) + '\n';
+  const missing = await runMcpProcess(fixture.backupPath, fixture.inboxPath, missingRequest, permissions);
+  assert.equal(missing.status, 0, missing.stderr);
+  const missingResult = JSON.parse(missing.stdout.trim()) as {
+    result?: { structuredContent?: { submissionState?: string; reviewStatusAtSnapshot?: string } };
+  };
+  assert.equal(missingResult.result?.structuredContent?.submissionState, 'not-found');
+  assert.equal(missingResult.result?.structuredContent?.reviewStatusAtSnapshot, 'not-found');
+
+  const foreign = await runMcpProcess(fixture.backupPath, fixture.inboxPath, statusRequest,
+    ['--client-id', 'other-submission-status-client', '--project-id', fixture.projectId, '--allow-candidate-updates']);
+  assert.equal(foreign.status, 0, foreign.stderr);
+  const foreignResult = JSON.parse(foreign.stdout.trim()) as { result?: { structuredContent?: { submissionState?: string } } };
+  assert.equal(foreignResult.result?.structuredContent?.submissionState, 'not-found');
+});
+
 test('MCP update retry rejects changed evidence binding', async () => {
   const backupPath = join(folder, 'changed-evidence-project.jsonl');
   const inboxPath = join(folder, 'changed-evidence-updates.jsonl');
@@ -1593,7 +1637,7 @@ test('MCP candidate update schema includes the user preference category', async 
   assert.equal(result.status, 0, result.stderr);
   const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: { category?: { enum?: string[] } } } }[] } };
   const toolNames = response.result?.tools?.map(tool => tool.name) ?? [];
-  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_submit_update']);
+  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
   const submitTool = response.result?.tools?.find(tool => tool.name === 'threadpack_project_submit_update');
   assert.ok(submitTool);
   assert.ok(submitTool.inputSchema?.properties?.category?.enum?.includes('preference'));
