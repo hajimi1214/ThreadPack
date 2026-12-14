@@ -1059,6 +1059,70 @@ test('MCP submission status recovers an inbox update by idempotency key after so
   assert.equal(foreignResult.result?.structuredContent?.submissionState, 'not-found');
 });
 
+test('MCP reconnect status returns the accepted fact from the selected project snapshot', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('accepted-submission-resume');
+  const permissions = ['--client-id', 'accepted-resume-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const submitted = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(submitted.status, 0, submitted.stderr);
+  const proposal = JSON.parse((await readFile(fixture.inboxPath, 'utf8')).trim()).proposal as {
+    id: string; projectId: string; client: string; idempotencyKey: string; sessionId: string;
+    sessionVersion: number; messageId: string; statement: string; topic: string;
+  };
+  const changedAt = Date.now();
+  const acceptedFactId = 'accepted-resume-fact';
+  const updateData = {
+    id: proposal.id, projectId: proposal.projectId, client: proposal.client, idempotencyKey: proposal.idempotencyKey,
+    status: 'accepted', acceptedFactId, createdAt: changedAt, reviewedAt: changedAt,
+    statusHistory: [{ status: 'pending', changedAt: changedAt - 1 }, { status: 'accepted', changedAt }],
+    auditHistory: [
+      { action: 'submitted', actor: 'mcp-client', status: 'pending', changedAt: changedAt - 1, clientClaim: proposal.client,
+        snapshot: { sessionId: proposal.sessionId, sessionVersion: proposal.sessionVersion,
+          messageId: proposal.messageId, statement: proposal.statement } },
+      { action: 'accepted', actor: 'user', status: 'accepted', changedAt,
+        snapshot: { sessionId: proposal.sessionId, sessionVersion: proposal.sessionVersion,
+          messageId: proposal.messageId, statement: proposal.statement } },
+    ],
+  };
+  const fact = {
+    id: acceptedFactId, category: 'decision', topic: proposal.topic, statement: proposal.statement,
+    revision: 1, origin: 'user', status: 'confirmed', evidence: [{ id: 'accepted-resume-evidence', kind: 'user',
+      reference: `MCP candidate · ${proposal.client} · ${proposal.id}`, quote: '', recordedAt: changedAt, verification: 'user-recorded' }],
+    conflictsWith: [], createdAt: changedAt, updatedAt: changedAt,
+  };
+  const backupRecords = fixture.backup.trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>);
+  const backupHeader = backupRecords[0]!;
+  backupHeader.version = 6;
+  backupHeader.factCount = 1;
+  backupHeader.updateCount = 1;
+  backupRecords.push({ type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(fact)).digest('hex'), data: fact });
+  backupRecords.push({ type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(updateData)).digest('hex'), data: updateData });
+  await writeFile(fixture.backupPath, backupRecords.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+
+  const statusRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+    name: 'threadpack_project_update_status', arguments: { idempotencyKey: 'accepted-submission-resume-stable-retry-key' },
+  } }) + '\n';
+  const resumed = await runMcpProcess(fixture.backupPath, fixture.inboxPath, statusRequest, permissions);
+  assert.equal(resumed.status, 0, resumed.stderr);
+  const result = JSON.parse(resumed.stdout.trim()) as { result?: { structuredContent?: {
+    submissionState?: string; reviewStatusAtSnapshot?: string; resultingFactAtSnapshot?: Record<string, unknown>;
+  }; content?: { text: string }[] } };
+  assert.equal(result.result?.structuredContent?.submissionState, 'in-inbox-and-project');
+  assert.equal(result.result?.structuredContent?.reviewStatusAtSnapshot, 'accepted');
+  assert.deepEqual(result.result?.structuredContent?.resultingFactAtSnapshot, {
+    id: acceptedFactId, category: 'decision', topic: proposal.topic, statement: proposal.statement,
+    status: 'confirmed', revision: 1, updatedAt: changedAt,
+    confirmationTrust: 'legacy-unverified', lifecycleTrust: 'legacy-unverified',
+  });
+  assert.match(result.result?.content?.[0]?.text ?? '', /candidate update was accepted.*confirmation trust legacy-unverified/);
+
+  const foreign = await runMcpProcess(fixture.backupPath, fixture.inboxPath, statusRequest,
+    ['--client-id', 'other-accepted-resume-client', '--project-id', fixture.projectId, '--allow-candidate-updates']);
+  assert.equal(foreign.status, 0, foreign.stderr);
+  const foreignResult = JSON.parse(foreign.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } };
+  assert.equal(foreignResult.result?.structuredContent?.submissionState, 'not-found');
+  assert.equal(foreignResult.result?.structuredContent?.resultingFactAtSnapshot, undefined);
+});
+
 test('MCP update retry rejects changed evidence binding', async () => {
   const backupPath = join(folder, 'changed-evidence-project.jsonl');
   const inboxPath = join(folder, 'changed-evidence-updates.jsonl');
