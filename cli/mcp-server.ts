@@ -1012,10 +1012,8 @@ async function claimProjectTask(context: BackupContext, backupPath: string, path
   const latest = latestTaskClaims(priorEvents);
   const currentClaim = requestedClaimId ? latest.get(requestedClaimId) : undefined;
   const resolvedTaskId = action === 'claim' ? taskId : taskId || currentClaim?.taskId || '';
-  const task = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
   if (!client || client.length > 200 || !idempotencyKey || idempotencyKey.length > 200
-    || !['claim', 'renew', 'release'].includes(action as string) || !task
-    || action !== 'release' && (task.status !== 'confirmed' || task.conflictsWith.length || task.taskState === 'done' || task.taskState === 'blocked')
+    || !['claim', 'renew', 'release'].includes(action as string)
     || action !== 'release' && (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 60 || leaseSeconds > 900)
     || action === 'claim' && (!taskId || requestedClaimId)
     || action !== 'claim' && (!requestedClaimId || !currentClaim || currentClaim.client !== client)) {
@@ -1035,6 +1033,11 @@ async function claimProjectTask(context: BackupContext, backupPath: string, path
   const result = await appendInboxRecord(path, context.projectId, envelope, event.id,
     existing => taskClaimMatchesRetry(existing, event), async records => {
       await assertBackupContextCurrent(backupPath, context);
+      const task = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
+      if (!task || event.action !== 'released'
+        && (task.status !== 'confirmed' || task.conflictsWith.length || task.taskState === 'done' || task.taskState === 'blocked')) {
+        throw error('The task claim request is invalid or unauthorized.');
+      }
       const events = [...priorEvents, ...parseInboxClaims(records, context.projectId)];
       const previousTaskEventAt = Math.max(0, ...events.filter(previous => previous.taskId === resolvedTaskId).map(previous => previous.createdAt));
       event.createdAt = Math.max(Date.now(), previousTaskEventAt + 1);

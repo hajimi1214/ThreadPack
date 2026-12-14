@@ -1420,6 +1420,19 @@ test('MCP task retries report the current claim state after release', async () =
     .result?.structuredContent?.claimId;
   assert.ok(claimId);
 
+  const currentRecords = backup.trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>);
+  const memoryRecord = currentRecords.find(record => record.type === 'memory')!;
+  const completedTask = { ...(memoryRecord.data as Record<string, unknown>), taskState: 'done', updatedAt: Date.now() };
+  memoryRecord.data = completedTask;
+  memoryRecord.fingerprint = createHash('sha256').update(JSON.stringify(completedTask)).digest('hex');
+  await writeFile(backupPath, currentRecords.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+
+  const taskCompletedRetry = await runMcpProcess(backupPath, inboxPath, claimRequest, permissions);
+  assert.equal(taskCompletedRetry.status, 0, taskCompletedRetry.stderr);
+  assert.equal((JSON.parse(taskCompletedRetry.stdout.trim()) as {
+    result?: { structuredContent?: { status?: string; claimStatusAtSnapshot?: string } };
+  }).result?.structuredContent?.claimStatusAtSnapshot, 'task-ineligible');
+
   const releaseRequest = request({ action: 'release', idempotencyKey: 'release-once', claimId });
   const release = await runMcpProcess(backupPath, inboxPath, releaseRequest, permissions);
   assert.equal((JSON.parse(release.stdout.trim()) as { result?: { structuredContent?: { status?: string } } })
