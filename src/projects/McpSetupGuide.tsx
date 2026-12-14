@@ -812,6 +812,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
+          {visibleCheckResult.status === 'failed' && visibleCheckResult.code === 'PROJECT_SCOPE_MISMATCH'
+            && <button type="button" className="button secondary small" disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}>{t.mcpCheckCopyCurrentConfiguration}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'backup'
             && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'inbox'

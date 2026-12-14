@@ -178,6 +178,7 @@ const en = {
   mcpCheckResultStale: 'The MCP configuration changed, so the previous check was cleared. Run the check again and paste its new output.',
   mcpCheckOpenCredentialGuide: 'Open credential management commands',
   mcpCheckOpenBackupPath: 'Go to project backup path', mcpCheckOpenInboxPath: 'Go to update inbox path',
+  mcpCheckCopyCurrentConfiguration: 'Copy current project configuration',
   mcpCheckResultReady: 'Pasted report: ready', mcpCheckResultFailed: 'Pasted report: failed ({code})',
   mcpCheckResultVersion: 'CLI version: {version}', mcpCheckResultBackup: 'Backup status: valid · {sessions} sessions · {facts} facts',
   mcpCheckResultInbox: 'Update inbox: {state} · {records} records', mcpCheckInboxValid: 'valid', mcpCheckInboxAbsent: 'not found',
