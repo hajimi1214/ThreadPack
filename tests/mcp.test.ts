@@ -7,11 +7,16 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { build } from 'esbuild';
+import { strFromU8, unzipSync } from 'fflate';
 import { test, before, after } from 'node:test';
 import {
   createProjectBackupMigration, digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain,
   PROJECT_BACKUP_CHAIN_SEED,
 } from '../src/projects/backup-format';
+import { generateProjectContext } from '../src/projects/memory-context';
+import { buildProjectContextPackage } from '../src/projects/memory-export';
+import { createProjectMemoryProjection } from '../src/projects/memory-projection';
+import type { ProjectMemoryFact } from '../src/projects/memory-types';
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { issueMcpClient, listMcpClients, revokeMcpClient } from '../cli/mcp-client-registry';
@@ -785,6 +790,37 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   assert.deepEqual(visibleTasks.find(item => item.id === 'conflict-task-b')?.conflictsWith, ['conflict-task-a']);
    assert.equal(visibleTasks.some(item => item.id === 'done-task'), false, 'completed tasks remain excluded');
    assert.match(responses[5]!.result?.structuredContent?.trustBoundary ?? '', /claim tool separately enforces eligibility/);
+
+  const canonicalFacts: ProjectMemoryFact[] = (records.slice(1) as { data: Record<string, unknown> }[]).map(({ data }) => {
+    const status = data.status as ProjectMemoryFact['status'];
+    const terminal = ['rejected', 'superseded', 'expired', 'revoked'].includes(status);
+    return { ...data, key: `canonical-project\0${data.id}`, projectId: 'canonical-project',
+      normalizedTopic: String(data.topic).normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, ' ').trim(), revision: 1,
+      confirmationTrust: status === 'confirmed' ? 'legacy-unverified' : 'inactive',
+      lifecycleTrust: terminal ? 'legacy-unverified' : 'inactive' } as unknown as ProjectMemoryFact;
+  });
+  const canonicalProject = { id: 'canonical-project', name: 'Canonical projection', summary: '', importantNotes: '' };
+  const canonicalProjection = createProjectMemoryProjection(canonicalFacts, Date.now(), canonicalProject.id);
+  const canonicalContext = generateProjectContext({ project: canonicalProject, projectId: canonicalProject.id,
+    facts: canonicalFacts, sessions: [], sessionStatesComplete: true, query: '', budget: 100_000,
+    projection: canonicalProjection, includeProjectionIndex: true });
+  const contextPackage = buildProjectContextPackage({ project: canonicalProject, facts: canonicalFacts,
+    sessions: [], generated: canonicalContext, projection: canonicalProjection });
+  const zipEntries = unzipSync(contextPackage.bytes);
+  const packageMemory = JSON.parse(strFromU8(zipEntries['threadpack-memory.json']!)) as {
+    facts: { id: string; status: string }[]; terminalHistory: { id: string; status: string }[];
+  };
+  const expectedStatuses = Object.fromEntries([...canonicalProjection.currentFacts, ...canonicalProjection.terminalHistory]
+    .map(fact => [fact.id, fact.status] as const).sort(([first], [second]) => first.localeCompare(second)));
+  const memoryPackageStatuses = Object.fromEntries([...packageMemory.facts, ...packageMemory.terminalHistory]
+    .map(fact => [fact.id, fact.status] as const).sort(([first], [second]) => first.localeCompare(second)));
+  const mcpIndexStatuses = Object.fromEntries(Object.entries(active.projectionIndex?.facts as Record<string, { status: string }>)
+    .map(([id, row]) => [id, row.status] as const).sort(([first], [second]) => first.localeCompare(second)));
+  assert.deepEqual(memoryPackageStatuses, expectedStatuses, "Context Pack statuses match the browser's canonical projection");
+  assert.deepEqual(mcpIndexStatuses, expectedStatuses, 'MCP Context index statuses match the same canonical projection');
+  assert.equal(strFromU8(zipEntries['PROJECT_CONTEXT.md']!), canonicalContext.text);
+  assert.equal(strFromU8(zipEntries['AGENT_HANDOFF.md']!), canonicalContext.text);
+  assert.doesNotMatch(canonicalContext.text, /Use plain HTTP\./, 'terminal claims stay out of default current context text');
 
   const baselineIndex = responses[0]!.result!.structuredContent!.projectionIndex!;
   const updated = records[2] as { type: string; data: Record<string, unknown>; fingerprint: string };
