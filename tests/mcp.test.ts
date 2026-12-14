@@ -1343,6 +1343,92 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(repeatedClaimIds.size, 10);
 });
 
+test('MCP refuses to append collaboration events from a stale backup snapshot', async () => {
+  const backupPath = join(folder, 'stale-collaboration-backup.jsonl');
+  const inboxPath = join(folder, 'stale-collaboration-inbox.jsonl');
+  const candidateInboxPath = join(folder, 'stale-collaboration-candidate-inbox.jsonl');
+  const sessionContent = `${JSON.stringify({ id: 'stale-source-message', role: 'user', content: 'Preserve the source before writing a candidate.' })}\n`;
+  const revisionFingerprint = createHash('sha256').update(sessionContent, 'utf8').digest('hex');
+  const task = { id: 'stale-task', category: 'task', topic: 'Restore', statement: 'Restore the project snapshot.',
+    taskState: 'in-progress', origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1,
+    statusHistory: [{ status: 'confirmed', changedAt: 1 }] };
+  const records: Record<string, unknown>[] = [
+    { type: 'threadpack_project', version: 2, projectId: 'stale-collaboration-project', createdAt: 1,
+      project: { name: 'Stale collaboration snapshot', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 1 },
+    { type: 'session', data: { id: 'stale-session', sessionKey: 'source:generic:stale', title: 'Stale source',
+      sourceName: 'stale.jsonl', platform: 'generic', format: 'JSONL', messageCount: 1,
+      fingerprint: revisionFingerprint, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'stale-session', version: 1, fingerprint: revisionFingerprint,
+      content: sessionContent, title: 'Stale source', platform: 'generic', format: 'JSONL', messageCount: 1,
+      sourceName: 'stale.jsonl', createdAt: 1 } },
+    { type: 'memory', data: task, fingerprint: createHash('sha256').update(JSON.stringify(task), 'utf8').digest('hex') },
+  ];
+  const originalBackup = `${records.map(record => JSON.stringify(record)).join('\n')}\n`;
+  const changedTask = { ...task, status: 'needs-review', updatedAt: 2,
+    statusHistory: [{ status: 'confirmed', changedAt: 1 }, { status: 'needs-review', changedAt: 2 }] };
+  const changedRecords = [...records.slice(0, -1), { type: 'memory', data: changedTask,
+    fingerprint: createHash('sha256').update(JSON.stringify(changedTask), 'utf8').digest('hex') }];
+  const changedBackup = `${changedRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
+  await writeFile(backupPath, originalBackup, 'utf8');
+  const hookPath = join(folder, 'stale-backup-before-inbox-lock.cjs');
+  await writeFile(hookPath, String.raw`
+const fs = require('node:fs');
+const fsPromises = require('node:fs/promises');
+const { syncBuiltinESMExports } = require('node:module');
+const originalOpen = fsPromises.open;
+let injected = false;
+fsPromises.open = async function (path, flags, ...args) {
+  if (!injected && String(path) === process.env.THREADPACK_TEST_STALE_INBOX_LOCK && flags === 'wx') {
+    injected = true;
+    fs.writeFileSync(process.env.THREADPACK_TEST_STALE_BACKUP_PATH,
+      Buffer.from(process.env.THREADPACK_TEST_STALE_BACKUP_BASE64, 'base64'));
+  }
+  return originalOpen.call(this, path, flags, ...args);
+};
+syncBuiltinESMExports();
+`, 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_claim_task', arguments: { action: 'claim', idempotencyKey: 'stale-claim', taskId: task.id, leaseSeconds: 300 },
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request,
+    ['--client-id', 'codex', '--project-id', 'stale-collaboration-project', '--allow-task-coordination'], {
+      THREADPACK_TEST_STALE_INBOX_LOCK: `${inboxPath}.threadpack.lock`,
+      THREADPACK_TEST_STALE_BACKUP_PATH: backupPath,
+      THREADPACK_TEST_STALE_BACKUP_BASE64: Buffer.from(changedBackup).toString('base64'),
+    }, ['--require', hookPath]);
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout.trim()) as { error?: { code: number; message: string }; result?: unknown };
+  assert.equal(response.error?.code, -32000);
+  assert.equal(response.error?.message, 'ThreadPack could not read the authorized project context.');
+  assert.equal(await readFile(backupPath, 'utf8'), changedBackup);
+  await assert.rejects(readFile(inboxPath), { code: 'ENOENT' }, 'a stale claim must not be written to the inbox');
+
+  await writeFile(backupPath, originalBackup, 'utf8');
+  const candidateRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+    name: 'threadpack_project_submit_update', arguments: { idempotencyKey: 'stale-candidate', sessionId: 'stale-session',
+      sessionVersion: 1, messageId: 'stale-source-message', evidenceQuote: 'Preserve the source before writing a candidate.',
+      category: 'decision', topic: 'Snapshot write', statement: 'Write only against the current snapshot.' },
+  } }) + '\n';
+  const candidateResult = await runMcpProcess(backupPath, candidateInboxPath, candidateRequest,
+    ['--client-id', 'codex-writer', '--project-id', 'stale-collaboration-project', '--allow-candidate-updates'], {
+      THREADPACK_TEST_STALE_INBOX_LOCK: `${candidateInboxPath}.threadpack.lock`,
+      THREADPACK_TEST_STALE_BACKUP_PATH: backupPath,
+      THREADPACK_TEST_STALE_BACKUP_BASE64: Buffer.from(changedBackup).toString('base64'),
+    }, ['--require', hookPath]);
+  assert.equal(candidateResult.status, 0, candidateResult.stderr);
+  const candidateResponse = JSON.parse(candidateResult.stdout.trim()) as { error?: { code: number; message: string }; result?: unknown };
+  assert.equal(candidateResponse.error?.code, -32000);
+  assert.equal(candidateResponse.error?.message, 'ThreadPack could not read the authorized project context.');
+  assert.equal(await readFile(backupPath, 'utf8'), changedBackup);
+  await assert.rejects(readFile(candidateInboxPath), { code: 'ENOENT' },
+    'a candidate update from a stale snapshot must not be appended');
+  const changedBackupCheck = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath], { encoding: 'utf8' });
+  assert.equal(changedBackupCheck.status, 0, changedBackupCheck.stderr);
+  assert.equal((JSON.parse(changedBackupCheck.stdout.trim()) as { backup?: { valid?: boolean } }).backup?.valid, true,
+    'the concurrent backup update is valid; only the stale write snapshot should be rejected');
+});
+
 test('MCP can be configured as a per-client read-only instance', async () => {
   const backupPath = join(folder, 'readonly-project.jsonl');
   const inboxPath = join(folder, 'readonly-updates.jsonl');

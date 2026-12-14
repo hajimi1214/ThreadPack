@@ -101,6 +101,12 @@ No failed test was removed, skipped by configuration change or weakened to obtai
 
 The P1 limitation is explicitly bounded to the local stdio configuration model and is not represented as authenticated client identity. It blocks claims of secure multi-user or remote client authorization. It does not block the verified operator-controlled local workflow. No P0 or P1 defect was found in the changed paths during this stage's tests.
 
+## 2026-12-14 candidate/inbox snapshot freshness
+
+Before appending a new task claim or candidate update, MCP now re-reads and fingerprints the selected project backup while holding the serialized inbox append lock. If the backup changed after the request snapshot was loaded, the write is rejected before appending; the client must refresh and retry against the new project state. A focused MCP subprocess regression changes a task from confirmed to needs-review between snapshot load and inbox-lock acquisition, then verifies both the stale task claim and a candidate update are rejected and neither inbox file is created. The focused test passes **1/1**, and `npm run check` plus `git diff --check` pass.
+
+This is a stale-snapshot guard at the inbox write boundary, not a cross-file transaction: a backup writer that changes the backup after the fingerprint check is not serialized by the inbox lock. The regression uses a synthetic local subprocess; real clients, browser import and cross-process behavior remain **NOT VERIFIED**. Stage 5 remains **CONDITIONAL PASS**.
+
 ## Next-stage entry
 
 Stage 6 can build on the documented local permission boundary by adding client setup, health checks, capability diagnostics and clearer per-client configuration. It must preserve the read-only default and must not describe a configured label as external authentication. Actual platform support will require authorized real-client verification.

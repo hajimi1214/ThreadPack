@@ -637,6 +637,21 @@ async function loadScopedBackup(path: string, policy: McpAccessPolicy, asOf?: nu
   return context;
 }
 
+async function assertBackupContextCurrent(path: string, context: BackupContext): Promise<void> {
+  let info;
+  try { info = await stat(path); }
+  catch { throw error('The project backup is unavailable. Refresh it before writing another collaboration event.'); }
+  if (!info.isFile() || info.size > MAX_BACKUP_BYTES) {
+    throw error('The project backup is unavailable. Refresh it before writing another collaboration event.');
+  }
+  let current: string;
+  try { current = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path)); }
+  catch { throw error('The project backup changed or became unreadable. Refresh it before writing another collaboration event.'); }
+  if (contentFingerprint(current) !== context.backupFingerprint) {
+    throw error('The project backup changed while preparing this collaboration request. Refresh it and retry.');
+  }
+}
+
 function contextResult(context: BackupContext, query = '', budget = 12000, filters: MemoryProjectionFilters = {}, baseline?: ProjectMemoryProjectionIndex,
   deltaOnly = false, snapshotOptions: { asOf?: number; sourceVersion?: string; responseByteBudgeted?: boolean;
     claimEvents?: ProjectTaskClaimEvent[]; projection?: ReturnType<typeof createProjectMemoryProjection> } = {}) {
@@ -976,7 +991,8 @@ async function ensureSeparateFiles(statePath: string, inboxPath: string): Promis
   if (stateReal === inboxReal) throw error('The project state file and candidate update inbox must be separate files.');
 }
 
-async function claimProjectTask(context: BackupContext, path: string, args: Record<string, unknown>, client: string): Promise<Record<string, unknown>> {
+async function claimProjectTask(context: BackupContext, backupPath: string, path: string,
+  args: Record<string, unknown>, client: string): Promise<Record<string, unknown>> {
   if (!context.projectId) throw error('This project backup does not identify a writable project inbox. Export the backup again from ThreadPack.');
   const idempotencyKey = typeof args.idempotencyKey === 'string' ? args.idempotencyKey.trim() : '';
   const action = args.action;
@@ -1009,6 +1025,7 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
   const envelope: InboxEnvelope = { type: 'threadpack_task_claim', version: 1, fingerprint: fingerprint(event), event };
   const result = await appendInboxRecord(path, context.projectId, envelope, event.id,
     existing => taskClaimMatchesRetry(existing, event), async records => {
+      await assertBackupContextCurrent(backupPath, context);
       const events = [...priorEvents, ...parseInboxClaims(records, context.projectId)];
       const previousTaskEventAt = Math.max(0, ...events.filter(previous => previous.taskId === resolvedTaskId).map(previous => previous.createdAt));
       event.createdAt = Math.max(Date.now(), previousTaskEventAt + 1);
@@ -1022,7 +1039,8 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
     ...(typeof stored.expiresAt === 'number' ? { expiresAt: stored.expiresAt } : {}) };
 }
 
-async function submitProjectUpdate(context: BackupContext, path: string, args: Record<string, unknown>, client: string): Promise<Record<string, unknown>> {
+async function submitProjectUpdate(context: BackupContext, backupPath: string, path: string,
+  args: Record<string, unknown>, client: string): Promise<Record<string, unknown>> {
   if (!context.projectId) throw error('This project backup does not identify a writable project inbox. Export the backup again from ThreadPack.');
   const idempotencyKey = typeof args.idempotencyKey === 'string' ? args.idempotencyKey.trim() : '';
   const sessionId = typeof args.sessionId === 'string' ? args.sessionId : '';
@@ -1067,6 +1085,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     evidenceReference: typeof args.evidenceReference === 'string' ? args.evidenceReference : '', evidenceQuote: quote, createdAt: Date.now() };
   const envelope: InboxEnvelope = { type: 'threadpack_update', version: 1, fingerprint: fingerprint(proposal), proposal };
   const result = await appendInboxRecord(path, context.projectId, envelope, proposalId, existing => updateMatchesRetry(existing, proposal), async records => {
+    await assertBackupContextCurrent(backupPath, context);
     if (!taskId) return;
     const claims = [...context.claims, ...parseInboxClaims(records, context.projectId)];
     const claim = latestTaskClaims(claims).get(claimId);
@@ -1396,7 +1415,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
               throw error('The task claim request contains unsupported fields.');
             }
             const context = await loadScopedBackup(parsed.values.backup as string, policy);
-            const claim = await claimProjectTask(context, inboxPath, args, policy.clientId);
+            const claim = await claimProjectTask(context, backupPath, inboxPath, args, policy.clientId);
             process.stdout.write(response(request.id, { content: [{ type: 'text', text: 'Task claim request recorded in the shared inbox. It is a temporary coordination lease and does not verify work.' }],
               structuredContent: { ...claim, localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
                 localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
@@ -1409,7 +1428,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
               'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement', 'evidenceReference'].includes(key))) {
               throw error('The candidate update contains unsupported fields.');
             }
-            const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath, args, policy.clientId);
+            const result = await submitProjectUpdate(await loadScopedBackup(backupPath, policy), backupPath, inboxPath, args, policy.clientId);
             process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent submission was already appended. Check the ThreadPack project review queue for its current state.' }],
               structuredContent: { ...result, localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
                 localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
