@@ -50,7 +50,10 @@ test('PowerShell uses the existing argv fallback for paths that need complex quo
 
 test('MCP check guidance is present in all supported locales', () => {
   const keys = ['mcpSetupCheckTitle', 'mcpSetupCheckTokenEnvironment', 'mcpSetupCheckShell', 'mcpSetupCheckPreview', 'mcpSetupCheckArguments', 'mcpSetupCopyCheckCommand',
-    'mcpSetupCopyCheckArguments', 'mcpSetupCheckCopied', 'mcpSetupCommandMode', 'mcpSetupCommandModePath',
+    'mcpSetupCopyCheckArguments', 'mcpSetupCheckCopied', 'mcpCheckResultLabel', 'mcpCheckResultPlaceholder', 'mcpCheckReviewResult', 'mcpCheckClearResult',
+    'mcpCheckResultPrivacy', 'mcpCheckResultInvalid', 'mcpCheckResultReady', 'mcpCheckResultFailed', 'mcpCheckResultVersion', 'mcpCheckResultBackup',
+    'mcpCheckResultInbox', 'mcpCheckInboxValid', 'mcpCheckInboxAbsent', 'mcpCheckResultAccess', 'mcpCheckResultTools', 'mcpCheckNoKnownTools',
+    'mcpCheckResultNotConnected', 'mcpSetupCommandMode', 'mcpSetupCommandModePath',
     'mcpSetupCommandModeBundle', 'mcpSetupNodeCommand', 'mcpSetupBundlePath', 'mcpSetupBundlePathPlaceholder',
     'mcpSetupBundleHint', 'mcpSetupDownloadRelease'] as const;
   for (const language of SUPPORTED_LANGUAGES) {

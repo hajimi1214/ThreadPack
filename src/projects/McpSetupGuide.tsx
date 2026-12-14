@@ -5,6 +5,8 @@ import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { buildMcpCheckCommand } from './mcp-check-command';
+import { parseMcpCheckResult } from './mcp-check-result';
+import type { McpCheckResult } from './mcp-check-result';
 import { isValidMcpBundlePath } from './mcp-client-command';
 import type { McpCommandShell } from './mcp-client-command';
 
@@ -133,6 +135,9 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkShell, setCheckShell] = useState<McpCommandShell>('powershell');
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [checkCopyState, setCheckCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [checkResultText, setCheckResultText] = useState('');
+  const [checkResult, setCheckResult] = useState<McpCheckResult | null>(null);
+  const [checkResultInvalid, setCheckResultInvalid] = useState(false);
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
@@ -557,6 +562,24 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     }
   }
 
+  function reviewCheckResult() {
+    const result = parseMcpCheckResult(checkResultText);
+    if (!result) {
+      setCheckResult(null);
+      setCheckResultInvalid(true);
+      return;
+    }
+    setCheckResult(result);
+    setCheckResultText('');
+    setCheckResultInvalid(false);
+  }
+
+  function clearCheckResult() {
+    setCheckResult(null);
+    setCheckResultText('');
+    setCheckResultInvalid(false);
+  }
+
   return <details className="mcp-setup-guide" ref={setupDetails}>
     <summary ref={setupSummary}>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
@@ -740,6 +763,29 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
             : checkCopyState === 'error' ? t.mcpSetupManualCopyHint : checkCommand.shellFallback ? t.mcpSetupCopyCheckArguments : t.mcpSetupCopyCheckCommand}
         </button>
         {checkCopyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
+        <label className="mcp-setup-output-label"><span>{t.mcpCheckResultLabel}</span><textarea aria-label={t.mcpCheckResultLabel}
+          maxLength={64 * 1024}
+          value={checkResultText} onChange={event => { setCheckResultText(event.target.value); setCheckResult(null); setCheckResultInvalid(false); }}
+          placeholder={t.mcpCheckResultPlaceholder} rows={6} /></label>
+        <div className="mcp-check-result-actions">
+          <button className="button secondary small" type="button" disabled={!checkResultText.trim()} onClick={reviewCheckResult}>{t.mcpCheckReviewResult}</button>
+          <button className="button secondary small" type="button" disabled={!checkResult && !checkResultText} onClick={clearCheckResult}>{t.mcpCheckClearResult}</button>
+        </div>
+        <p className="mcp-setup-note">{t.mcpCheckResultPrivacy}</p>
+        {checkResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
+        {checkResult && <div className="mcp-check-result-summary" aria-live="polite" role={checkResult.status === 'ready' ? 'status' : 'alert'}>
+          <strong>{checkResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', checkResult.code)}</strong>
+          {checkResult.status === 'ready' && <>
+            {checkResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', checkResult.serverVersion)}</p>}
+            <p>{t.mcpCheckResultBackup.replace('{sessions}', String(checkResult.sessions)).replace('{facts}', String(checkResult.facts))}</p>
+            <p>{t.mcpCheckResultInbox.replace('{state}', checkResult.inboxState === 'valid' ? t.mcpCheckInboxValid : t.mcpCheckInboxAbsent)
+              .replace('{records}', String(checkResult.inboxRecords))}</p>
+            <p>{t.mcpCheckResultAccess.replace('{candidates}', checkResult.candidateUpdates ? t.on : t.off)
+              .replace('{tasks}', checkResult.taskCoordination ? t.on : t.off)}</p>
+            <p>{t.mcpCheckResultTools} {checkResult.tools.length ? checkResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
+          </>}
+          <p>{t.mcpCheckResultNotConnected}</p>
+        </div>}
       </section>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.mcpSetupManualCopyHint : t.mcpSetupCopy}</button>
       {copyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
