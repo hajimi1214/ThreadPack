@@ -123,6 +123,8 @@ Lease status semantics are explicit: the expiration value is an absolute Unix ti
 
 To separate lease-state rules from Windows client-registry setup, the claim-status projection is covered by an offline unit regression. It passes **1/1** for a renewal becoming effective, expiry at the exact `expiresAt <= queryTime` boundary, and omission of expiry fields after release. The subprocess wiring test for returning the renewal result remains **NOT VERIFIED** because of the ACL timeout above.
 
+An idempotent retry of the original claim now returns the latest effective expiry rather than the superseded first-claim deadline, keeping its `expiresAt` compatibility field consistent with the reported active state after renewal. The same offline projection regression covers this retry case. Its real MCP subprocess path remains **NOT VERIFIED** due to the Windows registry ACL timeout.
+
 When a candidate is rejected while its submitting client is disconnected, that same client can now recover the user's bounded rejection note with `threadpack_project_update_status`. The note is validated against the rejected audit state, returned only for the configured client/project/idempotency key, and labeled untrusted project data in the MCP text response. It is read from the selected backup snapshot, not from a live service. The focused subprocess regression passes **1/1**. Browser and real-client reconnect behavior remain **NOT VERIFIED**.
 
 ## Next-stage entry

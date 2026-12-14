@@ -1056,16 +1056,10 @@ async function claimProjectTask(context: BackupContext, backupPath: string, path
   const statusEvents = result.created
     ? [...priorEvents, parseTaskClaimEvent(stored, context.projectId)]
     : [...context.claims, ...parseInboxClaims(await readInboxForProject(path, context.projectId), context.projectId)];
-  const latestForClaim = latestTaskClaims(statusEvents).get(claimId);
   const currentTask = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
-  const claimStatusAtSnapshot = !latestForClaim ? 'unknown'
-    : latestForClaim.action === 'released' ? 'released'
-      : (latestForClaim.expiresAt ?? 0) <= Date.now() ? 'expired'
-        : !currentTask || currentTask.status !== 'confirmed' || currentTask.conflictsWith.length
-          || currentTask.taskState === 'done' || currentTask.taskState === 'blocked' ? 'task-ineligible' : 'active';
+  const snapshot = deriveTaskClaimOperationSnapshot(statusEvents, claimId, currentTask, Date.now());
   return { claimId, taskId: resolvedTaskId, action: stored.action, status: result.created ? 'recorded' : 'already-recorded',
-    claimStatusAtSnapshot, clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration',
-    ...(typeof stored.expiresAt === 'number' ? { expiresAt: stored.expiresAt } : {}) };
+    ...snapshot, clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration' };
 }
 
 function projectUpdateProposalId(projectId: string, client: string, idempotencyKey: string): string {
@@ -1082,6 +1076,13 @@ export function deriveTaskClaimSnapshot(events: ProjectTaskClaimEvent[], claimId
   return { claimStatusAtSnapshot,
     ...(latest ? { effectiveActionAtSnapshot: latest.action,
       ...(latest.action !== 'released' ? { leaseExpiresAtAtSnapshot: latest.expiresAt, leaseSecondsAtSnapshot: latest.leaseSeconds } : {}) } : {}) };
+}
+
+export function deriveTaskClaimOperationSnapshot(events: ProjectTaskClaimEvent[], claimId: string,
+  task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+  const snapshot = deriveTaskClaimSnapshot(events, claimId, task, now);
+  return { ...snapshot,
+    ...(typeof snapshot.leaseExpiresAtAtSnapshot === 'number' ? { expiresAt: snapshot.leaseExpiresAtAtSnapshot } : {}) };
 }
 
 async function projectUpdateSubmissionStatus(context: BackupContext, path: string, idempotencyKey: string,

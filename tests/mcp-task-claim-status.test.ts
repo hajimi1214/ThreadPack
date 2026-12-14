@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
-import { deriveTaskClaimSnapshot } from '../cli/mcp-server';
+import { deriveTaskClaimOperationSnapshot, deriveTaskClaimSnapshot } from '../cli/mcp-server';
 
 test('claim status uses the latest lease, expires at its exact boundary, and omits deadlines after release', () => {
   const now = 1_800_000_000_000;
@@ -17,6 +17,12 @@ test('claim status uses the latest lease, expires at its exact boundary, and omi
     claimStatusAtSnapshot: 'active', effectiveActionAtSnapshot: 'renewed',
     leaseExpiresAtAtSnapshot: now + 420_000, leaseSecondsAtSnapshot: 420,
   });
+  const retriedOriginalClaim = deriveTaskClaimOperationSnapshot([claimed, renewal], claimed.claimId, task, now);
+  assert.equal(retriedOriginalClaim.claimStatusAtSnapshot, 'active');
+  assert.equal(retriedOriginalClaim.effectiveActionAtSnapshot, 'renewed');
+  assert.equal(retriedOriginalClaim.expiresAt, renewal.expiresAt,
+    'an idempotent retry must not return the superseded original claim expiry');
+  assert.equal(retriedOriginalClaim.leaseSecondsAtSnapshot, renewal.leaseSeconds);
   assert.deepEqual(deriveTaskClaimSnapshot([claimed, { ...renewal, expiresAt: now }], claimed.claimId, task, now), {
     claimStatusAtSnapshot: 'expired', effectiveActionAtSnapshot: 'renewed',
     leaseExpiresAtAtSnapshot: now, leaseSecondsAtSnapshot: 420,
