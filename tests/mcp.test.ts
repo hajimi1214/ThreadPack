@@ -1023,6 +1023,8 @@ test('MCP submission status recovers an inbox update by idempotency key after so
   backupHeader.revisionCount = 0;
   await writeFile(fixture.backupPath, backupRecords.filter(record => record.type !== 'session' && record.type !== 'revision')
     .map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const interruptedInboxAppend = (await readFile(fixture.inboxPath, 'utf8')).trimEnd();
+  await writeFile(fixture.inboxPath, interruptedInboxAppend, 'utf8');
 
   const statusRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
     name: 'threadpack_project_update_status', arguments: { idempotencyKey: 'submission-status-stable-retry-key' },
@@ -1035,6 +1037,8 @@ test('MCP submission status recovers an inbox update by idempotency key after so
   assert.equal(result.result?.structuredContent?.submissionState, 'in-inbox');
   assert.equal(result.result?.structuredContent?.reviewStatusAtSnapshot, 'not-in-backup-snapshot');
   assert.match(result.result?.content?.[0]?.text ?? '', /present in the inbox/);
+  assert.equal(await readFile(fixture.inboxPath, 'utf8'), interruptedInboxAppend,
+    'the status query must not repair or otherwise write the inbox');
   assert.equal((await readFile(fixture.inboxPath, 'utf8')).trim().split('\n').length, 1);
 
   const missingRequest = JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: {
@@ -1476,6 +1480,24 @@ test('MCP task retries report the current claim state after release', async () =
   assert.equal((JSON.parse(taskCompletedRetry.stdout.trim()) as {
     result?: { structuredContent?: { status?: string; claimStatusAtSnapshot?: string } };
   }).result?.structuredContent?.claimStatusAtSnapshot, 'task-ineligible');
+  const claimStatusRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+    name: 'threadpack_project_claim_status', arguments: { idempotencyKey: 'claim-once' },
+  } }) + '\n';
+  const taskStatus = await runMcpProcess(backupPath, inboxPath, claimStatusRequest, permissions);
+  assert.equal(taskStatus.status, 0, taskStatus.stderr);
+  const taskStatusResult = JSON.parse(taskStatus.stdout.trim()) as {
+    result?: { structuredContent?: { submissionState?: string; claimStatusAtSnapshot?: string; taskId?: string } };
+  };
+  assert.equal(taskStatusResult.result?.structuredContent?.submissionState, 'in-inbox');
+  assert.equal(taskStatusResult.result?.structuredContent?.claimStatusAtSnapshot, 'task-ineligible');
+  assert.equal(taskStatusResult.result?.structuredContent?.taskId, fact.id);
+
+  const otherClientStatus = await runMcpProcess(backupPath, inboxPath, claimStatusRequest,
+    ['--client-id', 'other-release-retry-client', '--project-id', projectId, '--allow-task-coordination']);
+  assert.equal(otherClientStatus.status, 0, otherClientStatus.stderr);
+  assert.equal((JSON.parse(otherClientStatus.stdout.trim()) as {
+    result?: { structuredContent?: { submissionState?: string } };
+  }).result?.structuredContent?.submissionState, 'not-found');
 
   const releaseRequest = request({ action: 'release', idempotencyKey: 'release-once', claimId });
   const release = await runMcpProcess(backupPath, inboxPath, releaseRequest, permissions);
@@ -1495,6 +1517,26 @@ test('MCP task retries report the current claim state after release', async () =
   assert.equal(retriedClaimResult.result?.structuredContent?.action, 'claimed');
   assert.equal(retriedClaimResult.result?.structuredContent?.claimStatusAtSnapshot, 'released');
   assert.match(retriedClaimResult.result?.content?.[0]?.text ?? '', /claim as released/);
+  const releasedClaimStatus = await runMcpProcess(backupPath, inboxPath, claimStatusRequest, permissions);
+  assert.equal((JSON.parse(releasedClaimStatus.stdout.trim()) as {
+    result?: { structuredContent?: { claimStatusAtSnapshot?: string } };
+  }).result?.structuredContent?.claimStatusAtSnapshot, 'released');
+  const releaseStatusRequest = JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: {
+    name: 'threadpack_project_claim_status', arguments: { idempotencyKey: 'release-once' },
+  } }) + '\n';
+  const releaseStatus = await runMcpProcess(backupPath, inboxPath, releaseStatusRequest, permissions);
+  assert.equal((JSON.parse(releaseStatus.stdout.trim()) as {
+    result?: { structuredContent?: { action?: string; claimStatusAtSnapshot?: string } };
+  }).result?.structuredContent?.action, 'released');
+  assert.equal((JSON.parse(releaseStatus.stdout.trim()) as {
+    result?: { structuredContent?: { claimStatusAtSnapshot?: string } };
+  }).result?.structuredContent?.claimStatusAtSnapshot, 'released');
+  const interruptedInboxAppend = (await readFile(inboxPath, 'utf8')).trimEnd();
+  await writeFile(inboxPath, interruptedInboxAppend, 'utf8');
+  const releasedStatusAfterInterruptedAppend = await runMcpProcess(backupPath, inboxPath, claimStatusRequest, permissions);
+  assert.equal(releasedStatusAfterInterruptedAppend.status, 0, releasedStatusAfterInterruptedAppend.stderr);
+  assert.equal(await readFile(inboxPath, 'utf8'), interruptedInboxAppend,
+    'the status query must not repair or otherwise write the inbox');
   assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, 2);
 });
 
