@@ -301,6 +301,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const requestedRestoreCheckpoint = useRef<InactiveProjectRestoreCheckpoint | null>(null);
   const restoreCheckpointFocusAfterClose = useRef<'trigger' | 'backup' | null>(null);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
+  const diagnosticHeading = useRef<HTMLHeadingElement>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const diagnosticsInFlight = useRef(false);
   const [persistenceRequestStatus, setPersistenceRequestStatus] = useState<PersistenceRequestStatus>('idle');
@@ -2556,6 +2557,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     </section>}
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {error && <div className="project-error" role="alert"><p>{error}</p>
+      {error === t.projectBackupQuotaExceededRecoveryHint && <button type="button" className="button secondary small" onClick={() => {
+        diagnosticHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        diagnosticHeading.current?.focus({ preventScroll: true });
+      }}>{t.projectBackupOpenStorageDiagnostics}</button>}
       {rejectedProposalMemoryNavigation && error === t.memoryRejectedTopicReconsiderationRequired
         && rejectedProposalMemoryNavigation.projectId === selectedProjectId
         && rejectedProposalMemoryNavigation.generation === selectionGeneration
@@ -2689,7 +2694,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>
     </section>}
     <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy || persistenceRequestStatus === 'requesting'}>
-      <div className="project-diagnostics-heading"><div><h3><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
+      <div className="project-diagnostics-heading"><div><h3 ref={diagnosticHeading} tabIndex={-1}><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
         <button className="button secondary small" disabled={diagnosticsBusy || persistenceRequestInFlight.current || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
       </div>
       {diagnosticReport && <div className="project-diagnostics-result" aria-live="polite">
