@@ -53,6 +53,7 @@ export default function McpClientCommandGuide({ projectId, executable, prefixArg
 
   useEffect(() => {
     if (openSignal <= 0) return;
+    setOperation('list');
     if (details.current) details.current.open = true;
     summary.current?.focus();
   }, [openSignal]);
