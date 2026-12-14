@@ -116,7 +116,11 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
       if (event.key !== 'Tab') return;
       const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex]') ?? [])]
         .filter(item => item.getClientRects().length > 0 && item.tabIndex >= 0);
-      if (!items.length) return;
+      if (!items.length) {
+        event.preventDefault();
+        ref.current?.focus();
+        return;
+      }
       const index = items.indexOf(document.activeElement as HTMLElement);
       if (index < 0 || event.shiftKey && index === 0 || !event.shiftKey && index === items.length - 1) {
         event.preventDefault(); (event.shiftKey ? items.at(-1) : items[0])?.focus();
@@ -131,7 +135,7 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
     };
   }, []);
   return <div className="dialog-backdrop" onMouseDown={e => { if (canClose && e.target === e.currentTarget) close(); }}>
-    <div ref={ref} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} onClickCapture={onClickCapture}>
+    <div ref={ref} className={`dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClickCapture={onClickCapture}>
       <button className="icon-button dialog-close" aria-label={closeLabel} disabled={!canClose} onClick={close}><X size={20} /></button>{children}
     </div>
   </div>;
