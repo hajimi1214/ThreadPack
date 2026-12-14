@@ -173,6 +173,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupCopyCheckCommand: '复制检查命令', mcpSetupCopyCheckArguments: '复制检查参数', mcpSetupCheckCopied: '已复制检查调用',
   mcpCheckResultLabel: '粘贴本地检查输出（JSON）', mcpCheckResultPlaceholder: '粘贴 threadpack mcp --check 输出的 JSON',
   mcpCheckReviewResult: '查看结果', mcpCheckClearResult: '清除', mcpCheckResultPrivacy: '仅在当前标签页解析，不保存粘贴内容；结果未经认证，并省略敏感字段。',
+  mcpCheckResultReviewedAt: '本标签页于 {time} 查看了此结果。这是粘贴时间，不是可信的执行时间。',
   mcpCheckResultInvalid: '这不是受支持的 ThreadPack 检查结果。请粘贴完整 JSON 输出后重试。',
   mcpCheckResultStale: 'MCP 配置已更改，之前的检查结果已清除。请重新运行检查并粘贴新输出。',
   mcpCheckOpenCredentialGuide: '打开凭据管理命令',

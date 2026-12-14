@@ -148,6 +148,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkResultText, setCheckResultText] = useState('');
   const [checkResult, setCheckResult] = useState<McpCheckResult | null>(null);
   const [checkResultKey, setCheckResultKey] = useState<string | null>(null);
+  const [checkResultReviewedAt, setCheckResultReviewedAt] = useState<number | null>(null);
   const [checkResultInvalid, setCheckResultInvalid] = useState(false);
   const [checkResultStale, setCheckResultStale] = useState(false);
   const [credentialGuideOpenSignal, setCredentialGuideOpenSignal] = useState(0);
@@ -215,6 +216,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const checkCopyContext = JSON.stringify([projectId, ready, checkShell, checkCommand.shellText, checkCommand.argvJson]);
   const checkResultContext = mcpCheckConfigurationKey(projectId, configuration, checkShell);
   const visibleCheckResult = isMcpCheckResultCurrent(checkResultKey, checkResultContext) ? checkResult : null;
+  const checkResultReviewedAtText = checkResultReviewedAt === null ? null
+    : new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : lang, { dateStyle: 'medium', timeStyle: 'short' }).format(checkResultReviewedAt);
   const previousCheckResultContext = useRef(checkResultContext);
   const previousCheckResultProjectId = useRef(projectId);
   const checkCopyContextRef = useRef(checkCopyContext);
@@ -270,6 +273,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setCheckResultText('');
     setCheckResult(null);
     setCheckResultKey(null);
+    setCheckResultReviewedAt(null);
     setCheckResultInvalid(false);
     setCheckResultStale(false);
     return () => { ++registryRequest.current; };
@@ -303,7 +307,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setCheckResultStale(shouldShowMcpCheckResultStale(projectChanged, !!checkResult || !!checkResultText.trim()));
     setCheckResult(null);
     setCheckResultKey(null);
-    setCheckResultStale(false);
+    setCheckResultReviewedAt(null);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }, [checkResultContext]);
@@ -601,12 +605,14 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     if (!result) {
       setCheckResult(null);
       setCheckResultKey(null);
+      setCheckResultReviewedAt(null);
       setCheckResultStale(false);
       setCheckResultInvalid(true);
       return;
     }
     setCheckResult(result);
     setCheckResultKey(checkResultContext);
+    setCheckResultReviewedAt(Date.now());
     setCheckResultStale(false);
     setCheckResultText('');
     setCheckResultInvalid(false);
@@ -615,6 +621,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   function clearCheckResult() {
     setCheckResult(null);
     setCheckResultKey(null);
+    setCheckResultReviewedAt(null);
     setCheckResultStale(false);
     setCheckResultText('');
     setCheckResultInvalid(false);
@@ -805,7 +812,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {checkCopyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
         <label className="mcp-setup-output-label"><span>{t.mcpCheckResultLabel}</span><textarea aria-label={t.mcpCheckResultLabel}
           maxLength={64 * 1024}
-          value={checkResultText} onChange={event => { setCheckResultText(event.target.value); setCheckResult(null); setCheckResultKey(null); setCheckResultStale(false); setCheckResultInvalid(false); }}
+          value={checkResultText} onChange={event => { setCheckResultText(event.target.value); setCheckResult(null); setCheckResultKey(null); setCheckResultReviewedAt(null); setCheckResultStale(false); setCheckResultInvalid(false); }}
           placeholder={t.mcpCheckResultPlaceholder} rows={6} /></label>
         <div className="mcp-check-result-actions">
           <button className="button secondary small" type="button" disabled={!checkResultText.trim()} onClick={reviewCheckResult}>{t.mcpCheckReviewResult}</button>
@@ -814,6 +821,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         <p className="mcp-setup-note">{t.mcpCheckResultPrivacy}</p>
         {checkResultStale && <p className="mcp-setup-note" role="status">{t.mcpCheckResultStale}</p>}
         {checkResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
+        {visibleCheckResult && checkResultReviewedAtText && <p className="mcp-setup-note">{t.mcpCheckResultReviewedAt.replace('{time}', checkResultReviewedAtText)}</p>}
         {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}

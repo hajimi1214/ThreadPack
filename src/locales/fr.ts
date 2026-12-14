@@ -286,6 +286,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupCopyCheckCommand: 'Copier la commande de vérification', mcpSetupCopyCheckArguments: 'Copier les arguments de vérification', mcpSetupCheckCopied: 'Commande de vérification copiée',
   mcpCheckResultLabel: 'Coller le résultat du contrôle local (JSON)', mcpCheckResultPlaceholder: 'Collez le JSON produit par threadpack mcp --check',
   mcpCheckReviewResult: 'Afficher le résultat', mcpCheckClearResult: 'Effacer', mcpCheckResultPrivacy: 'Analysé dans cet onglet uniquement. Le texte collé n’est pas enregistré ; le rapport n’est pas authentifié et les champs sensibles sont omis.',
+  mcpCheckResultReviewedAt: 'Résultat consulté dans cet onglet à {time}. Il s’agit de l’heure du collage, pas d’une heure d’exécution fiable.',
   mcpCheckResultInvalid: 'Ce résultat ThreadPack n’est pas reconnu. Collez le JSON complet puis réessayez.',
   mcpCheckResultStale: 'La configuration MCP a changé ; le résultat précédent a été effacé. Relancez la vérification et collez le nouveau résultat.',
   mcpCheckOpenCredentialGuide: 'Ouvrir les commandes de gestion des identifiants',

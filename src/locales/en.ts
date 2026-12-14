@@ -174,6 +174,7 @@ const en = {
   mcpSetupCopyCheckCommand: 'Copy check command', mcpSetupCopyCheckArguments: 'Copy check arguments', mcpSetupCheckCopied: 'Check invocation copied',
   mcpCheckResultLabel: 'Paste local check output (JSON)', mcpCheckResultPlaceholder: 'Paste the JSON printed by threadpack mcp --check',
   mcpCheckReviewResult: 'Review result', mcpCheckClearResult: 'Clear', mcpCheckResultPrivacy: 'Parsed in this tab only. The pasted output is not saved; it is not authenticated, and sensitive fields are omitted.',
+  mcpCheckResultReviewedAt: 'Reviewed in this tab at {time}. This is when you pasted the result, not a trusted execution time.',
   mcpCheckResultInvalid: 'This is not a supported ThreadPack check result. Paste the complete JSON output and try again.',
   mcpCheckResultStale: 'The MCP configuration changed, so the previous check was cleared. Run the check again and paste its new output.',
   mcpCheckOpenCredentialGuide: 'Open credential management commands',

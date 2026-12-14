@@ -176,6 +176,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupCopyCheckCommand: '確認コマンドをコピー', mcpSetupCopyCheckArguments: '確認引数をコピー', mcpSetupCheckCopied: '確認用呼び出しをコピーしました',
   mcpCheckResultLabel: 'ローカル確認の出力を貼り付け（JSON）', mcpCheckResultPlaceholder: 'threadpack mcp --check が出力した JSON を貼り付けます',
   mcpCheckReviewResult: '結果を確認', mcpCheckClearResult: 'クリア', mcpCheckResultPrivacy: 'このタブ内だけで解析します。貼り付け内容は保存せず、認証されていないレポートの機密フィールドは表示しません。',
+  mcpCheckResultReviewedAt: 'このタブで {time} に結果を確認しました。これは貼り付け時刻であり、信頼できる実行時刻ではありません。',
   mcpCheckResultInvalid: 'ThreadPack が対応する確認結果ではありません。JSON 出力全体を貼り付けてください。',
   mcpCheckResultStale: 'MCP 設定が変更されたため、以前の結果を消去しました。確認を再実行し、新しい出力を貼り付けてください。',
   mcpCheckOpenCredentialGuide: '資格情報管理コマンドを開く',
