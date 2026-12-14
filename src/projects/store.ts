@@ -4803,6 +4803,9 @@ export async function restoreProjectBackup(
   const migrationEvents: ProjectBackupMigrationRecord[] = [];
   const migrationIds = new Set<string>();
   let assess: ReturnType<typeof evidenceReader> | undefined;
+  const reportRestoreProgress = (progress: ProjectBackupRestoreProgress) => {
+    try { onProgress?.(progress); } catch { /* Progress observers must not invalidate durable restore data. */ }
+  };
   try {
     if (typeof expectedSourceChainHash !== 'string' || !/^[a-f0-9]{64}$/i.test(expectedSourceChainHash)) {
       throw new Error('Scan the selected project backup before restoring it.');
@@ -4867,7 +4870,7 @@ export async function restoreProjectBackup(
         .catch(error => { restoreHeartbeatFailure = error; })
         .finally(() => { restoreHeartbeatRequest = undefined; });
     }, RESTORE_LEASE_RENEW_INTERVAL);
-    onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint.recordCount });
+    reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint.recordCount });
     for (;;) {
       throwIfBackupReadAborted(signal);
       const next = await iterator.next();
@@ -4886,7 +4889,7 @@ export async function restoreProjectBackup(
         }
         seenManifest = true;
         recordsProcessed++;
-        onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
+        reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
         await renewRestoreLeaseIfDue();
         continue;
       }
@@ -5043,7 +5046,7 @@ export async function restoreProjectBackup(
       }
       if (restoreHeartbeatFailure) throw restoreHeartbeatFailure;
       recordsProcessed++;
-      onProgress?.({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
+      reportRestoreProgress({ recordsProcessed, totalRecords, checkpointRecordCount: checkpoint!.recordCount });
       await renewRestoreLeaseIfDue();
     }
     if (activeSession && expectedVersion <= activeSession.currentVersion

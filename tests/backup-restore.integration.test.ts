@@ -31,6 +31,19 @@ test('pausing a restore releases the last committed checkpoint and resumes exact
   assert.equal(repeated.project.id, result.project.id);
 });
 
+test('a progress observer failure does not discard an otherwise valid restore', async () => {
+  const source = await store.createProject('Progress observer failure');
+  await store.createProjectMemoryFact(source.id, {
+    category: 'decision', topic: 'Keep checkpoint', statement: 'Observer errors are isolated.',
+    origin: 'user', status: 'needs-review', evidence: [],
+  });
+  const backup = await store.exportProjectBackup(source.id);
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const result = await store.restoreProjectBackup(backup, () => { throw new Error('UI observer failed'); }, sourceChainHash);
+  assert.equal(result.alreadyImported, false);
+  assert.equal((await store.listProjectMemory(result.project.id))[0]?.topic, 'Keep checkpoint');
+});
+
 test('resume progress reports durable checkpoint count while replaying its prefix', async () => {
   const source = await store.createProject('Checkpoint progress');
   for (const topic of ['One', 'Two', 'Three']) {
