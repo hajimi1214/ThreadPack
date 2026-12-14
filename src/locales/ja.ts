@@ -181,6 +181,7 @@ const ja: Record<TranslationKey, string> = {
   mcpCheckOpenCredentialGuide: '資格情報管理コマンドを開く',
   mcpCheckOpenBackupPath: 'プロジェクトバックアップのパスへ移動', mcpCheckOpenInboxPath: '更新受信箱のパスへ移動',
   mcpCheckCopyCurrentConfiguration: '現在のプロジェクト設定をコピー',
+  mcpCheckReviewConfiguredPaths: '設定済みファイルパスを確認',
   mcpCheckResultReady: '貼り付けたレポート：確認準備完了', mcpCheckResultFailed: '貼り付けたレポート：確認失敗（{code}）',
   mcpCheckResultVersion: 'CLI バージョン：{version}', mcpCheckResultBackup: 'バックアップ状態：有効 · セッション {sessions} 件 · 事実 {facts} 件',
   mcpCheckResultInbox: '更新受信箱：{state} · レコード {records} 件', mcpCheckInboxValid: '有効', mcpCheckInboxAbsent: '未検出',

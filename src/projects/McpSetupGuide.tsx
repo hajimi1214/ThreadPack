@@ -132,6 +132,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [bundlePath, setBundlePath] = useState('');
   const [backupPath, setBackupPath] = useState('');
   const backupPathInput = useRef<HTMLInputElement>(null);
+  const setupFieldsHeading = useRef<HTMLHeadingElement>(null);
   const [inboxPath, setInboxPath] = useState('');
   const inboxPathInput = useRef<HTMLInputElement>(null);
   const [connectionLogPath, setConnectionLogPath] = useState('');
@@ -814,6 +815,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
           {visibleCheckResult.status === 'failed' && visibleCheckResult.code === 'PROJECT_SCOPE_MISMATCH'
             && <button type="button" className="button secondary small" disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}>{t.mcpCheckCopyCurrentConfiguration}</button>}
+          {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'paths'
+            && <button type="button" className="button secondary small" onClick={() => setupFieldsHeading.current?.focus()}>{t.mcpCheckReviewConfiguredPaths}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'backup'
             && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
           {visibleCheckResult.status === 'failed' && mcpCheckRecoveryField(visibleCheckResult.code) === 'inbox'

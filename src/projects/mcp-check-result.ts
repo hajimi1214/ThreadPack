@@ -6,9 +6,10 @@ export function isMcpCheckResultCurrent(resultKey: string | null, currentKey: st
   return resultKey !== null && resultKey === currentKey;
 }
 
-export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | null {
+export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | 'paths' | null {
   if (code === 'INVALID_PROJECT_BACKUP' || code === 'MISSING_BACKUP_ARGUMENT') return 'backup';
   if (code === 'INVALID_UPDATE_INBOX') return 'inbox';
+  if (code === 'FILE_NOT_FOUND' || code === 'FILE_ACCESS_DENIED') return 'paths';
   return null;
 }
 

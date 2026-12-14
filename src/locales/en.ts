@@ -179,6 +179,7 @@ const en = {
   mcpCheckOpenCredentialGuide: 'Open credential management commands',
   mcpCheckOpenBackupPath: 'Go to project backup path', mcpCheckOpenInboxPath: 'Go to update inbox path',
   mcpCheckCopyCurrentConfiguration: 'Copy current project configuration',
+  mcpCheckReviewConfiguredPaths: 'Review configured file paths',
   mcpCheckResultReady: 'Pasted report: ready', mcpCheckResultFailed: 'Pasted report: failed ({code})',
   mcpCheckResultVersion: 'CLI version: {version}', mcpCheckResultBackup: 'Backup status: valid · {sessions} sessions · {facts} facts',
   mcpCheckResultInbox: 'Update inbox: {state} · {records} records', mcpCheckInboxValid: 'valid', mcpCheckInboxAbsent: 'not found',

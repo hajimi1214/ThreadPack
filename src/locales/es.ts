@@ -291,6 +291,7 @@ const es: Record<TranslationKey, string> = {
   mcpCheckOpenCredentialGuide: 'Abrir los comandos de gestión de credenciales',
   mcpCheckOpenBackupPath: 'Ir a la ruta de la copia de seguridad del proyecto', mcpCheckOpenInboxPath: 'Ir a la ruta de la bandeja de actualizaciones',
   mcpCheckCopyCurrentConfiguration: 'Copiar la configuración del proyecto actual',
+  mcpCheckReviewConfiguredPaths: 'Revisar las rutas de archivo configuradas',
   mcpCheckResultReady: 'Informe pegado: listo', mcpCheckResultFailed: 'Informe pegado: fallido ({code})',
   mcpCheckResultVersion: 'Versión de CLI: {version}', mcpCheckResultBackup: 'Estado de la copia: válida · {sessions} sesiones · {facts} hechos',
   mcpCheckResultInbox: 'Bandeja de actualizaciones: {state} · {records} registros', mcpCheckInboxValid: 'válida', mcpCheckInboxAbsent: 'no encontrada',

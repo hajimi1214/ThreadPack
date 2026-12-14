@@ -133,6 +133,7 @@ test('MCP check failures link only to unambiguous configuration fields', () => {
   assert.equal(mcpCheckRecoveryField('INVALID_PROJECT_BACKUP'), 'backup');
   assert.equal(mcpCheckRecoveryField('MISSING_BACKUP_ARGUMENT'), 'backup');
   assert.equal(mcpCheckRecoveryField('INVALID_UPDATE_INBOX'), 'inbox');
-  assert.equal(mcpCheckRecoveryField('FILE_NOT_FOUND'), null);
+  assert.equal(mcpCheckRecoveryField('FILE_NOT_FOUND'), 'paths');
+  assert.equal(mcpCheckRecoveryField('FILE_ACCESS_DENIED'), 'paths');
   assert.equal(mcpCheckRecoveryField('CLIENT_AUTHENTICATION_FAILED'), null);
 });
