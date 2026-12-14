@@ -2556,7 +2556,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       <div><h3>{t.projectRestoreCheckpointTitle}</h3><p>{t.projectRestoreCheckpointDescription}</p></div>
       <ul>{inactiveRestoreCheckpoints.map(checkpoint => <li key={checkpoint.projectId}>
         <strong>{checkpoint.projectName}</strong>
-        <p>{t.projectRestoreCheckpointProgress.replace('{count}', numberFormatter.format(checkpoint.recordCount))}</p>
+        <p>{t.projectRestoreCheckpointProgress.replace('{count}', numberFormatter.format(Math.max(0, checkpoint.recordCount - 1)))}</p>
         <p>{t.projectRestoreCheckpointUntil.replace('{date}', dateFormatter.format(new Date(checkpoint.resumeUntil)))}</p>
         <button className="button secondary small" type="button" disabled={!!busy || !!backupFile || restoreCheckpointBusy
           || restoreCheckpointConfirmation?.projectId === checkpoint.projectId}

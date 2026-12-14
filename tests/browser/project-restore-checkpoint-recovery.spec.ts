@@ -57,7 +57,7 @@ test('discard only a stale inactive restore checkpoint after explicit confirmati
   dialog = await openProjects(page);
   const recovery = dialog.getByRole('region', { name: 'Interrupted backup restores' });
   await expect(recovery.getByText('Interrupted import')).toBeVisible();
-  await expect(recovery).toContainText('Validated records saved so far: 3.');
+  await expect(recovery).toContainText('Validated records saved so far: 2.');
   await expect(recovery.getByText('Active restore')).toHaveCount(0);
 
   const discard = recovery.getByRole('button', { name: 'Discard partial import', exact: true });
