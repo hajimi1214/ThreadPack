@@ -1387,6 +1387,50 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(repeatedClaimIds.size, 10);
 });
 
+test('MCP task release retries are idempotent after the claim is released', async () => {
+  const backupPath = join(folder, 'release-retry-project.jsonl');
+  const inboxPath = join(folder, 'release-retry-inbox.jsonl');
+  const projectId = 'release-retry-project';
+  const content = JSON.stringify({ id: 'release-retry-message', role: 'user', content: 'Resume a task lease release safely.' }) + '\n';
+  const revisionFingerprint = createHash('sha256').update(content).digest('hex');
+  const fact = { id: 'release-retry-task', projectId, category: 'task', topic: 'Release retry',
+    statement: 'Release retry remains idempotent after a lost reply.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+    evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId, createdAt: 1,
+      project: { name: 'Release retry', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'session', data: { id: 'release-retry-session', sessionKey: 'source:generic:release-retry', title: 'Release retry',
+      sourceName: 'release-retry.json', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      fingerprint: revisionFingerprint, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'release-retry-session', version: 1, fingerprint: revisionFingerprint, content,
+      title: 'Release retry', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: 'release-retry.json', createdAt: 1 } },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(fact)).digest('hex'), data: fact },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const request = (arguments_: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'threadpack_project_claim_task', arguments: arguments_ } }) + '\n';
+  const permissions = ['--client-id', 'release-retry-client', '--project-id', projectId, '--allow-task-coordination'];
+  const claim = await runMcpProcess(backupPath, inboxPath,
+    request({ action: 'claim', idempotencyKey: 'claim-once', taskId: fact.id, leaseSeconds: 300 }), permissions);
+  assert.equal(claim.status, 0, claim.stderr);
+  const claimId = (JSON.parse(claim.stdout.trim()) as { result?: { structuredContent?: { claimId: string } } })
+    .result?.structuredContent?.claimId;
+  assert.ok(claimId);
+
+  const releaseRequest = request({ action: 'release', idempotencyKey: 'release-once', claimId });
+  const release = await runMcpProcess(backupPath, inboxPath, releaseRequest, permissions);
+  assert.equal((JSON.parse(release.stdout.trim()) as { result?: { structuredContent?: { status?: string } } })
+    .result?.structuredContent?.status, 'recorded');
+  const retriedRelease = await runMcpProcess(backupPath, inboxPath, releaseRequest, permissions);
+  assert.equal(retriedRelease.status, 0, retriedRelease.stderr);
+  assert.equal((JSON.parse(retriedRelease.stdout.trim()) as { result?: { structuredContent?: { status?: string } } })
+    .result?.structuredContent?.status, 'already-recorded', retriedRelease.stdout + retriedRelease.stderr);
+  assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, 2);
+});
+
 test('MCP refuses to append collaboration events from a stale backup snapshot', async () => {
   const backupPath = join(folder, 'stale-collaboration-backup.jsonl');
   const inboxPath = join(folder, 'stale-collaboration-inbox.jsonl');

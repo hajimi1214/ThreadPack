@@ -109,6 +109,8 @@ This is a stale-snapshot guard at the inbox write boundary, not a cross-file tra
 
 When a client retries an already-appended candidate with the same idempotency key, MCP now reports the matching review status recorded in the selected backup snapshot. If that snapshot has no update-audit row yet, the response says so and directs the client to refresh the backup; it does not imply that inbox append means user review or live synchronization. A focused serial subprocess regression verifies both the missing-audit and pending-audit cases without duplicating the inbox entry. The targeted regression passes **1/1**; the broader MCP retry/concurrency test did not complete because a concurrent Windows client-registry ACL check exceeded its 5-second limit. Browser and real-client behavior remain **NOT VERIFIED**.
 
+Task release requests now allow the inbox idempotency check to recognize an exact retry even after that release has become the latest claim event. This lets a client recover the original `already-recorded` response after losing the first reply without appending another event. A focused serial MCP subprocess regression claims, releases and retries the same release request; it passes **1/1**. Browser and real-client behavior remain **NOT VERIFIED**.
+
 ## Next-stage entry
 
 Stage 6 can build on the documented local permission boundary by adding client setup, health checks, capability diagnostics and clearer per-client configuration. It must preserve the read-only default and must not describe a configured label as external authentication. Actual platform support will require authorized real-client verification.

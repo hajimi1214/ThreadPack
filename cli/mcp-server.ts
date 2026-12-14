@@ -1018,7 +1018,7 @@ async function claimProjectTask(context: BackupContext, backupPath: string, path
     || action !== 'release' && (task.status !== 'confirmed' || task.conflictsWith.length || task.taskState === 'done' || task.taskState === 'blocked')
     || action !== 'release' && (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 60 || leaseSeconds > 900)
     || action === 'claim' && (!taskId || requestedClaimId)
-    || action !== 'claim' && (!requestedClaimId || !currentClaim || currentClaim.client !== client || currentClaim.action === 'released')) {
+    || action !== 'claim' && (!requestedClaimId || !currentClaim || currentClaim.client !== client)) {
     throw error('The task claim request is invalid or unauthorized.');
   }
   const createdAt = Date.now();
