@@ -13,10 +13,17 @@ test('pausing a restore releases the last committed checkpoint and resumes exact
   const backup = await store.exportProjectBackup(source.id);
   const { sourceChainHash } = await store.preflightProjectBackup(backup);
   const pause = new AbortController();
+  let pausedProgress: { checkpointRecordCount: number; checkpointTotalRecords: number } | undefined;
   await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    pausedProgress = progress;
     if (progress.recordsProcessed === 2) pause.abort();
   }, sourceChainHash, pause.signal), error => error === pause.signal.reason);
 
+  assert.deepEqual(pausedProgress && {
+    checkpointRecordCount: pausedProgress.checkpointRecordCount,
+    checkpointTotalRecords: pausedProgress.checkpointTotalRecords,
+  }, { checkpointRecordCount: 1, checkpointTotalRecords: 2 },
+  'the header, migration receipt, and manifest are excluded from durable data progress');
   const checkpoint = (await store.listInactiveProjectRestoreCheckpoints()).find(item => item.sourceChainHash === sourceChainHash);
   assert.equal(checkpoint?.recordCount, 2);
   assert.ok(!(await store.listProjects()).some(item => item.id === checkpoint.projectId));
