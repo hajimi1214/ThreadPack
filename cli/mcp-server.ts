@@ -1072,6 +1072,17 @@ function projectUpdateProposalId(projectId: string, client: string, idempotencyK
   return `mcp-${fingerprint([projectId, client, idempotencyKey]).slice(0, 40)}`;
 }
 
+export function deriveTaskClaimSnapshot(latest: ProjectTaskClaimEvent | undefined, task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+  const claimStatusAtSnapshot = !latest ? 'unknown'
+    : latest.action === 'released' ? 'released'
+      : (latest.expiresAt ?? 0) <= now ? 'expired'
+        : !task || task.status !== 'confirmed' || task.conflictsWith.length
+          || task.taskState === 'done' || task.taskState === 'blocked' ? 'task-ineligible' : 'active';
+  return { claimStatusAtSnapshot,
+    ...(latest ? { effectiveActionAtSnapshot: latest.action,
+      ...(latest.action !== 'released' ? { leaseExpiresAtAtSnapshot: latest.expiresAt, leaseSecondsAtSnapshot: latest.leaseSeconds } : {}) } : {}) };
+}
+
 async function projectUpdateSubmissionStatus(context: BackupContext, path: string, idempotencyKey: string,
   client: string): Promise<Record<string, unknown>> {
   if (!context.projectId || !idempotencyKey || idempotencyKey.length > 200 || !client || client.length > 200) {
@@ -1118,15 +1129,9 @@ async function projectTaskClaimStatus(context: BackupContext, path: string, idem
   const events = [...context.claims, ...parseInboxClaims(records, context.projectId)];
   const latest = latestTaskClaims(events).get(requestedEvent.claimId);
   const task = context.facts.find(fact => fact.id === requestedEvent.taskId && fact.category === 'task');
-  const claimStatusAtSnapshot = !latest ? 'unknown'
-    : latest.action === 'released' ? 'released'
-      : (latest.expiresAt ?? 0) <= Date.now() ? 'expired'
-        : !task || task.status !== 'confirmed' || task.conflictsWith.length
-          || task.taskState === 'done' || task.taskState === 'blocked' ? 'task-ineligible' : 'active';
   return { eventId, claimId: requestedEvent.claimId, taskId: requestedEvent.taskId, action: requestedEvent.action,
-    submissionState: inboxClaim ? projectEvent ? 'in-inbox-and-project' : 'in-inbox' : 'in-project', claimStatusAtSnapshot,
-    ...(latest ? { effectiveActionAtSnapshot: latest.action,
-      ...(latest.action !== 'released' ? { leaseExpiresAtAtSnapshot: latest.expiresAt, leaseSecondsAtSnapshot: latest.leaseSeconds } : {}) } : {}) };
+    submissionState: inboxClaim ? projectEvent ? 'in-inbox-and-project' : 'in-inbox' : 'in-project',
+    ...deriveTaskClaimSnapshot(latest, task, Date.now()) };
 }
 
 async function submitProjectUpdate(context: BackupContext, backupPath: string, path: string,
