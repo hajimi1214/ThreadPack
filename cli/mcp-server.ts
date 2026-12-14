@@ -1043,8 +1043,18 @@ async function claimProjectTask(context: BackupContext, backupPath: string, path
       validateTaskClaimTransition(parseTaskClaimEvent(event, context.projectId), events, event.createdAt);
     });
   const stored = isRecord(result.existing.event) ? result.existing.event : event;
+  const statusEvents = result.created
+    ? [...priorEvents, parseTaskClaimEvent(stored, context.projectId)]
+    : [...context.claims, ...parseInboxClaims(await readInboxForProject(path, context.projectId), context.projectId)];
+  const latestForClaim = latestTaskClaims(statusEvents).get(claimId);
+  const currentTask = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
+  const claimStatusAtSnapshot = !latestForClaim ? 'unknown'
+    : latestForClaim.action === 'released' ? 'released'
+      : (latestForClaim.expiresAt ?? 0) <= Date.now() ? 'expired'
+        : !currentTask || currentTask.status !== 'confirmed' || currentTask.conflictsWith.length
+          || currentTask.taskState === 'done' || currentTask.taskState === 'blocked' ? 'task-ineligible' : 'active';
   return { claimId, taskId: resolvedTaskId, action: stored.action, status: result.created ? 'recorded' : 'already-recorded',
-    clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration',
+    claimStatusAtSnapshot, clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration',
     ...(typeof stored.expiresAt === 'number' ? { expiresAt: stored.expiresAt } : {}) };
 }
 
@@ -1428,7 +1438,11 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             }
             const context = await loadScopedBackup(parsed.values.backup as string, policy);
             const claim = await claimProjectTask(context, backupPath, inboxPath, args, policy.clientId);
-            process.stdout.write(response(request.id, { content: [{ type: 'text', text: 'Task claim request recorded in the shared inbox. It is a temporary coordination lease and does not verify work.' }],
+            const claimStatus = typeof claim.claimStatusAtSnapshot === 'string' ? claim.claimStatusAtSnapshot : 'unknown';
+            const claimText = claim.status === 'already-recorded'
+              ? `This idempotent task-claim request was already recorded. The selected project and inbox snapshot shows the claim as ${claimStatus}. It is a temporary coordination lease and does not verify work.`
+              : `Task claim request recorded in the shared inbox. The selected project and inbox snapshot shows the claim as ${claimStatus}. It is a temporary coordination lease and does not verify work.`;
+            process.stdout.write(response(request.id, { content: [{ type: 'text', text: claimText }],
               structuredContent: { ...claim, localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
                 localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
             return;

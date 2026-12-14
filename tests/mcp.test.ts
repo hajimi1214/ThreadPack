@@ -1387,7 +1387,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(repeatedClaimIds.size, 10);
 });
 
-test('MCP task release retries are idempotent after the claim is released', async () => {
+test('MCP task retries report the current claim state after release', async () => {
   const backupPath = join(folder, 'release-retry-project.jsonl');
   const inboxPath = join(folder, 'release-retry-inbox.jsonl');
   const projectId = 'release-retry-project';
@@ -1413,8 +1413,8 @@ test('MCP task release retries are idempotent after the claim is released', asyn
   const request = (arguments_: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
     params: { name: 'threadpack_project_claim_task', arguments: arguments_ } }) + '\n';
   const permissions = ['--client-id', 'release-retry-client', '--project-id', projectId, '--allow-task-coordination'];
-  const claim = await runMcpProcess(backupPath, inboxPath,
-    request({ action: 'claim', idempotencyKey: 'claim-once', taskId: fact.id, leaseSeconds: 300 }), permissions);
+  const claimRequest = request({ action: 'claim', idempotencyKey: 'claim-once', taskId: fact.id, leaseSeconds: 300 });
+  const claim = await runMcpProcess(backupPath, inboxPath, claimRequest, permissions);
   assert.equal(claim.status, 0, claim.stderr);
   const claimId = (JSON.parse(claim.stdout.trim()) as { result?: { structuredContent?: { claimId: string } } })
     .result?.structuredContent?.claimId;
@@ -1428,6 +1428,16 @@ test('MCP task release retries are idempotent after the claim is released', asyn
   assert.equal(retriedRelease.status, 0, retriedRelease.stderr);
   assert.equal((JSON.parse(retriedRelease.stdout.trim()) as { result?: { structuredContent?: { status?: string } } })
     .result?.structuredContent?.status, 'already-recorded', retriedRelease.stdout + retriedRelease.stderr);
+
+  const retriedClaim = await runMcpProcess(backupPath, inboxPath, claimRequest, permissions);
+  assert.equal(retriedClaim.status, 0, retriedClaim.stderr);
+  const retriedClaimResult = JSON.parse(retriedClaim.stdout.trim()) as {
+    result?: { structuredContent?: { status?: string; action?: string; claimStatusAtSnapshot?: string }; content?: { text: string }[] };
+  };
+  assert.equal(retriedClaimResult.result?.structuredContent?.status, 'already-recorded');
+  assert.equal(retriedClaimResult.result?.structuredContent?.action, 'claimed');
+  assert.equal(retriedClaimResult.result?.structuredContent?.claimStatusAtSnapshot, 'released');
+  assert.match(retriedClaimResult.result?.content?.[0]?.text ?? '', /claim as released/);
   assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, 2);
 });
 
