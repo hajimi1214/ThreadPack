@@ -23,15 +23,38 @@ test('task claim history restores recent keys and effective leases for the confi
     [task], client, 2, 30) as {
     submissions: { action: string; idempotencyKey: string; claimStatusAtSnapshot: string; effectiveActionAtSnapshot?: string;
       leaseExpiresAtAtSnapshot?: number }[];
-    totalCount: number; hasMore: boolean;
+    totalCount: number; offset: number; hasMore: boolean; nextOffset?: number; historySnapshot: string;
   };
   assert.equal(limited.totalCount, 4);
+  assert.equal(limited.offset, 0);
   assert.equal(limited.hasMore, true);
+  assert.equal(limited.nextOffset, 2);
   assert.deepEqual(limited.submissions.map(row => [row.action, row.idempotencyKey, row.claimStatusAtSnapshot]), [
     ['released', 'release-key', 'released'], ['renewed', 'renew-key', 'active'],
   ]);
   assert.equal('leaseExpiresAtAtSnapshot' in (limited.submissions[0] ?? {}), false);
   assert.equal(limited.submissions[1]?.effectiveActionAtSnapshot, 'renewed');
+
+  const olderPage = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim], [initial, renewal, secondClaim, release, foreign],
+    [task], client, 2, 30, limited.nextOffset!, limited.historySnapshot) as {
+    submissions: { action: string; idempotencyKey: string }[]; offset: number; hasMore: boolean; nextOffset?: number;
+  };
+  assert.equal(olderPage.offset, 2);
+  assert.equal(olderPage.hasMore, false);
+  assert.equal(olderPage.nextOffset, undefined);
+  assert.deepEqual(olderPage.submissions.map(({ action, idempotencyKey }) => [action, idempotencyKey]), [
+    ['claimed', 'second-claim-key'], ['claimed', 'claim-key'],
+  ]);
+
+  const newerClaim = event('claim-event-6', 'claim-3', 'claimed', 'new-claim-key', 40);
+  const changedPage = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim],
+    [initial, renewal, secondClaim, release, foreign, newerClaim], [task], client, 2, 30,
+    olderPage.offset, limited.historySnapshot) as {
+    submissions: { idempotencyKey: string }[]; offset: number; historySnapshotChanged?: boolean;
+  };
+  assert.equal(changedPage.historySnapshotChanged, true);
+  assert.equal(changedPage.offset, 0);
+  assert.equal(changedPage.submissions[0]?.idempotencyKey, 'new-claim-key');
 
   const all = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim], [initial, renewal, secondClaim, release, foreign],
     [task], client, 50, 30) as { submissions: Record<string, unknown>[]; trustBoundary: string };

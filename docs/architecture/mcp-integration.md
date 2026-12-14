@@ -26,11 +26,11 @@ Context 的 `budget` 约束最终 `content[0].text` 的 UTF-16 字符数，默�
 
 MCP 候选更新通路写入单独 inbox，并由用户审核后才可能影响正式项目记录。运行中已认证的主体可提交候选，但共享 inbox 中的历史客户端标签和任务认领仍不具备离线密码学签名，默认继续作为未验证协调元数据展示。精确项目 ID 会在每次读取或写入前与备份项目 ID 比较。用户仍须通过操作系统文件权限保护共享备份、凭据注册表和 inbox。此机制不提供远程授权。
 
-拥有候选更新权限的客户端可调用 `threadpack_project_update_history`，在本地恢复时列出该配置客户端与项目在选定 inbox/备份快照中最近的最多 50 条提交元数据；默认返回最近 20 条。结果只包含提案 ID、幂等键、时间、类别、主题以及 inbox/审核快照状态，不返回候选正文。丢失单个幂等键时可先查询该列表，再用 `threadpack_project_update_status` 读取具体状态。列表不修复文件、不提供 live presence，所有提案元数据都仍是未可信项目数据；这是本地配置主体范围，不是外部平台身份认证。
+拥有候选更新权限的客户端可调用 `threadpack_project_update_history`，在本地恢复时查看该配置客户端与项目在选定 inbox/备份快照中的提交元数据；默认每页 20 条，最多 50 条，可用 `offset`/`nextOffset` 继续翻页。后续请求应传回 `historySnapshot`；若所选数据在翻页间变化，响应会标记 `historySnapshotChanged` 并从第一页重新开始。结果只包含提案 ID、幂等键、时间、类别、主题以及 inbox/审核快照状态，不返回候选正文。丢失单个幂等键时可先查询该列表，再用 `threadpack_project_update_status` 读取具体状态。列表不修复文件、不提供 live presence，所有提案元数据都仍是未可信项目数据；这是本地配置主体范围，不是外部平台身份认证。
 
 任务认领是有到期时间的协作租约，不是任务进度或身份认证。项目库按事件历史、租约期限和任务当前状态分别显示 active、released、expired、superseded 或 task-ineligible。后续续租会取代较早事件的当前状态；任务目前因未确认、冲突、完成或受阻而不可认领时，保留的租约仍需原客户端释放或等待到期。浏览器 Context/MCP Tasks 只暴露当前可用于协作的 claim；共享 inbox 的释放事件在浏览器导入该 inbox 后才会进入项目备份。
 
-拥有任务协调权限的客户端可调用 `threadpack_project_claim_history`，恢复该配置客户端和项目最近最多 50 条认领、续租和释放操作（默认 20）。该只读查询合并所选备份与 inbox 事件，返回幂等键、任务/认领 ID、操作和快照有效租约状态；租约是否到期按查询时刻计算。无幂等键时可先查历史，再用 `threadpack_project_claim_status` 查询单个操作。历史客户端标签未签名，结果不是实时在线状态或工作证明。
+拥有任务协调权限的客户端可调用 `threadpack_project_claim_history`，恢复该配置客户端和项目的认领、续租和释放操作；默认每页 20 条，最多 50 条，可用 `offset`/`nextOffset` 继续翻页。后续请求应传回 `historySnapshot`；若所选数据在翻页间变化，响应会标记 `historySnapshotChanged` 并从第一页重新开始。该只读查询合并所选备份与 inbox 事件，返回幂等键、任务/认领 ID、操作和快照有效租约状态；租约是否到期按查询时刻计算。无幂等键时可先查历史，再用 `threadpack_project_claim_status` 查询单个操作。历史客户端标签未签名，结果不是实时在线状态或工作证明。
 
 ## 验证状态
 

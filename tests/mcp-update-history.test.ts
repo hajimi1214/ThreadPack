@@ -22,13 +22,34 @@ test('update history merges snapshot and inbox metadata, returns recent lost key
 
   const limited = deriveMcpUpdateHistory(projectId, 100, audit, proposals, client, 2) as {
     submissions: { proposalId: string; idempotencyKey: string; submissionState: string; reviewStatusAtSnapshot: string }[];
-    totalCount: number; hasMore: boolean;
+    totalCount: number; offset: number; hasMore: boolean; nextOffset?: number; historySnapshot: string;
   };
   assert.equal(limited.totalCount, 3);
+  assert.equal(limited.offset, 0);
   assert.equal(limited.hasMore, true);
+  assert.equal(limited.nextOffset, 2);
   assert.deepEqual(limited.submissions.map(({ proposalId, idempotencyKey }) => [proposalId, idempotencyKey]), [
     ['backup-only-proposal', 'backup-only-key'], ['pending-proposal', 'pending-key'],
   ]);
+
+  const olderPage = deriveMcpUpdateHistory(projectId, 100, audit, proposals, client, 2, limited.nextOffset!, limited.historySnapshot) as {
+    submissions: { proposalId: string; idempotencyKey: string }[]; offset: number; hasMore: boolean; nextOffset?: number;
+  };
+  assert.equal(olderPage.offset, 2);
+  assert.equal(olderPage.hasMore, false);
+  assert.equal(olderPage.nextOffset, undefined);
+  assert.deepEqual(olderPage.submissions.map(({ proposalId, idempotencyKey }) => [proposalId, idempotencyKey]), [
+    ['accepted-proposal', 'accepted-key'],
+  ]);
+
+  const changedPage = deriveMcpUpdateHistory(projectId, 100, audit,
+    [...proposals, { id: 'new-proposal', projectId, client, idempotencyKey: 'new-key', createdAt: 40 }],
+    client, 2, olderPage.offset, limited.historySnapshot) as {
+    submissions: { proposalId: string }[]; offset: number; historySnapshotChanged?: boolean;
+  };
+  assert.equal(changedPage.historySnapshotChanged, true);
+  assert.equal(changedPage.offset, 0);
+  assert.equal(changedPage.submissions[0]?.proposalId, 'new-proposal');
 
   const all = deriveMcpUpdateHistory(projectId, 100, audit, proposals, client, 50) as {
     submissions: { proposalId: string; submissionState: string; reviewStatusAtSnapshot: string }[];
