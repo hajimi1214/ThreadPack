@@ -119,6 +119,8 @@ After reconnecting, a candidate submitter can now query `threadpack_project_upda
 
 Task-claim recovery now includes the latest effective lease action, expiry time and lease duration from the selected project and inbox snapshot. A reconnecting client can determine whether to continue, renew or yield the task without guessing from the original claim reply. These fields describe only snapshot state, not live presence. A focused subprocess regression was added; its Windows client-registry ACL check has not yet been verified successfully. Browser and real-client handoff remain **NOT VERIFIED**.
 
+When a candidate is rejected while its submitting client is disconnected, that same client can now recover the user's bounded rejection note with `threadpack_project_update_status`. The note is validated against the rejected audit state, returned only for the configured client/project/idempotency key, and labeled untrusted project data in the MCP text response. It is read from the selected backup snapshot, not from a live service. The focused subprocess regression passes **1/1**. Browser and real-client reconnect behavior remain **NOT VERIFIED**.
+
 ## Next-stage entry
 
 Stage 6 can build on the documented local permission boundary by adding client setup, health checks, capability diagnostics and clearer per-client configuration. It must preserve the read-only default and must not describe a configured label as external authentication. Actual platform support will require authorized real-client verification.
