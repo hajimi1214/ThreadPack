@@ -287,6 +287,7 @@ const es: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'Pegar resultado de la comprobación local (JSON)', mcpCheckResultPlaceholder: 'Pega el JSON generado por threadpack mcp --check',
   mcpCheckReviewResult: 'Ver resultado', mcpCheckClearResult: 'Borrar', mcpCheckResultPrivacy: 'Se procesa solo en esta pestaña. El texto pegado no se guarda; el informe no está autenticado y se omiten los campos sensibles.',
   mcpCheckResultInvalid: 'No es un resultado compatible de ThreadPack. Pega el JSON completo e inténtalo de nuevo.',
+  mcpCheckResultStale: 'La configuración MCP cambió y se borró el resultado anterior. Vuelve a ejecutar la comprobación y pega el nuevo resultado.',
   mcpCheckResultReady: 'Informe pegado: listo', mcpCheckResultFailed: 'Informe pegado: fallido ({code})',
   mcpCheckResultVersion: 'Versión de CLI: {version}', mcpCheckResultBackup: 'Estado de la copia: válida · {sessions} sesiones · {facts} hechos',
   mcpCheckResultInbox: 'Bandeja de actualizaciones: {state} · {records} registros', mcpCheckInboxValid: 'válida', mcpCheckInboxAbsent: 'no encontrada',

@@ -146,6 +146,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkResult, setCheckResult] = useState<McpCheckResult | null>(null);
   const [checkResultKey, setCheckResultKey] = useState<string | null>(null);
   const [checkResultInvalid, setCheckResultInvalid] = useState(false);
+  const [checkResultStale, setCheckResultStale] = useState(false);
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
@@ -210,6 +211,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const checkCopyContext = JSON.stringify([projectId, ready, checkShell, checkCommand.shellText, checkCommand.argvJson]);
   const checkResultContext = mcpCheckConfigurationKey(projectId, configuration, checkShell);
   const visibleCheckResult = isMcpCheckResultCurrent(checkResultKey, checkResultContext) ? checkResult : null;
+  const previousCheckResultContext = useRef(checkResultContext);
   const checkCopyContextRef = useRef(checkCopyContext);
   checkCopyContextRef.current = checkCopyContext;
   const registryHost = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -288,8 +290,12 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setCheckCopyState('idle');
   }, [checkCopyContext]);
   useEffect(() => {
+    if (previousCheckResultContext.current === checkResultContext) return;
+    previousCheckResultContext.current = checkResultContext;
+    setCheckResultStale(!!checkResult || !!checkResultText.trim());
     setCheckResult(null);
     setCheckResultKey(null);
+    setCheckResultStale(false);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }, [checkResultContext]);
@@ -587,11 +593,13 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     if (!result) {
       setCheckResult(null);
       setCheckResultKey(null);
+      setCheckResultStale(false);
       setCheckResultInvalid(true);
       return;
     }
     setCheckResult(result);
     setCheckResultKey(checkResultContext);
+    setCheckResultStale(false);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }
@@ -599,6 +607,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   function clearCheckResult() {
     setCheckResult(null);
     setCheckResultKey(null);
+    setCheckResultStale(false);
     setCheckResultText('');
     setCheckResultInvalid(false);
   }
@@ -788,13 +797,14 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {checkCopyState === 'error' && <p className="mcp-setup-note" role="alert">{t.copyFailed}</p>}
         <label className="mcp-setup-output-label"><span>{t.mcpCheckResultLabel}</span><textarea aria-label={t.mcpCheckResultLabel}
           maxLength={64 * 1024}
-          value={checkResultText} onChange={event => { setCheckResultText(event.target.value); setCheckResult(null); setCheckResultInvalid(false); }}
+          value={checkResultText} onChange={event => { setCheckResultText(event.target.value); setCheckResult(null); setCheckResultKey(null); setCheckResultStale(false); setCheckResultInvalid(false); }}
           placeholder={t.mcpCheckResultPlaceholder} rows={6} /></label>
         <div className="mcp-check-result-actions">
           <button className="button secondary small" type="button" disabled={!checkResultText.trim()} onClick={reviewCheckResult}>{t.mcpCheckReviewResult}</button>
           <button className="button secondary small" type="button" disabled={!visibleCheckResult && !checkResultText} onClick={clearCheckResult}>{t.mcpCheckClearResult}</button>
         </div>
         <p className="mcp-setup-note">{t.mcpCheckResultPrivacy}</p>
+        {checkResultStale && <p className="mcp-setup-note" role="status">{t.mcpCheckResultStale}</p>}
         {checkResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
         {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
