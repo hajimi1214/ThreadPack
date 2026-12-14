@@ -793,9 +793,13 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
               .replace('{records}', String(checkResult.inboxRecords))}</p>
             <p>{t.mcpCheckResultAccess.replace('{candidates}', checkResult.candidateUpdates ? t.on : t.off)
               .replace('{tasks}', checkResult.taskCoordination ? t.on : t.off)}</p>
+            <p>{t.mcpCheckLocalPrincipal.replace('{status}', t[checkResult.localPrincipalStatus === 'authenticated'
+              ? 'mcpCheckPrincipalAuthenticated' : checkResult.localPrincipalStatus === 'not-configured'
+                ? 'mcpCheckPrincipalNotConfigured' : 'mcpCheckPrincipalNotReported'])}</p>
             <p>{t.mcpCheckResultTools} {checkResult.tools.length ? checkResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
           </>}
           <p>{t.mcpCheckResultNotConnected}</p>
+          <p>{t.mcpCheckLocalIdentityBoundary}</p>
         </div>}
       </section>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.mcpSetupManualCopyHint : t.mcpSetupCopy}</button>

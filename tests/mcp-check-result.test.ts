@@ -8,14 +8,14 @@ test('MCP local check result projects only bounded safe fields', () => {
     projectId: 'private-project-id', snapshotCreatedAt: 1710000000000,
     backup: { valid: true, bytes: 4000, sessions: 3, facts: 4 },
     inbox: { state: 'valid', explicitlyConfigured: true, bytes: 20, records: 2 },
-    access: { clientLabel: 'private-client', clientIdentityVerified: false, localClientPrincipalId: 'private-id',
+    access: { clientLabel: 'private-client', clientIdentityVerified: false, localClientPrincipalAuthenticated: true, localClientPrincipalId: 'private-id',
       candidateUpdates: true, taskCoordination: false },
     connectionLog: { path: 'C:\\private\\log.jsonl' },
     tools: ['threadpack_project_context', 'threadpack_project_submit_update', 'unknown_tool'],
   }));
   assert.deepEqual(parsed, {
     status: 'ready', serverVersion: '1.7.1', sessions: 3, facts: 4, inboxState: 'valid', inboxRecords: 2,
-    candidateUpdates: true, taskCoordination: false,
+    candidateUpdates: true, taskCoordination: false, localPrincipalStatus: 'authenticated',
     tools: ['threadpack_project_context', 'threadpack_project_submit_update'],
   });
   assert.ok(!JSON.stringify(parsed).includes('private'));
@@ -67,7 +67,19 @@ test('MCP local ready check accepts zero counts and never reports an external co
   assert.deepEqual(parsed, {
     status: 'ready', serverVersion: null, sessions: 0, facts: 0, inboxState: 'absent', inboxRecords: 0,
     candidateUpdates: false, taskCoordination: false, tools: [],
+    localPrincipalStatus: 'not-reported',
   });
+});
+
+test('MCP check reports local principal authentication without exposing the principal ID', () => {
+  const parsed = parseMcpCheckResult(JSON.stringify({
+    status: 'ready', transport: 'stdio', backup: { valid: true, sessions: 0, facts: 0 },
+    inbox: { state: 'absent', records: 0 },
+    access: { candidateUpdates: false, taskCoordination: false, localClientPrincipalAuthenticated: false, localClientPrincipalId: 'hidden-id' },
+    tools: [],
+  }));
+  assert.equal(parsed?.status === 'ready' ? parsed.localPrincipalStatus : null, 'not-configured');
+  assert.ok(!JSON.stringify(parsed).includes('hidden-id'));
 });
 
 test('MCP check parser accepts the documented maximum result count', () => {

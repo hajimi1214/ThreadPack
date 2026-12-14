@@ -55,7 +55,8 @@ test('MCP check guidance is present in all supported locales', () => {
     'mcpCheckResultInbox', 'mcpCheckInboxValid', 'mcpCheckInboxAbsent', 'mcpCheckResultAccess', 'mcpCheckResultTools', 'mcpCheckNoKnownTools',
     'mcpCheckResultNotConnected', 'mcpCheckFailureFileNotFound', 'mcpCheckFailureFileAccessDenied', 'mcpCheckFailureProjectScope',
     'mcpCheckFailureClientAuthentication', 'mcpCheckFailureUpdateInbox', 'mcpCheckFailureProjectBackup', 'mcpCheckFailureMissingBackup',
-    'mcpCheckFailureGeneric', 'mcpSetupCommandMode', 'mcpSetupCommandModePath',
+    'mcpCheckFailureGeneric', 'mcpCheckLocalPrincipal', 'mcpCheckPrincipalAuthenticated', 'mcpCheckPrincipalNotConfigured',
+    'mcpCheckPrincipalNotReported', 'mcpCheckLocalIdentityBoundary', 'mcpSetupCommandMode', 'mcpSetupCommandModePath',
     'mcpSetupCommandModeBundle', 'mcpSetupNodeCommand', 'mcpSetupBundlePath', 'mcpSetupBundlePathPlaceholder',
     'mcpSetupBundleHint', 'mcpSetupDownloadRelease'] as const;
   for (const language of SUPPORTED_LANGUAGES) {
