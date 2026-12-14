@@ -309,7 +309,7 @@ const ja: Record<TranslationKey, string> = {
   projectBackupPreflightUnsupportedVersion: 'このバックアップは新しいバージョンの ThreadPack で作成されています。復元する前に ThreadPack を更新してください。', projectBackupPreflightRetry: '再スキャン',
   projectBackupPause: '復元を一時停止', projectBackupPausing: '復元を一時停止しています…',
   projectBackupPaused: '復元を一時停止しました。チェックポイントには全 {total} 件中 {processed} 件が安全に保存されています。元のバックアップを保管し、同じファイルを選択して再開してください。', projectBackupResume: '復元を再開',
-  projectBackupRestoreProgress: '{total} 件中 {processed} 件のレコードを検証しました。', projectBackupRestoreFinalizing: 'レコードのスキャンが完了しました。検証と保存を完了しています…',
+  projectBackupRestoreProgress: '{total} 件中 {processed} 件のレコードを検証しました。', projectBackupRestoreWaitingForOtherTab: '別のタブでこのバックアップを復元中です。リースが終了するまで待機しています…', projectBackupRestoreStopWaiting: '待機を停止', projectBackupRestoreWaitCancelled: '待機を停止しました。別のタブの復元には影響しません。このファイルは後で再試行できます。', projectBackupRestoreFinalizing: 'レコードのスキャンが完了しました。検証と保存を完了しています…',
   projectPersistenceRequest: '永続ストレージをリクエスト',
   projectPersistenceRequesting: '永続ストレージをリクエスト中…',
   projectPersistenceScope: 'このリクエストは、このブラウザーでこのサイトが保存するすべての ThreadPack プロジェクトに適用されます。',

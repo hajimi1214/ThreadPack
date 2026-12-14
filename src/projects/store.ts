@@ -117,6 +117,7 @@ export interface ProjectBackupRestoreProgress {
   totalRecords: number;
   checkpointRecordCount: number;
   checkpointTotalRecords: number;
+  waitingForOtherRestore?: boolean;
 }
 
 export interface SharedProjectFileHandle extends FileSystemFileHandle {
@@ -4826,6 +4827,7 @@ export async function restoreProjectBackup(
       - (header.version === PROJECT_BACKUP_VERSION ? 1 : 0);
     await cleanAbandonedRestores();
     let acquired: AcquiredRestoreStage;
+    let waitingForOtherRestore = false;
     const restoreWaitDeadline = performance.now() + 5 * 60 * 1000;
     let restoreWaitDelay = 100;
     for (;;) {
@@ -4837,6 +4839,11 @@ export async function restoreProjectBackup(
         break;
       } catch (error) {
         if (!(error instanceof RestoreAlreadyActiveError)) throw error;
+        if (!waitingForOtherRestore) {
+          waitingForOtherRestore = true;
+          reportRestoreProgress({ recordsProcessed: 1, totalRecords, checkpointRecordCount: 0,
+            checkpointTotalRecords, waitingForOtherRestore: true });
+        }
         const completedImport = await completedImportForSourceFingerprint(expectedSourceChainHash);
         throwIfBackupReadAborted(signal);
         if (completedImport) {

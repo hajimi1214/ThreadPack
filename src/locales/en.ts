@@ -307,7 +307,7 @@ const en = {
   projectBackupPreflightUnsupportedVersion: 'This backup was created by a newer version of ThreadPack. Update ThreadPack before restoring it.', projectBackupPreflightRetry: 'Retry scan',
   projectBackupPause: 'Pause restore', projectBackupPausing: 'Pausing restore…',
   projectBackupPaused: 'Restore paused with {processed} of {total} records safely saved at its checkpoint. Keep the original backup and select the same file to resume.', projectBackupResume: 'Resume restore',
-  projectBackupRestoreProgress: 'Validated {processed} of {total} records.', projectBackupRestoreFinalizing: 'All records are scanned. Finishing validation and saving…',
+  projectBackupRestoreProgress: 'Validated {processed} of {total} records.', projectBackupRestoreWaitingForOtherTab: 'Another tab is restoring this backup. Waiting for its lease to finish…', projectBackupRestoreStopWaiting: 'Stop waiting', projectBackupRestoreWaitCancelled: 'Stopped waiting. The other tab’s restore is unchanged; you can retry this file.', projectBackupRestoreFinalizing: 'All records are scanned. Finishing validation and saving…',
   projectPersistenceRequest: 'Request persistent storage',
   projectPersistenceRequesting: 'Requesting storage persistence…',
   projectPersistenceScope: 'This request applies to all ThreadPack projects stored by this site in this browser.',

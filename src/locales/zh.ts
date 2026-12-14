@@ -306,7 +306,7 @@ const zh: Record<TranslationKey, string> = {
   projectBackupPreflightUnsupportedVersion: '此备份由较新版本的 ThreadPack 创建。请先更新 ThreadPack，再恢复备份。', projectBackupPreflightRetry: '重新扫描',
   projectBackupPause: '暂停恢复', projectBackupPausing: '正在暂停恢复…',
   projectBackupPaused: '恢复已暂停；检查点已安全保存 {total} 条记录中的 {processed} 条。请保留原始备份，稍后选择同一文件继续。', projectBackupResume: '继续恢复',
-  projectBackupRestoreProgress: '已校验 {processed}/{total} 条记录。', projectBackupRestoreFinalizing: '记录已扫描完毕，正在完成校验并保存…',
+  projectBackupRestoreProgress: '已校验 {processed}/{total} 条记录。', projectBackupRestoreWaitingForOtherTab: '另一个标签页正在恢复此备份，正在等待其租约结束…', projectBackupRestoreStopWaiting: '停止等待', projectBackupRestoreWaitCancelled: '已停止等待；不会影响另一个标签页的恢复，你可以稍后重试此文件。', projectBackupRestoreFinalizing: '记录已扫描完毕，正在完成校验并保存…',
   projectPersistenceRequest: '请求持久存储',
   projectPersistenceRequesting: '正在请求持久存储…',
   projectPersistenceScope: '此请求适用于此站点在当前浏览器中存储的全部 ThreadPack 项目。',

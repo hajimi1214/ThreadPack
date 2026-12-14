@@ -419,7 +419,7 @@ const es: Record<TranslationKey, string> = {
   projectBackupPreflightUnsupportedVersion: 'Esta copia de seguridad se creó con una versión más reciente de ThreadPack. Actualiza ThreadPack antes de restaurarla.', projectBackupPreflightRetry: 'Reintentar análisis',
   projectBackupPause: 'Pausar la restauración', projectBackupPausing: 'Pausando la restauración…',
   projectBackupPaused: 'Restauración en pausa con {processed} de {total} registros guardados de forma segura en el punto de control. Conserva la copia original y selecciona el mismo archivo para reanudar.', projectBackupResume: 'Reanudar la restauración',
-  projectBackupRestoreProgress: 'Validados {processed} de {total} registros.', projectBackupRestoreFinalizing: 'Se analizaron todos los registros. Finalizando la validación y el guardado…',
+  projectBackupRestoreProgress: 'Validados {processed} de {total} registros.', projectBackupRestoreWaitingForOtherTab: 'Otra pestaña está restaurando esta copia. Esperando a que termine su concesión…', projectBackupRestoreStopWaiting: 'Dejar de esperar', projectBackupRestoreWaitCancelled: 'Se dejó de esperar. La restauración de la otra pestaña sigue intacta; puedes volver a intentarlo con este archivo.', projectBackupRestoreFinalizing: 'Se analizaron todos los registros. Finalizando la validación y el guardado…',
   projectPersistenceRequest: 'Solicitar almacenamiento persistente',
   projectPersistenceRequesting: 'Solicitando almacenamiento persistente…',
   projectPersistenceScope: 'Esta solicitud se aplica a todos los proyectos de ThreadPack que este sitio guarda en este navegador.',

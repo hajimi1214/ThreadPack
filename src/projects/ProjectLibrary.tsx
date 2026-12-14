@@ -285,7 +285,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
   const backupRestoreController = useRef<AbortController | null>(null);
-  const [restorePause, setRestorePause] = useState<'pausing' | 'paused' | null>(null);
+  const [restorePause, setRestorePause] = useState<'pausing' | 'paused' | 'wait-cancelled' | null>(null);
   const [backupExportProgress, setBackupExportProgress] = useState<(ProjectBackupExportProgress & { projectName: string }) | null>(null);
   const backupExportController = useRef<AbortController | null>(null);
   const backupExportCancelRequested = useRef(false);
@@ -2189,6 +2189,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setBackupRestoreError('');
     let lastProgressPercent = -1;
     let lastCheckpointRecordCount = -1;
+    let lastWaitingForOtherRestore: boolean | undefined;
+    let waitingForOtherRestore = false;
     void run('backup-import', async () => {
       setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords,
         checkpointRecordCount: 0,
@@ -2197,16 +2199,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       let restored;
       try {
         restored = await restoreProjectBackup(backupFile, progress => {
+          if (progress.waitingForOtherRestore) waitingForOtherRestore = true;
           const percent = progress.totalRecords > 0 ? Math.floor(progress.recordsProcessed / progress.totalRecords * 100) : 0;
-          if (percent === lastProgressPercent && progress.checkpointRecordCount === lastCheckpointRecordCount) return;
+          if (percent === lastProgressPercent && progress.checkpointRecordCount === lastCheckpointRecordCount
+            && progress.waitingForOtherRestore === lastWaitingForOtherRestore) return;
           lastProgressPercent = percent;
           lastCheckpointRecordCount = progress.checkpointRecordCount;
+          lastWaitingForOtherRestore = progress.waitingForOtherRestore;
           setBackupRestoreProgress(progress);
         }, backupPreflight.result.sourceChainHash, controller.signal);
       } catch (value) {
         setRestoreCheckpointReadRetry(current => current + 1);
         if (controller.signal.aborted && value === controller.signal.reason) {
-          setRestorePause('paused');
+          if (waitingForOtherRestore) {
+            setBackupRestoreProgress(null);
+            setRestorePause('wait-cancelled');
+          } else setRestorePause('paused');
           return;
         }
         setBackupRestoreProgress(null);
@@ -2647,31 +2655,35 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         && backupPreflight.result.sourceChainHash !== requestedRestoreCheckpoint.current.sourceChainHash
         && <p className="project-error" role="alert">{t.projectRestoreCheckpointMismatch}</p>}
       {busy === 'backup-import' && backupRestoreProgress && <div className="project-backup-progress" role="status">
-        {backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
-          ? <span>{t.projectBackupRestoreFinalizing}</span>
-          : <span>{t.projectBackupRestoreProgress
-            .replace('{processed}', new Intl.NumberFormat(lang).format(backupRestoreProgress.recordsProcessed))
-            .replace('{total}', new Intl.NumberFormat(lang).format(backupRestoreProgress.totalRecords))}</span>}
+        {backupRestoreProgress.waitingForOtherRestore ? <span>{t.projectBackupRestoreWaitingForOtherTab}</span>
+          : backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
+            ? <span>{t.projectBackupRestoreFinalizing}</span>
+            : <span>{t.projectBackupRestoreProgress
+              .replace('{processed}', new Intl.NumberFormat(lang).format(backupRestoreProgress.recordsProcessed))
+              .replace('{total}', new Intl.NumberFormat(lang).format(backupRestoreProgress.totalRecords))}</span>}
         <progress aria-label={t.projectBackupRestoring} max={backupRestoreProgress.totalRecords}
-          value={backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
-            ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
+          value={backupRestoreProgress.waitingForOtherRestore ? 0
+            : backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
+              ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
       </div>}
       {restorePause && <p role="status">{restorePause === 'pausing' ? t.projectBackupPausing
-        : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.checkpointRecordCount ?? 0))
-          .replace('{total}', numberFormatter.format(backupRestoreProgress?.checkpointTotalRecords ?? 0))}</p>}
+        : restorePause === 'wait-cancelled' ? t.projectBackupRestoreWaitCancelled
+          : t.projectBackupPaused.replace('{processed}', numberFormatter.format(backupRestoreProgress?.checkpointRecordCount ?? 0))
+            .replace('{total}', numberFormatter.format(backupRestoreProgress?.checkpointTotalRecords ?? 0))}</p>}
       <div className="project-backup-restore-actions">
         {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0
-          && backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords && <button type="button"
+          && (backupRestoreProgress.waitingForOtherRestore
+            || backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords) && <button type="button"
             className="button secondary small" disabled={!!restorePause} onClick={() => {
               setRestorePause('pausing');
               backupRestoreController.current?.abort();
-            }}>{t.projectBackupPause}</button>}
+            }}>{backupRestoreProgress.waitingForOtherRestore ? t.projectBackupRestoreStopWaiting : t.projectBackupPause}</button>}
         {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
         <button className="button primary small" data-testid={backupRestoreError ? 'project-backup-restore-retry' : 'project-backup-restore-confirm'}
           disabled={!!busy || restoreCheckpointBusy || backupPreflight?.phase !== 'ready' || !!requestedRestoreCheckpoint.current
             && backupPreflight.result.sourceChainHash !== requestedRestoreCheckpoint.current.sourceChainHash}
           onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring
-            : restorePause === 'paused' ? t.projectBackupResume
+            : restorePause === 'paused' || restorePause === 'wait-cancelled' ? t.projectBackupResume
               : backupRestoreError ? t.projectBackupRestoreRetry : t.projectBackupRestoreConfirm}</button>
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>

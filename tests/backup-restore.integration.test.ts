@@ -125,6 +125,65 @@ test('a quota failure keeps the source backup and resumes the same hidden stagin
   assert.ok(!(await store.listInactiveProjectRestoreCheckpoints()).some(item => item.projectId === checkpoint.projectId));
 });
 
+test('a restore waiting on another lease can be cancelled and resumed after that lease expires', async () => {
+  const source = await store.createProject('Restore lease waiter source');
+  await store.saveProjectSession(source.id, {
+    title: 'Lease waiter source', sourceName: 'lease-waiter.jsonl', platform: 'generic', format: 'JSONL', messageCount: 1,
+    content: `${JSON.stringify({ id: 'lease-waiter-message', role: 'user', content: 'Resume after the other restore lease.' })}\n`,
+  });
+  const backup = await store.exportProjectBackup(source.id);
+  const { sourceChainHash } = await store.preflightProjectBackup(backup);
+  const pause = new AbortController();
+  await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    if (progress.checkpointRecordCount === 1) pause.abort();
+  }, sourceChainHash, pause.signal), error => error === pause.signal.reason);
+  const checkpoint = (await store.listInactiveProjectRestoreCheckpoints()).find(item => item.sourceChainHash === sourceChainHash);
+  assert.ok(checkpoint);
+
+  const updateLease = async (leaseUntil: number) => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = database.transaction('projects', 'readwrite');
+    const projects = transaction.objectStore('projects');
+    const request = projects.get(checkpoint.projectId);
+    request.onsuccess = () => {
+      const project = request.result as { restoreLeaseUntil: number } | undefined;
+      if (!project) { transaction.abort(); return; }
+      project.restoreLeaseUntil = leaseUntil;
+      projects.put(project);
+    };
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error ?? new Error('Synthetic restore lease update was aborted.'));
+    });
+    database.close();
+  };
+
+  await updateLease(Date.now() + 60_000);
+  const waitingAbort = new AbortController();
+  let waitingWasReported = false;
+  await assert.rejects(store.restoreProjectBackup(backup, progress => {
+    if (!progress.waitingForOtherRestore) return;
+    waitingWasReported = true;
+    waitingAbort.abort();
+  }, sourceChainHash, waitingAbort.signal), error => error === waitingAbort.signal.reason);
+  assert.equal(waitingWasReported, true);
+  assert.deepEqual(await store.listInactiveProjectRestoreCheckpoints(), [],
+    'cancelling a waiter leaves the other restore lease active');
+
+  await updateLease(Date.now() - 1);
+  const resumed = await store.restoreProjectBackup(backup, undefined, sourceChainHash);
+  assert.equal(resumed.resumed, true);
+  assert.equal(resumed.project.id, checkpoint.projectId);
+  assert.equal((await store.getProjectSession(resumed.project.id,
+    (await store.listProjectSessions(resumed.project.id)).sessions[0]!.id)).content,
+    `${JSON.stringify({ id: 'lease-waiter-message', role: 'user', content: 'Resume after the other restore lease.' })}\n`);
+});
+
 test('a progress observer failure does not discard an otherwise valid restore', async () => {
   const source = await store.createProject('Progress observer failure');
   await store.createProjectMemoryFact(source.id, {
