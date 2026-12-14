@@ -77,7 +77,7 @@ The synthetic fake IndexedDB integration suite now injects a `QuotaExceededError
 
 ## 2026-12-14: refresh while another restore lease is active
 
-The open project-library recovery panel now rechecks checkpoint state at most every 30 seconds, including when no inactive checkpoint is currently visible. This lets a panel that was open during another tab's restore discover the hidden staging project after its lease expires, without requiring the user to close and reopen the library. Resume-window expiry still schedules an earlier refresh. `npm run check` and `git diff --check` pass. The rendered timer, cross-tab lease expiry and visible resume action have not been run in a browser and remain **NOT VERIFIED**; Stage 3 remains **CONDITIONAL PASS**.
+The open project-library recovery panel now rechecks checkpoint state at most every 30 seconds, including when no inactive checkpoint is currently visible, and refreshes immediately when the document becomes visible again. This lets a panel that was open during another tab's restore discover the hidden staging project after its lease expires, without requiring the user to close and reopen the library. Resume-window expiry still schedules an earlier refresh. `npm run check` and `git diff --check` pass. A focused browser regression now covers lease expiry plus visibility refresh, but it has not been run; the rendered timer, cross-tab lease expiry and visible resume action remain **NOT VERIFIED**. Stage 3 remains **CONDITIONAL PASS**.
 
 ## 2026-12-14: checkpoint counts and expired staging cleanup
 

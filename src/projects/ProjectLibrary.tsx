@@ -1071,6 +1071,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return () => window.clearTimeout(timer);
   }, [inactiveRestoreCheckpoints, restoreCheckpointReadLoading, restoreCheckpointBusy, restoreCheckpointError]);
 
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible' && !restoreCheckpointReadLoading && !restoreCheckpointBusy) {
+        setRestoreCheckpointReadRetry(value => value + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => document.removeEventListener('visibilitychange', refreshWhenVisible);
+  }, [restoreCheckpointReadLoading, restoreCheckpointBusy]);
+
   function retryInactiveRestoreCheckpointRead() {
     if (restoreCheckpointReadLoading) return;
     setRestoreCheckpointReadLoading(true);
