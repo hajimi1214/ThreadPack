@@ -118,7 +118,8 @@ export function createBoundedErrorResult(code: McpBoundedErrorCode): McpBoundedR
   };
 }
 
-export function boundedProtocolErrorLine(id: unknown, message: 'Invalid JSON-RPC request.' | 'ThreadPack could not read the authorized project context.',
+export function boundedProtocolErrorLine(id: unknown, message: 'Invalid JSON-RPC request.' | 'ThreadPack could not read the authorized project context.'
+  | 'The project backup changed while this request was being prepared. Refresh it and retry.',
   maxBytes = BOUNDED_CONTEXT_DEFAULT_BYTES): string {
   const safeId = isSafeBoundedRequestId(id) ? id : null;
   const line = `${JSON.stringify({ jsonrpc: '2.0', id: safeId, error: { code: message === 'Invalid JSON-RPC request.' ? -32600 : -32000, message } })}\n`;

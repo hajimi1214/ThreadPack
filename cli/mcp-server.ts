@@ -86,6 +86,15 @@ function fingerprintRows(rows: Iterable<unknown>): string {
 
 function error(message: string): Error { return new Error(message); }
 
+const STALE_BACKUP_PUBLIC_ERROR = 'The project backup changed while this request was being prepared. Refresh it and retry.';
+
+class BackupSnapshotChangedError extends Error {
+  constructor() {
+    super(STALE_BACKUP_PUBLIC_ERROR);
+    this.name = 'BackupSnapshotChangedError';
+  }
+}
+
 interface InboxEnvelope {
   type: 'threadpack_update' | 'threadpack_task_claim';
   version: 1;
@@ -648,7 +657,7 @@ async function assertBackupContextCurrent(path: string, context: BackupContext):
   try { current = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path)); }
   catch { throw error('The project backup changed or became unreadable. Refresh it before writing another collaboration event.'); }
   if (contentFingerprint(current) !== context.backupFingerprint) {
-    throw error('The project backup changed while preparing this collaboration request. Refresh it and retry.');
+    throw new BackupSnapshotChangedError();
   }
 }
 
@@ -1474,12 +1483,15 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
       } catch (cause) {
         outputGate.assertOpen();
         callOutcome = 'error';
+        const publicErrorMessage: 'The project backup changed while this request was being prepared. Refresh it and retry.'
+          | 'ThreadPack could not read the authorized project context.' = cause instanceof BackupSnapshotChangedError ? STALE_BACKUP_PUBLIC_ERROR
+          : 'ThreadPack could not read the authorized project context.';
         if (boundedCall) {
-          process.stderr.write('ThreadPack could not read the authorized project context.\n');
-          process.stdout.write(boundedProtocolErrorLine(request.id, 'ThreadPack could not read the authorized project context.', boundedMaxBytes));
+          process.stderr.write(`${publicErrorMessage}\n`);
+          process.stdout.write(boundedProtocolErrorLine(request.id, publicErrorMessage, boundedMaxBytes));
         } else {
           process.stderr.write(cause instanceof Error ? `${cause.message}\n` : `${String(cause)}\n`);
-          process.stdout.write(failure(request.id ?? null, -32000, 'ThreadPack could not read the authorized project context.'));
+          process.stdout.write(failure(request.id ?? null, -32000, publicErrorMessage));
         }
       } finally {
         if (['tools/call', 'tools/list', 'resources/read', 'resources/list'].includes(request.method)) {

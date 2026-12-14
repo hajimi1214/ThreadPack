@@ -1400,7 +1400,7 @@ syncBuiltinESMExports();
   assert.equal(result.status, 0, result.stderr);
   const response = JSON.parse(result.stdout.trim()) as { error?: { code: number; message: string }; result?: unknown };
   assert.equal(response.error?.code, -32000);
-  assert.equal(response.error?.message, 'ThreadPack could not read the authorized project context.');
+  assert.equal(response.error?.message, 'The project backup changed while this request was being prepared. Refresh it and retry.');
   assert.equal(await readFile(backupPath, 'utf8'), changedBackup);
   await assert.rejects(readFile(inboxPath), { code: 'ENOENT' }, 'a stale claim must not be written to the inbox');
 
@@ -1419,7 +1419,7 @@ syncBuiltinESMExports();
   assert.equal(candidateResult.status, 0, candidateResult.stderr);
   const candidateResponse = JSON.parse(candidateResult.stdout.trim()) as { error?: { code: number; message: string }; result?: unknown };
   assert.equal(candidateResponse.error?.code, -32000);
-  assert.equal(candidateResponse.error?.message, 'ThreadPack could not read the authorized project context.');
+  assert.equal(candidateResponse.error?.message, 'The project backup changed while this request was being prepared. Refresh it and retry.');
   assert.equal(await readFile(backupPath, 'utf8'), changedBackup);
   await assert.rejects(readFile(candidateInboxPath), { code: 'ENOENT' },
     'a candidate update from a stale snapshot must not be appended');
