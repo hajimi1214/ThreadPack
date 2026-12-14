@@ -31,6 +31,53 @@ test('pausing a restore releases the last committed checkpoint and resumes exact
   assert.equal(repeated.project.id, result.project.id);
 });
 
+test('listing restore checkpoints reclaims expired staging but preserves active leases', async () => {
+  await store.createProject('Initialize restore database');
+  const database = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('threadpack-project-library', 7);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const now = Date.now();
+  const recordCounts = { session: 1, revision: 0, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 };
+  const checkpoint = (id: string, restoreLeaseUntil: number) => ({
+    id, name: id, summary: '', importantNotes: '', createdAt: now - 10_000, updatedAt: now - 1_000,
+    restoringSince: now - 5_000, restoreLeaseToken: `${id}-lease`, restoreLeaseUntil,
+    restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 1,
+    restoreCheckpointChainHash: 'b'.repeat(64), restoreCheckpointRecordCounts: recordCounts,
+    restoreResumeUntil: now - 1,
+  });
+  const transaction = database.transaction(['projects', 'sessions'], 'readwrite');
+  transaction.objectStore('projects').put(checkpoint('expired-stage', now - 1_000));
+  transaction.objectStore('projects').put(checkpoint('active-stage', now + 60_000));
+  for (const id of ['expired-stage', 'active-stage']) {
+    transaction.objectStore('sessions').put({ key: `${id}\0session`, projectId: id });
+  }
+  await new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+  database.close();
+
+  assert.deepEqual(await store.listInactiveProjectRestoreCheckpoints(), []);
+  const verified = await new Promise<{ projects: unknown[]; sessions: unknown[] }>((resolve, reject) => {
+    const request = indexedDB.open('threadpack-project-library', 7);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const read = db.transaction(['projects', 'sessions'], 'readonly');
+      const projects = read.objectStore('projects').getAll();
+      const sessions = read.objectStore('sessions').getAll();
+      read.oncomplete = () => { resolve({ projects: projects.result, sessions: sessions.result }); db.close(); };
+      read.onerror = () => { reject(read.error); db.close(); };
+    };
+  });
+  assert.ok(!(verified.projects as { id: string }[]).some(project => project.id === 'expired-stage'));
+  assert.ok((verified.projects as { id: string }[]).some(project => project.id === 'active-stage'));
+  assert.deepEqual((verified.sessions as { projectId: string }[]).map(session => session.projectId), ['active-stage']);
+});
+
 test('a progress observer failure does not discard an otherwise valid restore', async () => {
   const source = await store.createProject('Progress observer failure');
   await store.createProjectMemoryFact(source.id, {

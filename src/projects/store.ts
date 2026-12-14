@@ -562,6 +562,7 @@ async function cleanAbandonedRestores(): Promise<void> {
 
 export async function listInactiveProjectRestoreCheckpoints(): Promise<InactiveProjectRestoreCheckpoint[]> {
   const now = Date.now();
+  await cleanAbandonedRestores();
   return withTransaction(['projects'], 'readonly', async transaction =>
     (await idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll()))
       .map(project => inactiveProjectRestoreCheckpoint(project, now))
