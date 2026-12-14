@@ -235,7 +235,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(writableDiagnostic.access.candidateUpdates, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalAuthenticated, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalId, 'codex');
-  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const wrongProject = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
     ...clientAuthArguments.map((value, index) => index === 3 ? 'another-project' : value)],
@@ -286,7 +286,7 @@ test('registered MCP client credentials are project-scoped, revocable, and store
     { THREADPACK_REGISTERED_TEST_TOKEN: issued.token });
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(((JSON.parse(valid.stdout.trim()) as { result: { tools: { name: string }[] } }).result.tools).map(tool => tool.name),
-    ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+    ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const wrongToken = await runMcpProcess(backupPath, inboxPath,
     `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, authArguments,
@@ -1057,6 +1057,40 @@ test('MCP submission status recovers an inbox update by idempotency key after so
   assert.equal(foreign.status, 0, foreign.stderr);
   const foreignResult = JSON.parse(foreign.stdout.trim()) as { result?: { structuredContent?: { submissionState?: string } } };
   assert.equal(foreignResult.result?.structuredContent?.submissionState, 'not-found');
+});
+
+test('MCP update history restores lost retry keys from the configured client only', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('submission-history');
+  const client = 'submission-history-client';
+  const proposal = (key: string, createdAt: number, proposalClient = client) => ({
+    id: `mcp-${createHash('sha256').update(JSON.stringify([fixture.projectId, proposalClient, key])).digest('hex').slice(0, 40)}`,
+    projectId: fixture.projectId, client: proposalClient, idempotencyKey: key, createdAt,
+    category: 'decision', topic: 'Recovery topic', statement: 'This statement must not be copied into the history summary.',
+  });
+  const records = [proposal('older-lost-key', 10), proposal('newer-lost-key', 20), proposal('foreign-lost-key', 30, 'another-client')]
+    .map(value => JSON.stringify({ type: 'threadpack_update', version: 1,
+      fingerprint: createHash('sha256').update(JSON.stringify(value)).digest('hex'), proposal: value })).join('\n') + '\n';
+  await writeFile(fixture.inboxPath, records, 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_update_history', arguments: { limit: 1 },
+  } }) + '\n';
+  const result = await runMcpProcess(fixture.backupPath, fixture.inboxPath, request,
+    ['--client-id', client, '--project-id', fixture.projectId, '--allow-candidate-updates']);
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: {
+    totalCount?: number; hasMore?: boolean; submissions?: { idempotencyKey?: string; topic?: string; submissionState?: string; reviewStatusAtSnapshot?: string }[];
+    trustBoundary?: string;
+  } } };
+  assert.equal(response.result?.structuredContent?.totalCount, 2);
+  assert.equal(response.result?.structuredContent?.hasMore, true);
+  assert.deepEqual(response.result?.structuredContent?.submissions, [{
+    proposalId: `mcp-${createHash('sha256').update(JSON.stringify([fixture.projectId, client, 'newer-lost-key'])).digest('hex').slice(0, 40)}`,
+    idempotencyKey: 'newer-lost-key', createdAt: 20, category: 'decision', topic: 'Recovery topic',
+    submissionState: 'in-inbox', reviewStatusAtSnapshot: 'not-in-backup-snapshot',
+  }]);
+  assert.match(response.result?.structuredContent?.trustBoundary ?? '', /untrusted project data/);
+  assert.ok(!result.stdout.includes('This statement must not be copied'));
+  assert.ok(!result.stdout.includes('foreign-lost-key'));
 });
 
 test('MCP reconnect status returns the accepted fact from the selected project snapshot', async () => {
@@ -1834,7 +1868,7 @@ test('MCP candidate update schema includes the user preference category', async 
   assert.equal(result.status, 0, result.stderr);
   const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: { category?: { enum?: string[] } } } }[] } };
   const toolNames = response.result?.tools?.map(tool => tool.name) ?? [];
-  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_context_bounded', 'threadpack_project_index_page', 'threadpack_project_tasks', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
   const submitTool = response.result?.tools?.find(tool => tool.name === 'threadpack_project_submit_update');
   assert.ok(submitTool);
   assert.ok(submitTool.inputSchema?.properties?.category?.enum?.includes('preference'));
