@@ -22,6 +22,13 @@ const configurationLocationKeys: Record<ClientTarget, TranslationKey> = {
   generic: 'mcpSetupLocationGeneric',
 };
 
+const mcpCheckFailureHelpKeys: Record<string, TranslationKey> = {
+  FILE_NOT_FOUND: 'mcpCheckFailureFileNotFound', FILE_ACCESS_DENIED: 'mcpCheckFailureFileAccessDenied',
+  PROJECT_SCOPE_MISMATCH: 'mcpCheckFailureProjectScope', CLIENT_AUTHENTICATION_FAILED: 'mcpCheckFailureClientAuthentication',
+  INVALID_UPDATE_INBOX: 'mcpCheckFailureUpdateInbox', INVALID_PROJECT_BACKUP: 'mcpCheckFailureProjectBackup',
+  MISSING_BACKUP_ARGUMENT: 'mcpCheckFailureMissingBackup', CHECK_FAILED: 'mcpCheckFailureGeneric',
+};
+
 const boundedContextRequest = JSON.stringify({
   jsonrpc: '2.0', id: 1, method: 'tools/call',
   params: { name: 'threadpack_project_context_bounded', arguments: { maxBytes: 24576 } },
@@ -775,6 +782,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {checkResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
         {checkResult && <div className="mcp-check-result-summary" aria-live="polite" role={checkResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{checkResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', checkResult.code)}</strong>
+          {checkResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[checkResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
           {checkResult.status === 'ready' && <>
             {checkResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', checkResult.serverVersion)}</p>}
             <p>{t.mcpCheckResultBackup.replace('{sessions}', String(checkResult.sessions)).replace('{facts}', String(checkResult.facts))}</p>
