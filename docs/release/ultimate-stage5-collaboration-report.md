@@ -107,6 +107,8 @@ Before appending a new task claim or candidate update, MCP now re-reads and fing
 
 This is a stale-snapshot guard at the inbox write boundary, not a cross-file transaction: a backup writer that changes the backup after the fingerprint check is not serialized by the inbox lock. The regression uses a synthetic local subprocess; real clients, browser import and cross-process behavior remain **NOT VERIFIED**. Stage 5 remains **CONDITIONAL PASS**.
 
+When a client retries an already-appended candidate with the same idempotency key, MCP now reports the matching review status recorded in the selected backup snapshot. If that snapshot has no update-audit row yet, the response says so and directs the client to refresh the backup; it does not imply that inbox append means user review or live synchronization. A focused serial subprocess regression verifies both the missing-audit and pending-audit cases without duplicating the inbox entry. The targeted regression passes **1/1**; the broader MCP retry/concurrency test did not complete because a concurrent Windows client-registry ACL check exceeded its 5-second limit. Browser and real-client behavior remain **NOT VERIFIED**.
+
 ## Next-stage entry
 
 Stage 6 can build on the documented local permission boundary by adding client setup, health checks, capability diagnostics and clearer per-client configuration. It must preserve the read-only default and must not describe a configured label as external authentication. Actual platform support will require authorized real-client verification.

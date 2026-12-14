@@ -1104,7 +1104,10 @@ async function submitProjectUpdate(context: BackupContext, backupPath: string, p
       throw error('A task result must cite an active claim held by this client.');
     }
   });
-  return { proposalId, status: result.created ? 'pending' : 'already-submitted' };
+  const knownReview = result.created ? undefined : context.updateAudit.find(update => update.id === proposalId
+    && update.client === client && update.idempotencyKey === idempotencyKey);
+  return { proposalId, status: result.created ? 'pending' : 'already-submitted',
+    ...(!result.created ? { reviewStatusAtSnapshot: knownReview?.status ?? 'not-in-backup-snapshot' } : {}) };
 }
 
 async function appendInboxRecord(path: string, projectId: string, envelope: InboxEnvelope, recordId: string,
@@ -1438,7 +1441,12 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
               throw error('The candidate update contains unsupported fields.');
             }
             const result = await submitProjectUpdate(await loadScopedBackup(backupPath, policy), backupPath, inboxPath, args, policy.clientId);
-            process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent submission was already appended. Check the ThreadPack project review queue for its current state.' }],
+            const reviewStatus = typeof result.reviewStatusAtSnapshot === 'string' ? result.reviewStatusAtSnapshot : undefined;
+            const retryText = reviewStatus === 'not-in-backup-snapshot'
+              ? 'This idempotent submission is already in the inbox, but the selected project backup does not record its review state yet. Refresh the project backup in ThreadPack and retry to check for review activity.'
+              : `This idempotent submission is already in the inbox. Its review status in the selected project backup snapshot is ${reviewStatus ?? 'unknown'}. Refresh the project backup in ThreadPack to check for newer review activity.`;
+            process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending'
+              ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : retryText }],
               structuredContent: { ...result, localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
                 localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
             return;

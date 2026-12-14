@@ -967,6 +967,50 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
 });
 
+test('MCP retry reports the candidate review state present in its selected backup snapshot', async () => {
+  const fixture = await prepareInboxWriteFailureFixture('retry-review-state');
+  const permissions = ['--client-id', 'retry-review-client', '--project-id', fixture.projectId, '--allow-candidate-updates'];
+  const first = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal((JSON.parse(first.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status, 'pending');
+  const notYetInBackup = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(notYetInBackup.status, 0, notYetInBackup.stderr);
+  assert.equal((JSON.parse(notYetInBackup.stdout.trim()) as {
+    result?: { structuredContent?: { status?: string; reviewStatusAtSnapshot?: string } };
+  }).result?.structuredContent?.reviewStatusAtSnapshot, 'not-in-backup-snapshot');
+
+  const submittedProposal = JSON.parse((await readFile(fixture.inboxPath, 'utf8')).trim()).proposal as {
+    id: string; projectId: string; client: string; idempotencyKey: string; sessionId: string;
+    sessionVersion: number; messageId: string; statement: string;
+  };
+  const changedAt = Date.now();
+  const updateData = {
+    id: submittedProposal.id, projectId: submittedProposal.projectId, client: submittedProposal.client,
+    idempotencyKey: submittedProposal.idempotencyKey, status: 'pending', createdAt: changedAt,
+    statusHistory: [{ status: 'pending', changedAt }],
+    auditHistory: [{ action: 'submitted', actor: 'mcp-client', status: 'pending', changedAt,
+      clientClaim: submittedProposal.client,
+      snapshot: { sessionId: submittedProposal.sessionId, sessionVersion: submittedProposal.sessionVersion,
+        messageId: submittedProposal.messageId, statement: submittedProposal.statement } }],
+  };
+  const backupRecords = fixture.backup.trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>);
+  const backupHeader = backupRecords[0]!;
+  backupHeader.version = 6;
+  backupHeader.updateCount = 1;
+  backupRecords.push({ type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(updateData)).digest('hex'), data: updateData });
+  await writeFile(fixture.backupPath, backupRecords.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+
+  const retry = await runMcpProcess(fixture.backupPath, fixture.inboxPath, fixture.input, permissions);
+  assert.equal(retry.status, 0, retry.stderr);
+  const result = JSON.parse(retry.stdout.trim()) as {
+    result?: { structuredContent?: { status?: string; reviewStatusAtSnapshot?: string }; content?: { text: string }[] };
+  };
+  assert.equal(result.result?.structuredContent?.status, 'already-submitted');
+  assert.equal(result.result?.structuredContent?.reviewStatusAtSnapshot, 'pending');
+  assert.match(result.result?.content?.[0]?.text ?? '', /review status in the selected project backup snapshot is pending/);
+  assert.equal((await readFile(fixture.inboxPath, 'utf8')).trim().split('\n').length, 1);
+});
+
 test('MCP update retry rejects changed evidence binding', async () => {
   const backupPath = join(folder, 'changed-evidence-project.jsonl');
   const inboxPath = join(folder, 'changed-evidence-updates.jsonl');
