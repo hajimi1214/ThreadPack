@@ -114,9 +114,9 @@ MCP 的 threadpack_project_context 和 threadpack_project_tasks 使用同一投�
 - **VERIFIED**：受影响的 Context/增量浏览器流程在 Chromium、Firefox、WebKit 各 1/1 通过。
 - **FAILED，不能记为全量通过**：当前 Windows `npm test` 为 272 通过、4 失败、1 项 POSIX-only 跳过。失败出现在 CLI 子进程及 MCP Windows ACL 检查；日志同时包含 Node 子进程异常退出/StackOverflow 和 `secur32.dll` 页面文件错误。失败的 CLI 用例、完整 PWA 文件、MCP candidate update 与 task lease 用例分别隔离重跑，结果为 1/1、6/6、1/1、1/1 通过。全量运行稳定性仍 **NOT VERIFIED**。详细原始日志和清单见 `docs/release/evidence/ultimate-stage4/context-delta-correction-20261203/`。
 
-本追补不关闭阶段 4 的其他条件项。Browser UI、Markdown、Context Pack JSON 与 MCP Context/Tasks 的投影共享已有代码，但还缺少同一混合生命周期 fixture 对所有这些输出的直接契约断言。内置会话交接页由 `src/App.tsx` 的会话笔记/置顶消息/近期消息流程生成，不读取项目记忆投影；Context Pack 内的 `AGENT_HANDOFF.md` 才复用项目 Context。项目备份和导入则承担保留源记录与历史的恢复通道，并会在导入时安全降级信任，不能称为与 Context Pack 等同的筛选投影或字节级原样恢复。
+本追补不关闭阶段 4 的其他条件项。内置会话交接页由 `src/App.tsx` 的会话笔记/置顶消息/近期消息流程生成，不读取项目记忆投影；Context Pack 内的 `AGENT_HANDOFF.md` 才复用项目 Context。项目备份和导入则承担保留源记录与历史的恢复通道，并会在导入时安全降级信任，不能称为与 Context Pack 等同的筛选投影或字节级原样恢复。Linux 当前源码验证与真实客户端接续也仍未完成。阶段 4 继续为 **CONDITIONAL PASS**。
 
-另有两个投影范围仍 **NOT VERIFIED**：MCP 返回文本在已计入 `usedCharacters` 的生成正文之外，还附加来源版本、终态历史和任务 claim，因此用户传入的字符预算尚未证明限制 MCP 完整文本；同一状态的跨输出契约尚未用单一 fixture 验收。Linux 当前源码验证与真实客户端接续也仍未完成。阶段 4 继续为 **CONDITIONAL PASS**。
+MCP 文本字符预算由后续 [MCP final-text budgeting 补充](phase-reports/ultimate-stage4-mcp-text-budget.md) 在 2026-12-07 收敛：`threadpack_project_context` 和资源读取的完整 `content[0].text`（含来源头、终态账本、活动认领、分隔符和覆盖摘要）受调用预算约束，超出时省略完整记录并报告数量，不截断信任说明或数据记录。其 `structuredContent` JSON 大小、协议开销及模型 token 使用量仍未受该字符预算限制；需要整个 JSON-RPC 行字节上限的调用方应使用 `threadpack_project_context_bounded`。这不代表跨输出、Linux、真实客户端或整个 Stage 4 验收通过。
 
 2026-12-14 新增单一混合生命周期 fixture 的跨输出契约回归：对同一组当前、终态、AI 自称已确认、冲突与任务记录，浏览器使用的规范投影、Markdown/`AGENT_HANDOFF.md`、JSON Context Pack、MCP Context projection index 与 MCP Tasks 的状态映射一致；终态记录留在历史而不会进入默认当前文本。MCP 定向测试 **1/1** 与 `npm run check`、`git diff --check` 通过。浏览器渲染本身未运行，NOT VERIFIED；此结果验证共用投影及导出/MCP API 契约，不代表跨浏览器 UI 或真实客户端验收。MCP 旧 Context 工具完整 JSON-RPC 结构化响应仍不受文本字符预算约束，调用方需使用 `threadpack_project_context_bounded`；该边界和 Linux/真实客户端条件项保留，阶段 4 仍为 **CONDITIONAL PASS**。
 
