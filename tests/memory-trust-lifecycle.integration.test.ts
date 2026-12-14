@@ -225,6 +225,80 @@ test('trusted expiry removes a confirmed fact from current memory and signs the 
   } finally { Date.now = actualNow; }
 });
 
+test('revoking confirmation also revokes linked accepted updates when a fact needs review', async () => {
+  const project = await store.createProject('Review update revocation lifecycle');
+  const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-review-revocation-passphrase');
+  await store.acknowledgeProjectRecoveryBundle(project.id, recoveryBundle.publicKeyFingerprint);
+  const statusEvidence = 'This fact was sent back for review.';
+  const relationEvidence = 'This evidence relationship is no longer current.';
+  const content = [
+    JSON.stringify({ id: 'message-status-review', role: 'user', content: statusEvidence }),
+    JSON.stringify({ id: 'message-evidence-review', role: 'user', content: relationEvidence }),
+  ].join('\n') + '\n';
+  const session = await store.saveProjectSession(project.id, { title: 'Review source', sourceName: 'review.jsonl',
+    platform: 'generic', format: 'JSONL', messageCount: 2, content });
+  const factInputs = [
+    { topic: 'Status review', statement: statusEvidence, messageId: 'message-status-review' },
+    { topic: 'Evidence review', statement: relationEvidence, messageId: 'message-evidence-review' },
+  ];
+  const facts: Awaited<ReturnType<typeof store.createProjectMemoryFact>>[] = [];
+  for (const input of factInputs) {
+    const fact = await store.createProjectMemoryFact(project.id, {
+      category: 'decision', topic: input.topic, statement: input.statement, origin: 'user', status: 'needs-review',
+      evidence: [{ kind: 'conversation', reference: input.messageId, quote: input.statement,
+        sessionId: session.sessionId, version: session.version, messageId: input.messageId }],
+    });
+    await store.updateProjectMemoryEvidenceRelation(project.id, fact.id, fact.evidence[0]!.id, 'supports');
+    facts.push(await store.updateProjectMemoryStatus(project.id, fact.id, 'confirmed'));
+  }
+
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('threadpack-project-library');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const changedAt = Date.now();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction('updates', 'readwrite');
+    for (const [index, fact] of facts.entries()) {
+      const proposalId = `synthetic-review-update-${index}`;
+      transaction.objectStore('updates').put({
+        key: `${project.id}\0${proposalId}`, id: proposalId, projectId: project.id, client: 'synthetic-client',
+        idempotencyKey: `synthetic-review-idempotency-${index}`, category: 'decision', topic: fact.topic,
+        statement: fact.statement, evidenceReference: 'synthetic evidence', evidenceQuote: fact.statement,
+        sessionId: session.sessionId, sessionVersion: session.version, messageId: fact.evidence[0]!.messageId,
+        createdAt: changedAt, status: 'accepted', acceptedFactId: fact.id, reviewedAt: changedAt,
+        statusHistory: [{ status: 'pending', changedAt: changedAt - 2 }, { status: 'reviewing', changedAt: changedAt - 1 },
+          { status: 'accepted', changedAt }],
+        auditHistory: [{ action: 'submitted', actor: 'mcp-client', changedAt: changedAt - 2 },
+          { action: 'review-started', actor: 'user', changedAt: changedAt - 1 },
+          { action: 'accepted', actor: 'user', changedAt }],
+      });
+    }
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+  db.close();
+
+  const statusReview = await store.updateProjectMemoryStatus(project.id, facts[0]!.id, 'needs-review');
+  assert.equal(statusReview.confirmationTrust, 'revoked');
+  assert.ok(statusReview.confirmationRevocationEventId);
+  let proposals = await store.listProjectUpdateProposals(project.id);
+  const statusProposal = proposals.find(proposal => proposal.acceptedFactId === facts[0]!.id);
+  assert.equal(statusProposal?.status, 'revoked');
+  assert.equal(statusProposal?.statusHistory.at(-1)?.status, 'revoked');
+  assert.equal(statusProposal?.auditHistory.at(-1)?.action, 'revoked');
+  assert.equal(proposals.find(proposal => proposal.acceptedFactId === facts[1]!.id)?.status, 'accepted');
+
+  await store.updateProjectMemoryEvidenceRelation(project.id, facts[1]!.id, facts[1]!.evidence[0]!.id, 'unverified');
+  proposals = await store.listProjectUpdateProposals(project.id);
+  const evidenceProposal = proposals.find(proposal => proposal.acceptedFactId === facts[1]!.id);
+  assert.equal(evidenceProposal?.status, 'revoked');
+  assert.equal(evidenceProposal?.statusHistory.at(-1)?.status, 'revoked');
+  assert.equal(evidenceProposal?.auditHistory.at(-1)?.action, 'revoked');
+});
+
 test('expiring an accepted fact also revokes its linked update history', async () => {
   const project = await store.createProject('Expiring accepted update');
   const { recoveryBundle } = await store.createProjectTrustIdentity(project.id, 'synthetic-stage-two-linked-update-passphrase');

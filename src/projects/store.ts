@@ -2134,7 +2134,8 @@ async function commitTrustedMemoryStatusTransition(
 
   await appendProjectTrustEvent(projectId, draft, {
     factMutations,
-    ...(status === 'rejected' || status === 'revoked' || status === 'expired' ? { revokeAcceptedProposalFactIds: [before.id] } : {}),
+    ...(status === 'rejected' || status === 'revoked' || status === 'expired' || status === 'needs-review' && revokesConfirmation
+      ? { revokeAcceptedProposalFactIds: [before.id] } : {}),
     ...(proposalMutation ? { proposalMutation } : {}),
   });
   const updated = await withTransaction(['memory'], 'readonly', transaction =>
@@ -2308,7 +2309,7 @@ export async function updateProjectMemoryEvidenceRelation(
     }, { factMutation: {
       factId, expectedUpdatedAt: before.fact.updatedAt, expectedRevision: before.fact.revision ?? 1,
       apply(fact, signedEvent) { applyRelationChange(fact, signedEvent); },
-    } });
+    }, ...(revokeConfirmation ? { revokeAcceptedProposalFactIds: [factId] } : {}) });
   } else {
     await withTransaction(['projects', 'memory'], 'readwrite', async transaction => {
       const projects = transaction.objectStore('projects');
@@ -2740,7 +2741,7 @@ async function recordFactConfirmationRevocation(
       fact.lifecycleProjectId = lifecycleProjectId;
       fact.updatedAt = changedAt;
     },
-  } });
+  }, ...(current.status !== 'confirmed' ? { revokeAcceptedProposalFactIds: [before.id] } : {}) });
   const revoked = (await listProjectMemory(projectId)).find(item => item.id === before.id);
   if (!revoked) throw new Error('The signed confirmation revocation completed but its project fact is unavailable.');
   return revoked;
@@ -2936,7 +2937,9 @@ async function updateProjectMemoryStatusInternal(
     appendStatusChange(fact, status, now);
     fact.updatedAt = now;
     fact.revision = (fact.revision ?? 0) + 1;
-    if (status === 'rejected' || status === 'revoked') await revokeAcceptedProposals(transaction, projectId, fact.id, now);
+    if (status === 'rejected' || status === 'revoked' || status === 'needs-review' && fact.status === 'confirmed') {
+      await revokeAcceptedProposals(transaction, projectId, fact.id, now);
+    }
     memory.put(fact);
     touchProject(project, fact.updatedAt);
     projects.put(project);
