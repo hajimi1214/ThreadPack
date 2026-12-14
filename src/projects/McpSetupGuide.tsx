@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import McpClientCommandGuide from './McpClientCommandGuide';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { buildMcpCheckCommand } from './mcp-check-command';
-import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult } from './mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult, shouldShowMcpCheckResultStale } from './mcp-check-result';
 import type { McpCheckResult } from './mcp-check-result';
 import { isValidMcpBundlePath } from './mcp-client-command';
 import type { McpCommandShell } from './mcp-client-command';
@@ -216,6 +216,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const checkResultContext = mcpCheckConfigurationKey(projectId, configuration, checkShell);
   const visibleCheckResult = isMcpCheckResultCurrent(checkResultKey, checkResultContext) ? checkResult : null;
   const previousCheckResultContext = useRef(checkResultContext);
+  const previousCheckResultProjectId = useRef(projectId);
   const checkCopyContextRef = useRef(checkCopyContext);
   checkCopyContextRef.current = checkCopyContext;
   const registryHost = (window as Window & { threadpackHost?: DesktopManagementHost }).threadpackHost;
@@ -270,6 +271,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
     setCheckResult(null);
     setCheckResultKey(null);
     setCheckResultInvalid(false);
+    setCheckResultStale(false);
     return () => { ++registryRequest.current; };
   }, [projectId]);
   useEffect(() => {
@@ -295,8 +297,10 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   }, [checkCopyContext]);
   useEffect(() => {
     if (previousCheckResultContext.current === checkResultContext) return;
+    const projectChanged = previousCheckResultProjectId.current !== projectId;
+    previousCheckResultProjectId.current = projectId;
     previousCheckResultContext.current = checkResultContext;
-    setCheckResultStale(!!checkResult || !!checkResultText.trim());
+    setCheckResultStale(shouldShowMcpCheckResultStale(projectChanged, !!checkResult || !!checkResultText.trim()));
     setCheckResult(null);
     setCheckResultKey(null);
     setCheckResultStale(false);

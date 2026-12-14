@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult } from '../src/projects/mcp-check-result';
+import { isMcpCheckResultCurrent, mcpCheckConfigurationKey, mcpCheckRecoveryField, parseMcpCheckResult, shouldShowMcpCheckResultStale } from '../src/projects/mcp-check-result';
 
 test('MCP local check result projects only bounded safe fields', () => {
   const parsed = parseMcpCheckResult(JSON.stringify({
@@ -136,4 +136,10 @@ test('MCP check failures link only to unambiguous configuration fields', () => {
   assert.equal(mcpCheckRecoveryField('FILE_NOT_FOUND'), 'paths');
   assert.equal(mcpCheckRecoveryField('FILE_ACCESS_DENIED'), 'paths');
   assert.equal(mcpCheckRecoveryField('CLIENT_AUTHENTICATION_FAILED'), null);
+});
+
+test('MCP stale result notice does not cross project switches', () => {
+  assert.equal(shouldShowMcpCheckResultStale(false, true), true);
+  assert.equal(shouldShowMcpCheckResultStale(false, false), false);
+  assert.equal(shouldShowMcpCheckResultStale(true, true), false);
 });
