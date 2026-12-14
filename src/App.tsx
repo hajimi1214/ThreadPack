@@ -110,7 +110,9 @@ function Dialog({ children, close, label, closeLabel, className = '', restoreFoc
       ? activeElement : restoreFocus;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>('button, textarea, input, select'))?.focus();
+    const initialFocus = ref.current?.querySelector<HTMLElement>('[data-autofocus]')
+      ?? ref.current?.querySelector<HTMLElement>('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled)');
+    (initialFocus ?? ref.current)?.focus();
     const handle = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && canCloseRef.current) closeRef.current();
       if (event.key !== 'Tab') return;
