@@ -12,6 +12,7 @@ interface Props {
   allowCandidateUpdates: boolean;
   allowTaskCoordination: boolean;
   t: Record<TranslationKey, string>;
+  openSignal?: number;
 }
 
 const errorKeys: Record<McpClientCommandError, TranslationKey> = {
@@ -24,11 +25,13 @@ const errorKeys: Record<McpClientCommandError, TranslationKey> = {
 };
 
 export default function McpClientCommandGuide({ projectId, executable, prefixArgs, registryPath, clientId,
-  allowCandidateUpdates, allowTaskCoordination, t }: Props) {
+  allowCandidateUpdates, allowTaskCoordination, t, openSignal = 0 }: Props) {
   const [operation, setOperation] = useState<McpClientOperation>('list');
   const [shell, setShell] = useState<McpCommandShell>('powershell');
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [copyTarget, setCopyTarget] = useState<'shell' | 'argv' | null>(null);
+  const details = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
   const copyGeneration = useRef(0);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const result = useMemo(() => buildMcpClientCommand({ operation, shell, executable, prefixArgs, registryPath,
@@ -47,6 +50,12 @@ export default function McpClientCommandGuide({ projectId, executable, prefixArg
       copyTimer.current = null;
     };
   }, [result]);
+
+  useEffect(() => {
+    if (openSignal <= 0) return;
+    if (details.current) details.current.open = true;
+    summary.current?.focus();
+  }, [openSignal]);
 
   async function copyOutput(target: 'shell' | 'argv', value: string, output: HTMLTextAreaElement) {
     if (copyState === 'pending' || !value) return;
@@ -84,8 +93,8 @@ export default function McpClientCommandGuide({ projectId, executable, prefixArg
     return copyTarget === target ? copyState : 'idle';
   }
 
-  return <details className="mcp-client-command-guide">
-    <summary>{t.mcpClientCommandTitle}</summary>
+  return <details className="mcp-client-command-guide" ref={details}>
+    <summary ref={summary}>{t.mcpClientCommandTitle}</summary>
     <div className="mcp-client-command-content">
       <p>{t.mcpClientCommandIntro}</p>
       <p>{t.mcpClientCommandFields}</p>

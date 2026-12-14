@@ -147,6 +147,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
   const [checkResultKey, setCheckResultKey] = useState<string | null>(null);
   const [checkResultInvalid, setCheckResultInvalid] = useState(false);
   const [checkResultStale, setCheckResultStale] = useState(false);
+  const [credentialGuideOpenSignal, setCredentialGuideOpenSignal] = useState(0);
   const [registryState, setRegistryState] = useState<ProjectClientRegistryState | null>(null);
   const [registryAction, setRegistryAction] = useState<{ projectId: string; clientHandle: string; status: 'pending' | 'error' | 'success' } | null>(null);
   const [nativeSecretDeliveryAvailable, setNativeSecretDeliveryAvailable] = useState(false);
@@ -809,6 +810,8 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
         {visibleCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={visibleCheckResult.status === 'ready' ? 'status' : 'alert'}>
           <strong>{visibleCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', visibleCheckResult.code)}</strong>
           {visibleCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[visibleCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
+          {visibleCheckResult.status === 'failed' && visibleCheckResult.code === 'CLIENT_AUTHENTICATION_FAILED'
+            && <button type="button" className="button secondary small" onClick={() => setCredentialGuideOpenSignal(value => value + 1)}>{t.mcpCheckOpenCredentialGuide}</button>}
           {visibleCheckResult.status === 'ready' && <>
             {visibleCheckResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', visibleCheckResult.serverVersion)}</p>}
             <p>{t.mcpCheckResultBackup.replace('{sessions}', String(visibleCheckResult.sessions)).replace('{facts}', String(visibleCheckResult.facts))}</p>
@@ -830,7 +833,7 @@ export default function McpSetupGuide({ projectId, t, lang, autoOpen = false, on
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
       <McpClientCommandGuide projectId={projectId} executable={installReady ? runtimeCommand : ''}
         prefixArgs={runtimePrefixArgs} registryPath={clientRegistryPath.trim()}
-        clientId={resolvedClientId} allowCandidateUpdates={allowCandidates} allowTaskCoordination={allowTaskCoordination} t={t} />
+        clientId={resolvedClientId} allowCandidateUpdates={allowCandidates} allowTaskCoordination={allowTaskCoordination} t={t} openSignal={credentialGuideOpenSignal} />
       <details className="mcp-reading-guide">
         <summary>{t.mcpReadingTitle}</summary>
         <div className="mcp-reading-content">

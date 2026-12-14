@@ -175,6 +175,7 @@ const zh: Record<TranslationKey, string> = {
   mcpCheckReviewResult: '查看结果', mcpCheckClearResult: '清除', mcpCheckResultPrivacy: '仅在当前标签页解析，不保存粘贴内容；结果未经认证，并省略敏感字段。',
   mcpCheckResultInvalid: '这不是受支持的 ThreadPack 检查结果。请粘贴完整 JSON 输出后重试。',
   mcpCheckResultStale: 'MCP 配置已更改，之前的检查结果已清除。请重新运行检查并粘贴新输出。',
+  mcpCheckOpenCredentialGuide: '打开凭据管理命令',
   mcpCheckResultReady: '粘贴结果：检查就绪', mcpCheckResultFailed: '粘贴结果：检查失败（{code}）',
   mcpCheckResultVersion: 'CLI 版本：{version}', mcpCheckResultBackup: '备份状态：有效 · {sessions} 个会话 · {facts} 条事实',
   mcpCheckResultInbox: '更新收件箱：{state} · {records} 条记录', mcpCheckInboxValid: '有效', mcpCheckInboxAbsent: '未找到',
