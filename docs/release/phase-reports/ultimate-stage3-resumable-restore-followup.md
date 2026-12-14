@@ -81,7 +81,7 @@ The open project-library recovery panel now rechecks checkpoint state at most ev
 
 ## 2026-12-14: active-lease wait and cancel
 
-When the selected backup is still being restored in another tab, the store now reports an explicit waiting state. The project library shows a localized waiting message and a “stop waiting” action; cancelling only aborts this tab's waiter and leaves the other lease/checkpoint untouched, while the same backup can be retried after the lease expires. The synthetic fake IndexedDB integration suite passes **7/7**, including waiter cancellation followed by successful resume to the same staged project ID; `npm run check` and `git diff --check` pass. The rendered message/action, cross-tab behavior and native browser lifecycle remain **NOT VERIFIED** because no browser was run. Stage 3 remains **CONDITIONAL PASS**.
+When the selected backup is still being restored in another tab, the store now reports an explicit waiting state. The project library shows a localized waiting message and a “stop waiting” action; cancelling only aborts this tab's waiter and leaves the other lease/checkpoint untouched, while the same backup can be retried after the lease expires. The synthetic fake IndexedDB integration suite passes **7/7**, including waiter cancellation followed by successful resume to the same staged project ID; `npm run check` and `git diff --check` pass. A focused browser scenario was added for the rendered wait, cancel and retry path but was not run; rendered behavior, real cross-tab contention and native browser lifecycle remain **NOT VERIFIED**. Stage 3 remains **CONDITIONAL PASS**.
 
 ## 2026-12-14: checkpoint counts and expired staging cleanup
 
