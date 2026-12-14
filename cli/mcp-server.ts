@@ -1072,7 +1072,8 @@ function projectUpdateProposalId(projectId: string, client: string, idempotencyK
   return `mcp-${fingerprint([projectId, client, idempotencyKey]).slice(0, 40)}`;
 }
 
-export function deriveTaskClaimSnapshot(latest: ProjectTaskClaimEvent | undefined, task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+export function deriveTaskClaimSnapshot(events: ProjectTaskClaimEvent[], claimId: string, task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+  const latest = latestTaskClaims(events).get(claimId);
   const claimStatusAtSnapshot = !latest ? 'unknown'
     : latest.action === 'released' ? 'released'
       : (latest.expiresAt ?? 0) <= now ? 'expired'
@@ -1127,11 +1128,10 @@ async function projectTaskClaimStatus(context: BackupContext, path: string, idem
   const requestedEvent = projectEvent ?? inboxClaim;
   if (!requestedEvent) return { eventId, submissionState: 'not-found', claimStatusAtSnapshot: 'not-found' };
   const events = [...context.claims, ...parseInboxClaims(records, context.projectId)];
-  const latest = latestTaskClaims(events).get(requestedEvent.claimId);
   const task = context.facts.find(fact => fact.id === requestedEvent.taskId && fact.category === 'task');
   return { eventId, claimId: requestedEvent.claimId, taskId: requestedEvent.taskId, action: requestedEvent.action,
     submissionState: inboxClaim ? projectEvent ? 'in-inbox-and-project' : 'in-inbox' : 'in-project',
-    ...deriveTaskClaimSnapshot(latest, task, Date.now()) };
+    ...deriveTaskClaimSnapshot(events, requestedEvent.claimId, task, Date.now()) };
 }
 
 async function submitProjectUpdate(context: BackupContext, backupPath: string, path: string,

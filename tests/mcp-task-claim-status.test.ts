@@ -8,16 +8,22 @@ test('claim status uses the latest lease, expires at its exact boundary, and omi
   const task: ProjectMemoryFact = { key: 'project\0task-1', id: 'task-1', projectId: 'project', normalizedTopic: 'resume lease',
     category: 'task', topic: 'Resume lease', statement: 'Continue the shared task.', taskState: 'in-progress', origin: 'user',
     status: 'confirmed', evidence: [], conflictsWith: [], createdAt: now - 1, updatedAt: now - 1 };
-  const renewal = { action: 'renewed', expiresAt: now + 420_000, leaseSeconds: 420 } as ProjectTaskClaimEvent;
-  assert.deepEqual(deriveTaskClaimSnapshot(renewal, task, now), {
+  const claimed: ProjectTaskClaimEvent = { key: 'project\0claim-event-1', id: 'claim-event-1', projectId: 'project',
+    claimId: 'claim-1', taskId: task.id, client: 'client-a', idempotencyKey: 'claim-once', action: 'claimed',
+    createdAt: now - 60_000, leaseSeconds: 240, expiresAt: now + 180_000 };
+  const renewal: ProjectTaskClaimEvent = { ...claimed, key: 'project\0claim-event-2', id: 'claim-event-2',
+    idempotencyKey: 'renew-once', action: 'renewed', createdAt: now, leaseSeconds: 420, expiresAt: now + 420_000 };
+  assert.deepEqual(deriveTaskClaimSnapshot([claimed, renewal], claimed.claimId, task, now), {
     claimStatusAtSnapshot: 'active', effectiveActionAtSnapshot: 'renewed',
     leaseExpiresAtAtSnapshot: now + 420_000, leaseSecondsAtSnapshot: 420,
   });
-  assert.deepEqual(deriveTaskClaimSnapshot({ ...renewal, expiresAt: now }, task, now), {
+  assert.deepEqual(deriveTaskClaimSnapshot([claimed, { ...renewal, expiresAt: now }], claimed.claimId, task, now), {
     claimStatusAtSnapshot: 'expired', effectiveActionAtSnapshot: 'renewed',
     leaseExpiresAtAtSnapshot: now, leaseSecondsAtSnapshot: 420,
   });
-  assert.deepEqual(deriveTaskClaimSnapshot({ action: 'released' } as ProjectTaskClaimEvent, task, now), {
+  const released: ProjectTaskClaimEvent = { key: 'project\0claim-event-3', id: 'claim-event-3', projectId: 'project',
+    claimId: claimed.claimId, taskId: task.id, client: 'client-a', idempotencyKey: 'release-once', action: 'released', createdAt: now + 1 };
+  assert.deepEqual(deriveTaskClaimSnapshot([claimed, renewal, released], claimed.claimId, task, now), {
     claimStatusAtSnapshot: 'released', effectiveActionAtSnapshot: 'released',
   });
 });
