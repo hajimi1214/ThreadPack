@@ -1,0 +1,35 @@
+
+Running 6 tests using 1 worker
+
+(node:33032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+REVISION_READ_CACHE_METRICS {"sourceEvidenceCount":3,"sessionGets":5,"revisionGets":5,"revisionDigestCount":4,"messageLineParseCount":24,"elapsedMs":26.3,"newFactId":"f5f7d65b-ae40-48e6-91e2-d8063ee55601","projectFactCount":2,"newFactConflictCount":0}
+  ok 1 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:184:1 › measures repeated preparation work for retained citations sharing a saved revision (35.1s)
+  ok 2 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:295:1 › rejects malformed evidenceSource without writing a fact (23.6s)
+  ok 3 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:311:1 › rejects duplicate retained evidence IDs without writing a fact (27.3s)
+  ok 4 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:335:1 › rejects a source fact whose stored evidence IDs are duplicated (25.2s)
+  x  5 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:360:1 › rejects evidenceSource references scoped to a different project without writing a fact (32.6s)
+  -  6 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:385:1 › rejects evidenceSource on AI-origin facts without writing a fact
+
+
+  1) [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:360:1 › rejects evidenceSource references scoped to a different project without writing a fact 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results\stage8-evidence-source-regression-chromium-final-20261206\memory-evidence-source-reg-d3c43-ject-without-writing-a-fact-chromium\error-context.md
+
+    Error Context: test-results\stage8-evidence-source-regression-chromium-final-20261206\memory-evidence-source-reg-d3c43-ject-without-writing-a-fact-chromium\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\stage8-evidence-source-regression-chromium-final-20261206\memory-evidence-source-reg-d3c43-ject-without-writing-a-fact-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\stage8-evidence-source-regression-chromium-final-20261206\memory-evidence-source-reg-d3c43-ject-without-writing-a-fact-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:360:1 › rejects evidenceSource references scoped to a different project without writing a fact 
+  1 did not run
+  4 passed (3.8m)
+PLAYWRIGHT_EXIT_CODE=1

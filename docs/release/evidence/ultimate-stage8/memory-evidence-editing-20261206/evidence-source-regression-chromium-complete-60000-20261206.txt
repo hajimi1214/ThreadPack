@@ -1,0 +1,15 @@
+
+Running 6 tests using 1 worker
+
+(node:42836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+REVISION_READ_CACHE_METRICS {"sourceEvidenceCount":3,"sessionGets":5,"revisionGets":5,"revisionDigestCount":4,"messageLineParseCount":24,"elapsedMs":21.8,"newFactId":"8bda871b-eb10-414a-8267-d1e08c3155e6","projectFactCount":2,"newFactConflictCount":0}
+  ok 1 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:184:1 › measures repeated preparation work for retained citations sharing a saved revision (35.1s)
+  ok 2 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:295:1 › rejects malformed evidenceSource without writing a fact (20.7s)
+  ok 3 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:311:1 › rejects duplicate retained evidence IDs without writing a fact (13.1s)
+  ok 4 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:335:1 › rejects a source fact whose stored evidence IDs are duplicated (18.6s)
+  ok 5 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:360:1 › rejects evidenceSource references scoped to a different project without writing a fact (19.7s)
+  ok 6 [chromium] › tests\browser\memory-evidence-source-regression.spec.ts:386:1 › rejects evidenceSource on AI-origin facts without writing a fact (15.3s)
+
+  6 passed (3.0m)
+PLAYWRIGHT_EXIT_CODE=0
