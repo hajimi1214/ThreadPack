@@ -1663,7 +1663,11 @@ test('MCP claim status restores the effective lease deadline after reconnect', a
     evidence: [], conflictsWith: [], createdAt: now, updatedAt: now };
   const event = { id: `claim-event-${createHash('sha256').update(JSON.stringify([projectId, client, idempotencyKey])).digest('hex').slice(0, 40)}`,
     projectId, claimId: 'claim-deadline-lease', taskId: task.id, client, idempotencyKey, action: 'claimed',
-    createdAt: now, leaseSeconds: 240, expiresAt: now + 240_000 };
+    createdAt: now - 60_000, leaseSeconds: 240, expiresAt: now + 180_000 };
+  const renewalKey = `${idempotencyKey}-renewal`;
+  const renewal = { id: `claim-event-${createHash('sha256').update(JSON.stringify([projectId, client, renewalKey])).digest('hex').slice(0, 40)}`,
+    projectId, claimId: event.claimId, taskId: task.id, client, idempotencyKey: renewalKey, action: 'renewed',
+    createdAt: now, leaseSeconds: 420, expiresAt: now + 420_000 };
   const backup = [
     { type: 'threadpack_project', version: 7, projectId, createdAt: now,
       project: { name: 'Claim deadline resume', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
@@ -1671,8 +1675,8 @@ test('MCP claim status restores the effective lease deadline after reconnect', a
     { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(task)).digest('hex'), data: task },
   ].map(record => JSON.stringify(record)).join('\n') + '\n';
   await writeFile(backupPath, backup, 'utf8');
-  await writeFile(inboxPath, JSON.stringify({ type: 'threadpack_task_claim', version: 1,
-    fingerprint: createHash('sha256').update(JSON.stringify(event)).digest('hex'), event }) + '\n', 'utf8');
+  await writeFile(inboxPath, [event, renewal].map(claimEvent => JSON.stringify({ type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(claimEvent)).digest('hex'), event: claimEvent })).join('\n') + '\n', 'utf8');
   const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
     name: 'threadpack_project_claim_status', arguments: { idempotencyKey },
   } }) + '\n';
@@ -1685,9 +1689,10 @@ test('MCP claim status restores the effective lease deadline after reconnect', a
   } } };
   assert.equal(response.result?.structuredContent?.submissionState, 'in-inbox');
   assert.equal(response.result?.structuredContent?.claimStatusAtSnapshot, 'active');
-  assert.equal(response.result?.structuredContent?.effectiveActionAtSnapshot, 'claimed');
-  assert.equal(response.result?.structuredContent?.leaseExpiresAtAtSnapshot, event.expiresAt);
-  assert.equal(response.result?.structuredContent?.leaseSecondsAtSnapshot, event.leaseSeconds);
+  assert.equal(response.result?.structuredContent?.effectiveActionAtSnapshot, 'renewed');
+  assert.equal(response.result?.structuredContent?.leaseExpiresAtAtSnapshot, renewal.expiresAt);
+  assert.equal(response.result?.structuredContent?.leaseSecondsAtSnapshot, renewal.leaseSeconds);
+  assert.ok((response.result?.structuredContent?.leaseExpiresAtAtSnapshot ?? 0) > Date.now());
 });
 
 test('MCP refuses to append collaboration events from a stale backup snapshot', async () => {
