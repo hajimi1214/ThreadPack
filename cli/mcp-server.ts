@@ -1116,7 +1116,9 @@ async function projectTaskClaimStatus(context: BackupContext, path: string, idem
         : !task || task.status !== 'confirmed' || task.conflictsWith.length
           || task.taskState === 'done' || task.taskState === 'blocked' ? 'task-ineligible' : 'active';
   return { eventId, claimId: requestedEvent.claimId, taskId: requestedEvent.taskId, action: requestedEvent.action,
-    submissionState: inboxClaim ? projectEvent ? 'in-inbox-and-project' : 'in-inbox' : 'in-project', claimStatusAtSnapshot };
+    submissionState: inboxClaim ? projectEvent ? 'in-inbox-and-project' : 'in-inbox' : 'in-project', claimStatusAtSnapshot,
+    ...(latest ? { effectiveActionAtSnapshot: latest.action,
+      ...(latest.action !== 'released' ? { leaseExpiresAtAtSnapshot: latest.expiresAt, leaseSecondsAtSnapshot: latest.leaseSeconds } : {}) } : {}) };
 }
 
 async function submitProjectUpdate(context: BackupContext, backupPath: string, path: string,
@@ -1263,7 +1265,7 @@ function mcpTools(policy: McpAccessPolicy) {
   ];
   const tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> = [...readable];
   if (policy.allowTaskCoordination) {
-    tools.push({ name: 'threadpack_project_claim_status', description: 'Recover a task claim, renewal, or release by its idempotency key for this configured client and project. Reports the effective state recorded in the selected project and inbox snapshot; it is not live presence or proof of work.', inputSchema: { type: 'object', required: ['idempotencyKey'], properties: { idempotencyKey: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_claim_status', description: 'Recover a task claim, renewal, or release by its idempotency key for this configured client and project. Reports the effective lease expiry recorded in the selected project and inbox snapshot; it is not live presence or proof of work.', inputSchema: { type: 'object', required: ['idempotencyKey'], properties: { idempotencyKey: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_claim_task', description: 'Claim, renew, or release a task using the local MCP instance identity. Claims are temporary leases, not proof of progress.', inputSchema: { type: 'object', required: ['idempotencyKey', 'action'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, action: { type: 'string', enum: ['claim', 'renew', 'release'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, leaseSeconds: { type: 'integer', minimum: 60, maximum: 900 } }, additionalProperties: false } });
   }
   if (policy.allowCandidateUpdates) {

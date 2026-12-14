@@ -1604,6 +1604,45 @@ test('MCP task retries report the current claim state after release', async () =
   assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, 2);
 });
 
+test('MCP claim status restores the effective lease deadline after reconnect', async () => {
+  const projectId = 'claim-deadline-resume-project';
+  const client = 'claim-deadline-resume-client';
+  const idempotencyKey = 'claim-deadline-resume-key';
+  const backupPath = join(folder, 'claim-deadline-resume-project.jsonl');
+  const inboxPath = join(folder, 'claim-deadline-resume-inbox.jsonl');
+  const now = Date.now();
+  const task = { id: 'claim-deadline-task', category: 'task', topic: 'Resume lease',
+    statement: 'A reconnecting client needs the current lease deadline.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+    evidence: [], conflictsWith: [], createdAt: now, updatedAt: now };
+  const event = { id: `claim-event-${createHash('sha256').update(JSON.stringify([projectId, client, idempotencyKey])).digest('hex').slice(0, 40)}`,
+    projectId, claimId: 'claim-deadline-lease', taskId: task.id, client, idempotencyKey, action: 'claimed',
+    createdAt: now, leaseSeconds: 240, expiresAt: now + 240_000 };
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId, createdAt: now,
+      project: { name: 'Claim deadline resume', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(task)).digest('hex'), data: task },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, JSON.stringify({ type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(event)).digest('hex'), event }) + '\n', 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_claim_status', arguments: { idempotencyKey },
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request,
+    ['--client-id', client, '--project-id', projectId, '--allow-task-coordination']);
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: {
+    submissionState?: string; claimStatusAtSnapshot?: string; effectiveActionAtSnapshot?: string;
+    leaseExpiresAtAtSnapshot?: number; leaseSecondsAtSnapshot?: number;
+  } } };
+  assert.equal(response.result?.structuredContent?.submissionState, 'in-inbox');
+  assert.equal(response.result?.structuredContent?.claimStatusAtSnapshot, 'active');
+  assert.equal(response.result?.structuredContent?.effectiveActionAtSnapshot, 'claimed');
+  assert.equal(response.result?.structuredContent?.leaseExpiresAtAtSnapshot, event.expiresAt);
+  assert.equal(response.result?.structuredContent?.leaseSecondsAtSnapshot, event.leaseSeconds);
+});
+
 test('MCP refuses to append collaboration events from a stale backup snapshot', async () => {
   const backupPath = join(folder, 'stale-collaboration-backup.jsonl');
   const inboxPath = join(folder, 'stale-collaboration-inbox.jsonl');
