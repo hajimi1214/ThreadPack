@@ -24,6 +24,8 @@ The new Chromium regression `expiration contention exhaustion does not fail the 
 
 Current-source verification for this follow-up: `npm run check` passed; the focused lifecycle and project-memory Node tests passed 30/30; the three Chromium expiration regressions (two stale snapshots, bounded exhaustion, and concurrent readers) passed 3/3 with one worker; and `npm run build` passed for the Web and CLI bundles. The full `npm test` run is not a pass in this environment: three Windows MCP registry/processing cases failed. A focused rerun passed two of those cases and reproduced one unrelated registry/processing failure, so the full-suite result remains **NOT VERIFIED** for this follow-up.
 
+The implementation and focused regression are committed in `68cefc7` on the candidate branch. The later documentation-only commit records this reference without changing the source result.
+
 ## Changes
 
 - `src/projects/store.ts` defines a fixed four-retry limit for trusted expiration and centralizes recognition of stale fact/trust snapshots. Other errors still fail immediately.
