@@ -1873,7 +1873,7 @@ async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now
           const latest = await withTransaction(['memory'], 'readonly', transaction =>
             idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
           if (!latest || isTerminalMemoryStatus(latest.status) || latest.expiresAt === undefined || latest.expiresAt > observedAt) break;
-          if (attempt === TRUSTED_EXPIRATION_STALE_RETRY_LIMIT) throw error;
+          if (attempt === TRUSTED_EXPIRATION_STALE_RETRY_LIMIT) break;
           candidate = latest;
         }
       }

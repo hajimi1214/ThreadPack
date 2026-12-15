@@ -14,7 +14,15 @@ Implementation and evidence commit: `da2483d50fbfe9bc704e27711321a5626c789852`
 
 Trusted expiration previously retried one stale fact or trust-chain snapshot. A second concurrent change could surface an error even though atomicity was preserved. This follow-up allows four retries after the initial attempt, rereading the fact between attempts. A fact another reader has already terminalized is treated as complete; no retry can publish an unsigned or duplicate terminal event because the fact mutation, signed event and trust head remain in one IndexedDB transaction.
 
-The remaining bound is deliberate: after five stale attempts (one initial attempt plus four retries), the current read fails and leaves the due fact unchanged for a later read. Sustained contention beyond that bound is **NOT VERIFIED** and remains P2. Semantic paraphrases are still outside exact normalized duplicate detection. Linux browser E2E and the previously recorded Firefox/WebKit full-suite capability skips are also **NOT VERIFIED**.
+The remaining bound is deliberate: after five stale attempts (one initial attempt plus four retries), the fact is left unchanged for a later read while the current project read continues. Sustained contention beyond that bound is **NOT VERIFIED** and remains P2. Semantic paraphrases are still outside exact normalized duplicate detection. Linux browser E2E and the previously recorded Firefox/WebKit full-suite capability skips are also **NOT VERIFIED**.
+
+## 2026-12-15 exhaustion follow-up
+
+The bounded retry boundary now fails closed without failing the enclosing project-memory read. When all five attempts observe a stale fact snapshot, that fact is deferred for a later read; the read continues with the remaining records and the projection may still display the due fact as `expired` without changing its stored lifecycle state. Once contention is removed, the next read retries the fact and commits exactly one signed expiration transition. No unsigned or duplicate lifecycle event is published.
+
+The new Chromium regression `expiration contention exhaustion does not fail the project read` injects a stale `updatedAt` into every read for one due fact, verifies the project dialog has no memory-load error and the retry bound is reached, then removes the injection and verifies the later read persists `expired` with one confirmation-revocation event. This is focused browser evidence only; it does not change the broader Stage 2 **CONDITIONAL PASS** result or verify sustained real-world multi-tab contention beyond the bounded retry policy.
+
+Current-source verification for this follow-up: `npm run check` passed; the focused lifecycle and project-memory Node tests passed 30/30; the three Chromium expiration regressions (two stale snapshots, bounded exhaustion, and concurrent readers) passed 3/3 with one worker; and `npm run build` passed for the Web and CLI bundles. The full `npm test` run is not a pass in this environment: three Windows MCP registry/processing cases failed. A focused rerun passed two of those cases and reproduced one unrelated registry/processing failure, so the full-suite result remains **NOT VERIFIED** for this follow-up.
 
 ## Changes
 
