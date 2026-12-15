@@ -421,6 +421,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   snippetZipFailed: "No se pudo crear el ZIP. Inténtalo de nuevo.",
   snippetWrap: "Ajustar las líneas de código",
   projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes con códigos fijos y marcas de tiempo. No registra textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos de la aplicación en esta pestaña.',
+  projectUpdateViewFact: 'Ver hecho vinculado',
   thirdPartyNotices: "Licencias de código abierto",
 
 };

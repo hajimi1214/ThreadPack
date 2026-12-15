@@ -2807,7 +2807,7 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
     });
 }
 
-function matchesAcceptedProposalFact(fact: ProjectMemoryFact,
+export function matchesAcceptedProposalFact(fact: ProjectMemoryFact,
   proposal: Pick<ProjectUpdateProposal, 'id' | 'sessionId' | 'sessionVersion' | 'messageId' | 'evidenceQuote'>): boolean {
   return fact.evidence.some(evidence => evidence.proposalId === proposal.id
     && evidence.kind === 'conversation' && evidence.sessionId === proposal.sessionId

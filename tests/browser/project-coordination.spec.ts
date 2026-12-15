@@ -397,6 +397,30 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(evidenceQuote).toHaveCount(1);
   await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const acceptedHistory = library.locator('.project-update-list[aria-label="Update audit history"] .project-update-item')
+    .filter({ hasText: 'The backup restore completed successfully.' });
+  const viewLinkedFact = acceptedHistory.getByRole('button', { name: 'View linked fact', exact: true });
+  await expect(viewLinkedFact).toBeVisible({ timeout: 30_000 });
+  const acceptedFactId = await page.evaluate(async () => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readonly');
+      const records = await new Promise<{ statement: string; status: string; acceptedFactId?: string }[]>((resolve, reject) => {
+        const read = transaction.objectStore('updates').getAll();
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      return records.find(record => record.statement === 'The backup restore completed successfully.' && record.status === 'accepted')?.acceptedFactId;
+    } finally { db.close(); }
+  });
+  expect(acceptedFactId).toBeTruthy();
+  await viewLinkedFact.click();
+  const acceptedFact = library.locator(`.memory-fact[data-fact-id="${acceptedFactId}"]`);
+  await expect(acceptedFact).toBeFocused();
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
   await expect(originalFact).toContainText('Needs review');

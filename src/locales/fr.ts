@@ -421,6 +421,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   snippetZipFailed: "Impossible de créer le ZIP. Réessayez.",
   snippetWrap: "Activer le retour à la ligne",
   projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents avec des codes fixes et leurs horodatages. Aucun texte d’erreur, donnée de projet ou trace de pile n’est enregistré.', projectSupportNoRuntimeEvents: 'Aucun événement de l’application n’a été enregistré dans cet onglet.',
+  projectUpdateViewFact: 'Voir le fait lié',
   thirdPartyNotices: "Licences open source",
 
 };

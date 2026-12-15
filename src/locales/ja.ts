@@ -308,6 +308,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   snippetZipFailed: "ZIP を作成できませんでした。再試行してください。",
   snippetWrap: "コードを折り返す",
   projectSupportRuntimeEvents: '最近のアプリケーションイベント', projectSupportRuntimeEventsHint: 'このタブでは直近 100 件までの時刻と固定イベントコードを保持します。エラー文、プロジェクトデータ、スタックトレースは記録しません。', projectSupportNoRuntimeEvents: 'このタブではアプリケーションイベントは記録されていません。',
+  projectUpdateViewFact: '関連する事実を表示',
   thirdPartyNotices: "オープンソースライセンス",
 
 };

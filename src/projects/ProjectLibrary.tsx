@@ -96,6 +96,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
+  const [proposalFactFocusRequest, setProposalFactFocusRequest] = useState<{ proposal: ProjectUpdateProposal; requestId: number } | null>(null);
+  const proposalFactFocusSequence = useRef(0);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [editingProposalId, setEditingProposalId] = useState('');
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
@@ -441,6 +443,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       notify(t.projectUpdateRevoked);
     });
   }
+
+  function focusProposalFact(proposal: ProjectUpdateProposal) {
+    if (!selectedProject || proposal.projectId !== selectedProject.id || !proposal.acceptedFactId
+      || proposal.status !== 'accepted' && proposal.status !== 'revoked') return;
+    setProposalFactFocusRequest({ proposal, requestId: ++proposalFactFocusSequence.current });
+  }
+
+  const handleProposalFactFocus = useCallback((requestId: number) => {
+    setProposalFactFocusRequest(current => current?.requestId === requestId ? null : current);
+  }, []);
 
   function checkUpdateInbox() {
     if (!selectedProject) return;
@@ -932,12 +944,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
-            </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
+            </div>
+            {(proposal.status === 'accepted' || proposal.status === 'revoked') && proposal.acceptedFactId
+              && <button className="text-button" type="button" disabled={!!busy}
+                onClick={() => focusProposalFact(proposal)}>{t.projectUpdateViewFact}</button>}
+            {proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
           </article>)}
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)}
+          proposalFactFocusRequest={proposalFactFocusRequest?.proposal.projectId === selectedProject.id ? proposalFactFocusRequest : null}
+          onProposalFactFocusHandled={handleProposalFactFocus} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} <span>{sessionTotal}</span></h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} onChange={event => setQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {!sessions.length && <div className="project-empty-state">

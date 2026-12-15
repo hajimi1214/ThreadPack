@@ -7,9 +7,9 @@ import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from '
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
-  revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  matchesAcceptedProposalFact, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectUpdateProposal, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
@@ -32,6 +32,8 @@ interface Props {
   lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
   onChanged: () => Promise<void>;
+  proposalFactFocusRequest: { proposal: ProjectUpdateProposal; requestId: number } | null;
+  onProposalFactFocusHandled: (requestId: number) => void;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -158,7 +160,8 @@ async function readBoundedResponse(response: Response, maxBytes: number): Promis
   } finally { reader.releaseLock(); }
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged,
+  proposalFactFocusRequest, onProposalFactFocusHandled }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
@@ -214,6 +217,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [browseCategory, setBrowseCategory] = useState<MemoryCategory | 'all'>('all');
   const [browseStatus, setBrowseStatus] = useState<MemoryStatus | 'all'>('all');
   const [browseTaskState, setBrowseTaskState] = useState<TaskState | 'all'>('all');
+  const [pendingProposalFactFocus, setPendingProposalFactFocus] = useState<{ factId: string; requestId: number } | null>(null);
+  const handledProposalFactFocus = useRef(0);
+  const memoryFactList = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(12000);
   const [filterCategory, setFilterCategory] = useState<MemoryCategory | 'all'>('all');
@@ -260,6 +266,33 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       return searchableText.includes(normalizedQuery);
     });
   }, [browseCategory, browseQuery, browseStatus, browseTaskState, lang, projectedFacts]);
+
+  useEffect(() => {
+    const request = proposalFactFocusRequest;
+    if (!request || request.requestId === handledProposalFactFocus.current || request.proposal.projectId !== project.id) return;
+    const fact = facts.find(item => item.id === request.proposal.acceptedFactId && item.projectId === project.id);
+    if (!fact || !matchesAcceptedProposalFact(fact, request.proposal)) return;
+    handledProposalFactFocus.current = request.requestId;
+    setBrowseCategory('all');
+    setBrowseStatus('all');
+    setBrowseTaskState('all');
+    setBrowseQuery('');
+    setPendingProposalFactFocus({ factId: fact.id, requestId: request.requestId });
+  }, [facts, project.id, proposalFactFocusRequest]);
+
+  useEffect(() => {
+    if (!pendingProposalFactFocus || !visibleMemoryFacts.some(fact => fact.id === pendingProposalFactFocus.factId)) return;
+    const frame = requestAnimationFrame(() => {
+      const element = [...(memoryFactList.current?.querySelectorAll<HTMLElement>('.memory-fact') ?? [])]
+        .find(candidate => candidate.dataset.factId === pendingProposalFactFocus.factId);
+      if (!element) return;
+      element.scrollIntoView({ block: 'center' });
+      element.focus({ preventScroll: true });
+      setPendingProposalFactFocus(null);
+      onProposalFactFocusHandled(pendingProposalFactFocus.requestId);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [onProposalFactFocusHandled, pendingProposalFactFocus, visibleMemoryFacts]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -872,7 +905,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         .replace('{total}', new Intl.NumberFormat(lang).format(projectedFacts.length))}</p>
     </section>}
     {!visibleMemoryFacts.length && !!facts.length && <p className="project-empty memory-browse-empty">{t.memoryBrowseEmpty}</p>}
-    <div className="memory-fact-list">{visibleMemoryFacts.map(fact => {
+    <div className="memory-fact-list" ref={memoryFactList}>{visibleMemoryFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
@@ -883,7 +916,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
-      return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id}>
+      return <article className={`memory-fact ${fact.status}`} data-fact-id={fact.id} key={fact.id} tabIndex={-1}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
