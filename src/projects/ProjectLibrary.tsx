@@ -88,6 +88,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [backupCompletion, setBackupCompletion] = useState<BackupCompletionSummary | null>(null);
   const [backupMemoryPreviewPage, setBackupMemoryPreviewPage] = useState(0);
   const [backupRestoreProgress, setBackupRestoreProgress] = useState<ProjectBackupRestoreProgress | null>(null);
+  const [backupPaused, setBackupPaused] = useState(false);
   const [diagnosticReport, setDiagnosticReport] = useState<ProjectDiagnosticReport | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
@@ -105,6 +106,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
+  const backupRestoreController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
@@ -112,7 +114,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
 
-  useEffect(() => () => backupPreflightController.current?.abort(), []);
+  useEffect(() => () => {
+    backupPreflightController.current?.abort();
+    backupRestoreController.current?.abort();
+  }, []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
 
   function startBackupPreflight(file: File) {
@@ -146,6 +151,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function selectBackupFile(file: File | null) {
     if (!file) return;
+    setBackupPaused(false);
     setBackupCompletion(null);
     setBackupFile(file);
     setBackupRestoreError('');
@@ -156,6 +162,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function clearBackupSelection() {
+    setBackupPaused(false);
     backupPreflightController.current?.abort();
     backupPreflightController.current = null;
     setBackupFile(null);
@@ -528,10 +535,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function restoreBackup() {
-    if (!backupFile || backupPreflight?.phase !== 'ready') return;
+    if (!backupFile || backupPreflight?.phase !== 'ready' || backupRestoreController.current) return;
     setBackupRestoreError('');
     let lastProgressPercent = -1;
     void run('backup-import', async () => {
+      const controller = new AbortController();
+      backupRestoreController.current = controller;
+      setBackupPaused(false);
       setBackupRestoreProgress({ recordsProcessed: 0, totalRecords: backupPreflight.result.totalRecords });
       let restored;
       try {
@@ -540,11 +550,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           if (percent === lastProgressPercent) return;
           lastProgressPercent = percent;
           setBackupRestoreProgress(progress);
-        }, backupPreflight.result.sourceChainHash);
+        }, backupPreflight.result.sourceChainHash, controller.signal);
       } catch (value) {
         setBackupRestoreProgress(null);
+        if (controller.signal.aborted && value instanceof Error && value.name === 'AbortError') {
+          setBackupPaused(true);
+          return;
+        }
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
         throw new Error(t.projectBackupRestoreFailed);
+      } finally {
+        backupRestoreController.current = null;
       }
       setBackupCompletion({
         outcome: restored.alreadyImported ? 'already-imported' : restored.resumed ? 'resumed' : 'restored',
@@ -781,9 +797,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           value={backupRestoreProgress.recordsProcessed >= backupRestoreProgress.totalRecords
             ? Math.max(0, backupRestoreProgress.totalRecords - 1) : backupRestoreProgress.recordsProcessed} />
       </div>}
+      {backupPaused && <p role="status">{t.projectBackupPaused}</p>}
       <div className="project-backup-restore-actions">
         {backupPreflight?.phase === 'failed' && <button className="button secondary small" disabled={!!busy} onClick={() => startBackupPreflight(backupFile)}>{t.projectBackupPreflightRetry}</button>}
-        <button className="button primary small" disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : t.projectBackupRestoreConfirm}</button>
+        <button className="button primary small" disabled={!!busy || backupPreflight?.phase !== 'ready'} onClick={restoreBackup}><Upload size={14} />{busy === 'backup-import' ? t.projectBackupRestoring : backupPaused ? t.projectBackupResume : t.projectBackupRestoreConfirm}</button>
+        {busy === 'backup-import' && backupRestoreProgress && backupRestoreProgress.recordsProcessed > 0
+          && backupRestoreProgress.recordsProcessed < backupRestoreProgress.totalRecords
+          && <button className="button secondary small" onClick={() => backupRestoreController.current?.abort()}>{t.projectBackupPause}</button>}
         <button className="button secondary small" disabled={!!busy} onClick={clearBackupSelection}>{t.cancel}</button>
       </div>
     </section>}

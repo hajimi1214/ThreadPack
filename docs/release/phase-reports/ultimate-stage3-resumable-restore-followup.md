@@ -62,3 +62,9 @@ An earlier draft run failed the concurrent-import and active-lease regressions b
 ## Evidence
 
 Current-source logs and their SHA-256 values are listed in `docs/release/evidence/ultimate-stage3/restore-resume-20261203/SHA256SUMS.txt`.
+
+## 2026-12-15 user-controlled pause follow-up
+
+The restore UI now exposes a user-controlled **Pause restore** action after the first checkpointed record has been committed. Pausing aborts only the active file read, releases the restore lease for resume, and retains the hidden staging project and its last verified checkpoint. The same selected source can then be resumed with **Resume restore**; the existing prefix replay, chain comparison and atomic checkpoint writes remain the source of truth. Once publication begins, the pause action is no longer offered.
+
+The current-source Chromium regression `tests/browser/project-restore-pause.spec.ts` pauses after the session checkpoint, verifies the hidden stage remains at record 2, resumes the original file, and verifies one published project with no remaining staging row. `npm run check`, the focused backup/memory/localization Node tests (29/29), `npm run build`, and the pause/resume browser regression (1/1) pass. This follow-up does **not** verify OS process termination, power loss, disk exhaustion, browser crash recovery, or arbitrary kill timing; those limitations remain **NOT VERIFIED**.
