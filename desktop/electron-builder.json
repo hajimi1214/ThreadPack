@@ -1,0 +1,30 @@
+{
+  "appId": "com.threadpack.desktop",
+  "productName": "ThreadPack",
+  "asar": true,
+  "directories": {
+    "output": "release/windows-installer"
+  },
+  "files": [
+    "dist/**/*",
+    "desktop/main.cjs",
+    "desktop/preload.cjs",
+    "desktop/security.cjs"
+  ],
+  "extraMetadata": {
+    "main": "desktop/main.cjs"
+  },
+  "win": {
+    "target": "nsis",
+    "artifactName": "ThreadPack-${version}-Windows-${arch}-Setup.${ext}"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "allowElevation": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": false
+  }
+}
