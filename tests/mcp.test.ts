@@ -14,7 +14,10 @@ import {
 } from '../src/projects/backup-format';
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
-import { issueMcpClient, listMcpClients, revokeMcpClient } from '../cli/mcp-client-registry';
+import {
+  issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient,
+  rotateMcpClientToken, updateMcpClientPermissions,
+} from '../cli/mcp-client-registry';
 
 let folder: string;
 let cli: string;
@@ -321,6 +324,44 @@ test('registered MCP client credentials are project-scoped, revocable, and store
   assert.notEqual(revokedToken.status, 0);
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   assert.equal(await readFile(inboxPath).catch(() => ''), '');
+});
+
+test('desktop registry mutations enforce project scope and locked snapshot revisions', async () => {
+  const registryPath = join(folder, 'desktop-management-registry.json');
+  await issueMcpClient({ registryPath, id: 'desktop-a', projectId: 'desktop-project-a',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  await issueMcpClient({ registryPath, id: 'desktop-b', projectId: 'desktop-project-b',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+
+  const firstSnapshot = await listMcpClientsWithRevision(registryPath, 'desktop-project-a');
+  assert.deepEqual(firstSnapshot.clients.map(client => client.id), ['desktop-a']);
+  assert.match(firstSnapshot.revision, /^[a-f0-9]{64}$/);
+  assert.ok(firstSnapshot.clients.every(client => !('tokenHash' in client)));
+
+  const updated = await updateMcpClientPermissions({ registryPath, id: 'desktop-a',
+    projectId: 'desktop-project-a', candidateUpdates: true, taskCoordination: false,
+    expectedRevision: firstSnapshot.revision });
+  assert.equal(updated.permissions.candidateUpdates, true);
+  const afterUpdate = await listMcpClientsWithRevision(registryPath, 'desktop-project-a');
+  assert.notEqual(afterUpdate.revision, firstSnapshot.revision);
+
+  const beforeWrongProject = await readFile(registryPath);
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'desktop-a',
+    projectId: 'desktop-project-b', candidateUpdates: false, taskCoordination: false,
+    expectedRevision: afterUpdate.revision }), /does not belong to the requested project/);
+  await assert.rejects(rotateMcpClientToken(registryPath, 'desktop-a', 'desktop-project-b', afterUpdate.revision),
+    /does not belong to the requested project/);
+  await assert.rejects(revokeMcpClient(registryPath, 'desktop-a', 'desktop-project-b', afterUpdate.revision),
+    /does not belong to the requested project/);
+  assert.ok((await readFile(registryPath)).equals(beforeWrongProject));
+
+  await issueMcpClient({ registryPath, id: 'desktop-c', projectId: 'desktop-project-c',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const beforeStaleWrite = await readFile(registryPath);
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'desktop-a',
+    projectId: 'desktop-project-a', candidateUpdates: false, taskCoordination: false,
+    expectedRevision: afterUpdate.revision }), /registry changed after it was read/);
+  assert.ok((await readFile(registryPath)).equals(beforeStaleWrite));
 });
 
 test('POSIX MCP client registries reject group or other access to the parent directory', async t => {
