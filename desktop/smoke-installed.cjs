@@ -23,7 +23,8 @@ try {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Installed application smoke exited with ${result.status ?? 'no status'}.`);
   const observation = JSON.parse(result.stdout.trim());
-  if (observation.url !== 'threadpack://app/index.html' || observation.rootChildren < 1) {
+  if (observation.url !== 'threadpack://app/index.html' || observation.rootChildren < 1
+    || observation.secureContext !== true || observation.indexedDB !== true) {
     throw new Error('The installed application did not render the ThreadPack interface.');
   }
   process.stdout.write('Installed Electron host rendered the ThreadPack interface.\n');

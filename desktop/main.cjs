@@ -85,7 +85,15 @@ async function createMainWindow() {
           while (performance.now() < deadline) {
             const root = document.getElementById('root');
             if (root?.childElementCount > 0 && document.body.innerText.trim().length > 0) {
-              return { url: location.href, title: document.title, rootChildren: root.childElementCount };
+              return {
+                url: location.href,
+                title: document.title,
+                rootChildren: root.childElementCount,
+                secureContext: isSecureContext,
+                indexedDB: !!window.indexedDB,
+                openFilePicker: typeof window.showOpenFilePicker === 'function',
+                saveFilePicker: typeof window.showSaveFilePicker === 'function',
+              };
             }
             await new Promise(resolve => setTimeout(resolve, 50));
           }
