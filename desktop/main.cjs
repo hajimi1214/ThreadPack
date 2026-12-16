@@ -99,7 +99,13 @@ async function createMainWindow() {
           }
           throw new Error('React application did not render');
         })()`);
-        process.stdout.write(`${JSON.stringify(result)}\n`);
+        const resultJson = JSON.stringify(result);
+        const resultPath = process.env.THREADPACK_DESKTOP_SMOKE_RESULT;
+        if (resultPath) {
+          if (!path.isAbsolute(resultPath)) throw new Error('THREADPACK_DESKTOP_SMOKE_RESULT must be absolute');
+          await fs.writeFile(resultPath, resultJson, { encoding: 'utf8', flag: 'wx' });
+        }
+        process.stdout.write(`${resultJson}\n`);
         clearTimeout(smokeTimeout);
         app.quit();
       } catch (error) {

@@ -13,7 +13,8 @@ test('Windows installer packages only built UI and the desktop host', async () =
     directories?: { output?: string };
     files?: string[];
     extraMetadata?: { main?: string };
-    win?: { target?: string; artifactName?: string };
+    win?: { target?: string[] };
+    portable?: { artifactName?: string; requestExecutionLevel?: string; unpackDirName?: string | false };
   };
 
   assert.equal(config.appId, 'com.threadpack.desktop');
@@ -21,14 +22,16 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.asar, true);
   assert.equal(config.directories?.output, 'release/windows-installer');
   assert.equal(config.extraMetadata?.main, 'desktop/main.cjs');
-  assert.equal(config.win?.target, 'nsis');
+  assert.deepEqual(config.win?.target, ['nsis', 'portable']);
   assert.deepEqual(config.files, [
     'dist/**/*',
     'desktop/main.cjs',
     'desktop/preload.cjs',
     'desktop/security.cjs',
   ]);
-  assert.equal(config.win?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Setup.${ext}');
+  assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
+  assert.equal(config.portable?.requestExecutionLevel, 'user');
+  assert.equal(config.portable?.unpackDirName, false);
 });
 
 test('Windows installer is per-user and configured to retain local data on uninstall', async () => {

@@ -15,10 +15,10 @@
     "main": "desktop/main.cjs"
   },
   "win": {
-    "target": "nsis",
-    "artifactName": "ThreadPack-${version}-Windows-${arch}-Setup.${ext}"
+    "target": ["nsis", "portable"]
   },
   "nsis": {
+    "artifactName": "ThreadPack-${version}-Windows-${arch}-Setup.${ext}",
     "oneClick": true,
     "perMachine": false,
     "allowElevation": false,
@@ -26,5 +26,10 @@
     "createStartMenuShortcut": true,
     "deleteAppDataOnUninstall": false,
     "runAfterFinish": false
+  },
+  "portable": {
+    "artifactName": "ThreadPack-${version}-Windows-${arch}-Portable.${ext}",
+    "requestExecutionLevel": "user",
+    "unpackDirName": false
   }
 }

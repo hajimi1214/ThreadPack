@@ -3,18 +3,21 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const installDirectory = path.resolve(process.argv[2] || '');
-const appExecutable = path.join(installDirectory, 'ThreadPack.exe');
+const applicationPath = path.resolve(process.argv[2] || '');
+const applicationEntry = fs.existsSync(applicationPath) && fs.statSync(applicationPath).isDirectory()
+  ? path.join(applicationPath, 'ThreadPack.exe') : applicationPath;
 
-if (!path.isAbsolute(installDirectory) || !fs.existsSync(appExecutable)) {
-  throw new Error('Pass the installed ThreadPack directory containing ThreadPack.exe.');
+if (!fs.existsSync(applicationEntry) || !fs.statSync(applicationEntry).isFile() || path.extname(applicationEntry).toLowerCase() !== '.exe') {
+  throw new Error('Pass the installed ThreadPack directory or a packaged Windows executable.');
 }
 
 const profilePath = fs.mkdtempSync(path.join(os.tmpdir(), 'threadpack-installed-smoke-'));
+const resultPath = path.join(profilePath, 'smoke-result.json');
 try {
-  const result = spawnSync(appExecutable, [], {
+  const result = spawnSync(applicationEntry, [], {
     encoding: 'utf8',
-    env: { ...process.env, THREADPACK_DESKTOP_PROFILE: profilePath, THREADPACK_DESKTOP_SMOKE: '1' },
+    env: { ...process.env, THREADPACK_DESKTOP_PROFILE: profilePath, THREADPACK_DESKTOP_SMOKE: '1',
+      THREADPACK_DESKTOP_SMOKE_RESULT: resultPath },
     timeout: 30000,
     windowsHide: true,
   });
@@ -22,12 +25,14 @@ try {
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Installed application smoke exited with ${result.status ?? 'no status'}.`);
-  const observation = JSON.parse(result.stdout.trim());
+  if (!fs.existsSync(resultPath)) throw new Error('Packaged application did not write its startup smoke result.');
+  const observation = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
   if (observation.url !== 'threadpack://app/index.html' || observation.rootChildren < 1
-    || observation.secureContext !== true || observation.indexedDB !== true) {
+    || observation.secureContext !== true || observation.indexedDB !== true
+    || observation.openFilePicker !== true || observation.saveFilePicker !== true) {
     throw new Error('The installed application did not render the ThreadPack interface.');
   }
-  process.stdout.write('Installed Electron host rendered the ThreadPack interface.\n');
+  process.stdout.write('Packaged Electron host rendered the ThreadPack interface.\n');
 } finally {
   const tempRoot = path.resolve(os.tmpdir());
   if (path.dirname(profilePath) !== tempRoot || !path.basename(profilePath).startsWith('threadpack-installed-smoke-')) {
