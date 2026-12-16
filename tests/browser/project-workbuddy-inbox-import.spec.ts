@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -95,6 +96,23 @@ test('a WorkBuddy inbox file imports into a restored copy without changing the s
   await expect(candidate).toBeVisible();
   await expect(candidate).toContainText('workbuddy-fixture');
   await expect(candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
+
+  const originalEnvelope = JSON.parse(await readFile(inboxPath, 'utf8')) as {
+    type: string;
+    version: number;
+    proposal: Record<string, unknown>;
+  };
+  const spoofedProposal = { ...originalEnvelope.proposal, projectId: 'unapproved-source-project' };
+  const spoofedEnvelope = { ...originalEnvelope,
+    fingerprint: createHash('sha256').update(JSON.stringify(spoofedProposal)).digest('hex'),
+    proposal: spoofedProposal };
+  const spoofedInboxPath = testInfo.outputPath('unapproved-workbuddy-updates.jsonl');
+  await writeFile(spoofedInboxPath, `${JSON.stringify(spoofedEnvelope)}\n`, 'utf8');
+  const spoofedChooser = page.waitForEvent('filechooser');
+  await library.locator('.project-update-inbox button.button').filter({ hasText: 'Import inbox file' }).click();
+  await (await spoofedChooser).setFiles(spoofedInboxPath);
+  await expect(library.getByRole('alert')).toContainText('The update inbox candidate failed validation.');
+  await expect(library.locator('.project-update-item').filter({ hasText: 'Keep the imported WorkBuddy candidate pending for a human decision.' })).toHaveCount(1);
 
   const retryChooser = page.waitForEvent('filechooser');
   await library.locator('.project-update-inbox button.button').filter({ hasText: 'Import inbox file' }).click();

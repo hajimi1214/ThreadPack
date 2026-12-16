@@ -10,6 +10,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
     appId?: string;
     productName?: string;
     asar?: boolean;
+    electronDist?: string;
     directories?: { output?: string };
     files?: string[];
     extraMetadata?: { main?: string };
@@ -20,6 +21,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.appId, 'com.threadpack.desktop');
   assert.equal(config.productName, 'ThreadPack');
   assert.equal(config.asar, true);
+  assert.equal(config.electronDist, 'node_modules/electron/dist');
   assert.equal(config.directories?.output, 'release/windows-installer');
   assert.equal(config.extraMetadata?.main, 'desktop/main.cjs');
   assert.deepEqual(config.win?.target, ['nsis', 'portable']);

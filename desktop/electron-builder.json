@@ -2,6 +2,7 @@
   "appId": "com.threadpack.desktop",
   "productName": "ThreadPack",
   "asar": true,
+  "electronDist": "node_modules/electron/dist",
   "directories": {
     "output": "release/windows-installer"
   },
