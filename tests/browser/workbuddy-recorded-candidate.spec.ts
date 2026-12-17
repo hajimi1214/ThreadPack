@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test.use({ serviceWorkers: 'block' });
 
-test('the recorded WorkBuddy candidate enters review after its v8 project backup is restored', async ({ page }) => {
+test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 backup is restored', async ({ page }) => {
   test.setTimeout(120_000);
   const backup = await readFile(resolve('docs/release/evidence/ultimate-stage6/workbuddy-stage6-synthetic-project-v8.jsonl'));
   const inbox = await readFile(resolve('docs/release/evidence/ultimate-stage6/workbuddy-stage6-write-inbox.jsonl'));
@@ -52,4 +53,34 @@ test('the recorded WorkBuddy candidate enters review after its v8 project backup
   await expect(candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
   await expect(candidate.getByRole('button', { name: 'Reject', exact: true })).toBeVisible();
   await expect(reviewList.locator('.project-update-item')).toHaveCount(1);
+  await setupLocalProjectTrust(page, library);
+
+  await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const auditHistory = library.locator('.project-update-list[aria-label="Update audit history"]')
+    .filter({ hasText: recorded.proposal.statement });
+  const viewFact = auditHistory.getByRole('button', { name: 'View linked fact', exact: true });
+  await expect(viewFact).toBeVisible();
+  await expect(auditHistory).toContainText('accepted');
+
+  const acceptedFactId = await page.evaluate(async statement => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readonly');
+      const records = await new Promise<{ statement: string; status: string; acceptedFactId?: string }[]>((resolve, reject) => {
+        const read = transaction.objectStore('updates').getAll();
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      return records.find(record => record.statement === statement && record.status === 'accepted')?.acceptedFactId;
+    } finally { db.close(); }
+  }, recorded.proposal.statement);
+  expect(acceptedFactId).toBeTruthy();
+  const confirmedFact = library.locator('.memory-fact[data-fact-id="' + acceptedFactId + '"]');
+  await expect(confirmedFact).toBeVisible();
+  await expect(confirmedFact).toContainText('Confirmed');
+  await expect(confirmedFact).toContainText(recorded.proposal.statement);
 });
