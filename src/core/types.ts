@@ -149,6 +149,7 @@ export interface HandoffOptions {
   decisions: string;
   constraints: string;
   nextSteps: string;
+  projectContext?: string;
   pinnedIds: string[];
   recentCount: number;
   recentMode?: RecentSelectionMode;

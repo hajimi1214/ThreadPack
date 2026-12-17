@@ -8,6 +8,7 @@ export interface HandoffDraft {
   format: 'threadpack-handoff-draft';
   version: 1;
   source: { format: string; fingerprint: string; messageCount: number };
+  projectContext?: { projectId: string; projectionStateKey: string } | null;
   notes: Record<typeof NOTE_KEYS[number], string>;
   pinnedMessages: { number: number; fingerprint: string }[];
   recentCount: number;
@@ -27,16 +28,21 @@ export function parseHandoffDraft(text: string): HandoffDraft {
   if (new TextEncoder().encode(text).byteLength > MAX_HANDOFF_DRAFT_BYTES) throw new Error('invalid-draft');
   let value: unknown;
   try { value = JSON.parse(text); } catch { throw new Error('invalid-draft'); }
-  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
+  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'projectContext', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
     || value.format !== 'threadpack-handoff-draft' || value.version !== 1) throw new Error('invalid-draft');
 
   const source = value.source;
+  const projectContext = value.projectContext;
   const notes = value.notes;
   const pinnedMessages = value.pinnedMessages;
   if (!isRecord(source) || !hasOnlyKeys(source, ['format', 'fingerprint', 'messageCount'])
     || typeof source.format !== 'string' || source.format.length < 1 || source.format.length > 200
     || typeof source.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(source.fingerprint)
     || !Number.isSafeInteger(source.messageCount) || (source.messageCount as number) < 0 || (source.messageCount as number) > 100_000_000
+    || projectContext !== undefined && projectContext !== null && (!isRecord(projectContext)
+      || !hasOnlyKeys(projectContext, ['projectId', 'projectionStateKey'])
+      || typeof projectContext.projectId !== 'string' || projectContext.projectId.length < 1 || projectContext.projectId.length > 200
+      || typeof projectContext.projectionStateKey !== 'string' || !/^pm1-[a-f0-9]{32}$/.test(projectContext.projectionStateKey))
     || !isRecord(notes) || !hasOnlyKeys(notes, NOTE_KEYS)
     || NOTE_KEYS.some(key => typeof notes[key] !== 'string' || (notes[key] as string).length > 12000)
     || !Array.isArray(pinnedMessages) || pinnedMessages.length > (source.messageCount as number)
@@ -50,6 +56,14 @@ export function parseHandoffDraft(text: string): HandoffDraft {
   const pinNumbers = pinnedMessages.map(item => (item as { number: number }).number);
   if (new Set(pinNumbers).size !== pinNumbers.length) throw new Error('invalid-draft');
   return value as unknown as HandoffDraft;
+}
+
+export function assertHandoffProjectContextMatches(
+  expected: NonNullable<Exclude<HandoffDraft['projectContext'], null>>,
+  current: { projectId: string; projectionStateKey: string } | null,
+): void {
+  if (!current || current.projectId !== expected.projectId) throw new Error('draft-project-missing');
+  if (current.projectionStateKey !== expected.projectionStateKey) throw new Error('draft-project-state-mismatch');
 }
 
 export function serializeHandoffDraft(draft: HandoffDraft): string {

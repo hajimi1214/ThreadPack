@@ -87,6 +87,7 @@ export interface CopySnippetRequest extends RequestBase, RevisionSelection { typ
 export interface ExportSnippetRequest extends RequestBase, RevisionSelection { type: 'export-snippet'; snippetId: string }
 export interface HandoffRequest extends RequestBase, RevisionSelection {
   type: 'handoff'; notes: HandoffNotes; pinnedIds: string[];
+  projectContext?: string;
   recentCount: number; recentMode?: RecentSelectionMode; language?: OutputLanguage; maxCharacters: number;
 }
 export interface ExportBundleRequest extends RequestBase, RevisionSelection {

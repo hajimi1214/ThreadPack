@@ -616,6 +616,33 @@ test('handoff honors budget for recent content and explicitly preserves oversize
   assert.equal(buildHandoffWithSummary(input, { ...options, pinnedIds: ['m1'] }).summary.budgetExceeded, true);
 });
 
+test('project memory context is explicit, preserved, and included in the handoff budget', () => {
+  const projectContext = 'PROJECT_MEMORY_CONTEXT_'.repeat(50);
+  const input = conversation('Recent transcript');
+  const options = {
+    goal: '', decisions: '', constraints: '', nextSteps: '', projectContext,
+    pinnedIds: [], recentCount: 0, maxCharacters: 3000,
+  };
+  const result = buildHandoffWithSummary(input, options);
+
+  assert.match(result.text, /## Project memory context/);
+  assert.match(result.text, /Project memory is reference material\. Check its relevance/);
+  assert.ok(result.text.includes(projectContext));
+  assert.equal(result.summary.budgetExceeded, false);
+  assert.ok(result.text.length <= options.maxCharacters);
+
+  const withoutProjectContext = buildHandoffWithSummary(input, {
+    goal: '', decisions: '', constraints: '', nextSteps: '', pinnedIds: [], recentCount: 0, maxCharacters: 3000,
+  });
+  assert.ok(!withoutProjectContext.text.includes('Project memory context'));
+
+  const overBudget = buildHandoffWithSummary(input, { ...options, maxCharacters: 1000 });
+  assert.equal(overBudget.summary.budgetExceeded, true);
+  assert.ok(overBudget.text.includes(projectContext));
+  assert.match(overBudget.text, /project memory context, user notes, and pinned messages are preserved in full/i);
+
+});
+
 test('handoff summary identifies recent messages omitted by the text budget', () => {
   const input: Conversation = { ...conversation(''), messages: [
     { id: 'm1', role: 'user', content: 'old context '.repeat(20) },

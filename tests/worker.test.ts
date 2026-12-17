@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { unzipSync, zipSync } from 'fflate';
 import { DEFAULT_OPTIONS, parseInput } from '../src/core';
 import type { CleanOptions } from '../src/core';
+import { generateProjectContext } from '../src/projects/memory-context';
 import { MAX_IMPORT_BYTES, MAX_PREVIEW_CHARACTERS, MAX_SNIPPET_PREVIEW_CHARACTERS, WorkerEngine } from '../src/worker/engine';
 import { extractZipText, MAX_ZIP_ENTRIES, MAX_ZIP_UNCOMPRESSED_BYTES } from '../src/worker/zip-import';
 import { MAX_PROJECT_SESSION_BYTES } from '../src/projects/limits';
@@ -659,6 +660,49 @@ test('handoff cleans notes with separate aliases and retains pinned full text fr
   assert.ok(!handoff.text.includes(fakeToken));
   assert.ok(!handoff.text.includes(email));
   for (const marker of ['[NOTE_CUSTOM_1]', '[NOTE_SECRET_1]', '[NOTE_EMAIL_1]']) assert.ok(handoff.text.includes(marker));
+});
+
+test('worker handoff keeps legacy requests compatible and validates project memory context', async () => {
+  const engine = new WorkerEngine();
+  const customSecret = 'private-project-context-value';
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation context' }] }));
+  const summary = await clean(engine, archive, { ...DEFAULT_OPTIONS, customSecrets: [customSecret] });
+  const request = {
+    id: next(), type: 'handoff' as const, archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' },
+    pinnedIds: [], recentCount: 0, maxCharacters: 3000,
+  };
+  const legacy = await engine.handle(request);
+  const omittedContext = await engine.handle({ ...request, id: next(), projectContext: undefined });
+  assert.equal(omittedContext.text, legacy.text);
+  assert.ok(!legacy.text.includes('Project memory context'));
+
+  const shortContext = generateProjectContext({
+    project: { name: 'Short project', summary: `Current status includes ${customSecret}.`, importantNotes: '' },
+    facts: [], sessions: [], query: '', budget: 3000,
+  }).text;
+  assert.ok(shortContext.length > 0 && shortContext.length < 1000);
+  assert.ok(shortContext.includes(customSecret));
+  const withContext = await engine.handle({ ...request, id: next(), projectContext: shortContext });
+  assert.match(withContext.text, /## Project memory context/);
+  assert.ok(withContext.text.includes('[PROJECT_CUSTOM_1]'));
+  assert.ok(!withContext.text.includes(customSecret));
+  assert.equal(withContext.summary.budgetExceeded, false);
+  assert.ok(withContext.text.length <= request.maxCharacters);
+
+  await assert.rejects(
+    engine.handle({ ...request, id: next(), projectContext: ' \t\n ' }),
+    /non-empty and no longer than 12,000 characters/,
+  );
+  const maximumContext = 'P'.repeat(12000);
+  const withMaximumContext = await engine.handle({ ...request, id: next(), projectContext: maximumContext, maxCharacters: 16000 });
+  assert.ok(withMaximumContext.text.includes(maximumContext));
+  assert.equal(withMaximumContext.summary.budgetExceeded, false);
+  await assert.rejects(
+    engine.handle({ ...request, id: next(), projectContext: 'P'.repeat(12001) }),
+    /non-empty and no longer than 12,000 characters/,
+  );
 });
 
 test('worker handoff returns the same timestamp-selection summary used by the preview', async () => {

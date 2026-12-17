@@ -2764,6 +2764,83 @@ test('restore replays a verified prefix, rejects a changed prefix, then resumes 
   await contextKeeper.close();
 });
 
+test('a page reload preserves a checkpointed restore for UI resume', async ({ page }) => {
+  test.setTimeout(120_000);
+  const contents = legacyBackup(1);
+  const sourceChainHash = await (async () => {
+    let chain = PROJECT_BACKUP_CHAIN_SEED;
+    for (const line of contents.trim().split(/\r?\n/)) {
+      chain = await extendProjectBackupRecordChain(chain, await digestProjectBackupRecord(JSON.parse(line)));
+    }
+    return chain;
+  })();
+  const baseNow = Date.now();
+  await page.addInitScript((startedAt: number) => {
+    const testWindow = window as Window & { __restoreNow?: number; __restorePrefixPause?: boolean };
+    testWindow.__restoreNow = startedAt;
+    Date.now = () => testWindow.__restoreNow!;
+    const originalStream = Blob.prototype.stream;
+    let selectedStreamCount = 0;
+    Blob.prototype.stream = function () {
+      if (!(this instanceof File) || this.name !== 'reload-resumable-source.jsonl') return originalStream.call(this);
+      selectedStreamCount++;
+      if (selectedStreamCount !== 2) return originalStream.call(this);
+      const source = this;
+      let lines: string[] = [];
+      let index = 0;
+      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+      return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          await loaded;
+          if (lines.length < 3) throw new Error('Expected a session and revision in the reload fixture.');
+          if (index === 2 && Date.now() === startedAt) {
+            testWindow.__restorePrefixPause = true;
+            await new Promise<void>(() => {});
+          }
+          if (index >= lines.length) { controller.close(); return; }
+          controller.enqueue(new TextEncoder().encode(lines[index++]!));
+        },
+      });
+    };
+  }, baseNow);
+
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  await selectBackupForReview(page, dialog, 'reload-resumable-source.jsonl', contents);
+  await confirmBackupRestore(dialog);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __restorePrefixPause?: boolean }).__restorePrefixPause === true), { timeout: 15_000 }).toBe(true);
+
+  const interruptedStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(interruptedStage).toBeTruthy();
+  expect(interruptedStage?.project.restoreCheckpointRecordCount).toBe(2);
+  expect(interruptedStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+  const stageId = interruptedStage!.project.id as string;
+  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toHaveCount(0);
+
+  await page.reload();
+  const reloadedStage = await readRestoreStageSnapshot(page, sourceChainHash);
+  expect(reloadedStage?.project.id).toBe(stageId);
+  expect(reloadedStage?.project.restoreCheckpointRecordCount).toBe(2);
+  expect(reloadedStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+  await page.evaluate((resumeAt: number) => {
+    const testWindow = window as Window & { __restoreNow?: number };
+    testWindow.__restoreNow = resumeAt;
+  }, baseNow + 3 * 60 * 1000);
+
+  dialog = await openProjectMemory(page);
+  await restoreBackup(page, dialog, 'reload-resumable-source.jsonl', contents);
+  const completion = dialog.locator('.project-backup-completion');
+  await expect(completion.getByRole('status')).toHaveText('The interrupted restore resumed and completed.');
+  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
+  await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  const completed = await readProjectMigrationState(page, stageId);
+  expect(completed.migrations).toHaveLength(1);
+  expect(await readProjectRecordCounts(page, stageId)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
+  expect(await readRestoreStageSnapshot(page, sourceChainHash)).toBeUndefined();
+});
+
 test('an aborted record-checkpoint transaction rolls back both and the same backup can resume', async ({ page }) => {
   test.setTimeout(120_000);
   const contents = legacyBackup(1);

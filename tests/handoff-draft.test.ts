@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_HANDOFF_DRAFT_BYTES, parseHandoffDraft, serializeHandoffDraft, sha256Fingerprint } from '../src/handoff-draft';
+import { assertHandoffProjectContextMatches, MAX_HANDOFF_DRAFT_BYTES, parseHandoffDraft, serializeHandoffDraft, sha256Fingerprint } from '../src/handoff-draft';
 
 const draft = {
   format: 'threadpack-handoff-draft' as const,
@@ -30,6 +30,37 @@ test('handoff drafts reject malformed structure, unsupported keys, duplicate pin
     JSON.stringify({ ...draft, pinnedMessages: [{ number: 1, fingerprint: 'b'.repeat(64) }, { number: 1, fingerprint: 'c'.repeat(64) }] }),
   ];
   for (const text of cases) assert.throws(() => parseHandoffDraft(text));
+});
+
+test('handoff drafts preserve optional project identity and projection state while accepting older v1 files', () => {
+  const legacyDraft = { ...draft };
+  assert.equal(parseHandoffDraft(JSON.stringify(legacyDraft)).projectContext, undefined);
+
+  const withProject = { ...draft, projectContext: { projectId: 'project-17', projectionStateKey: `pm1-${'c'.repeat(32)}` } };
+  assert.deepEqual(parseHandoffDraft(serializeHandoffDraft(withProject)), withProject);
+
+  const withoutProject = { ...draft, projectContext: null };
+  assert.deepEqual(parseHandoffDraft(serializeHandoffDraft(withoutProject)), withoutProject);
+
+  for (const projectContext of [
+    { projectId: '', projectionStateKey: `pm1-${'c'.repeat(32)}` },
+    { projectId: 'project-17', projectionStateKey: 'not-a-state-key' },
+    { projectId: 'project-17', projectionStateKey: `pm1-${'c'.repeat(32)}`, extra: true },
+  ]) {
+    assert.throws(() => parseHandoffDraft(JSON.stringify({ ...draft, projectContext })));
+  }
+});
+
+test('handoff project restoration requires the same local project and projection state', () => {
+  const expected = { projectId: 'project-17', projectionStateKey: `pm1-${'c'.repeat(32)}` };
+  assert.doesNotThrow(() => assertHandoffProjectContextMatches(expected, expected));
+  assert.throws(() => assertHandoffProjectContextMatches(expected, null), { message: 'draft-project-missing' });
+  assert.throws(() => assertHandoffProjectContextMatches(expected, {
+    projectId: 'project-18', projectionStateKey: expected.projectionStateKey,
+  }), { message: 'draft-project-missing' });
+  assert.throws(() => assertHandoffProjectContextMatches(expected, {
+    projectId: expected.projectId, projectionStateKey: `pm1-${'d'.repeat(32)}`,
+  }), { message: 'draft-project-state-mismatch' });
 });
 
 test('handoff draft size limit is enforced on UTF-8 bytes for import and export', () => {
