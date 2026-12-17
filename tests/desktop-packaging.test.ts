@@ -74,6 +74,10 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(workflow, /Tee-Object -FilePath artifacts\/windows-package\.log/);
   assert.match(workflow, /Upload packaging diagnostics/);
   assert.match(workflow, /steps\.package\.outcome == 'failure'/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.match(workflow, /Select-Object -Last 100/);
+  assert.match(workflow, /REDACTED/);
+  assert.match(workflow, /Upload packaging diagnostic log/);
   assert.match(workflow, /Fail candidate workflow after uploading diagnostics/);
   assert.match(workflow, /desktop\/smoke-installed\.cjs/);
   assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);

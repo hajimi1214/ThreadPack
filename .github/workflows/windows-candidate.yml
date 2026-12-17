@@ -69,10 +69,26 @@ jobs:
             release/windows-installer/SHA256SUMS.txt
       - name: Upload packaging diagnostics
         if: always() && steps.package.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $log = 'artifacts/windows-package.log'
+          if (-not (Test-Path -LiteralPath $log)) {
+            'Windows packaging exited before writing its log.' | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+            exit 0
+          }
+          $summary = Get-Content -LiteralPath $log | Select-Object -Last 100
+          $summary = $summary | ForEach-Object {
+            $_ -replace '(?i)(token|password|secret|authorization)(\s*[:=]\s*)\S+', '$1$2[REDACTED]'
+          }
+          '```text' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+          '```' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+      - name: Upload packaging diagnostic log
+        if: always() && steps.package.outcome == 'failure' && hashFiles('artifacts/windows-package.log') != ''
         uses: actions/upload-artifact@v4
         with:
           name: ThreadPack-Windows-package-failure-${{ github.sha }}
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
           path: artifacts/windows-package.log
       - name: Fail candidate workflow after uploading diagnostics
