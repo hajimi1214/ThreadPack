@@ -14,7 +14,7 @@ import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEvent
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
 import {
   backupRecordCountsMatch, createProjectBackupMigration, digestProjectBackupRecord,
-  emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount,
+  emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, isProjectBackupSourceProjectIdAllowed,
   PROJECT_BACKUP_CHAIN_SEED, PROJECT_BACKUP_MANIFEST_VERSION, PROJECT_BACKUP_VERSION,
   validateProjectBackupManifest, validateProjectBackupMigration,
 } from './backup-format';
@@ -1474,6 +1474,7 @@ async function prepareMemoryEvidence(
 ): Promise<MemoryEvidence> {
   if (!input || !EVIDENCE_KINDS.includes(input.kind) || typeof input.reference !== 'string' || input.reference.length > 1000
     || typeof input.quote !== 'undefined' && (typeof input.quote !== 'string' || input.quote.length > 1000)
+    || input.sourceProjectId !== undefined && (typeof input.sourceProjectId !== 'string' || !input.sourceProjectId.trim() || input.sourceProjectId.length > 200)
     || input.proposalId !== undefined && (input.kind !== 'conversation' || typeof input.proposalId !== 'string' || !input.proposalId || input.proposalId.length > 200)) {
     throw new Error('A memory evidence entry is invalid.');
   }
@@ -1489,10 +1490,10 @@ async function prepareMemoryEvidence(
     return bindNewConversationEvidence({
       id: makeId(), kind: input.kind,
       reference: `${session.title} · v${input.version} · ${input.messageId}`,
-      quote: input.quote?.trim() ?? '', projectId, sourceProjectId: projectId, sessionId: input.sessionId, version: input.version, messageId: input.messageId,
+      quote: input.quote?.trim() ?? '', projectId, sourceProjectId: input.sourceProjectId ?? projectId, sessionId: input.sessionId, version: input.version, messageId: input.messageId,
       ...(input.proposalId ? { proposalId: input.proposalId } : {}),
       recordedAt, verification: 'source-matched',
-    }, revision);
+    }, revision, input.sourceProjectId ?? projectId);
   }
   if (input.kind === 'user') return {
     id: makeId(), kind: input.kind, reference: input.reference || 'No source attached', quote: '', recordedAt,
@@ -2081,6 +2082,10 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     const memory = transaction.objectStore('memory');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+    if (evidence.some(item => item.kind === 'conversation' && item.sourceProjectId
+      && !isProjectBackupSourceProjectIdAllowed(project, item.sourceProjectId))) {
+      throw new Error('Conversation evidence must belong to this project or its validated backup history.');
+    }
     for (const snapshot of evidenceRevisions.values()) {
       const [session, revision] = await Promise.all([
         idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${snapshot.projectId}\0${snapshot.sessionId}`)),
@@ -3065,6 +3070,7 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
         category: proposal.category, topic: proposal.topic, statement: proposal.statement, taskState: proposal.taskState,
         origin: 'user', status: 'confirmed',
         evidence: [{ kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
+          sourceProjectId: proposal.sourceProjectId ?? proposal.projectId,
           sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
           proposalId: proposal.id, quote: proposal.evidenceQuote }],
       });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import {
-  createProjectBackupMigration, emptyBackupRecordCounts, validateProjectBackupMigration,
+  createProjectBackupMigration, emptyBackupRecordCounts, isProjectBackupSourceProjectIdAllowed, validateProjectBackupMigration,
 } from '../src/projects/backup-format';
 
 const hash = async (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -20,4 +20,13 @@ test('backup migration identities are deterministic and bind their source format
   await assert.rejects(validateProjectBackupMigration(wrongSource, 'local-project', hash), /identifier does not match/i);
   await assert.rejects(validateProjectBackupMigration({ ...first, sourceIntegrity: 'manifest-verified' }, 'local-project', hash), /invalid migration record/i);
   await assert.rejects(validateProjectBackupMigration(first, 'another-project', hash), /invalid migration record/i);
+});
+
+test('memory evidence provenance accepts only the project and its validated migration sources', () => {
+  const project = { id: 'restored-project', migrationHistory: [
+    { sourceProjectId: 'source-project' }, { sourceProjectId: undefined },
+  ] as { sourceProjectId?: string }[] };
+  assert.equal(isProjectBackupSourceProjectIdAllowed(project, 'restored-project'), true);
+  assert.equal(isProjectBackupSourceProjectIdAllowed(project, 'source-project'), true);
+  assert.equal(isProjectBackupSourceProjectIdAllowed(project, 'unrelated-project'), false);
 });

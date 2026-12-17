@@ -62,24 +62,35 @@ test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 bac
   await expect(viewFact).toBeVisible();
   await expect(auditHistory).toContainText('accepted');
 
-  const acceptedFactId = await page.evaluate(async statement => {
+  const acceptedFact = await page.evaluate(async ({ statement, projectId }) => {
     const request = indexedDB.open('threadpack-project-library');
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
     try {
-      const transaction = db.transaction(['updates'], 'readonly');
+      const transaction = db.transaction(['updates', 'memory'], 'readonly');
       const records = await new Promise<{ statement: string; status: string; acceptedFactId?: string }[]>((resolve, reject) => {
         const read = transaction.objectStore('updates').getAll();
         read.onsuccess = () => resolve(read.result);
         read.onerror = () => reject(read.error);
       });
-      return records.find(record => record.statement === statement && record.status === 'accepted')?.acceptedFactId;
+      const proposal = records.find(record => record.statement === statement && record.status === 'accepted');
+      if (!proposal?.acceptedFactId) return undefined;
+      const fact = await new Promise<{ projectId: string; evidence: { sourceProjectId?: string; bindingStatus?: string }[] } | undefined>((resolve, reject) => {
+        const read = transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + proposal.acceptedFactId);
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      return fact ? { id: proposal.acceptedFactId, projectId: fact.projectId, evidence: fact.evidence } : undefined;
     } finally { db.close(); }
-  }, recorded.proposal.statement);
-  expect(acceptedFactId).toBeTruthy();
-  const confirmedFact = library.locator('.memory-fact[data-fact-id="' + acceptedFactId + '"]');
+  }, { statement: recorded.proposal.statement, projectId: restoredProjectId! });
+  expect(acceptedFact).toBeTruthy();
+  expect(acceptedFact!.projectId).toBe(restoredProjectId);
+  expect(acceptedFact!.evidence).toHaveLength(1);
+  expect(acceptedFact!.evidence[0]!.sourceProjectId).toBe(sourceHeader.projectId);
+  expect(acceptedFact!.evidence[0]!.bindingStatus).toBe('source_matched');
+  const confirmedFact = library.locator('.memory-fact[data-fact-id="' + acceptedFact!.id + '"]');
   await expect(confirmedFact).toBeVisible();
   await expect(confirmedFact).toContainText('Confirmed');
   await expect(confirmedFact).toContainText(recorded.proposal.statement);

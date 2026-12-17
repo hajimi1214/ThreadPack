@@ -216,6 +216,7 @@ export interface MemoryEvidenceInput {
   kind: EvidenceKind;
   reference: string;
   quote?: string;
+  sourceProjectId?: string;
   sessionId?: string;
   version?: number;
   messageId?: string;

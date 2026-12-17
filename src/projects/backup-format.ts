@@ -51,6 +51,11 @@ export interface ProjectBackupMigrationRecord extends ProjectBackupMigrationData
   projectId: string;
 }
 
+export function isProjectBackupSourceProjectIdAllowed(project: { id: string; migrationHistory?: { sourceProjectId?: string }[] }, sourceProjectId: string): boolean {
+  return sourceProjectId === project.id
+    || project.migrationHistory?.some(migration => migration.sourceProjectId === sourceProjectId) === true;
+}
+
 const COUNT_KEYS: (keyof BackupRecordCounts)[] = [
   'session', 'revision', 'memory', 'update', 'claim', 'trust_state', 'trust_event', 'migration',
 ];
