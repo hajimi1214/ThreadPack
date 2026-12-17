@@ -25,12 +25,26 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:desktop
-      - run: npm run package:windows
+      - name: Package Windows candidate
+        id: package
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          npm run package:windows 2>&1 | Tee-Object -FilePath artifacts/windows-package.log
+          $packageExitCode = $LASTEXITCODE
+          if ($packageExitCode -ne 0) {
+            Write-Error ('Windows candidate packaging failed with exit code ' + $packageExitCode + '. Diagnostic artifact will be uploaded.')
+            exit $packageExitCode
+          }
       - name: Smoke-test portable executable
+        if: steps.package.outcome == 'success'
         run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
       - name: Install, launch, and uninstall NSIS candidate
+        if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
       - name: Hash candidate executables
+        if: steps.package.outcome == 'success'
         shell: pwsh
         run: |
           $files = @(
@@ -43,6 +57,7 @@ jobs:
           }
           Set-Content -LiteralPath 'release/windows-installer/SHA256SUMS.txt' -Value $lines -Encoding utf8NoBOM
       - uses: actions/upload-artifact@v4
+        if: steps.package.outcome == 'success'
         with:
           name: ThreadPack-Windows-${{ github.sha }}
           if-no-files-found: error
@@ -52,3 +67,14 @@ jobs:
             release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe.blockmap
             release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
             release/windows-installer/SHA256SUMS.txt
+      - name: Upload packaging diagnostics
+        if: always() && steps.package.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThreadPack-Windows-package-failure-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: artifacts/windows-package.log
+      - name: Fail candidate workflow after uploading diagnostics
+        if: steps.package.outcome == 'failure'
+        run: exit 1

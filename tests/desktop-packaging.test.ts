@@ -70,6 +70,11 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(ciWorkflow, /branches:\s*\[main, 'release-candidate\/\*\*'\]/);
   assert.match(workflow, /branches:\s*\['release-candidate\/\*\*'\]/);
   assert.match(workflow, /npm run package:windows/);
+  assert.match(workflow, /id: package/);
+  assert.match(workflow, /Tee-Object -FilePath artifacts\/windows-package\.log/);
+  assert.match(workflow, /Upload packaging diagnostics/);
+  assert.match(workflow, /steps\.package\.outcome == 'failure'/);
+  assert.match(workflow, /Fail candidate workflow after uploading diagnostics/);
   assert.match(workflow, /desktop\/smoke-installed\.cjs/);
   assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);
   assert.match(workflow, /actions\/upload-artifact@v4/);
