@@ -75,6 +75,26 @@ function registryError(): Error {
   return new Error('The MCP client registry is invalid or cannot be accessed securely.');
 }
 
+export function describeWindowsRegistryAclFailure(cause: unknown): string | null {
+  if (cause instanceof Error && cause.message === 'The Windows MCP client registry ACL check returned invalid data.') {
+    return cause.message;
+  }
+  if (!isRecord(cause)) return null;
+  if (typeof cause.status === 'number' && Number.isSafeInteger(cause.status) && cause.status > 0 && cause.status <= 255) {
+    return `The Windows MCP client registry ACL check failed with exit code ${cause.status}.`;
+  }
+  if (cause.code === 'ETIMEDOUT') return 'The Windows MCP client registry ACL check timed out after 5 seconds.';
+  if (cause.code === 'ENOENT') return 'The Windows MCP client registry ACL check could not start because PowerShell is unavailable.';
+  if (cause.code === 'EACCES' || cause.code === 'EPERM') {
+    return 'The Windows MCP client registry ACL check could not start because access was denied.';
+  }
+  if (cause.code === 'ENOTDIR') return 'The Windows MCP client registry ACL check could not start because a system path is invalid.';
+  if (cause.code === 'SIGTERM' || cause.code === 'SIGKILL') {
+    return `The Windows MCP client registry ACL check was stopped (${cause.code}).`;
+  }
+  return null;
+}
+
 function runWindowsRegistryAclScript(path: string, script: string): Record<string, unknown> {
   const powershellPath = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   try {
@@ -85,15 +105,12 @@ function runWindowsRegistryAclScript(path: string, script: string): Record<strin
     });
     let result: unknown;
     try { result = JSON.parse(output) as unknown; }
-    catch { throw new Error(`The Windows MCP client registry ACL check returned invalid data (${JSON.stringify(output.slice(0, 120))}).`); }
+    catch { throw new Error('The Windows MCP client registry ACL check returned invalid data.'); }
     if (!isRecord(result)) throw registryError();
     return result;
   } catch (cause) {
-    if (cause instanceof SyntaxError) throw new Error('The Windows MCP client registry ACL check returned invalid data.');
-    if (cause instanceof Error && cause.message.startsWith('The Windows MCP client registry ACL check returned invalid data (')) throw cause;
-    if (isRecord(cause) && typeof cause.status === 'number') {
-      throw new Error(`The Windows MCP client registry ACL check failed with exit code ${cause.status}.`);
-    }
+    const diagnostic = describeWindowsRegistryAclFailure(cause);
+    if (diagnostic) throw new Error(diagnostic);
     throw registryError();
   }
 }
