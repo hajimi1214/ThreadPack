@@ -29,7 +29,10 @@ try {
   const observation = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
   if (observation.url !== 'threadpack://app/index.html' || observation.rootChildren < 1
     || observation.secureContext !== true || observation.indexedDB !== true
-    || observation.openFilePicker !== true || observation.saveFilePicker !== true) {
+    || observation.openFilePicker !== true || observation.saveFilePicker !== true
+    || observation.management?.status !== 'available'
+    || observation.management?.nativeSecretDeliveryAvailable !== true
+    || observation.management?.runtimeValidated !== false) {
     throw new Error('The installed application did not render the ThreadPack interface.');
   }
   process.stdout.write('Packaged Electron host rendered the ThreadPack interface.\n');

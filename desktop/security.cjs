@@ -1,6 +1,74 @@
 const crypto = require('node:crypto');
 
 const APP_URL = 'threadpack://app/index.html';
+const MANAGEMENT_CHANNELS = Object.freeze({
+  capability: 'threadpack:management:capability',
+  locale: 'threadpack:management:locale',
+  registry: 'threadpack:management:registry',
+  issue: 'threadpack:management:issue',
+  rotate: 'threadpack:management:rotate',
+  permissions: 'threadpack:management:permissions',
+  revoke: 'threadpack:management:revoke',
+});
+const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
+const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const HANDLE = /^[A-Za-z0-9_-]{43}$/;
+const LOCALES = new Set(['en', 'zh', 'ja', 'fr', 'es']);
+
+function matchesExact(pattern, value) {
+  return typeof value === 'string' && pattern.exec(value)?.[0] === value;
+}
+
+function assertTrustedRequest(event, trustedWebContents, args, channel) {
+  if (!Array.isArray(args) || event?.sender !== trustedWebContents
+    || event.senderFrame !== trustedWebContents.mainFrame || event.senderFrame?.url !== APP_URL) {
+    throw new Error(`Unauthorized ${channel} request`);
+  }
+}
+
+function assertTrustedProjectRequest(event, webContents, args, channel, count, handleIndex, clientIndex) {
+  assertTrustedRequest(event, webContents, args, channel);
+  if (args.length !== count || !matchesExact(PROJECT_ID, args[0])
+    || handleIndex !== undefined && !matchesExact(HANDLE, args[handleIndex])
+    || clientIndex !== undefined && !matchesExact(CLIENT_ID, args[clientIndex])) {
+    throw new Error(`Unauthorized ${channel} request`);
+  }
+}
+
+function assertTrustedManagementRequest(event, webContents, args) {
+  assertTrustedRequest(event, webContents, args, 'management capability');
+  if (args.length !== 0) throw new Error('Unauthorized management capability request');
+}
+
+function assertTrustedLocaleRequest(event, webContents, args) {
+  assertTrustedRequest(event, webContents, args, 'management locale');
+  if (args.length !== 1 || !LOCALES.has(args[0])) throw new Error('Unauthorized management locale request');
+}
+
+function assertTrustedRegistryRequest(event, webContents, args) {
+  assertTrustedProjectRequest(event, webContents, args, 'registry', 1);
+}
+
+function assertTrustedIssueRequest(event, webContents, args) {
+  assertTrustedProjectRequest(event, webContents, args, 'issue', 5, 1, 2);
+  if (typeof args[3] !== 'boolean' || typeof args[4] !== 'boolean') throw new Error('Unauthorized issue request');
+}
+
+function assertTrustedHandleRequest(event, webContents, args, channel) {
+  assertTrustedProjectRequest(event, webContents, args, channel, 2, 1);
+}
+
+function assertTrustedPermissionsRequest(event, webContents, args) {
+  assertTrustedProjectRequest(event, webContents, args, 'permissions', 4, 1);
+  if (typeof args[2] !== 'boolean' || typeof args[3] !== 'boolean') throw new Error('Unauthorized permissions request');
+}
+
+function createManagementCapabilityHandler(webContents, nativeSecretDeliveryAvailable) {
+  return (event, ...args) => {
+    assertTrustedManagementRequest(event, webContents, args);
+    return Object.freeze({ status: 'available', nativeSecretDeliveryAvailable: nativeSecretDeliveryAvailable === true, runtimeValidated: false });
+  };
+}
 
 function isAllowedAppUrl(value) {
   try {
@@ -32,4 +100,15 @@ function contentSecurityPolicy(html) {
   ].join('; ');
 }
 
-module.exports = { APP_URL, contentSecurityPolicy, isAllowedAppUrl };
+module.exports = {
+  APP_URL,
+  MANAGEMENT_CHANNELS,
+  assertTrustedHandleRequest,
+  assertTrustedIssueRequest,
+  assertTrustedLocaleRequest,
+  assertTrustedPermissionsRequest,
+  assertTrustedRegistryRequest,
+  createManagementCapabilityHandler,
+  contentSecurityPolicy,
+  isAllowedAppUrl,
+};

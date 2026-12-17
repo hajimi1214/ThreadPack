@@ -1,8 +1,15 @@
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
-  getManagementCapability: async () => Object.freeze({
-    status: 'unavailable',
-    reason: 'desktop-management-not-configured',
-  }),
+  listProjectClients: async projectId => Object.freeze(await ipcRenderer.invoke('threadpack:management:registry', projectId)),
+  issueProjectClient: async (projectId, registryHandle, clientId, candidateUpdates, taskCoordination) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:management:issue', projectId, registryHandle, clientId, candidateUpdates, taskCoordination)),
+  rotateProjectClient: async (projectId, clientHandle) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:management:rotate', projectId, clientHandle)),
+  updateProjectClientPermissions: async (projectId, clientHandle, candidateUpdates, taskCoordination) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:management:permissions', projectId, clientHandle, candidateUpdates, taskCoordination)),
+  revokeProjectClient: async (projectId, clientHandle) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:management:revoke', projectId, clientHandle)),
+  setManagementLocale: async locale => ipcRenderer.invoke('threadpack:management:locale', locale),
+  getManagementCapability: async () => Object.freeze(await ipcRenderer.invoke('threadpack:management:capability')),
 }));

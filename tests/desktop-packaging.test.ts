@@ -27,7 +27,10 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.deepEqual(config.win?.target, ['nsis', 'portable']);
   assert.deepEqual(config.files, [
     'dist/**/*',
+    'dist-desktop/**/*',
     'desktop/main.cjs',
+    'desktop/management-adapter.cjs',
+    'desktop/management-dialogs.cjs',
     'desktop/preload.cjs',
     'desktop/security.cjs',
   ]);

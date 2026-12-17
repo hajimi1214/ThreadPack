@@ -1,7 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { APP_URL, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
+const {
+  APP_URL,
+  MANAGEMENT_CHANNELS,
+  assertTrustedHandleRequest,
+  assertTrustedIssueRequest,
+  assertTrustedLocaleRequest,
+  assertTrustedPermissionsRequest,
+  assertTrustedRegistryRequest,
+  contentSecurityPolicy,
+  createManagementCapabilityHandler,
+  isAllowedAppUrl,
+} = require('./security.cjs');
 
 test('only the exact packaged application URL is allowed', () => {
   assert.equal(isAllowedAppUrl(APP_URL), true);
@@ -24,4 +35,47 @@ test('the packaged UI CSP hashes inline scripts without enabling arbitrary inlin
   assert.ok(policy.includes(`'sha256-${expectedHash}'`));
   assert.match(policy, /script-src[^;]*'self'/);
   assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline/);
+});
+
+test('desktop management methods require the exact trusted renderer frame and narrow arguments', () => {
+  const frame = { url: APP_URL };
+  const webContents = { mainFrame: frame };
+  const event = { sender: webContents, senderFrame: frame };
+  const handle = 'A'.repeat(43);
+
+  assert.deepEqual(MANAGEMENT_CHANNELS, {
+    capability: 'threadpack:management:capability', locale: 'threadpack:management:locale',
+    registry: 'threadpack:management:registry', issue: 'threadpack:management:issue',
+    rotate: 'threadpack:management:rotate', permissions: 'threadpack:management:permissions',
+    revoke: 'threadpack:management:revoke',
+  });
+  assert.doesNotThrow(() => assertTrustedLocaleRequest(event, webContents, ['zh']));
+  assert.doesNotThrow(() => assertTrustedRegistryRequest(event, webContents, ['project:one']));
+  assert.doesNotThrow(() => assertTrustedIssueRequest(event, webContents, ['project:one', handle, 'workbuddy', true, false]));
+  assert.doesNotThrow(() => assertTrustedHandleRequest(event, webContents, ['project:one', handle], 'rotate'));
+  assert.doesNotThrow(() => assertTrustedPermissionsRequest(event, webContents, ['project:one', handle, false, true]));
+
+  for (const [assertRequest, args] of [
+    [assertTrustedRegistryRequest, ['project:one\n']],
+    [assertTrustedRegistryRequest, ['project:one', 'extra']],
+    [assertTrustedRegistryRequest, ['project:one\r']],
+    [assertTrustedIssueRequest, ['project:one', handle, 'WorkBuddy', true, false]],
+    [assertTrustedIssueRequest, ['project:one', 'not-a-registry-handle', 'workbuddy', true, false]],
+    [assertTrustedIssueRequest, ['project:one', handle, 'workbuddy\n', true, false]],
+    [assertTrustedIssueRequest, ['project:one', handle, 'workbuddy', true, 0]],
+    [assertTrustedHandleRequest, ['project:one', 'workbuddy']],
+    [assertTrustedPermissionsRequest, ['project:one', handle, true, 1]],
+  ]) assert.throws(() => assertRequest(event, webContents, args, 'test'));
+
+  assert.throws(() => assertTrustedLocaleRequest(event, webContents, ['zh-CN']));
+  assert.throws(() => assertTrustedLocaleRequest({ sender: {}, senderFrame: frame }, webContents, ['zh']));
+  assert.throws(() => assertTrustedRegistryRequest({ sender: webContents, senderFrame: { url: APP_URL } }, webContents, ['project:one']));
+});
+
+test('desktop management capability separates available native delivery from verified runtime', () => {
+  const frame = { url: APP_URL };
+  const webContents = { mainFrame: frame };
+  const capability = createManagementCapabilityHandler(webContents, true)({ sender: webContents, senderFrame: frame });
+  assert.deepEqual(capability, { status: 'available', nativeSecretDeliveryAvailable: true, runtimeValidated: false });
+  assert.equal(Object.isFrozen(capability), true);
 });
