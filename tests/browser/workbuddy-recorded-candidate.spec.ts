@@ -1,12 +1,30 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test.use({ serviceWorkers: 'block' });
 
-test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 backup is restored', async ({ page }) => {
+test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 backup is restored', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const testWindow = window as Window & {
+      showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
+      readSharedAuditFile?: () => Promise<string>;
+    };
+    const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
+    if (typeof storage.getDirectory !== 'function') return;
+    testWindow.showSaveFilePicker = async () => {
+      const root = await storage.getDirectory!();
+      return root.getFileHandle('workbuddy-shared-project.jsonl', { create: true });
+    };
+    testWindow.readSharedAuditFile = async () => {
+      const root = await storage.getDirectory!();
+      const handle = await root.getFileHandle('workbuddy-shared-project.jsonl');
+      return (await handle.getFile()).text();
+    };
+  });
   const backup = await readFile(resolve('docs/release/evidence/ultimate-stage6/workbuddy-stage6-synthetic-project-v8.jsonl'));
   const inbox = await readFile(resolve('docs/release/evidence/ultimate-stage6/workbuddy-stage6-write-inbox.jsonl'));
   const sourceHeader = JSON.parse(backup.toString('utf8').split(/\r?\n/, 1)[0]!) as { projectId?: string };
@@ -37,6 +55,22 @@ test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 bac
   const restoredProjectId = await library.locator('.project-list-item[aria-pressed=\"true\"]').getAttribute('data-project-id');
   expect(restoredProjectId).toBeTruthy();
   expect(restoredProjectId).not.toBe(sourceHeader.projectId);
+
+  const fileSharingSupported = await page.evaluate(() => {
+    const handlePrototype = typeof FileSystemFileHandle === 'undefined' ? undefined
+      : FileSystemFileHandle.prototype as unknown as Record<string, unknown>;
+    return window.isSecureContext
+    && typeof (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function'
+    && typeof (navigator.storage as StorageManager & { getDirectory?: unknown }).getDirectory === 'function'
+    && typeof handlePrototype?.getFile === 'function'
+    && typeof handlePrototype?.createWritable === 'function'
+    && typeof handlePrototype?.queryPermission === 'function'
+    && typeof handlePrototype?.requestPermission === 'function';
+  });
+  if (fileSharingSupported) {
+    await library.getByRole('button', { name: 'Connect live local state', exact: true }).click();
+    await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+  }
 
   const inboxChooser = page.waitForEvent('filechooser');
   await library.locator('.project-update-inbox button.button').filter({ hasText: 'Import inbox file' }).click();
@@ -94,4 +128,32 @@ test('the recorded WorkBuddy candidate is reviewed and accepted after its v8 bac
   await expect(confirmedFact).toBeVisible();
   await expect(confirmedFact).toContainText('Confirmed');
   await expect(confirmedFact).toContainText(recorded.proposal.statement);
+  if (!fileSharingSupported) return;
+  await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+  const sharedBackup = await page.evaluate(async () => await (window as unknown as Window & { readSharedAuditFile: () => Promise<string> }).readSharedAuditFile());
+  const sharedRecords = sharedBackup.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+    type: string;
+    data?: { id?: string; status?: string; acceptedFactId?: string };
+  });
+  const sharedUpdate = sharedRecords.find(record => record.type === 'update' && record.data?.acceptedFactId === acceptedFact!.id)?.data;
+  const sharedMemory = sharedRecords.find(record => record.type === 'memory' && record.data?.id === acceptedFact!.id)?.data;
+  expect(sharedUpdate?.status).toBe('accepted');
+  expect(sharedUpdate?.acceptedFactId).toBe(acceptedFact!.id);
+  expect(sharedMemory?.status).toBe('confirmed');
+  const backupPath = testInfo.outputPath('workbuddy-shared-project.jsonl');
+  await writeFile(backupPath, sharedBackup, 'utf8');
+  const script = `import { runMcpServer } from ${JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href)}; await runMcpServer(process.argv.slice(1), 'test');`;
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_context', arguments: { query: recorded.proposal.statement, budget: 4000 },
+  } }) + '\n';
+  const mcp = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script, '--', '--backup', backupPath], {
+    cwd: resolve('.'), encoding: 'utf8', input: request, timeout: 30_000,
+  });
+  expect(mcp.status, mcp.stderr).toBe(0);
+  const context = JSON.parse(mcp.stdout.trim()) as { result?: { structuredContent?: { facts?: { id: string; statement: string; status: string; evidence: { sourceProjectId?: string; bindingStatus?: string }[] }[] } } };
+  const sharedFact = context.result?.structuredContent?.facts?.find(fact => fact.id === acceptedFact!.id);
+  expect(sharedFact?.statement).toBe(recorded.proposal.statement);
+  expect(sharedFact?.status).toBe('confirmed');
+  expect(sharedFact?.evidence[0]?.sourceProjectId).toBe(sourceHeader.projectId);
+  expect(sharedFact?.evidence[0]?.bindingStatus).toBe('source_matched');
 });
