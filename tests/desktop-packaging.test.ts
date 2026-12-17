@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
+const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
+const candidateWorkflowPath = join(process.cwd(), '.github', 'workflows', 'windows-candidate.yml');
+const installerSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-installer.cjs');
 
 test('Windows installer packages only built UI and the desktop host', async () => {
   const config = JSON.parse(await readFile(configPath, 'utf8')) as {
@@ -59,4 +62,29 @@ test('Windows installer is per-user and configured to retain local data on unins
   assert.equal(config.nsis?.createStartMenuShortcut, true);
   assert.equal(config.nsis?.deleteAppDataOnUninstall, false);
   assert.equal(config.nsis?.runAfterFinish, false);
+});
+
+test('candidate workflow uploads smoke-tested Windows packages without publishing a release', async () => {
+  const ciWorkflow = await readFile(ciWorkflowPath, 'utf8');
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  assert.match(ciWorkflow, /branches:\s*\[main, 'release-candidate\/\*\*'\]/);
+  assert.match(workflow, /branches:\s*\['release-candidate\/\*\*'\]/);
+  assert.match(workflow, /npm run package:windows/);
+  assert.match(workflow, /desktop\/smoke-installed\.cjs/);
+  assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);
+  assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.match(workflow, /SHA256SUMS\.txt/);
+  assert.doesNotMatch(workflow, /gh release (?:create|upload)|actions\/create-release|release\.publish/);
+  assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
+});
+
+test('NSIS smoke uses an isolated temporary install, packaged launch check, and uninstall', async () => {
+  const script = await readFile(installerSmokePath, 'utf8');
+  assert.match(script, /process\.platform !== 'win32'/);
+  assert.match(script, /threadpack-installer-smoke-/);
+  assert.match(script, /run\(installerPath, \[\s*'\/S'/);
+  assert.match(script, /desktop', 'smoke-installed\.cjs/);
+  assert.match(script, /Uninstall ThreadPack\.exe/);
+  assert.match(script, /run\(uninstaller, \[\s*'\/S', '_\?='/);
+  assert.match(script, /fs\.rmSync\(profilePath, \{ recursive: true, force: true \}\)/);
 });

@@ -1,0 +1,54 @@
+name: Windows desktop candidate
+
+on:
+  push:
+    branches: ['release-candidate/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Package and smoke-test Windows desktop
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:desktop
+      - run: npm run package:windows
+      - name: Smoke-test portable executable
+        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
+      - name: Install, launch, and uninstall NSIS candidate
+        run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+      - name: Hash candidate executables
+        shell: pwsh
+        run: |
+          $files = @(
+            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe',
+            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe'
+          )
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file
+            '{0}  {1}' -f $hash.Hash.ToLowerInvariant(), (Split-Path -Leaf $file)
+          }
+          Set-Content -LiteralPath 'release/windows-installer/SHA256SUMS.txt' -Value $lines -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThreadPack-Windows-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe.blockmap
+            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
+            release/windows-installer/SHA256SUMS.txt
