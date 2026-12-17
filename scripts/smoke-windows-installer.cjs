@@ -48,5 +48,5 @@ try {
     || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')) {
     throw new Error('Refusing to clean an unexpected NSIS smoke directory.');
   }
-  fs.rmSync(profilePath, { recursive: true, force: true });
+  fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
 }

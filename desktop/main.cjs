@@ -172,6 +172,63 @@ async function createMainWindow() {
           }
           throw new Error('React application did not render');
         })()`);
+        const coreOperation = await window.webContents.executeJavaScript(`(async () => {
+          const waitFor = async predicate => {
+            const deadline = performance.now() + 10000;
+            while (performance.now() < deadline) {
+              const value = predicate();
+              if (value) return value;
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            throw new Error('Desktop core-operation smoke timed out');
+          };
+          const projectsButton = document.querySelector('nav.main-nav button:nth-child(3)');
+          if (!(projectsButton instanceof HTMLButtonElement)) throw new Error('Desktop projects entry is unavailable');
+          projectsButton.click();
+          const dialog = await waitFor(() => document.querySelector('.project-dialog'));
+          const projectName = 'Desktop smoke project';
+          const initialState = await waitFor(() => {
+            const existing = [...dialog.querySelectorAll('.project-list-item')]
+              .find(item => item.textContent?.includes(projectName));
+            if (existing) return { existing };
+            const input = dialog.querySelector('.project-first-setup input, .project-create-row input');
+            const create = dialog.querySelector('.project-first-setup .button, .project-create-row .button');
+            return input && create ? { input, create } : null;
+          });
+          let projectItem = initialState.existing;
+          let projectCreated = false;
+          if (!projectItem) {
+            const { input, create } = initialState;
+            if (!(input instanceof HTMLInputElement) || !(create instanceof HTMLButtonElement)) throw new Error('Desktop project creation controls are unavailable');
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            if (!setter) throw new Error('Desktop project name input is unavailable');
+            setter.call(input, projectName);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            await waitFor(() => !create.disabled);
+            create.click();
+            projectItem = await waitFor(() => [...dialog.querySelectorAll('.project-list-item')]
+              .find(item => item.textContent?.includes(projectName)));
+            projectCreated = true;
+          }
+          const projectId = projectItem.getAttribute('data-project-id');
+          if (!projectId) throw new Error('Desktop project creation returned no project ID');
+          const request = indexedDB.open('threadpack-project-library');
+          const db = await new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          const transaction = db.transaction('projects', 'readonly');
+          const records = await new Promise((resolve, reject) => {
+            const read = transaction.objectStore('projects').get(projectId);
+            read.onsuccess = () => resolve(read.result);
+            read.onerror = () => reject(read.error);
+          });
+          db.close();
+          if (!records || records.id !== projectId || records.name !== projectName) throw new Error('Desktop project was not persisted');
+          return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId };
+        })()`);
+        result.coreOperation = coreOperation;
         const resultJson = JSON.stringify(result);
         const resultPath = process.env.THREADPACK_DESKTOP_SMOKE_RESULT;
         if (resultPath) {
