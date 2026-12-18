@@ -111,15 +111,18 @@ try {
 
   const launcher = '@echo off\r\nsetlocal\r\nset "ROOT=%~dp0"\r\n"%ROOT%node.exe" "%ROOT%threadpack.mjs" %*\r\n';
   writeFileSync(join(staging, 'threadpack.cmd'), launcher, 'ascii');
+  const appLauncher = '@echo off\r\nsetlocal\r\nset "ROOT=%~dp0"\r\nstart "" "%ROOT%ThreadPack-' + metadata.version + '.html"\r\n';
+  writeFileSync(join(staging, 'ThreadPack-Open.cmd'), appLauncher, 'ascii');
 
   const digest = name => createHash('sha256').update(readFileSync(join(staging, name))).digest('hex');
-  const manifestFiles = [...files.map(([name]) => name), 'threadpack.cmd'];
+  const manifestFiles = [...files.map(([name]) => name), 'threadpack.cmd', 'ThreadPack-Open.cmd'];
   const manifest = {
     format: 'threadpack_windows_portable',
     version: metadata.version,
     runtimeIncluded: true,
     runtimeFile: 'node.exe',
-    launcher: 'threadpack.cmd',
+    appLauncher: 'ThreadPack-Open.cmd',
+    cliLauncher: 'threadpack.cmd',
     webEntry: 'ThreadPack-' + metadata.version + '.html',
     cliEntry: 'threadpack.mjs',
     files: Object.fromEntries(manifestFiles.map(name => [name, { bytes: statSync(join(staging, name)).size, sha256: digest(name) }])),
