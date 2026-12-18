@@ -24,6 +24,8 @@ const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
+const TRUSTED_EXPIRATION_STALE_RETRY_BASE_DELAY_MS = 25;
+const TRUSTED_EXPIRATION_STALE_RETRY_MAX_DELAY_MS = 100;
 const RESTORE_LEASE_DURATION = 2 * 60 * 1000;
 const RESUMABLE_RESTORE_RETENTION = 30 * 24 * 60 * 60 * 1000;
 const RESTORE_LEASE_RENEW_INTERVAL = 30 * 1000;
@@ -1697,6 +1699,15 @@ function isStaleTrustedMemoryTransitionError(error: unknown): boolean {
     && /trust history changed during signing|fact changed before its signed .* event could be committed|related conflict changed before the signed lifecycle event could be committed/i.test(error.message);
 }
 
+function trustedExpirationStaleRetryDelayMs(retryAttempt: number, random: () => number = Math.random): number {
+  const ceiling = Math.min(
+    TRUSTED_EXPIRATION_STALE_RETRY_MAX_DELAY_MS,
+    TRUSTED_EXPIRATION_STALE_RETRY_BASE_DELAY_MS * 2 ** retryAttempt,
+  );
+  const jitter = Math.min(1, Math.max(0, random()));
+  return Math.floor(ceiling / 2 + jitter * ceiling / 2);
+}
+
 async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now()): Promise<void> {
   const trust = await getProjectTrustSummary(projectId);
   if (trust.readyForConfirmations) {
@@ -1717,10 +1728,11 @@ async function expireProjectMemoryFacts(projectId: string, observedAt = Date.now
           break;
         } catch (error) {
           if (!isStaleTrustedMemoryTransitionError(error)) throw error;
+          if (attempt === TRUSTED_EXPIRATION_STALE_RETRY_LIMIT) break;
+          await new Promise<void>(resolve => setTimeout(resolve, trustedExpirationStaleRetryDelayMs(attempt)));
           const latest = await withTransaction(['memory'], 'readonly', transaction =>
             idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${factId}`)));
           if (!latest || isTerminalMemoryStatus(latest.status) || latest.expiresAt === undefined || latest.expiresAt > observedAt) break;
-          if (attempt === TRUSTED_EXPIRATION_STALE_RETRY_LIMIT) break;
           candidate = latest;
         }
       }

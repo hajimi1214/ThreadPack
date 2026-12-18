@@ -54,3 +54,11 @@ Logs and byte-level SHA-256 values are stored in `docs/release/evidence/ultimate
 ## Scope and remaining stage limitations
 
 This follow-up changes only trusted expiration retry behavior. It does not establish real-world identity, semantic duplicate detection, physical multi-device recovery or real external AI-client exchange. The broader Stage 2 result remains **CONDITIONAL PASS** due to the unverified browser/platform cases and the bounded retry limit above.
+
+## Exponential jitter backoff follow-up
+
+The current source adds an equal-jitter exponential delay only after a stale trusted-transition error when another retry remains. The four retry ceilings are 25 ms, 50 ms, 100 ms and 100 ms, bounded by a 100 ms cap. The delay helper accepts an injected random source for deterministic timing checks. The existing four retries, signed status-transition transaction and immediate propagation of non-stale errors are unchanged.
+
+If all four retries still encounter stale state, the current read continues without committing that due fact; a later lazy-expiration read may retry it. Sustained contention beyond the retry cap therefore remains **OPEN / NOT VERIFIED**.
+
+Current Windows validation: `npm run check` passed; Playwright Web build/preview startup passed; focused Chromium expiration regressions passed 3/3 (stale snapshots, retry-cap isolation, and concurrent readers). These integration checks exercise the retry path but do not independently assert each jitter-delay value. Full unit/browser suites and Firefox/WebKit were not rerun for this follow-up.
