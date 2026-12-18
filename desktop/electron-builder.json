@@ -8,12 +8,15 @@
   },
   "files": [
     "dist/**/*",
-    "dist-desktop/**/*",
+    "dist-desktop/management-registry.mjs",
     "desktop/main.cjs",
     "desktop/management-adapter.cjs",
     "desktop/management-dialogs.cjs",
     "desktop/preload.cjs",
     "desktop/security.cjs"
+  ],
+  "extraResources": [
+    { "from": "dist-desktop/mcp-server-cli.mjs", "to": "mcp-server-cli.mjs" }
   ],
   "extraMetadata": {
     "main": "desktop/main.cjs"

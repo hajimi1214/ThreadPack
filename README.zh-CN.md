@@ -104,6 +104,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 桌面 Electron 应用的项目库新增 **管理 MCP 凭据**，可选择或创建私有注册表。项目读取权限固定开启；候选更新和任务协调权限可选。签发或轮换的 token 仅通过原生对话框一次性交付；界面不接收 token 或注册表路径，客户端 ID 仅以掩码形式显示。请使用上方配置引导，手动将 client ID、注册表路径和 token 环境变量配置到 MCP 客户端。ThreadPack 不会自动读写 WorkBuddy/Codex 配置，也不验证外部账号身份。
 
+NSIS 安装版的桌面配置引导还提供明确的“已安装桌面应用”启动方式。它会让打包后的 `ThreadPack.exe` 通过 stdio 运行同一份内置 MCP 服务，客户端机器无需另外安装 ThreadPack CLI。便携版保留桌面功能，但 MCP 需使用 CLI 启动方式。桌面进程仍只读取配置中指定的备份、收件箱和注册表路径，并默认只读。WorkBuddy/Codex 的真实启动行为和账号身份仍需针对实际客户端版本验证。
+
 运行 `threadpack mcp --check --backup /path/to/threadpack-shared-project.jsonl --inbox /path/to/threadpack-project-updates.jsonl` 可只读检查本地备份、收件箱和当前生效的工具权限，不会启动 MCP 会话，也不会修改文件。该检查只验证 ThreadPack 本地配置，不代表 AI 客户端能够启动或使用该服务。
 
 配置引导可选添加 `--connection-log <path>`。日志默认关闭，启用后以本地 JSONL 记录初始化时白名单内的客户端名称、符合版本号格式的版本及能力名称，以及观察到的 MCP 方法和工具名、调用结果及耗时。未识别的客户端名称统一记为 `unrecognized`，不会写入原始 client label，也不保存工具参数或项目上下文返回内容。日志必须与备份和收件箱分开，在 POSIX 系统上限制为当前用户可读写，最大 4 MiB。日志达到上限或写入失败时会通过 stderr 提示并停止记录，MCP 请求仍会继续。手动轮换日志文件后可恢复记录。客户端声明的名称与能力仍是未经验证的元数据。

@@ -5,6 +5,13 @@ import type { Lang } from '../i18n';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
+type LaunchMode = 'cli' | 'desktop';
+
+interface McpLaunchConfiguration {
+  command: string;
+  argsPrefix: string[];
+  env: Record<string, string>;
+}
 
 interface Props {
   projectId: string;
@@ -12,11 +19,11 @@ interface Props {
   lang: Lang;
 }
 
-function jsonConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
+function jsonConfiguration(command: string, args: string[], environment: Record<string, string>): string {
   return JSON.stringify({ mcpServers: { threadpack: {
     command,
     args,
-    ...(tokenEnvironment && token ? { env: { [tokenEnvironment]: token } } : {}),
+    ...(Object.keys(environment).length ? { env: environment } : {}),
   } } }, null, 2);
 }
 
@@ -29,16 +36,43 @@ function tomlString(value: string): string {
   return `"${escaped}"`;
 }
 
-function codexConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
-  const configuration = `[mcp_servers.threadpack]\ncommand = ${tomlString(command)}\nargs = [${args.map(tomlString).join(', ')}]`;
-  return tokenEnvironment && token
-    ? `${configuration}\n\n[mcp_servers.threadpack.env]\n${tokenEnvironment} = ${tomlString(token)}`
+function codexConfiguration(command: string, args: string[], environment: Record<string, string>): string {
+  const configuration = '[mcp_servers.threadpack]\ncommand = ' + tomlString(command)
+    + '\nargs = [' + args.map(tomlString).join(', ') + ']';
+  const environmentLines = Object.entries(environment).map(([name, value]) => name + ' = ' + tomlString(value));
+  return environmentLines.length
+    ? [configuration, '', '[mcp_servers.threadpack.env]', ...environmentLines].join('\n')
     : configuration;
 }
 
+function isMcpLaunchConfiguration(value: unknown): value is McpLaunchConfiguration {
+  if (!value || typeof value !== 'object') return false;
+  const configuration = value as { command?: unknown; argsPrefix?: unknown; env?: unknown };
+  if (typeof configuration.command !== 'string'
+    || !configuration.command.trim()
+    || !Array.isArray(configuration.argsPrefix)
+    || !configuration.argsPrefix.every(argument => typeof argument === 'string')
+    || !configuration.env
+    || typeof configuration.env !== 'object'
+    || Array.isArray(configuration.env)) return false;
+  return Object.entries(configuration.env).every(([name, environmentValue]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)
+    && typeof environmentValue === 'string'
+    && !environmentValue.includes(String.fromCharCode(0)));
+}
+
 export default function McpSetupGuide({ projectId, t, lang }: Props) {
+  const launchConfigurationHost = typeof window === 'undefined' ? undefined : (window as Window & {
+    threadpackHost?: { getMcpLaunchConfiguration?: () => Promise<McpLaunchConfiguration | null> };
+  }).threadpackHost;
+  const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
+  const [launchMode, setLaunchMode] = useState<LaunchMode>('cli');
   const [target, setTarget] = useState<ClientTarget>('codex');
-  const [command, setCommand] = useState('threadpack');
+  const [cliCommand, setCliCommand] = useState('threadpack');
+  const [desktopCommand, setDesktopCommand] = useState('');
+  const [desktopArgsPrefix, setDesktopArgsPrefix] = useState<string[]>([]);
+  const [desktopEnvironment, setDesktopEnvironment] = useState<Record<string, string>>({});
+  const [desktopLaunchState, setDesktopLaunchState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [backupPath, setBackupPath] = useState('');
   const [inboxPath, setInboxPath] = useState('');
   const [connectionLogPath, setConnectionLogPath] = useState('');
@@ -51,10 +85,12 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
   const [allowCandidates, setAllowCandidates] = useState(false);
   const [allowTaskCoordination, setAllowTaskCoordination] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const desktopCommandEdited = useRef(false);
   const mounted = useRef(false);
   const copyPending = useRef(false);
   const copyGeneration = useRef(0);
   const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const command = launchMode === 'desktop' ? desktopCommand : cliCommand;
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
   const args = useMemo(() => {
@@ -68,20 +104,53 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
     } else result.push('--read-only');
     return result;
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientRegistryPath, clientTokenEnvironment, connectionLogPath, inboxPath, projectId, resolvedClientId]);
+  const launchArgs = useMemo(() => launchMode === 'desktop' ? [...desktopArgsPrefix, ...args.slice(1)] : args,
+    [args, desktopArgsPrefix, launchMode]);
+  const tokenEnvironment = authenticated && embedClientToken ? clientTokenEnvironment.trim() : '';
+  const launchEnvironment = useMemo(() => ({
+    ...(launchMode === 'desktop' ? desktopEnvironment : {}),
+    ...(tokenEnvironment && clientToken ? { [tokenEnvironment]: clientToken } : {}),
+  }), [clientToken, desktopEnvironment, launchMode, tokenEnvironment]);
   const configuration = useMemo(() => target === 'codex'
-    ? codexConfiguration(command.trim() || 'threadpack', args,
-      authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken)
-    : jsonConfiguration(command.trim() || 'threadpack', args,
-      authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken),
-  [args, authenticated, clientToken, clientTokenEnvironment, command, embedClientToken, target]);
+    ? codexConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment)
+    : jsonConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment),
+  [command, launchArgs, launchEnvironment, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim())
       && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
-  const ready = !!command.trim() && !!backupPath.trim() && authReady;
-  const copyContext = JSON.stringify([projectId, ready, configuration]);
+  const ready = (launchMode === 'cli' || desktopLaunchState === 'ready')
+    && !!command.trim() && !!backupPath.trim() && authReady;
+  const copyContext = JSON.stringify([projectId, launchMode, ready, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
 
+  useEffect(() => {
+    if (!launchConfigurationHost || typeof getLaunchConfiguration !== 'function') {
+      setDesktopLaunchState('unavailable');
+      return;
+    }
+
+    let active = true;
+    void Promise.resolve()
+      .then(() => getLaunchConfiguration.call(launchConfigurationHost))
+      .then(configuration => {
+        if (!active) return;
+        if (!isMcpLaunchConfiguration(configuration)) {
+          setDesktopLaunchState('unavailable');
+          return;
+        }
+        setDesktopArgsPrefix([...configuration.argsPrefix]);
+        setDesktopEnvironment({ ...configuration.env });
+        if (!desktopCommandEdited.current) setDesktopCommand(configuration.command);
+        setDesktopLaunchState('ready');
+      })
+      .catch(() => {
+        if (active) setDesktopLaunchState('unavailable');
+      });
+    return () => {
+      active = false;
+    };
+  }, [getLaunchConfiguration, launchConfigurationHost]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -139,13 +208,25 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
         </ol>
       </section>
       <div className="mcp-setup-fields">
+        <label><span>{t.mcpSetupLaunchMode}</span><select value={launchMode} onChange={event => {
+          const mode = event.target.value as LaunchMode;
+          setLaunchMode(mode);
+        }}>
+          <option value="cli">{t.mcpSetupLaunchCli}</option>
+          {desktopLaunchAvailable && <option value="desktop">{t.mcpSetupLaunchDesktop}</option>}
+        </select></label>
         <label><span>{t.mcpSetupClient}</span><select value={target} onChange={event => setTarget(event.target.value as ClientTarget)}>
           <option value="codex">Codex · config.toml</option>
           <option value="claude-code">Claude Code · .mcp.json</option>
           <option value="workbuddy">WorkBuddy · mcp.json</option>
           <option value="generic">Generic · mcpServers JSON</option>
         </select></label>
-        <label><span>{t.mcpSetupCommand}</span><input value={command} onChange={event => setCommand(event.target.value)} autoComplete="off" /></label>
+        <label><span>{launchMode === 'desktop' ? t.mcpSetupDesktopCommand : t.mcpSetupCommand}</span><input value={command} onChange={event => {
+          if (launchMode === 'desktop') {
+            desktopCommandEdited.current = true;
+            setDesktopCommand(event.target.value);
+          } else setCliCommand(event.target.value);
+        }} autoComplete="off" /></label>
         <label><span>{t.mcpSetupBackup}</span><input value={backupPath} onChange={event => setBackupPath(event.target.value)} placeholder={t.mcpSetupBackupPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupInbox}</span><input value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
@@ -169,7 +250,8 @@ export default function McpSetupGuide({ projectId, t, lang }: Props) {
         <label><input type="checkbox" checked={allowTaskCoordination} onChange={event => setAllowTaskCoordination(event.target.checked)} />{t.mcpSetupTaskPermission}</label>
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
-      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} readOnly value={ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
+      {launchMode === 'desktop' && desktopLaunchState === 'unavailable' && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
+      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
       <McpConnectionLogPanel t={t} lang={lang} />

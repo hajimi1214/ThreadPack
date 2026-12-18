@@ -32,7 +32,7 @@ try {
     throw new Error('The NSIS installer did not place ThreadPack.exe at its isolated destination.');
   }
   process.stdout.write(`Installed files: ${fs.readdirSync(installPath).join(', ')}\n`);
-  run(process.execPath, [smokeScript, installedExecutable], 'Installed app startup smoke', 60_000);
+  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp'], 'Installed app startup smoke', 60_000);
   if (!fs.existsSync(uninstaller) || !fs.statSync(uninstaller).isFile()) {
     throw new Error('The NSIS installer did not create its expected uninstaller.');
   }

@@ -39,7 +39,7 @@ jobs:
           }
       - name: Smoke-test portable executable
         if: steps.package.outcome == 'success'
-        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
+        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe --expect-no-mcp
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe

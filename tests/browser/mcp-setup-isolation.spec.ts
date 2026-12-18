@@ -43,7 +43,7 @@ async function createProject(dialog: Locator, name: string): Promise<string> {
 }
 
 async function openGuide(dialog: Locator): Promise<Locator> {
-  const guide = dialog.locator('.mcp-setup-guide');
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
   await expect(guide).toHaveCount(1);
   if (!await guide.evaluate(element => (element as HTMLDetailsElement).open)) {
     await guide.locator('summary').click();
@@ -69,6 +69,8 @@ async function expectCopyCount(page: Page, count: number) {
 }
 
 async function expectDefaultGuide(guide: Locator) {
+  const launchMode = guide.getByRole('combobox', { name: 'MCP launch mode', exact: true });
+  if (await launchMode.count()) await expect(launchMode).toHaveValue('cli');
   await expect(guide.getByLabel('Full shared backup path', { exact: true })).toHaveValue('');
   await expect(guide.getByLabel('Optional update inbox path', { exact: true })).toHaveValue('');
   await expect(guide.getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue('');
@@ -135,6 +137,35 @@ test('MCP setup clears paths, identity, credentials, permissions and copy feedba
   await expect(dialog.locator('.project-detail-heading h3')).toHaveText('MCP isolation project A');
   guide = await openGuide(dialog);
   await expectDefaultGuide(guide);
+});
+
+test('desktop MCP launch mode emits the packaged executable and direct server arguments', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as Window & { threadpackHost?: unknown }).threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({
+        command: 'C:/Program Files/ThreadPack/ThreadPack.exe',
+        argsPrefix: ['C:/Program Files/ThreadPack/resources/mcp-server-cli.mjs'],
+        env: { ELECTRON_RUN_AS_NODE: '1' },
+      }),
+    };
+  });
+  const dialog = await openProjects(page);
+  const projectId = await createProject(dialog, 'Packaged MCP launch project');
+  const guide = await openGuide(dialog);
+  await guide.getByRole('combobox', { name: 'MCP launch mode', exact: true }).selectOption('desktop');
+  const command = guide.getByLabel('Installed desktop executable', { exact: true });
+  await expect(command).toHaveValue('C:/Program Files/ThreadPack/ThreadPack.exe');
+  await guide.getByRole('combobox', { name: 'Client format', exact: true }).selectOption('generic');
+  await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:/ThreadPack Data/project.jsonl');
+  const snippet = await guide.getByRole('textbox', { name: 'Configuration snippet', exact: true }).inputValue();
+  const configuration = JSON.parse(snippet) as { mcpServers: { threadpack: { command: string; args: string[]; env?: Record<string, string> } } };
+  expect(configuration.mcpServers.threadpack.command).toBe('C:/Program Files/ThreadPack/ThreadPack.exe');
+  expect(configuration.mcpServers.threadpack.args).toEqual([
+    'C:/Program Files/ThreadPack/resources/mcp-server-cli.mjs', '--backup', 'C:/ThreadPack Data/project.jsonl',
+    '--project-id', projectId, '--read-only',
+  ]);
+  expect(configuration.mcpServers.threadpack.env).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
+  expect(configuration.mcpServers.threadpack.args).not.toContain('mcp');
 });
 
 test('MCP copy ignores old resolve and reject after configuration changes and project switches', async ({ page }) => {

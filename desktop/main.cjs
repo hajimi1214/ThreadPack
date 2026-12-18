@@ -139,6 +139,15 @@ async function createMainWindow() {
   ipcMain.handle(MANAGEMENT_CHANNELS.rotate, handlers.rotateProjectClient);
   ipcMain.handle(MANAGEMENT_CHANNELS.permissions, handlers.updateProjectClientPermissions);
   ipcMain.handle(MANAGEMENT_CHANNELS.revoke, handlers.revokeProjectClient);
+  ipcMain.handle('threadpack:mcp:launch-config', (event, ...args) => {
+    if (args.length !== 0 || event?.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame
+      || event.senderFrame?.url !== APP_URL) throw new Error('Unauthorized MCP launch configuration request');
+    if (!app.isPackaged) throw new Error('The installed desktop MCP runtime is not available in development mode.');
+    if (process.env.PORTABLE_EXECUTABLE_FILE) return null;
+    return Object.freeze({ command: process.execPath,
+      argsPrefix: [path.join(process.resourcesPath, 'mcp-server-cli.mjs')],
+      env: Object.freeze({ ELECTRON_RUN_AS_NODE: '1' }) });
+  });
 
   if (smokeMode) {
     smokeTimeout = setTimeout(() => {
@@ -226,7 +235,9 @@ async function createMainWindow() {
           });
           db.close();
           if (!records || records.id !== projectId || records.name !== projectName) throw new Error('Desktop project was not persisted');
-          return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId };
+          const mcpLaunchConfiguration = await window.threadpackHost.getMcpLaunchConfiguration();
+          return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,
+            mcpLaunchConfiguration };
         })()`);
         result.coreOperation = coreOperation;
         const resultJson = JSON.stringify(result);
