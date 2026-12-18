@@ -21,7 +21,7 @@ import {
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from './mcp-connection-log';
 import { authenticateMcpClient, inspectMcpClientConfigSecurity } from './mcp-client-registry';
 import type { AuthenticatedMcpClient } from './mcp-client-registry';
-import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig } from './mcp-client-config';
+import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig, isMcpClientConfigReady } from './mcp-client-config';
 import type { McpClientConfigExpectation } from './mcp-client-config';
 
 const MAX_BACKUP_BYTES = MAX_SHARED_PROJECT_BACKUP_BYTES;
@@ -935,7 +935,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
   const result = {
     state: 'missing' as 'protected' | 'exposed' | 'missing', format: 'unknown' as 'unknown' | 'json' | 'toml' | 'unsupported',
     entryState: 'not-inspected' as 'not-inspected' | 'arguments-match' | 'arguments-mismatch' | 'invalid' | 'unsupported' | 'too-large' | 'unavailable',
-    commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null as boolean | null, contentRead: false,
+    commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null as boolean | null, readyForCurrentProcess: false, contentRead: false,
   };
   let target = resolve(path);
   if (process.platform !== 'win32') {
@@ -1105,7 +1105,13 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
         clientToken: configuredClientId ? clientToken : undefined,
         allowCandidateUpdates, allowTaskCoordination,
       })
-      : { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false };
+      : { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, readyForCurrentProcess: false, contentRead: false };
+    if (configuredClientConfig && clientConfig.state !== 'not-configured') {
+      clientConfig.readyForCurrentProcess = isMcpClientConfigReady(
+        { format: clientConfig.format === 'toml' ? 'toml' : 'json', state: clientConfig.entryState === 'arguments-match' ? 'arguments-match' : clientConfig.entryState === 'arguments-mismatch' ? 'arguments-mismatch' : clientConfig.entryState as 'invalid', commandPresent: clientConfig.commandPresent, embeddedToken: clientConfig.embeddedToken, embeddedTokenMatchesCurrentProcess: clientConfig.embeddedTokenMatchesCurrentProcess },
+        clientConfig.state as 'protected' | 'exposed' | 'missing', Boolean(configuredClientId), Boolean(authenticatedClient),
+      );
+    }
     process.stdout.write(`${JSON.stringify({
       status: 'ready', transport: 'stdio', protocolVersion: '2024-11-05', serverVersion: version,
       projectId: context.projectId || null, snapshotCreatedAt: context.snapshotCreatedAt,

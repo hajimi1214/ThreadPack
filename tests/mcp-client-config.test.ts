@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig } from '../cli/mcp-client-config';
+import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig, isMcpClientConfigReady } from '../cli/mcp-client-config';
 import { buildCodexMcpConfiguration, buildJsonMcpConfiguration } from '../src/projects/mcp-config-format';
 
 const expected = {
@@ -121,4 +121,14 @@ test('setup-guide JSON and Codex TOML generators round-trip through client diagn
   });
   assert.doesNotMatch(JSON.stringify(assessJsonMcpClientConfig(json, expectedConfig)), new RegExp(token));
   assert.doesNotMatch(JSON.stringify(assessCodexTomlMcpClientConfig(toml, expectedConfig)), new RegExp(token));
+});
+
+test('client config readiness separates safe argument matches from stale or unauthenticated handoffs', () => {
+  const base = { format: 'json' as const, state: 'arguments-match' as const, commandPresent: true, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+  assert.equal(isMcpClientConfigReady(base, 'protected', false, false), true);
+  assert.equal(isMcpClientConfigReady(base, 'protected', true, false), false);
+  assert.equal(isMcpClientConfigReady(base, 'exposed', false, false), false);
+  assert.equal(isMcpClientConfigReady({ ...base, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true }, 'protected', true, true), true);
+  assert.equal(isMcpClientConfigReady({ ...base, embeddedToken: true, embeddedTokenMatchesCurrentProcess: false }, 'protected', true, true), false);
+  assert.equal(isMcpClientConfigReady({ ...base, state: 'arguments-mismatch' }, 'protected', false, false), false);
 });

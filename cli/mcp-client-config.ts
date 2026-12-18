@@ -22,6 +22,15 @@ export type McpClientConfigAssessment = {
   embeddedTokenMatchesCurrentProcess: boolean | null;
 };
 
+export function isMcpClientConfigReady(
+  assessment: McpClientConfigAssessment, securityState: 'protected' | 'exposed' | 'missing', requiresAuthenticatedClient: boolean,
+  authenticatedClient: boolean,
+): boolean {
+  if (securityState !== 'protected' || assessment.state !== 'arguments-match') return false;
+  if (requiresAuthenticatedClient && !authenticatedClient) return false;
+  return !assessment.embeddedToken || assessment.embeddedTokenMatchesCurrentProcess === true;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function sameSecret(left: string, right: string): boolean {
