@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy, ExternalLink } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
+import { buildCodexMcpConfiguration, buildJsonMcpConfiguration } from './mcp-config-format';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
@@ -10,14 +11,10 @@ interface Props {
 }
 
 function jsonConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
-  return JSON.stringify({ mcpServers: { threadpack: {
-    command,
-    args,
-    ...(tokenEnvironment && token ? { env: { [tokenEnvironment]: token } } : {}),
-  } } }, null, 2);
+  return buildJsonMcpConfiguration(command, args, tokenEnvironment, token);
 }
 
-function tomlString(value: string): string {
+export function tomlString(value: string): string {
   const escapes: Record<string, string> = {
     '\\': '\\\\', '"': '\\"', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r',
   };
@@ -27,10 +24,7 @@ function tomlString(value: string): string {
 }
 
 function codexConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
-  const configuration = `[mcp_servers.threadpack]\ncommand = ${tomlString(command)}\nargs = [${args.map(tomlString).join(', ')}]`;
-  return tokenEnvironment && token
-    ? `${configuration}\n\n[mcp_servers.threadpack.env]\n${tokenEnvironment} = ${tomlString(token)}`
-    : configuration;
+  return buildCodexMcpConfiguration(command, args, tokenEnvironment, token);
 }
 
 export default function McpSetupGuide({ projectId, t }: Props) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig } from '../cli/mcp-client-config';
+import { buildCodexMcpConfiguration, buildJsonMcpConfiguration } from '../src/projects/mcp-config-format';
 
 const expected = {
   backupPath: '/tmp/threadpack-project.jsonl',
@@ -99,4 +100,25 @@ test('Codex TOML assessment does not guess unsupported document syntax', () => {
   assert.equal(assessCodexTomlMcpClientConfig('[mcp_servers.threadpack]\ncommand = "threadpack"\nargs = [\n  "mcp"\n]', expected).state, 'unsupported');
   assert.equal(assessCodexTomlMcpClientConfig('[mcp_servers.threadpack]\ncommand = "threadpack"\ncwd = "/tmp"\nargs = ["mcp"]', expected).state, 'unsupported');
   assert.equal(assessCodexTomlMcpClientConfig('[other]\nvalue = 1', expected).state, 'unsupported');
+});
+
+test('setup-guide JSON and Codex TOML generators round-trip through client diagnostics', () => {
+  const token = 'SETUP_GUIDE_ROUNDTRIP_TOKEN';
+  const args = ['mcp', '--backup', '/tmp/project.jsonl', '--project-id', 'roundtrip-project', '--client-id', 'codex',
+    '--client-registry', '/tmp/registry.json', '--client-token-env', 'THREADPACK_CODEX_TOKEN', '--allow-candidate-updates'];
+  const expectedConfig = {
+    backupPath: '/tmp/project.jsonl', projectId: 'roundtrip-project', clientId: 'codex',
+    clientRegistryPath: '/tmp/registry.json', clientTokenEnvironment: 'THREADPACK_CODEX_TOKEN', clientToken: token,
+    allowCandidateUpdates: true, allowTaskCoordination: false,
+  };
+  const json = buildJsonMcpConfiguration('threadpack', args, expectedConfig.clientTokenEnvironment, token);
+  const toml = buildCodexMcpConfiguration('threadpack', args, expectedConfig.clientTokenEnvironment, token);
+  assert.deepEqual(assessJsonMcpClientConfig(json, expectedConfig), {
+    format: 'json', state: 'arguments-match', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true,
+  });
+  assert.deepEqual(assessCodexTomlMcpClientConfig(toml, expectedConfig), {
+    format: 'toml', state: 'arguments-match', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true,
+  });
+  assert.doesNotMatch(JSON.stringify(assessJsonMcpClientConfig(json, expectedConfig)), new RegExp(token));
+  assert.doesNotMatch(JSON.stringify(assessCodexTomlMcpClientConfig(toml, expectedConfig)), new RegExp(token));
 });
