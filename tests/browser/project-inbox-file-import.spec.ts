@@ -62,12 +62,12 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     createdAt: Date.now(),
   };
   const inboxLine = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
-  const inboxInput = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
+  const inboxInput = library.getByLabel('Import inbox file', { exact: true });
   await inboxInput.setInputFiles({ name: 'workbuddy-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(inboxLine) });
 
   const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
   await expect(candidate).toContainText(proposal.statement);
-  await expect(candidate).toContainText('WorkBuddy');
+  await expect(candidate).toContainText(client);
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toHaveCount(0);
   await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toBeVisible();
