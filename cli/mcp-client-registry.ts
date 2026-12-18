@@ -492,6 +492,27 @@ export async function listMcpClients(registryPath: string): Promise<Omit<Registe
   return registry.clients.map(({ tokenHash: _tokenHash, ...client }) => client);
 }
 
+export async function inspectMcpClientConfigSecurity(path: string): Promise<'protected' | 'exposed' | 'missing'> {
+  try {
+    const target = await resolveRegistryPath(path);
+    const info = await lstat(target);
+    if (!info.isFile() || info.isSymbolicLink()) return 'exposed';
+    if (process.platform === 'win32') {
+      assertWindowsRegistryDirectoryChain(target);
+      assertWindowsRegistryAcl(target);
+    } else {
+      await inspectPosixRegistryDirectory(target);
+      const currentUid = process.getuid?.();
+      if (!info.isFile() || info.isSymbolicLink() || currentUid === undefined || info.uid !== currentUid
+        || (info.mode & 0o077) !== 0) throw registryError();
+    }
+    return 'protected';
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return 'missing';
+    return 'exposed';
+  }
+}
+
 export async function authenticateMcpClient(options: {
   registryPath: string;
   id: string;

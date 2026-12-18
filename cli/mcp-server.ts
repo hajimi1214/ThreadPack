@@ -19,7 +19,7 @@ import {
   validateProjectBackupManifest, validateProjectBackupMigration,
 } from '../src/projects/backup-format';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from './mcp-connection-log';
-import { authenticateMcpClient } from './mcp-client-registry';
+import { authenticateMcpClient, inspectMcpClientConfigSecurity } from './mcp-client-registry';
 import type { AuthenticatedMcpClient } from './mcp-client-registry';
 
 const MAX_BACKUP_BYTES = MAX_SHARED_PROJECT_BACKUP_BYTES;
@@ -936,13 +936,15 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
       'client-id': { type: 'string' }, 'project-id': { type: 'string' },
       'client-registry': { type: 'string' }, 'client-token-env': { type: 'string' },
       'allow-candidate-updates': { type: 'boolean' }, 'allow-task-coordination': { type: 'boolean' },
-      'connection-log': { type: 'string' }, check: { type: 'boolean' },
+      'connection-log': { type: 'string' }, 'client-config': { type: 'string' }, check: { type: 'boolean' },
     } });
   } catch { throw error('Use threadpack mcp --backup <project-backup.jsonl>.'); }
   if (typeof parsed.values.backup !== 'string' || !parsed.values.backup.trim()) throw error('Use threadpack mcp --backup <project-backup.jsonl>.');
   const configuredInbox = typeof parsed.values.inbox === 'string' ? parsed.values.inbox : undefined;
   const configuredConnectionLog = typeof parsed.values['connection-log'] === 'string' && parsed.values['connection-log'].trim()
     ? parsed.values['connection-log'].trim() : undefined;
+  const configuredClientConfig = typeof parsed.values['client-config'] === 'string' && parsed.values['client-config'].trim()
+    ? resolve(parsed.values['client-config'].trim()) : undefined;
   const configuredClientId = typeof parsed.values['client-id'] === 'string' ? parsed.values['client-id'].trim().toLowerCase() : '';
   const configuredProjectId = typeof parsed.values['project-id'] === 'string' ? parsed.values['project-id'].trim() : '';
   const configuredClientRegistry = typeof parsed.values['client-registry'] === 'string' && parsed.values['client-registry'].trim()
@@ -1014,6 +1016,9 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
         taskCoordination: policy.allowTaskCoordination,
       },
       connectionLog: connectionLogStatus,
+      clientConfig: configuredClientConfig
+        ? { state: await inspectMcpClientConfigSecurity(configuredClientConfig), contentRead: false }
+        : { state: 'not-configured', contentRead: false },
       tools: mcpTools(policy).map(tool => tool.name),
     })}\n`);
     return;
