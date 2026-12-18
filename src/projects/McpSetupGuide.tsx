@@ -10,23 +10,6 @@ interface Props {
   t: Record<TranslationKey, string>;
 }
 
-function jsonConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
-  return buildJsonMcpConfiguration(command, args, tokenEnvironment, token);
-}
-
-export function tomlString(value: string): string {
-  const escapes: Record<string, string> = {
-    '\\': '\\\\', '"': '\\"', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r',
-  };
-  const escaped = value.replace(/[\\"\u0000-\u001f\u007f]/g, character => escapes[character]
-    ?? `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`);
-  return `"${escaped}"`;
-}
-
-function codexConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
-  return buildCodexMcpConfiguration(command, args, tokenEnvironment, token);
-}
-
 export default function McpSetupGuide({ projectId, t }: Props) {
   const [target, setTarget] = useState<ClientTarget>('codex');
   const [command, setCommand] = useState('threadpack');
@@ -56,9 +39,9 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     return result;
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientRegistryPath, clientTokenEnvironment, connectionLogPath, inboxPath, projectId, resolvedClientId]);
   const configuration = useMemo(() => target === 'codex'
-    ? codexConfiguration(command.trim() || 'threadpack', args,
+    ? buildCodexMcpConfiguration(command.trim() || 'threadpack', args,
       authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken)
-    : jsonConfiguration(command.trim() || 'threadpack', args,
+    : buildJsonMcpConfiguration(command.trim() || 'threadpack', args,
       authenticated && embedClientToken ? clientTokenEnvironment.trim() : undefined, clientToken),
   [args, authenticated, clientToken, clientTokenEnvironment, command, embedClientToken, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
