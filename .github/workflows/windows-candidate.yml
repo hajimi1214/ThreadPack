@@ -16,6 +16,11 @@ jobs:
   desktop:
     name: Package and smoke-test Windows desktop
     runs-on: windows-latest
+    env:
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
+      npm_config_cache: ${{ runner.temp }}\npm-cache
+      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}\electron-builder-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,8 +30,20 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:desktop
+      - name: Diagnose Windows package prerequisites
+        id: preflight
+        shell: pwsh
+        run: |
+          $report = node scripts/diagnose-windows-candidate.cjs
+          $preflightExitCode = $LASTEXITCODE
+          $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($preflightExitCode -ne 0) {
+            Write-Error 'Windows candidate prerequisites are not satisfied.'
+            exit $preflightExitCode
+          }
       - name: Package Windows candidate
         id: package
+        if: steps.preflight.outcome == 'success'
         continue-on-error: true
         shell: pwsh
         run: |

@@ -52,6 +52,7 @@
     "build:desktop": "node scripts/build-desktop.mjs",
     "desktop": "npm run build:web && npm run build:desktop && electron desktop/main.cjs",
     "desktop:smoke": "npm run build:web && npm run build:desktop && node desktop/smoke.cjs",
+    "diagnose:windows": "node scripts/diagnose-windows-candidate.cjs",
     "package:windows": "npm run build:web && npm run build:desktop && electron-builder --config desktop/electron-builder.json --win nsis portable --x64 --publish never",
     "package:candidate": "node scripts/package-candidate.mjs",
     "preview": "vite preview --host 127.0.0.1",

@@ -130,9 +130,18 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
 test('candidate workflow uploads smoke-tested Windows packages without publishing a release', async () => {
   const ciWorkflow = await readFile(ciWorkflowPath, 'utf8');
   const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  const diagnosticScript = await readFile(join(process.cwd(), 'scripts', 'diagnose-windows-candidate.cjs'), 'utf8');
+  const packageJson = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
   assert.match(ciWorkflow, /branches:\s*\[main, 'release-candidate\/\*\*'\]/);
   assert.match(workflow, /branches:\s*\['release-candidate\/\*\*'\]/);
   assert.match(workflow, /npm run package:windows/);
+  assert.equal(packageJson.scripts?.['diagnose:windows'], 'node scripts/diagnose-windows-candidate.cjs');
+  assert.match(diagnosticScript, /fs\.statfsSync/);
+  assert.match(diagnosticScript, /Electron-builder cache disk/);
+  assert.match(workflow, /Diagnose Windows package prerequisites[\s\S]+?id: preflight[\s\S]+?node scripts\/diagnose-windows-candidate\.cjs[\s\S]+?GITHUB_STEP_SUMMARY/);
+  assert.match(workflow, /id: package\s+if: steps\.preflight\.outcome == 'success'/);
+  assert.match(workflow, /ELECTRON_BUILDER_CACHE: \$\{\{ runner\.temp \}\}\\electron-builder-cache/);
+  assert.match(workflow, /npm_config_cache: \$\{\{ runner\.temp \}\}\\npm-cache/);
   assert.match(workflow, /id: package/);
   assert.match(workflow, /Tee-Object -FilePath artifacts\/windows-package\.log/);
   assert.match(workflow, /Upload packaging diagnostics/);
