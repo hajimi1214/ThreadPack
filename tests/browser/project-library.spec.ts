@@ -929,6 +929,7 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
     await expect(steps.nth(1)).toContainText(locale.paths);
     await expect(steps.nth(2)).toContainText(locale.apply);
     await expect(steps.nth(3)).toContainText(locale.check);
+    await expect(guide.locator('.mcp-setup-note').last()).toContainText('--client-config');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.keyboard.press('Enter');
     await expect(guide).not.toHaveJSProperty('open', true);
