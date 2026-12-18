@@ -62,3 +62,9 @@ The current source adds an equal-jitter exponential delay only after a stale tru
 If all four retries still encounter stale state, the current read continues without committing that due fact; a later lazy-expiration read may retry it. Sustained contention beyond the retry cap therefore remains **OPEN / NOT VERIFIED**.
 
 Current Windows validation: `npm run check` passed; Playwright Web build/preview startup passed; focused Chromium expiration regressions passed 3/3 (stale snapshots, retry-cap isolation, and concurrent readers). These integration checks exercise the retry path but do not independently assert each jitter-delay value. Full unit/browser suites and Firefox/WebKit were not rerun for this follow-up.
+
+## Local-calendar expiry input follow-up
+
+The optional expiry field now uses the user local calendar date consistently for its minimum date and when a fact is corrected. The selected local date maps to midnight at the start of the next local day minus 1 ms using local calendar arithmetic, including its last millisecond. A DST transition day is not separately covered by this regression. The five localized labels clarify the local-date behavior.
+
+Current Windows validation: `npm run check` passed and focused Chromium expiration checks passed 2/2, including an `America/Los_Angeles` case at 11:30 p.m. local time that verifies local today remains selectable, the saved timestamp remains on the selected local date through 23:59:59.999, and correction preserves that date. The focused Playwright web server rebuilt the Web bundle. Full unit/browser suites and Firefox/WebKit were not rerun for this UI follow-up.

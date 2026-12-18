@@ -1153,6 +1153,44 @@ test('rejected claims stay terminal until the user creates a linked review candi
   }
 });
 
+test.describe('local calendar dates for memory expiry', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('keeps local today selectable and preserves the chosen date when correcting a fact', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-18T07:30:00.000Z') });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary network rule');
+    await form.locator('textarea').nth(0).fill('This temporary network rule is valid through the selected local date.');
+    await form.locator('select').nth(1).selectOption('user');
+    const expiryInput = form.locator('input[type="date"]');
+    await expect(expiryInput).toHaveAttribute('min', '2026-12-17');
+    await expiryInput.fill('2026-12-17');
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+    const fact = dialog.locator('.memory-fact.needs-review')
+      .filter({ hasText: 'This temporary network rule is valid through the selected local date.' });
+    await expect(fact).toBeVisible();
+    const snapshot = await readProjectMemorySnapshot(page, projectId!);
+    const savedFact = snapshot.facts.find(item => item.statement === 'This temporary network rule is valid through the selected local date.') as
+      { expiresAt?: number } | undefined;
+    expect(savedFact?.expiresAt).toBeTruthy();
+    const localExpiry = await page.evaluate(timestamp => {
+      const date = new Date(timestamp!);
+      return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), hour: date.getHours(), minute: date.getMinutes(), second: date.getSeconds(), millisecond: date.getMilliseconds() };
+    }, savedFact?.expiresAt);
+    expect(localExpiry).toEqual({ year: 2026, month: 12, day: 17, hour: 23, minute: 59, second: 59, millisecond: 999 });
+
+    await fact.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+    await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-17');
+  });
+});
+
 test('expired facts leave current context while preserving signed history after reload', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-27T12:00:00.000Z') });
   await page.goto('/');
@@ -1208,7 +1246,7 @@ test('expired facts leave current context while preserving signed history after 
   expect(memoryPack.facts).toHaveLength(0);
   expect(memoryPack.terminalHistory).toContainEqual(expect.objectContaining({
     status: 'expired', trust: 'historical-only', lifecycleTrust: 'authenticated',
-    expiresAt: new Date('2026-11-28T23:59:59').getTime(),
+    expiresAt: new Date('2026-11-29T00:00:00').getTime() - 1,
   }));
   expect(memoryPack.budget.omittedFacts).toContainEqual(expect.objectContaining({ reason: 'terminal-status' }));
 });
