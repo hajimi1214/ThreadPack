@@ -4,7 +4,7 @@ import { describeWindowsRegistryAclFailure } from '../cli/mcp-client-registry';
 
 test('Windows MCP registry ACL diagnostics retain only safe failure categories', () => {
   assert.equal(describeWindowsRegistryAclFailure({ code: 'ETIMEDOUT', stderr: 'C:\\Users\\secret\\registry.json' }),
-    'The Windows MCP client registry ACL check timed out after 5 seconds.');
+    'The Windows MCP client registry ACL check timed out after 30 seconds.');
   assert.equal(describeWindowsRegistryAclFailure({ code: 'ENOENT', message: 'secret path' }),
     'The Windows MCP client registry ACL check could not start because PowerShell is unavailable.');
   assert.equal(describeWindowsRegistryAclFailure({ status: 5, stderr: 'secret SID' }),

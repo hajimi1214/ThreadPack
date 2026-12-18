@@ -937,8 +937,15 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(backup, await readFile(backupPath, 'utf8'));
 
   const concurrentInboxPath = join(folder, 'concurrent-project-updates.jsonl');
+  const concurrentRegistryPath = join(folder, 'concurrent-client-registry.json');
+  const concurrentClient = await issueMcpClient({
+    registryPath: concurrentRegistryPath, id: 'codex-test', projectId: 'project-1',
+    allowCandidateUpdates: true, allowTaskCoordination: false,
+  });
+  const concurrentPermissions = [...updatePermissions, '--client-registry', concurrentRegistryPath, '--client-token-env', 'THREADPACK_TEST_CLIENT_TOKEN'];
+  const concurrentEnvironment = { THREADPACK_TEST_CLIENT_TOKEN: concurrentClient.token };
   const concurrent = await Promise.all(Array.from({ length: 8 }, () =>
-    runMcpProcess(backupPath, concurrentInboxPath, input, updatePermissions)));
+    runMcpProcess(backupPath, concurrentInboxPath, input, concurrentPermissions, concurrentEnvironment)));
   assert.deepEqual(concurrent.map(result => result.status), Array(8).fill(0), JSON.stringify(concurrent.map(result => ({
     status: result.status, stdout: result.stdout, stderr: result.stderr,
   }))));

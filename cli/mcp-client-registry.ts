@@ -10,6 +10,7 @@ const REGISTRY_TYPE = 'threadpack_mcp_client_registry';
 const REGISTRY_VERSION = 1;
 const MAX_REGISTRY_BYTES = 1024 * 1024;
 const MAX_CLIENTS = 256;
+const WINDOWS_REGISTRY_ACL_TIMEOUT_MS = 30_000;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -83,7 +84,7 @@ export function describeWindowsRegistryAclFailure(cause: unknown): string | null
   if (typeof cause.status === 'number' && Number.isSafeInteger(cause.status) && cause.status > 0 && cause.status <= 255) {
     return `The Windows MCP client registry ACL check failed with exit code ${cause.status}.`;
   }
-  if (cause.code === 'ETIMEDOUT') return 'The Windows MCP client registry ACL check timed out after 5 seconds.';
+  if (cause.code === 'ETIMEDOUT') return `The Windows MCP client registry ACL check timed out after ${WINDOWS_REGISTRY_ACL_TIMEOUT_MS / 1000} seconds.`;
   if (cause.code === 'ENOENT') return 'The Windows MCP client registry ACL check could not start because PowerShell is unavailable.';
   if (cause.code === 'EACCES' || cause.code === 'EPERM') {
     return 'The Windows MCP client registry ACL check could not start because access was denied.';
@@ -100,7 +101,7 @@ function runWindowsRegistryAclScript(path: string, script: string): Record<strin
   try {
     const output = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text', '-EncodedCommand',
       Buffer.from(script, 'utf16le').toString('base64')], {
-      encoding: 'utf8', timeout: 5_000, windowsHide: true,
+      encoding: 'utf8', timeout: WINDOWS_REGISTRY_ACL_TIMEOUT_MS, windowsHide: true,
       env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_REGISTRY_ACL_PATH: resolve(path) },
     });
     let result: unknown;
