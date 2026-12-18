@@ -14,6 +14,7 @@ const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const windowsAclVerifiedPaths = new Map<string, { dev: number; ino: number; ctimeMs: number }>();
+const windowsAclVerifiedDirectoryChains = new Map<string, string>();
 
 export interface McpClientPermissions {
   readProject: true;
@@ -137,6 +138,17 @@ function assertWindowsRegistryAcl(path: string): void {
 }
 
 function assertWindowsRegistryDirectory(path: string): void {
+  const resolvedPath = resolve(path);
+  const directoryChain: string[] = [];
+  for (let directory = resolvedPath; ; directory = dirname(directory)) {
+    const info = lstatSync(directory);
+    directoryChain.push(`${directory}:${info.dev}:${info.ino}:${info.ctimeMs}`);
+    const parent = dirname(directory);
+    if (parent === directory) break;
+  }
+  const directorySignature = directoryChain.join('|');
+  if (windowsAclVerifiedDirectoryChains.get(resolvedPath) === directorySignature) return;
+
   const script = [
     "$ProgressPreference = 'SilentlyContinue'",
     "$ErrorActionPreference = 'Stop'",
@@ -170,7 +182,7 @@ function assertWindowsRegistryDirectory(path: string): void {
     '$secure = $secure -and $directOwnerMatches -and $directUserHasFullControl -and $unexpectedAllowRuleCount -eq 0 -and $unexpectedWriteRuleCount -eq 0',
     'ConvertTo-Json -Compress @{ secure = $secure; directOwnerMatches = $directOwnerMatches; directUserHasFullControl = $directUserHasFullControl; unexpectedAllowRuleCount = $unexpectedAllowRuleCount; unexpectedWriteRuleCount = $unexpectedWriteRuleCount; untrustedOwnerCount = $untrustedOwnerCount; reparsePointCount = $reparsePointCount }',
   ].join('; ');
-  const result = runWindowsRegistryAclScript(path, script);
+  const result = runWindowsRegistryAclScript(resolvedPath, script);
   if (result.secure !== true) {
     if (result.directOwnerMatches !== true || result.directUserHasFullControl !== true || Number(result.unexpectedAllowRuleCount) > 0) {
       throw new Error(
@@ -181,6 +193,7 @@ function assertWindowsRegistryDirectory(path: string): void {
       `The MCP client registry ancestor directory is too broad or unstable (ancestorWriteRules=${String(result.unexpectedWriteRuleCount ?? 'unknown')}, untrustedOwners=${String(result.untrustedOwnerCount ?? 'unknown')}, reparsePoints=${String(result.reparsePointCount ?? 'unknown')}).`,
     );
   }
+  windowsAclVerifiedDirectoryChains.set(resolvedPath, directorySignature);
 }
 
 function assertWindowsRegistryDirectoryChain(path: string): void {
