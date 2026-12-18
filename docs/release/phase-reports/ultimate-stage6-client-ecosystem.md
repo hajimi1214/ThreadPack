@@ -239,3 +239,9 @@ The Chromium project-library browser suite passed 8/8 before the additional TOML
 
 This does not verify that WorkBuddy, Codex, Claude Code or another desktop client actually inherits a configured environment variable. It does not test their launch format or credentials in real client processes. Stage 6 remains IN PROGRESS, with the previously recorded WorkBuddy local-file access boundary P1 and the real review-and-follow-up workflow NOT VERIFIED.
 Detailed checkpoint report and hashed test logs for the token-safe snippet update are in `docs/release/phase-reports/ultimate-stage6-token-safe-setup.md` and `docs/release/evidence/ultimate-stage6/token-safe-client-config/`.
+
+### One-shot candidate inbox file import
+
+The project library already exposes a separate JSONL file-import path for WorkBuddy/MCP candidate snapshots. It reuses the strict inbox validation and transaction flow, keeps imported candidates pending until explicit user review, and does not advance the live inbox cursor. The source project allowlist is limited to the current project and recorded migration sources; evidence binding and idempotency remain enforced.
+
+The current candidate adds a focused Chromium regression that imports a synthetic evidence-bound snapshot, verifies the pending candidate and absence of a confirmed fact, accepts it explicitly, and verifies the accepted update and confirmed fact in a backup export. It also rejects a forged cross-project snapshot. The focused regression passed 1/1 on the D-drive candidate; `npm run check` passes on the existing C-drive candidate. This is synthetic/local evidence, not real WorkBuddy application launch, real account identity, or cross-client refreshed-state acceptance. Stage 6 remains IN PROGRESS and the WorkBuddy local-file P1 remains open.
