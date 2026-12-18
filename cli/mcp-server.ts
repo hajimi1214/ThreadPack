@@ -935,7 +935,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
   const result = {
     state: 'missing' as 'protected' | 'exposed' | 'missing', format: 'unknown' as 'unknown' | 'json' | 'unsupported',
     entryState: 'not-inspected' as 'not-inspected' | 'arguments-match' | 'arguments-mismatch' | 'invalid' | 'unsupported' | 'too-large' | 'unavailable',
-    commandPresent: false, embeddedToken: false, contentRead: false,
+    commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null as boolean | null, contentRead: false,
   };
   let target = resolve(path);
   if (process.platform !== 'win32') {
@@ -1013,6 +1013,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
     result.entryState = assessment.state;
     result.commandPresent = assessment.commandPresent;
     result.embeddedToken = assessment.embeddedToken;
+    result.embeddedTokenMatchesCurrentProcess = assessment.embeddedTokenMatchesCurrentProcess;
     return result;
   } catch {
     result.entryState = 'unavailable';
@@ -1098,9 +1099,10 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
         clientId: configuredClientId || undefined,
         clientRegistryPath: configuredClientRegistry || undefined,
         clientTokenEnvironment: configuredClientId ? clientTokenEnvironment : undefined,
+        clientToken: configuredClientId ? clientToken : undefined,
         allowCandidateUpdates, allowTaskCoordination,
       })
-      : { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false };
+      : { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false };
     process.stdout.write(`${JSON.stringify({
       status: 'ready', transport: 'stdio', protocolVersion: '2024-11-05', serverVersion: version,
       projectId: context.projectId || null, snapshotCreatedAt: context.snapshotCreatedAt,

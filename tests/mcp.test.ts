@@ -216,8 +216,8 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(diagnostic.access.candidateUpdates, false);
   assert.equal(diagnostic.access.taskCoordination, false);
   assert.deepEqual(diagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks']);
-  assert.deepEqual((diagnostic as typeof diagnostic & { clientConfig: { state: string; format: string; entryState: string; commandPresent: boolean; embeddedToken: boolean; contentRead: boolean } }).clientConfig,
-    { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false });
+  assert.deepEqual((diagnostic as typeof diagnostic & { clientConfig: { state: string; format: string; entryState: string; commandPresent: boolean; embeddedToken: boolean; embeddedTokenMatchesCurrentProcess: boolean | null; contentRead: boolean } }).clientConfig,
+    { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false });
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   await assert.rejects(readFile(inboxPath), { code: 'ENOENT' });
 
@@ -253,7 +253,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
     ...clientAuthArguments, '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
   assert.equal(protectedConfig.status, 0, protectedConfig.stderr);
   assert.deepEqual(JSON.parse(protectedConfig.stdout).clientConfig, {
-    state: 'protected', format: 'json', entryState: 'arguments-match', commandPresent: true, embeddedToken: true, contentRead: true,
+    state: 'protected', format: 'json', entryState: 'arguments-match', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true, contentRead: true,
   });
   assert.doesNotMatch(protectedConfig.stdout, new RegExp(configSecret));
   assert.equal(protectedConfig.stdout.includes(clientConfigPath), false);
@@ -265,9 +265,22 @@ test('MCP diagnostics validate local files and effective permissions without wri
     ...clientAuthArguments, '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
   assert.equal(mismatch.status, 0, mismatch.stderr);
   assert.deepEqual(JSON.parse(mismatch.stdout).clientConfig, {
-    state: 'protected', format: 'json', entryState: 'arguments-mismatch', commandPresent: true, embeddedToken: true, contentRead: true,
+    state: 'protected', format: 'json', entryState: 'arguments-mismatch', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true, contentRead: true,
   });
   assert.doesNotMatch(mismatch.stdout, new RegExp(configSecret));
+
+  const staleTokenConfig = structuredClone(clientConfig);
+  const staleToken = 'STALE_CLIENT_CONFIG_TOKEN_SENTINEL';
+  staleTokenConfig.mcpServers.threadpack.env.THREADPACK_DIAGNOSTIC_TOKEN = staleToken;
+  await writeFile(clientConfigPath, JSON.stringify(staleTokenConfig), 'utf8');
+  const staleTokenCheck = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
+    ...clientAuthArguments, '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
+  assert.equal(staleTokenCheck.status, 0, staleTokenCheck.stderr);
+  assert.deepEqual(JSON.parse(staleTokenCheck.stdout).clientConfig, {
+    state: 'protected', format: 'json', entryState: 'arguments-match', commandPresent: true, embeddedToken: true,
+    embeddedTokenMatchesCurrentProcess: false, contentRead: true,
+  });
+  assert.doesNotMatch(staleTokenCheck.stdout, new RegExp(staleToken));
   await writeFile(clientConfigPath, JSON.stringify(clientConfig), 'utf8');
 
   if (process.platform === 'win32') {
@@ -278,7 +291,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
         '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
       assert.equal(exposedConfig.status, 0, exposedConfig.stderr);
       assert.deepEqual(JSON.parse(exposedConfig.stdout).clientConfig, {
-        state: 'exposed', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false,
+        state: 'exposed', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false,
       });
       assert.doesNotMatch(exposedConfig.stdout, new RegExp(configSecret));
     } finally {
@@ -291,7 +304,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
       '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
     assert.equal(exposedConfig.status, 0, exposedConfig.stderr);
     assert.deepEqual(JSON.parse(exposedConfig.stdout).clientConfig, {
-      state: 'exposed', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false,
+      state: 'exposed', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false,
     });
     assert.doesNotMatch(exposedConfig.stdout, new RegExp(configSecret));
     await chmod(clientConfigPath, 0o600);
@@ -301,7 +314,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
     '--client-config', join(folder, 'missing-client-config.json')], { encoding: 'utf8', env: clientEnvironment });
   assert.equal(missingConfig.status, 0, missingConfig.stderr);
   assert.deepEqual(JSON.parse(missingConfig.stdout).clientConfig, {
-    state: 'missing', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false,
+    state: 'missing', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null, contentRead: false,
   });
 
   const wrongProject = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
