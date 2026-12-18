@@ -1636,6 +1636,79 @@ test('a project-memory read retries two stale expiration snapshots without dupli
   }
 });
 
+test('repeated stale expiration snapshots do not block other due facts', async ({ page }) => {
+  test.setTimeout(120_000);
+  const createdAt = new Date('2026-11-27T12:00:00.000Z');
+  const expiredAt = new Date('2026-12-03T00:00:00.000Z');
+  await page.clock.install({ time: createdAt });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statements = ['A repeatedly stale fact remains available for the next read.', 'An independent due fact still expires.'];
+  for (const [index, statement] of statements.entries()) {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('decision');
+    await form.locator('input').nth(0).fill(`Retry exhaustion ${index + 1}`);
+    await form.locator('textarea').nth(0).fill(statement);
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill('2026-11-28');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+  }
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  try {
+    await page.clock.setFixedTime(expiredAt);
+    const firstFactId = (before.facts.find(item => item.statement === statements[0]) as { id: string } | undefined)?.id;
+    expect(firstFactId).toBeTruthy();
+    if (!firstFactId) throw new Error('The stale fact is unavailable.');
+    await page.evaluate(memoryKey => {
+      const testWindow = window as Window & {
+        __threadpackStaleExpiryReadCount?: number;
+        __clearThreadpackStaleExpiryReads?: () => void;
+      };
+      const prototype = IDBObjectStore.prototype;
+      const originalGet = prototype.get;
+      let matchingReads = 0;
+      testWindow.__threadpackStaleExpiryReadCount = 0;
+      testWindow.__clearThreadpackStaleExpiryReads = () => {
+        prototype.get = originalGet;
+        delete testWindow.__clearThreadpackStaleExpiryReads;
+      };
+      prototype.get = function (key: IDBValidKey | IDBKeyRange) {
+        const request = originalGet.call(this, key);
+        if (this.name === 'memory' && key === memoryKey) {
+          matchingReads++;
+          if (matchingReads >= 1) {
+            testWindow.__threadpackStaleExpiryReadCount = (testWindow.__threadpackStaleExpiryReadCount ?? 0) + 1;
+            request.addEventListener('success', () => {
+              const fact = request.result as { updatedAt?: number } | undefined;
+              if (fact) fact.updatedAt = (fact.updatedAt ?? 0) - 1;
+            }, { once: true });
+          }
+        }
+        return request;
+      };
+    }, `${projectId}\0${firstFactId}`);
+    await page.getByRole('button', { name: 'Projects', exact: true }).click();
+    const expiredDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
+    await expiredDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+    await expect(expiredDialog.getByText('Could not load project memory', { exact: true })).toHaveCount(0);
+    await expect(expiredDialog.locator('.memory-fact.expired').filter({ hasText: statements[1] })).toBeVisible();
+    expect(await page.evaluate(() => (window as Window & { __threadpackStaleExpiryReadCount?: number }).__threadpackStaleExpiryReadCount)).toBeGreaterThanOrEqual(5);
+    await page.evaluate(() => (window as Window & { __clearThreadpackStaleExpiryReads?: () => void }).__clearThreadpackStaleExpiryReads?.());
+    const after = await readProjectMemorySnapshot(page, projectId!);
+    expect(after.facts.find(item => item.statement === statements[0])?.status).toBe('expired');
+    expect(after.facts.find(item => item.statement === statements[1])?.status).toBe('expired');
+  } finally {
+    await page.evaluate(() => (window as Window & { __clearThreadpackStaleExpiryReads?: () => void }).__clearThreadpackStaleExpiryReads?.());
+  }
+});
+
 test('concurrent project-memory reads expire one fact once without failing either reader', async ({ page }) => {
   test.setTimeout(120_000);
   const createdAt = new Date('2026-11-27T12:00:00.000Z');

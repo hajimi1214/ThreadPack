@@ -14,12 +14,14 @@ Implementation and evidence commit: `da2483d50fbfe9bc704e27711321a5626c789852`
 
 Trusted expiration previously retried one stale fact or trust-chain snapshot. A second concurrent change could surface an error even though atomicity was preserved. This follow-up allows four retries after the initial attempt, rereading the fact between attempts. A fact another reader has already terminalized is treated as complete; no retry can publish an unsigned or duplicate terminal event because the fact mutation, signed event and trust head remain in one IndexedDB transaction.
 
-The remaining bound is deliberate: after five stale attempts (one initial attempt plus four retries), the current read fails and leaves the due fact unchanged for a later read. Sustained contention beyond that bound is **NOT VERIFIED** and remains P2. Semantic paraphrases are still outside exact normalized duplicate detection. Linux browser E2E and the previously recorded Firefox/WebKit full-suite capability skips are also **NOT VERIFIED**.
+The remaining bound is deliberate: after five stale attempts (one initial attempt plus four retries), that due fact is left unchanged for a later read while the current read continues processing other due facts. Sustained contention for the same fact beyond that bound remains **NOT VERIFIED** and remains P2. Semantic paraphrases are still outside exact normalized duplicate detection. Linux browser E2E and the previously recorded Firefox/WebKit full-suite capability skips are also **NOT VERIFIED**.
 
 ## Changes
 
 - `src/projects/store.ts` defines a fixed four-retry limit for trusted expiration and centralizes recognition of stale fact/trust snapshots. Other errors still fail immediately.
 - `tests/browser/project-memory.spec.ts` has a deterministic single-page fault-injection test that makes the initial expiration candidate and its first reload stale, then verifies the next retry commits each due fact once. A separate two-tab test continues to verify concurrent readers.
+- The current follow-up isolates repeated stale snapshots for one due fact after the retry cap instead of aborting the entire memory read; a neighboring due fact can still expire in the same read.
+- A Chromium regression injects persistent stale reads for one fact, verifies the memory panel does not fail, and verifies another due fact still reaches its terminal state.
 - The deterministic regression checks the exact signed expiration event referenced by each terminal status-history row and verifies the trust sequence advances exactly once per fact.
 - The unfinished Stage 3 restore-resume draft is excluded from this change and preserved locally in `stash@{0}` as `WIP stage3 backup restore resume draft, unverified`.
 
@@ -38,6 +40,7 @@ Test data is synthetic. Current-source results:
 | Chromium stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
 | Firefox stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
 | WebKit stale-retry and two-tab regressions | **VERIFIED**, 2/2. |
+| Current-source Chromium stale-retry exhaustion isolation | **VERIFIED**, 1/1; repeated stale reads for one fact do not prevent a neighboring due fact from expiring. |
 | Full Chromium project-memory suite | **VERIFIED on rerun**, 43/43. The preceding full run passed 42/43; an unrelated task-card save timed out once and its isolated rerun passed 1/1. Both full-run logs are retained. |
 | Linux browser E2E | **NOT VERIFIED**; no Linux Playwright browser is installed in the current environment. |
 | Full Firefox/WebKit project-memory suites | **NOT RUN** in this follow-up; earlier full-suite capability skips remain recorded. |
