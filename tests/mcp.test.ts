@@ -672,6 +672,7 @@ test('MCP check projects sanitized client capability observations from an existi
   await logger.close();
   const status = await inspectMcpConnectionLog(logPath, [join(folder, 'backup.jsonl'), join(folder, 'inbox.jsonl')]);
   assert.deepEqual(status.observation, {
+    lastObservedAt: new Date(0).toISOString(),
     clientName: 'WorkBuddy', clientVersion: '5.11.3', protocolVersion: '2024-11-05',
     declaredCapabilities: ['resources', 'tools'], methods: ['tools/call', 'tools/list'], toolNames: ['threadpack_project_context'],
   });

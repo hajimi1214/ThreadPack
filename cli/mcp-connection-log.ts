@@ -12,6 +12,7 @@ export interface McpConnectionLogStatus {
 }
 
 export interface McpConnectionObservation {
+  lastObservedAt: string;
   clientName: string | null;
   clientVersion: string | null;
   protocolVersion: string | null;
@@ -87,6 +88,7 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
       let clientName: string | null = null;
       let clientVersion: string | null = null;
       let protocolVersion: string | null = null;
+      let lastObservedAt = '';
       const declaredCapabilities = new Set<string>();
       const methods = new Set<string>();
       const toolNames = new Set<string>();
@@ -103,6 +105,7 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
           throw new Error('The MCP connection log has an unsupported record. Rotate it before use.');
         }
         const typed = record as Record<string, unknown>;
+        lastObservedAt = typed.timestamp as string;
         if (typed.event === 'client_initialize_received') {
           clientName = typeof typed.clientName === 'string' ? typed.clientName : null;
           clientVersion = typeof typed.clientVersion === 'string' ? typed.clientVersion : null;
@@ -118,7 +121,7 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
           if (typed.event === 'tool_call' && typeof typed.toolName === 'string' && typed.toolName.length <= 128) toolNames.add(typed.toolName);
         }
       }
-      observation = { clientName, clientVersion, protocolVersion,
+      observation = { lastObservedAt, clientName, clientVersion, protocolVersion,
         declaredCapabilities: [...declaredCapabilities].sort(), methods: [...methods].sort(), toolNames: [...toolNames].sort() };
     } finally {
       await existingFile.close();
