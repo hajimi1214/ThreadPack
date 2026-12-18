@@ -1,9 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { constants as fsConstants, lstatSync } from 'node:fs';
-import { lstat, open, rename, unlink } from 'node:fs/promises';
+import { lstat, open, realpath, rename, unlink } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const REGISTRY_TYPE = 'threadpack_mcp_client_registry';
@@ -50,6 +50,14 @@ export interface IssueMcpClientOptions {
   projectId: string;
   allowCandidateUpdates: boolean;
   allowTaskCoordination: boolean;
+}
+
+interface PosixRegistryDirectoryIdentity {
+  path: string;
+  dev: number;
+  ino: number;
+  mode: number;
+  uid: number;
 }
 
 const emptyRegistry = (): McpClientRegistry => ({ type: REGISTRY_TYPE, version: REGISTRY_VERSION, clients: [] });
@@ -128,6 +136,57 @@ function assertWindowsRegistryAcl(path: string): void {
   windowsAclVerifiedPaths.set(resolvedPath, { dev: info.dev, ino: info.ino, ctimeMs: info.ctimeMs });
 }
 
+function assertWindowsRegistryDirectory(path: string): void {
+  const script = [
+    "$ProgressPreference = 'SilentlyContinue'",
+    "$ErrorActionPreference = 'Stop'",
+    '$currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value',
+    '$trustedOwners = @($currentSid, "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464")',
+    '$directAllowedSids = @($currentSid, "S-1-5-18", "S-1-5-32-544")',
+    '$dangerousRights = [int]([System.Security.AccessControl.FileSystemRights]::CreateFiles -bor [System.Security.AccessControl.FileSystemRights]::Delete -bor [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor [System.Security.AccessControl.FileSystemRights]::TakeOwnership)',
+    '$genericWriteRights = 1342177280',
+    '$directory = [System.IO.DirectoryInfo]::new($env:THREADPACK_REGISTRY_ACL_PATH)',
+    '$secure = $true; $unexpectedAllowRuleCount = 0; $unexpectedWriteRuleCount = 0; $reparsePointCount = 0; $untrustedOwnerCount = 0; $directOwnerMatches = $false; $directUserHasFullControl = $false',
+    '$isDirectParent = $true',
+    'while ($null -ne $directory) {',
+    'if (($directory.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { $secure = $false; $reparsePointCount++ }',
+    '$acl = Get-Acl -LiteralPath $directory.FullName',
+    '$ownerSid = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value',
+    'if ($ownerSid -notin $trustedOwners) { $secure = $false; $untrustedOwnerCount++ }',
+    'if ($isDirectParent) {',
+    '$directOwnerMatches = $ownerSid -eq $currentSid',
+    '$currentUserRules = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -eq $currentSid })',
+    '$currentUserRights = 0; foreach ($rule in $currentUserRules) { $currentUserRights = $currentUserRights -bor [int]$rule.FileSystemRights }',
+    '$fullControl = [int][System.Security.AccessControl.FileSystemRights]::FullControl',
+    '$directUserHasFullControl = (($currentUserRights -band $fullControl) -eq $fullControl)',
+    '$unexpectedDirectRules = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $directAllowedSids })',
+    '$unexpectedAllowRuleCount += $unexpectedDirectRules.Count',
+    '}',
+    '$unexpected = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $trustedOwners -and ($_.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly) -eq 0 -and ((([int]$_.FileSystemRights -band $dangerousRights) -ne 0) -or (([int]$_.FileSystemRights -band $genericWriteRights) -ne 0)) })',
+    '$unexpectedWriteRuleCount += $unexpected.Count',
+    '$directory = $directory.Parent',
+    '$isDirectParent = $false',
+    '}',
+    '$secure = $secure -and $directOwnerMatches -and $directUserHasFullControl -and $unexpectedAllowRuleCount -eq 0 -and $unexpectedWriteRuleCount -eq 0',
+    'ConvertTo-Json -Compress @{ secure = $secure; directOwnerMatches = $directOwnerMatches; directUserHasFullControl = $directUserHasFullControl; unexpectedAllowRuleCount = $unexpectedAllowRuleCount; unexpectedWriteRuleCount = $unexpectedWriteRuleCount; untrustedOwnerCount = $untrustedOwnerCount; reparsePointCount = $reparsePointCount }',
+  ].join('; ');
+  const result = runWindowsRegistryAclScript(path, script);
+  if (result.secure !== true) {
+    if (result.directOwnerMatches !== true || result.directUserHasFullControl !== true || Number(result.unexpectedAllowRuleCount) > 0) {
+      throw new Error(
+        `The MCP client registry ACL is too broad or incomplete (owner=${result.directOwnerMatches === true}, userFullControl=${result.directUserHasFullControl === true}, otherAllowRules=${String(result.unexpectedAllowRuleCount ?? 'unknown')}).`,
+      );
+    }
+    throw new Error(
+      `The MCP client registry ancestor directory is too broad or unstable (ancestorWriteRules=${String(result.unexpectedWriteRuleCount ?? 'unknown')}, untrustedOwners=${String(result.untrustedOwnerCount ?? 'unknown')}, reparsePoints=${String(result.reparsePointCount ?? 'unknown')}).`,
+    );
+  }
+}
+
+function assertWindowsRegistryDirectoryChain(path: string): void {
+  assertWindowsRegistryDirectory(dirname(resolve(path)));
+}
+
 function validateRegistry(value: unknown): McpClientRegistry {
   if (!isRecord(value) || Object.keys(value).some(key => !['type', 'version', 'clients'].includes(key))
     || value.type !== REGISTRY_TYPE || value.version !== REGISTRY_VERSION
@@ -177,17 +236,63 @@ async function inspectRegistryFile(path: string): Promise<void> {
   if (process.platform !== 'win32' && (info.mode & 0o077) !== 0) throw registryError();
 }
 
-async function inspectPosixRegistryDirectory(path: string): Promise<{ dev: number; ino: number }> {
-  const info = await lstat(dirname(resolve(path)));
-  if (!info.isDirectory() || (info.mode & 0o077) !== 0) throw registryError();
-  return { dev: info.dev, ino: info.ino };
+async function resolveRegistryPath(path: string): Promise<string> {
+  const target = resolve(path);
+  if (process.platform === 'win32') return target;
+  const directory = await realpath(dirname(target));
+  return resolve(directory, basename(target));
+}
+
+async function inspectPosixRegistryDirectory(path: string): Promise<PosixRegistryDirectoryIdentity[]> {
+  const registryDirectory = dirname(resolve(path));
+  const directories = [registryDirectory];
+  for (let parent = dirname(registryDirectory); parent !== directories[directories.length - 1]; parent = dirname(parent)) {
+    directories.push(parent);
+  }
+  directories.reverse();
+
+  const identities: PosixRegistryDirectoryIdentity[] = [];
+  for (const directory of directories) {
+    const info = await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink()) throw registryError();
+    identities.push({ path: directory, dev: info.dev, ino: info.ino, mode: info.mode, uid: info.uid });
+  }
+
+  const currentUid = process.getuid?.();
+  if (currentUid === undefined) throw registryError();
+  for (let index = 0; index < identities.length; index++) {
+    const directory = identities[index];
+    if (index === identities.length - 1) {
+      if (directory.uid !== currentUid || (directory.mode & 0o077) !== 0) throw registryError();
+      continue;
+    }
+
+    if (directory.uid !== 0 && directory.uid !== currentUid) throw registryError();
+    if ((directory.mode & 0o022) !== 0) {
+      const sticky = (directory.mode & 0o1000) !== 0;
+      const childUid = identities[index + 1].uid;
+      if (!sticky || childUid !== 0 && childUid !== currentUid) throw registryError();
+    }
+  }
+  return identities;
+}
+
+function samePosixRegistryDirectories(
+  before: PosixRegistryDirectoryIdentity[],
+  after: PosixRegistryDirectoryIdentity[],
+): boolean {
+  return before.length === after.length && before.every((directory, index) => {
+    const current = after[index];
+    return directory.path === current.path && directory.dev === current.dev && directory.ino === current.ino
+      && directory.mode === current.mode && directory.uid === current.uid;
+  });
 }
 
 async function readRegistryBytes(path: string): Promise<Buffer> {
   let file: FileHandle | undefined;
   try {
-    let parentBefore: { dev: number; ino: number } | undefined;
-    if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
+    let parentBefore: PosixRegistryDirectoryIdentity[] | undefined;
+    if (process.platform === 'win32') assertWindowsRegistryDirectoryChain(path);
     else parentBefore = await inspectPosixRegistryDirectory(path);
     const beforeOpen = await lstat(path);
     if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink() || beforeOpen.size > MAX_REGISTRY_BYTES
@@ -201,11 +306,12 @@ async function readRegistryBytes(path: string): Promise<Buffer> {
     if (!opened.isFile() || afterOpen.isSymbolicLink()
       || opened.dev !== beforeOpen.dev || opened.ino !== beforeOpen.ino
       || afterOpen.dev !== opened.dev || afterOpen.ino !== opened.ino
-      || parentBefore && parentAfter && (parentBefore.dev !== parentAfter.dev || parentBefore.ino !== parentAfter.ino)
+      || parentBefore && parentAfter && !samePosixRegistryDirectories(parentBefore, parentAfter)
       || opened.size > MAX_REGISTRY_BYTES
       || process.platform !== 'win32' && (opened.mode & 0o077) !== 0) throw registryError();
 
     if (process.platform === 'win32') {
+      assertWindowsRegistryDirectoryChain(path);
       assertWindowsRegistryAcl(path);
       const afterAclCheck = await lstat(path);
       if (afterAclCheck.isSymbolicLink() || afterAclCheck.dev !== opened.dev || afterAclCheck.ino !== opened.ino) throw registryError();
@@ -225,7 +331,7 @@ async function readRegistryBytes(path: string): Promise<Buffer> {
 
 async function readRegistry(path: string, allowMissing: boolean): Promise<McpClientRegistry> {
   try {
-    const bytes = await readRegistryBytes(path);
+    const bytes = await readRegistryBytes(await resolveRegistryPath(path));
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return validateRegistry(JSON.parse(text) as unknown);
   } catch (cause) {
@@ -236,15 +342,15 @@ async function readRegistry(path: string, allowMissing: boolean): Promise<McpCli
 }
 
 async function saveRegistry(path: string, registry: McpClientRegistry): Promise<void> {
-  const target = resolve(path);
+  const target = await resolveRegistryPath(path);
   const temporary = `${target}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`;
   const parent = await lstat(dirname(target)).catch(() => undefined);
   if (!parent?.isDirectory() || parent.isSymbolicLink()) {
     throw new Error('The MCP client registry directory must already exist.');
   }
   if (process.platform !== 'win32' && (parent.mode & 0o077) !== 0) throw registryError();
-  const parentIdentity = { dev: parent.dev, ino: parent.ino };
-  if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(target));
+  const parentIdentity = process.platform === 'win32' ? undefined : await inspectPosixRegistryDirectory(target);
+  if (process.platform === 'win32') assertWindowsRegistryDirectory(dirname(target));
 
   try {
     await inspectRegistryFile(target);
@@ -266,12 +372,14 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
     await file.close();
     file = undefined;
     await rename(temporary, target);
-    if (process.platform === 'win32') assertWindowsRegistryAcl(target);
+    if (process.platform === 'win32') {
+      assertWindowsRegistryDirectory(dirname(target));
+      assertWindowsRegistryAcl(target);
+    }
     if (process.platform !== 'win32') {
-      const finalParent = await lstat(dirname(target));
+      const finalParent = await inspectPosixRegistryDirectory(target);
       const written = await lstat(target);
-      if (!finalParent.isDirectory() || (finalParent.mode & 0o077) !== 0
-        || finalParent.dev !== parentIdentity.dev || finalParent.ino !== parentIdentity.ino
+      if (!parentIdentity || !samePosixRegistryDirectories(parentIdentity, finalParent)
         || (written.mode & 0o077) !== 0) throw registryError();
     }
   } finally {
@@ -280,15 +388,22 @@ async function saveRegistry(path: string, registry: McpClientRegistry): Promise<
   }
 }
 
-async function withRegistryLock<T>(path: string, action: () => Promise<T>): Promise<T> {
-  if (process.platform === 'win32') assertWindowsRegistryAcl(dirname(resolve(path)));
-  else await inspectPosixRegistryDirectory(path);
-  const lockPath = `${resolve(path)}.lock`;
+async function withRegistryLock<T>(path: string, action: (registryPath: string) => Promise<T>): Promise<T> {
+  const registryPath = await resolveRegistryPath(path);
+  let parentBefore: PosixRegistryDirectoryIdentity[] | undefined;
+  if (process.platform === 'win32') assertWindowsRegistryDirectoryChain(registryPath);
+  else parentBefore = await inspectPosixRegistryDirectory(registryPath);
+  const lockPath = `${registryPath}.lock`;
   let lock: FileHandle | undefined;
   try {
     lock = await open(lockPath, fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY, 0o600);
     await lock.writeFile(JSON.stringify({ pid: process.pid, createdAt: Date.now() }), 'utf8');
     await lock.sync();
+    if (process.platform === 'win32') assertWindowsRegistryDirectoryChain(registryPath);
+    else {
+      const parentAfter = await inspectPosixRegistryDirectory(registryPath);
+      if (!parentBefore || !samePosixRegistryDirectories(parentBefore, parentAfter)) throw registryError();
+    }
   } catch (cause) {
     await lock?.close().catch(() => {});
     if (lock) await unlink(lockPath).catch(() => {});
@@ -297,7 +412,7 @@ async function withRegistryLock<T>(path: string, action: () => Promise<T>): Prom
       : 'The MCP client registry could not be locked safely.');
   }
   try {
-    return await action();
+    return await action(registryPath);
   } finally {
     await lock.close();
     await unlink(lockPath).catch(() => {});
@@ -316,8 +431,8 @@ function issueToken(): string {
 
 export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
   validateIdentity(options.id, options.projectId);
-  return withRegistryLock(options.registryPath, async () => {
-    const registry = await readRegistry(options.registryPath, true);
+  return withRegistryLock(options.registryPath, async registryPath => {
+    const registry = await readRegistry(registryPath, true);
     if (registry.clients.length >= MAX_CLIENTS) throw new Error('The MCP client registry has reached its 256-client limit.');
     if (registry.clients.some(client => client.id === options.id)) throw new Error('That MCP client ID already exists. Use rotate or revoke.');
     const token = issueToken();
@@ -336,7 +451,7 @@ export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ 
       revokedAt: null,
     };
     registry.clients.push(client);
-    await saveRegistry(options.registryPath, registry);
+    await saveRegistry(registryPath, registry);
     const { tokenHash: _tokenHash, ...publicClient } = client;
     return { client: publicClient, token };
   });
@@ -344,14 +459,14 @@ export async function issueMcpClient(options: IssueMcpClientOptions): Promise<{ 
 
 export async function rotateMcpClientToken(registryPath: string, id: string): Promise<{ client: Omit<RegisteredMcpClient, 'tokenHash'>; token: string }> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
-  return withRegistryLock(registryPath, async () => {
-    const registry = await readRegistry(registryPath, false);
+  return withRegistryLock(registryPath, async normalizedRegistryPath => {
+    const registry = await readRegistry(normalizedRegistryPath, false);
     const client = registry.clients.find(candidate => candidate.id === id);
     if (!client || client.revokedAt !== null) throw new Error('The MCP client is not active.');
     const token = issueToken();
     client.tokenHash = tokenDigest(token);
     client.updatedAt = Date.now();
-    await saveRegistry(registryPath, registry);
+    await saveRegistry(normalizedRegistryPath, registry);
     const { tokenHash: _tokenHash, ...publicClient } = client;
     return { client: publicClient, token };
   });
@@ -359,21 +474,21 @@ export async function rotateMcpClientToken(registryPath: string, id: string): Pr
 
 export async function revokeMcpClient(registryPath: string, id: string): Promise<RegisteredMcpClient> {
   if (!CLIENT_ID.test(id)) throw new Error('Use a valid client ID.');
-  return withRegistryLock(registryPath, async () => {
-    const registry = await readRegistry(registryPath, false);
+  return withRegistryLock(registryPath, async normalizedRegistryPath => {
+    const registry = await readRegistry(normalizedRegistryPath, false);
     const client = registry.clients.find(candidate => candidate.id === id);
     if (!client) throw new Error('The MCP client does not exist.');
     if (client.revokedAt === null) {
       client.revokedAt = Date.now();
       client.updatedAt = client.revokedAt;
-      await saveRegistry(registryPath, registry);
+      await saveRegistry(normalizedRegistryPath, registry);
     }
     return client;
   });
 }
 
 export async function listMcpClients(registryPath: string): Promise<Omit<RegisteredMcpClient, 'tokenHash'>[]> {
-  const registry = await readRegistry(registryPath, true);
+  const registry = await readRegistry(await resolveRegistryPath(registryPath), true);
   return registry.clients.map(({ tokenHash: _tokenHash, ...client }) => client);
 }
 
@@ -386,7 +501,7 @@ export async function authenticateMcpClient(options: {
   requireTaskCoordination: boolean;
 }): Promise<AuthenticatedMcpClient> {
   validateIdentity(options.id, options.projectId);
-  const registry = await readRegistry(options.registryPath, false);
+  const registry = await readRegistry(await resolveRegistryPath(options.registryPath), false);
   const client = registry.clients.find(candidate => candidate.id === options.id);
   const tokenLooksValid = TOKEN.test(options.token) && options.token.length <= 128;
   const candidateDigest = Buffer.from(tokenDigest(tokenLooksValid ? options.token : ''), 'hex');

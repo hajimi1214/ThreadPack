@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { chmod, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { chmod, chown, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -348,6 +348,75 @@ test('POSIX MCP client registries reject group or other access to the parent dir
   assert.equal(await readFile(registryPath, 'utf8'), originalRegistry.toString('utf8'));
 });
 
+test('POSIX MCP client registries reject writable ancestors but allow sticky temporary ancestors', async t => {
+  if (process.platform === 'win32') { t.skip('POSIX mode-bit validation is platform-specific.'); return; }
+  const broadAncestor = join(folder, 'posix-broad-ancestor');
+  const privateDirectory = join(broadAncestor, 'private-registry-directory');
+  const registryPath = join(privateDirectory, 'registry.json');
+  await mkdir(privateDirectory, { recursive: true, mode: 0o700 });
+  await chmod(broadAncestor, 0o700);
+  await chmod(privateDirectory, 0o700);
+  await issueMcpClient({ registryPath, id: 'posix-ancestor-client', projectId: 'posix-ancestor-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+
+  try {
+    await chmod(broadAncestor, 0o770);
+    await assert.rejects(listMcpClients(registryPath), /cannot be accessed securely/);
+    const unsafeRegistryPath = join(privateDirectory, 'unsafe-registry.json');
+    await assert.rejects(issueMcpClient({ registryPath: unsafeRegistryPath, id: 'posix-unsafe-ancestor-client',
+      projectId: 'posix-ancestor-project', allowCandidateUpdates: false, allowTaskCoordination: false }), /cannot be accessed securely/);
+    await assert.rejects(readFile(`${registryPath}.lock`), { code: 'ENOENT' });
+    await assert.rejects(readFile(unsafeRegistryPath), { code: 'ENOENT' });
+  } finally {
+    await chmod(broadAncestor, 0o700);
+  }
+  assert.equal((await listMcpClients(registryPath)).length, 1);
+
+  const stickyAncestor = join(folder, 'posix-sticky-ancestor');
+  const stickyPrivateDirectory = join(stickyAncestor, 'private-registry-directory');
+  const stickyRegistryPath = join(stickyPrivateDirectory, 'registry.json');
+  await mkdir(stickyPrivateDirectory, { recursive: true, mode: 0o700 });
+  await chmod(stickyPrivateDirectory, 0o700);
+  await chmod(stickyAncestor, 0o1777);
+  await issueMcpClient({ registryPath: stickyRegistryPath, id: 'posix-sticky-client', projectId: 'posix-sticky-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  assert.equal((await listMcpClients(stickyRegistryPath)).length, 1);
+});
+
+test('POSIX MCP client registries normalize directory aliases and reject foreign-owned private parents', async t => {
+  if (process.platform === 'win32') { t.skip('POSIX owner and symlink validation is platform-specific.'); return; }
+  const targetDirectory = join(folder, 'posix-canonical-registry-directory');
+  const aliasDirectory = join(folder, 'posix-registry-directory-alias');
+  const registryPath = join(aliasDirectory, 'registry.json');
+  await mkdir(targetDirectory, { mode: 0o700 });
+  await symlink(targetDirectory, aliasDirectory, 'dir');
+  await issueMcpClient({ registryPath, id: 'posix-alias-client', projectId: 'posix-alias-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  assert.equal((await listMcpClients(registryPath)).length, 1);
+  assert.equal((await readFile(join(targetDirectory, 'registry.json'), 'utf8')).includes('posix-alias-client'), true);
+
+  const currentUid = process.getuid?.();
+  const currentGid = process.getgid?.();
+  if (currentUid !== 0 || currentGid === undefined) return;
+  const foreignDirectory = join(folder, 'posix-foreign-owner-directory');
+  await mkdir(foreignDirectory, { mode: 0o700 });
+  try {
+    await chown(foreignDirectory, 1, 1);
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'EPERM') {
+      t.diagnostic('Root-owned registry directory ownership regression requires CAP_CHOWN.');
+      return;
+    }
+    throw cause;
+  }
+  try {
+    await assert.rejects(issueMcpClient({ registryPath: join(foreignDirectory, 'registry.json'), id: 'posix-foreign-client',
+      projectId: 'posix-alias-project', allowCandidateUpdates: false, allowTaskCoordination: false }), /cannot be accessed securely/);
+  } finally {
+    await chown(foreignDirectory, currentUid, currentGid);
+  }
+});
+
 test('Windows MCP client registries reject ACL grants to other accounts', async t => {
   if (process.platform !== 'win32') { t.skip('Windows ACL validation is platform-specific.'); return; }
   const registryPath = join(folder, 'windows-acl-client-registry.json');
@@ -364,6 +433,58 @@ test('Windows MCP client registries reject ACL grants to other accounts', async 
     assert.equal(removeGrant.status, 0, removeGrant.stderr);
   }
   assert.equal((await listMcpClients(registryPath)).length, 1);
+
+  const ancestor = join(folder, 'windows-acl-ancestor');
+  const secureChild = join(ancestor, 'secure-registry-directory');
+  await mkdir(secureChild, { recursive: true });
+  const secureChildScript = [
+    "$ProgressPreference = 'SilentlyContinue'",
+    "$ErrorActionPreference = 'Stop'",
+    '$path = $env:THREADPACK_TEST_SECURE_CHILD',
+    '$acl = Get-Acl -LiteralPath $path',
+    '$acl.SetAccessRuleProtection($true, $false)',
+    'foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }',
+    '$identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")), (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")))',
+    'foreach ($identity in $identities) { $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow); $acl.AddAccessRule($rule) }',
+    'Set-Acl -LiteralPath $path -AclObject $acl',
+  ].join('; ');
+  const secureChildAcl = spawnSync(join(process.env.SystemRoot ?? 'C:\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(secureChildScript, 'utf16le').toString('base64')],
+    { encoding: 'utf8', windowsHide: true, env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_TEST_SECURE_CHILD: secureChild } });
+  assert.equal(secureChildAcl.status, 0, secureChildAcl.stderr);
+  const ancestorRegistry = join(secureChild, 'registry.json');
+  await issueMcpClient({ registryPath: ancestorRegistry, id: 'windows-ancestor-client', projectId: 'windows-acl-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false });
+  const ancestorReadGrant = spawnSync('icacls.exe', [ancestor, '/grant', '*S-1-5-11:(OI)(CI)(RX)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(ancestorReadGrant.status, 0, ancestorReadGrant.stderr);
+  try {
+    assert.equal((await listMcpClients(ancestorRegistry)).length, 1);
+  } finally {
+    const removeAncestorReadGrant = spawnSync('icacls.exe', [ancestor, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeAncestorReadGrant.status, 0, removeAncestorReadGrant.stderr);
+  }
+
+  const ancestorFileWriteGrant = spawnSync('icacls.exe', [ancestor, '/grant', '*S-1-5-11:(WD)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(ancestorFileWriteGrant.status, 0, ancestorFileWriteGrant.stderr);
+  try {
+    await assert.rejects(listMcpClients(ancestorRegistry), /ancestor directory is too broad/);
+  } finally {
+    const removeAncestorFileWriteGrant = spawnSync('icacls.exe', [ancestor, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeAncestorFileWriteGrant.status, 0, removeAncestorFileWriteGrant.stderr);
+  }
+
+  const ancestorWriteGrant = spawnSync('icacls.exe', [ancestor, '/grant', '*S-1-5-11:(OI)(CI)(M)'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(ancestorWriteGrant.status, 0, ancestorWriteGrant.stderr);
+  try {
+    await assert.rejects(listMcpClients(ancestorRegistry), /invalid or cannot be accessed securely/);
+    const unsafeAncestorRegistry = join(secureChild, 'unsafe-registry.json');
+    await assert.rejects(issueMcpClient({ registryPath: unsafeAncestorRegistry, id: 'windows-unsafe-ancestor-client',
+      projectId: 'windows-acl-project', allowCandidateUpdates: false, allowTaskCoordination: false }), /ancestor directory is too broad/);
+    await assert.rejects(readFile(unsafeAncestorRegistry, 'utf8'), { code: 'ENOENT' });
+  } finally {
+    const removeAncestorWriteGrant = spawnSync('icacls.exe', [ancestor, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
+    assert.equal(removeAncestorWriteGrant.status, 0, removeAncestorWriteGrant.stderr);
+  }
 
   const parentGrant = spawnSync('icacls.exe', [folder, '/grant', '*S-1-5-11:(M)'], { encoding: 'utf8', windowsHide: true });
   assert.equal(parentGrant.status, 0, parentGrant.stderr);
