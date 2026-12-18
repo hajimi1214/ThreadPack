@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
+  importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
@@ -91,6 +91,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalEvidence, setEditingProposalEvidence] = useState('');
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
+  const candidateInboxInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
@@ -409,6 +410,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setTaskClaims(await listProjectTaskClaims(selectedProject.id));
       await refreshProjectMetadata(selectedProject.id);
       if (!result.imported) notify(t.projectUpdateNoNewUpdates);
+    });
+  }
+
+  function importCandidateInboxFile(file: File | null) {
+    if (!selectedProject || !file) return;
+    const projectId = selectedProject.id;
+    void run('inbox-file-import', async () => {
+      const result = await importSharedProjectUpdatesFile(projectId, file);
+      setProposals(await listProjectUpdateProposals(projectId));
+      setTaskClaims(await listProjectTaskClaims(projectId));
+      await refreshProjectMetadata(projectId);
+      if (result.imported) notify(t.projectUpdateFileImported.replace('{count}', new Intl.NumberFormat(lang).format(result.imported)));
+      else notify(t.projectUpdateNoNewUpdates);
     });
   }
 
@@ -797,7 +811,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             ? <><button className="button secondary small" disabled={!!busy || sharedStatus.state === 'current'} onClick={reconnectSharedFile}><RefreshCw size={13} />{t.projectSharedReconnect}</button><button className="icon-button muted" aria-label={t.projectSharedDisconnect} title={t.projectSharedDisconnect} disabled={!!busy} onClick={disconnectSharedFile}><Unlink size={14} /></button></>
             : <button className="button secondary small" disabled={!!busy || !sharedFileAvailable} onClick={connectSharedFile}><Link2 size={13} />{t.projectSharedConnect}</button>}
         </div>
-        <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox}>
+        <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox} aria-busy={busy === 'inbox-file-import'}>
           <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected
             ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${proposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
             : t.projectUpdateInboxHint}</small></div>
@@ -805,6 +819,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <RefreshCw size={13} />{sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxReconnect : t.projectUpdateCheck}
           </button>}
           <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
+          <input ref={candidateInboxInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson" aria-label={t.projectUpdateImportFileInput} disabled={!!busy} onChange={event => { importCandidateInboxFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+          <button className="button secondary small" disabled={!!busy || !selectedProject} onClick={() => candidateInboxInput.current?.click()}><Upload size={13} />{t.projectUpdateImportFile}</button>
         </div>
         <McpSetupGuide projectId={selectedProject.id} t={t} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>

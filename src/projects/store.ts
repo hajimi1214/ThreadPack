@@ -2483,9 +2483,11 @@ async function sharedProjectStatus(projectId: string): Promise<{ project: Projec
   });
 }
 
-function validUpdateProposal(value: unknown, projectId: string): ProjectUpdateProposal | null {
+function validUpdateProposal(value: unknown, acceptedProjectIds: ReadonlySet<string>): ProjectUpdateProposal | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200
-    || value.projectId !== projectId || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
+    || typeof value.projectId !== 'string' || !acceptedProjectIds.has(value.projectId)
+    || typeof value.sourceProjectId === 'string' && !acceptedProjectIds.has(value.sourceProjectId)
+    || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
     || typeof value.idempotencyKey !== 'string' || !value.idempotencyKey.trim() || value.idempotencyKey.length > 200
     || !MEMORY_CATEGORIES.includes(value.category as MemoryCategory) || typeof value.topic !== 'string' || !value.topic.trim() || value.topic.length > 160
     || value.taskState !== undefined && !TASK_STATES.includes(value.taskState as TaskState)
@@ -2509,7 +2511,7 @@ function validUpdateProposal(value: unknown, projectId: string): ProjectUpdatePr
     || value.claimId !== undefined && (typeof value.claimId !== 'string' || !value.claimId || value.claimId.length > 200 || typeof value.taskId !== 'string')
     || !Number.isSafeInteger(value.createdAt)) return null;
   const proposal: ProjectUpdateProposal = {
-    key: `${projectId}\0${value.id}`, id: value.id, projectId, client: value.client.trim(),
+    key: `${value.projectId}\0${value.id}`, id: value.id, projectId: value.projectId, client: value.client.trim(),
     idempotencyKey: value.idempotencyKey,
     sessionId: value.sessionId, sessionVersion: value.sessionVersion as number, messageId: value.messageId,
     ...(typeof value.sourceProjectId === 'string' ? { sourceProjectId: value.sourceProjectId } : {}),
@@ -2706,14 +2708,17 @@ export async function listProjectUpdateProposals(projectId: string): Promise<Pro
       .sort((first, second) => second.createdAt - first.createdAt));
 }
 
-export async function importSharedProjectUpdates(projectId: string): Promise<ProjectUpdateImportResult> {
-  await expireProjectMemoryFacts(projectId);
-  const { project, shared } = await sharedProjectStatus(projectId);
-  if (!project || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
-  const inbox = await readSharedInbox(shared.inboxHandle, shared.inboxReadOffset ?? 0);
+async function importProjectUpdateInboxText(
+  projectId: string, text: string, inboxReadOffset?: number,
+): Promise<ProjectUpdateImportResult> {
+  const destinationProject = await withTransaction(['projects'], 'readonly', transaction =>
+    idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+  if (!destinationProject || destinationProject.restoringSince) throw new Error('This project is unavailable.');
+  const acceptedProjectIds = new Set([projectId, ...(destinationProject.migrationHistory ?? []).flatMap(migration =>
+    migration.sourceProjectId ? [migration.sourceProjectId] : [])]);
   const candidates: ProjectUpdateProposal[] = [];
   const taskClaimCandidates: ProjectTaskClaimEvent[] = [];
-  for (const line of inbox.text.split(/\r?\n/).filter(Boolean)) {
+  for (const line of text.split(/\r?\n/).filter(Boolean)) {
     if (utf8ByteLength(line) > 64 * 1024) throw new Error('The update inbox contains an oversized record.');
     let value: unknown;
     try { value = JSON.parse(line) as unknown; }
@@ -2722,32 +2727,35 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
       throw new Error('The update inbox contains an unsupported record.');
     }
     if (value.type === 'threadpack_update') {
-      const proposal = validUpdateProposal(value.proposal, projectId);
+      const proposal = validUpdateProposal(value.proposal, acceptedProjectIds);
       if (!proposal || typeof value.fingerprint !== 'string'
         || await sha256Fingerprint(JSON.stringify(value.proposal)) !== value.fingerprint) {
         throw new Error('The update inbox candidate failed validation.');
       }
-      const expectedId = `mcp-${(await sha256Fingerprint(JSON.stringify([projectId, proposal.client, proposal.idempotencyKey]))).slice(0, 40)}`;
+      const sourceProjectId = proposal.projectId;
+      const expectedId = `mcp-${(await sha256Fingerprint(JSON.stringify([sourceProjectId, proposal.client, proposal.idempotencyKey]))).slice(0, 40)}`;
       if (proposal.id !== expectedId) throw new Error('The update inbox candidate identity is invalid.');
       const revision = await readEvidenceRevision(projectId, proposal.sessionId!, proposal.sessionVersion!);
       if (!revision) throw new Error('The update inbox candidate revision is unavailable.');
-      const sourceProjectId = proposal.sourceProjectId ?? projectId;
+      const evidenceSourceProjectId = proposal.sourceProjectId ?? sourceProjectId;
+      if (!acceptedProjectIds.has(evidenceSourceProjectId)) throw new Error('The update inbox candidate source project is not available.');
       const binding = proposal.messageFingerprint
         ? await assessEvidenceBinding({ id: proposal.id, kind: 'conversation', reference: proposal.evidenceReference,
-          quote: proposal.evidenceQuote, projectId, sourceProjectId, sessionId: proposal.sessionId,
+          quote: proposal.evidenceQuote, projectId, sourceProjectId: evidenceSourceProjectId, sessionId: proposal.sessionId,
           version: proposal.sessionVersion, messageId: proposal.messageId, messageFingerprint: proposal.messageFingerprint,
           messageFingerprintVersion: proposal.messageFingerprintVersion, revisionFingerprint: proposal.revisionFingerprint,
           quoteFingerprint: proposal.quoteFingerprint, quoteByteRange: proposal.quoteByteRange,
           sourceIdentity: proposal.sourceIdentity,
           recordedAt: proposal.createdAt, verification: 'source-matched' },
-        { projectId, sourceProjectId }, revision)
+        { projectId, sourceProjectId: evidenceSourceProjectId }, revision)
         : await bindNewConversationEvidence({ id: proposal.id, kind: 'conversation', reference: proposal.evidenceReference,
-          quote: proposal.evidenceQuote, projectId, sourceProjectId, sessionId: proposal.sessionId,
+          quote: proposal.evidenceQuote, projectId, sourceProjectId: evidenceSourceProjectId, sessionId: proposal.sessionId,
           version: proposal.sessionVersion, messageId: proposal.messageId,
-          recordedAt: proposal.createdAt, verification: 'source-matched' }, revision, sourceProjectId);
+          recordedAt: proposal.createdAt, verification: 'source-matched' }, revision, evidenceSourceProjectId);
       if (binding.bindingStatus !== 'source_matched') throw new Error('The update inbox candidate failed strict evidence binding.');
       Object.assign(proposal, {
-        projectId, sourceProjectId, messageFingerprint: binding.messageFingerprint, messageFingerprintVersion: binding.messageFingerprintVersion,
+        key: `${projectId}\0${proposal.id}`, projectId, sourceProjectId: evidenceSourceProjectId,
+        messageFingerprint: binding.messageFingerprint, messageFingerprintVersion: binding.messageFingerprintVersion,
         revisionFingerprint: binding.revisionFingerprint, quoteFingerprint: binding.quoteFingerprint,
         quoteByteRange: binding.quoteByteRange, sourceIdentity: binding.sourceIdentity,
       });
@@ -2772,6 +2780,8 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
     const updates = transaction.objectStore('updates');
     const claims = transaction.objectStore('claims');
     const projects = transaction.objectStore('projects');
+    const currentProject = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+    if (!currentProject || currentProject.restoringSince) throw new Error('This project is unavailable.');
     const [existingClaims, facts] = await Promise.all([
       idbRequest<ProjectTaskClaimEvent[]>(claims.index('projectId').getAll(IDBKeyRange.only(projectId))),
       idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
@@ -2811,19 +2821,44 @@ export async function importSharedProjectUpdates(projectId: string): Promise<Pro
         throw new Error('An idempotency key was reused for a different candidate update.');
       }
     }
-    const sharedStore = transaction.objectStore('shared');
-    const currentShared = await idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId));
-    if (currentShared?.inboxHandle) {
-      currentShared.inboxReadOffset = Math.max(currentShared.inboxReadOffset ?? 0, inbox.nextOffset);
-      sharedStore.put(currentShared);
+    if (inboxReadOffset !== undefined) {
+      const sharedStore = transaction.objectStore('shared');
+      const currentShared = await idbRequest<SharedProjectBackupRecord | undefined>(sharedStore.get(projectId));
+      if (currentShared?.inboxHandle) {
+        currentShared.inboxReadOffset = Math.max(currentShared.inboxReadOffset ?? 0, inboxReadOffset);
+        sharedStore.put(currentShared);
+      }
     }
     if (imported || staleReviewsReopened) {
-      const currentProject = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
-      if (currentProject && !currentProject.restoringSince) { touchProject(currentProject, now); projects.put(currentProject); }
+      touchProject(currentProject, now);
+      projects.put(currentProject);
     }
   });
   const pending = (await listProjectUpdateProposals(projectId)).filter(proposal => proposal.status === 'pending').length;
   return { imported, pending, changed: imported > 0 || staleReviewsReopened };
+}
+
+export async function importSharedProjectUpdates(projectId: string): Promise<ProjectUpdateImportResult> {
+  await expireProjectMemoryFacts(projectId);
+  const { project, shared } = await sharedProjectStatus(projectId);
+  if (!project || !shared?.inboxHandle) return { imported: 0, pending: 0, changed: false };
+  if (project.restoringSince) throw new Error('This project is unavailable.');
+  const inbox = await readSharedInbox(shared.inboxHandle, shared.inboxReadOffset ?? 0);
+  return importProjectUpdateInboxText(projectId, inbox.text, inbox.nextOffset);
+}
+
+export async function importSharedProjectUpdatesFile(projectId: string, file: File): Promise<ProjectUpdateImportResult> {
+  const project = await withTransaction(['projects'], 'readonly', transaction =>
+    idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+  if (!project || project.restoringSince) throw new Error('This project is unavailable.');
+  if (!file || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.text !== 'function') {
+    throw new Error('Choose a valid candidate update inbox file.');
+  }
+  if (file.size > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error('The update inbox exceeds the 256 MiB limit.');
+  await expireProjectMemoryFacts(projectId);
+  const text = await file.text();
+  if (utf8ByteLength(text) > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error('The update inbox exceeds the 256 MiB limit.');
+  return importProjectUpdateInboxText(projectId, text);
 }
 
 export async function connectSharedProjectInbox(projectId: string, handle: SharedProjectFileHandle): Promise<ProjectUpdateImportResult> {
