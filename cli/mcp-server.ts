@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { open, readFile, realpath, stat, unlink } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { constants as fsConstants, createReadStream } from 'node:fs';
+import { lstat, open, readFile, realpath, stat, unlink } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { generateProjectContext } from '../src/projects/memory-context';
@@ -21,8 +21,11 @@ import {
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from './mcp-connection-log';
 import { authenticateMcpClient, inspectMcpClientConfigSecurity } from './mcp-client-registry';
 import type { AuthenticatedMcpClient } from './mcp-client-registry';
+import { assessJsonMcpClientConfig } from './mcp-client-config';
+import type { McpClientConfigExpectation } from './mcp-client-config';
 
 const MAX_BACKUP_BYTES = MAX_SHARED_PROJECT_BACKUP_BYTES;
+const MAX_MCP_CLIENT_CONFIG_BYTES = 256 * 1024;
 const INBOX_LOCK_METADATA_GRACE_MS = 2_000;
 const MEMORY_STATUSES = new Set(['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked']);
 const MEMORY_CATEGORIES = new Set(['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question']);
@@ -928,6 +931,97 @@ function mcpTools(policy: McpAccessPolicy) {
   return tools;
 }
 
+async function inspectClientConfiguration(path: string, expected: McpClientConfigExpectation) {
+  const result = {
+    state: 'missing' as 'protected' | 'exposed' | 'missing', format: 'unknown' as 'unknown' | 'json' | 'unsupported',
+    entryState: 'not-inspected' as 'not-inspected' | 'arguments-match' | 'arguments-mismatch' | 'invalid' | 'unsupported' | 'too-large' | 'unavailable',
+    commandPresent: false, embeddedToken: false, contentRead: false,
+  };
+  let target = resolve(path);
+  if (process.platform !== 'win32') {
+    try { target = resolve(await realpath(dirname(target)), basename(target)); }
+    catch {
+      result.state = await inspectMcpClientConfigSecurity(target);
+      return result;
+    }
+  }
+  const security = await inspectMcpClientConfigSecurity(target);
+  result.state = security;
+  if (security !== 'protected') return result;
+  if (!target.toLocaleLowerCase('en-US').endsWith('.json')) {
+    result.format = 'unsupported';
+    return result;
+  }
+
+  let file: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    const before = await lstat(target);
+    if (!before.isFile() || before.isSymbolicLink()) {
+      result.entryState = 'unavailable';
+      return result;
+    }
+    if (before.size > MAX_MCP_CLIENT_CONFIG_BYTES) {
+      result.format = 'json';
+      result.entryState = 'too-large';
+      return result;
+    }
+    file = await open(target, fsConstants.O_RDONLY | (process.platform === 'win32' ? 0 : fsConstants.O_NOFOLLOW));
+    const opened = await file.stat();
+    const afterOpen = await lstat(target);
+    if (!opened.isFile() || afterOpen.isSymbolicLink() || before.dev !== opened.dev || before.ino !== opened.ino
+      || afterOpen.dev !== opened.dev || afterOpen.ino !== opened.ino) {
+      result.entryState = 'unavailable';
+      return result;
+    }
+    if (opened.size > MAX_MCP_CLIENT_CONFIG_BYTES) {
+      result.format = 'json';
+      result.entryState = 'too-large';
+      return result;
+    }
+
+    const buffer = Buffer.alloc(MAX_MCP_CLIENT_CONFIG_BYTES + 1);
+    let bytesRead = 0;
+    while (bytesRead < buffer.byteLength) {
+      const read = await file.read(buffer, bytesRead, buffer.byteLength - bytesRead, bytesRead);
+      if (read.bytesRead === 0) break;
+      bytesRead += read.bytesRead;
+    }
+    result.contentRead = true;
+    if (bytesRead > MAX_MCP_CLIENT_CONFIG_BYTES) {
+      result.format = 'json';
+      result.entryState = 'too-large';
+      return result;
+    }
+
+    const afterRead = await lstat(target);
+    const securityAfterRead = await inspectMcpClientConfigSecurity(path);
+    if (afterRead.isSymbolicLink() || afterRead.dev !== opened.dev || afterRead.ino !== opened.ino || securityAfterRead !== 'protected') {
+      result.state = securityAfterRead === 'missing' ? 'missing' : 'exposed';
+      result.entryState = 'unavailable';
+      return result;
+    }
+
+    let content: string;
+    try { content = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, bytesRead)); }
+    catch {
+      result.format = 'json';
+      result.entryState = 'invalid';
+      return result;
+    }
+    const assessment = assessJsonMcpClientConfig(content, expected);
+    result.format = assessment.format;
+    result.entryState = assessment.state;
+    result.commandPresent = assessment.commandPresent;
+    result.embeddedToken = assessment.embeddedToken;
+    return result;
+  } catch {
+    result.entryState = 'unavailable';
+    return result;
+  } finally {
+    await file?.close().catch(() => {});
+  }
+}
+
 export async function runMcpServer(arguments_: string[], version = 'unknown'): Promise<void> {
   let parsed: ReturnType<typeof parseArgs>;
   try {
@@ -945,6 +1039,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     ? parsed.values['connection-log'].trim() : undefined;
   const configuredClientConfig = typeof parsed.values['client-config'] === 'string' && parsed.values['client-config'].trim()
     ? resolve(parsed.values['client-config'].trim()) : undefined;
+  if (configuredClientConfig && parsed.values.check !== true) throw error('Use --client-config only with --check.');
   const configuredClientId = typeof parsed.values['client-id'] === 'string' ? parsed.values['client-id'].trim().toLowerCase() : '';
   const configuredProjectId = typeof parsed.values['project-id'] === 'string' ? parsed.values['project-id'].trim() : '';
   const configuredClientRegistry = typeof parsed.values['client-registry'] === 'string' && parsed.values['client-registry'].trim()
@@ -995,6 +1090,17 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     const [backupInfo, inbox] = await Promise.all([
       stat(backupPath), readInboxRecords(inboxPath, context.projectId),
     ]);
+    const clientConfig = configuredClientConfig
+      ? await inspectClientConfiguration(configuredClientConfig, {
+        backupPath, projectId: context.projectId,
+        inboxPath: configuredInbox === undefined ? undefined : resolve(configuredInbox),
+        connectionLogPath: configuredConnectionLog === undefined ? undefined : resolve(configuredConnectionLog),
+        clientId: configuredClientId || undefined,
+        clientRegistryPath: configuredClientRegistry || undefined,
+        clientTokenEnvironment: configuredClientId ? clientTokenEnvironment : undefined,
+        allowCandidateUpdates, allowTaskCoordination,
+      })
+      : { state: 'not-configured', format: 'unknown', entryState: 'not-inspected', commandPresent: false, embeddedToken: false, contentRead: false };
     process.stdout.write(`${JSON.stringify({
       status: 'ready', transport: 'stdio', protocolVersion: '2024-11-05', serverVersion: version,
       projectId: context.projectId || null, snapshotCreatedAt: context.snapshotCreatedAt,
@@ -1016,9 +1122,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
         taskCoordination: policy.allowTaskCoordination,
       },
       connectionLog: connectionLogStatus,
-      clientConfig: configuredClientConfig
-        ? { state: await inspectMcpClientConfigSecurity(configuredClientConfig), contentRead: false }
-        : { state: 'not-configured', contentRead: false },
+      clientConfig,
       tools: mcpTools(policy).map(tool => tool.name),
     })}\n`);
     return;

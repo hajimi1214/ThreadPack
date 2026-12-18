@@ -59,13 +59,13 @@ MCP bridge:
   --allow-candidate-updates              Expose candidate submission for the configured project
   --allow-task-coordination              Expose task claim, renew, and release tools
   --connection-log <file>                Append metadata-only MCP events (opt-in, max 4 MiB)
-  --client-config <file>                  Read-only permission check for an external MCP client config
+  --client-config <file>                  Check permissions and JSON MCP settings without showing values
   Any configured --client-id requires --client-registry, --project-id, and a valid token
   in THREADPACK_CLIENT_TOKEN (or the name passed to --client-token-env).
   Candidate and task permissions must be granted to that client in the local registry.
   Use threadpack mcp-client issue|list|rotate|revoke to manage local credentials.
   Use threadpack mcp --check --backup <file> to diagnose local backup, inbox and effective tool settings.
-  Add --client-config <file> to check config-file permissions without reading its contents.
+  Add --client-config <file> to check file permissions and supported JSON MCP settings; secrets and paths are not printed.
   Task claims are temporary coordination leases; result candidates need user review.
 
 Use '-' as input to read UTF-8 text from stdin. Input is limited to 100 MiB.

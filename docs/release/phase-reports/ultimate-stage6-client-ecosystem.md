@@ -33,7 +33,7 @@
 
 ### MCP 本地诊断
 
-`threadpack mcp --check` 只读解析指定备份和收件箱，校验项目范围，报告本地只读或写入开关及当前可用工具，然后退出。诊断将收件箱状态区分为 `absent` 和 `valid`。缺少收件箱时不会自动创建文件。可选 `--client-config <file>` 只检查外部客户端配置文件的本地权限状态，报告 `protected`、`exposed` 或 `missing`，不会读取内容；Windows 检查文件及其祖先 ACL，POSIX 检查所有者与权限位。该检查不启动 MCP 会话、不探测外部客户端，也不判断写入目录实际可写性、客户端身份或应用沙箱行为。
+`threadpack mcp --check` 只读解析指定备份和收件箱，校验项目范围，报告本地只读或写入开关及当前可用工具，然后退出。诊断将收件箱状态区分为 `absent` 和 `valid`。缺少收件箱时不会自动创建文件。可选 `--client-config <file>` 先检查外部客户端配置文件的权限；仅当 JSON 文件受保护且不超过 256 KiB 时，才解析并比较已知 `mcpServers.threadpack` 参数与当前项目/权限设置。输出只含状态、命令字段存在性及是否嵌入令牌等布尔信息，不返回配置路径、命令文本或令牌值。TOML/其他格式不解析。Windows 检查文件及其祖先 ACL，POSIX 检查所有者与权限位。该检查不启动 MCP 会话、不探测外部客户端、不判断写入目录实际可写性、外部客户端身份、命令可执行文件或应用沙箱行为；必须与 `--check` 一起使用。
 
 ### MCP 配置引导
 
@@ -82,7 +82,7 @@
 | MCP 配置向导 | PARTIAL | 支持凭据注册字段、token environment 及 Codex TOML/JSON `env` 示例；不写入用户配置。Claude Code、WorkBuddy 与其他客户端的配置 schema 仍未验证 |
 | MCP 健康检查 | VERIFIED, LIMITED | 本地 `--check` 覆盖备份、收件箱解析、项目范围和工具授权配置，不代表外部客户端连接成功 |
 | 客户端能力观察 | PARTIAL | 可记录 MCP initialize 声明的能力名称和实际观察到的方法调用。没有主动探测或验证 WorkBuddy、Codex、Claude Code 等客户端的完整能力 |
-| 配置诊断 | PARTIAL | `--client-config` 可只读检查客户端配置文件权限，且不解析其内容；不验证客户端身份、启动行为或沙箱范围。CLI 保持通用错误隐藏，不输出未筛选的底层错误 |
+| 配置诊断 | PARTIAL | `--client-config` 检查文件权限，并在受保护的 JSON 文件中比较已知 MCP 参数；不输出路径/命令/令牌，不验证客户端身份、可执行文件、启动行为或沙箱范围。CLI 保持通用错误隐藏，不输出未筛选的底层错误 |
 | 持久连接日志 | VERIFIED, LIMITED | 可选本地 JSONL 元数据日志记录初始化声明、注册的本地主体、观察到的方法/工具名、结果和耗时；不记录参数和内容，4 MiB 后停止并告警。外部客户端声明仍未经验证 |
 | 凭据配置引导与 TOML 转义 | VERIFIED, CHROMIUM | 配置向导测试覆盖注册字段、项目范围、权限、token 注入、系统环境变量拒绝和引号转义 |
 | WorkBuddy、Codex、Claude Code 与其他 MCP 客户端实机验证 | NOT VERIFIED | 本检查点尚未确认 WorkBuddy 5.11.3 的 MCP 用户配置入口，也未执行真实模型调用 |
@@ -251,6 +251,6 @@ An additional synthetic Chromium regression verifies local shared-state continua
 
 ### External client configuration permission diagnostic
 
-`threadpack mcp --check --client-config <file>` now reports `protected`, `exposed`, or `missing` after inspecting only file and directory metadata. It never parses or prints the external configuration contents. POSIX checks the file owner/mode and full ancestor directory policy; Windows checks the file ACL and ancestor ACL policy. This is informational only: it does not repair permissions, inspect what an AI client actually loads, validate external identity, or constrain the client's built-in filesystem tools.
+`threadpack mcp --check --client-config <file>` reports `protected`, `exposed`, or `missing` after inspecting file and directory permissions. Only protected JSON files up to 256 KiB are parsed in memory; the CLI compares the known `mcpServers.threadpack` argument set against the selected project, paths and permissions. The result never includes config paths, command text, or token values; it reports only whether the command field exists and whether the configured token environment key has a non-empty embedded value. TOML and other formats remain permission-only. POSIX checks a canonicalized parent path, file owner/mode and full ancestor directory policy; Windows checks the file ACL and ancestor ACL policy. This is informational only: it does not repair permissions, verify which config an AI client actually loads, validate external identity or the command executable, or constrain the client's built-in filesystem tools.
 
-The Windows checkout passes `npm run check`. A D-drive CLI smoke test exercised missing and exposed configurations and verified `contentRead: false` and absence of a planted token marker in output. It did not verify a protected configuration path: the local D-drive hierarchy grants `Authenticated Users` Modify, so the ancestor policy correctly classifies its configs as exposed. The targeted MCP test file could not complete on this workstation because its registry fixture is under that same untrusted D-drive ancestor; the existing full-file run reported 11 passed, 14 failed, and 2 platform skips for that environmental reason, and is not claimed as passing. Protected ACL behavior and the newly added regression cases require a runner with a suitably protected temp hierarchy. WorkBuddy's P1 local-file boundary and real-client configuration use remain open.
+The JSON argument assessor passes its focused Node regression 4/4, including project/path/permission drift, unknown options, malformed environment maps, and confirmation that a planted token is never returned. Windows `npm run check` passes. A D-drive CLI smoke verifies the untrusted-ancestor gate returns `contentRead: false` without outputting the planted secret, command string, or config path. The protected-file CLI branch is not end-to-end verified on this workstation: the local D-drive hierarchy grants `Authenticated Users` Modify, so its ancestor policy correctly refuses to parse the config. POSIX ancestor/alias handling likewise needs a suitable Node runner. The earlier `tests/mcp.test.ts` run remains 11 passed, 14 failed, 2 platform skips under that D-drive ACL condition and is not claimed as passing. WorkBuddy's P1 local-file boundary and real-client configuration use remain open.

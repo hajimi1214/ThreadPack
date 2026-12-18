@@ -104,7 +104,7 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 运行 `threadpack mcp --check --backup /path/to/threadpack-shared-project.jsonl --inbox /path/to/threadpack-project-updates.jsonl` 可只读检查本地备份、收件箱和当前生效的工具权限，不会启动 MCP 会话，也不会修改文件。该检查只验证 ThreadPack 本地配置，不代表 AI 客户端能够启动或使用该服务。
 
-检查外部客户端的本地配置文件时，可追加 `--client-config /path/to/client-config.json`。结果只报告 `protected`、`exposed` 或 `missing`，不会解析或输出配置内容、令牌值。Windows 检查文件及其祖先 ACL；POSIX 检查所有者和权限位。这只是本地文件权限诊断，不能证明客户端身份、启动行为或应用沙箱隔离。
+检查外部客户端的本地配置文件时，可追加 `--client-config /path/to/client-config.json`。除权限状态外，受保护且不超过 256 KiB 的 JSON 文件会在内存中检查 `mcpServers.threadpack` 参数是否与当前项目、备份、收件箱、注册表和权限设置一致。输出只含状态/布尔值，不输出路径、命令文本或令牌值；只有通过权限检查后才读取 JSON，TOML 等格式不解析。此检查不核验 `command` 对应的可执行文件、客户端身份、启动行为或应用沙箱隔离。
 
 配置引导可选添加 `--connection-log <path>`。日志默认关闭，启用后以本地 JSONL 记录初始化时白名单内的客户端名称、符合版本号格式的版本及能力名称，以及观察到的 MCP 方法和工具名、调用结果及耗时。未识别的客户端名称统一记为 `unrecognized`，不会写入原始 client label，也不保存工具参数或项目上下文返回内容。日志必须与备份和收件箱分开，在 POSIX 系统上限制为当前用户可读写，最大 4 MiB。日志达到上限或写入失败时会通过 stderr 提示并停止记录，MCP 请求仍会继续。手动轮换日志文件后可恢复记录。客户端声明的名称与能力仍是未经验证的元数据。
 
