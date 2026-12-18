@@ -8,6 +8,16 @@ export const MAX_MCP_CONNECTION_LOG_BYTES = 4 * 1024 * 1024;
 export interface McpConnectionLogStatus {
   state: 'disabled' | 'ready' | 'new';
   bytes: number;
+  observation?: McpConnectionObservation;
+}
+
+export interface McpConnectionObservation {
+  clientName: string | null;
+  clientVersion: string | null;
+  protocolVersion: string | null;
+  declaredCapabilities: string[];
+  methods: string[];
+  toolNames: string[];
 }
 
 export interface McpConnectionLogger {
@@ -38,6 +48,7 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
   absolutePath: string;
   existingBytes: number;
   existingInfo?: Awaited<ReturnType<typeof lstat>>;
+  observation?: McpConnectionObservation;
 }> {
   const absolutePath = resolve(path);
   if (!path.trim() || !basename(absolutePath)) {
@@ -48,6 +59,7 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
     if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw cause;
   });
+  let observation: McpConnectionObservation | undefined;
   if (existingInfo && (!existingInfo.isFile() || existingInfo.isSymbolicLink())) {
     throw new Error('The MCP connection log must be a regular file, not a link or directory.');
   }
@@ -72,6 +84,12 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
       let text: string;
       try { text = new TextDecoder('utf-8', { fatal: true }).decode(content); }
       catch { throw new Error('The MCP connection log is not valid UTF-8. Rotate it before use.'); }
+      let clientName: string | null = null;
+      let clientVersion: string | null = null;
+      let protocolVersion: string | null = null;
+      const declaredCapabilities = new Set<string>();
+      const methods = new Set<string>();
+      const toolNames = new Set<string>();
       for (const line of text.slice(0, -1).split('\n')) {
         let record: unknown;
         try { record = JSON.parse(line) as unknown; }
@@ -84,7 +102,24 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
           || typeof (record as Record<string, unknown>).timestamp !== 'string') {
           throw new Error('The MCP connection log has an unsupported record. Rotate it before use.');
         }
+        const typed = record as Record<string, unknown>;
+        if (typed.event === 'client_initialize_received') {
+          clientName = typeof typed.clientName === 'string' ? typed.clientName : null;
+          clientVersion = typeof typed.clientVersion === 'string' ? typed.clientVersion : null;
+          protocolVersion = typeof typed.protocolVersion === 'string' ? typed.protocolVersion : null;
+          if (Array.isArray(typed.declaredCapabilityNames)) {
+            for (const capability of typed.declaredCapabilityNames) {
+              if (typeof capability === 'string' && capability.length <= 32) declaredCapabilities.add(capability);
+            }
+          }
+        }
+        if (typed.event === 'rpc_request' || typed.event === 'tool_call') {
+          if (typeof typed.method === 'string' && typed.method.length <= 64) methods.add(typed.method);
+          if (typed.event === 'tool_call' && typeof typed.toolName === 'string' && typed.toolName.length <= 128) toolNames.add(typed.toolName);
+        }
       }
+      observation = { clientName, clientVersion, protocolVersion,
+        declaredCapabilities: [...declaredCapabilities].sort(), methods: [...methods].sort(), toolNames: [...toolNames].sort() };
     } finally {
       await existingFile.close();
     }
@@ -105,13 +140,13 @@ async function inspectTarget(path: string, protectedPaths: string[]): Promise<{
       }
     }
   }
-  return { absolutePath, existingBytes: existingInfo?.size ?? 0, ...(existingInfo ? { existingInfo } : {}) };
+  return { absolutePath, existingBytes: existingInfo?.size ?? 0, ...(existingInfo ? { existingInfo } : {}), ...(observation ? { observation } : {}) };
 }
 
 export async function inspectMcpConnectionLog(path: string | undefined, protectedPaths: string[]): Promise<McpConnectionLogStatus> {
   if (path === undefined) return { state: 'disabled', bytes: 0 };
   const target = await inspectTarget(path, protectedPaths);
-  return { state: target.existingInfo ? 'ready' : 'new', bytes: target.existingBytes };
+  return { state: target.existingInfo ? 'ready' : 'new', bytes: target.existingBytes, ...(target.observation ? { observation: target.observation } : {}) };
 }
 
 export async function openMcpConnectionLogger(

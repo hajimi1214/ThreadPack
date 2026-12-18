@@ -14,6 +14,7 @@ import {
 } from '../src/projects/backup-format';
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
+import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
 import { issueMcpClient, listMcpClients, revokeMcpClient } from '../cli/mcp-client-registry';
 
 let folder: string;
@@ -657,6 +658,24 @@ test('MCP rechecks registered credentials during a live stdio session', async ()
     lines.close();
   }
   assert.equal(exitStatus, 0);
+});
+
+test('MCP check projects sanitized client capability observations from an existing connection log', async () => {
+  const logPath = join(folder, 'connection-observation-summary.jsonl');
+  const logger = await openMcpConnectionLogger(logPath, [join(folder, 'backup.jsonl'), join(folder, 'inbox.jsonl')], () => {});
+  assert.ok(logger);
+  await logger.record({ event: 'client_initialize_received', timestamp: new Date(0).toISOString(),
+    clientName: 'WorkBuddy', clientVersion: '5.11.3', protocolVersion: '2024-11-05',
+    declaredCapabilityNames: ['tools', 'resources'], clientIdentityVerified: false });
+  await logger.record({ event: 'rpc_request', timestamp: new Date(0).toISOString(), method: 'tools/list', outcome: 'success' });
+  await logger.record({ event: 'tool_call', timestamp: new Date(0).toISOString(), method: 'tools/call', toolName: 'threadpack_project_context', outcome: 'success' });
+  await logger.close();
+  const status = await inspectMcpConnectionLog(logPath, [join(folder, 'backup.jsonl'), join(folder, 'inbox.jsonl')]);
+  assert.deepEqual(status.observation, {
+    clientName: 'WorkBuddy', clientVersion: '5.11.3', protocolVersion: '2024-11-05',
+    declaredCapabilities: ['resources', 'tools'], methods: ['tools/call', 'tools/list'], toolNames: ['threadpack_project_context'],
+  });
+  assert.doesNotMatch(JSON.stringify(status), /PRIVATE|TOKEN|prompt|content/i);
 });
 
 test('opt-in MCP connection log records declared client metadata without prompts or tool content', async () => {
