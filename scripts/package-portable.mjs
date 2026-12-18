@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const metadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -19,9 +19,41 @@ function argument(name) {
   return value;
 }
 
+function existingEntry(path) {
+  return lstatSync(path, { throwIfNoEntry: false });
+}
+
+function sameOrWithin(parent, candidate) {
+  const separator = process.platform === 'win32' ? '\\' : '/';
+  const comparedParent = process.platform === 'win32' ? parent.toLocaleLowerCase('en-US') : parent;
+  const comparedCandidate = process.platform === 'win32' ? candidate.toLocaleLowerCase('en-US') : candidate;
+  return comparedCandidate === comparedParent || comparedCandidate.startsWith(comparedParent.endsWith(separator) ? comparedParent : comparedParent + separator);
+}
+
 function assertOutsideCheckout(path, label) {
   const resolvedPath = resolve(path);
   const sourceRoot = resolve(root);
+  const sourceRootPhysical = realpathSync(sourceRoot);
+  let existingAncestor = resolvedPath;
+  while (!existingEntry(existingAncestor)) {
+    const parent = dirname(existingAncestor);
+    if (parent === existingAncestor) break;
+    existingAncestor = parent;
+  }
+  if (existingEntry(resolvedPath)?.isSymbolicLink()) throw new Error(label + ' cannot be a symbolic-link or junction.');
+  const physicalAncestor = realpathSync(existingAncestor);
+  const physicalPath = resolve(physicalAncestor, relative(existingAncestor, resolvedPath));
+  if (sameOrWithin(sourceRootPhysical, physicalPath) || sameOrWithin(physicalPath, sourceRootPhysical)) {
+    throw new Error(label + ' must be outside the source checkout and its parent directories.');
+  }
+  let checkedAncestor = resolvedPath;
+  while (true) {
+    const entry = existingEntry(checkedAncestor);
+    if (entry?.isSymbolicLink()) throw new Error(label + ' cannot pass through a symbolic-link or junction.');
+    const parent = dirname(checkedAncestor);
+    if (parent === checkedAncestor) break;
+    checkedAncestor = parent;
+  }
   const separator = process.platform === 'win32' ? '\\' : '/';
   const comparedPath = process.platform === 'win32' ? resolvedPath.toLocaleLowerCase('en-US') : resolvedPath;
   const comparedRoot = process.platform === 'win32' ? sourceRoot.toLocaleLowerCase('en-US') : sourceRoot;
@@ -32,24 +64,52 @@ function assertOutsideCheckout(path, label) {
   return resolvedPath;
 }
 
-function replacePath(stagedPath, destination, force) {
-  const existing = statSync(destination, { throwIfNoEntry: false });
-  if (existing && !force) throw new Error('Output already exists. Use --force to replace it: ' + destination);
-  const backup = destination + '.previous-' + process.pid + '-' + randomBytes(6).toString('hex');
-  let movedOld = false;
+function replacePackage(stagedOutput, output, stagedArchive, archive, force) {
+  const outputEntry = existingEntry(output);
+  const archiveEntry = archive ? existingEntry(archive) : undefined;
+  if (outputEntry && !force) throw new Error('Output already exists. Use --force to replace it: ' + output);
+  if (archiveEntry && !force) throw new Error('ZIP already exists. Use --force to replace it: ' + archive);
+  if (outputEntry && (outputEntry.isSymbolicLink() || !outputEntry.isDirectory())) {
+    throw new Error('Portable output must be an existing regular directory or a new path: ' + output);
+  }
+  if (archiveEntry && (archiveEntry.isSymbolicLink() || !archiveEntry.isFile())) {
+    throw new Error('Portable ZIP must be an existing regular file or a new path: ' + archive);
+  }
+  const outputBackup = output + '.previous-' + process.pid + '-' + randomBytes(6).toString('hex');
+  const archiveBackup = archive ? archive + '.previous-' + process.pid + '-' + randomBytes(6).toString('hex') : undefined;
+  let movedOutput = false;
+  let movedArchive = false;
+  let placedOutput = false;
+  let placedArchive = false;
   try {
-    if (existing) {
-      renameSync(destination, backup);
-      movedOld = true;
+    if (outputEntry) {
+      renameSync(output, outputBackup);
+      movedOutput = true;
     }
-    renameSync(stagedPath, destination);
-    if (movedOld) rmSync(backup, { recursive: true, force: true });
+    if (archiveEntry) {
+      renameSync(archive, archiveBackup);
+      movedArchive = true;
+    }
+    renameSync(stagedOutput, output);
+    placedOutput = true;
+    if (archive) {
+      renameSync(stagedArchive, archive);
+      placedArchive = true;
+    }
   } catch (error) {
-    if (movedOld && statSync(backup, { throwIfNoEntry: false })) {
-      if (statSync(destination, { throwIfNoEntry: false })) rmSync(destination, { recursive: true, force: true });
-      renameSync(backup, destination);
-    }
+    if (placedArchive && existingEntry(archive)) rmSync(archive, { recursive: true, force: true });
+    if (placedOutput && existingEntry(output)) rmSync(output, { recursive: true, force: true });
+    if (movedArchive && existingEntry(archiveBackup)) renameSync(archiveBackup, archive);
+    if (movedOutput && existingEntry(outputBackup)) renameSync(outputBackup, output);
     throw error;
+  }
+  for (const backup of [outputBackup, archiveBackup].filter(Boolean)) {
+    if (!existingEntry(backup)) continue;
+    try {
+      rmSync(backup, { recursive: true, force: true });
+    } catch (error) {
+      console.warn('The previous package remains in its backup path: ' + backup, error);
+    }
   }
 }
 
@@ -71,9 +131,10 @@ if (process.platform !== 'win32') throw new Error('Windows portable packaging mu
 const output = assertOutsideCheckout(outputArgument, 'Portable output');
 const archive = archiveArgument ? assertOutsideCheckout(archiveArgument, 'Portable ZIP') : undefined;
 const runtime = resolve(runtimeArgument);
-const outputComparison = process.platform === 'win32' ? output.toLocaleLowerCase('en-US') : output;
-const archiveComparison = archive && process.platform === 'win32' ? archive.toLocaleLowerCase('en-US') : archive;
-if (archive && (archiveComparison === outputComparison || archiveComparison.startsWith(outputComparison + (process.platform === 'win32' ? '\\' : '/')))) {
+if (output === resolve(output, '..') || archive && archive === resolve(archive, '..')) {
+  throw new Error('Portable output and ZIP paths cannot be filesystem roots.');
+}
+if (archive && (sameOrWithin(output, archive) || sameOrWithin(archive, output))) {
   throw new Error('The portable ZIP must be separate from the portable directory.');
 }
 if (!statSync(runtime, { throwIfNoEntry: false })?.isFile()) throw new Error('The portable runtime path must be a regular file.');
@@ -90,18 +151,22 @@ const files = [
   ['README.zh-CN.md', join(root, 'README.zh-CN.md')],
   ['LICENSE.txt', join(root, 'LICENSE')],
   ['third-party-licenses.txt', join(root, 'public', 'third-party-licenses.txt')],
+  ['Install-ThreadPack.ps1', join(root, 'scripts', 'windows', 'Install-ThreadPack.ps1')],
+  ['Install-ThreadPack.cmd', join(root, 'scripts', 'windows', 'Install-ThreadPack.cmd')],
+  ['Uninstall-ThreadPack.ps1', join(root, 'scripts', 'windows', 'Uninstall-ThreadPack.ps1')],
+  ['Uninstall-ThreadPack.cmd', join(root, 'scripts', 'windows', 'Uninstall-ThreadPack.cmd')],
   ['node.exe', runtime],
 ];
 for (const [, source] of files) {
   if (!statSync(source, { throwIfNoEntry: false })?.isFile()) throw new Error('Portable input is missing: ' + source);
 }
-if (statSync(output, { throwIfNoEntry: false }) && !force) throw new Error('Output already exists. Use --force to replace it: ' + output);
-if (archive && statSync(archive, { throwIfNoEntry: false }) && !force) throw new Error('ZIP already exists. Use --force to replace it: ' + archive);
+if (existingEntry(output) && !force) throw new Error('Output already exists. Use --force to replace it: ' + output);
+if (archive && existingEntry(archive) && !force) throw new Error('ZIP already exists. Use --force to replace it: ' + archive);
 
 const suffix = process.pid + '-' + randomBytes(6).toString('hex');
 const staging = output + '.staging-' + suffix;
 const stagingArchive = archive ? archive + '.staging-' + suffix + '.zip' : undefined;
-if (statSync(staging, { throwIfNoEntry: false }) || stagingArchive && statSync(stagingArchive, { throwIfNoEntry: false })) {
+if (existingEntry(staging) || stagingArchive && existingEntry(stagingArchive)) {
   throw new Error('A portable staging path already exists. Remove it only after verifying no package process is active.');
 }
 
@@ -143,8 +208,7 @@ try {
     });
   }
 
-  replacePath(staging, output, force);
-  if (archive) replacePath(stagingArchive, archive, force);
+  replacePackage(staging, output, stagingArchive, archive, force);
   console.log('Prepared ThreadPack ' + metadata.version + ' Windows portable directory: ' + output);
   if (archive) console.log('Prepared Windows portable ZIP: ' + archive);
 } catch (error) {
