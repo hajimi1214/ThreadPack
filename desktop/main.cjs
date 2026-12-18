@@ -11,6 +11,14 @@ const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desk
 let smokeTimeout;
 let registryModule;
 
+const portableProfileRequested = process.env.THREADPACK_PORTABLE_PROFILE === '1'
+  || process.argv.includes('--threadpack-portable-profile');
+const portableProfilePath = portableProfileRequested ? path.join(path.dirname(process.execPath), 'data') : null;
+if (portableProfileRequested) {
+  if (!app.isPackaged) throw new Error('The portable data profile is available only in packaged builds.');
+  app.setPath('userData', portableProfilePath);
+}
+
 protocol.registerSchemesAsPrivileged([{
   scheme: 'threadpack',
   privileges: { standard: true, secure: true, supportFetchAPI: true },
@@ -181,6 +189,7 @@ async function createMainWindow() {
           }
           throw new Error('React application did not render');
         })()`);
+        result.portableProfilePath = portableProfilePath;
         const coreOperation = await window.webContents.executeJavaScript(`(async () => {
           const waitFor = async predicate => {
             const deadline = performance.now() + 10000;

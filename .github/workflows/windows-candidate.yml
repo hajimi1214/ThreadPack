@@ -40,6 +40,12 @@ jobs:
       - name: Smoke-test portable executable
         if: steps.package.outcome == 'success'
         run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe --expect-no-mcp
+      - name: Prepare portable bundle
+        if: steps.package.outcome == 'success'
+        run: node scripts/prepare-portable-bundle.cjs release/windows-installer/win-unpacked
+      - name: Smoke-test portable bundle executable
+        if: steps.package.outcome == 'success'
+        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-Portable-Bundle/ThreadPack.exe --require-mcp --portable-profile
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
@@ -62,11 +68,15 @@ jobs:
           name: ThreadPack-Windows-${{ github.sha }}
           if-no-files-found: error
           retention-days: 14
-          path: |
-            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
-            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe.blockmap
-            release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe
-            release/windows-installer/SHA256SUMS.txt
+          path: release/windows-installer
+      - name: Upload Windows candidate smoke diagnostics
+        if: always() && failure() && steps.package.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThreadPack-Windows-smoke-failure-${{ github.sha }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: release/windows-installer
       - name: Upload packaging diagnostics
         if: always() && steps.package.outcome == 'failure'
         shell: pwsh
