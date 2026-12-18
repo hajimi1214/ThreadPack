@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessJsonMcpClientConfig } from '../cli/mcp-client-config';
+import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig } from '../cli/mcp-client-config';
 
 const expected = {
   backupPath: '/tmp/threadpack-project.jsonl',
@@ -67,4 +67,36 @@ test('JSON MCP config assessment distinguishes invalid and unsupported documents
   assert.deepEqual(assessJsonMcpClientConfig(JSON.stringify({ mcpServers: { threadpack: {
     command: 'threadpack', args: ['mcp', '--backup', expected.backupPath, '--project-id', expected.projectId, '--read-only'], env: { THREADPACK_BAD: 42 },
   } } }), expected), { format: 'json', state: 'invalid', commandPresent: true, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null });
+});
+
+test('Codex TOML assessment matches setup-guide settings and embedded token without exposing them', () => {
+  const token = 'CODEX_TOML_TOKEN_SENTINEL';
+  const authenticatedExpected = {
+    ...expected, clientId: 'codex', clientRegistryPath: '/tmp/mcp-registry.json',
+    clientTokenEnvironment: 'THREADPACK_CODEX_TOKEN', clientToken: token, allowCandidateUpdates: true,
+  };
+  const args = [
+    'mcp', '--backup', expected.backupPath, '--project-id', expected.projectId, '--client-id', 'codex',
+    '--client-registry', '/tmp/mcp-registry.json', '--client-token-env', 'THREADPACK_CODEX_TOKEN', '--allow-candidate-updates',
+  ];
+  const content = '\uFEFF# Codex MCP settings\n[mcp_servers.threadpack]\ncommand = ' + JSON.stringify('threadpack')
+    + '\nargs = ' + JSON.stringify(args) + ' # setup guide format\n\n[mcp_servers.threadpack.env]\nTHREADPACK_CODEX_TOKEN = '
+    + JSON.stringify(token) + '\n';
+  const result = assessCodexTomlMcpClientConfig(content, authenticatedExpected);
+  assert.deepEqual(result, {
+    format: 'toml', state: 'arguments-match', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: true,
+  });
+  assert.doesNotMatch(JSON.stringify(result), new RegExp(token));
+  const staleToken = content.replace(token, 'CODEX_OLD_ROTATED_TOKEN');
+  assert.deepEqual(assessCodexTomlMcpClientConfig(staleToken, authenticatedExpected), {
+    format: 'toml', state: 'arguments-match', commandPresent: true, embeddedToken: true, embeddedTokenMatchesCurrentProcess: false,
+  });
+  const drifted = content.replace(expected.projectId, 'different-project');
+  assert.equal(assessCodexTomlMcpClientConfig(drifted, authenticatedExpected).state, 'arguments-mismatch');
+});
+
+test('Codex TOML assessment does not guess unsupported document syntax', () => {
+  assert.equal(assessCodexTomlMcpClientConfig('[mcp_servers.threadpack]\ncommand = "threadpack"\nargs = [\n  "mcp"\n]', expected).state, 'unsupported');
+  assert.equal(assessCodexTomlMcpClientConfig('[mcp_servers.threadpack]\ncommand = "threadpack"\ncwd = "/tmp"\nargs = ["mcp"]', expected).state, 'unsupported');
+  assert.equal(assessCodexTomlMcpClientConfig('[other]\nvalue = 1', expected).state, 'unsupported');
 });

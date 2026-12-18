@@ -82,7 +82,7 @@
 | MCP 配置向导 | PARTIAL | 支持凭据注册字段、token environment 及 Codex TOML/JSON `env` 示例；不写入用户配置。Claude Code、WorkBuddy 与其他客户端的配置 schema 仍未验证 |
 | MCP 健康检查 | VERIFIED, LIMITED | 本地 `--check` 覆盖备份、收件箱解析、项目范围和工具授权配置，不代表外部客户端连接成功 |
 | 客户端能力观察 | PARTIAL | 可记录 MCP initialize 声明的能力名称和实际观察到的方法调用。没有主动探测或验证 WorkBuddy、Codex、Claude Code 等客户端的完整能力 |
-| 配置诊断 | PARTIAL | `--client-config` 检查文件权限，并在受保护的 JSON 文件中比较已知 MCP 参数；不输出路径/命令/令牌，不验证客户端身份、可执行文件、启动行为或沙箱范围。CLI 保持通用错误隐藏，不输出未筛选的底层错误 |
+| 配置诊断 | PARTIAL | `--client-config` 检查文件权限，并在受保护的 JSON 或生成器 Codex TOML 子集中比较已知 MCP 参数及可选内嵌令牌摘要；不输出路径/命令/令牌，不验证客户端身份、可执行文件、启动行为或沙箱范围。CLI 保持通用错误隐藏，不输出未筛选的底层错误 |
 | 持久连接日志 | VERIFIED, LIMITED | 可选本地 JSONL 元数据日志记录初始化声明、注册的本地主体、观察到的方法/工具名、结果和耗时；不记录参数和内容，4 MiB 后停止并告警。外部客户端声明仍未经验证 |
 | 凭据配置引导与 TOML 转义 | VERIFIED, CHROMIUM | 配置向导测试覆盖注册字段、项目范围、权限、token 注入、系统环境变量拒绝和引号转义 |
 | WorkBuddy、Codex、Claude Code 与其他 MCP 客户端实机验证 | NOT VERIFIED | 本检查点尚未确认 WorkBuddy 5.11.3 的 MCP 用户配置入口，也未执行真实模型调用 |
@@ -251,7 +251,7 @@ An additional synthetic Chromium regression verifies local shared-state continua
 
 ### External client configuration permission diagnostic
 
-`threadpack mcp --check --client-config <file>` reports `protected`, `exposed`, or `missing` after inspecting file and directory permissions. Only protected JSON files up to 256 KiB are parsed in memory; the CLI compares the known `mcpServers.threadpack` argument set against the selected project, paths and permissions. If the configured token environment key contains an embedded value, its SHA-256 digest is compared with the authenticated token used by the current check process; only a match boolean is reported. The result never includes config paths, command text, or token values. TOML and other formats remain permission-only. POSIX checks a canonicalized parent path, file owner/mode and full ancestor directory policy; Windows checks the file ACL and ancestor ACL policy. This is informational only: it does not repair permissions, verify which config an AI client actually loads, validate external identity or the command executable, or constrain the client's built-in filesystem tools.
+`threadpack mcp --check --client-config <file>` reports `protected`, `exposed`, or `missing` after inspecting file and directory permissions. Only protected files up to 256 KiB are parsed in memory; the CLI compares the known generated JSON `mcpServers.threadpack` or Codex TOML `[mcp_servers.threadpack]` argument set against the selected project, paths and permissions. If the configured token environment key contains an embedded value, its SHA-256 digest is compared with the authenticated token used by the current check process; only a match boolean is reported. The result never includes config paths, command text, or token values. TOML parsing is limited to the setup guide's single-line array subset; other syntax remains unsupported. POSIX checks a canonicalized parent path, file owner/mode and full ancestor directory policy; Windows checks the file ACL and ancestor ACL policy. This is informational only: it does not repair permissions, verify which config an AI client actually loads, validate external identity or the command executable, or constrain the client's built-in filesystem tools.
 
 The project-library setup guide now exposes this optional check in all five locales. It still distinguishes local argument/permission diagnostics from actual client connection and identity verification.
 

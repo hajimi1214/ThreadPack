@@ -15,7 +15,7 @@ export interface McpClientConfigExpectation {
 }
 
 export type McpClientConfigAssessment = {
-  format: 'json';
+  format: 'json' | 'toml';
   state: 'arguments-match' | 'arguments-mismatch' | 'invalid' | 'unsupported';
   commandPresent: boolean;
   embeddedToken: boolean;
@@ -112,4 +112,99 @@ export function assessJsonMcpClientConfig(content: string, expected: McpClientCo
   }
 
   return { format: 'json', state: 'arguments-match', commandPresent, embeddedToken, embeddedTokenMatchesCurrentProcess };
+}
+
+function stripTomlComment(line: string): string {
+  let quoted = false;
+  let escaped = false;
+  for (let index = 0; index < line.length; index++) {
+    const character = line[index];
+    if (quoted && escaped) { escaped = false; continue; }
+    if (quoted && character === '\\') { escaped = true; continue; }
+    if (character === '"') { quoted = !quoted; continue; }
+    if (!quoted && character === '#') return line.slice(0, index).trimEnd();
+  }
+  return line;
+}
+
+function parseTomlString(value: string): string | undefined {
+  if (!value.startsWith('"') || !value.endsWith('"')) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === 'string' ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function assessCodexTomlMcpClientConfig(content: string, expected: McpClientConfigExpectation): McpClientConfigAssessment {
+  let section = '';
+  let mainTableSeen = false;
+  let envTableSeen = false;
+  let command: string | undefined;
+  let args: string[] | undefined;
+  let enabled: boolean | undefined;
+  const env: Record<string, string> = Object.create(null) as Record<string, string>;
+
+  for (const rawLine of content.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const line = stripTomlComment(rawLine).trim();
+    if (!line) continue;
+    const table = line.match(/^\[([A-Za-z0-9_.-]+)\]$/);
+    if (table) {
+      section = table[1];
+      if (section === 'mcp_servers.threadpack') {
+        if (mainTableSeen) return { format: 'toml', state: 'invalid', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+        mainTableSeen = true;
+      } else if (section === 'mcp_servers.threadpack.env') {
+        if (envTableSeen) return { format: 'toml', state: 'invalid', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+        envTableSeen = true;
+      }
+      continue;
+    }
+    if (section !== 'mcp_servers.threadpack' && section !== 'mcp_servers.threadpack.env') continue;
+
+    const assignment = line.match(/^([A-Za-z0-9_-]+)\s*=\s*(.*?)\s*$/);
+    if (!assignment) return { format: 'toml', state: 'unsupported', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+    const [, key, value] = assignment;
+    if (section === 'mcp_servers.threadpack.env') {
+      const parsed = parseTomlString(value);
+      if (parsed === undefined || Object.hasOwn(env, key)) {
+        return { format: 'toml', state: 'invalid', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+      }
+      env[key] = parsed;
+      continue;
+    }
+
+    if (key === 'command' && command === undefined) {
+      command = parseTomlString(value);
+      if (command === undefined) return { format: 'toml', state: 'invalid', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+      continue;
+    }
+    if (key === 'args' && args === undefined) {
+      try {
+        const parsed: unknown = JSON.parse(value);
+        if (!Array.isArray(parsed) || parsed.some(argument => typeof argument !== 'string')) throw new Error();
+        args = parsed as string[];
+      } catch {
+        return { format: 'toml', state: 'unsupported', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+      }
+      continue;
+    }
+    if (key === 'enabled' && enabled === undefined && (value === 'true' || value === 'false')) {
+      enabled = value === 'true';
+      continue;
+    }
+    return { format: 'toml', state: 'unsupported', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+  }
+
+  if (!mainTableSeen) return { format: 'toml', state: 'unsupported', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+  if (enabled === false) return { format: 'toml', state: 'arguments-mismatch', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+  if (command === undefined || args === undefined) {
+    return { format: 'toml', state: 'invalid', commandPresent: Boolean(command), embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
+  }
+
+  const normalized = assessJsonMcpClientConfig(JSON.stringify({
+    mcpServers: { threadpack: { command, args, ...(envTableSeen ? { env } : {}) } },
+  }), expected);
+  return { ...normalized, format: 'toml' };
 }

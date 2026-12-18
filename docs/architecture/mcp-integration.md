@@ -26,7 +26,7 @@ MCP 候选更新通路写入单独 inbox，并由用户审核后才可能影响�
 
 MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能力写入授权、项目范围校验、凭据哈希存储、轮换/撤销、运行中撤销生效、客户端参数伪造拒绝和备份校验由 Node 测试覆盖，具体用例及汇总见 `tests/mcp.test.ts` 与阶段验收报告。Windows 本地测试已执行。Linux 部署及 WorkBuddy、Codex、Claude Code 的真实模型调用仍需独立验证。
 
-`threadpack mcp --check` 以只读方式验证备份、收件箱、项目范围和本地进程配置下可用的工具，并输出诊断 JSON 后退出。可选 `--client-config <file>` 检查文件/祖先权限；仅当 JSON 文件受保护且不超过 256 KiB 时，才在内存中比较已知 `mcpServers.threadpack` 参数与当前项目范围和权限设置。若配置包含当前 token 环境名的内嵌值，诊断还会以摘要比较它是否匹配本次已认证检查使用的令牌。输出只报告匹配状态、命令字段是否存在、是否嵌入令牌及其匹配布尔状态，不包含配置路径、命令文本或令牌值。TOML 和其他格式不解析。Windows 检查文件 ACL 与祖先目录 ACL；POSIX 检查文件所有者/权限及祖先目录所有者/可写权限。该检查不会修复权限，不核验 `command` 指向的可执行文件，不启动 MCP stdio 会话，不探测外部 AI 客户端，也不证明对端已连接或受 ThreadPack 权限约束。
+`threadpack mcp --check` 以只读方式验证备份、收件箱、项目范围和本地进程配置下可用的工具，并输出诊断 JSON 后退出。可选 `--client-config <file>` 检查文件/祖先权限；仅当文件受保护且不超过 256 KiB 时，才在内存中比较已知 JSON `mcpServers.threadpack` 或 Codex TOML `[mcp_servers.threadpack]` 参数与当前项目范围和权限设置。若配置包含当前 token 环境名的内嵌值，诊断还会以摘要比较它是否匹配本次已认证检查使用的令牌。输出只报告匹配状态、命令字段是否存在、是否嵌入令牌及其匹配布尔状态，不包含配置路径、命令文本或令牌值。仅解析生成器的单行 Codex TOML 数组子集，其他 TOML/格式报告为不支持。Windows 检查文件 ACL 与祖先目录 ACL；POSIX 检查文件所有者/权限及祖先目录所有者/可写权限。该检查不会修复权限，不核验 `command` 指向的可执行文件，不启动 MCP stdio 会话，不探测外部 AI 客户端，也不证明对端已连接或受 ThreadPack 权限约束。
 
 外部 AI 产品是否能配置 stdio、本地服务进程权限及模型自动调用工具取决于客户端版本和用户授权。仅有 MCP 服务可启动或协议工具可被测试不代表任意客户端真实支持或已完成接续。
 

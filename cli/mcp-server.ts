@@ -21,7 +21,7 @@ import {
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from './mcp-connection-log';
 import { authenticateMcpClient, inspectMcpClientConfigSecurity } from './mcp-client-registry';
 import type { AuthenticatedMcpClient } from './mcp-client-registry';
-import { assessJsonMcpClientConfig } from './mcp-client-config';
+import { assessCodexTomlMcpClientConfig, assessJsonMcpClientConfig } from './mcp-client-config';
 import type { McpClientConfigExpectation } from './mcp-client-config';
 
 const MAX_BACKUP_BYTES = MAX_SHARED_PROJECT_BACKUP_BYTES;
@@ -933,7 +933,7 @@ function mcpTools(policy: McpAccessPolicy) {
 
 async function inspectClientConfiguration(path: string, expected: McpClientConfigExpectation) {
   const result = {
-    state: 'missing' as 'protected' | 'exposed' | 'missing', format: 'unknown' as 'unknown' | 'json' | 'unsupported',
+    state: 'missing' as 'protected' | 'exposed' | 'missing', format: 'unknown' as 'unknown' | 'json' | 'toml' | 'unsupported',
     entryState: 'not-inspected' as 'not-inspected' | 'arguments-match' | 'arguments-mismatch' | 'invalid' | 'unsupported' | 'too-large' | 'unavailable',
     commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null as boolean | null, contentRead: false,
   };
@@ -948,7 +948,8 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
   const security = await inspectMcpClientConfigSecurity(target);
   result.state = security;
   if (security !== 'protected') return result;
-  if (!target.toLocaleLowerCase('en-US').endsWith('.json')) {
+  const extension = target.toLocaleLowerCase('en-US').slice(target.lastIndexOf('.'));
+  if (extension !== '.json' && extension !== '.toml') {
     result.format = 'unsupported';
     return result;
   }
@@ -961,7 +962,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
       return result;
     }
     if (before.size > MAX_MCP_CLIENT_CONFIG_BYTES) {
-      result.format = 'json';
+      result.format = extension === '.toml' ? 'toml' : 'json';
       result.entryState = 'too-large';
       return result;
     }
@@ -974,7 +975,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
       return result;
     }
     if (opened.size > MAX_MCP_CLIENT_CONFIG_BYTES) {
-      result.format = 'json';
+      result.format = extension === '.toml' ? 'toml' : 'json';
       result.entryState = 'too-large';
       return result;
     }
@@ -988,7 +989,7 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
     }
     result.contentRead = true;
     if (bytesRead > MAX_MCP_CLIENT_CONFIG_BYTES) {
-      result.format = 'json';
+      result.format = extension === '.toml' ? 'toml' : 'json';
       result.entryState = 'too-large';
       return result;
     }
@@ -1008,7 +1009,9 @@ async function inspectClientConfiguration(path: string, expected: McpClientConfi
       result.entryState = 'invalid';
       return result;
     }
-    const assessment = assessJsonMcpClientConfig(content, expected);
+    const assessment = extension === '.toml'
+      ? assessCodexTomlMcpClientConfig(content, expected)
+      : assessJsonMcpClientConfig(content, expected);
     result.format = assessment.format;
     result.entryState = assessment.state;
     result.commandPresent = assessment.commandPresent;
