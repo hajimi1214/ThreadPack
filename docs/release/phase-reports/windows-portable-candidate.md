@@ -22,11 +22,11 @@ The current D-drive-only installer package, including Install-ThreadPack.ps1/.cm
 - D:\ThreadPack-Windows-Candidate-20261218\release\ThreadPack-portable-v1.7.1-installer-integrity
 - D:\ThreadPack-Windows-Candidate-20261218\release\ThreadPack-portable-v1.7.1-installer-integrity.zip
 
-ZIP SHA-256: 31BEB917C4332E1DA6C7C533EC18080C511B6C3E2D58F95FCA3F1033C91A2D18. Manifest SHA-256: 7509367B7C39089DE12757BB25F5496E33367E06E7D9D746B1DBEA20B08DC78C.
+ZIP SHA-256: 3AA0CFECD033B826C331EF841A502C4799CB7F176F919FB1030961B2BBD878AD. Manifest SHA-256: 8CDA7BA152021BF8EBDA5676C26F80B175DC697964AB571D99BBC6895E2CEA92.
 
 The installer verifies manifest metadata, payload sizes and SHA-256 values, checksum-list membership, and launcher declarations before copying into a sibling staging directory and swapping the per-user installation. Upgrade refuses unknown files or linked entries; uninstall validates the install marker and package checksums and refuses unknown files, directories, or links. The previous installation is retained if cleanup after a successful replacement fails.
 
-Local smoke evidence (synthetic project only; all scratch files stayed under D:\ThreadPack-Windows-Candidate-20261218\temp\installer-smoke-20261219015221 and D:\ThreadPack-Windows-Candidate-20261218\temp\installer-final9-*):
+Local smoke evidence (synthetic project only; current package checks stayed under D:\ThreadPack-Windows-Candidate-20261218\temp\installer-final11-smoke):
 
 - PowerShell parser accepted both installer scripts.
 - ZIP extraction exposed all four installer/uninstaller scripts at its root and all 13 payload entries matched the manifest.
@@ -35,6 +35,7 @@ Local smoke evidence (synthetic project only; all scratch files stayed under D:\
 - A source package with a changed README was rejected before creating the target; a changed installed README blocked both uninstall and upgrade while preserving the isolated install.
 - A second install to the same D-drive destination passed the upgrade path; installer and uninstaller both rejected D:\ as a drive-root destination.
 - The CMD uninstall wrapper returns exit code 0, schedules cleanup outside the install directory, and removes the package directory after the wrapper exits; its unknown-file refusal returns nonzero and preserves the user file.
+- The latest ZIP CMD wrapper install → installed mcp --check → asynchronous uninstall smoke passed; the package directory and its temporary cleanup helper files were gone after cleanup.
 
 This is a per-user PowerShell installer flow packaged beside the portable app, not an MSI/MSIX, Electron desktop host, signed installer, or clean-machine acceptance. The MSI/desktop/authenticode and real WorkBuddy/Codex launch/identity/refresh/local-file acceptance gaps remain open.
 

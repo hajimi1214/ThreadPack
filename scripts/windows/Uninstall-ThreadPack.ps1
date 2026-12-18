@@ -104,20 +104,24 @@ if ((Test-Path -LiteralPath $programs -PathType Container) -and @(Get-ChildItem 
 if ($KeepUninstallLauncher) {
   $systemRoot = if ($env:SystemRoot) { $env:SystemRoot } else { 'C:\Windows' }
   $cmdPath = Join-Path $systemRoot 'System32\cmd.exe'
-  $cleanupDirectory = if ($env:TEMP) { $env:TEMP } else { [System.IO.Path]::GetTempPath() }
+  $cleanupDirectory = Split-Path -Parent $target
   $helperName = 'ThreadPack-uninstall-' + [guid]::NewGuid().ToString('N')
   $helperPath = Join-Path $cleanupDirectory ($helperName + '.cmd')
   $targetFilePath = Join-Path $cleanupDirectory ($helperName + '.txt')
   $newline = [Environment]::NewLine
-  [System.IO.File]::WriteAllText($targetFilePath, $target, [System.Text.Encoding]::Unicode)
+  [System.IO.File]::WriteAllText($targetFilePath, $target, [System.Text.UTF8Encoding]::new($false))
   $helper = '@echo off' + $newline +
     'setlocal DisableDelayedExpansion' + $newline +
+    'chcp 65001 >nul' + $newline +
     'for /f "usebackq delims=" %%T in ("%~dp0' + $helperName + '.txt") do set "THREADPACK_TARGET=%%T"' + $newline +
     'if not defined THREADPACK_TARGET exit /b 1' + $newline +
+    'set /a THREADPACK_ATTEMPTS=0' + $newline +
     'ping 127.0.0.1 -n 3 >nul' + $newline +
     ':retry' + $newline +
+    'set /a THREADPACK_ATTEMPTS+=1' + $newline +
     'rmdir /s /q "%THREADPACK_TARGET%" >nul 2>&1' + $newline +
     'if exist "%THREADPACK_TARGET%" (' + $newline +
+    '  if %THREADPACK_ATTEMPTS% GEQ 40 exit /b 1' + $newline +
     '  ping 127.0.0.1 -n 2 >nul' + $newline +
     '  goto retry' + $newline +
     ')' + $newline +
