@@ -109,6 +109,14 @@ The packaged setup script hash matches the candidate source. The exact ZIP insta
 
 Candidate package, build output, npm cache and current test artifacts were kept on `D:`. An earlier exploratory uninstall-wrapper run used the system TEMP default and left two 493-byte/160-byte helper files under `%LOCALAPPDATA%\Temp`; the command policy rejected cleanup, so these are explicitly not claimed removed. The package script checks the selected Node runtime version, verifies inputs before replacing outputs, stages beside the destination, and requires explicit `--force` to replace an existing candidate.
 
+## 2026-12-19 R-package: interrupted memory replacement recovery
+
+The R-package was built from candidate commit 422be2d43fa2ce48d610a6226f0c12f75709d8d4, including interrupted memory-replacement recovery and MCP probe permission-surface verification. Output directory: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-replacement-recovery; ZIP: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-replacement-recovery.zip. ZIP SHA-256: 473774bffefcdbf48970550aeb3293e4aa7b3b0d527962b73beab153e9b87152; manifest SHA-256: fd2f736e145554c00e80a9ea5333efcb05747790b981171c15a3563bb7df2539.
+
+- npm run build passed. All 18 manifest payload hashes and sizes match; the ZIP has 20 entries and its payload hashes match the staged directory.
+- The exact package installs to an isolated D-drive directory with shortcuts disabled, reports CLI 1.7.1, exposes both MCP probe permission flags, and reports desktop mode app with a detected browser. The uninstaller removes the isolated install directory.
+- The browser window was not opened. Real WorkBuddy/Codex configuration loading, identity and task continuation remain unverified; this remains a candidate package, not an authorized release.
+
 ## Remaining acceptance
 
 The candidate now includes a D-drive-tested per-user PowerShell installer/uninstaller and a DPAPI-protected MCP client bootstrap, but remains a portable CLI plus offline Web app, not MSI/MSIX or an Electron desktop client. Start Menu shortcut creation, Authenticode signature, clean-machine install, and end-user acceptance remain unverified. The bundled Node.js origin/signature was not independently verified in this checkpoint. WorkBuddy/Codex real-client launch, account identity, shared-memory refresh, and the WorkBuddy local-file access P1 remain open. This artifact is a candidate only; owner authorization is still required before distribution or formal release. The n-package smoke validates the current source changes on this candidate branch; it does not constitute MSI/MSIX, signed, clean-machine, or real external-client acceptance.
