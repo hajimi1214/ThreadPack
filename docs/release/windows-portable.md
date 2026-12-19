@@ -19,6 +19,16 @@ The package also includes the per-user PowerShell flow at the ZIP root: `Install
 
 The installer validates the portable manifest and SHA-256 list, stages a replacement, and refuses to overwrite unknown files. The uninstaller validates the install marker and package files and refuses to delete an install that contains user-added content. The CMD uninstaller returns after scheduling cleanup outside the install directory, so the directory disappears shortly after the command exits. This is a per-user PowerShell installer candidate, not an MSI/MSIX or signed desktop release.
 
+## Nonstandard Chromium installation
+
+If Edge, Chrome, Brave, Vivaldi or Chromium is installed outside the standard Windows locations, pass its executable to the desktop launcher to keep the app in its protected profile instead of using the unisolated system default browser:
+
+```powershell
+.\Launch-ThreadPack-Desktop.cmd -ChromiumPath 'D:\Apps\Browser\chrome.exe' -DataDirectory 'D:\ThreadPackData'
+```
+
+The launcher requires an existing regular executable and rejects symbolic links. Firefox is detected separately and uses its own protected profile.
+
 ## Authenticated MCP client bootstrap
 
 From the installed or extracted portable directory, run Setup-ThreadPack-McpClient.cmd once to issue a project-scoped client credential and print a token-free JSON configuration snippet. Supply the exact local project backup and project ID; optional inbox and connection-log paths are passed explicitly. By default the client is read-only. Candidate-update and task-coordination permissions require explicit switches. For Codex, select TOML output. The default credential directory is `%USERPROFILE%\.threadpack-mcp\portable`; an existing client ID is not overwritten, so revoke it before re-issuing or choose another ID.

@@ -134,6 +134,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 桌面启动器会为 Edge、Chrome、Brave、Vivaldi、Chromium 和 Firefox 隔离配置数据。Firefox 使用单独的受保护配置打开离线应用，但不支持 Chromium 实时文件共享。若系统只能使用未支持的默认浏览器，Windows 回退方式无法保证配置隔离。
 
+若 Chromium 浏览器安装在非标准目录，可显式指定程序路径：`D:\Apps\ThreadPack\Launch-ThreadPack-Desktop.cmd -ChromiumPath 'D:\Apps\Browser\chrome.exe' -DataDirectory 'D:\ThreadPackData'`。
+
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
 ```

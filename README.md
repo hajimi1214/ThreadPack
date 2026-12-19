@@ -132,6 +132,8 @@ When installed to D:\Apps\ThreadPack, the isolated browser profile and project d
 
 The desktop launcher isolates data for Edge, Chrome, Brave, Vivaldi, Chromium, and Firefox. Firefox opens the offline app with a separate protected profile but does not support Chromium live-file sharing. If only an unsupported default browser is available, Windows fallback cannot guarantee profile isolation.
 
+For a Chromium browser in a nonstandard location, pass its executable explicitly: `D:\Apps\ThreadPack\Launch-ThreadPack-Desktop.cmd -ChromiumPath 'D:\Apps\Browser\chrome.exe' -DataDirectory 'D:\ThreadPackData'`.
+
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
 ```

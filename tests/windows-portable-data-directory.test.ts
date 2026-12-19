@@ -101,6 +101,15 @@ test('Windows portable install keeps its protected browser data directory throug
       },
     });
     assert.deepEqual(JSON.parse(braveCheck.trim()), { mode: 'app', webEntry: 'ThreadPack-1.7.1.html', browserDetected: true, isolatedProfileSupported: true });
+    const explicitChromiumCheck = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+      '-File', join(installDirectory, 'Launch-ThreadPack-Desktop.ps1'), '-Check', '-ChromiumPath', fakeBravePath], {
+      encoding: 'utf8', windowsHide: true, env: environment,
+    });
+    assert.deepEqual(JSON.parse(explicitChromiumCheck.trim()), { mode: 'app', webEntry: 'ThreadPack-1.7.1.html', browserDetected: true, isolatedProfileSupported: true });
+    assert.throws(() => execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+      '-File', join(installDirectory, 'Launch-ThreadPack-Desktop.ps1'), '-Check', '-ChromiumPath', join(root, 'missing-browser.exe')], {
+      encoding: 'utf8', windowsHide: true, env: environment,
+    }));
     await rm(fakeBravePath);
     const firefoxCheck = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
       Buffer.from(firefoxCheckScript, 'utf16le').toString('base64')], {

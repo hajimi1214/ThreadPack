@@ -2,7 +2,8 @@
 param(
   [switch]$Check,
   [switch]$InitializeProfile,
-  [string]$DataDirectory
+  [string]$DataDirectory,
+  [string]$ChromiumPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -99,6 +100,12 @@ function Initialize-ThreadPackBrowserProfile {
 
 try {
   if ($Check -and $InitializeProfile) { throw 'Choose either -Check or -InitializeProfile.' }
+  if ($ChromiumPath) {
+    $ChromiumPath = [System.IO.Path]::GetFullPath($ChromiumPath)
+    if (-not (Test-Path -LiteralPath $ChromiumPath -PathType Leaf)) { throw 'The selected Chromium executable does not exist.' }
+    $selectedBrowser = Get-Item -LiteralPath $ChromiumPath -Force
+    if (($selectedBrowser.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'The selected Chromium executable cannot be a symbolic link.' }
+  }
   $packageRoot = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\', '/')
   $manifestPath = Join-Path $packageRoot 'PORTABLE-MANIFEST.json'
   $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -143,23 +150,28 @@ try {
     $browserCandidates += Join-Path $basePath 'Chromium\Application\chrome.exe'
     $firefoxCandidates += Join-Path $basePath 'Mozilla Firefox\firefox.exe'
   }
-  foreach ($candidate in $browserCandidates) {
-    if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'chromium'; break }
-  }
-  if (-not $browserPath) {
-    foreach ($name in @('msedge.exe', 'chrome.exe', 'google-chrome.exe', 'brave.exe', 'vivaldi.exe', 'chromium.exe')) {
-      $command = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($command) { $browserPath = $command.Source; $browserKind = 'chromium'; break }
+  if ($ChromiumPath) {
+    $browserPath = $ChromiumPath
+    $browserKind = 'chromium'
+  } else {
+    foreach ($candidate in $browserCandidates) {
+      if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'chromium'; break }
     }
-  }
-  if (-not $browserPath) {
-    foreach ($candidate in $firefoxCandidates) {
-      if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'firefox'; break }
+    if (-not $browserPath) {
+      foreach ($name in @('msedge.exe', 'chrome.exe', 'google-chrome.exe', 'brave.exe', 'vivaldi.exe', 'chromium.exe')) {
+        $command = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($command) { $browserPath = $command.Source; $browserKind = 'chromium'; break }
+      }
     }
-  }
-  if (-not $browserPath) {
-    $command = Get-Command -Name 'firefox.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($command) { $browserPath = $command.Source; $browserKind = 'firefox' }
+    if (-not $browserPath) {
+      foreach ($candidate in $firefoxCandidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'firefox'; break }
+      }
+    }
+    if (-not $browserPath) {
+      $command = Get-Command -Name 'firefox.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($command) { $browserPath = $command.Source; $browserKind = 'firefox' }
+    }
   }
   $mode = if ($browserKind -eq 'chromium') { 'app' } elseif ($browserKind -eq 'firefox') { 'firefox' } else { 'default-browser' }
   if ($Check) {
