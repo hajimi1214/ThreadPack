@@ -10,6 +10,7 @@ import {
   incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED,
 } from '../../src/projects/backup-format';
 import { setupLocalProjectTrust } from './helpers/project-trust';
+import { acceptProjectUpdate } from './helpers/project-update-review';
 
 interface BackupRecord {
   type: string;
@@ -206,6 +207,7 @@ test('project changes update one authorized shared file and survive a reload', a
 
   const fact = dialog.locator('.memory-fact').filter({ hasText: 'The latest confirmed facts are shared automatically.' });
   await fact.getByRole('button', { name: 'Reject', exact: true }).click();
+  await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
   await expect(fact).toContainText('Rejected');
   await expect.poll(async () => {
     try {
@@ -290,7 +292,7 @@ test('project changes update one authorized shared file and survive a reload', a
   const acceptedStatement = 'Releases require explicit user approval.';
   const acceptedProposalRow = restored.locator('.project-update-item').filter({ hasText: acceptedStatement });
   await expect(acceptedProposalRow).toContainText(acceptedStatement);
-  await acceptedProposalRow.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await acceptProjectUpdate(acceptedProposalRow);
   await expect(restored.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toHaveCount(0);
   await expect(restored.locator('.memory-fact').filter({ hasText: acceptedStatement })).toContainText('Confirmed by user');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
@@ -369,7 +371,7 @@ test('project changes update one authorized shared file and survive a reload', a
   const conflictingMemoryFact = restored.locator('.memory-fact:has(> p:text-is("Releases may be published automatically."))');
   const secondProposal = restored.locator('.project-update-item').filter({ hasText: conflictingStatement });
   await expect(secondProposal).toContainText(conflictingStatement, { timeout: 30_000 });
-  await secondProposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await acceptProjectUpdate(secondProposal);
   await expect(restored.locator('.memory-conflict-banner')).toBeVisible();
   await expect(acceptedMemoryFact).toContainText('Needs review');
   await expect(restored.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });

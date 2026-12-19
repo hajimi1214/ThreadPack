@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { issueMcpClient } from '../../cli/mcp-client-registry';
 import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
+import { acceptProjectUpdate } from './helpers/project-update-review';
 
 interface BackupRecord {
   type: string;
@@ -196,7 +197,7 @@ test('accepting an imported inbox fact refreshes the live backup for an independ
   expect(pendingContext.result?.structuredContent?.localClientPrincipalAuthenticated).toBe(true);
   expect(pendingContext.result?.structuredContent?.localClientPrincipalId).toBe(clientId);
 
-  await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await acceptProjectUpdate(candidate);
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toBeVisible();
   let acceptedSharedText = '';
   await expect.poll(async () => {

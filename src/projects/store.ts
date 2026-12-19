@@ -2303,7 +2303,11 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
   return updated;
 }
 
-export async function createProjectMemoryFact(projectId: string, input: ProjectMemoryInput): Promise<ProjectMemoryFact> {
+export async function createProjectMemoryFact(projectId: string, input: ProjectMemoryInput, decisionNote?: string): Promise<ProjectMemoryFact> {
+  const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
+  if (normalizedDecisionNote && input.status !== 'confirmed') {
+    throw new Error('Decision notes are only supported when confirming a project memory fact.');
+  }
   if (input.status === 'confirmed') await ensureProjectTrustReady(projectId);
   const beforeFacts = await listProjectMemory(projectId);
   const fact = await createProjectMemoryFactInternal(projectId, input);
@@ -2334,11 +2338,11 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
     && (fact.status === 'needs-review' || fact.status === 'confirmed') && !input.supersedes) {
     const current = (await listProjectMemory(projectId)).find(item => item.id === fact.id);
     if (!current) throw new Error('The project fact disappeared before its confirmation was signed.');
-    return recordFactConfirmation(projectId, current);
+    return recordFactConfirmation(projectId, current, normalizedDecisionNote);
   }
   if (input.status === 'confirmed' && input.supersedes && fact.status === 'needs-review' && !fact.conflictsWith.length) {
     const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes);
-    return recordFactConfirmation(projectId, replacement);
+    return recordFactConfirmation(projectId, replacement, normalizedDecisionNote);
   }
   return (await listProjectMemory(projectId)).find(item => item.id === fact.id) ?? fact;
 }
@@ -2933,8 +2937,14 @@ export async function reconnectSharedProjectInbox(projectId: string): Promise<Pr
   return importSharedProjectUpdates(projectId);
 }
 
-export async function reviewProjectUpdateProposal(projectId: string, proposalId: string, decision: 'accepted' | 'rejected'): Promise<MemoryStatus | undefined> {
+export async function reviewProjectUpdateProposal(
+  projectId: string, proposalId: string, decision: 'accepted' | 'rejected', decisionNote?: string,
+): Promise<MemoryStatus | undefined> {
   await expireProjectMemoryFacts(projectId);
+  const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
+  if (normalizedDecisionNote && decision !== 'accepted') {
+    throw new Error('Decision notes are only supported when accepting a project update.');
+  }
   const now = Date.now();
   const proposal = await withTransaction(['updates'], 'readwrite', async transaction => {
     const updates = transaction.objectStore('updates');
@@ -2957,7 +2967,7 @@ export async function reviewProjectUpdateProposal(projectId: string, proposalId:
         evidence: [{ kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
           sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
           proposalId: proposal.id, quote: proposal.evidenceQuote }],
-      });
+      }, normalizedDecisionNote);
       acceptedFactStatus = acceptedFact.status;
       acceptedFactId = acceptedFact.id;
       await withTransaction(['updates'], 'readwrite', async transaction => {

@@ -117,3 +117,11 @@ Explicitly confirming a project fact can now include an optional decision reason
 - Full suites, Firefox/WebKit, other reason-bearing backup paths and overall Stage 2 acceptance were not rerun or established.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Signed reason for accepting MCP candidates — 2026-12-19
+
+Explicitly accepting an imported MCP/WorkBuddy candidate now offers the same optional bounded decision reason. The accepted user fact stores it in the signed confirmation event and status history; the source-client claim itself remains untrusted until the human review action. If the review's final status transaction and immediate recovery both abort after the fact was committed, stale-review recovery resolves the candidate from that signed fact and preserves its reason.
+
+- Synthetic Chromium JSONL import → pending review → reasoned acceptance → signed backup event passes **1/1**, including double-abort recovery.
+- Windows TypeScript check passes; Chromium integration tests for MCP refresh/task coordination could not pass the workstation's D-drive ancestor ACL gate and remain **NOT VERIFIED** here.
+- Real WorkBuddy/Codex identity, authorization and continuation remain open. Stage 2 remains **CONDITIONAL PASS**; Stage 6 remains **IN PROGRESS**.

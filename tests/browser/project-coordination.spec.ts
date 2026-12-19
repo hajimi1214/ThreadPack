@@ -10,6 +10,7 @@ import {
 } from '../../src/projects/backup-format';
 import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
+import { acceptProjectUpdate } from './helpers/project-update-review';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -259,7 +260,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(evidenceReference).toHaveCount(1);
   await expect(evidenceQuote).toHaveCount(1);
   await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
-  await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await acceptProjectUpdate(candidate);
   await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
   await expect(originalFact).toContainText('Needs review');

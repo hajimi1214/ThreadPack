@@ -83,6 +83,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
+  const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
+  const [proposalAcceptanceReason, setProposalAcceptanceReason] = useState('');
   const [editingProposalId, setEditingProposalId] = useState('');
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
   const [editingProposalStatement, setEditingProposalStatement] = useState('');
@@ -394,16 +396,28 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   function reviewProposal(proposal: ProjectUpdateProposal, decision: 'accepted' | 'rejected') {
     if (!selectedProject) return;
+    if (decision === 'accepted' && confirmProposalAcceptanceId !== proposal.id) {
+      setConfirmProposalAcceptanceId(proposal.id);
+      setProposalAcceptanceReason('');
+      return;
+    }
     void run('proposal-review', async () => {
+      let completed = false;
       try {
-        const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision);
+        const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision,
+          decision === 'accepted' ? proposalAcceptanceReason : undefined);
         setTaskClaims(await listProjectTaskClaims(selectedProject.id));
         await refreshProjectMetadata(selectedProject.id);
         notify(decision === 'accepted'
           ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
           : t.projectUpdateRejected);
+        completed = true;
       } finally {
         setProposals(await listProjectUpdateProposals(selectedProject.id));
+        if (completed && decision === 'accepted') {
+          setConfirmProposalAcceptanceId('');
+          setProposalAcceptanceReason('');
+        }
       }
     });
   }
@@ -899,10 +913,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               </>}
             </div>
             <div>
-              {proposal.status === 'reviewing' ? <small role="status">{t.projectUpdateReviewStarted}</small> : <>
-              <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
-              <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
-              <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
+              {proposal.status === 'reviewing' ? <small role="status">{t.projectUpdateReviewStarted}</small> : confirmProposalAcceptanceId === proposal.id ? <div className="project-update-accept-confirmation">
+                <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={proposalAcceptanceReason}
+                  onChange={event => setProposalAcceptanceReason(event.target.value)} /></label>
+                <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
+                <button className="text-button" disabled={!!busy} onClick={() => { setConfirmProposalAcceptanceId(''); setProposalAcceptanceReason(''); }}>{t.cancel}</button>
+              </div> : <>
+                <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
+                <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
+                <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
               </>}
             </div>
           </article>)}

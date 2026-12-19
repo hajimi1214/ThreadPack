@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { setupLocalProjectTrust } from './helpers/project-trust';
+import { acceptProjectUpdate } from './helpers/project-update-review';
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page }) => {
   const marker = 'WORKBUDDY_INBOX_FILE_IMPORT_SOURCE_MARKER';
@@ -75,7 +76,8 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   await expect(candidate).toContainText(proposal.statement);
   await expect(candidate).toContainText('WorkBuddy');
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toHaveCount(0);
-  await candidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const acceptanceReason = 'The owner confirmed this policy in the release review.';
+  await acceptProjectUpdate(candidate, acceptanceReason);
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toBeVisible();
 
   const confirmedBackupDownload = page.waitForEvent('download');
@@ -83,11 +85,15 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   const confirmedBackupPath = await (await confirmedBackupDownload).path();
   expect(confirmedBackupPath).toBeTruthy();
   const confirmedRecords = (await readFile(confirmedBackupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
-    .map(line => JSON.parse(line) as { type: string; data?: { status?: string; statement?: string; acceptedFactId?: string } });
+    .map(line => JSON.parse(line) as { type: string; data?: { id?: string; status?: string; statement?: string; acceptedFactId?: string; event?: { eventType?: string; subjectId?: string; details?: { decisionNote?: string } } } });
   expect(confirmedRecords.some(record => record.type === 'update' && record.data?.statement === proposal.statement
     && record.data.status === 'accepted' && !!record.data.acceptedFactId)).toBe(true);
   expect(confirmedRecords.some(record => record.type === 'memory' && record.data?.statement === proposal.statement
     && record.data.status === 'confirmed')).toBe(true);
+  const acceptedFact = confirmedRecords.find(record => record.type === 'memory' && record.data?.statement === proposal.statement)?.data;
+  const acceptedEvent = confirmedRecords.find(record => record.type === 'trust_event' && record.data?.event?.eventType === 'claim.confirmed'
+    && record.data.event.subjectId === acceptedFact?.id)?.data?.event;
+  expect(acceptedEvent?.details?.decisionNote).toBe(acceptanceReason);
 
   const recoveryKey = 'workbuddy-file-review:double-failure-recovery';
   const recoveryProposal = {
@@ -119,7 +125,7 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
       return request;
     };
   });
-  await recoveryCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await acceptProjectUpdate(recoveryCandidate, 'The verified work was accepted after retry.');
   await expect(library.getByRole('alert')).toContainText('Recovery also failed');
   expect(await page.evaluate(() => (window as Window & { __reviewRecoveryFailures?: number }).__reviewRecoveryFailures)).toBe(2);
   await expect(recoveryCandidate).toContainText('Review started');
@@ -128,7 +134,12 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     testWindow.__threadpackTestNow! += 10 * 60_000;
   });
   await expect(recoveryCandidate).toContainText('accepted', { timeout: 15_000 });
-  await expect(library.locator('.memory-fact.confirmed').filter({ hasText: recoveryProposal.statement })).toHaveCount(1);
+  const recoveredFact = library.locator('.memory-fact.confirmed').filter({ hasText: recoveryProposal.statement });
+  await expect(recoveredFact).toHaveCount(1);
+  const recoveredReason = recoveredFact.locator('.memory-status-history');
+  await recoveredReason.locator('summary').click();
+  await expect(recoveredReason).toContainText('Decision reason: The verified work was accepted after retry.');
+  await expect(recoveredReason).toContainText('Decision reason authenticated by this local project key');
 
   const forgedProposal = {
     ...proposal,
