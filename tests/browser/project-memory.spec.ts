@@ -1505,7 +1505,7 @@ test('superseded facts retain signed history and can only return through an expl
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
   await saveCurrentSession(dialog);
-  await setupLocalProjectTrust(page, dialog);
+  const recoveryBundle = await setupLocalProjectTrust(page, dialog);
 
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   let form = dialog.locator('.memory-form');
@@ -1569,6 +1569,35 @@ test('superseded facts retain signed history and can only return through an expl
   const confirmation = snapshot.events.find(event => event.id === replacementConfirmation?.trustEventId);
   expect(confirmation?.details?.decisionNote).toBe(replacementDecisionNote);
   expect(reconsiderRecord?.status).toBe('needs-review');
+
+  const restoredPage = await page.context().browser()!.newPage();
+  try {
+    await restoredPage.goto(new URL(page.url()).origin);
+    const restoredDialog = await openProjectMemory(restoredPage);
+    await restoreBackup(restoredPage, restoredDialog, 'supersession-rationale-backup.jsonl', await readFile(backupPath!, 'utf8'));
+    await expect(restoredDialog.locator('.project-list-item')).toHaveCount(2);
+    const importedProjectId = (await readProjectTrustStates(restoredPage))
+      .find(state => state.trustStatus === 'untrusted-import')?.projectId;
+    expect(importedProjectId).toBeTruthy();
+    await restoredDialog.locator('.project-list-item[data-project-id="' + importedProjectId + '"]').click();
+    const importedFact = restoredDialog.locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' });
+    const importedTimeline = importedFact.locator('.memory-status-history');
+    await importedTimeline.locator('summary').click();
+    await expect(importedTimeline).toContainText('Decision reason: ' + replacementDecisionNote);
+    await expect(importedTimeline).toContainText('Decision reason is not authenticated on this device');
+
+    const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    await expect(importedTimeline).toContainText('Decision reason authenticated by this local project key');
+  } finally {
+    await restoredPage.close();
+  }
 });
 
 test('an aborted confirmation transaction leaves its candidate in review without advancing the trust chain', async ({ page }) => {

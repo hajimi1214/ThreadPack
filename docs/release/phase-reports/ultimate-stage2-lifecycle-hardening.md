@@ -139,7 +139,7 @@ Stage 2 remains **CONDITIONAL PASS**.
 
 When a user explicitly replaces an authenticated confirmed fact, the replacement form now accepts the existing bounded decision reason. The same reason is included in the old fact's signed confirmation-revocation event and superseded status-history entry, and the replacement confirmation event; this records the user's transition decision without claiming the new statement is true.
 
-- Focused Chromium replacement and backup-export regression passes **1/1**, checking the localized input, rendered authenticated history, signed event detail and exported status history.
-- Windows TypeScript check passes. Full suites, backup import/re-trust for replacement reasons and other browsers were not rerun.
+- Focused Chromium replacement/export/import/re-trust regression passes **1/1**, checking the signed supersession and replacement-confirmation events, status-history reason, untrusted labeling after import, and authenticated labeling after matching-key re-trust.
+- Windows TypeScript check passes. Full suites and other browsers were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**.
