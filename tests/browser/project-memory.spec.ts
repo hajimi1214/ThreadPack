@@ -70,6 +70,14 @@ async function confirmFactRevocation(fact: Locator, decisionNote?: string) {
   await confirmation.getByRole('button', { name: 'Confirm revocation', exact: true }).click();
 }
 
+async function markFactForReview(fact: Locator, prompt: string, decisionNote?: string) {
+  await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Mark for review', exact: true }).click();
+  const confirmation = fact.locator('.memory-fact-review-confirmation');
+  await expect(confirmation.getByText(prompt, { exact: true })).toBeVisible();
+  if (decisionNote) await confirmation.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(decisionNote);
+  await confirmation.getByRole('button', { name: 'Confirm review request', exact: true }).click();
+}
+
 async function expectReadableTextContrast(locator: Locator) {
   const result = await locator.evaluate(element => {
     const textElements = [element, ...Array.from(element.querySelectorAll('*'))].filter(candidate =>
@@ -390,6 +398,76 @@ async function readProjectTrustStates(page: Page) {
     return states;
   });
 }
+
+test('marking a confirmed fact for review signs its decision reason', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'The deployment runtime must remain local.';
+  const confirmed = await addConfirmedUserFact(dialog, 'Deployment runtime', statement);
+  const decisionNote = 'The deployment boundary changed and needs a fresh review.';
+  await markFactForReview(confirmed, 'Mark this fact for review? Its current confirmation will be revoked; the fact will remain in project history.', decisionNote);
+  const needsReview = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(needsReview).toContainText('Confirmation was revoked');
+  const historyDetails = needsReview.locator('.memory-status-history');
+  await historyDetails.locator('summary').click();
+  await expect(historyDetails).toContainText('Decision reason: ' + decisionNote);
+  await expect(historyDetails).toContainText('Decision reason authenticated by this local project key');
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const saved = snapshot.facts.find(record => record.statement === statement)!;
+  const history = saved.statusHistory as { status: string; decisionNote?: string; trustEventId?: string }[];
+  expect(history.at(-1)).toMatchObject({ status: 'needs-review', decisionNote, trustEventId: expect.any(String) });
+  const signedDecision = snapshot.events.find(event => event.id === history.at(-1)?.trustEventId);
+  expect(signedDecision?.eventType).toBe('claim.confirmation-revoked');
+  expect(signedDecision?.details?.decisionNote).toBe(decisionNote);
+});
+
+test('marking an AI proposal for review keeps its decision reason explicitly unverified', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await importConversation(page, 'proposal-review-reason.json', 'Review this draft before it guides a deployment decision.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await page.route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      evidenceMessages: { sessionId: string; version: number; messageId: string; content: string }[];
+    };
+    const source = payload.evidenceMessages[0]!;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+      category: 'constraint', topic: 'Deployment review', statement: 'A deployment draft needs human review.', status: 'confirmed',
+      evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: 'Review this draft before it guides a deployment decision.' }],
+    }] }) } }] } });
+  });
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-fixture-only');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  const proposal = dialog.locator('.memory-fact.proposed').filter({ hasText: 'A deployment draft needs human review.' });
+  await expect(proposal).toContainText('AI proposal · not confirmed');
+  const decisionNote = 'Evidence is incomplete; wait for a human check.';
+  await markFactForReview(proposal, 'Mark this fact for review? It will remain in project history.', decisionNote);
+  const needsReview = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'A deployment draft needs human review.' });
+  const historyDetails = needsReview.locator('.memory-status-history');
+  await historyDetails.locator('summary').click();
+  await expect(historyDetails).toContainText('Decision reason: ' + decisionNote);
+  await expect(historyDetails).toContainText('Decision reason is not authenticated on this device');
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const saved = snapshot.facts.find(record => record.statement === 'A deployment draft needs human review.')!;
+  const history = saved.statusHistory as { status: string; decisionNote?: string; trustEventId?: string }[];
+  expect(history.at(-1)).toMatchObject({ status: 'needs-review', decisionNote });
+  expect(history.at(-1)?.trustEventId).toBeUndefined();
+});
 
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);

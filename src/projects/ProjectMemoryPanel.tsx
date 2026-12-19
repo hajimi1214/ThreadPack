@@ -104,7 +104,8 @@ function memoryStatusEventTrust(change: MemoryStatusChange,
   const event = trust.events.find(candidate => candidate.id === change.trustEventId);
   const authenticated = !!trust.trusted && !!trust.verification?.verifiedEventIds.includes(change.trustEventId)
     && !!event && event.eventHash === change.trustEventHash && event.actorKeyId === change.trustKeyId
-    && event.subjectId === factId && event.details?.toStatus === change.status;
+    && event.subjectId === factId && event.details?.toStatus === change.status
+    && event.details?.decisionNote === change.decisionNote;
   return authenticated ? t.memoryStatusHistorySignedEvent : t.memoryStatusHistoryUnverifiedEvent;
 }
 
@@ -167,8 +168,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [confirmRevokeKeyId, setConfirmRevokeKeyId] = useState('');
   const [confirmRejectFactId, setConfirmRejectFactId] = useState('');
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
+  const [confirmReviewFactId, setConfirmReviewFactId] = useState('');
   const [rejectDecisionNote, setRejectDecisionNote] = useState('');
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
+  const [reviewDecisionNote, setReviewDecisionNote] = useState('');
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
@@ -340,6 +343,32 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setRevokeDecisionNote('');
   }
 
+  function requestFactReview(fact: ProjectMemoryFact) {
+    setReviewDecisionNote('');
+    setConfirmReviewFactId(fact.id);
+  }
+
+  async function confirmFactReview(fact: ProjectMemoryFact) {
+    if (await reviewFact(fact, 'needs-review', reviewDecisionNote)) {
+      setConfirmReviewFactId('');
+      setReviewDecisionNote('');
+    }
+  }
+
+  function factReviewAction(fact: ProjectMemoryFact) {
+    if (confirmReviewFactId !== fact.id) {
+      return <button className="text-button" disabled={!!working} onClick={() => requestFactReview(fact)}>{t.memoryMarkReview}</button>;
+    }
+    return <div className="memory-fact-review-confirmation">
+      <p>{fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated' ? t.memoryMarkReviewConfirmedPrompt : t.memoryMarkReviewPrompt}</p>
+      <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={reviewDecisionNote} onChange={event => setReviewDecisionNote(event.target.value)} /></label>
+      <div>
+        <button className="text-button" disabled={!!working} onClick={() => void confirmFactReview(fact)}>{t.memoryMarkReviewConfirm}</button>
+        <button className="text-button" disabled={!!working} onClick={() => { setConfirmReviewFactId(''); setReviewDecisionNote(''); }}>{t.cancel}</button>
+      </div>
+    </div>;
+  }
+
   async function loadRecoveryFile(file?: File) {
     if (!file) { setRecoveryImport(null); return; }
     try {
@@ -451,7 +480,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
-  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string) {
+  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string): Promise<boolean> {
     setWorking(fact.id); setError('');
     try {
       await updateProjectMemoryStatus(project.id, fact.id, status, decisionNote);
@@ -460,7 +489,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await onChanged();
       notify(status === 'confirmed' ? t.memoryFactConfirmed : status === 'rejected' ? t.memoryFactRejected
         : status === 'revoked' ? t.memoryStatusRevoked : t.memoryFactNeedsReview);
-    } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
+      return true;
+    } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); return false; }
     finally { setWorking(''); }
   }
 
@@ -747,7 +777,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
               <span className={`memory-status ${change.status}`}>{memoryStatusLabel(change.status, t)}</span>
               {projectedExpiry && <small>{t.memoryStatusHistoryProjectedExpiry}</small>}
               {eventTrust && <small>{eventTrust}</small>}
-              {change.decisionNote && <small>{t.memoryDecisionNote}: {change.decisionNote} · {eventTrust === t.memoryStatusHistorySignedEvent && fact.lifecycleTrust === 'authenticated' ? t.memoryDecisionNoteSigned : t.memoryDecisionNoteUnverified}</small>}
+              {change.decisionNote && <small>{t.memoryDecisionNote}: {change.decisionNote} · {eventTrust === t.memoryStatusHistorySignedEvent ? t.memoryDecisionNoteSigned : t.memoryDecisionNoteUnverified}</small>}
             </div>
             <time dateTime={time.dateTime}>{time.label}</time>
           </li>;
@@ -780,7 +810,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {!!evidence.relationHistory?.length && evidence.relationBasis !== 'user_attestation' && <small>{t.memoryRelationHistoryUntrusted}</small>}
       </div>)}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <div className="memory-fact-actions">
-        <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>
+        {factReviewAction(fact)}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
@@ -793,7 +823,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRevokeDecisionNote(''); setConfirmRevokeFactId(fact.id); }}>{t.memoryRevokeFact}</button>)}
         <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
-        {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
+        {fact.status !== 'needs-review' && factReviewAction(fact)}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>
           <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={rejectDecisionNote} onChange={event => setRejectDecisionNote(event.target.value)} /></label>

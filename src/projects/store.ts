@@ -1528,6 +1528,7 @@ async function factConfirmationTrust(fact: ProjectMemoryFact, trust: ProjectTrus
         || (revocation.details?.lifecycleRevision as number) > (fact.revision ?? 1)
         || revocation.details?.lifecycleProjectId !== (fact.lifecycleProjectId ?? fact.projectId)
         || revocationHistory.trustEventHash !== revocation.eventHash
+        || revocation.details?.decisionNote !== revocationHistory.decisionNote
         || revocationHistory.trustKeyId !== revocation.actorKeyId)) return 'invalid';
     return 'revoked';
   }
@@ -2387,8 +2388,8 @@ export async function updateProjectMemoryStatus(
   projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string,
 ): Promise<ProjectMemoryFact> {
   const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
-  if (normalizedDecisionNote && status !== 'rejected' && status !== 'revoked') {
-    throw new Error('Decision notes are only supported for rejected or revoked memory facts.');
+  if (normalizedDecisionNote && status !== 'needs-review' && status !== 'rejected' && status !== 'revoked') {
+    throw new Error('Decision notes are only supported for review, rejected or revoked memory facts.');
   }
   await expireProjectMemoryFacts(projectId);
   const before = await withTransaction(['memory'], 'readonly', async transaction =>

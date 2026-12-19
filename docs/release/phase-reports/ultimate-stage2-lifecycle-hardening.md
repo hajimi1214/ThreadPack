@@ -87,3 +87,13 @@ Existing lifecycle events without a decision reason remain valid. The reason doe
 - Reason-bearing backup restore, full Node/browser suites and Firefox/WebKit were not rerun for this follow-up.
 
 Stage 2 remains **CONDITIONAL PASS**. This slice adds audit context to explicit user lifecycle decisions; platform and sustained-contention verification limits remain open.
+
+### Mark-for-review rationale extension
+
+The same optional reason is now available when a user marks an active fact for review. If the fact has an authenticated confirmation, its confirmation-revocation event binds the note and status-history entry in the existing atomic transition. For an AI proposal without an authenticated confirmation, the note is retained but shown as unauthenticated; the proposal still cannot be confirmed by AI. The action label and prompt remain localized across all five supported UI languages.
+
+- Focused Chromium regressions: 2/2 passed for signed confirmed-fact review and unsigned AI-proposal review.
+- Windows Web build/typecheck passed through the Playwright server; CLI production build passed.
+- Full Node/browser suites, Firefox/WebKit and reason-bearing backup restore were not rerun.
+
+Stage 2 remains **CONDITIONAL PASS**; this follow-up does not close the platform, backup round-trip or sustained-contention limitations.
