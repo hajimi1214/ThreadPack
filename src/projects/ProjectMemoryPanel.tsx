@@ -171,6 +171,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
   const [confirmReviewFactId, setConfirmReviewFactId] = useState('');
   const [confirmationDecisionNote, setConfirmationDecisionNote] = useState('');
+  const [replacementDecisionNote, setReplacementDecisionNote] = useState('');
   const [rejectDecisionNote, setRejectDecisionNote] = useState('');
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [reviewDecisionNote, setReviewDecisionNote] = useState('');
@@ -461,6 +462,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
     setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
+    setReplacementDecisionNote('');
     setReconsidersId(''); setMessageSearch(''); setCreateOpen(false);
   }
 
@@ -485,7 +487,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(reconsidersId ? { reconsiders: reconsidersId } : {}),
-      });
+      }, replacesId && status === 'confirmed' ? replacementDecisionNote : undefined);
       resetFactForm();
       await refreshMemory();
       await onChanged();
@@ -528,6 +530,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
+    setReplacementDecisionNote('');
     setExpiresAtDate(fact.expiresAt ? localDateInputValue(new Date(fact.expiresAt)) : '');
     setReconsidersId(''); setCreateOpen(true);
   }
@@ -538,6 +541,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
     setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
     setReplacesId(''); setExpiresAtDate('');
+    setReplacementDecisionNote('');
     setReconsidersId(fact.id); setCreateOpen(true);
   }
 
@@ -762,6 +766,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </>}
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={localDateInputValue(new Date())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
+      {replacesId && <label className="memory-wide"><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={replacementDecisionNote} onChange={event => setReplacementDecisionNote(event.target.value)} /></label>}
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}
       <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={!!working || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={!!working || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}

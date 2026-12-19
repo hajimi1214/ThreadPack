@@ -41,6 +41,8 @@ Explicit human acceptance of an MCP/WorkBuddy candidate now also supports a sign
 
 Rejecting an imported candidate with a ready project identity now atomically signs the rejection and optional reason; backup import starts untrusted and matching-key re-trust restores authentication. Without local trust, the note is labeled unauthenticated. The focused Chromium flow verifies no memory fact is created (1/1); other browsers and overall Stage 2 acceptance remain open.
 
+Replacing an authenticated fact now allows a bounded reason that is bound to the old fact's signed supersession/revocation event and status history, and included with the replacement confirmation. A focused Chromium replacement/export regression passes 1/1; replacement reason re-trust and broader Stage 2 acceptance remain open.
+
 Stage 4 routes Browser memory views, Markdown and JSON Context Pack generation, MCP project Context and Tasks through one canonical in-memory projection. It adds project-bound comparison baselines and filtered incremental context. Baselines are client-supplied comparison inputs and do not provide authentication or automatic cross-process synchronization.
 
 Stages 3–4 remain conditional on platform and product acceptance limits recorded in their reports. Stage 2's current-source Linux typecheck, unit/MCP suite and production build passed; Linux browser E2E remains NOT VERIFIED. Stage 3 preserves the v7 IndexedDB schema, imports v1-v8 into untrusted v9 project copies, and validates v9 exports with an ordered manifest. Page-level interruption resume is verified; OS process kill, power-loss and disk-exhaustion continuation remain NOT VERIFIED. Real cross-AI exchange has not yet been verified.

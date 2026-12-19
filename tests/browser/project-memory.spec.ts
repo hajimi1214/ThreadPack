@@ -1502,6 +1502,8 @@ test('superseded facts retain signed history and can only return through an expl
   await page.goto('/');
   await importConversation(page, 'memory-lifecycle-supersede.json', 'The deployment stays on the internal network.');
   const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
   await saveCurrentSession(dialog);
   await setupLocalProjectTrust(page, dialog);
 
@@ -1519,10 +1521,14 @@ test('superseded facts retain signed history and can only return through an expl
   form = dialog.locator('.memory-form');
   await expect(form.locator('select').last()).not.toHaveValue('');
   await form.locator('textarea').nth(0).fill('The deployment stays on the isolated internal network.');
+  const replacementDecisionNote = 'The previous boundary is obsolete after the network redesign.';
+  await form.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(replacementDecisionNote);
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   const superseded = dialog.locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' });
   await expect(superseded).toContainText('Superseded', { timeout: 30_000 });
   await expect(superseded).toContainText('Confirmation was revoked');
+  await expect(superseded).toContainText(replacementDecisionNote);
+  await expect(superseded).toContainText('Decision reason authenticated by this local project key');
   await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(1);
 
   await superseded.getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
@@ -1547,12 +1553,21 @@ test('superseded facts retain signed history and can only return through an expl
   expect(oldRecord?.statusHistory).toMatchObject([
     { status: 'needs-review' }, { status: 'confirmed' }, { status: 'superseded' },
   ]);
+  expect((oldRecord?.statusHistory as { decisionNote?: string }[]).at(-1)?.decisionNote).toBe(replacementDecisionNote);
   expect(newRecord?.status).toBe('needs-review');
   expect(newRecord?.supersedes).toBe(oldRecord?.id);
   expect(newRecord?.statusHistory).toMatchObject([
     { status: 'needs-review' }, { status: 'confirmed' }, { status: 'needs-review' },
   ]);
   expect((oldRecord?.statusHistory as { trustEventId?: string }[]).at(-1)?.trustEventId).toBeTruthy();
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const revocation = snapshot.events.find(event => event.id === (oldRecord?.statusHistory as { trustEventId?: string }[]).at(-1)?.trustEventId);
+  expect(revocation?.details?.decisionNote).toBe(replacementDecisionNote);
+  const replacementConfirmation = (newRecord?.statusHistory as { status: string; decisionNote?: string; trustEventId?: string }[])
+    .find(change => change.status === 'confirmed');
+  expect(replacementConfirmation?.decisionNote).toBe(replacementDecisionNote);
+  const confirmation = snapshot.events.find(event => event.id === replacementConfirmation?.trustEventId);
+  expect(confirmation?.details?.decisionNote).toBe(replacementDecisionNote);
   expect(reconsiderRecord?.status).toBe('needs-review');
 });
 

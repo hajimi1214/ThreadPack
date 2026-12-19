@@ -2238,7 +2238,7 @@ async function recordFactConfirmationRevocation(
   return revoked;
 }
 
-async function recordFactSupersession(projectId: string, replacementId: string, previousId: string): Promise<ProjectMemoryFact> {
+async function recordFactSupersession(projectId: string, replacementId: string, previousId: string, decisionNote?: string): Promise<ProjectMemoryFact> {
   const [facts, trust] = await Promise.all([listProjectMemory(projectId), getProjectTrustSummary(projectId)]);
   const replacement = facts.find(fact => fact.id === replacementId);
   const previous = facts.find(fact => fact.id === previousId);
@@ -2267,6 +2267,7 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
     changedAt: Date.now(), details: {
       confirmationEventId: confirmation.id, reason: 'superseded', fromStatus: 'confirmed', toStatus: 'superseded',
       lifecycleRevision: nextRevision, lifecycleProjectId,
+      ...(decisionNote ? { decisionNote } : {}),
     },
   }, { factMutations: [
     {
@@ -2276,7 +2277,7 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
           throw new Error('The selected fact changed before its replacement could be committed.');
         }
         current.status = 'superseded';
-        appendStatusChange(current, 'superseded', changedAt);
+        appendStatusChange(current, 'superseded', changedAt, undefined, decisionNote);
         current.supersededBy = replacement.id;
         current.revision = nextRevision;
         current.confirmationRevocationEventId = event.id;
@@ -2345,7 +2346,7 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
     return recordFactConfirmation(projectId, current, normalizedDecisionNote);
   }
   if (input.status === 'confirmed' && input.supersedes && fact.status === 'needs-review' && !fact.conflictsWith.length) {
-    const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes);
+    const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes, normalizedDecisionNote);
     return recordFactConfirmation(projectId, replacement, normalizedDecisionNote);
   }
   return (await listProjectMemory(projectId)).find(item => item.id === fact.id) ?? fact;
