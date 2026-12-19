@@ -506,13 +506,13 @@ test('marking an AI proposal for review keeps its decision reason explicitly unv
   expect(history.at(-1)?.trustEventId).toBeUndefined();
 });
 
-test('confirming a memory fact signs its decision reason and detects tampering', async ({ page }) => {
+test('confirming a memory fact signs, round-trips and detects tampering in its decision reason', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
   const dialog = await openProjectMemory(page);
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
-  await setupLocalProjectTrust(page, dialog);
+  const recoveryBundle = await setupLocalProjectTrust(page, dialog);
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
   await form.locator('select').nth(0).selectOption('decision');
@@ -543,6 +543,40 @@ test('confirming a memory fact signs its decision reason and detects tampering',
   const event = snapshot.events.find(item => item.id === saved?.confirmationEventId);
   expect(event?.eventType).toBe('claim.confirmed');
   expect(event?.details?.decisionNote).toBe(decisionNote);
+
+  const backupDownload = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  expect(backupPath).toBeTruthy();
+  const restoredPage = await page.context().browser()!.newPage();
+  try {
+    await restoredPage.goto(new URL(page.url()).origin);
+    const restoredDialog = await openProjectMemory(restoredPage);
+    await restoreBackup(restoredPage, restoredDialog, 'confirmed-rationale-backup.jsonl', await readFile(backupPath!, 'utf8'));
+    await expect(restoredDialog.locator('.project-list-item')).toHaveCount(2);
+    const importedTrustStates = await readProjectTrustStates(restoredPage);
+    const importedProjectId = importedTrustStates.find(state => state.trustStatus === 'untrusted-import')?.projectId;
+    expect(importedProjectId).toBeTruthy();
+    await restoredDialog.locator('.project-list-item[data-project-id="' + importedProjectId + '"]').click();
+    const importedFact = restoredDialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    const importedTimeline = importedFact.locator('.memory-status-history');
+    await importedTimeline.locator('summary').click();
+    await expect(importedTimeline).toContainText('Decision reason: ' + decisionNote);
+    await expect(importedTimeline).toContainText('Decision reason is not authenticated on this device');
+
+    const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    await expect(importedTimeline).toContainText('Decision reason: ' + decisionNote);
+    await expect(importedTimeline).toContainText('Decision reason authenticated by this local project key');
+  } finally {
+    await restoredPage.close();
+  }
 
   await page.evaluate(async ({ activeProjectId, factId }) => {
     const request = indexedDB.open('threadpack-project-library');

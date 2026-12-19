@@ -35,7 +35,7 @@ The mark-for-review extension also captures this optional reason. For a locally 
 
 The 2026-12-19 MCP update-review recovery slice keeps double-failed proposals visible as reviewing and retries their stale recovery while the project stays open. A focused Chromium regression injects aborts into both the decision and immediate recovery transactions, then verifies same-session recovery to one accepted proposal and one confirmed fact. The focused Web build and TypeScript check pass; replacement-flow failure injection, broader suites and Stage 2 acceptance remain open.
 
-The confirmation rationale follow-up adds an optional signed reason to explicit fact confirmation; Chromium verifies its history/event binding and loss of authenticated labeling after tampering (1/1), and the current TypeScript check passes. Backup round-trip, other browsers, broader suites and Stage 2 acceptance remain open.
+The confirmation rationale follow-up adds an optional signed reason to explicit fact confirmation. Chromium verifies event/history binding, backup import as unauthenticated, matching-key re-trust, and loss of authenticated labeling after tampering (1/1); the current TypeScript check passes. Other browsers, broader suites, other reason-bearing backup paths and Stage 2 acceptance remain open.
 
 Stage 4 routes Browser memory views, Markdown and JSON Context Pack generation, MCP project Context and Tasks through one canonical in-memory projection. It adds project-bound comparison baselines and filtered incremental context. Baselines are client-supplied comparison inputs and do not provide authentication or automatic cross-process synchronization.
 

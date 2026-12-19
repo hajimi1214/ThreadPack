@@ -112,8 +112,8 @@ Stage 2 remains **CONDITIONAL PASS**.
 
 Explicitly confirming a project fact can now include an optional decision reason of up to 500 characters. For a transition into confirmed, the status-history entry and the signed `claim.confirmed` event carry the same note. Re-confirming an already-confirmed fact preserves its existing reason unless a new one is supplied. The confirmation remains bound to the local project trust key; the note describes the user's decision and does not prove that the claim is true.
 
-- Focused Chromium regression: **1/1 passed**. It confirms a review candidate with a reason, checks the signed event and history entry, then tampers with the stored note and verifies the UI no longer labels that reason authenticated.
+- Focused Chromium regression: **1/1 passed**. It confirms a review candidate with a reason, checks the signed event and history entry, round-trips the reason through backup as unauthenticated and restores authentication with the matching recovery kit, then tampers with the stored note and verifies the UI no longer labels that reason authenticated.
 - Windows `npm run check` passed; the Playwright test built the current Web bundle.
-- Full suites, other browsers, backup round-trip and overall Stage 2 acceptance were not rerun or established.
+- Full suites, Firefox/WebKit, other reason-bearing backup paths and overall Stage 2 acceptance were not rerun or established.
 
 Stage 2 remains **CONDITIONAL PASS**.
