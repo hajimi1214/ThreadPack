@@ -73,7 +73,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     await writeFile(backupPath, backup, 'utf8');
     let issued: Awaited<ReturnType<typeof issueMcpClient>>;
     try {
-      issued = await issueMcpClient({ registryPath, id: clientId, projectId, allowCandidateUpdates: false, allowTaskCoordination: false });
+      issued = await issueMcpClient({ registryPath, id: clientId, projectId, allowCandidateUpdates: true, allowTaskCoordination: true });
     } catch (cause) {
       if (cause instanceof Error && /ancestor directory is too broad or unstable/.test(cause.message)) {
         context.skip('The Windows test root has writable ancestors and is rejected by the registry ACL policy. Set THREADPACK_MCP_PROBE_TEST_ROOT to an ACL-safe directory.');
@@ -95,15 +95,21 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     assert.match(await readFile(credentialPath, 'utf8'), /^[A-Za-z0-9+/]+=*\s*$/);
 
     const receipt = await runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
-      clientTokenEnvironment: tokenEnvironment, requireSourceChange: false, timeoutMs: 15_000 });
+      clientTokenEnvironment: tokenEnvironment, allowCandidateUpdates: true, allowTaskCoordination: true, requireSourceChange: false, timeoutMs: 15_000 });
     assert.equal(receipt.status, 'ready');
     assert.equal(receipt.transport, 'stdio');
+    assert.equal(receipt.candidateUpdates, true);
+    assert.equal(receipt.taskCoordination, true);
     assert.match(receipt.sourceVersion, /^[a-f0-9]{64}$/);
     assert.equal(receipt.localClientPrincipalAuthenticated, true);
     assert.equal(receipt.externalClientIdentityVerified, false);
+    const readOnlyReceipt = await runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
+      clientTokenEnvironment: tokenEnvironment, requireSourceChange: false, timeoutMs: 15_000 });
+    assert.equal(readOnlyReceipt.candidateUpdates, false);
+    assert.equal(readOnlyReceipt.taskCoordination, false);
 
     await assert.rejects(runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
-      clientTokenEnvironment: tokenEnvironment, previousSourceVersion: receipt.sourceVersion, requireSourceChange: true, timeoutMs: 15_000 }),
+      clientTokenEnvironment: tokenEnvironment, allowCandidateUpdates: true, allowTaskCoordination: true, previousSourceVersion: receipt.sourceVersion, requireSourceChange: true, timeoutMs: 15_000 }),
     /TP-MCP-PROBE-CONTINUATION/);
   } finally {
     await rm(folder, { recursive: true, force: true });

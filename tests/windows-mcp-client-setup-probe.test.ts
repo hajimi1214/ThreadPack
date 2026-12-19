@@ -27,7 +27,7 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     'if (args[0] !== "mcp-client") process.exit(2);',
     'if (args[1] === "list") console.log("[]");',
     'else if (args[1] === "issue") console.log(JSON.stringify({ id: value("--id"), projectId: value("--project-id"), token: "' + token + '" }));',
-    'else if (args[1] === "probe") { const factId = value("--expected-confirmed-fact-id"); console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", previousSourceVersion: value("--previous-source-version") || null, sourceChanged: args.includes("--require-source-change") ? true : null, expectedConfirmedFactId: factId || null, expectedConfirmed: factId ? process.env.THREADPACK_SETUP_EXPECTED_CONFIRMED !== "false" : null, localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false })); }',
+    'else if (args[1] === "probe") { const factId = value("--expected-confirmed-fact-id"); console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", previousSourceVersion: value("--previous-source-version") || null, sourceChanged: args.includes("--require-source-change") ? true : null, candidateUpdates: process.env.THREADPACK_SETUP_CANDIDATE_UPDATES === "false" ? false : args.includes("--allow-candidate-updates"), taskCoordination: args.includes("--allow-task-coordination"), expectedConfirmedFactId: factId || null, expectedConfirmed: factId ? process.env.THREADPACK_SETUP_EXPECTED_CONFIRMED !== "false" : null, localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false })); }',
     'else if (args[1] === "revoke") console.log(JSON.stringify({ id: value("--id"), revoked: true }));',
     'else process.exit(2);',
   ].join('\n');
@@ -43,7 +43,7 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     const result = spawnSync(powershellPath, [
       '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', setupPath,
       '-ProjectId', projectId, '-BackupPath', backupPath, '-ClientId', clientId,
-      '-DataDirectory', dataDirectory, '-VerifyLauncher', '-PreviousSourceVersion', previousSourceVersion,
+      '-DataDirectory', dataDirectory, '-AllowCandidateUpdates', '-AllowTaskCoordination', '-VerifyLauncher', '-PreviousSourceVersion', previousSourceVersion,
       '-RequireSourceChange', '-ExpectedConfirmedFactId', expectedConfirmedFactId,
     ], {
       encoding: 'utf8', windowsHide: true,
@@ -60,6 +60,8 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     assert.ok(generatedArguments.includes(clientId));
     assert.ok(generatedArguments.includes('--client-token-env'));
     assert.ok(generatedArguments.includes('THREADPACK_CLIENT_TOKEN'));
+    assert.ok(generatedArguments.includes('--allow-candidate-updates'));
+    assert.ok(generatedArguments.includes('--allow-task-coordination'));
 
     const calls = (await readFile(callsPath, 'utf8')).trim().split(/\r?\n/).map(line => JSON.parse(line) as string[]);
     const probe = calls.find(args => args[0] === 'mcp-client' && args[1] === 'probe');
@@ -75,6 +77,8 @@ test('Windows MCP client setup verifies its generated protected launcher before 
       assert.equal(probe[probe.indexOf(flag) + 1], expected);
     }
     assert.ok(probe.includes('--require-source-change'));
+    assert.ok(probe.includes('--allow-candidate-updates'));
+    assert.ok(probe.includes('--allow-task-coordination'));
     const credential = await readFile(join(dataDirectory, 'credentials', clientId + '.dpapi'), 'utf8');
     assert.doesNotMatch(credential, new RegExp(token));
 
@@ -95,6 +99,24 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     await assert.rejects(access(join(failedDataDirectory, 'credentials', 'Run-' + failedClientId + '-ThreadPack-Mcp.ps1')), { code: 'ENOENT' });
     const finalCalls = (await readFile(callsPath, 'utf8')).trim().split(/\r?\n/).map(line => JSON.parse(line) as string[]);
     assert.ok(finalCalls.some(args => args[0] === 'mcp-client' && args[1] === 'revoke' && args[args.indexOf('--id') + 1] === failedClientId));
+
+    const failedPermissionClientId = 'probe-permission-failure';
+    const failedPermissionDataDirectory = join(root, 'failed-permission-client-data');
+    const failedPermission = spawnSync(powershellPath, [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', setupPath,
+      '-ProjectId', projectId, '-BackupPath', backupPath, '-ClientId', failedPermissionClientId,
+      '-DataDirectory', failedPermissionDataDirectory, '-AllowCandidateUpdates', '-VerifyLauncher',
+    ], {
+      encoding: 'utf8', windowsHide: true,
+      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, THREADPACK_SETUP_CANDIDATE_UPDATES: 'false', TEMP: root, TMP: root },
+    });
+    assert.notEqual(failedPermission.status, 0);
+    assert.equal(failedPermission.stdout?.trim() ?? '', '');
+    assert.doesNotMatch((failedPermission.stdout ?? '') + (failedPermission.stderr ?? ''), new RegExp(token));
+    await assert.rejects(access(join(failedPermissionDataDirectory, 'credentials', failedPermissionClientId + '.dpapi')), { code: 'ENOENT' });
+    await assert.rejects(access(join(failedPermissionDataDirectory, 'credentials', 'Run-' + failedPermissionClientId + '-ThreadPack-Mcp.ps1')), { code: 'ENOENT' });
+    const allCalls = (await readFile(callsPath, 'utf8')).trim().split(String.fromCharCode(10)).map(line => JSON.parse(line) as string[]);
+    assert.ok(allCalls.some(args => args[0] === 'mcp-client' && args[1] === 'revoke' && args[args.indexOf('--id') + 1] === failedPermissionClientId));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

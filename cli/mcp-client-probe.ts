@@ -15,6 +15,8 @@ export interface McpClientProbeOptions {
   projectId: string;
   clientId: string;
   clientTokenEnvironment: string;
+  allowCandidateUpdates?: boolean;
+  allowTaskCoordination?: boolean;
   previousSourceVersion?: string;
   requireSourceChange: boolean;
   expectedConfirmedFactId?: string;
@@ -25,6 +27,8 @@ export interface McpClientProbeReceipt {
   status: 'ready';
   transport: 'stdio';
   projectId: string;
+  candidateUpdates: boolean;
+  taskCoordination: boolean;
   sourceVersion: string;
   previousSourceVersion: string | null;
   sourceChanged: boolean | null;
@@ -44,6 +48,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 function validateOptions(options: McpClientProbeOptions): void {
   if (process.platform !== 'win32') fail('TP-MCP-PROBE-ARGUMENTS', 'Windows PowerShell launcher probing is unavailable on this platform.');
   if (!options.launcherPath || !options.credentialPath || !options.registryPath || !options.backupPath) fail('TP-MCP-PROBE-ARGUMENTS', 'Required probe paths are missing.');
+  if (options.allowCandidateUpdates !== undefined && typeof options.allowCandidateUpdates !== 'boolean'
+    || options.allowTaskCoordination !== undefined && typeof options.allowTaskCoordination !== 'boolean') fail('TP-MCP-PROBE-ARGUMENTS', 'The expected client permissions are invalid.');
   if (!PROJECT_ID.test(options.projectId)) fail('TP-MCP-PROBE-ARGUMENTS', 'The project ID is invalid.');
   if (!CLIENT_ID.test(options.clientId)) fail('TP-MCP-PROBE-ARGUMENTS', 'The client ID is invalid.');
   if (!TOKEN_ENVIRONMENT.test(options.clientTokenEnvironment)) fail('TP-MCP-PROBE-ARGUMENTS', 'The token environment is invalid.');
@@ -98,13 +104,29 @@ function factsContainConfirmed(value: unknown, factId: string): boolean {
   return value.facts.some(fact => isRecord(fact) && fact.id === factId && fact.status === 'confirmed');
 }
 
+function readToolNames(value: unknown): Set<string> {
+  if (!isRecord(value)) throw new ProbeError('TP-MCP-PROBE-PROTOCOL', 'The MCP tool list was invalid.');
+  const tools = value.tools;
+  if (!Array.isArray(tools)) throw new ProbeError('TP-MCP-PROBE-PROTOCOL', 'The MCP tool list was invalid.');
+  const names = new Set<string>();
+  for (const tool of tools) {
+    if (!isRecord(tool) || typeof tool.name !== 'string' || !/^[A-Za-z0-9_.-]{1,128}$/.test(tool.name) || names.has(tool.name)) {
+      fail('TP-MCP-PROBE-PROTOCOL', 'The MCP tool list contained an invalid or duplicate tool name.');
+    }
+    names.add(tool.name);
+  }
+  return names;
+}
+
 export async function runMcpClientProbe(options: McpClientProbeOptions): Promise<McpClientProbeReceipt> {
   validateOptions(options);
   const powershellPath = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const child = spawn(powershellPath, [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', options.launcherPath, options.credentialPath,
     'mcp', '--backup', options.backupPath, '--project-id', options.projectId, '--client-id', options.clientId,
-    '--client-registry', options.registryPath, '--client-token-env', options.clientTokenEnvironment, '--read-only',
+    '--client-registry', options.registryPath, '--client-token-env', options.clientTokenEnvironment,
+    ...(options.allowCandidateUpdates ? ['--allow-candidate-updates'] : []),
+    ...(options.allowTaskCoordination ? ['--allow-task-coordination'] : []),
   ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   const lines = createInterface({ input: child.stdout });
   const iterator = lines[Symbol.asyncIterator]();
@@ -116,10 +138,17 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     } });
     await readResponse(iterator, 1, options.timeoutMs);
     writeRequest(child, { jsonrpc: '2.0', method: 'notifications/initialized' });
+    writeRequest(child, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const toolNames = readToolNames(await readResponse(iterator, 2, options.timeoutMs));
+    const candidateUpdates = toolNames.has('threadpack_project_submit_update');
+    const taskCoordination = toolNames.has('threadpack_project_claim_task');
+    if (candidateUpdates !== (options.allowCandidateUpdates ?? false) || taskCoordination !== (options.allowTaskCoordination ?? false)) {
+      fail('TP-MCP-PROBE-PERMISSIONS', 'The MCP launcher exposed permissions that did not match the requested client configuration.');
+    }
     const arguments_: Record<string, unknown> = { budget: 1000 };
     if (options.expectedConfirmedFactId) arguments_.filters = { factId: options.expectedConfirmedFactId };
-    writeRequest(child, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: arguments_ } });
-    const result = await readResponse(iterator, 2, options.timeoutMs);
+    writeRequest(child, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: arguments_ } });
+    const result = await readResponse(iterator, 3, options.timeoutMs);
     const structured = result.structuredContent;
     if (!isRecord(structured)) throw new ProbeError('TP-MCP-PROBE-SNAPSHOT', 'The shared project snapshot result was invalid.');
     const snapshot = structured;
@@ -135,7 +164,7 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
       const timer = setTimeout(() => { closeTimer = timer; rejectClose(new ProbeError('TP-MCP-PROBE-PROTOCOL', 'The MCP launcher did not close after the read-only probe.')); }, options.timeoutMs);
       child.once('close', code => { clearTimeout(timer); if (code === 0) resolveClose(); else rejectClose(new ProbeError('TP-MCP-PROBE-LAUNCHER', 'The authenticated MCP launcher exited unsuccessfully.')); });
     });
-    return { status: 'ready', transport: 'stdio', projectId: options.projectId, sourceVersion: snapshot.sourceVersion,
+    return { status: 'ready', transport: 'stdio', projectId: options.projectId, candidateUpdates, taskCoordination, sourceVersion: snapshot.sourceVersion,
       previousSourceVersion: previous, sourceChanged, expectedConfirmedFactId: options.expectedConfirmedFactId ?? null, expectedConfirmed,
       localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false };
   } catch (cause) {

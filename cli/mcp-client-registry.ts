@@ -580,7 +580,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
       '  threadpack mcp-client list --registry <file>',
       '  threadpack mcp-client rotate --registry <file> --id <id>',
       '  threadpack mcp-client revoke --registry <file> --id <id>',
-      '  threadpack mcp-client probe --launcher <file> --credential <file> --registry <file> --backup <file> --project-id <id> --id <id> --client-token-env <name> [--previous-source-version <sha256>] [--require-source-change] [--expected-confirmed-fact-id <id>] [--timeout-ms <5000..60000>]',
+      '  threadpack mcp-client probe --launcher <file> --credential <file> --registry <file> --backup <file> --project-id <id> --id <id> --client-token-env <name> [--allow-candidate-updates] [--allow-task-coordination] [--previous-source-version <sha256>] [--require-source-change] [--expected-confirmed-fact-id <id>] [--timeout-ms <5000..60000>]',
       'Tokens are printed once. The registry stores only token hashes. Use the token in the client process environment.',
     ].join('\n') + '\n');
     return;
@@ -599,8 +599,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
     const client = parsed.values.id;
     const tokenEnvironment = parsed.values['client-token-env'];
     if (typeof launcher !== 'string' || typeof credential !== 'string' || typeof backup !== 'string'
-      || typeof project !== 'string' || typeof client !== 'string' || typeof tokenEnvironment !== 'string'
-      || parsed.values['allow-candidate-updates'] || parsed.values['allow-task-coordination']) throw cliError();
+      || typeof project !== 'string' || typeof client !== 'string' || typeof tokenEnvironment !== 'string') throw cliError();
     const timeoutMs = typeof parsed.values['timeout-ms'] === 'string' ? Number(parsed.values['timeout-ms']) : 15_000;
     const previousSourceVersion = typeof parsed.values['previous-source-version'] === 'string' ? parsed.values['previous-source-version'] : undefined;
     const expectedConfirmedFactId = typeof parsed.values['expected-confirmed-fact-id'] === 'string' ? parsed.values['expected-confirmed-fact-id'] : undefined;
@@ -612,6 +611,8 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
       projectId: project,
       clientId: client,
       clientTokenEnvironment: tokenEnvironment,
+      allowCandidateUpdates: parsed.values['allow-candidate-updates'] === true,
+      allowTaskCoordination: parsed.values['allow-task-coordination'] === true,
       previousSourceVersion,
       requireSourceChange: parsed.values['require-source-change'] === true,
       expectedConfirmedFactId,

@@ -63,7 +63,7 @@ MCP bridge:
   Any configured --client-id requires --client-registry, --project-id, and a valid token
   in THREADPACK_CLIENT_TOKEN (or the name passed to --client-token-env).
   Candidate and task permissions must be granted to that client in the local registry.
-  Use threadpack mcp-client issue|list|rotate|revoke to manage local credentials; use probe to verify a local launcher reads the shared snapshot.
+  Use threadpack mcp-client issue|list|rotate|revoke to manage local credentials; probe checks the snapshot and configured tool permissions without calling write tools.
   Use threadpack mcp --check --backup <file> to diagnose local backup, inbox and effective tool settings.
   Add --client-config <file> to check file permissions and supported JSON/Codex TOML MCP settings; secrets and paths are not printed.
   Task claims are temporary coordination leases; result candidates need user review.

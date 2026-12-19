@@ -234,6 +234,8 @@ try {
     $probeArguments = @('mcp-client', 'probe', '--launcher', $clientLauncherPath,
       '--credential', $credentialPath, '--registry', $registryPath, '--backup', $resolvedBackupPath,
       '--project-id', $ProjectId, '--id', $ClientId, '--client-token-env', $TokenEnvironment)
+    if ($AllowCandidateUpdates) { $probeArguments += '--allow-candidate-updates' }
+    if ($AllowTaskCoordination) { $probeArguments += '--allow-task-coordination' }
     if ($PreviousSourceVersion) { $probeArguments += @('--previous-source-version', $PreviousSourceVersion) }
     if ($RequireSourceChange) { $probeArguments += '--require-source-change' }
     if ($ExpectedConfirmedFactId) { $probeArguments += @('--expected-confirmed-fact-id', $ExpectedConfirmedFactId) }
@@ -241,6 +243,8 @@ try {
     if ($probeReceipt.status -cne 'ready' -or
       $probeReceipt.projectId -cne $ProjectId -or
       $probeReceipt.sourceVersion -notmatch '^[a-f0-9]{64}$' -or
+      $probeReceipt.candidateUpdates -ne [bool]$AllowCandidateUpdates -or
+      $probeReceipt.taskCoordination -ne [bool]$AllowTaskCoordination -or
       $probeReceipt.localClientPrincipalAuthenticated -ne $true -or
       $probeReceipt.externalClientIdentityVerified -ne $false -or
       $RequireSourceChange -and $probeReceipt.sourceChanged -ne $true -or
@@ -248,6 +252,7 @@ try {
       throw 'The authenticated MCP launcher did not verify the selected local project snapshot.'
     }
     [Console]::Error.WriteLine('The authenticated launcher read the selected local snapshot. sourceVersion=' + $probeReceipt.sourceVersion +
+      '; candidateUpdates=' + $probeReceipt.candidateUpdates + '; taskCoordination=' + $probeReceipt.taskCoordination +
       '; externalClientIdentityVerified=false.')
   }
   Write-Output $configuration
