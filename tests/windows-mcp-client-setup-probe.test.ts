@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
@@ -25,7 +25,7 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     'if (args[0] !== "mcp-client") process.exit(2);',
     'if (args[1] === "list") console.log("[]");',
     'else if (args[1] === "issue") console.log(JSON.stringify({ id: value("--id"), projectId: value("--project-id"), token: "' + token + '" }));',
-    'else if (args[1] === "probe") console.log(JSON.stringify({ status: "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false }));',
+    'else if (args[1] === "probe") console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false }));',
     'else if (args[1] === "revoke") console.log(JSON.stringify({ id: value("--id"), revoked: true }));',
     'else process.exit(2);',
   ].join('\n');
@@ -72,6 +72,24 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     }
     const credential = await readFile(join(dataDirectory, 'credentials', clientId + '.dpapi'), 'utf8');
     assert.doesNotMatch(credential, new RegExp(token));
+
+    const failedClientId = 'probe-failure';
+    const failedDataDirectory = join(root, 'failed-client-data');
+    const failed = spawnSync(powershellPath, [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', setupPath,
+      '-ProjectId', projectId, '-BackupPath', backupPath, '-ClientId', failedClientId,
+      '-DataDirectory', failedDataDirectory, '-VerifyLauncher',
+    ], {
+      encoding: 'utf8', windowsHide: true,
+      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, THREADPACK_SETUP_PROBE_STATUS: 'not-ready', TEMP: root, TMP: root },
+    });
+    assert.notEqual(failed.status, 0);
+    assert.equal(failed.stdout?.trim() ?? '', '');
+    assert.doesNotMatch((failed.stdout ?? '') + (failed.stderr ?? ''), new RegExp(token));
+    await assert.rejects(access(join(failedDataDirectory, 'credentials', failedClientId + '.dpapi')), { code: 'ENOENT' });
+    await assert.rejects(access(join(failedDataDirectory, 'credentials', 'Run-' + failedClientId + '-ThreadPack-Mcp.ps1')), { code: 'ENOENT' });
+    const finalCalls = (await readFile(callsPath, 'utf8')).trim().split(/\r?\n/).map(line => JSON.parse(line) as string[]);
+    assert.ok(finalCalls.some(args => args[0] === 'mcp-client' && args[1] === 'revoke' && args[args.indexOf('--id') + 1] === failedClientId));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
