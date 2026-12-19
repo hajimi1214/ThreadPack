@@ -1117,7 +1117,8 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const original = dialog.locator('.memory-fact').filter({ hasText: 'The release transport must use HTTPS only.' });
   await expect(original).toContainText('Needs review');
-  await rejectFact(original);
+  const rejectionReason = 'The release endpoint has changed and needs a fresh security review.';
+  await rejectFact(original, rejectionReason);
   await expect(original).toContainText('Rejected');
   await expect(original).toContainText('Lifecycle event signed by this project’s local trusted key');
   await expect(original.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
@@ -1185,6 +1186,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
   const candidate = memory.find(record => record.reconsiders === rejected?.id);
   expect('lifecycleTrust' in rejected!).toBe(false);
   expect(rejected?.statusHistory).toMatchObject([{ status: 'needs-review' }, { status: 'rejected' }]);
+  expect((rejected?.statusHistory as { decisionNote?: string }[]).at(-1)?.decisionNote).toBe(rejectionReason);
   expect((rejected?.statusHistory as { trustEventId?: string }[]).at(-1)?.trustEventId).toBeTruthy();
   expect(candidate?.status).toBe('needs-review');
   expect(candidate?.origin).toBe('user');
@@ -1206,6 +1208,9 @@ test('rejected claims stay terminal until the user creates a linked review candi
     const importedTimeline = importedRejected.locator('details.memory-status-history');
     await expect(importedTimeline.locator('ol > li')).toHaveCount(2);
     await importedTimeline.locator('summary').click();
+    await expect(importedTimeline.locator('ol > li').nth(1)).toContainText('Decision reason: ' + rejectionReason);
+    await expect(importedTimeline.locator('ol > li').nth(1))
+      .toContainText('Decision reason is not authenticated on this device');
     await expect(importedTimeline.locator('ol > li').nth(1))
       .toContainText('Status event is not authenticated on this device');
     const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
@@ -1217,6 +1222,9 @@ test('rejected claims stay terminal until the user creates a linked review candi
     await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
     await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
     await expect(importedRejected).toContainText('Lifecycle event signed by this project’s local trusted key');
+    await expect(importedTimeline.locator('ol > li').nth(1)).toContainText('Decision reason: ' + rejectionReason);
+    await expect(importedTimeline.locator('ol > li').nth(1))
+      .toContainText('Decision reason authenticated by this local project key');
     await expect(importedTimeline.locator('ol > li').nth(1))
       .toContainText('Status event authenticated by this local project key');
     await expect(importedRejected.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);

@@ -84,7 +84,7 @@ Existing lifecycle events without a decision reason remain valid. The reason doe
 - Windows TypeScript check: `npm run check` passed.
 - Focused Chromium regression: 2/2 passed. It covers rejection and signed-confirmation revocation, verifies the reason in status history and event details, then alters a stored reason and verifies it is no longer labeled authenticated.
 - The Playwright web server built the current Web bundle before running these tests.
-- Reason-bearing backup restore, full Node/browser suites and Firefox/WebKit were not rerun for this follow-up.
+- A focused Chromium backup round-trip now verifies a rejected fact's decision reason is preserved, shown as unauthenticated after import, then authenticated after re-trusting the matching project key. Other reason-bearing backup cases, full Node/browser suites and Firefox/WebKit were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**. This slice adds audit context to explicit user lifecycle decisions; platform and sustained-contention verification limits remain open.
 
@@ -94,6 +94,6 @@ The same optional reason is now available when a user marks an active fact for r
 
 - Focused Chromium regressions: 2/2 passed for signed confirmed-fact review and unsigned AI-proposal review.
 - Windows Web build/typecheck passed through the Playwright server; CLI production build passed.
-- Full Node/browser suites, Firefox/WebKit and reason-bearing backup restore were not rerun.
+- Full Node/browser suites, Firefox/WebKit, and backup round-trips for revocation/review reasons were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**; this follow-up does not close the platform, backup round-trip or sustained-contention limitations.
