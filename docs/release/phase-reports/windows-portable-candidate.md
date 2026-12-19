@@ -76,6 +76,12 @@ The R-package was built from candidate commit 9b7033a0cf3f82f48d59733bcb97efd436
 
 Full npm run build passed. The new Windows argument-binding regression passes 1/1. From the extracted ZIP, an unknown installer destination argument fails before touching the isolated default path; an explicit D-drive install passes with CLI version 1.7.1, synthetic MCP check status ready, desktop launcher check mode app and payload hash verification. The packaged uninstaller removes the D-drive smoke install. The prior C-drive install marker remained unchanged during this run and was not removed because its pre-test state remains unknown. No app window or real external AI client was opened.
 
+### S-package portable candidate — 2026-12-19
+
+The S-package was built from candidate commit e346b215f1a00ec2773ccb9f3af9ae89635b1c50 and includes explicit English/Chinese instructions for D-drive installation and matching-path uninstall. Output: D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage2-windows-install-guide and D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage2-windows-install-guide.zip. ZIP SHA-256: eff5a9cbd92e902c7a20340ec8d83fc201e81b6fbdda876eee2987799f2129e3; manifest SHA-256: 2b636857e15c0bb3b0c2c4d60b1d34a0226d6f590e3a2ac5fb57ff4f99474b56; ZIP size: 34,694,941 bytes. The manifest lists 18 payloads and the ZIP contains 20 entries.
+
+The exact ZIP extraction contains the new Chinese installation guide. A fresh explicit D-drive installation passes with CLI version 1.7.1, synthetic MCP check status ready, desktop launcher check mode app and clean removal by the packaged uninstaller. No browser window or real external client was opened. The preexisting C-drive install marker remained unchanged.
+
 ## Reproduction and evidence
 
 - The original portable packaging checkpoint passed `npm run check`, `npm run build`, and `node --check scripts/package-portable.mjs`.
