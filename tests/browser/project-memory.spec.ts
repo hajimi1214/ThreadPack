@@ -1271,6 +1271,44 @@ test('similar memory wording prompts manual comparison without blocking review',
   await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: proposedStatement })).toBeVisible();
 });
 
+test('similar-claim hint opens a terminal record for explicit reconsideration', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const originalStatement = 'The release transport must use HTTPS only.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Release transport');
+  await form.locator('textarea').nth(0).fill(originalStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const original = dialog.locator('.memory-fact.needs-review').filter({ hasText: originalStatement });
+  await expect(original).toBeVisible();
+  await rejectFact(original);
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Outbound network');
+  await form.locator('textarea').nth(0).fill('Only HTTPS must be used for release transport.');
+  const warning = form.locator('.memory-similar-claim-warning');
+  await expect(warning).toContainText(originalStatement);
+  await warning.getByRole('button', { name: 'Review this saved fact', exact: true }).click();
+
+  const rejected = dialog.locator('.memory-fact.rejected').filter({ hasText: originalStatement });
+  await expect(rejected).toBeFocused();
+  await rejected.getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await expect(form).toContainText('Reconsiders a terminal historical record');
+  await expect(form.locator('textarea').first()).toHaveValue(originalStatement);
+  await expect(form.locator('select').nth(1)).toHaveValue('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: originalStatement });
+  await expect(reconsidered).toContainText('Reconsiders a terminal historical record');
+  await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: originalStatement })).toBeVisible();
+});
+
 test('rejected claims stay terminal until the user creates a linked review candidate', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

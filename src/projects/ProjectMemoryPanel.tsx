@@ -182,6 +182,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setErrorState(message);
   }, []);
   const memoryReadSequence = useRef(0);
+  const memoryFactListRef = useRef<HTMLDivElement>(null);
+  const [focusedMemoryFactId, setFocusedMemoryFactId] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<MemoryCategory>('decision');
   const [topic, setTopic] = useState('');
@@ -240,6 +242,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const potentialDuplicateClaims = useMemo(
     () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts), [statement, category, taskState, facts],
   );
+  useEffect(() => {
+    if (!focusedMemoryFactId) return;
+    const fact = Array.from(memoryFactListRef.current?.querySelectorAll<HTMLElement>('[data-memory-fact-id]') ?? [])
+      .find(element => element.dataset.memoryFactId === focusedMemoryFactId);
+    if (!fact) return;
+    fact.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    fact.focus({ preventScroll: true });
+  }, [focusedMemoryFactId]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -470,6 +480,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setReconsidersId(''); setMessageSearch(''); setCreateOpen(false);
   }
 
+  function reviewSimilarMemoryFact(factId: string) {
+    resetFactForm();
+    setFocusedMemoryFactId(factId);
+  }
+
   async function saveFact(status: 'confirmed' | 'needs-review') {
     if (working) return;
     setWorking('save'); setError('');
@@ -562,8 +577,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   function startReconsideration(fact: ProjectMemoryFact) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
-    setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
+    const conversationEvidence = fact.evidence.find(item => item.kind === 'conversation'
+      && sessionChoices.some(session => session.id === item.sessionId));
+    const repositoryEvidence = fact.evidence.find(item => item.kind === 'repository' || item.kind === 'test');
+    setEvidenceKind(conversationEvidence ? 'conversation' : repositoryEvidence?.kind ?? 'user');
+    setEvidenceSessionId(conversationEvidence?.sessionId ?? '');
+    setEvidenceVersion(conversationEvidence?.version ?? 1);
+    setEvidenceMessageId(conversationEvidence?.messageId ?? '');
+    setEvidenceReference(repositoryEvidence?.reference ?? '');
+    setEvidenceCommit(repositoryEvidence?.commit ?? '');
+    setEvidenceCommand(repositoryEvidence?.command ?? '');
+    setEvidenceQuote(conversationEvidence?.quote ?? repositoryEvidence?.quote ?? '');
+    setMessageSearch('');
     setReplacesId(''); setExpiresAtDate('');
     setReplacementDecisionNote('');
     setReconsidersId(fact.id); setCreateOpen(true);
@@ -774,7 +799,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
       {potentialDuplicateClaims.length > 0 && <aside className="memory-unverified-note memory-wide memory-similar-claim-warning" role="note">
         <ShieldAlert size={13} /><div><p>{t.memorySimilarClaimsHint}</p><ul>{potentialDuplicateClaims.map(({ fact }) => <li key={fact.id}>
-          <strong>{memoryCategoryLabel(fact.category, t)} · {fact.topic} · {memoryStatusLabel(fact.status, t)}</strong> · {fact.statement.slice(0, 240)}{fact.statement.length > 240 ? '…' : ''}
+        <strong>{memoryCategoryLabel(fact.category, t)} · {fact.topic} · {memoryStatusLabel(fact.status, t)}</strong> · {fact.statement.slice(0, 240)}{fact.statement.length > 240 ? '…' : ''}
+        <button type="button" className="text-button" onClick={() => reviewSimilarMemoryFact(fact.id)}>{t.memoryReviewSimilarClaim}</button>
         </li>)}</ul></div>
       </aside>}
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
@@ -805,7 +831,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
-    <div className="memory-fact-list">{projectedFacts.map(fact => {
+    <div className="memory-fact-list" ref={memoryFactListRef}>{projectedFacts.map(fact => {
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
@@ -813,7 +839,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
-      return <article className={`memory-fact ${fact.status}`} key={fact.id}>
+      return <article className={`memory-fact ${fact.status}${focusedMemoryFactId === fact.id ? ' memory-fact-focused' : ''}`} data-memory-fact-id={fact.id} tabIndex={-1} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked' || fact.confirmationTrust === 'invalid') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>

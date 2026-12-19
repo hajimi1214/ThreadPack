@@ -157,6 +157,8 @@
 .memory-form-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;}
 .memory-fact-list{display:grid;gap:7px;max-height:380px;overflow:auto;margin-top:10px;}
 .memory-fact{min-width:0;padding:10px;border:1px solid #e4eaf2;border-radius:5px;background:#fff;}
+.memory-fact.memory-fact-focused{outline:2px solid #7394ca;outline-offset:2px;}
+.memory-similar-claim-warning .text-button{display:block;margin-top:5px;}
 .memory-fact.needs-review{border-left:3px solid #d4a057;}
 .memory-fact.proposed{border-left:3px solid #7892bd;}
 .memory-fact.rejected,.memory-fact.superseded,.memory-fact.expired,.memory-fact.revoked{background:#f8f9fb;}

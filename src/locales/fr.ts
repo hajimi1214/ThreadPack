@@ -330,6 +330,7 @@ const fr: Record<TranslationKey, string> = {
   memoryCommit: 'SHA du commit', memoryCommand: 'Commande de test', memoryEvidenceExcerpt: 'Texte observé ou sortie du test',
   memoryUserRecordedDisclaimer: 'ThreadPack enregistre cette preuve de dépôt ou de test sans inspecter le dépôt ni relancer le test.',
   memorySimilarClaimsHint: 'Des faits enregistrés ont une formulation proche. Cette indication de chevauchement textuel ne juge pas le sens ; comparez les affirmations avant l’enregistrement. Elle ne bloque pas l’enregistrement.',
+  memoryReviewSimilarClaim: 'Examiner ce fait enregistré',
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',
