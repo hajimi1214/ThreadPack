@@ -118,6 +118,16 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 在线应用也支持安装为 PWA。在支持的浏览器中点击“安装应用”或使用浏览器的安装菜单。首次成功访问后，可以离线打开。缓存仅包含公开网页资源，不包含对话、笔记、脱敏规则或导出文件。更新需要主动点击，便于你在重载前下载内存中的工作成果。
 
+### Windows 便携版
+
+将 Windows 便携 ZIP 解压到你控制的目录。安装器默认使用当前用户的 Programs 目录，可能位于 C 盘。若要安装到 D 盘，请在解压目录打开 PowerShell 并明确指定目标目录：
+
+```powershell
+& '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
+```
+
+运行 `D:\Apps\ThreadPack\Launch-ThreadPack-Desktop.cmd` 启动应用。若要卸载该目录，运行 `D:\Apps\ThreadPack\Uninstall-ThreadPack.cmd -InstallDirectory D:\Apps\ThreadPack`。安装器会校验包清单，并拒绝未知参数、无法识别的既有安装或包含额外文件的目录；升级和卸载时请使用相同的安装目录。
+
 从源码运行需要 **Node.js 20.19 或更高版本**：
 
 ```sh

@@ -116,6 +116,16 @@ Use the [hosted application](https://hajimi1214.github.io/ThreadPack/), or downl
 
 The hosted application is also an installable PWA. In a supporting browser, use **Install app** or the browser's installation menu. After a successful first visit, the application shell is available offline. Only public application files are cached; conversations, notes, redaction rules, and downloaded exports are excluded. Updates require an explicit action so you can download your in-memory work before reloading.
 
+### Windows portable package
+
+Extract the Windows portable ZIP to a folder you control. The installer defaults to your per-user Programs directory, which may be on C:. To choose a D-drive install, run PowerShell from the extracted package folder and pass the destination explicitly:
+
+```powershell
+& '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
+```
+
+Launch the installed application with `D:\Apps\ThreadPack\Launch-ThreadPack-Desktop.cmd`. To uninstall that exact directory, run `D:\Apps\ThreadPack\Uninstall-ThreadPack.cmd -InstallDirectory D:\Apps\ThreadPack`. The installer validates the package manifest and refuses unknown parameters, unrecognized installs, or directories containing extra files; specify the same install directory when upgrading or uninstalling.
+
 To run from source, install **Node.js 20.19 or newer**:
 
 ```sh
