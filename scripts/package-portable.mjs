@@ -155,6 +155,9 @@ const files = [
   ['Install-ThreadPack.cmd', join(root, 'scripts', 'windows', 'Install-ThreadPack.cmd')],
   ['Uninstall-ThreadPack.ps1', join(root, 'scripts', 'windows', 'Uninstall-ThreadPack.ps1')],
   ['Uninstall-ThreadPack.cmd', join(root, 'scripts', 'windows', 'Uninstall-ThreadPack.cmd')],
+  ['Setup-ThreadPack-McpClient.ps1', join(root, 'scripts', 'windows', 'Setup-ThreadPack-McpClient.ps1')],
+  ['Setup-ThreadPack-McpClient.cmd', join(root, 'scripts', 'windows', 'Setup-ThreadPack-McpClient.cmd')],
+  ['Run-ThreadPack-Mcp.ps1', join(root, 'scripts', 'windows', 'Run-ThreadPack-Mcp.ps1')],
   ['node.exe', runtime],
 ];
 for (const [, source] of files) {
