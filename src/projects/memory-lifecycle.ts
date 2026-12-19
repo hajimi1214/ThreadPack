@@ -43,18 +43,19 @@ function memoryClaimTerms(value: string): Set<string> {
 }
 
 export function findPotentialDuplicateMemoryClaims(
-  statement: string, category: MemoryCategory, taskState: TaskState, facts: readonly MemoryClaimCandidate[],
+  statement: string, category: MemoryCategory, taskState: TaskState, facts: readonly MemoryClaimCandidate[], topic = '',
 ): PotentialDuplicateMemoryClaim[] {
   const terms = memoryClaimTerms(statement);
-  if (terms.size < 3) return [];
+  if (terms.size < 2) return [];
   return facts.flatMap(fact => {
     if (fact.category !== category || category === 'task' && (fact.taskState ?? 'unclear') !== taskState
       || sameMemoryClaimText(statement, fact.statement)) return [];
     const otherTerms = memoryClaimTerms(fact.statement);
-    if (otherTerms.size < 3) return [];
+    if (otherTerms.size < 2) return [];
     const shared = [...terms].filter(term => otherTerms.has(term)).length;
     const overlap = shared * 2 / (terms.size + otherTerms.size);
-    return shared >= 3 && overlap >= 0.62 ? [{ fact, overlap }] : [];
+    const topicMatches = Boolean(topic.trim()) && sameMemoryClaimText(topic, fact.topic);
+    return shared >= 3 && overlap >= 0.62 || topicMatches && shared >= 2 && overlap >= 0.32 ? [{ fact, overlap }] : [];
   }).sort((first, second) => second.overlap - first.overlap || first.fact.id.localeCompare(second.fact.id)).slice(0, 3);
 }
 

@@ -1271,6 +1271,30 @@ test('similar memory wording prompts manual comparison without blocking review',
   await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: proposedStatement })).toBeVisible();
 });
 
+test('same-topic paraphrase prompts manual comparison with limited wording overlap', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const originalStatement = 'Browser sessions persist after the application closes.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Session retention');
+  await form.locator('textarea').nth(0).fill(originalStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const proposedStatement = 'Sessions survive quitting the application.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Session retention');
+  await form.locator('textarea').nth(0).fill(proposedStatement);
+  const warning = form.locator('.memory-similar-claim-warning');
+  await expect(warning).toContainText('similar wording');
+  await expect(warning).toContainText(originalStatement);
+  await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
+});
+
 test('active user facts with terminal punctuation variants merge instead of conflicting', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);

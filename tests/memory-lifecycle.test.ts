@@ -60,3 +60,12 @@ test('potential duplicate hints match task progress only within the same task st
   const matches = findPotentialDuplicateMemoryClaims('Before shipping each version, run release transport checks.', 'task', 'blocked', facts);
   assert.deepEqual(matches.map(match => match.fact.id), ['blocked']);
 });
+
+test('potential duplicate hints include same-topic paraphrases but not unrelated claims', () => {
+  const facts = [
+    { id: 'paraphrase', category: 'constraint', topic: 'Session retention', statement: 'Browser sessions persist after the application closes.', status: 'confirmed' },
+    { id: 'unrelated', category: 'constraint', topic: 'Session retention', statement: 'Delete cached responses every week.', status: 'confirmed' },
+  ] as const;
+  const matches = findPotentialDuplicateMemoryClaims('Sessions survive quitting the application.', 'constraint', 'unclear', facts, 'Session retention');
+  assert.deepEqual(matches.map(match => match.fact.id), ['paraphrase']);
+});

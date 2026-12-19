@@ -240,7 +240,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
   const potentialDuplicateClaims = useMemo(
-    () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts), [statement, category, taskState, facts],
+    () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts, topic), [statement, category, taskState, facts, topic],
   );
   useEffect(() => {
     if (!focusedMemoryFactId) return;
