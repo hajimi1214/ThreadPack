@@ -41,7 +41,7 @@ Environment: Windows build `10.0.26200`, Node `v24.14.1`, npm `11.11.0`, Playwri
 | Full Firefox project-memory and shared-state suite | **VERIFIED with one skip** on the immediately preceding code state. The modified replacement flow was rerun after the final change and passed 2/2. |
 | Full WebKit project-memory and shared-state suite | **VERIFIED with one skip** on the immediately preceding code state. The modified replacement flow was rerun after the final change and passed 2/2. |
 | Linux | **NOT VERIFIED**. |
-| Fault-injected interruption and double-failure recovery during memory-fact replacement | **NOT VERIFIED**. The transaction ordering and diagnostic behavior were reviewed, while these specific replacement failure paths were not fault-injected. |
+| Forced process interruption between signed memory-fact supersession and replacement confirmation | **NOT VERIFIED**. A synthetic abort of the replacement-confirmation transaction after the signed supersession step is covered by the existing browser regression; forced process termination and power loss are not reproduced. |
 
 The initial 8-worker Chromium project-suite attempt had four failures, including navigation timeout and state assertions. A one-worker rerun passed 24/24. The cause was not conclusively isolated, so the parallel-run instability remains an explicit **P2** rather than being described as fixed. The initial failures are retained in the evidence logs.
 
@@ -49,7 +49,7 @@ The initial 8-worker Chromium project-suite attempt had four failures, including
 
 - **P2 — Platform coverage.** Linux remains unverified. Firefox and WebKit skip the isolated-device re-trust case due to browser capability limitations. Chromium covers the local-file path.
 - **P2 — Parallel browser-test stability.** The 8-worker run had four failures, while the serialized rerun passed. The reason is not proven and should be investigated before relying on high-parallelism CI results.
-- **NOT VERIFIED — Failure injection.** No test forcibly terminated the replacement flow between its durable lifecycle steps, and no test forced both proposal review and its recovery transaction to fail. The ordinary replacement, review, restore and shared-state paths passed.
+- **NOT VERIFIED — Failure injection.** Forced process termination or power loss during replacement confirmation is not reproduced. The current-source Chromium suite does verify a transaction abort after the supersession signature and a subsequent user confirmation, and the new candidate-review test aborts both decision and immediate recovery transactions before verifying automatic recovery. Other failure points remain outside these focused cases.
 - **Existing scope limits.** Exact normalized duplicate detection does not identify semantic paraphrases. Local signatures authenticate the project event chain, not real-world identity or factual truth.
 
 No P0/P1 defect remains known in the tested lifecycle flows. Stage 2 remains conditional pending the platform and failure-injection evidence above.
