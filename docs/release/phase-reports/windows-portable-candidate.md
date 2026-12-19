@@ -117,6 +117,14 @@ The V-package was built from candidate commit 422be2d43fa2ce48d610a6226f0c12f757
 - The exact package installs to an isolated D-drive directory with shortcuts disabled, reports CLI 1.7.1, exposes both MCP probe permission flags, and reports desktop mode app with a detected browser. The uninstaller removes the isolated install directory.
 - The browser window was not opened. Real WorkBuddy/Codex configuration loading, identity and task continuation remain unverified; this remains a candidate package, not an authorized release.
 
+## 2026-12-19 W-package: atomic memory supersession
+
+The W-package was built from candidate commit 0c517b32a56b14681db3a327c72d2997a2ef8251. It includes atomic insertion of replacement facts with the signed supersession event. Output directory: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-atomic-supersession; ZIP: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-atomic-supersession.zip. ZIP SHA-256: 3b9f947b6fb9367a55edfdb1df03630e6b5f0796b60b08427f3f2e6acf2b8d42; manifest SHA-256: ce10c39e587dde2ee8ada6482009c252fd0a19b414cca97b31aa8cff84c215f6.
+
+- All 18 manifest payload sizes and hashes match; the ZIP has 20 entries and all payload hashes match the staged directory.
+- The exact ZIP installs to an isolated D-drive directory, reports CLI 1.7.1, returns MCP check status ready for a synthetic v2 project backup, and reports desktop mode app with a detected browser. The uninstaller removes the isolated installation.
+- The Chromium supersession-transaction abort/retry and interrupted-confirmation recovery tests pass 1/1 each; TypeScript and Web/CLI production build pass. The browser window was not opened and no real external client or identity was verified.
+
 ## Remaining acceptance
 
 The candidate now includes a D-drive-tested per-user PowerShell installer/uninstaller and a DPAPI-protected MCP client bootstrap, but remains a portable CLI plus offline Web app, not MSI/MSIX or an Electron desktop client. Start Menu shortcut creation, Authenticode signature, clean-machine install, and end-user acceptance remain unverified. The bundled Node.js origin/signature was not independently verified in this checkpoint. WorkBuddy/Codex real-client launch, account identity, shared-memory refresh, and the WorkBuddy local-file access P1 remain open. This artifact is a candidate only; owner authorization is still required before distribution or formal release. The n-package smoke validates the current source changes on this candidate branch; it does not constitute MSI/MSIX, signed, clean-machine, or real external-client acceptance.
