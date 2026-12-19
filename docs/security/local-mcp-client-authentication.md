@@ -32,3 +32,17 @@ The Windows launcher integration test also skips when its temporary directory an
 `tests/mcp.test.ts` covers one-time issue output, hash-only registry storage, hidden token material in list output, exact project scoping, write-grant enforcement, token rotation, revocation, live-session revocation, unchanged project backups, and Windows ACL broadening rejection on Windows. The actual WorkBuddy, Codex, and Claude Code configuration and model behavior must be verified separately for each supported client version.
 
 On Windows, `threadpack mcp-client probe` launches the configured DPAPI-protected PowerShell 5.1 client wrapper, performs MCP initialization, requests `tools/list`, and reads a project context. It compares the presence of the candidate-update and task-coordination tools with the requested launcher flags, but never invokes either write-capable tool. Its sanitized receipt includes the verified local permissions, project ID, and snapshot source version. Optional continuation checks can require a changed source version or a named confirmed fact. The probe verifies local bearer-credential possession and local snapshot access only; `externalClientIdentityVerified` is always false, so the receipt is not evidence that WorkBuddy, Codex, or another external account launched or consumed the configuration. `tests/mcp-client-probe.test.ts` exercises the protected launcher, tool-permission discovery, and continuation failure path on Windows; other platforms skip this Windows-only integration test.
+
+Run the probe from the portable package's command prompt or with `threadpack` on `PATH`, using the same paths and permission flags as the registered launcher:
+
+```powershell
+threadpack mcp-client probe `
+  --launcher "$env:USERPROFILE\.threadpack-mcp\Run-ThreadPack-Mcp.ps1" `
+  --credential "$env:USERPROFILE\.threadpack-mcp\credential.dpapi" `
+  --registry "$env:USERPROFILE\.threadpack-mcp\clients.json" `
+  --backup 'D:\Projects\sample\project.jsonl' `
+  --project-id sample-project --id workbuddy `
+  --client-token-env THREADPACK_WORKBUDDY_TOKEN
+```
+
+Add `--allow-candidate-updates` or `--allow-task-coordination` only when those grants are enabled for this launcher. A successful JSON receipt confirms the local launcher, credential, permissions, and current project snapshot; it does not authenticate the external client account.

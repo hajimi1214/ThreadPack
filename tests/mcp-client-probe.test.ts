@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { test } from 'node:test';
 import { issueMcpClient } from '../cli/mcp-client-registry';
-import { runMcpClientProbe } from '../cli/mcp-client-probe';
 
 test('Windows authenticated launcher probe verifies a read-only shared snapshot', { skip: process.platform !== 'win32' }, async context => {
   const folder = await mkdtemp(join(process.env.THREADPACK_MCP_PROBE_TEST_ROOT ?? tmpdir(), 'threadpack-mcp-probe-'));
@@ -94,8 +93,21 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       Buffer.from(aclScript, 'utf16le').toString('base64')], { stdio: 'pipe', windowsHide: true, env: credentialEnvironment });
     assert.match(await readFile(credentialPath, 'utf8'), /^[A-Za-z0-9+/]+=*\s*$/);
 
-    const receipt = await runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
-      clientTokenEnvironment: tokenEnvironment, allowCandidateUpdates: true, allowTaskCoordination: true, requireSourceChange: false, timeoutMs: 15_000 });
+    const runProbeCli = (extraArguments: string[] = []) => spawnSync(process.execPath, [cliPath, 'mcp-client', 'probe',
+      '--launcher', launcherPath, '--credential', credentialPath, '--registry', registryPath, '--backup', backupPath,
+      '--project-id', projectId, '--id', clientId, '--client-token-env', tokenEnvironment, '--timeout-ms', '15000',
+      ...extraArguments], { encoding: 'utf8', windowsHide: true, timeout: 20_000 });
+    const writerProbe = runProbeCli(['--allow-candidate-updates', '--allow-task-coordination']);
+    assert.equal(writerProbe.status, 0, writerProbe.stderr);
+    const receipt = JSON.parse(writerProbe.stdout) as {
+      status: string;
+      transport: string;
+      candidateUpdates: boolean;
+      taskCoordination: boolean;
+      sourceVersion: string;
+      localClientPrincipalAuthenticated: boolean;
+      externalClientIdentityVerified: boolean;
+    };
     assert.equal(receipt.status, 'ready');
     assert.equal(receipt.transport, 'stdio');
     assert.equal(receipt.candidateUpdates, true);
@@ -103,14 +115,19 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     assert.match(receipt.sourceVersion, /^[a-f0-9]{64}$/);
     assert.equal(receipt.localClientPrincipalAuthenticated, true);
     assert.equal(receipt.externalClientIdentityVerified, false);
-    const readOnlyReceipt = await runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
-      clientTokenEnvironment: tokenEnvironment, requireSourceChange: false, timeoutMs: 15_000 });
+    assert.ok(!writerProbe.stdout.includes(issued.token));
+    assert.ok(!writerProbe.stderr.includes(issued.token));
+    const readOnlyProbe = runProbeCli();
+    assert.equal(readOnlyProbe.status, 0, readOnlyProbe.stderr);
+    const readOnlyReceipt = JSON.parse(readOnlyProbe.stdout) as Record<string, unknown>;
     assert.equal(readOnlyReceipt.candidateUpdates, false);
     assert.equal(readOnlyReceipt.taskCoordination, false);
 
-    await assert.rejects(runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
-      clientTokenEnvironment: tokenEnvironment, allowCandidateUpdates: true, allowTaskCoordination: true, previousSourceVersion: receipt.sourceVersion, requireSourceChange: true, timeoutMs: 15_000 }),
-    /TP-MCP-PROBE-CONTINUATION/);
+    const staleProbe = runProbeCli(['--allow-candidate-updates', '--allow-task-coordination',
+      '--previous-source-version', String(receipt.sourceVersion), '--require-source-change']);
+    assert.equal(staleProbe.status, 1);
+    assert.match(staleProbe.stderr, /TP-MCP-PROBE-CONTINUATION/);
+    assert.ok(!staleProbe.stderr.includes(issued.token));
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

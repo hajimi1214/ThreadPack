@@ -445,6 +445,14 @@ test('CLI help documents the recent-message default', () => {
   assert.match(invalidChinese.stderr, /命令行选项无效/);
 });
 
+test('CLI routes MCP client probe help through the credential command', () => {
+  const result = run(['mcp-client', 'probe', '--help']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /threadpack mcp-client probe --launcher <file>/);
+  assert.match(result.stdout, /--client-token-env <name>/);
+  assert.match(result.stdout, /--expected-confirmed-fact-id <id>/);
+});
+
 test('CLI report uses a fixed schema format and never echoes a private source label', async () => {
   const sourceToken = ['ghp', 'S'.repeat(36)].join('_');
   const privateSource = `PRIVATE_SOURCE_LABEL:${sourceToken}`;
