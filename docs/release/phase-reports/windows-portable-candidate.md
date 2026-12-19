@@ -82,6 +82,12 @@ The S-package was built from candidate commit e346b215f1a00ec2773ccb9f3af9ae8963
 
 The exact ZIP extraction contains the new Chinese installation guide. A fresh explicit D-drive installation passes with CLI version 1.7.1, synthetic MCP check status ready, desktop launcher check mode app and clean removal by the packaged uninstaller. No browser window or real external client was opened. The preexisting C-drive install marker remained unchanged.
 
+### T-package portable candidate — 2026-12-19
+
+The T-package was built from candidate commit 2564dbd81ff643e347bf721f1766c8e640833d63. It includes the optional VerifyLauncher setup path and English/Chinese instructions. Output: D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage6-verified-mcp-setup and D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage6-verified-mcp-setup.zip. ZIP SHA-256: 8b90e64b13b5748e61bbb6c0f90d2707baf61500986dcaaf015664cfe6569663; manifest SHA-256: 78e89ca6acbf32d7c23a2f16c2aa08d3a83329b857433165d9860c4ff517237d; ZIP size: 34,695,651 bytes. The manifest lists 18 payloads and the ZIP contains 20 entries.
+
+The exact extracted ZIP installs to an explicit D-drive path, reports CLI 1.7.1, passes a synthetic MCP check and desktop app-mode check, and uninstalls cleanly. The packaged setup script contains VerifyLauncher. Separately, the Windows setup harness passes 1/1 with a synthetic CLI shim, verifying the probe invocation uses the generated launcher, DPAPI credential, registry, backup and project scope while keeping stdout configuration token-free. This harness does not execute the real probe through DPAPI; real external client loading and identity remain NOT VERIFIED. The D-drive ancestor ACL policy still prevents the real protected-registry probe test on this host.
+
 ## Reproduction and evidence
 
 - The original portable packaging checkpoint passed `npm run check`, `npm run build`, and `node --check scripts/package-portable.mjs`.
