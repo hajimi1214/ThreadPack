@@ -239,6 +239,43 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
   }, [selectedProjectId, sharedStatus.inboxConnected, projectReload, t.projectStorageError]);
 
+  const hasReviewingProposal = proposals.some(proposal => proposal.status === 'reviewing');
+  useEffect(() => {
+    if (!selectedProjectId || !hasReviewingProposal) return;
+    let active = true;
+    let recovering = false;
+    let reportedRecoveryError = false;
+    const retryStaleReview = async () => {
+      if (recovering) return;
+      recovering = true;
+      try {
+        if (!await recoverStaleProjectUpdateReviews(selectedProjectId)) return;
+        const current = await getSharedProjectBackupStatus(selectedProjectId);
+        const latest = current.connected ? await syncSharedProjectBackup(selectedProjectId) : current;
+        const [nextProjects, nextProposals] = await Promise.all([
+          listProjects(), listProjectUpdateProposals(selectedProjectId),
+        ]);
+        if (active) {
+          setProjects(nextProjects);
+          setProposals(nextProposals);
+          setProjectReload(value => value + 1);
+          setSharedStatus(latest);
+          reportedRecoveryError = false;
+          setError('');
+        }
+      } catch (value) {
+        if (active && !reportedRecoveryError) {
+          reportedRecoveryError = true;
+          setError(value instanceof Error ? value.message : t.projectStorageError);
+        }
+      } finally {
+        recovering = false;
+      }
+    };
+    const timer = window.setInterval(() => { void retryStaleReview(); }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [selectedProjectId, hasReviewingProposal, setError, t.projectStorageError]);
+
   useEffect(() => {
     if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
     setProjectName(selectedProject.name);
@@ -358,13 +395,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   function reviewProposal(proposal: ProjectUpdateProposal, decision: 'accepted' | 'rejected') {
     if (!selectedProject) return;
     void run('proposal-review', async () => {
-      const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision);
-      setProposals(await listProjectUpdateProposals(selectedProject.id));
-      setTaskClaims(await listProjectTaskClaims(selectedProject.id));
-      await refreshProjectMetadata(selectedProject.id);
-      notify(decision === 'accepted'
-        ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
-        : t.projectUpdateRejected);
+      try {
+        const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision);
+        setTaskClaims(await listProjectTaskClaims(selectedProject.id));
+        await refreshProjectMetadata(selectedProject.id);
+        notify(decision === 'accepted'
+          ? factStatus === 'confirmed' ? t.projectUpdateAccepted : t.projectUpdateAcceptedConflict
+          : t.projectUpdateRejected);
+      } finally {
+        setProposals(await listProjectUpdateProposals(selectedProject.id));
+      }
     });
   }
 
@@ -836,9 +876,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             </div>
           </article>)}
         </section>}
-        {proposals.some(proposal => proposal.status === 'pending') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
+        {proposals.some(proposal => proposal.status === 'pending' || proposal.status === 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>
-          {proposals.filter(proposal => proposal.status === 'pending').map(proposal => <article className="project-update-item" key={proposal.id}>
+          {proposals.filter(proposal => proposal.status === 'pending' || proposal.status === 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div>
               {editingProposalId === proposal.id ? <div className="project-update-edit">
                 <label><span>{t.memoryCategory}</span><select value={editingProposalCategory} onChange={event => setEditingProposalCategory(event.target.value as ProjectUpdateProposal['category'])}>{['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'].map(category => <option key={category} value={category}>{category}</option>)}</select></label>
@@ -859,9 +899,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               </>}
             </div>
             <div>
+              {proposal.status === 'reviewing' ? <small role="status">{t.projectUpdateReviewStarted}</small> : <>
               <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
               <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
               <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
+              </>}
             </div>
           </article>)}
         </section>}

@@ -5,6 +5,12 @@ import { setupLocalProjectTrust } from './helpers/project-trust';
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page }) => {
   const marker = 'WORKBUDDY_INBOX_FILE_IMPORT_SOURCE_MARKER';
+  await page.addInitScript(() => {
+    const testWindow = window as Window & { __threadpackTestNow?: number; __reviewRecoveryFailures?: number };
+    testWindow.__threadpackTestNow = Date.now();
+    Date.now = () => testWindow.__threadpackTestNow!;
+    testWindow.__reviewRecoveryFailures = 0;
+  });
   await page.goto('/');
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
     name: 'workbuddy-source.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
@@ -82,6 +88,47 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     && record.data.status === 'accepted' && !!record.data.acceptedFactId)).toBe(true);
   expect(confirmedRecords.some(record => record.type === 'memory' && record.data?.statement === proposal.statement
     && record.data.status === 'confirmed')).toBe(true);
+
+  const recoveryKey = 'workbuddy-file-review:double-failure-recovery';
+  const recoveryProposal = {
+    ...proposal,
+    idempotencyKey: recoveryKey,
+    topic: 'Review transaction recovery',
+    statement: 'A failed review must recover its saved fact after the stale lease expires.',
+    createdAt: Date.now(),
+  };
+  recoveryProposal.id = 'mcp-' + digest(JSON.stringify([projectId, client, recoveryKey])).slice(0, 40);
+  const recoveryInboxLine = JSON.stringify({
+    type: 'threadpack_update', version: 1,
+    fingerprint: digest(JSON.stringify(recoveryProposal)), proposal: recoveryProposal,
+  });
+  await inboxInput.setInputFiles({ name: 'recoverable-review-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(recoveryInboxLine) });
+  const recoveryCandidate = library.locator('.project-update-item').filter({ hasText: recoveryProposal.statement });
+  await expect(recoveryCandidate).toContainText(recoveryProposal.statement);
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __reviewRecoveryFailures?: number };
+    const prototype = IDBObjectStore.prototype;
+    const originalPut = prototype.put;
+    prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const record = value as { status?: string } | null;
+      const request = key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+      if (this.name === 'updates' && record?.status === 'accepted' && (testWindow.__reviewRecoveryFailures ?? 0) < 2) {
+        testWindow.__reviewRecoveryFailures = (testWindow.__reviewRecoveryFailures ?? 0) + 1;
+        request.addEventListener('success', () => this.transaction.abort(), { once: true });
+      }
+      return request;
+    };
+  });
+  await recoveryCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  await expect(library.getByRole('alert')).toContainText('Recovery also failed');
+  expect(await page.evaluate(() => (window as Window & { __reviewRecoveryFailures?: number }).__reviewRecoveryFailures)).toBe(2);
+  await expect(recoveryCandidate).toContainText('Review started');
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __threadpackTestNow?: number };
+    testWindow.__threadpackTestNow! += 10 * 60_000;
+  });
+  await expect(recoveryCandidate).toContainText('accepted', { timeout: 15_000 });
+  await expect(library.locator('.memory-fact.confirmed').filter({ hasText: recoveryProposal.statement })).toHaveCount(1);
 
   const forgedProposal = {
     ...proposal,

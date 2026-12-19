@@ -41,7 +41,7 @@ Environment: Windows build `10.0.26200`, Node `v24.14.1`, npm `11.11.0`, Playwri
 | Full Firefox project-memory and shared-state suite | **VERIFIED with one skip** on the immediately preceding code state. The modified replacement flow was rerun after the final change and passed 2/2. |
 | Full WebKit project-memory and shared-state suite | **VERIFIED with one skip** on the immediately preceding code state. The modified replacement flow was rerun after the final change and passed 2/2. |
 | Linux | **NOT VERIFIED**. |
-| Fault-injected interruption and the double-failure candidate-recovery branch | **NOT VERIFIED**. The transaction ordering and diagnostic behavior were reviewed, while these specific failure paths were not fault-injected. |
+| Fault-injected interruption and double-failure recovery during memory-fact replacement | **NOT VERIFIED**. The transaction ordering and diagnostic behavior were reviewed, while these specific replacement failure paths were not fault-injected. |
 
 The initial 8-worker Chromium project-suite attempt had four failures, including navigation timeout and state assertions. A one-worker rerun passed 24/24. The cause was not conclusively isolated, so the parallel-run instability remains an explicit **P2** rather than being described as fixed. The initial failures are retained in the evidence logs.
 
@@ -97,3 +97,13 @@ The same optional reason is now available when a user marks an active fact for r
 - Full Node/browser suites, Firefox/WebKit, and backup round-trips for revocation/review reasons were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**; this follow-up does not close the platform, backup round-trip or sustained-contention limitations.
+
+### MCP candidate review double-failure recovery — 2026-12-19
+
+An update candidate now remains visible as “review started” when its decision transaction and immediate recovery transaction both abort. While the project stays open, a bounded retry checks reviewing proposals every five seconds; after the existing five-minute stale-review lease expires, the same recovery path resolves the proposal from its persisted fact. The project list and memory panel refresh so the accepted fact is visible without reloading or reopening the project.
+
+- Focused Chromium regression: **1/1 passed**. It injects aborts into both the accepted-status transaction and the first recovery transaction, verifies the candidate remains visible, advances the stored review timestamp past the stale threshold, then verifies automatic recovery to accepted with exactly one confirmed fact.
+- Windows `npm run check` passed, and the Playwright web server built the current Web bundle for the E2E.
+- This closes the MCP update-review recovery case only. Memory-fact replacement interruption/double-failure, shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
+
+Stage 2 remains **CONDITIONAL PASS**.
