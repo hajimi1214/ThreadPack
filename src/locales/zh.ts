@@ -32,6 +32,7 @@ const zh: Record<TranslationKey, string> = {
   customRedacted: '处自定义别名替换', changedOnly: '仅看有变更', pinnedOnly: '仅看已固定', changeCount: '处变更',
   searchMatch: '搜索命中位置', previewShortened: '预览已缩短，下载对话可获取当前导出设置下的完整内容。',
   privacyTitle: "本地处理", privacyDescription: "导入的文件只保留在当前标签页，除非你主动将会话保存到本地项目。",
+  browserProfileIsolationTitle: '浏览器数据未隔离', browserProfileIsolationDescription: 'ThreadPack 项目数据将保存在此浏览器的普通配置目录，位置可能不在所选安装盘。请使用 Edge、Chrome、Brave、Vivaldi、Chromium 或 Firefox，以启用受保护的独立配置。',
   reviewNote: '规则脱敏可能遗漏密钥，分享前请检查导出内容。',
   preview: '对话预览', previewSub: '固定新会话需要记住的消息。', cleaned: '打包后', original: '原始内容', viewFormat: '显示格式', plainTextView: '文本', markdownView: 'Markdown',
   reviewChanges: '查看变更', comparisonTitle: '消息变更', compareOriginal: '原始内容', compareCleaned: '清理后',

@@ -13,6 +13,20 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(({ page }) => { expect(pageErrors.get(page) ?? []).toEqual([]); });
 
+test('unknown default-browser launch displays a localized profile-isolation warning', async ({ page }) => {
+  await page.goto('/?threadpack-profile-isolation=unavailable');
+  const warning = page.locator('.profile-isolation-warning');
+  await expect(warning).toHaveAttribute('role', 'alert');
+  await expect(warning).toContainText('Browser data profile is not isolated');
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: '简体中文' });
+  await expect(warning).toContainText('浏览器数据未隔离');
+});
+
+test('supported browser launch does not display the fallback profile warning', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.profile-isolation-warning')).toHaveCount(0);
+});
+
 async function ready(page: Page) {
   await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.message-card').first()).toBeVisible();

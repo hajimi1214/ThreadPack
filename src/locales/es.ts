@@ -71,6 +71,7 @@ const es: Record<TranslationKey, string> = {
   searchMatch: 'Coincidencia de búsqueda',
   previewShortened: 'Vista previa abreviada. Descarga la conversación para obtener todo el contenido según los ajustes de exportación seleccionados.',
   privacyTitle: "Procesamiento local",
+  browserProfileIsolationTitle: 'El perfil de datos del navegador no está aislado', browserProfileIsolationDescription: 'Los datos de proyectos de ThreadPack se guardarán en el perfil normal del navegador, que podría estar fuera de la unidad elegida. Usa Edge, Chrome, Brave, Vivaldi, Chromium o Firefox para disponer de un perfil separado y protegido.',
   privacyDescription: "Los archivos importados permanecen en esta pestaña, salvo que guardes una conversación explícitamente en un proyecto local.",
   reviewNote: 'Las reglas pueden pasar por alto secretos. Revisa cada exportación antes de compartirla.',
   preview: 'Vista previa de la conversación',

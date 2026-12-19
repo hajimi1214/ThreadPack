@@ -137,6 +137,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setErrorState] = useState('');
+  const [profileIsolationWarning, setProfileIsolationWarning] = useState(() =>
+    new URLSearchParams(window.location.search).get('threadpack-profile-isolation') === 'unavailable');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('workbench.operation_error');
     setErrorState(message);
@@ -644,6 +646,7 @@ export default function App() {
 
     <main id="main-content" tabIndex={-1} className={archive ? 'loaded' : ''}>
       {updateReady && <div className="update-notice" role="status"><p>{t.updateReady}</p><button className="button secondary small" onClick={applyUpdate}>{t.updateApp}</button><button className="icon-button" aria-label={t.close} onClick={() => setUpdateReady(false)}><X size={16} /></button></div>}
+      {profileIsolationWarning && <div className="error-banner profile-isolation-warning" role="alert"><div><strong>{t.browserProfileIsolationTitle}</strong><p>{t.browserProfileIsolationDescription}</p></div><button className="icon-button" aria-label={t.close} onClick={() => setProfileIsolationWarning(false)}><X size={17} /></button></div>}
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span />{t.heroLabel}</div><h1>{view === 'handoff' ? t.handoffTitle : t.heroTitle.split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p>{view === 'handoff' ? t.handoffSub : t.heroDescription}</p></div>
         <div className="hero-art" aria-hidden="true">

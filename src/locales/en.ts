@@ -32,6 +32,7 @@ const en = {
   customRedacted: 'custom replacements', changedOnly: 'Changed only', pinnedOnly: 'Pinned only', changeCount: 'changes',
   searchMatch: 'Search match', previewShortened: 'Preview shortened. Download the transcript for the complete selected output.',
   privacyTitle: "Local processing", privacyDescription: "Imports stay in this tab unless you explicitly save a conversation to a local project.",
+  browserProfileIsolationTitle: 'Browser data profile is not isolated', browserProfileIsolationDescription: 'This browser will store ThreadPack project data in its normal profile, which may be outside the selected install drive. Use Edge, Chrome, Brave, Vivaldi, Chromium or Firefox for a protected separate profile.',
   reviewNote: 'Rule-based redaction can miss secrets. Review every export before sharing.',
   preview: 'Transcript preview', previewSub: 'Pin the messages your next chat needs.', cleaned: 'Packed', original: 'Original',
   viewFormat: 'Message format', plainTextView: 'Text', markdownView: 'Markdown',

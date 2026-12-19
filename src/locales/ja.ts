@@ -36,6 +36,7 @@ const ja: Record<TranslationKey, string> = {
   customRedacted: '件のカスタム置換', changedOnly: '変更箇所のみ', pinnedOnly: 'ピン留めのみ', changeCount: '件の変更',
   searchMatch: '検索の一致箇所', previewShortened: 'プレビューは短縮されています。選択中の出力をすべて確認するには、会話をダウンロードしてください。',
   privacyTitle: "端末内で処理", privacyDescription: "会話をローカルプロジェクトに明示的に保存しない限り、読み込んだファイルはこのタブ内に保持されます。",
+  browserProfileIsolationTitle: 'ブラウザーデータのプロファイルは分離されていません', browserProfileIsolationDescription: 'ThreadPack のプロジェクトデータは通常のブラウザープロファイルに保存され、選択したインストールドライブ外になる場合があります。保護された専用プロファイルを使うには Edge、Chrome、Brave、Vivaldi、Chromium、Firefox を使用してください。',
   reviewNote: 'ルールによる検出では認証情報を見落とす場合があります。共有前に必ず出力を確認してください。',
   preview: '会話のプレビュー', previewSub: '次の会話に必要なメッセージをピン留め。', cleaned: '整理後', original: '元の内容', viewFormat: '表示形式', plainTextView: 'テキスト', markdownView: 'Markdown',
   reviewChanges: '変更を確認', comparisonTitle: 'メッセージの変更', compareOriginal: '元の内容', compareCleaned: '整理後',

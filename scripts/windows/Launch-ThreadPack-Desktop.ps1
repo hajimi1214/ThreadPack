@@ -187,7 +187,7 @@ try {
     $processInfo.Arguments = '-no-remote -profile "' + $profilePath + '" "' + $appUrl + '"'
     $processInfo.UseShellExecute = $false
   } else {
-    $processInfo.FileName = $htmlPath
+    $processInfo.FileName = $appUrl + '?threadpack-profile-isolation=unavailable'
     $processInfo.UseShellExecute = $true
   }
   $process = [System.Diagnostics.Process]::Start($processInfo)
