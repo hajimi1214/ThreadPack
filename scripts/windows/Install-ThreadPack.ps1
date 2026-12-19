@@ -1,3 +1,4 @@
+[CmdletBinding()]
 param(
   [string]$InstallDirectory = (Join-Path $env:LOCALAPPDATA 'Programs\ThreadPack'),
   [switch]$NoShortcuts,

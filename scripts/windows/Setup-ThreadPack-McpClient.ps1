@@ -1,3 +1,4 @@
+[CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][string]$ProjectId,
   [Parameter(Mandatory = $true)][string]$BackupPath,
