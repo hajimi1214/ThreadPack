@@ -1,0 +1,106 @@
+name: Windows desktop candidate
+
+on:
+  push:
+    branches: ['release-candidate/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Package and smoke-test Windows desktop
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:desktop
+      - name: Package Windows candidate
+        id: package
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          npm run package:windows 2>&1 | Tee-Object -FilePath artifacts/windows-package.log
+          $packageExitCode = $LASTEXITCODE
+          if ($packageExitCode -ne 0) {
+            Write-Error ('Windows candidate packaging failed with exit code ' + $packageExitCode + '. Diagnostic artifact will be uploaded.')
+            exit $packageExitCode
+          }
+      - name: Smoke-test portable executable
+        if: steps.package.outcome == 'success'
+        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe --expect-no-mcp
+      - name: Prepare portable bundle
+        if: steps.package.outcome == 'success'
+        run: node scripts/prepare-portable-bundle.cjs release/windows-installer/win-unpacked
+      - name: Smoke-test portable bundle executable
+        if: steps.package.outcome == 'success'
+        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-Portable-Bundle/ThreadPack.exe --require-mcp --portable-profile
+      - name: Install, launch, and uninstall NSIS candidate
+        if: steps.package.outcome == 'success'
+        run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+      - name: Hash candidate executables
+        if: steps.package.outcome == 'success'
+        shell: pwsh
+        run: |
+          $files = @(
+            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe',
+            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe'
+          )
+          $lines = foreach ($file in $files) {
+            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file
+            '{0}  {1}' -f $hash.Hash.ToLowerInvariant(), (Split-Path -Leaf $file)
+          }
+          Set-Content -LiteralPath 'release/windows-installer/SHA256SUMS.txt' -Value $lines -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@v4
+        if: steps.package.outcome == 'success'
+        with:
+          name: ThreadPack-Windows-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: release/windows-installer
+      - name: Upload Windows candidate smoke diagnostics
+        if: always() && failure() && steps.package.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThreadPack-Windows-smoke-failure-${{ github.sha }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: release/windows-installer
+      - name: Upload packaging diagnostics
+        if: always() && steps.package.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $log = 'artifacts/windows-package.log'
+          if (-not (Test-Path -LiteralPath $log)) {
+            'Windows packaging exited before writing its log.' | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+            exit 0
+          }
+          $summary = Get-Content -LiteralPath $log | Select-Object -Last 100
+          $summary = $summary | ForEach-Object {
+            $_ -replace '(?i)(token|password|secret|authorization)(\s*[:=]\s*)\S+', '$1$2[REDACTED]'
+          }
+          '```text' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+          '```' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+      - name: Upload packaging diagnostic log
+        if: always() && steps.package.outcome == 'failure' && hashFiles('artifacts/windows-package.log') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThreadPack-Windows-package-failure-${{ github.sha }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: artifacts/windows-package.log
+      - name: Fail candidate workflow after uploading diagnostics
+        if: steps.package.outcome == 'failure'
+        run: exit 1

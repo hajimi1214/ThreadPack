@@ -13,6 +13,7 @@ import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, Projec
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
+import McpClientManager from './McpClientManager';
 import { APP_VERSION } from '../version';
 import { getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
 import type { SupportRuntimeEvent } from '../support-event-log';
@@ -918,6 +919,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy || !selectedProject} onClick={() => candidateInboxInput.current?.click()}><Upload size={13} />{t.projectUpdateImportFile}</button>
         </div>
         <McpSetupGuide projectId={selectedProject.id} t={t} />
+        <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>

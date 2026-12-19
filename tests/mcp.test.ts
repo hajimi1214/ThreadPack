@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { issueMcpClient, listMcpClients, revokeMcpClient } from '../cli/mcp-client-registry';
+import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
 let folder: string;
 let cli: string;
@@ -407,6 +407,49 @@ test('registered MCP client credentials are project-scoped, revocable, and store
   assert.notEqual(revokedToken.status, 0);
   assert.equal(await readFile(backupPath, 'utf8'), backup);
   assert.equal(await readFile(inboxPath).catch(() => ''), '');
+});
+
+test('desktop MCP client management scopes operations and rejects stale registry revisions', async context => {
+  const registryPath = join(folder, 'desktop-managed-clients.json');
+  let issued: Awaited<ReturnType<typeof issueMcpClient>>;
+  try {
+    issued = await issueMcpClient({ registryPath, id: 'workbuddy', projectId: 'desktop-project',
+      allowCandidateUpdates: true, allowTaskCoordination: false });
+  } catch (cause) {
+    if (process.platform === 'win32' && cause instanceof Error && /ancestor directory is too broad or unstable/.test(cause.message)) {
+      context.skip('The D-drive test root has writable ancestors; set THREADPACK_MCP_TEST_ROOT to an ACL-safe directory to exercise registry writes.');
+      return;
+    }
+    throw cause;
+  }
+  const initial = await listMcpClientsWithRevision(registryPath, 'desktop-project');
+  assert.equal(initial.clients.length, 1);
+  assert.equal(Object.hasOwn(initial.clients[0]!, 'tokenHash'), false);
+  assert.equal(JSON.stringify(initial).includes(issued.token), false);
+
+  await issueMcpClient({ registryPath, id: 'codex', projectId: 'other-project', allowCandidateUpdates: false,
+    allowTaskCoordination: false, expectedRevision: initial.revision });
+  await assert.rejects(issueMcpClient({ registryPath, id: 'stale', projectId: 'desktop-project',
+    allowCandidateUpdates: false, allowTaskCoordination: false, expectedRevision: initial.revision }), /registry changed after it was read/);
+  await assert.rejects(updateMcpClientPermissions({ registryPath, id: 'workbuddy', projectId: 'desktop-project',
+    candidateUpdates: false, taskCoordination: true, expectedRevision: initial.revision }), /registry changed after it was read/);
+
+  const current = await listMcpClientsWithRevision(registryPath, 'desktop-project');
+  assert.equal(current.clients.length, 1);
+  const updated = await updateMcpClientPermissions({ registryPath, id: 'workbuddy', projectId: 'desktop-project',
+    candidateUpdates: false, taskCoordination: true, expectedRevision: current.revision });
+  assert.equal(updated.permissions.candidateUpdates, false);
+  assert.equal(updated.permissions.taskCoordination, true);
+  await assert.rejects(rotateMcpClientToken(registryPath, 'workbuddy', 'other-project'), /does not belong to the requested project/);
+
+  const afterPermissions = await listMcpClientsWithRevision(registryPath, 'desktop-project');
+  const rotated = await rotateMcpClientToken(registryPath, 'workbuddy', 'desktop-project', afterPermissions.revision);
+  assert.match(rotated.token, /^[A-Za-z0-9_-]{43}$/);
+  await assert.rejects(revokeMcpClient(registryPath, 'workbuddy', 'desktop-project', afterPermissions.revision), /registry changed after it was read/);
+  const afterRotation = await listMcpClientsWithRevision(registryPath, 'desktop-project');
+  const revoked = await revokeMcpClient(registryPath, 'workbuddy', 'desktop-project', afterRotation.revision);
+  assert.notEqual(revoked.revokedAt, null);
+  assert.deepEqual((await listMcpClients(registryPath, 'other-project')).map(client => client.id), ['codex']);
 });
 
 test('POSIX MCP client registries reject group or other access to the parent directory', async t => {

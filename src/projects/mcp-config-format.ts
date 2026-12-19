@@ -1,8 +1,17 @@
-export function buildJsonMcpConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
+function configurationEnvironment(
+  tokenEnvironment: string | undefined, token: string | undefined, additionalEnvironment: Record<string, string> = {},
+): Record<string, string> {
+  return { ...additionalEnvironment, ...(tokenEnvironment && token ? { [tokenEnvironment]: token } : {}) };
+}
+
+export function buildJsonMcpConfiguration(
+  command: string, args: string[], tokenEnvironment?: string, token?: string, additionalEnvironment?: Record<string, string>,
+): string {
+  const env = configurationEnvironment(tokenEnvironment, token, additionalEnvironment);
   return JSON.stringify({ mcpServers: { threadpack: {
     command,
     args,
-    ...(tokenEnvironment && token ? { env: { [tokenEnvironment]: token } } : {}),
+    ...(Object.keys(env).length ? { env } : {}),
   } } }, null, 2);
 }
 
@@ -15,9 +24,12 @@ function tomlString(value: string): string {
   return `"${escaped}"`;
 }
 
-export function buildCodexMcpConfiguration(command: string, args: string[], tokenEnvironment?: string, token?: string): string {
+export function buildCodexMcpConfiguration(
+  command: string, args: string[], tokenEnvironment?: string, token?: string, additionalEnvironment?: Record<string, string>,
+): string {
   const configuration = `[mcp_servers.threadpack]\ncommand = ${tomlString(command)}\nargs = [${args.map(tomlString).join(', ')}]`;
-  return tokenEnvironment && token
-    ? `${configuration}\n\n[mcp_servers.threadpack.env]\n${tokenEnvironment} = ${tomlString(token)}`
-    : configuration;
+  const env = configurationEnvironment(tokenEnvironment, token, additionalEnvironment);
+  const entries = Object.entries(env);
+  const environmentBlock = entries.map(entry => entry[0] + ' = ' + tomlString(entry[1])).join('\n');
+  return entries.length ? configuration + '\n\n[mcp_servers.threadpack.env]\n' + environmentBlock : configuration;
 }

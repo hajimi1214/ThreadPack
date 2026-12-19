@@ -1,0 +1,42 @@
+{
+  "appId": "com.threadpack.desktop",
+  "productName": "ThreadPack",
+  "asar": true,
+  "electronDist": "node_modules/electron/dist",
+  "directories": {
+    "output": "release/windows-installer"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-desktop/management-registry.mjs",
+    "desktop/main.cjs",
+    "desktop/management-adapter.cjs",
+    "desktop/management-dialogs.cjs",
+    "desktop/preload.cjs",
+    "desktop/security.cjs"
+  ],
+  "extraResources": [
+    { "from": "dist-desktop/mcp-server-cli.mjs", "to": "mcp-server-cli.mjs" }
+  ],
+  "extraMetadata": {
+    "main": "desktop/main.cjs"
+  },
+  "win": {
+    "target": ["nsis", "portable"]
+  },
+  "nsis": {
+    "artifactName": "ThreadPack-${version}-Windows-${arch}-Setup.${ext}",
+    "oneClick": true,
+    "perMachine": false,
+    "allowElevation": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": false
+  },
+  "portable": {
+    "artifactName": "ThreadPack-${version}-Windows-${arch}-Portable.${ext}",
+    "requestExecutionLevel": "user",
+    "unpackDirName": false
+  }
+}

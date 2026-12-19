@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { after, test } from 'node:test';
+
+const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
+const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
+const candidateWorkflowPath = join(process.cwd(), '.github', 'workflows', 'windows-candidate.yml');
+const installerSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-installer.cjs');
+const desktopBuildPath = join(process.cwd(), 'scripts', 'build-desktop.mjs');
+const desktopMainPath = join(process.cwd(), 'desktop', 'main.cjs');
+const packagedSmokePath = join(process.cwd(), 'desktop', 'smoke-installed.cjs');
+const portableBundleScriptPath = join(process.cwd(), 'scripts', 'prepare-portable-bundle.cjs');
+const portableBundleFixtures: string[] = [];
+
+after(async () => {
+  for (const directory of portableBundleFixtures) {
+    const target = resolve(directory);
+    assert.equal(dirname(target), resolve(tmpdir()), 'Fixture cleanup must remain directly under the OS temporary directory.');
+    assert.ok(basename(target).startsWith('threadpack-portable-bundle-'), 'Fixture cleanup must target only this test prefix.');
+    await rm(target, { recursive: true, force: true });
+  }
+});
+
+async function createPortableBundleFixture(includeMcp = true) {
+  const root = await mkdtemp(join(tmpdir(), 'threadpack-portable-bundle-'));
+  portableBundleFixtures.push(root);
+  const source = join(root, 'release', 'windows-installer', 'win-unpacked');
+  await mkdir(join(source, 'resources'), { recursive: true });
+  await mkdir(join(source, 'resources', 'nested'), { recursive: true });
+  await writeFile(join(source, 'ThreadPack.exe'), 'synthetic executable');
+  await writeFile(join(source, 'resources', 'app.asar'), 'synthetic asar');
+  if (includeMcp) await writeFile(join(source, 'resources', 'mcp-server-cli.mjs'), 'synthetic MCP entry');
+  await writeFile(join(source, 'resources', 'nested', 'runtime.dat'), 'nested runtime');
+  return { root, source, destination: join(root, 'release', 'windows-installer', 'ThreadPack-Portable-Bundle') };
+}
+
+function runPortableBundle(root: string, source = 'release/windows-installer/win-unpacked') {
+  return spawnSync(process.execPath, [portableBundleScriptPath, source], { cwd: root, encoding: 'utf8', windowsHide: true });
+}
+
+function sha256(bytes: Uint8Array) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+async function listFiles(directory: string, prefix = ''): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const relativePath = prefix ? prefix + '/' + entry.name : entry.name;
+    if (entry.isDirectory()) files.push(...await listFiles(join(directory, entry.name), relativePath));
+    else files.push(relativePath);
+  }
+  return files.sort();
+}
+
+test('Windows installer packages only built UI and the desktop host', async () => {
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as {
+    appId?: string;
+    productName?: string;
+    asar?: boolean;
+    electronDist?: string;
+    directories?: { output?: string };
+    files?: string[];
+    extraResources?: { from: string; to: string }[];
+    extraMetadata?: { main?: string };
+    win?: { target?: string[] };
+    portable?: { artifactName?: string; requestExecutionLevel?: string; unpackDirName?: string | false };
+  };
+
+  assert.equal(config.appId, 'com.threadpack.desktop');
+  assert.equal(config.productName, 'ThreadPack');
+  assert.equal(config.asar, true);
+  assert.equal(config.electronDist, 'node_modules/electron/dist');
+  assert.equal(config.directories?.output, 'release/windows-installer');
+  assert.equal(config.extraMetadata?.main, 'desktop/main.cjs');
+  assert.deepEqual(config.win?.target, ['nsis', 'portable']);
+  assert.deepEqual(config.files, [
+    'dist/**/*',
+    'dist-desktop/management-registry.mjs',
+    'desktop/main.cjs',
+    'desktop/management-adapter.cjs',
+    'desktop/management-dialogs.cjs',
+    'desktop/preload.cjs',
+    'desktop/security.cjs',
+  ]);
+  assert.deepEqual(config.extraResources, [{ from: 'dist-desktop/mcp-server-cli.mjs', to: 'mcp-server-cli.mjs' }]);
+  assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
+  assert.equal(config.portable?.requestExecutionLevel, 'user');
+  assert.equal(config.portable?.unpackDirName, false);
+});
+
+test('Windows installer is per-user and configured to retain local data on uninstall', async () => {
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as {
+    nsis?: {
+      oneClick?: boolean;
+      perMachine?: boolean;
+      allowElevation?: boolean;
+      createDesktopShortcut?: boolean;
+      createStartMenuShortcut?: boolean;
+      deleteAppDataOnUninstall?: boolean;
+      runAfterFinish?: boolean;
+    };
+  };
+
+  assert.equal(config.nsis?.oneClick, true);
+  assert.equal(config.nsis?.perMachine, false);
+  assert.equal(config.nsis?.allowElevation, false);
+  assert.equal(config.nsis?.createDesktopShortcut, true);
+  assert.equal(config.nsis?.createStartMenuShortcut, true);
+  assert.equal(config.nsis?.deleteAppDataOnUninstall, false);
+  assert.equal(config.nsis?.runAfterFinish, false);
+});
+
+test('desktop build includes the existing MCP server as a bundled packaged entry point', async () => {
+  const build = await readFile(desktopBuildPath, 'utf8');
+  const main = await readFile(desktopMainPath, 'utf8');
+  const smoke = await readFile(packagedSmokePath, 'utf8');
+  assert.ok(build.includes("entryPoints: ['desktop/mcp-server-cli.ts']"));
+  assert.ok(build.includes("outfile: 'dist-desktop/mcp-server-cli.mjs'"));
+  assert.ok(main.includes("path.join(process.resourcesPath, 'mcp-server-cli.mjs')"));
+  assert.ok(main.includes("ELECTRON_RUN_AS_NODE: '1'"));
+  assert.ok(smoke.includes('tools/list'));
+  assert.ok(smoke.includes('threadpack_project_context'));
+  assert.ok(smoke.includes('Packaged desktop MCP'));
+});
+
+test('candidate workflow uploads smoke-tested Windows packages without publishing a release', async () => {
+  const ciWorkflow = await readFile(ciWorkflowPath, 'utf8');
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  assert.match(ciWorkflow, /branches:\s*\[main, 'release-candidate\/\*\*'\]/);
+  assert.match(workflow, /branches:\s*\['release-candidate\/\*\*'\]/);
+  assert.match(workflow, /npm run package:windows/);
+  assert.match(workflow, /id: package/);
+  assert.match(workflow, /Tee-Object -FilePath artifacts\/windows-package\.log/);
+  assert.match(workflow, /Upload packaging diagnostics/);
+  assert.match(workflow, /steps\.package\.outcome == 'failure'/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.match(workflow, /Select-Object -Last 100/);
+  assert.match(workflow, /REDACTED/);
+  assert.match(workflow, /Upload packaging diagnostic log/);
+  assert.match(workflow, /Fail candidate workflow after uploading diagnostics/);
+  assert.match(workflow, /desktop\/smoke-installed\.cjs/);
+  assert.match(workflow, /Portable\.exe --expect-no-mcp/);
+  assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);
+  assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.match(workflow, /SHA256SUMS\.txt/);
+  assert.doesNotMatch(workflow, /gh release (?:create|upload)|actions\/create-release|release\.publish/);
+  assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
+});
+
+test('candidate workflow prepares and smoke-tests the portable bundle', async () => {
+  const script = await readFile(portableBundleScriptPath, 'utf8');
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  const installedSmoke = await readFile(packagedSmokePath, 'utf8');
+  const desktopMain = await readFile(desktopMainPath, 'utf8');
+  assert.match(script, /release/);
+  assert.match(script, /win-unpacked/);
+  assert.match(script, /ThreadPack\.exe/);
+  assert.match(script, /path\.join\(destination, 'resources', 'app\.asar'\)/);
+  assert.match(script, /path\.join\(destination, 'resources', 'mcp-server-cli\.mjs'\)/);
+  assert.match(script, /ThreadPack-Portable-Bundle/);
+  assert.match(script, /Start-ThreadPack\.cmd/);
+  assert.match(script, /Start-ThreadPack-MCP\.cmd/);
+  assert.match(script, /README-PORTABLE\.txt/);
+  assert.match(script, /SHA256SUMS\.txt/);
+  assert.match(script, /INCOMPLETE/);
+  assert.match(script, /symbolic link/);
+  assert.match(script, /THREADPACK_PORTABLE_PROFILE=1/);
+  assert.match(script, /ELECTRON_RUN_AS_NODE=1/);
+  assert.match(installedSmoke, /--portable-profile/);
+  assert.match(installedSmoke, /Start-ThreadPack\.cmd/);
+  assert.match(installedSmoke, /Start-ThreadPack-MCP\.cmd/);
+  assert.match(installedSmoke, /mcpLaunchAvailable \|\| portableProfileMode/);
+  assert.equal((installedSmoke.match(/windowsVerbatimArguments: portableProfileMode/g) ?? []).length, 2);
+  assert.match(installedSmoke, /portableDataPath/);
+  assert.match(installedSmoke, /fs\.lstatSync\(filePath\)[\s\S]*?error\.code === 'ENOENT'/);
+  assert.match(installedSmoke, /lstatIfPresent\(portableDataPath\)/);
+  assert.match(installedSmoke, /lstatIfPresent\(portableIncompletePath\)/);
+  assert.match(installedSmoke, /portableIncompleteIdentity/);
+  assert.match(installedSmoke, /markerInfo\?\.isFile\(\) && !markerInfo\.isSymbolicLink\(\)/);
+  assert.match(installedSmoke, /!bundleInfo\.isDirectory\(\)[\s\S]*?!dataInfo\?\.isDirectory\(\)/);
+  assert.match(installedSmoke, /targetInfo\.isSymbolicLink\(\)/);
+  assert.match(desktopMain, /path\.join\(path\.dirname\(process\.execPath\), 'data'\)/);
+  assert.match(workflow, /prepare-portable-bundle\.cjs release\/windows-installer\/win-unpacked/);
+  assert.match(workflow, /ThreadPack-Portable-Bundle\/ThreadPack\.exe --require-mcp --portable-profile/);
+  assert.match(workflow, /- uses: actions\/upload-artifact@v4\s+if: steps\.package\.outcome == 'success'[\s\S]+?path: release\/windows-installer/);
+  assert.match(workflow, /Upload Windows candidate smoke diagnostics[\s\S]+?if: always\(\) && failure\(\) && steps\.package\.outcome == 'success'[\s\S]+?ThreadPack-Windows-smoke-failure-/);
+});
+
+test('portable bundle copies the app, writes launchers, and verifies all file checksums', async () => {
+  const { root, source, destination } = await createPortableBundleFixture();
+  const result = runPortableBundle(root);
+  assert.equal(result.status, 0, result.stdout + '\n' + result.stderr);
+
+  for (const relativePath of ['ThreadPack.exe', 'resources/app.asar', 'resources/mcp-server-cli.mjs', 'resources/nested/runtime.dat']) {
+    assert.deepEqual(await readFile(join(destination, ...relativePath.split('/'))), await readFile(join(source, ...relativePath.split('/'))));
+  }
+  const launcher = await readFile(join(destination, 'Start-ThreadPack.cmd'), 'utf8');
+  assert.match(launcher, /THREADPACK_PORTABLE_PROFILE=1/);
+  assert.match(launcher, /ThreadPack\.exe/);
+  assert.doesNotMatch(launcher, /threadpack-portable-profile/);
+  const mcpLauncher = await readFile(join(destination, 'Start-ThreadPack-MCP.cmd'), 'utf8');
+  assert.match(mcpLauncher, /ELECTRON_RUN_AS_NODE=1/);
+  assert.match(mcpLauncher, /mcp-server-cli\.mjs/);
+  assert.match(mcpLauncher, /%\*/);
+  assert.match(await readFile(join(destination, 'README-PORTABLE.txt'), 'utf8'), /portable profile/i);
+
+  const checksumLines = (await readFile(join(destination, 'SHA256SUMS.txt'), 'utf8')).trim().split(/\r?\n/);
+  const checksums = checksumLines.map(line => {
+    const match = line.match(/^([a-f0-9]{64})  (.+)$/);
+    assert.ok(match, 'Checksum line must contain a SHA-256 digest and relative path.');
+    return { digest: match[1], name: match[2] };
+  });
+  assert.deepEqual(checksums.map(entry => entry.name).sort(),
+    (await listFiles(destination)).filter(name => name !== 'SHA256SUMS.txt' && name !== 'INCOMPLETE'));
+  for (const entry of checksums) assert.equal(sha256(await readFile(join(destination, ...entry.name.split('/')))), entry.digest, entry.name);
+  assert.ok(!(await listFiles(destination)).includes('INCOMPLETE'));
+});
+
+test('portable bundle failures retain INCOMPLETE and refuse overwriting existing output', async () => {
+  const incomplete = await createPortableBundleFixture(false);
+  const failed = runPortableBundle(incomplete.root);
+  assert.equal(failed.status, 1, failed.stdout + '\n' + failed.stderr);
+  assert.match(await readFile(join(incomplete.destination, 'INCOMPLETE'), 'utf8'), /incomplete/i);
+  await assert.rejects(readFile(join(incomplete.destination, 'SHA256SUMS.txt')), { code: 'ENOENT' });
+
+  const existing = await createPortableBundleFixture();
+  await mkdir(existing.destination);
+  await writeFile(join(existing.destination, 'keep.txt'), 'preserve this output');
+  const refused = runPortableBundle(existing.root);
+  assert.equal(refused.status, 1, refused.stdout + '\n' + refused.stderr);
+  assert.equal(await readFile(join(existing.destination, 'keep.txt'), 'utf8'), 'preserve this output');
+  await assert.rejects(readFile(join(existing.destination, 'INCOMPLETE')), { code: 'ENOENT' });
+});
+
+test('portable bundle rejects source paths outside release before creating output', async () => {
+  const { root } = await createPortableBundleFixture();
+  const refused = runPortableBundle(root, 'outside/win-unpacked');
+  assert.equal(refused.status, 1, refused.stdout + '\n' + refused.stderr);
+  await assert.rejects(readFile(join(root, 'outside', 'ThreadPack-Portable-Bundle', 'INCOMPLETE')), { code: 'ENOENT' });
+});
+
+test('portable bundle rejects symbolic links and preserves its failure marker', async context => {
+  const { root, source, destination } = await createPortableBundleFixture();
+  const outside = join(root, 'outside');
+  await mkdir(outside);
+  try {
+    await symlink(outside, join(source, 'linked-runtime'), process.platform === 'win32' ? 'junction' : 'dir');
+  } catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes((error as NodeJS.ErrnoException).code ?? '')) {
+      context.skip('The host does not permit creating a symbolic-link fixture.');
+      return;
+    }
+    throw error;
+  }
+  const refused = runPortableBundle(root);
+  assert.equal(refused.status, 1, refused.stdout + '\n' + refused.stderr);
+  assert.match(await readFile(join(destination, 'INCOMPLETE'), 'utf8'), /incomplete/i);
+});
+
+test('NSIS smoke uses an isolated temporary install, packaged launch check, and uninstall', async () => {
+  const script = await readFile(installerSmokePath, 'utf8');
+  assert.match(script, /process\.platform !== 'win32'/);
+  assert.match(script, /threadpack-installer-smoke-/);
+  assert.match(script, /run\(installerPath, \[\s*'\/S'/);
+  assert.match(script, /desktop', 'smoke-installed\.cjs/);
+  assert.match(script, /--require-mcp/);
+  assert.match(script, /Uninstall ThreadPack\.exe/);
+  assert.match(script, /run\(uninstaller, \[\s*'\/S', '_\?='/);
+  assert.ok(script.includes('fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 })'));
+});

@@ -123,6 +123,19 @@ test('setup-guide JSON and Codex TOML generators round-trip through client diagn
   assert.doesNotMatch(JSON.stringify(assessCodexTomlMcpClientConfig(toml, expectedConfig)), new RegExp(token));
 });
 
+test('desktop launch snippets retain the packaged runtime environment and optional client token', () => {
+  const token = 'DESKTOP_LAUNCH_TOKEN';
+  const args = ['mcp-server-cli.mjs', '--backup', '/tmp/project.jsonl', '--project-id', 'desktop-project'];
+  const baseEnvironment = { ELECTRON_RUN_AS_NODE: '1' };
+  const json = JSON.parse(buildJsonMcpConfiguration('ThreadPack.exe', args, 'THREADPACK_DESKTOP_TOKEN', token, baseEnvironment)) as {
+    mcpServers: { threadpack: { command: string; args: string[]; env: Record<string, string> } };
+  };
+  assert.equal(json.mcpServers.threadpack.command, 'ThreadPack.exe');
+  assert.deepEqual(json.mcpServers.threadpack.env, { ELECTRON_RUN_AS_NODE: '1', THREADPACK_DESKTOP_TOKEN: token });
+  const toml = buildCodexMcpConfiguration('ThreadPack.exe', args, 'THREADPACK_DESKTOP_TOKEN', token, baseEnvironment);
+  assert.match(toml, /ELECTRON_RUN_AS_NODE = "1"\nTHREADPACK_DESKTOP_TOKEN = "DESKTOP_LAUNCH_TOKEN"/);
+});
+
 test('client config readiness separates safe argument matches from stale or unauthenticated handoffs', () => {
   const base = { format: 'json' as const, state: 'arguments-match' as const, commandPresent: true, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
   assert.equal(isMcpClientConfigReady(base, 'protected', false, false), true);
