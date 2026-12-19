@@ -78,3 +78,11 @@ test('potential duplicate hints normalize topic word forms for manual paraphrase
   const matches = findPotentialDuplicateMemoryClaims('Sessions survive quitting the application.', 'constraint', 'unclear', facts, 'Session retention');
   assert.deepEqual(matches.map(match => match.fact.id), ['topic-paraphrase']);
 });
+
+test('potential duplicate hints retain shared plural and gerund topic terms', () => {
+  const facts = [
+    { id: 'plural-gerund-topic', category: 'constraint', topic: 'Browser warnings', statement: 'Show a browser warning before profile data can be shared.', status: 'confirmed' },
+  ] as const;
+  const matches = findPotentialDuplicateMemoryClaims('Show warnings before sharing browser profiles.', 'constraint', 'unclear', facts, 'Browser warning');
+  assert.deepEqual(matches.map(match => match.fact.id), ['plural-gerund-topic']);
+});

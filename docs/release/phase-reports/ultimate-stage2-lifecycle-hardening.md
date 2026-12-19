@@ -110,9 +110,9 @@ Stage 2 remains **CONDITIONAL PASS**.
 
 ### Topic-normalized similarity review signal — 2026-12-20
 
-The non-blocking duplicate-review hint now normalizes conservative English word forms (plural, past-tense and gerund endings) and compares a short topic with the same bounded lexical-overlap threshold. This catches a topic rewrite such as “Session retention” versus “Retaining browser sessions” when the statement also shares strong wording, while unrelated topics remain unlisted. The signal is explicitly advisory: it does not classify semantic equivalence, mutate lifecycle status, create a conflict, or prevent the user from saving a review candidate.
+The non-blocking duplicate-review hint now normalizes conservative English word forms (plural, past-tense and gerund endings) to one bounded token per word and compares a short topic with the same lexical-overlap threshold. This catches a topic rewrite such as “Session retention” versus “Retaining browser sessions” when the statement also shares strong wording, without inflating term counts; unrelated topics remain unlisted. The signal is explicitly advisory: it does not classify semantic equivalence, mutate lifecycle status, create a conflict, or prevent the user from saving a review candidate.
 
-- Memory lifecycle unit coverage passes **9/9**, including topic word-form normalization and an unrelated-topic negative case.
+- Memory lifecycle unit coverage passes **10/10**, including plural/gerund topic normalization, a similar-topic paraphrase, and an unrelated-topic negative case.
 - Stage 2 remains **CONDITIONAL PASS**; semantic equivalence, real-world identity and broader platform acceptance remain outside this local rule.
 
 ### Terminal-punctuation duplicate normalization — 2026-12-19

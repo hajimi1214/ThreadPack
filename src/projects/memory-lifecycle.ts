@@ -38,10 +38,16 @@ function memoryClaimTerms(value: string): Set<string> {
       const characters = Array.from(word);
       for (let index = 0; index < characters.length - 1; index++) terms.add(`cjk:${characters[index]}${characters[index + 1]}`);
     } else {
-      const stem = word.endsWith('ies') && word.length > 4 ? word.slice(0, -3) + 'y'
-        : word.endsWith('ing') && word.length > 5 ? word.slice(0, -3)
-          : word.endsWith('ed') && word.length > 4 ? word.slice(0, -2)
-            : word.endsWith('s') && !word.endsWith('ss') && !word.endsWith('us') && word.length > 3 ? word.slice(0, -1) : word;
+      let stem = word;
+      if (stem.endsWith('ies') && stem.length > 4) stem = stem.slice(0, -3) + 'y';
+      else if (stem.endsWith('s') && !stem.endsWith('ss') && !stem.endsWith('us') && stem.length > 3) stem = stem.slice(0, -1);
+      if (stem.endsWith('ing') && stem.length > 5) {
+        stem = stem.slice(0, -3);
+        if (stem.length > 3 && stem.at(-1) === stem.at(-2)) stem = stem.slice(0, -1);
+      } else if (stem.endsWith('ed') && stem.length > 4) {
+        stem = stem.slice(0, -2);
+        if (stem.length > 3 && stem.at(-1) === stem.at(-2)) stem = stem.slice(0, -1);
+      }
       if (stem.length >= 3 && !CLAIM_STOP_WORDS.has(stem)) terms.add(stem);
     }
   }
