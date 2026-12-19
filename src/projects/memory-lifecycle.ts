@@ -1,4 +1,4 @@
-import type { MemoryStatus } from './memory-types';
+import type { MemoryCategory, MemoryStatus, ProjectMemoryFact, TaskState } from './memory-types';
 
 export const TERMINAL_MEMORY_STATUSES: readonly MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
 
@@ -16,6 +16,46 @@ export function normalizeMemoryClaimText(value: string): string {
 
 export function sameMemoryClaimText(first: string, second: string): boolean {
   return normalizeMemoryClaimText(first) === normalizeMemoryClaimText(second);
+}
+
+const CLAIM_STOP_WORDS = new Set([
+  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'by', 'can', 'for', 'from', 'in', 'is', 'it', 'may', 'must',
+  'of', 'on', 'only', 'or', 'should', 'the', 'this', 'that', 'to', 'use', 'used', 'using', 'via', 'was', 'were', 'with',
+]);
+
+type MemoryClaimCandidate = Pick<ProjectMemoryFact, 'id' | 'category' | 'topic' | 'statement' | 'status' | 'taskState'>;
+
+export interface PotentialDuplicateMemoryClaim {
+  fact: MemoryClaimCandidate;
+  overlap: number;
+}
+
+function memoryClaimTerms(value: string): Set<string> {
+  const terms = new Set<string>();
+  const words = normalizeMemoryClaimText(value).match(/[\p{L}\p{N}]+/gu) ?? [];
+  for (const word of words) {
+    if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(word)) {
+      const characters = Array.from(word);
+      for (let index = 0; index < characters.length - 1; index++) terms.add(`cjk:${characters[index]}${characters[index + 1]}`);
+    } else if (word.length >= 3 && !CLAIM_STOP_WORDS.has(word)) terms.add(word);
+  }
+  return terms;
+}
+
+export function findPotentialDuplicateMemoryClaims(
+  statement: string, category: MemoryCategory, taskState: TaskState, facts: readonly MemoryClaimCandidate[],
+): PotentialDuplicateMemoryClaim[] {
+  const terms = memoryClaimTerms(statement);
+  if (terms.size < 3) return [];
+  return facts.flatMap(fact => {
+    if (fact.category !== category || category === 'task' && (fact.taskState ?? 'unclear') !== taskState
+      || sameMemoryClaimText(statement, fact.statement)) return [];
+    const otherTerms = memoryClaimTerms(fact.statement);
+    if (otherTerms.size < 3) return [];
+    const shared = [...terms].filter(term => otherTerms.has(term)).length;
+    const overlap = shared * 2 / (terms.size + otherTerms.size);
+    return shared >= 3 && overlap >= 0.62 ? [{ fact, overlap }] : [];
+  }).sort((first, second) => second.overlap - first.overlap || first.fact.id.localeCompare(second.fact.id)).slice(0, 3);
 }
 
 export function canReviewMemoryStatusTransition(from: MemoryStatus, to: MemoryStatus): boolean {

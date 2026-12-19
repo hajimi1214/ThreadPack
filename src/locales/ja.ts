@@ -221,6 +221,7 @@ const ja: Record<TranslationKey, string> = {
   memoryMessage: '引用するメッセージ', memoryQuote: '正確な抜粋', memoryReference: 'ファイルパスまたは結果の参照',
   memoryCommit: 'コミット SHA', memoryCommand: 'テストコマンド', memoryEvidenceExcerpt: '確認した内容またはテスト出力',
   memoryUserRecordedDisclaimer: 'ThreadPack はコードやテストの証拠を記録しますが、リポジトリの検査やテストの再実行は行いません。',
+  memorySimilarClaimsHint: '保存済みの事実に似た表現があります。これは文面の重なりを示すだけで、意味を判定するものではありません。保存前に内容を比較してください。保存は妨げられません。',
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',

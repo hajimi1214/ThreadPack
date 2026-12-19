@@ -1243,6 +1243,34 @@ test('rejected-claim duplicate protection is scoped to its project', async ({ pa
   await expect(dialog.getByRole('alert')).toContainText('terminal record in this project');
 });
 
+test('similar memory wording prompts manual comparison without blocking review', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const originalStatement = 'The release transport must use HTTPS only.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Release transport');
+  await form.locator('textarea').nth(0).fill(originalStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: originalStatement })).toBeVisible();
+
+  const proposedStatement = 'Only HTTPS must be used for release transport.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Outbound network');
+  await form.locator('textarea').nth(0).fill(proposedStatement);
+  const warning = form.locator('.memory-similar-claim-warning');
+  await expect(warning).toContainText('similar wording');
+  await expect(warning).toContainText(originalStatement);
+  await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: proposedStatement })).toBeVisible();
+});
+
 test('rejected claims stay terminal until the user creates a linked review candidate', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

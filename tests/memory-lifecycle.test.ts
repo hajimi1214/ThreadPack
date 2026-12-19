@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReviewMemoryStatusTransition, effectiveMemoryStatus, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import { canReviewMemoryStatusTransition, effectiveMemoryStatus, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 
 test('terminal memory statuses cannot re-enter the active lifecycle', () => {
   for (const terminal of ['rejected', 'superseded', 'expired', 'revoked'] as const) {
@@ -38,4 +38,25 @@ test('claim normalization ignores equivalent sentence-ending punctuation', () =>
     assert.equal(sameMemoryClaimText('Use HTTPS', variant), true, variant);
   }
   assert.equal(sameMemoryClaimText('Do not use HTTP.', 'Use HTTP.'), false);
+});
+
+test('potential duplicate hints surface strong cross-topic wording overlap without classifying claims', () => {
+  const facts = [
+    { id: 'prior', category: 'constraint', topic: 'Release transport', statement: 'The release transport must use HTTPS only.', status: 'rejected' },
+    { id: 'exact', category: 'constraint', topic: 'Exact', statement: 'Only HTTPS must be used for release transport.', status: 'confirmed' },
+    { id: 'unrelated', category: 'constraint', topic: 'Retention', statement: 'Keep backups for thirty days.', status: 'confirmed' },
+    { id: 'other-category', category: 'decision', topic: 'Release transport', statement: 'The release transport must use HTTPS only.', status: 'confirmed' },
+  ] as const;
+  const matches = findPotentialDuplicateMemoryClaims('Only HTTPS must be used for release transport.', 'constraint', 'unclear', facts);
+  assert.deepEqual(matches.map(match => match.fact.id), ['prior']);
+  assert.equal(matches[0]!.overlap, 1);
+});
+
+test('potential duplicate hints match task progress only within the same task state', () => {
+  const facts = [
+    { id: 'blocked', category: 'task', topic: 'Release checks', statement: 'Run release transport checks before shipping every version.', status: 'needs-review', taskState: 'blocked' },
+    { id: 'active', category: 'task', topic: 'Release checks', statement: 'Run release transport checks before shipping every version.', status: 'needs-review', taskState: 'in-progress' },
+  ] as const;
+  const matches = findPotentialDuplicateMemoryClaims('Before shipping each version, run release transport checks.', 'task', 'blocked', facts);
+  assert.deepEqual(matches.map(match => match.fact.id), ['blocked']);
 });

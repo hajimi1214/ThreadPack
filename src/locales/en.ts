@@ -219,6 +219,7 @@ const en = {
   memoryMessage: 'Cited message', memoryQuote: 'Exact excerpt', memoryReference: 'File path or result reference',
   memoryCommit: 'Commit SHA', memoryCommand: 'Test command', memoryEvidenceExcerpt: 'Observed text or test output',
   memoryUserRecordedDisclaimer: 'ThreadPack records this repository or test evidence but does not inspect the repository or rerun the test.',
+  memorySimilarClaimsHint: 'Saved facts use similar wording. This text-overlap hint is not a semantic judgment; compare the claims before saving. Saving is not blocked.',
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',

@@ -218,6 +218,7 @@ const zh: Record<TranslationKey, string> = {
   memoryMessage: '引用消息', memoryQuote: '原文摘录', memoryReference: '文件路径或结果引用',
   memoryCommit: 'Commit SHA', memoryCommand: '测试命令', memoryEvidenceExcerpt: '观察内容或测试输出',
   memoryUserRecordedDisclaimer: 'ThreadPack 会记录这条代码或测试证据，但不会检查代码仓库或重新运行测试。',
+  memorySimilarClaimsHint: '已有记忆的措辞较相近。此提示只表示文本重合，不判断语义；请保存前比较主张。此提示不会阻止保存。',
   memoryTaskProgress: '任务进度', memoryTaskNotStarted: '尚未开始', memoryTaskInProgress: '进行中',
   memoryTaskDone: '已完成', memoryTaskBlocked: '受阻', memoryTaskUnclear: '未明确',
   memoryReplaces: '替代旧事实', memoryNoReplacement: '不替代旧事实',

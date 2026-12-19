@@ -11,7 +11,7 @@ import {
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
-import { isTerminalMemoryStatus } from './memory-lifecycle';
+import { findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -237,6 +237,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const potentialDuplicateClaims = useMemo(
+    () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts), [statement, category, taskState, facts],
+  );
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -769,6 +772,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryCategory}</span><select value={category} onChange={event => setCategory(event.target.value as MemoryCategory)}>{categoryChoices}</select></label>
       <label><span>{t.memoryTopic}</span><input maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
+      {potentialDuplicateClaims.length > 0 && <aside className="memory-unverified-note memory-wide memory-similar-claim-warning" role="note">
+        <ShieldAlert size={13} /><div><p>{t.memorySimilarClaimsHint}</p><ul>{potentialDuplicateClaims.map(({ fact }) => <li key={fact.id}>
+          <strong>{memoryCategoryLabel(fact.category, t)} · {fact.topic} · {memoryStatusLabel(fact.status, t)}</strong> · {fact.statement.slice(0, 240)}{fact.statement.length > 240 ? '…' : ''}
+        </li>)}</ul></div>
+      </aside>}
       {category === 'task' && <label><span>{t.memoryTaskProgress}</span><select value={taskState} onChange={event => setTaskState(event.target.value as TaskState)}>{(['not-started', 'in-progress', 'done', 'blocked', 'unclear'] as const).map(value => <option key={value} value={value}>{t[`memoryTask${value.split('-').map(part => part[0]!.toUpperCase() + part.slice(1)).join('')}` as TranslationKey]}</option>)}</select></label>}
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
