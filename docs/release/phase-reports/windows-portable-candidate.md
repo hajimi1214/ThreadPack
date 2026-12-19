@@ -133,6 +133,14 @@ The X-package was built from candidate commit 3659afe22afc142f5f2760b0fe124d6d3c
 - The exact package installs to D, reports CLI 1.7.1, returns MCP check ready for a synthetic v2 project, reports desktop mode app with a detected browser, and uninstalls cleanly.
 - Four focused Chromium tests pass 4/4 for backup/re-trust link tampering, direct two-sided pointer rewriting, atomic supersession abort/retry, and interrupted confirmation recovery. TypeScript and Web/CLI production build pass. Legacy trust events without the new signed link IDs remain readable but do not gain retroactive link authentication.
 
+## 2026-12-19 Y-package: terminal-punctuation duplicate guard
+
+The Y-package was built from candidate commit 658e279cfa0e41a39251f36c2364a6ea9f8d7e51. It includes duplicate protection that ignores sentence-final punctuation without treating paraphrases as identical. Output directory: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-lifecycle-duplicate-guard; ZIP: D:/ThreadPack-Windows-Candidate-20261220/release/ThreadPack-portable-v1.7.1-stage2-lifecycle-duplicate-guard.zip. ZIP SHA-256: 0e036cfc5cfce748fc8e8ed955bd5662209a86a8b03f1db7f05d5d8fe37fd41e; manifest SHA-256: 6611d2c64f5b19d4380fccc0ebd17dec17f5b04a79ea76c3ca78d7d90366a15d.
+
+- All 18 payload hashes/sizes match the manifest; the ZIP has 20 entries and all payload hashes match the extracted directory.
+- The exact package installs to D, reports CLI 1.7.1, returns synthetic MCP check ready, reports desktop mode app with a detected browser, and uninstalls cleanly.
+- Memory lifecycle unit tests pass 5/5; punctuation-only terminal-duplicate rejection and linked reconsideration pass Chromium 1/1. TypeScript and Web/CLI production build pass.
+
 ## Remaining acceptance
 
 The candidate now includes a D-drive-tested per-user PowerShell installer/uninstaller and a DPAPI-protected MCP client bootstrap, but remains a portable CLI plus offline Web app, not MSI/MSIX or an Electron desktop client. Start Menu shortcut creation, Authenticode signature, clean-machine install, and end-user acceptance remain unverified. The bundled Node.js origin/signature was not independently verified in this checkpoint. WorkBuddy/Codex real-client launch, account identity, shared-memory refresh, and the WorkBuddy local-file access P1 remain open. This artifact is a candidate only; owner authorization is still required before distribution or formal release. The n-package smoke validates the current source changes on this candidate branch; it does not constitute MSI/MSIX, signed, clean-machine, or real external-client acceptance.
