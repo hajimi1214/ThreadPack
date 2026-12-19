@@ -113,6 +113,19 @@ test('Windows portable install keeps its protected browser data directory throug
       },
     });
     assert.deepEqual(JSON.parse(firefoxCheck.trim()), { mode: 'firefox', webEntry: 'ThreadPack-1.7.1.html', browserDetected: true, isolatedProfileSupported: true });
+    await rm(fakeFirefoxPath);
+    const fallbackCheck = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(firefoxCheckScript, 'utf16le').toString('base64')], {
+      encoding: 'utf8', windowsHide: true, env: { ...environment,
+        THREADPACK_TEST_FIREFOX_LOCALAPPDATA: fakeFirefoxLocalData,
+        THREADPACK_TEST_FIREFOX_PROGRAMFILES: fakeFirefoxProgramFiles,
+        THREADPACK_TEST_FIREFOX_PROGRAMFILES_X86: join(root, 'firefox-program-files-x86'),
+        THREADPACK_TEST_FIREFOX_PATH: fakeFirefoxPathDirectory,
+        THREADPACK_TEST_FIREFOX_LAUNCHER: join(installDirectory, 'Launch-ThreadPack-Desktop.ps1'),
+      },
+    });
+    assert.deepEqual(JSON.parse(fallbackCheck.trim()), { mode: 'default-browser', webEntry: 'ThreadPack-1.7.1.html', browserDetected: false, isolatedProfileSupported: false });
+    assert.ok((await readFile(launcherScript, 'utf8')).includes("$appUrl + '?threadpack-profile-isolation=unavailable'"));
 
     await writeFile(join(dataDirectory, 'user-data-sentinel.txt'), 'preserve browser profile', 'utf8');
     execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', packageInstaller,
