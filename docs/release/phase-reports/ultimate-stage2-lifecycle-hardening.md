@@ -108,6 +108,15 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Terminal-punctuation duplicate normalization — 2026-12-19
+
+The exact normalized duplicate guard now ignores sentence-final full stop, question and exclamation marks, ellipsis, and their common CJK/Arabic equivalents. It continues to preserve internal punctuation and does not infer semantic paraphrases.
+
+- Memory lifecycle unit tests pass **5/5**, including distinct statements with negation and punctuation variants.
+- The Chromium rejected-fact → punctuation-only duplicate attempt → linked explicit reconsideration flow passes **1/1**; TypeScript check passes.
+
+Stage 2 remains **CONDITIONAL PASS**; semantic paraphrase detection remains open.
+
 ### Confirmation decision rationale — 2026-12-19
 
 Explicitly confirming a project fact can now include an optional decision reason of up to 500 characters. For a transition into confirmed, the status-history entry and the signed `claim.confirmed` event carry the same note. Re-confirming an already-confirmed fact preserves its existing reason unless a new one is supplied. The confirmation remains bound to the local project trust key; the note describes the user's decision and does not prove that the claim is true.

@@ -1304,7 +1304,7 @@ test('rejected claims stay terminal until the user creates a linked review candi
   const duplicateForm = dialog.locator('.memory-form');
   await duplicateForm.locator('select').nth(0).selectOption('constraint');
   await duplicateForm.locator('input').nth(0).fill('Release transport');
-  await duplicateForm.locator('textarea').nth(0).fill('The release transport must use HTTPS only.');
+  await duplicateForm.locator('textarea').nth(0).fill('The release transport must use HTTPS only');
   await duplicateForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('rejected or inactive terminal record');
   await expect(dialog.locator('.memory-fact')).toHaveCount(1);

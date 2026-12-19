@@ -11,7 +11,7 @@ export function effectiveMemoryStatus(status: MemoryStatus, expiresAt: number | 
 }
 
 export function normalizeMemoryClaimText(value: string): string {
-  return value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  return value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase().replace(/[.!?。！？…؟]+$/u, '');
 }
 
 export function sameMemoryClaimText(first: string, second: string): boolean {

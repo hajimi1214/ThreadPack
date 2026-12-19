@@ -32,3 +32,10 @@ test('claim normalization catches Unicode width and whitespace duplicates', () =
   assert.equal(sameMemoryClaimText('Use HTTPS', '  use   https '), true);
   assert.equal(sameMemoryClaimText('Use HTTPS', 'Use HTTP'), false);
 });
+
+test('claim normalization ignores equivalent sentence-ending punctuation', () => {
+  for (const variant of ['Use HTTPS.', 'Use HTTPS!', 'Use HTTPS?', 'Use HTTPS。', 'Use HTTPS？', 'Use HTTPS…']) {
+    assert.equal(sameMemoryClaimText('Use HTTPS', variant), true, variant);
+  }
+  assert.equal(sameMemoryClaimText('Do not use HTTP.', 'Use HTTP.'), false);
+});
