@@ -128,24 +128,36 @@ try {
     throw 'The ThreadPack browser profile must be separate from the application package.'
   }
   $browserPath = $null
+  $browserKind = $null
   $browserCandidates = @()
+  $firefoxCandidates = @()
   foreach ($basePath in @($env:LOCALAPPDATA, $env:ProgramFiles, [Environment]::GetEnvironmentVariable('ProgramFiles(x86)'))) {
     if (-not $basePath) { continue }
     $browserCandidates += Join-Path $basePath 'Microsoft\Edge\Application\msedge.exe'
     $browserCandidates += Join-Path $basePath 'Google\Chrome\Application\chrome.exe'
+    $firefoxCandidates += Join-Path $basePath 'Mozilla Firefox\firefox.exe'
   }
   foreach ($candidate in $browserCandidates) {
-    if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; break }
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'chromium'; break }
   }
   if (-not $browserPath) {
     foreach ($name in @('msedge.exe', 'chrome.exe', 'google-chrome.exe')) {
       $command = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($command) { $browserPath = $command.Source; break }
+      if ($command) { $browserPath = $command.Source; $browserKind = 'chromium'; break }
     }
   }
-  $mode = if ($browserPath) { 'app' } else { 'default-browser' }
+  if (-not $browserPath) {
+    foreach ($candidate in $firefoxCandidates) {
+      if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'firefox'; break }
+    }
+  }
+  if (-not $browserPath) {
+    $command = Get-Command -Name 'firefox.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) { $browserPath = $command.Source; $browserKind = 'firefox' }
+  }
+  $mode = if ($browserKind -eq 'chromium') { 'app' } elseif ($browserKind -eq 'firefox') { 'firefox' } else { 'default-browser' }
   if ($Check) {
-    @{ mode = $mode; webEntry = $webEntry; browserDetected = [bool]$browserPath; isolatedProfileSupported = [bool]$browserPath } | ConvertTo-Json -Compress
+    @{ mode = $mode; webEntry = $webEntry; browserDetected = [bool]$browserPath; isolatedProfileSupported = [bool]$browserKind } | ConvertTo-Json -Compress
     exit 0
   }
   if ($InitializeProfile) {
@@ -156,11 +168,17 @@ try {
   $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
   $processInfo.WorkingDirectory = $packageRoot
   $processInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Normal
-  if ($browserPath) {
+  if ($browserKind -eq 'chromium') {
     Initialize-ThreadPackBrowserProfile -Path $profilePath
     if ($profilePath.Contains('"')) { throw 'The ThreadPack browser profile path contains an unsupported quotation mark.' }
     $processInfo.FileName = $browserPath
     $processInfo.Arguments = '--user-data-dir="' + $profilePath + '" --app="' + $appUrl + '"'
+    $processInfo.UseShellExecute = $false
+  } elseif ($browserKind -eq 'firefox') {
+    Initialize-ThreadPackBrowserProfile -Path $profilePath
+    if ($profilePath.Contains('"')) { throw 'The ThreadPack browser profile path contains an unsupported quotation mark.' }
+    $processInfo.FileName = $browserPath
+    $processInfo.Arguments = '-no-remote -profile "' + $profilePath + '" "' + $appUrl + '"'
     $processInfo.UseShellExecute = $false
   } else {
     $processInfo.FileName = $htmlPath
