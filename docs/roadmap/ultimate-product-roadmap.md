@@ -39,7 +39,7 @@ The confirmation rationale follow-up adds an optional signed reason to explicit 
 
 Explicit human acceptance of an MCP/WorkBuddy candidate now also supports a signed decision reason. Its focused JSONL import/accept/backup assertion passes 1/1 and exercises double-abort stale-review recovery. Two additional MCP refresh/coordination browser cases remain unverified on this host because the D-drive ancestor ACL gate refuses the test registry; real external identity and client continuation remain open.
 
-Rejecting an imported candidate can now retain a reason through backup export/import; the UI labels it unauthenticated and the focused Chromium flow verifies no memory fact is created (1/1). Other browsers and overall Stage 2 acceptance remain open.
+Rejecting an imported candidate with a ready project identity now atomically signs the rejection and optional reason; backup import starts untrusted and matching-key re-trust restores authentication. Without local trust, the note is labeled unauthenticated. The focused Chromium flow verifies no memory fact is created (1/1); other browsers and overall Stage 2 acceptance remain open.
 
 Stage 4 routes Browser memory views, Markdown and JSON Context Pack generation, MCP project Context and Tasks through one canonical in-memory projection. It adds project-bound comparison baselines and filtered incremental context. Baselines are client-supplied comparison inputs and do not provide authentication or automatic cross-process synchronization.
 

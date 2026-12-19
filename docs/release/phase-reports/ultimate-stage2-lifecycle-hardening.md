@@ -128,9 +128,9 @@ Explicitly accepting an imported MCP/WorkBuddy candidate now offers the same opt
 
 ### Rejection rationale for client candidates — 2026-12-19
 
-Rejecting a pending MCP/WorkBuddy candidate can now retain an optional bounded note in the candidate's local audit record and project backup. Because candidate-rejection notes are not bound to the project trust event chain, the history UI explicitly labels them **not authenticated**; rejection creates no memory fact.
+Rejecting a pending MCP/WorkBuddy candidate can now retain an optional bounded note in the candidate's local audit record and project backup. When the project trust identity is ready, the rejection and note are committed atomically with a signed `project-update.rejected` trust event. Without a ready local identity, the note remains local and is explicitly labeled **not authenticated**. Rejection creates no memory fact.
 
-- Focused Chromium JSONL import/review regression passes **1/1**, verifying reasoned rejection, no fact creation, the unverified UI label and backup persistence.
+- Focused Chromium JSONL import/review regression passes **1/1**, verifying a signed reasoned rejection, no fact creation, backup import as untrusted, and matching-key re-trust restoring the authenticated label.
 - Windows TypeScript check passes. Full suites and other browsers were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**.

@@ -4,12 +4,12 @@ import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
-  getProjectLibraryCounts, getProjectSession, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
+  getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
+import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -83,6 +83,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
+  const [projectTrustSummary, setProjectTrustSummary] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
   const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
   const [proposalAcceptanceReason, setProposalAcceptanceReason] = useState('');
   const [confirmProposalRejectionId, setConfirmProposalRejectionId] = useState('');
@@ -103,6 +104,35 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     ? 'project-library-grid'
     : archivedProjects.length > 0 ? 'project-library-grid archived-only' : 'project-library-grid first-project-empty';
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
+
+  useEffect(() => {
+    if (!selectedProjectId) {
+      setProjectTrustSummary({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+      return;
+    }
+    let active = true;
+    void getProjectTrustSummary(selectedProjectId).then(summary => {
+      if (active) setProjectTrustSummary(summary);
+    }).catch(() => {
+      if (active) setProjectTrustSummary({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+    });
+    return () => { active = false; };
+  }, [selectedProjectId, projectReload]);
+
+  function proposalDecisionNoteTrust(proposal: ProjectUpdateProposal): string {
+    const event = proposal.reviewTrustEventId
+      ? projectTrustSummary.events.find(candidate => candidate.id === proposal.reviewTrustEventId)
+      : undefined;
+    const authenticated = !!proposal.reviewNote && !!proposal.reviewTrustEventId && !!proposal.reviewTrustEventHash
+      && !!proposal.reviewTrustKeyId && !!projectTrustSummary.trusted
+      && !!projectTrustSummary.verification?.verifiedEventIds.includes(proposal.reviewTrustEventId)
+      && !!event && event.eventType === 'project-update.rejected' && event.subjectId === proposal.id
+      && event.eventHash === proposal.reviewTrustEventHash && event.actorKeyId === proposal.reviewTrustKeyId
+      && event.details?.proposalId === proposal.id && event.details?.toStatus === 'rejected'
+      && event.details?.decisionNote === proposal.reviewNote
+      && JSON.stringify(event.details?.snapshot) === JSON.stringify(proposal.auditHistory.at(-1)?.snapshot);
+    return authenticated ? t.memoryDecisionNoteSigned : t.memoryDecisionNoteUnverified;
+  }
 
   useEffect(() => () => backupPreflightController.current?.abort(), []);
   useEffect(() => subscribeToSupportEvents(() => setRuntimeEvents(getSupportEventSnapshot())), []);
@@ -947,7 +977,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
-              {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {t.memoryDecisionNoteUnverified}</small>}
+              {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {proposalDecisionNoteTrust(proposal)}</small>}
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
           </article>)}

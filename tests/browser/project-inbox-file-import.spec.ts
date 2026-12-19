@@ -26,7 +26,7 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   await library.getByRole('button', { name: 'Create project', exact: true }).click();
   await library.getByRole('button', { name: /Save current conversation/ }).click();
   await expect(library.locator('.project-session-item')).toContainText('WorkBuddy candidate source');
-  await setupLocalProjectTrust(page, library);
+  const recoveryBundle = await setupLocalProjectTrust(page, library);
 
   const backupDownload = page.waitForEvent('download');
   await library.getByRole('button', { name: 'Download backup', exact: true }).click();
@@ -116,13 +116,14 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   await rejectProjectUpdate(rejectedCandidate, rejectionReason);
   const rejectedHistory = library.locator('.project-update-item').filter({ hasText: rejectedProposal.statement });
   await expect(rejectedHistory).toContainText(rejectionReason);
-  await expect(rejectedHistory).toContainText('Decision reason is not authenticated on this device');
+  await expect(rejectedHistory).toContainText('Decision reason authenticated by this local project key');
   await expect(library.locator('.memory-fact').filter({ hasText: rejectedProposal.statement })).toHaveCount(0);
   const rejectedBackupDownload = page.waitForEvent('download');
   await library.getByRole('button', { name: 'Download backup', exact: true }).click();
   const rejectedBackupPath = await (await rejectedBackupDownload).path();
   const rejectedRecords = (await readFile(rejectedBackupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
-    .map(line => JSON.parse(line) as { type: string; data?: { status?: string; statement?: string; reviewNote?: string; statusHistory?: { status: string; changedAt: number }[] } });
+    .map(line => JSON.parse(line) as { type: string; data?: { status?: string; statement?: string; reviewNote?: string; reviewTrustEventId?: string;
+      statusHistory?: { status: string; changedAt: number }[]; event?: { eventType?: string; subjectId?: string; details?: { decisionNote?: string } } } });
   const updateStates = rejectedRecords.filter(record => record.type === 'update').map(record => ({
     statement: record.data?.statement, status: record.data?.status,
     statusHistory: record.data?.statusHistory?.map(change => change.status),
@@ -135,7 +136,13 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   expect(exportedRejection?.statusHistory?.map(change => change.status)).toEqual(['pending', 'reviewing', 'rejected']);
   expect(exportedRejection?.statusHistory?.map(change => change.changedAt)).toEqual(expect.arrayContaining([expect.any(Number)]));
   expect(rejectedRecords.some(record => record.type === 'update' && record.data?.statement === rejectedProposal.statement
-    && record.data.status === 'rejected' && record.data.reviewNote === rejectionReason)).toBe(true);
+    && record.data.status === 'rejected' && record.data.reviewNote === rejectionReason && !!record.data.reviewTrustEventId)).toBe(true);
+  const rejectionEvent = rejectedRecords.find(record => record.type === 'trust_event'
+    && record.data?.event?.eventType === 'project-update.rejected' && record.data.event.subjectId === rejectedProposal.id)?.data?.event;
+  expect(rejectionEvent).toMatchObject({
+    eventType: 'project-update.rejected', subjectId: rejectedProposal.id,
+    details: { proposalId: rejectedProposal.id, toStatus: 'rejected', decisionNote: rejectionReason },
+  });
   const restoredPage = await browser.newPage();
   try {
     await restoredPage.goto(new URL(page.url()).origin);
@@ -154,10 +161,22 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
       alerts: await restoredPage.getByRole('alert').allTextContents(),
       restorePreviewCount: await restorePreview.count(),
     }), { timeout: 30_000 }).toContain('"projectCount":2');
+    const importedProject = restoredLibrary.locator('.project-list-item').filter({ hasText: 'WorkBuddy inbox review project' });
+    await importedProject.click();
     const restoredRejection = restoredLibrary.locator('.project-update-item').filter({ hasText: rejectedProposal.statement });
     await expect(restoredRejection).toContainText(rejectionReason);
     await expect(restoredRejection).toContainText('Decision reason is not authenticated on this device');
     await expect(restoredLibrary.locator('.memory-fact').filter({ hasText: rejectedProposal.statement })).toHaveCount(0);
+    const trustPanel = restoredLibrary.getByLabel('Verifiable project confirmations');
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    await expect(restoredLibrary.locator('.project-update-item').filter({ hasText: rejectedProposal.statement }))
+      .toContainText('Decision reason authenticated by this local project key');
   } finally {
     await restoredPage.close();
   }

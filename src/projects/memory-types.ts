@@ -270,6 +270,9 @@ export interface ProjectUpdateProposal {
   createdAt: number;
   reviewedAt?: number;
   reviewNote?: string;
+  reviewTrustEventId?: string;
+  reviewTrustEventHash?: string;
+  reviewTrustKeyId?: string;
 }
 
 export interface MemoryProjectContext {

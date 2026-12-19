@@ -692,7 +692,9 @@ interface TrustFactMutation {
 }
 interface TrustProposalMutation {
   proposalId: string;
-  expectedAcceptedFactId: string;
+  expectedStatus?: ProjectUpdateProposal['status'];
+  expectedAcceptedFactId?: string;
+  expectedReviewingSince?: number;
   apply: (proposal: ProjectUpdateProposal, event: SignedTrustEvent, changedAt: number) => void;
 }
 
@@ -929,8 +931,10 @@ async function appendProjectTrustEvent(
       const mutation = options.proposalMutation;
       const updates = transaction.objectStore('updates');
       const proposal = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(`${projectId}\0${mutation.proposalId}`));
-      if (!proposal || proposal.status !== 'accepted' || proposal.acceptedFactId !== mutation.expectedAcceptedFactId) {
-        throw new Error('The accepted project update changed before its signed revocation could be committed.');
+      if (!proposal || proposal.status !== (mutation.expectedStatus ?? 'accepted')
+        || mutation.expectedAcceptedFactId !== undefined && proposal.acceptedFactId !== mutation.expectedAcceptedFactId
+        || mutation.expectedReviewingSince !== undefined && proposal.reviewingSince !== mutation.expectedReviewingSince) {
+        throw new Error('The project update changed before its signed decision could be committed.');
       }
       mutation.apply(proposal, event, changedAt);
       updates.put(proposal);
@@ -2975,23 +2979,64 @@ export async function reviewProjectUpdateProposal(
         updates.put(current);
       });
     }
-    await withTransaction(['updates', 'projects'], 'readwrite', async transaction => {
-      const updates = transaction.objectStore('updates');
-      const projects = transaction.objectStore('projects');
-      const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(proposal.key));
-      if (!current || current.status !== 'reviewing' || current.reviewingSince !== now) throw new Error('This project update changed during review.');
-      current.status = decision;
-      current.reviewedAt = Date.now();
-      if (acceptedFactId) current.acceptedFactId = acceptedFactId;
-      if (decision === 'rejected' && normalizedDecisionNote) current.reviewNote = normalizedDecisionNote;
-      else delete current.reviewNote;
-      delete current.reviewingSince;
-      current.statusHistory.push({ status: decision, changedAt: current.reviewedAt });
-      appendProposalAudit(current, decision, 'user', current.reviewedAt);
-      updates.put(current);
-      const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
-      if (project && !project.restoringSince) { touchProject(project, current.reviewedAt); projects.put(project); }
-    });
+    let signedRejection = false;
+    if (decision === 'rejected' && (await getProjectTrustSummary(projectId)).readyForConfirmations) {
+      const evidenceFingerprints = [proposal.messageFingerprint, proposal.revisionFingerprint, proposal.quoteFingerprint]
+        .filter((fingerprint): fingerprint is string => typeof fingerprint === 'string' && /^[a-f0-9]{64}$/.test(fingerprint)).sort();
+      const subjectFingerprint = await sha256Fingerprint(JSON.stringify([
+        'threadpack-project-update-rejection-v1', proposal.id, proposal.client, proposal.idempotencyKey,
+        proposal.sourceProjectId ?? null, proposal.messageFingerprint ?? null, proposal.revisionFingerprint ?? null,
+        proposal.quoteFingerprint ?? null, proposal.category, proposal.topic, proposal.statement,
+        proposal.evidenceReference, proposal.evidenceQuote, proposal.sessionId ?? null,
+        proposal.sessionVersion ?? null, proposal.messageId ?? null, proposal.taskId ?? null,
+        proposal.claimId ?? null, normalizedDecisionNote ?? null,
+      ]));
+      await appendProjectTrustEvent(projectId, {
+        eventType: 'project-update.rejected', subjectId: proposal.id, subjectFingerprint,
+        subjectVersion: proposal.statusHistory.length + 1, evidenceFingerprints, changedAt: Date.now(),
+        details: {
+          proposalId: proposal.id, fromStatus: 'reviewing', toStatus: 'rejected',
+          decisionNote: normalizedDecisionNote ?? null, snapshot: proposalSnapshot(proposal),
+        },
+      }, { proposalMutation: {
+        proposalId: proposal.id, expectedStatus: 'reviewing', expectedReviewingSince: now,
+        apply(current, event, changedAt) {
+          current.status = 'rejected';
+          current.reviewedAt = changedAt;
+          current.reviewTrustEventId = event.id;
+          current.reviewTrustEventHash = event.eventHash;
+          current.reviewTrustKeyId = event.actorKeyId;
+          if (normalizedDecisionNote) current.reviewNote = normalizedDecisionNote;
+          else delete current.reviewNote;
+          delete current.reviewingSince;
+          current.statusHistory.push({ status: 'rejected', changedAt });
+          appendProposalAudit(current, 'rejected', 'user', changedAt);
+        },
+      } });
+      signedRejection = true;
+    }
+    if (!signedRejection) {
+      await withTransaction(['updates', 'projects'], 'readwrite', async transaction => {
+        const updates = transaction.objectStore('updates');
+        const projects = transaction.objectStore('projects');
+        const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(proposal.key));
+        if (!current || current.status !== 'reviewing' || current.reviewingSince !== now) throw new Error('This project update changed during review.');
+        current.status = decision;
+        current.reviewedAt = Date.now();
+        if (acceptedFactId) current.acceptedFactId = acceptedFactId;
+        if (decision === 'rejected' && normalizedDecisionNote) current.reviewNote = normalizedDecisionNote;
+        else delete current.reviewNote;
+        delete current.reviewTrustEventId;
+        delete current.reviewTrustEventHash;
+        delete current.reviewTrustKeyId;
+        delete current.reviewingSince;
+        current.statusHistory.push({ status: decision, changedAt: current.reviewedAt });
+        appendProposalAudit(current, decision, 'user', current.reviewedAt);
+        updates.put(current);
+        const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
+        if (project && !project.restoringSince) { touchProject(project, current.reviewedAt); projects.put(project); }
+      });
+    }
     return acceptedFactStatus;
   } catch (error) {
     try {
@@ -3640,6 +3685,9 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     || !Array.isArray(value.statusHistory) || value.statusHistory.length < 1 || value.statusHistory.length > 100
     || !Array.isArray(value.auditHistory) || value.auditHistory.length < 1 || value.auditHistory.length > 200
     || value.acceptedFactId !== undefined && (typeof value.acceptedFactId !== 'string' || !value.acceptedFactId || value.acceptedFactId.length > 200)
+    || value.reviewTrustEventId !== undefined && (typeof value.reviewTrustEventId !== 'string' || !value.reviewTrustEventId || value.reviewTrustEventId.length > 200)
+    || value.reviewTrustEventHash !== undefined && (typeof value.reviewTrustEventHash !== 'string' || !/^[a-f0-9]{64}$/i.test(value.reviewTrustEventHash))
+    || value.reviewTrustKeyId !== undefined && (typeof value.reviewTrustKeyId !== 'string' || !value.reviewTrustKeyId || value.reviewTrustKeyId.length > 200)
     || !Number.isSafeInteger(value.createdAt) || value.reviewedAt !== undefined && !Number.isSafeInteger(value.reviewedAt)) {
     throw new Error('The project backup contains an invalid candidate update.');
   }
@@ -3650,6 +3698,11 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     if (reviewNote !== value.reviewNote || value.status !== 'rejected') {
       throw new Error('The project backup contains an invalid candidate decision note.');
     }
+  }
+  const reviewTrustMetadata = [value.reviewTrustEventId, value.reviewTrustEventHash, value.reviewTrustKeyId];
+  if (reviewTrustMetadata.some(item => item !== undefined)
+    && (reviewTrustMetadata.some(item => item === undefined) || value.status !== 'rejected')) {
+    throw new Error('The project backup contains inconsistent candidate decision trust metadata.');
   }
   const statusHistory = value.statusHistory.map(change => {
     if (!isRecord(change) || !['pending', 'reviewing', 'accepted', 'rejected', 'revoked'].includes(change.status as string)
@@ -3714,6 +3767,9 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     ...(typeof value.acceptedFactId === 'string' ? { acceptedFactId: value.acceptedFactId } : {}), createdAt: value.createdAt as number,
     ...(typeof value.reviewedAt === 'number' ? { reviewedAt: value.reviewedAt } : {}),
     ...(reviewNote ? { reviewNote } : {}),
+    ...(typeof value.reviewTrustEventId === 'string' ? { reviewTrustEventId: value.reviewTrustEventId } : {}),
+    ...(typeof value.reviewTrustEventHash === 'string' ? { reviewTrustEventHash: value.reviewTrustEventHash } : {}),
+    ...(typeof value.reviewTrustKeyId === 'string' ? { reviewTrustKeyId: value.reviewTrustKeyId } : {}),
   };
 }
 
