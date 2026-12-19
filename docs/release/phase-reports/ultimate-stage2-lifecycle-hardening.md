@@ -108,6 +108,13 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Topic-normalized similarity review signal — 2026-12-20
+
+The non-blocking duplicate-review hint now normalizes conservative English word forms (plural, past-tense and gerund endings) and compares a short topic with the same bounded lexical-overlap threshold. This catches a topic rewrite such as “Session retention” versus “Retaining browser sessions” when the statement also shares strong wording, while unrelated topics remain unlisted. The signal is explicitly advisory: it does not classify semantic equivalence, mutate lifecycle status, create a conflict, or prevent the user from saving a review candidate.
+
+- Memory lifecycle unit coverage passes **9/9**, including topic word-form normalization and an unrelated-topic negative case.
+- Stage 2 remains **CONDITIONAL PASS**; semantic equivalence, real-world identity and broader platform acceptance remain outside this local rule.
+
 ### Terminal-punctuation duplicate normalization — 2026-12-19
 
 The exact normalized duplicate guard now ignores sentence-final full stop, question and exclamation marks, ellipsis, and their common CJK/Arabic equivalents. It continues to preserve internal punctuation and does not infer semantic paraphrases.

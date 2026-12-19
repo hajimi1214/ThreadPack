@@ -37,9 +37,24 @@ function memoryClaimTerms(value: string): Set<string> {
     if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(word)) {
       const characters = Array.from(word);
       for (let index = 0; index < characters.length - 1; index++) terms.add(`cjk:${characters[index]}${characters[index + 1]}`);
-    } else if (word.length >= 3 && !CLAIM_STOP_WORDS.has(word)) terms.add(word);
+    } else {
+      const stem = word.endsWith('ies') && word.length > 4 ? word.slice(0, -3) + 'y'
+        : word.endsWith('ing') && word.length > 5 ? word.slice(0, -3)
+          : word.endsWith('ed') && word.length > 4 ? word.slice(0, -2)
+            : word.endsWith('s') && !word.endsWith('ss') && !word.endsWith('us') && word.length > 3 ? word.slice(0, -1) : word;
+      if (stem.length >= 3 && !CLAIM_STOP_WORDS.has(stem)) terms.add(stem);
+    }
   }
   return terms;
+}
+
+function similarMemoryTopic(first: string, second: string): boolean {
+  if (sameMemoryClaimText(first, second)) return true;
+  const firstTerms = memoryClaimTerms(first);
+  const secondTerms = memoryClaimTerms(second);
+  if (firstTerms.size < 2 || secondTerms.size < 2) return false;
+  const shared = [...firstTerms].filter(term => secondTerms.has(term)).length;
+  return shared >= 1 && shared * 2 / (firstTerms.size + secondTerms.size) >= 0.35;
 }
 
 export function findPotentialDuplicateMemoryClaims(
@@ -54,7 +69,7 @@ export function findPotentialDuplicateMemoryClaims(
     if (otherTerms.size < 2) return [];
     const shared = [...terms].filter(term => otherTerms.has(term)).length;
     const overlap = shared * 2 / (terms.size + otherTerms.size);
-    const topicMatches = Boolean(topic.trim()) && sameMemoryClaimText(topic, fact.topic);
+    const topicMatches = Boolean(topic.trim()) && similarMemoryTopic(topic, fact.topic);
     return shared >= 3 && overlap >= 0.62 || topicMatches && shared >= 2 && overlap >= 0.32 ? [{ fact, overlap }] : [];
   }).sort((first, second) => second.overlap - first.overlap || first.fact.id.localeCompare(second.fact.id)).slice(0, 3);
 }

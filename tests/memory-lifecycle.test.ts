@@ -69,3 +69,12 @@ test('potential duplicate hints include same-topic paraphrases but not unrelated
   const matches = findPotentialDuplicateMemoryClaims('Sessions survive quitting the application.', 'constraint', 'unclear', facts, 'Session retention');
   assert.deepEqual(matches.map(match => match.fact.id), ['paraphrase']);
 });
+
+test('potential duplicate hints normalize topic word forms for manual paraphrase review', () => {
+  const facts = [
+    { id: 'topic-paraphrase', category: 'constraint', topic: 'Retaining browser sessions', statement: 'Browser sessions persist after the application closes.', status: 'confirmed' },
+    { id: 'unrelated-topic', category: 'constraint', topic: 'Release signing', statement: 'The application must use a release certificate.', status: 'confirmed' },
+  ] as const;
+  const matches = findPotentialDuplicateMemoryClaims('Sessions survive quitting the application.', 'constraint', 'unclear', facts, 'Session retention');
+  assert.deepEqual(matches.map(match => match.fact.id), ['topic-paraphrase']);
+});
