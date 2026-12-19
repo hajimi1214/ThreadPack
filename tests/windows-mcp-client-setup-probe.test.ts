@@ -16,6 +16,8 @@ test('Windows MCP client setup verifies its generated protected launcher before 
   const projectId = 'probe-project';
   const token = 'A'.repeat(43);
   const sourceVersion = 'b'.repeat(64);
+  const previousSourceVersion = 'c'.repeat(64);
+  const expectedConfirmedFactId = 'accepted-release-fact';
   const powershellPath = join(process.env.SystemRoot ?? 'C:\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const fakeCli = [
     "import { appendFileSync } from 'node:fs';",
@@ -25,7 +27,7 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     'if (args[0] !== "mcp-client") process.exit(2);',
     'if (args[1] === "list") console.log("[]");',
     'else if (args[1] === "issue") console.log(JSON.stringify({ id: value("--id"), projectId: value("--project-id"), token: "' + token + '" }));',
-    'else if (args[1] === "probe") console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false }));',
+    'else if (args[1] === "probe") { const factId = value("--expected-confirmed-fact-id"); console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", previousSourceVersion: value("--previous-source-version") || null, sourceChanged: args.includes("--require-source-change") ? true : null, expectedConfirmedFactId: factId || null, expectedConfirmed: factId ? process.env.THREADPACK_SETUP_EXPECTED_CONFIRMED !== "false" : null, localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false })); }',
     'else if (args[1] === "revoke") console.log(JSON.stringify({ id: value("--id"), revoked: true }));',
     'else process.exit(2);',
   ].join('\n');
@@ -41,7 +43,8 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     const result = spawnSync(powershellPath, [
       '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', setupPath,
       '-ProjectId', projectId, '-BackupPath', backupPath, '-ClientId', clientId,
-      '-DataDirectory', dataDirectory, '-VerifyLauncher',
+      '-DataDirectory', dataDirectory, '-VerifyLauncher', '-PreviousSourceVersion', previousSourceVersion,
+      '-RequireSourceChange', '-ExpectedConfirmedFactId', expectedConfirmedFactId,
     ], {
       encoding: 'utf8', windowsHide: true,
       env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, TEMP: root, TMP: root },
@@ -67,9 +70,11 @@ test('Windows MCP client setup verifies its generated protected launcher before 
       ['--registry', join(dataDirectory, 'clients.json')],
       ['--backup', backupPath], ['--project-id', projectId], ['--id', clientId],
       ['--client-token-env', 'THREADPACK_CLIENT_TOKEN'],
+      ['--previous-source-version', previousSourceVersion], ['--expected-confirmed-fact-id', expectedConfirmedFactId],
     ]) {
       assert.equal(probe[probe.indexOf(flag) + 1], expected);
     }
+    assert.ok(probe.includes('--require-source-change'));
     const credential = await readFile(join(dataDirectory, 'credentials', clientId + '.dpapi'), 'utf8');
     assert.doesNotMatch(credential, new RegExp(token));
 
@@ -78,10 +83,10 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     const failed = spawnSync(powershellPath, [
       '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', setupPath,
       '-ProjectId', projectId, '-BackupPath', backupPath, '-ClientId', failedClientId,
-      '-DataDirectory', failedDataDirectory, '-VerifyLauncher',
+      '-DataDirectory', failedDataDirectory, '-VerifyLauncher', '-ExpectedConfirmedFactId', 'missing-fact',
     ], {
       encoding: 'utf8', windowsHide: true,
-      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, THREADPACK_SETUP_PROBE_STATUS: 'not-ready', TEMP: root, TMP: root },
+      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, THREADPACK_SETUP_EXPECTED_CONFIRMED: 'false', TEMP: root, TMP: root },
     });
     assert.notEqual(failed.status, 0);
     assert.equal(failed.stdout?.trim() ?? '', '');

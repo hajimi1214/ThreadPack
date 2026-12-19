@@ -10,7 +10,10 @@ param(
   [ValidateSet('json', 'toml')][string]$Format = 'json',
   [switch]$AllowCandidateUpdates,
   [switch]$AllowTaskCoordination,
-  [switch]$VerifyLauncher
+  [switch]$VerifyLauncher,
+  [ValidatePattern('^[a-f0-9]{64}$')][string]$PreviousSourceVersion,
+  [ValidateLength(1, 200)][string]$ExpectedConfirmedFactId,
+  [switch]$RequireSourceChange
 )
 
 $ErrorActionPreference = 'Stop'
@@ -132,6 +135,12 @@ try {
   if ((-not [Environment]::Is64BitOperatingSystem) -or ($PSVersionTable.PSEdition -ne 'Desktop') -or ($PSVersionTable.PSVersion.Major -ne 5) -or ($PSVersionTable.PSVersion.Minor -lt 1)) {
     throw 'The authenticated MCP setup requires Windows PowerShell 5.1 on Windows.'
   }
+  if (($PreviousSourceVersion -or $ExpectedConfirmedFactId -or $RequireSourceChange) -and -not $VerifyLauncher) {
+    throw 'Source-version and confirmed-fact assertions require -VerifyLauncher.'
+  }
+  if ($RequireSourceChange -and -not $PreviousSourceVersion) {
+    throw 'RequireSourceChange needs a previous source version.'
+  }
   if ($ClientId -notmatch '^[a-z0-9][a-z0-9._-]{0,63}$') { throw 'Use a lowercase client ID containing letters, numbers, dots, underscores or hyphens.' }
   if ($ProjectId -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$') { throw 'The project ID is invalid.' }
   $dataRootName = [System.IO.Path]::GetPathRoot($dataRoot)
@@ -222,14 +231,20 @@ try {
     $configuration = @('[mcp_servers.threadpack]', 'command = ' + (ConvertTo-TomlString -Value $powershellPath), 'args = [' + $tomlArgs + ']') -join [Environment]::NewLine
   }
   if ($VerifyLauncher) {
-    $probeReceipt = Invoke-RegistryCommand -Arguments @('mcp-client', 'probe', '--launcher', $clientLauncherPath,
+    $probeArguments = @('mcp-client', 'probe', '--launcher', $clientLauncherPath,
       '--credential', $credentialPath, '--registry', $registryPath, '--backup', $resolvedBackupPath,
       '--project-id', $ProjectId, '--id', $ClientId, '--client-token-env', $TokenEnvironment)
+    if ($PreviousSourceVersion) { $probeArguments += @('--previous-source-version', $PreviousSourceVersion) }
+    if ($RequireSourceChange) { $probeArguments += '--require-source-change' }
+    if ($ExpectedConfirmedFactId) { $probeArguments += @('--expected-confirmed-fact-id', $ExpectedConfirmedFactId) }
+    $probeReceipt = Invoke-RegistryCommand -Arguments $probeArguments
     if ($probeReceipt.status -cne 'ready' -or
       $probeReceipt.projectId -cne $ProjectId -or
       $probeReceipt.sourceVersion -notmatch '^[a-f0-9]{64}$' -or
       $probeReceipt.localClientPrincipalAuthenticated -ne $true -or
-      $probeReceipt.externalClientIdentityVerified -ne $false) {
+      $probeReceipt.externalClientIdentityVerified -ne $false -or
+      $RequireSourceChange -and $probeReceipt.sourceChanged -ne $true -or
+      $ExpectedConfirmedFactId -and ($probeReceipt.expectedConfirmedFactId -cne $ExpectedConfirmedFactId -or $probeReceipt.expectedConfirmed -ne $true)) {
       throw 'The authenticated MCP launcher did not verify the selected local project snapshot.'
     }
     [Console]::Error.WriteLine('The authenticated launcher read the selected local snapshot. sourceVersion=' + $probeReceipt.sourceVersion +
