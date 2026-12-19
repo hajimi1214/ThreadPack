@@ -44,6 +44,10 @@ Local smoke evidence (synthetic project only; prior installer checks stayed unde
 
 This is a per-user PowerShell installer flow packaged beside the portable app, not an MSI/MSIX, Electron desktop host, signed installer, or clean-machine acceptance. The MSI/desktop/authenticode and real WorkBuddy/Codex launch/identity/refresh/local-file acceptance gaps remain open.
 
+### L-package portable candidate — 2026-12-19
+
+The L-package was rebuilt from candidate commit `6bfd724d148558a8bdfec987e4c62d4b186e23cd` after the MCP proposal-review stale-recovery UI slice. Output: `D:\ThreadPack-Windows-Candidate-20261219L\release\ThreadPack-portable-v1.7.1-stage2-review-recovery` and `D:\ThreadPack-Windows-Candidate-20261219L\release\ThreadPack-portable-v1.7.1-stage2-review-recovery.zip`. ZIP SHA-256: `9e2add3592cc8afc62847a964ef14dde09df9cf571042685b072b1203f167699`; manifest SHA-256: `9392780022b878fc23231c8bc4327de742bf0c313b166cf951c2f527d9b05d39`; ZIP size: 34,693,020 bytes. The pinned Node v24.14.1 runtime is bundled. All 18 manifest payload sizes/hashes and all 20 ZIP entries were checked; payload, manifest and checksum-list contents in the archive match the staged directory. The packaged CLI reported `1.7.1`; `threadpack.cmd mcp --check` returned `status: ready` for a disposable synthetic empty v1 backup, with read-only tools and absent inbox. The packaged desktop launcher check returned `mode: app`, `browserDetected: true`, and the versioned HTML entry without opening a browser; the packaged installer/uninstaller scripts parse in Windows PowerShell 5.1. The full source `npm run build` passed before packaging. This does not verify an app-mode window, installation/uninstallation of this exact L package, real-client configuration, external identity or cross-client task continuation.
+
 ## Reproduction and evidence
 
 - The original portable packaging checkpoint passed `npm run check`, `npm run build`, and `node --check scripts/package-portable.mjs`.
