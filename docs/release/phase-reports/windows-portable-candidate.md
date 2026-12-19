@@ -70,6 +70,12 @@ The Q-package was built from candidate commit 1f44bb069834a84436b161d17bcb85bf43
 
 Host handling note: the first installation attempt supplied unsupported -DestinationPath instead of -InstallDirectory; PowerShell accepted the extra argument and the installer used its C-drive per-user default. The current C:\Users\30317\AppData\Local\Programs\ThreadPack tree matches the Q-package manifest. Its pre-install state was not captured, so this checkpoint deliberately did not uninstall or overwrite that C-drive directory. Inspect that local installation before any cleanup; the D-drive package itself remains intact.
 
+### R-package portable candidate — 2026-12-19
+
+The R-package was built from candidate commit 9b7033a0cf3f82f48d59733bcb97efd436b0c548 after adding strict parameter binding to the Windows installer, uninstaller and authenticated MCP setup scripts. Output: D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage2-installer-arg-guard and D:\ThreadPack-Windows-Candidate-20261220\release\ThreadPack-portable-v1.7.1-stage2-installer-arg-guard.zip. ZIP SHA-256: 650f494cd12f4d2864314fd40de5d7b66f5121861ff9a489611f050ce2e57a3e; manifest SHA-256: 8f38a2419f39952c19427e398bebdc5b70a3f1073cc49e7502e8a9023fcc7c9d; ZIP size: 34,694,373 bytes. The manifest lists 18 payloads and the ZIP contains 20 entries.
+
+Full npm run build passed. The new Windows argument-binding regression passes 1/1. From the extracted ZIP, an unknown installer destination argument fails before touching the isolated default path; an explicit D-drive install passes with CLI version 1.7.1, synthetic MCP check status ready, desktop launcher check mode app and payload hash verification. The packaged uninstaller removes the D-drive smoke install. The prior C-drive install marker remained unchanged during this run and was not removed because its pre-test state remains unknown. No app window or real external AI client was opened.
+
 ## Reproduction and evidence
 
 - The original portable packaging checkpoint passed `npm run check`, `npm run build`, and `node --check scripts/package-portable.mjs`.
