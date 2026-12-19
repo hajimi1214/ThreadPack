@@ -824,6 +824,26 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(projectId).toBeTruthy();
 
   await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const projectLibrary = page.locator('.project-library');
+  const setupGuide = projectLibrary.locator('.mcp-setup-guide');
+  const workbuddySafetyWarning = setupGuide.locator('.mcp-setup-security-warning');
+  await expect(workbuddySafetyWarning).toHaveCount(0);
+  await setupGuide.locator('select').selectOption('workbuddy');
+  await expect(workbuddySafetyWarning).toContainText('do not restrict WorkBuddy');
+  await expect(workbuddySafetyWarning).toContainText('disable broad or full-drive access');
+  for (const language of [
+    { label: '简体中文', text: '不能限制 WorkBuddy' },
+    { label: '日本語', text: 'WorkBuddy 内蔵のファイル' },
+    { label: 'Français', text: 'ne limitent pas les outils' },
+    { label: 'Español', text: 'No restringen las herramientas' },
+  ]) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: language.label });
+    if (!await setupGuide.evaluate(element => (element as HTMLDetailsElement).open)) await setupGuide.locator('summary').click();
+    await expect(workbuddySafetyWarning).toContainText(language.text);
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
+  await setupGuide.locator('select').selectOption('codex');
+  await expect(workbuddySafetyWarning).toHaveCount(0);
   await dialog.getByLabel('ThreadPack CLI command').fill('C:\\Tools\\ThreadPack\\threadpack.cmd');
   await dialog.getByLabel('Full shared backup path').fill('C:\\Project Data\\project-state.jsonl');
   const snippet = dialog.getByLabel('Configuration snippet');

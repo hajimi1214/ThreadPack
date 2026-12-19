@@ -64,6 +64,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     <summary>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpSetupIntro}</p>
+      {target === 'workbuddy' && <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpSetupWorkBuddySafetyWarning}</p>}
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
         <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
         <ol>
