@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { setupLocalProjectTrust } from './helpers/project-trust';
-import { acceptProjectUpdate, rejectProjectUpdate } from './helpers/project-update-review';
+import { acceptProjectUpdate } from './helpers/project-update-review';
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
   const marker = 'WORKBUDDY_INBOX_FILE_IMPORT_SOURCE_MARKER';
@@ -113,7 +113,33 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   const rejectedCandidate = library.locator('.project-update-item').filter({ hasText: rejectedProposal.statement });
   await expect(rejectedCandidate).toContainText(rejectedProposal.statement);
   const rejectionReason = 'This claim conflicts with the release approval policy.';
-  await rejectProjectUpdate(rejectedCandidate, rejectionReason);
+  await rejectedCandidate.getByRole('button', { name: 'Reject', exact: true }).click();
+  const rejectionConfirmation = rejectedCandidate.locator('.project-update-reject-confirmation');
+  await rejectionConfirmation.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(rejectionReason);
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __rejectedDecisionAborts?: number };
+    const prototype = IDBObjectStore.prototype;
+    const originalAdd = prototype.add;
+    prototype.add = function (value: unknown, key?: IDBValidKey) {
+      const request = key === undefined ? originalAdd.call(this, value) : originalAdd.call(this, value, key);
+      const event = (value as { event?: { eventType?: string } } | null)?.event;
+      if (this.name === 'trustEvents' && event?.eventType === 'project-update.rejected') {
+        const transaction = this.transaction;
+        request.addEventListener('success', () => {
+          prototype.add = originalAdd;
+          testWindow.__rejectedDecisionAborts = (testWindow.__rejectedDecisionAborts ?? 0) + 1;
+          transaction.abort();
+        }, { once: true });
+      }
+      return request;
+    };
+  });
+  await rejectionConfirmation.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(library.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __rejectedDecisionAborts?: number }).__rejectedDecisionAborts)).toBe(1);
+  await expect(rejectedCandidate.locator('.project-update-reject-confirmation')).toBeVisible();
+  await expect(rejectedCandidate.getByRole('button', { name: 'Reject', exact: true })).toBeEnabled();
+  await rejectedCandidate.locator('.project-update-reject-confirmation').getByRole('button', { name: 'Reject', exact: true }).click();
   const rejectedHistory = library.locator('.project-update-item').filter({ hasText: rejectedProposal.statement });
   await expect(rejectedHistory).toContainText(rejectionReason);
   await expect(rejectedHistory).toContainText('Decision reason authenticated by this local project key');
@@ -129,11 +155,11 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     statusHistory: record.data?.statusHistory?.map(change => change.status),
   })).sort((first, second) => String(first.statement).localeCompare(String(second.statement)));
   expect(updateStates, JSON.stringify(updateStates)).toMatchObject([
-    { statement: rejectedProposal.statement, status: 'rejected', statusHistory: ['pending', 'reviewing', 'rejected'] },
+    { statement: rejectedProposal.statement, status: 'rejected', statusHistory: ['pending', 'reviewing', 'pending', 'reviewing', 'rejected'] },
     { statement: proposal.statement, status: 'accepted', statusHistory: ['pending', 'reviewing', 'accepted'] },
   ]);
   const exportedRejection = rejectedRecords.find(record => record.type === 'update' && record.data?.statement === rejectedProposal.statement)?.data;
-  expect(exportedRejection?.statusHistory?.map(change => change.status)).toEqual(['pending', 'reviewing', 'rejected']);
+  expect(exportedRejection?.statusHistory?.map(change => change.status)).toEqual(['pending', 'reviewing', 'pending', 'reviewing', 'rejected']);
   expect(exportedRejection?.statusHistory?.map(change => change.changedAt)).toEqual(expect.arrayContaining([expect.any(Number)]));
   expect(rejectedRecords.some(record => record.type === 'update' && record.data?.statement === rejectedProposal.statement
     && record.data.status === 'rejected' && record.data.reviewNote === rejectionReason && !!record.data.reviewTrustEventId)).toBe(true);
