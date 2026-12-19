@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import type { Browser, BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { strFromU8, unzipSync } from 'fflate';
@@ -12,6 +12,43 @@ import {
 } from '../../src/projects/backup-format';
 
 test.use({ serviceWorkers: 'block' });
+
+async function withReopenedPersistentProfile(
+  browser: Browser,
+  testInfo: TestInfo,
+  run: (reopen: () => Promise<BrowserContext>) => Promise<void>,
+) {
+  const profilePath = testInfo.outputPath('restore-process-profile-' + randomUUID());
+  const baseURL = testInfo.project.use.baseURL;
+  if (typeof baseURL !== 'string') throw new Error('The browser project must define a base URL.');
+  const browserType = browser.browserType();
+  const options = {
+    headless: true,
+    baseURL,
+    serviceWorkers: 'block' as const,
+    viewport: { width: 1440, height: 1000 },
+    ...(process.env.THREADPACK_BROWSER_CHANNEL ? { channel: process.env.THREADPACK_BROWSER_CHANNEL } : {}),
+    ...(process.env.THREADPACK_BROWSER_EXECUTABLE ? { executablePath: process.env.THREADPACK_BROWSER_EXECUTABLE } : {}),
+  };
+  let activeContext: BrowserContext | undefined;
+  const closeActiveContext = async () => {
+    const context = activeContext;
+    activeContext = undefined;
+    await context?.close();
+  };
+  const reopen = async () => {
+    await closeActiveContext();
+    activeContext = await browserType.launchPersistentContext(profilePath, options);
+    return activeContext;
+  };
+
+  try {
+    await run(reopen);
+  } finally {
+    await closeActiveContext();
+    await rm(profilePath, { recursive: true, force: true });
+  }
+}
 
 async function importConversation(page: Page, name: string, content: string) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -2459,7 +2496,7 @@ test('large backup preflight and restore expose progress before publishing the p
   await expect(preview).toHaveCount(0);
 });
 
-test('restore replays a verified prefix, rejects a changed prefix, then resumes the same hidden staging project', async ({ page }) => {
+test('restore replays a verified prefix, rejects a changed prefix, then resumes after a browser process restart', async ({ browser }, testInfo) => {
   test.setTimeout(120_000);
   const contents = legacyBackup(1);
   const sourceChainHash = await (async () => {
@@ -2470,94 +2507,95 @@ test('restore replays a verified prefix, rejects a changed prefix, then resumes 
     return chain;
   })();
   const baseNow = Date.now();
-  await page.addInitScript((startedAt: number) => {
-    const testWindow = window as Window & { __restoreNow?: number; __restorePrefixPause?: boolean };
-    testWindow.__restoreNow = startedAt;
-    Date.now = () => testWindow.__restoreNow!;
-    const originalStream = Blob.prototype.stream;
-    let selectedStreamCount = 0;
-    Blob.prototype.stream = function () {
-      if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
-      selectedStreamCount++;
-      if (selectedStreamCount !== 2) return originalStream.call(this);
-      const source = this;
-      let lines: string[] = [];
-      let index = 0;
-      const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
-      return new ReadableStream<Uint8Array>({
-        async pull(controller) {
-          await loaded;
-          if (lines.length < 3) throw new Error('Expected a session and revision in the resume fixture.');
-          if (index === 2) {
-            testWindow.__restorePrefixPause = true;
-            await new Promise<void>(() => {});
-          }
-          if (index >= lines.length) { controller.close(); return; }
-          controller.enqueue(new TextEncoder().encode(lines[index++]!));
-        },
-      });
-    };
-  }, baseNow);
+  await withReopenedPersistentProfile(browser, testInfo, async reopen => {
+    const initialContext = await reopen();
+    const page = initialContext.pages()[0] ?? await initialContext.newPage();
+    await page.addInitScript((startedAt: number) => {
+      const testWindow = window as Window & { __restoreNow?: number; __restorePrefixPause?: boolean };
+      testWindow.__restoreNow = startedAt;
+      Date.now = () => testWindow.__restoreNow!;
+      const originalStream = Blob.prototype.stream;
+      let selectedStreamCount = 0;
+      Blob.prototype.stream = function () {
+        if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
+        selectedStreamCount++;
+        if (selectedStreamCount !== 2) return originalStream.call(this);
+        const source = this;
+        let lines: string[] = [];
+        let index = 0;
+        const loaded = source.text().then(text => { lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []; });
+        return new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            await loaded;
+            if (lines.length < 3) throw new Error('Expected a session and revision in the resume fixture.');
+            if (index === 2) {
+              testWindow.__restorePrefixPause = true;
+              await new Promise<void>(() => {});
+            }
+            if (index >= lines.length) { controller.close(); return; }
+            controller.enqueue(new TextEncoder().encode(lines[index++]!));
+          },
+        });
+      };
+    }, baseNow);
 
-  await page.goto('/');
-  let dialog = await openProjectMemory(page);
-  await selectBackupForReview(page, dialog, 'resumable-source.jsonl', contents);
-  await confirmBackupRestore(dialog);
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { __restorePrefixPause?: boolean }).__restorePrefixPause === true), { timeout: 15_000 }).toBe(true);
-  const initialStage = await readRestoreStageSnapshot(page, sourceChainHash);
-  expect(initialStage).toBeTruthy();
-  expect(initialStage?.project.restoreCheckpointRecordCount).toBe(2);
-  expect(initialStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
-  const stageId = initialStage!.project.id as string;
-  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toHaveCount(0);
-  const contextKeeper = await page.context().newPage();
-  await page.close();
+    await page.goto('/');
+    let dialog = await openProjectMemory(page);
+    await selectBackupForReview(page, dialog, 'resumable-source.jsonl', contents);
+    await confirmBackupRestore(dialog);
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { __restorePrefixPause?: boolean }).__restorePrefixPause === true), { timeout: 15_000 }).toBe(true);
+    const initialStage = await readRestoreStageSnapshot(page, sourceChainHash);
+    expect(initialStage).toBeTruthy();
+    expect(initialStage?.project.restoreCheckpointRecordCount).toBe(2);
+    expect(initialStage?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+    const stageId = initialStage!.project.id as string;
+    await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toHaveCount(0);
+    const badContext = await reopen();
+    const badResumePage = badContext.pages()[0] ?? await badContext.newPage();
+    const badNow = baseNow + 3 * 60 * 1000;
+    const changedRecords = contents.trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
+    const changedSession = changedRecords[1] as { data: { title: string } };
+    changedSession.data.title = 'Bogus! history';
+    const changedContents = `${changedRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
+    await badResumePage.addInitScript((argument: { now: number; changed: string }) => {
+      const { now, changed } = argument;
+      Date.now = () => now;
+      const originalStream = Blob.prototype.stream;
+      let selectedStreamCount = 0;
+      Blob.prototype.stream = function () {
+        if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
+        selectedStreamCount++;
+        if (selectedStreamCount !== 2) return originalStream.call(this);
+        return new Blob([changed], { type: this.type }).stream();
+      };
+    }, { now: badNow, changed: changedContents });
+    await badResumePage.goto('/');
+    dialog = await openProjectMemory(badResumePage);
+    const badPreview = await selectBackupForReview(badResumePage, dialog, 'resumable-source.jsonl', contents);
+    await confirmBackupRestore(dialog);
+    await expect(badResumePage.getByRole('alert')).toBeVisible();
+    await expect(badPreview).toBeVisible();
+    const afterMismatch = await readRestoreStageSnapshot(badResumePage, sourceChainHash);
+    expect(afterMismatch?.project.id).toBe(stageId);
+    expect(afterMismatch?.project.restoreCheckpointRecordCount).toBe(2);
+    expect(afterMismatch?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
+    await badResumePage.close();
 
-  const badResumePage = await contextKeeper.context().newPage();
-  const badNow = baseNow + 3 * 60 * 1000;
-  const changedRecords = contents.trim().split(/\r?\n/).map(line => JSON.parse(line) as Record<string, unknown>);
-  const changedSession = changedRecords[1] as { data: { title: string } };
-  changedSession.data.title = 'Bogus! history';
-  const changedContents = `${changedRecords.map(record => JSON.stringify(record)).join('\n')}\n`;
-  await badResumePage.addInitScript((argument: { now: number; changed: string }) => {
-    const { now, changed } = argument;
-    Date.now = () => now;
-    const originalStream = Blob.prototype.stream;
-    let selectedStreamCount = 0;
-    Blob.prototype.stream = function () {
-      if (!(this instanceof File) || this.name !== 'resumable-source.jsonl') return originalStream.call(this);
-      selectedStreamCount++;
-      if (selectedStreamCount !== 2) return originalStream.call(this);
-      return new Blob([changed], { type: this.type }).stream();
-    };
-  }, { now: badNow, changed: changedContents });
-  await badResumePage.goto('/');
-  dialog = await openProjectMemory(badResumePage);
-  const badPreview = await selectBackupForReview(badResumePage, dialog, 'resumable-source.jsonl', contents);
-  await confirmBackupRestore(dialog);
-  await expect(badResumePage.getByRole('alert')).toBeVisible();
-  await expect(badPreview).toBeVisible();
-  const afterMismatch = await readRestoreStageSnapshot(badResumePage, sourceChainHash);
-  expect(afterMismatch?.project.id).toBe(stageId);
-  expect(afterMismatch?.project.restoreCheckpointRecordCount).toBe(2);
-  expect(afterMismatch?.counts).toMatchObject({ sessions: 1, revisions: 0, memory: 0 });
-  await badResumePage.close();
-
-  const resumePage = await contextKeeper.context().newPage();
-  await resumePage.addInitScript((now: number) => { Date.now = () => now; }, badNow);
-  await resumePage.goto('/');
-  dialog = await openProjectMemory(resumePage);
-  await restoreBackup(resumePage, dialog, 'resumable-source.jsonl', contents);
-  await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
-  await expect(resumePage.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
-  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
-  const completed = await readProjectMigrationState(resumePage, stageId);
-  expect(completed.migrations).toHaveLength(1);
-  expect(await readProjectRecordCounts(resumePage, stageId)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
-  expect(await readRestoreStageSnapshot(resumePage, sourceChainHash)).toBeUndefined();
-  await resumePage.close();
-  await contextKeeper.close();
+    const resumeContext = await reopen();
+    const resumePage = resumeContext.pages()[0] ?? await resumeContext.newPage();
+    await resumePage.addInitScript((now: number) => { Date.now = () => now; }, badNow);
+    await resumePage.goto('/');
+    dialog = await openProjectMemory(resumePage);
+    await restoreBackup(resumePage, dialog, 'resumable-source.jsonl', contents);
+    await expect(dialog.locator(`.project-list-item[data-project-id="${stageId}"]`)).toBeVisible();
+    await expect(resumePage.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+    await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+    const completed = await readProjectMigrationState(resumePage, stageId);
+    expect(completed.migrations).toHaveLength(1);
+    expect(await readProjectRecordCounts(resumePage, stageId)).toMatchObject({ sessions: 1, revisions: 1, migrations: 1 });
+    expect(await readRestoreStageSnapshot(resumePage, sourceChainHash)).toBeUndefined();
+  });
 });
 
 test('an aborted record-checkpoint transaction rolls back both and the same backup can resume', async ({ page }) => {

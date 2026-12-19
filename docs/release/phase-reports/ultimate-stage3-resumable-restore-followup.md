@@ -14,7 +14,7 @@ Implementation and browser test commit: `08b31b5db5fb5956036310565baf09549ac1af1
 
 After a page-level interruption, a user can reselect the backup and resume the hidden staging project from its last verified record boundary. The restore replays the file prefix and compares the record chain and category counts before skipping writes. Each session, revision, memory, candidate update, task claim and trust record is committed with its checkpoint in the same IndexedDB transaction. Migration rows remain deferred until the final publication transaction. Before publication, ThreadPack rereads staged rows, compares their counts and identities with the validated source, verifies revision content fingerprints and session/version relationships, and rechecks the lease and checkpoint in the publication transaction.
 
-The preflight source chain is a content-integrity identifier. It does not authenticate the file, its author or the user's identity. `page.close()` demonstrates a page-lifecycle interruption only; OS process termination, power loss and disk exhaustion remain **NOT VERIFIED**. Linux browser E2E remains **NOT VERIFIED** because no Linux Playwright browser was installed.
+The preflight source chain is a content-integrity identifier. It does not authenticate the file, its author or the user's identity. The original `page.close()` case demonstrates a page-lifecycle interruption. A new Chromium regression closes and relaunches a persistent browser profile, verifying recovery after graceful browser-process shutdown and restart. Forced process termination, power loss and disk exhaustion remain **NOT VERIFIED**. Linux browser E2E remains **NOT VERIFIED** because no Linux Playwright browser was installed.
 
 ## Changes
 
@@ -40,14 +40,19 @@ All backup content in tests is synthetic.
 | Linux production Web/CLI build | **VERIFIED**, exit code 0. |
 | Chromium current legacy/migration, duplicate import, manifest rollback, large backup progress, lease, prefix/tail mismatch, transaction abort, corrupt checkpoint, takeover-race and staged-row integrity regressions | **VERIFIED**, 15/15 on the final current-source run. |
 | Chromium current v9 task-coordination restore/resume, including memory/update/claim/trust records and final publication | **VERIFIED**, 1/1. |
+| Chromium same-profile browser shutdown/relaunch with checkpointed restore, changed-prefix rejection and successful resume | **VERIFIED**, 1/1; current TypeScript check also passes. |
 | Firefox current prefix/tail mismatch, transaction-abort, staged-row tamper, corrupt-checkpoint and recovery regressions | **VERIFIED**, 5/5. |
 | WebKit current prefix/tail mismatch, transaction-abort, staged-row tamper, corrupt-checkpoint and recovery regressions | **VERIFIED**, 5/5. |
 | Linux browser E2E | **NOT VERIFIED**; no Linux Playwright browser was installed. |
-| OS process kill, power loss, disk exhaustion and device-quota pressure | **NOT VERIFIED**. |
+| Forced OS process kill, power loss, disk exhaustion and device-quota pressure | **NOT VERIFIED**; graceful browser-process shutdown/relaunch is not a crash-recovery test. |
 | Full memory pressure for very large backups | **NOT VERIFIED**; facts, updates, claims and trust-event arrays remain in memory for final cross-record validation. |
 | Two tabs racing to resume one expired stage | **VERIFIED** on Chromium, 1/1; both tabs resolve to the one complete imported project. Firefox/WebKit takeover-race coverage is **NOT VERIFIED**. |
 
 The test that pauses a v9 restore covers staged sessions, revisions, memory, update, task claims, project trust and trust events, then resumes to a newly published, complete project. It uses a modified project summary with a recomputed manifest so the final path tests publication rather than duplicate-import cleanup. Separate negative tests damage a staged revision and alter the backup suffix after a valid checkpoint; both cases prevent publication, and a clean retry succeeds.
+
+## Persistent browser profile restart regression — 2026-12-19
+
+The standalone project-memory regression now pauses a restore after its verified prefix, closes the persistent Chromium context, then relaunches Chromium with the same profile. A changed prefix is rejected without discarding the hidden staging project; after another graceful shutdown/relaunch, the original backup resumes and publishes the complete project. The focused Chromium test passes 1/1 and `npm run check` passes. This is synthetic local-browser evidence; it does not verify forced process kill, OS crash, power loss or disk exhaustion.
 
 An earlier draft run failed the concurrent-import and active-lease regressions before the same-backup waiter and short lease renewal behavior were finalized. The final current-source Chromium restore suite passes 15/15 and the v9 resume flow passes 1/1. The latest full Windows Node/MCP run is not clean: an existing task-lease subprocess test hit a PowerShell type-initialization error, while the three affected subprocess tests passed individually afterward. An earlier full run had two failures. These full-run outcomes remain recorded as failed/conditional; the Linux full Node/MCP run passes on the current source. The final Chromium 15/15, Firefox 5/5 and WebKit 5/5 restore suites were rerun after stabilizing the page-close/context behavior in the resume test.
 
