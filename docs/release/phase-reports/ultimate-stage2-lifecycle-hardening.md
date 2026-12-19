@@ -161,3 +161,12 @@ The replacement candidate is now prepared without persisting it. Its insertion s
 - The TypeScript, Web and CLI production build passes. The follow-on interrupted-confirmation recovery regression passes **1/1**; full suites, Firefox/WebKit and OS process-crash behavior remain unverified.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Signed replacement-link binding — 2026-12-19
+
+New supersession revocation events now sign the replacement fact ID, and the replacement's confirmation event signs the prior fact ID. Confirmation checks that the prior signed lifecycle event still points to the candidate before signing; the write transaction rechecks both records atomically. If both stored relationship pointers are rewritten, the prior lifecycle status and replacement confirmation are shown as invalid instead of retaining an authenticated label. Legacy events without an explicit relationship ID remain readable for compatibility and do not gain this stronger link guarantee retroactively.
+
+- The focused Chromium supersession/backup/re-trust/two-sided-link-tamper case passes **1/1**. The four-case focused replacement suite passes **4/4**, covering lifecycle backup round-trip, link tampering, aborted supersession atomicity/retry, and interrupted confirmation recovery.
+- TypeScript, Web and CLI production build passes. Other browsers, full suites and operating-system crash recovery remain unverified.
+
+Stage 2 remains **CONDITIONAL PASS**.

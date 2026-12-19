@@ -1534,6 +1534,7 @@ async function factConfirmationTrust(fact: ProjectMemoryFact, trust: ProjectTrus
       || confirmation.details?.lifecycleRevision !== confirmation.subjectVersion
       || confirmation.details?.lifecycleProjectId !== (fact.confirmationProjectId ?? fact.projectId))
     ) return 'invalid';
+  if (confirmation.details?.supersedesFactId !== undefined && confirmation.details.supersedesFactId !== fact.supersedes) return 'invalid';
   const revocation = fact.confirmationRevocationEventId
     ? trust.events.find(event => event.id === fact.confirmationRevocationEventId)
     : trust.events.find(event => event.eventType === 'claim.confirmation-revoked'
@@ -1548,6 +1549,8 @@ async function factConfirmationTrust(fact: ProjectMemoryFact, trust: ProjectTrus
     if (revocation.eventType !== 'claim.confirmation-revoked' || revocation.subjectId !== confirmation.subjectId
       || revocation.subjectVersion !== confirmation.subjectVersion || revocation.subjectFingerprint !== confirmation.subjectFingerprint
       || revocation.details?.confirmationEventId !== confirmation.id
+      || revocation.details?.reason === 'superseded' && revocation.details.replacementFactId !== undefined
+        && revocation.details.replacementFactId !== fact.supersededBy
       || JSON.stringify([...revocation.evidenceFingerprints].sort()) !== JSON.stringify([...confirmation.evidenceFingerprints].sort())
       || fact.confirmationRevocationEventId !== undefined && fact.confirmationRevocationEventId !== revocation.id
       || revocationHasLifecycleBinding && (!revocationHistory || !priorHistory
@@ -1589,6 +1592,8 @@ async function factLifecycleTrust(fact: ProjectMemoryFact, trust: ProjectTrustSu
   if (event.eventType === 'claim.confirmation-revoked') {
     if (!revocationReason || fact.confirmationRevocationEventId !== event.id
       || event.details?.reason !== revocationReason || fact.confirmationTrust !== 'revoked'
+      || fact.status === 'superseded' && event.details.replacementFactId !== undefined
+        && event.details.replacementFactId !== fact.supersededBy
       || event.details?.toStatus !== fact.status || event.details?.lifecycleRevision !== fact.revision
       || event.details?.lifecycleProjectId !== (fact.lifecycleProjectId ?? fact.projectId)
       || event.actorKeyId !== transition.trustKeyId) return 'invalid';
@@ -2151,6 +2156,15 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
   if (!trust.state) throw new Error('Set up a local trust identity before confirming project facts.');
   const revision = (fact.revision ?? 1) + (transitionToConfirmed ? 1 : 0);
   const confirmationDecisionNote = decisionNote ?? (transitionToConfirmed ? undefined : fact.statusHistory?.at(-1)?.decisionNote);
+  let supersededFact: ProjectMemoryFact | undefined;
+  if (fact.supersedes) {
+    supersededFact = await withTransaction(['memory'], 'readonly', transaction =>
+      idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + fact.supersedes)));
+    if (!supersededFact || supersededFact.status !== 'superseded' || supersededFact.supersededBy !== fact.id
+      || await factLifecycleTrust(supersededFact, trust) !== 'authenticated') {
+      throw new Error('The prior fact’s signed supersession no longer links to this replacement. Reopen and review the saved fact.');
+    }
+  }
   const candidate = { ...fact, status: 'confirmed' as const, revision,
     confirmationProjectId: trust.state.sourceProjectId ?? fact.projectId, confirmationVersion };
   const material = await factConfirmationMaterial(candidate);
@@ -2160,37 +2174,49 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
     details: {
       confirmationVersion, expiresAt: candidate.expiresAt ?? null, toStatus: 'confirmed',
       lifecycleRevision: revision, lifecycleProjectId: candidate.confirmationProjectId,
+      ...(candidate.supersedes ? { supersedesFactId: candidate.supersedes } : {}),
       ...(confirmationDecisionNote ? { decisionNote: confirmationDecisionNote } : {}),
     },
-  }, { factMutation: {
-    factId: fact.id, expectedUpdatedAt: fact.updatedAt, expectedRevision: fact.revision ?? 1,
-    apply(current, event, changedAt) {
-      if (current.status !== fact.status || current.conflictsWith.length) {
-        throw new Error('The project fact changed or entered conflict review before confirmation.');
-      }
-      if (transitionToConfirmed) {
-        current.status = 'confirmed';
-        appendStatusChange(current, 'confirmed', changedAt, event, confirmationDecisionNote);
-        current.revision = revision;
-        delete current.reviewStateBeforeConflict;
-      } else {
-        const statusChange = current.statusHistory?.at(-1);
-        if (statusChange?.status === 'confirmed') {
-          if (confirmationDecisionNote) statusChange.decisionNote = confirmationDecisionNote;
-          else delete statusChange.decisionNote;
-          statusChange.trustEventId = event.id;
-          statusChange.trustEventHash = event.eventHash;
-          statusChange.trustKeyId = event.actorKeyId;
+  }, { factMutations: [
+    {
+      factId: fact.id, expectedUpdatedAt: fact.updatedAt, expectedRevision: fact.revision ?? 1,
+      apply(current, event, changedAt) {
+        if (current.status !== fact.status || current.conflictsWith.length || current.supersedes !== fact.supersedes) {
+          throw new Error('The project fact changed or entered conflict review before confirmation.');
         }
-      }
-      current.confirmationVersion = confirmationVersion;
-      current.confirmationProjectId = candidate.confirmationProjectId;
-      current.confirmationEventId = event.id;
-      delete current.confirmationRevocationEventId;
-      current.confirmationTrust = 'authenticated';
-      current.updatedAt = changedAt;
+        if (transitionToConfirmed) {
+          current.status = 'confirmed';
+          appendStatusChange(current, 'confirmed', changedAt, event, confirmationDecisionNote);
+          current.revision = revision;
+          delete current.reviewStateBeforeConflict;
+        } else {
+          const statusChange = current.statusHistory?.at(-1);
+          if (statusChange?.status === 'confirmed') {
+            if (confirmationDecisionNote) statusChange.decisionNote = confirmationDecisionNote;
+            else delete statusChange.decisionNote;
+            statusChange.trustEventId = event.id;
+            statusChange.trustEventHash = event.eventHash;
+            statusChange.trustKeyId = event.actorKeyId;
+          }
+        }
+        current.confirmationVersion = confirmationVersion;
+        current.confirmationProjectId = candidate.confirmationProjectId;
+        current.confirmationEventId = event.id;
+        delete current.confirmationRevocationEventId;
+        current.confirmationTrust = 'authenticated';
+        current.updatedAt = changedAt;
+      },
     },
-  } });
+    ...(supersededFact ? [{
+      factId: supersededFact.id, expectedUpdatedAt: supersededFact.updatedAt, expectedRevision: supersededFact.revision ?? 1,
+      apply(current: ProjectMemoryFact) {
+        if (current.status !== 'superseded' || current.supersededBy !== fact.id
+          || current.confirmationRevocationEventId !== supersededFact!.confirmationRevocationEventId) {
+          throw new Error('The prior fact’s supersession changed before the replacement could be confirmed.');
+        }
+      },
+    }] : []),
+  ] });
   const confirmed = (await listProjectMemory(projectId)).find(item => item.id === fact.id);
   if (!confirmed) throw new Error('The signed confirmation completed but its project fact is unavailable.');
   return confirmed;
@@ -2296,7 +2322,7 @@ async function recordFactSupersession(projectId: string, replacement: ProjectMem
     subjectVersion: previous.revision ?? 1, evidenceFingerprints: material.evidenceFingerprints,
     changedAt: Date.now(), details: {
       confirmationEventId: confirmation.id, reason: 'superseded', fromStatus: 'confirmed', toStatus: 'superseded',
-      lifecycleRevision: nextRevision, lifecycleProjectId,
+      lifecycleRevision: nextRevision, lifecycleProjectId, replacementFactId: replacement.id,
       ...(decisionNote ? { decisionNote } : {}),
     },
   }, {

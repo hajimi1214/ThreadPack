@@ -1568,6 +1568,7 @@ test('superseded facts retain signed history and can only return through an expl
   expect(replacementConfirmation?.decisionNote).toBe(replacementDecisionNote);
   const confirmation = snapshot.events.find(event => event.id === replacementConfirmation?.trustEventId);
   expect(confirmation?.details?.decisionNote).toBe(replacementDecisionNote);
+  expect(confirmation?.details?.supersedesFactId).toBe(oldRecord?.id);
   expect(reconsiderRecord?.status).toBe('needs-review');
 
   const restoredPage = await page.context().browser()!.newPage();
@@ -1595,9 +1596,104 @@ test('superseded facts retain signed history and can only return through an expl
     await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
     await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
     await expect(importedTimeline).toContainText('Decision reason authenticated by this local project key');
+
+    await restoredPage.evaluate(async ({ activeProjectId, previousFactId, replacementFactId }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('threadpack-project-library');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = db.transaction(['memory'], 'readwrite');
+      const memory = transaction.objectStore('memory');
+      const records = memory.index('projectId').getAll(IDBKeyRange.only(activeProjectId));
+      records.onsuccess = () => {
+        const previous = records.result.find(fact => fact.id === previousFactId);
+        const replacement = records.result.find(fact => fact.id === replacementFactId);
+        if (!previous || !replacement) { transaction.abort(); return; }
+        previous.supersededBy = 'forged-replacement-link';
+        replacement.supersedes = 'forged-replacement-link';
+        memory.put(previous);
+        memory.put(replacement);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('The replacement link tamper transaction aborted.'));
+      });
+      db.close();
+    }, { activeProjectId: importedProjectId!, previousFactId: String(oldRecord?.id), replacementFactId: String(newRecord?.id) });
+    await restoredPage.reload();
+    const tamperedDialog = await openProjectMemory(restoredPage);
+    await tamperedDialog.locator('.project-list-item[data-project-id="' + importedProjectId + '"]').click();
+    await expect(tamperedDialog.locator('.memory-fact.superseded').filter({ hasText: 'The deployment stays on the internal network.' }))
+      .toContainText('Lifecycle signature invalid');
   } finally {
     await restoredPage.close();
   }
+});
+
+test('signed replacement links become invalid when both stored relationship pointers are rewritten', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  let dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const previousStatement = 'The cache remains on the local machine.';
+  const replacementStatement = 'The cache remains on the encrypted local machine.';
+  const previous = await addConfirmedUserFact(dialog, 'Cache boundary', previousStatement);
+  const previousSnapshot = await readProjectMemorySnapshot(page, projectId!);
+  const previousId = previousSnapshot.facts.find(item => item.statement === previousStatement)?.id;
+  expect(previousId).toBeTruthy();
+  await previous.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await expect(form.locator('select').last()).toHaveValue(String(previousId));
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('textarea').nth(0).fill(replacementStatement);
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: replacementStatement })).toBeVisible();
+  const replacementSnapshot = await readProjectMemorySnapshot(page, projectId!);
+  const replacementRecord = replacementSnapshot.facts.find(item => item.statement === replacementStatement) as
+    { id?: string; supersedes?: string; confirmationEventId?: string } | undefined;
+  expect(replacementRecord?.supersedes, JSON.stringify(replacementSnapshot.facts.map(item => ({
+    id: item.id, statement: item.statement, supersedes: item.supersedes,
+  })))).toBe(previousId);
+  const confirmation = replacementSnapshot.events.find(event => event.id === replacementRecord?.confirmationEventId);
+  expect(confirmation?.details?.supersedesFactId).toBe(previousId);
+
+  await page.evaluate(async ({ activeProjectId, previousFactId, replacementFactId }) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['memory'], 'readwrite');
+    const memory = transaction.objectStore('memory');
+    const records = memory.index('projectId').getAll(IDBKeyRange.only(activeProjectId));
+    records.onsuccess = () => {
+      const prior = records.result.find(fact => fact.id === previousFactId);
+      const next = records.result.find(fact => fact.id === replacementFactId);
+      if (!prior || !next) { transaction.abort(); return; }
+      prior.supersededBy = 'forged-replacement-link';
+      next.supersedes = 'forged-replacement-link';
+      memory.put(prior);
+      memory.put(next);
+    };
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error ?? new Error('The link tamper transaction aborted.'));
+    });
+    db.close();
+  }, { activeProjectId: projectId!, previousFactId: String(previousId), replacementFactId: String(replacementRecord?.id) });
+
+  await page.reload();
+  dialog = await openProjectMemory(page);
+  await dialog.locator('.project-list-item[data-project-id="' + projectId + '"]').click();
+  const invalidPrevious = dialog.locator('.memory-fact.superseded').filter({ hasText: previousStatement });
+  await expect(invalidPrevious).toContainText('Lifecycle signature invalid');
+  const invalidReplacement = dialog.locator('.memory-fact.confirmed').filter({ hasText: replacementStatement });
+  await expect(invalidReplacement).toContainText('Confirmation signature or fact version does not validate');
 });
 
 test('an aborted confirmation transaction leaves its candidate in review without advancing the trust chain', async ({ page }) => {
