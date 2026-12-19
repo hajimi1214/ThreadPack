@@ -201,7 +201,7 @@ if (-not $NoShortcuts) {
       New-ThreadPackShortcut -Shell $shell -Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'ThreadPack.lnk') -TargetPath (Join-Path $target $manifest.appLauncher) -WorkingDirectory $target
     }
   } catch {
-    Write-Warning 'ThreadPack installed, but shortcut creation failed. Launch ThreadPack-Open.cmd from the install directory.'
+    Write-Warning 'ThreadPack installed, but shortcut creation failed. Launch Launch-ThreadPack-Desktop.cmd from the install directory.'
   }
 }
 Write-Output ('ThreadPack ' + $manifest.version + ' installed to ' + $target)

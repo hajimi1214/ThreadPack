@@ -19,25 +19,26 @@ The manifest records byte counts and SHA-256 hashes for 9 payload files; the che
 
 The current D-drive portable package includes the per-user installer/uninstaller and Stage 6 DPAPI MCP setup/launcher at:
 
-- D:\ThreadPack-Windows-Candidate-20261219e\release\ThreadPack-portable-v1.7.1-stage6-dpapi-stdio
-- D:\ThreadPack-Windows-Candidate-20261219e\release\ThreadPack-portable-v1.7.1-stage6-dpapi-stdio.zip
+- D:\ThreadPack-Windows-Candidate-20261219j\release\ThreadPack-portable-v1.7.1-stage6-desktop
+- D:\ThreadPack-Windows-Candidate-20261219j\release\ThreadPack-portable-v1.7.1-stage6-desktop.zip
 
-ZIP SHA-256: 50C54178DF699798A8116B884C0A2C9AD5135FD8D50A1D142C0B1AA5C52474B0. Manifest SHA-256: 13CE40E2288F5990E038E506194597C497BC6502AC25A47096D558BA7E80F94D.
+ZIP SHA-256: 960549510F941E25C6E39851A382752036695F84ECEBF47310F0C36BD70687F1. Manifest SHA-256: B9FF0FB9D777E4815E2AF940F3B9E2B76B7B311FB2B0CE66056C978AC106EAB1. Desktop PowerShell SHA-256: 68C7057A2EFF78DA1D0266D399416808E3582E2B859C6960023169E93F75940E.
 
 The installer verifies manifest metadata, payload sizes and SHA-256 values, checksum-list membership, and launcher declarations before copying into a sibling staging directory and swapping the per-user installation. Upgrade refuses unknown files or linked entries; uninstall validates the install marker and package checksums and refuses unknown files, directories, or links. The previous installation is retained if cleanup after a successful replacement fails.
 
-Local smoke evidence (synthetic project only; prior installer checks stayed under D:\ThreadPack-Windows-Candidate-20261218\temp\stage2-expiry-smoke; the final DPAPI/stdio smoke used D:\ThreadPack-Windows-Candidate-20261219e\temp and the protected default credential store):
+Local smoke evidence (synthetic project only; prior installer checks stayed under D:\ThreadPack-Windows-Candidate-20261218\temp\stage2-expiry-smoke; the DPAPI/stdio smoke used D:\ThreadPack-Windows-Candidate-20261219e\temp and the final packaged probe check used D:\ThreadPack-Windows-Candidate-20261219j\temp):
 
 - PowerShell parser accepted both installer scripts.
-- ZIP extraction exposed the installer/uninstaller and DPAPI setup/launcher scripts at its root; all 16 payload entries matched the manifest.
+- ZIP extraction exposed the installer/uninstaller, DPAPI setup/launcher scripts and app-mode desktop launcher at its root; all 18 payload entries matched the manifest and the ZIP extracted to 20 files.
 - Install to a temporary D-drive directory succeeded; installed threadpack.cmd mcp --check returned status ready for stage2-expiry-package-smoke, did not create the configured absent inbox, and did not modify the backup.
 - Uninstall refused to delete a user-added user-note.txt and preserved it; a separate clean install/uninstall smoke removed its install directory successfully.
 - A source package with a changed README was rejected before creating the target; a changed installed README blocked both uninstall and upgrade while preserving the isolated install.
 - A second install to the same D-drive destination passed the upgrade path; installer and uninstaller both rejected D:\ as a drive-root destination.
 - The CMD uninstall wrapper returns exit code 0, schedules cleanup outside the install directory, and removes the package directory after the wrapper exits; its unknown-file refusal returns nonzero and preserves the user file.
-- The latest ZIP CMD wrapper install → installed mcp --check → asynchronous uninstall smoke passed; all 16 entries were present, the source backup stayed unchanged, and the D-drive test install/helper artifacts were removed.
+- The h-package installed to a D-drive test directory, validated all installed payload hashes, reported `mode: app` for the installed desktop launcher check, passed `threadpack.cmd mcp --check` for a synthetic backup, and uninstalled cleanly. ZIP extraction also matched all 18 manifest payload hashes plus the generated manifest and checksum list.
+- The final j-package retained 18 payload entries and 20 ZIP files. Its own packaged `threadpack.mjs mcp-client probe` started the packaged DPAPI launcher in an isolated protected store, returned `status: ready`, `transport: stdio`, the synthetic project ID, `localClientPrincipalAuthenticated=true`, `externalClientIdentityVerified=false`, and a 64-character `sourceVersion`; the synthetic client, DPAPI material and isolated store were removed.
 - The DPAPI setup emitted token-free WorkBuddy JSON and Codex TOML, issued scoped credentials under the protected default profile store, and the per-client protected launcher authenticated an `mcp --check` process which returned `ready` for the exact client/project. Forged project scope and a modified launcher were rejected without token output; the launcher source was restored, synthetic clients revoked, and their DPAPI/launcher files removed. Registry revocation tombstones were retained.
-- The final e-package smoke forwarded `initialize`, `notifications/initialized` and `tools/list` through a fresh PowerShell 5.1 launcher process over inherited stdin/stdout, then exited cleanly after stdin close. If an issuer response cannot be confirmed, setup preserves uncertain credential state and prints a manual revoke command instead of risking a concurrent client revocation.
+- The final e-package smoke forwarded `initialize`, `notifications/initialized` and `tools/list` through a fresh PowerShell 5.1 launcher process over inherited stdin/stdout, then exited cleanly after stdin close. If an issuer response cannot be confirmed, setup preserves uncertain credential state and prints a manual revoke command instead of risking a concurrent client revocation. The i-package adds `Launch-ThreadPack-Desktop.cmd/.ps1`; its check mode parsed the package manifest, resolved the versioned HTML URL, and detected installed-browser app mode without opening a window.
 
 This is a per-user PowerShell installer flow packaged beside the portable app, not an MSI/MSIX, Electron desktop host, signed installer, or clean-machine acceptance. The MSI/desktop/authenticode and real WorkBuddy/Codex launch/identity/refresh/local-file acceptance gaps remain open.
 
@@ -46,9 +47,9 @@ This is a per-user PowerShell installer flow packaged beside the portable app, n
 - The original portable packaging checkpoint passed `npm run check`, `npm run build`, and `node --check scripts/package-portable.mjs`.
 - For source commit `969b7f0`, `npm run check` and focused Chromium expiration regressions pass 2/2; Playwright rebuilt and previewed the production Web bundle. The full Node suite and Firefox/WebKit were not rerun for the local-date UI fix.
 - Portable directory and ZIP were generated with explicit runtime selection: `npm run package:portable -- --out <directory> --node <node.exe> --zip <archive.zip> --force`.
-- The current Stage 6 installer package was generated with explicit runtime selection; its ZIP contains 16 payload entries and the CMD install/CLI/uninstall smoke passed.
+- The final j-package ZIP contains 18 payload entries and 20 extracted files. PowerShell 5.1 parsing, `npm run check`, CLI build, desktop launcher check mode, manifest/ZIP hashes, D-drive install, installed CLI readiness, clean uninstall, and packaged launcher probe all passed.
 - Packaging rejects output/ZIP containment and existing ZIP directories without deleting the protected directory; package replacement stages both directory and ZIP with coordinated rollback.
-- The original portable package manifest hashes, SHA256SUMS, 9 payload hashes after extraction, and CLI health-check smoke were verified in the earlier checkpoint; current installer/DPAPI package hashes and the 16-entry manifest were separately checked for this follow-up. The package script refuses to overwrite existing outputs without explicit `--force`.
+- The original portable package manifest hashes, SHA256SUMS, 9 payload hashes after extraction, and CLI health-check smoke were verified in the earlier checkpoint; the final j-package ZIP, manifest, 18 payload hashes, desktop launcher install and packaged `mcp-client probe` smoke were verified for this follow-up. The package script refuses to overwrite existing outputs without explicit `--force`.
 
 Candidate package, build output, npm cache and current test artifacts were kept on `D:`. An earlier exploratory uninstall-wrapper run used the system TEMP default and left two 493-byte/160-byte helper files under `%LOCALAPPDATA%\Temp`; the command policy rejected cleanup, so these are explicitly not claimed removed. The package script checks the selected Node runtime version, verifies inputs before replacing outputs, stages beside the destination, and requires explicit `--force` to replace an existing candidate.
 

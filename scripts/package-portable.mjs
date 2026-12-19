@@ -158,6 +158,8 @@ const files = [
   ['Setup-ThreadPack-McpClient.ps1', join(root, 'scripts', 'windows', 'Setup-ThreadPack-McpClient.ps1')],
   ['Setup-ThreadPack-McpClient.cmd', join(root, 'scripts', 'windows', 'Setup-ThreadPack-McpClient.cmd')],
   ['Run-ThreadPack-Mcp.ps1', join(root, 'scripts', 'windows', 'Run-ThreadPack-Mcp.ps1')],
+  ['Launch-ThreadPack-Desktop.cmd', join(root, 'scripts', 'windows', 'Launch-ThreadPack-Desktop.cmd')],
+  ['Launch-ThreadPack-Desktop.ps1', join(root, 'scripts', 'windows', 'Launch-ThreadPack-Desktop.ps1')],
   ['node.exe', runtime],
 ];
 for (const [, source] of files) {
@@ -189,7 +191,8 @@ try {
     version: metadata.version,
     runtimeIncluded: true,
     runtimeFile: 'node.exe',
-    appLauncher: 'ThreadPack-Open.cmd',
+    appLauncher: 'Launch-ThreadPack-Desktop.cmd',
+    browserLauncher: 'ThreadPack-Open.cmd',
     cliLauncher: 'threadpack.cmd',
     webEntry: 'ThreadPack-' + metadata.version + '.html',
     cliEntry: 'threadpack.mjs',
