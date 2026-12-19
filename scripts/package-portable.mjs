@@ -181,7 +181,7 @@ try {
 
   const launcher = '@echo off\r\nsetlocal\r\nset "ROOT=%~dp0"\r\n"%ROOT%node.exe" "%ROOT%threadpack.mjs" %*\r\n';
   writeFileSync(join(staging, 'threadpack.cmd'), launcher, 'ascii');
-  const appLauncher = '@echo off\r\nsetlocal\r\nset "ROOT=%~dp0"\r\nstart "" "%ROOT%ThreadPack-' + metadata.version + '.html"\r\n';
+  const appLauncher = '@echo off\r\nsetlocal EnableExtensions DisableDelayedExpansion\r\nset "ROOT=%~dp0"\r\ncall "%ROOT%Launch-ThreadPack-Desktop.cmd" %*\r\nexit /b %ERRORLEVEL%\r\n';
   writeFileSync(join(staging, 'ThreadPack-Open.cmd'), appLauncher, 'ascii');
 
   const digest = name => createHash('sha256').update(readFileSync(join(staging, name))).digest('hex');
