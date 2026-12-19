@@ -209,6 +209,7 @@ const en = {
   projectMemoryAdd: 'Add fact', projectMemoryEmpty: 'No project facts have been recorded.',
   memoryLoadFailed: 'Could not load project memory.', memoryEvidenceFailed: 'Could not load the selected evidence.',
   memorySaveFailed: 'Could not save this project memory entry.', memoryContextFailed: 'Could not generate project context.',
+  memoryReplacementNeedsConfirmation: 'Replacement confirmation was interrupted. Reload its saved state and review it before taking further action. Reloading never confirms a fact.', memoryReloadReplacement: 'Reload saved replacement',
   memoryCopyFailed: 'Could not copy the generated context.', memorySelectCitation: 'Select a saved message as evidence.',
   memoryCategory: 'Category', memoryTopic: 'Topic', memoryStatement: 'Fact or current state',
   memoryPreference: 'User preference', memoryRisk: 'Risk', memoryOpenQuestion: 'Open question',

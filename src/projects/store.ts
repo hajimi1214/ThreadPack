@@ -2308,6 +2308,13 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
   return updated;
 }
 
+export class ProjectMemoryReplacementConfirmationError extends Error {
+  constructor(readonly factId: string, cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'Replacement confirmation did not finish.', { cause });
+    this.name = 'ProjectMemoryReplacementConfirmationError';
+  }
+}
+
 export async function createProjectMemoryFact(projectId: string, input: ProjectMemoryInput, decisionNote?: string): Promise<ProjectMemoryFact> {
   const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
   if (normalizedDecisionNote && input.status !== 'confirmed') {
@@ -2347,7 +2354,8 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
   }
   if (input.status === 'confirmed' && input.supersedes && fact.status === 'needs-review' && !fact.conflictsWith.length) {
     const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes, normalizedDecisionNote);
-    return recordFactConfirmation(projectId, replacement, normalizedDecisionNote);
+    try { return await recordFactConfirmation(projectId, replacement, normalizedDecisionNote); }
+    catch (cause) { throw new ProjectMemoryReplacementConfirmationError(replacement.id, cause); }
   }
   return (await listProjectMemory(projectId)).find(item => item.id === fact.id) ?? fact;
 }

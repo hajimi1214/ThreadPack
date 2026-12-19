@@ -2185,7 +2185,7 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   await form.locator('textarea').nth(0).fill(replacementStatement);
   await abortNextLifecycleTransaction(page, 'confirmation-event');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.locator('.memory-replacement-recovery')).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
     .toBe('confirmation-event');
 
@@ -2203,13 +2203,11 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   expect(after.trustSequence).toBe(before.trustSequence + 1);
   expect(after.events.map(event => event.eventType)).toEqual(['claim.confirmed', 'claim.confirmation-revoked']);
 
-  await page.reload();
-  dialog = await openProjectMemory(page);
-  const project = dialog.locator(`.project-list-item[data-project-id="${projectId}"]`);
-  await expect(project).toBeVisible();
-  await project.click();
+  await expect(dialog.locator('.memory-replacement-recovery')).toContainText('Replacement confirmation was interrupted.');
   const reviewCandidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
   await expect(reviewCandidate).toBeVisible();
+  await reviewCandidate.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(reviewCandidate.getByRole('textbox', { name: 'Decision reason', exact: true })).toBeVisible();
   await reviewCandidate.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(1);
   await expect(dialog.locator('.memory-fact.superseded')).toContainText('Confirmation was revoked');

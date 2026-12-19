@@ -143,3 +143,12 @@ When a user explicitly replaces an authenticated confirmed fact, the replacement
 - Windows TypeScript check passes. Full suites and other browsers were not rerun.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Interrupted fact-replacement confirmation recovery — 2026-12-19
+
+If a replacement's signed supersession commits but its separate confirmation transaction is interrupted, the store returns the saved replacement fact ID. The memory panel reloads the linked review candidate and latest trust state, then requires the user to review and confirm it explicitly; reload never signs or confirms facts. If reload fails, a dedicated retry action remains available.
+
+- Focused Chromium transaction-abort and same-session recovery regression passes **1/1**; the user explicitly confirms the recovered fact and the signed event sequence remains intact.
+- Windows TypeScript check passes. Full suites, Firefox/WebKit, forced process termination and power-loss recovery remain unverified.
+
+Stage 2 remains **CONDITIONAL PASS**.

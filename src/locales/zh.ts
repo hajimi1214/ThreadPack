@@ -208,6 +208,7 @@ const zh: Record<TranslationKey, string> = {
   projectMemoryAdd: '添加事实', projectMemoryEmpty: '还没有记录项目事实。',
   memoryLoadFailed: '无法读取项目记忆。', memoryEvidenceFailed: '无法读取所选证据。',
   memorySaveFailed: '无法保存这条项目记忆。', memoryContextFailed: '无法生成项目上下文。',
+  memoryReplacementNeedsConfirmation: '替代事实的确认流程已中断。请重新读取已保存状态，审查后再继续操作。重新读取不会自动确认事实。', memoryReloadReplacement: '重新读取已保存的替代事实',
   memoryCopyFailed: '无法复制生成的上下文。', memorySelectCitation: '请选择一条已保存消息作为证据。',
   memoryCategory: '类别', memoryTopic: '主题', memoryStatement: '事实或当前状态',
   memoryPreference: '用户偏好', memoryRisk: '风险', memoryOpenQuestion: '待解决问题',

@@ -7,7 +7,7 @@ import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from '
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
-  revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus, ProjectMemoryReplacementConfirmationError,
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
@@ -172,6 +172,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [confirmReviewFactId, setConfirmReviewFactId] = useState('');
   const [confirmationDecisionNote, setConfirmationDecisionNote] = useState('');
   const [replacementDecisionNote, setReplacementDecisionNote] = useState('');
+  const [replacementRecoveryFactId, setReplacementRecoveryFactId] = useState('');
   const [rejectDecisionNote, setRejectDecisionNote] = useState('');
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [reviewDecisionNote, setReviewDecisionNote] = useState('');
@@ -492,7 +493,26 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await refreshMemory();
       await onChanged();
       notify(status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
-    } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); }
+    } catch (value) {
+      if (value instanceof ProjectMemoryReplacementConfirmationError) {
+        setReplacementRecoveryFactId(value.factId);
+        resetFactForm();
+        if (!await reloadReplacementState(value.factId)) return;
+      }
+      setError(value instanceof Error ? value.message : t.memorySaveFailed);
+    }
+    finally { setWorking(''); }
+  }
+
+  async function reloadReplacementState(factId: string): Promise<boolean> {
+    setWorking('replacement-recovery'); setError('');
+    try {
+      const [latestFacts, latestTrust] = await Promise.all([listProjectMemory(project.id), getProjectTrustSummary(project.id)]);
+      if (!latestFacts.some(fact => fact.id === factId)) throw new Error(t.memoryLoadFailed);
+      setFacts(latestFacts); setTrust(latestTrust); setGenerated(null);
+      await onChanged();
+      return true;
+    } catch (value) { setError(diagnosticMessage(value, t.memoryLoadFailed)); return false; }
     finally { setWorking(''); }
   }
 
@@ -500,6 +520,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setWorking(fact.id); setError('');
     try {
       await updateProjectMemoryStatus(project.id, fact.id, status, decisionNote);
+      if (replacementRecoveryFactId === fact.id) setReplacementRecoveryFactId('');
       setGenerated(null);
       await refreshMemory();
       await onChanged();
@@ -710,6 +731,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {replacementRecoveryFactId && <div className="memory-replacement-recovery">
+      <p role="status">{t.memoryReplacementNeedsConfirmation}</p>
+      <button className="button secondary small" disabled={!!working || refreshing} onClick={() => void reloadReplacementState(replacementRecoveryFactId)}>{t.memoryReloadReplacement}</button>
+    </div>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
     {projection.currentFacts.some(fact => fact.conflictsWith.length > 0) && <p className="memory-conflict-banner"><ShieldAlert size={14} />{t.memoryConflictAlert}</p>}
     <section className="memory-trust-panel" aria-label={t.memoryTrustTitle}>

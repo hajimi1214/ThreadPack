@@ -48,3 +48,10 @@
 - 真实 WorkBuddy 本地文件访问边界 P1、真实候选审核及跨客户端读取仍按照原阶段6报告保持开放。
 
 原始 `main` HEAD 和工作区未修改。本检查点没有将客户端配置示例冒充为真实连接验证，也没有把阶段6标记为完成。
+
+### Launcher permission-surface probe
+
+The Windows launcher probe now requests the MCP tool list and a read-only project snapshot, then checks that the candidate-update and task-coordination tools match the setup flags. It does not invoke either write-capable tool. A mismatch blocks configuration output and uses the existing revoke-and-cleanup path. The sanitized receipt reports only these two booleans and the local snapshot version; external account identity remains unverified.
+
+- Windows setup rollback harness passes **1/1**, including permission-mismatch revocation and credential/launcher cleanup; TypeScript check passes.
+- The authenticated-launcher integration test skips on this D-drive host because its ancestor ACL does not meet the registry policy. Real WorkBuddy/Codex configuration loading and identity remain unverified.

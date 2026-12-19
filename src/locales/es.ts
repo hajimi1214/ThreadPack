@@ -319,6 +319,7 @@ const es: Record<TranslationKey, string> = {
   projectMemoryAdd: 'Añadir hecho', projectMemoryEmpty: 'Aún no hay hechos del proyecto.',
   memoryLoadFailed: 'No se pudo cargar la memoria del proyecto.', memoryEvidenceFailed: 'No se pudo cargar la evidencia seleccionada.',
   memorySaveFailed: 'No se pudo guardar este hecho.', memoryContextFailed: 'No se pudo generar el contexto del proyecto.',
+  memoryReplacementNeedsConfirmation: 'La confirmación del reemplazo se interrumpió. Recarga y revisa su estado guardado antes de continuar. Recargar nunca confirma un hecho.', memoryReloadReplacement: 'Recargar el reemplazo guardado',
   memoryCopyFailed: 'No se pudo copiar el contexto generado.', memorySelectCitation: 'Selecciona un mensaje guardado como evidencia.',
   memoryCategory: 'Categoría', memoryTopic: 'Tema', memoryStatement: 'Hecho o estado actual',
   memoryPreference: 'Preferencia del usuario', memoryRisk: 'Riesgo', memoryOpenQuestion: 'Pregunta abierta',

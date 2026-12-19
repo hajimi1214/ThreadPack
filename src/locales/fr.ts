@@ -319,6 +319,7 @@ const fr: Record<TranslationKey, string> = {
   projectMemoryAdd: 'Ajouter un fait', projectMemoryEmpty: 'Aucun fait de projet enregistré.',
   memoryLoadFailed: 'Impossible de charger la mémoire du projet.', memoryEvidenceFailed: 'Impossible de charger la preuve choisie.',
   memorySaveFailed: 'Impossible d’enregistrer ce fait.', memoryContextFailed: 'Impossible de générer le contexte du projet.',
+  memoryReplacementNeedsConfirmation: 'La confirmation du remplacement a été interrompue. Rechargez et vérifiez son état enregistré avant de continuer. Le rechargement ne confirme jamais un fait.', memoryReloadReplacement: 'Recharger le remplacement enregistré',
   memoryCopyFailed: 'Impossible de copier le contexte généré.', memorySelectCitation: 'Choisissez un message enregistré comme preuve.',
   memoryCategory: 'Catégorie', memoryTopic: 'Sujet', memoryStatement: 'Fait ou état actuel',
   memoryPreference: 'Préférence utilisateur', memoryRisk: 'Risque', memoryOpenQuestion: 'Question ouverte',

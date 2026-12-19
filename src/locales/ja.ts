@@ -211,6 +211,7 @@ const ja: Record<TranslationKey, string> = {
   projectMemoryAdd: '事実を追加', projectMemoryEmpty: 'プロジェクトの事実はまだありません。',
   memoryLoadFailed: 'プロジェクトメモリーを読み込めませんでした。', memoryEvidenceFailed: '選択した証拠を読み込めませんでした。',
   memorySaveFailed: 'プロジェクトメモリーを保存できませんでした。', memoryContextFailed: 'プロジェクトの文脈を生成できませんでした。',
+  memoryReplacementNeedsConfirmation: '置換の確認処理が中断されました。保存済みの状態を再読込し、内容を確認してから操作を続けてください。再読込で事実が自動承認されることはありません。', memoryReloadReplacement: '保存済みの置換を再読込',
   memoryCopyFailed: '生成した文脈をコピーできませんでした。', memorySelectCitation: '保存済みメッセージを証拠として選択してください。',
   memoryCategory: '分類', memoryTopic: 'トピック', memoryStatement: '事実または現在の状態',
   memoryPreference: 'ユーザーの希望', memoryRisk: 'リスク', memoryOpenQuestion: '未解決の質問',
