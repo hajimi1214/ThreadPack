@@ -128,6 +128,8 @@ The generated configuration stays on stdout; a sanitized stderr notice reports t
 
 Extract the Windows portable ZIP to a folder you control. The installer defaults to your per-user Programs directory, which may be on C:. To choose a D-drive install, run PowerShell from the extracted package folder and pass the destination explicitly:
 
+When installed to D:\Apps\ThreadPack, the isolated browser profile and project database default to the sibling directory D:\Apps\ThreadPack.data, protected to the current Windows user, SYSTEM, and Administrators. Upgrades and uninstall preserve that data directory. To choose another D-drive location, add -DataDirectory D:\ThreadPackData during initial installation. The installer records and preserves the selected path on upgrades; changing it does not move existing browser data.
+
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
 ```

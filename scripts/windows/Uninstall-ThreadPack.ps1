@@ -102,6 +102,8 @@ if ($existingShortcuts.Count -gt 0) {
 if ((Test-Path -LiteralPath $programs -PathType Container) -and @(Get-ChildItem -LiteralPath $programs -Force).Count -eq 0) {
   Remove-Item -LiteralPath $programs -Force
 }
+$browserDataDirectory = [string]$marker.browserDataDirectory
+if ($browserDataDirectory) { Write-Output ('The browser profile data directory is preserved at ' + $browserDataDirectory) }
 if ($KeepUninstallLauncher) {
   $systemRoot = if ($env:SystemRoot) { $env:SystemRoot } else { 'C:\Windows' }
   $cmdPath = Join-Path $systemRoot 'System32\cmd.exe'

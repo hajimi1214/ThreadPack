@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [string]$InstallDirectory = (Join-Path $env:LOCALAPPDATA 'Programs\ThreadPack'),
+  [string]$DataDirectory,
   [switch]$NoShortcuts,
   [switch]$DesktopShortcut
 )
@@ -42,6 +43,15 @@ function Get-ThreadPackFileHash {
 $source = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\', '/')
 $target = [System.IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\', '/')
 $separator = [System.IO.Path]::DirectorySeparatorChar.ToString()
+$markerPath = Join-Path $target '.threadpack-install.json'
+$dataTarget = $null
+if ($DataDirectory) {
+  $dataTarget = [System.IO.Path]::GetFullPath($DataDirectory).TrimEnd('\', '/')
+} elseif (Test-Path -LiteralPath $markerPath -PathType Leaf) {
+  $priorMarker = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+  if ($priorMarker.browserDataDirectory) { $dataTarget = [System.IO.Path]::GetFullPath([string]$priorMarker.browserDataDirectory).TrimEnd('\', '/') }
+}
+if (-not $dataTarget) { $dataTarget = $target + '.data' }
 $sourceCompare = $source
 $targetCompare = $target
 if ([System.IO.Path]::DirectorySeparatorChar -eq '\') {
@@ -53,6 +63,27 @@ if ($sourceCompare -eq $targetCompare -or $sourceCompare.StartsWith($targetCompa
 }
 $root = [System.IO.Path]::GetPathRoot($target)
 if ($target -eq $root.TrimEnd('\', '/') -or $target.Length -le $root.Length) { throw 'A drive root cannot be used as the install directory.' }
+$dataRoot = [System.IO.Path]::GetPathRoot($dataTarget)
+if (-not $dataRoot -or $dataTarget -eq $dataRoot.TrimEnd('\', '/') -or $dataTarget.Length -le $dataRoot.Length) {
+  throw 'The browser data directory cannot be a drive root.'
+}
+$dataCompare = if ([System.IO.Path]::DirectorySeparatorChar -eq '\') { $dataTarget.ToLowerInvariant() } else { $dataTarget }
+$dataOverlapsInstall = $dataCompare -eq $targetCompare -or $dataCompare.StartsWith($targetCompare + $separator) -or $targetCompare.StartsWith($dataCompare + $separator)
+$dataOverlapsSource = $dataCompare -eq $sourceCompare -or $dataCompare.StartsWith($sourceCompare + $separator) -or $sourceCompare.StartsWith($dataCompare + $separator)
+if ($dataOverlapsInstall -or $dataOverlapsSource) {
+  throw 'The browser data directory must be separate from the install and extracted package directories.'
+}
+$dataAncestor = $dataTarget
+while ($true) {
+  if (Test-Path -LiteralPath $dataAncestor) {
+    $dataItem = Get-Item -LiteralPath $dataAncestor -Force
+    if (($dataItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'The browser data directory cannot pass through symbolic links or junctions.' }
+    if ($dataAncestor -eq $dataTarget -and -not $dataItem.PSIsContainer) { throw 'The browser data directory must be a directory.' }
+  }
+  $dataParent = [System.IO.Path]::GetDirectoryName($dataAncestor)
+  if (-not $dataParent -or $dataParent -eq $dataAncestor) { break }
+  $dataAncestor = $dataParent
+}
 $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
 $protectedRoots = @($env:SystemRoot, $env:ProgramFiles, $programFilesX86, $env:ProgramData) | Where-Object { $_ }
 foreach ($protectedRoot in $protectedRoots) {
@@ -113,7 +144,6 @@ $parent = Split-Path -Parent $target
 if (-not (Test-Path -LiteralPath $parent -PathType Container)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
 $stage = $target + '.installing-' + [guid]::NewGuid().ToString('N')
 $backup = $target + '.previous-' + [guid]::NewGuid().ToString('N')
-$markerPath = Join-Path $target '.threadpack-install.json'
 $hadPrevious = $false
 
 if (Test-Path -LiteralPath $target) {
@@ -174,7 +204,7 @@ try {
   foreach ($name in @($payloadNames + @('PORTABLE-MANIFEST.json', 'SHA256SUMS.txt'))) {
     Copy-Item -LiteralPath (Join-Path $source $name) -Destination (Join-Path $stage $name)
   }
-  $marker = @{ format = 'threadpack_windows_install'; version = $manifest.version; installDirectory = $target; manifestSha256 = $manifestHash; installedAt = [DateTime]::UtcNow.ToString('o') }
+  $marker = @{ format = 'threadpack_windows_install'; version = $manifest.version; installDirectory = $target; browserDataDirectory = $dataTarget; manifestSha256 = $manifestHash; installedAt = [DateTime]::UtcNow.ToString('o') }
   $marker | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $stage '.threadpack-install.json') -Encoding utf8
   if (Test-Path -LiteralPath $target) { Move-Item -LiteralPath $target -Destination $backup; $hadPrevious = $true }
   try {
@@ -206,3 +236,4 @@ if (-not $NoShortcuts) {
   }
 }
 Write-Output ('ThreadPack ' + $manifest.version + ' installed to ' + $target)
+Write-Output ('Browser project data will be stored separately at ' + $dataTarget)

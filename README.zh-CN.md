@@ -130,6 +130,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 将 Windows 便携 ZIP 解压到你控制的目录。安装器默认使用当前用户的 Programs 目录，可能位于 C 盘。若要安装到 D 盘，请在解压目录打开 PowerShell 并明确指定目标目录：
 
+安装到 D:\Apps\ThreadPack 时，隔离浏览器配置与项目数据库默认单独保存在同级目录 D:\Apps\ThreadPack.data，仅授予当前 Windows 用户、SYSTEM 与 Administrators；升级和卸载不会删除该目录。初次安装可追加 -DataDirectory D:\ThreadPackData 选择其他 D 盘位置。安装器会记录并在升级时保留该路径；更换数据路径不会自动搬迁已有浏览器数据。
+
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
 ```
