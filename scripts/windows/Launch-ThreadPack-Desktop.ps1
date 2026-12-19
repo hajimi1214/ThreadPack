@@ -135,13 +135,19 @@ try {
     if (-not $basePath) { continue }
     $browserCandidates += Join-Path $basePath 'Microsoft\Edge\Application\msedge.exe'
     $browserCandidates += Join-Path $basePath 'Google\Chrome\Application\chrome.exe'
+    $browserCandidates += Join-Path $basePath 'Google\Chrome Beta\Application\chrome.exe'
+    $browserCandidates += Join-Path $basePath 'Google\Chrome Dev\Application\chrome.exe'
+    $browserCandidates += Join-Path $basePath 'Google\Chrome SxS\Application\chrome.exe'
+    $browserCandidates += Join-Path $basePath 'BraveSoftware\Brave-Browser\Application\brave.exe'
+    $browserCandidates += Join-Path $basePath 'Vivaldi\Application\vivaldi.exe'
+    $browserCandidates += Join-Path $basePath 'Chromium\Application\chrome.exe'
     $firefoxCandidates += Join-Path $basePath 'Mozilla Firefox\firefox.exe'
   }
   foreach ($candidate in $browserCandidates) {
     if (Test-Path -LiteralPath $candidate -PathType Leaf) { $browserPath = $candidate; $browserKind = 'chromium'; break }
   }
   if (-not $browserPath) {
-    foreach ($name in @('msedge.exe', 'chrome.exe', 'google-chrome.exe')) {
+    foreach ($name in @('msedge.exe', 'chrome.exe', 'google-chrome.exe', 'brave.exe', 'vivaldi.exe', 'chromium.exe')) {
       $command = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
       if ($command) { $browserPath = $command.Source; $browserKind = 'chromium'; break }
     }

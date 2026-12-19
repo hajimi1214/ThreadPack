@@ -75,10 +75,13 @@ test('Windows portable install keeps its protected browser data directory throug
     const fakeFirefoxLocalData = join(root, 'firefox-local-data');
     const fakeFirefoxPathDirectory = join(root, 'firefox-path');
     const fakeFirefoxPath = join(fakeFirefoxProgramFiles, 'Mozilla Firefox', 'firefox.exe');
+    const fakeBravePath = join(fakeFirefoxProgramFiles, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe');
     await mkdir(join(fakeFirefoxProgramFiles, 'Mozilla Firefox'), { recursive: true });
+    await mkdir(join(fakeFirefoxProgramFiles, 'BraveSoftware', 'Brave-Browser', 'Application'), { recursive: true });
     await mkdir(fakeFirefoxLocalData, { recursive: true });
     await mkdir(fakeFirefoxPathDirectory, { recursive: true });
     await writeFile(fakeFirefoxPath, 'firefox detection fixture', 'utf8');
+    await writeFile(fakeBravePath, 'brave detection fixture', 'utf8');
     const firefoxCheckScript = [
       "$ErrorActionPreference = 'Stop'",
       '$env:LOCALAPPDATA = $env:THREADPACK_TEST_FIREFOX_LOCALAPPDATA',
@@ -87,6 +90,18 @@ test('Windows portable install keeps its protected browser data directory throug
       '$env:PATH = $env:THREADPACK_TEST_FIREFOX_PATH',
       '& $env:THREADPACK_TEST_FIREFOX_LAUNCHER -Check',
     ].join('; ');
+    const braveCheck = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(firefoxCheckScript, 'utf16le').toString('base64')], {
+      encoding: 'utf8', windowsHide: true, env: { ...environment,
+        THREADPACK_TEST_FIREFOX_LOCALAPPDATA: fakeFirefoxLocalData,
+        THREADPACK_TEST_FIREFOX_PROGRAMFILES: fakeFirefoxProgramFiles,
+        THREADPACK_TEST_FIREFOX_PROGRAMFILES_X86: join(root, 'firefox-program-files-x86'),
+        THREADPACK_TEST_FIREFOX_PATH: fakeFirefoxPathDirectory,
+        THREADPACK_TEST_FIREFOX_LAUNCHER: join(installDirectory, 'Launch-ThreadPack-Desktop.ps1'),
+      },
+    });
+    assert.deepEqual(JSON.parse(braveCheck.trim()), { mode: 'app', webEntry: 'ThreadPack-1.7.1.html', browserDetected: true, isolatedProfileSupported: true });
+    await rm(fakeBravePath);
     const firefoxCheck = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
       Buffer.from(firefoxCheckScript, 'utf16le').toString('base64')], {
       encoding: 'utf8', windowsHide: true, env: { ...environment,

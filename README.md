@@ -130,7 +130,7 @@ Extract the Windows portable ZIP to a folder you control. The installer defaults
 
 When installed to D:\Apps\ThreadPack, the isolated browser profile and project database default to the sibling directory D:\Apps\ThreadPack.data, protected to the current Windows user, SYSTEM, and Administrators. Upgrades and uninstall preserve that data directory. To choose another D-drive location, add -DataDirectory D:\ThreadPackData during initial installation. The installer records and preserves the selected path on upgrades; changing it does not move existing browser data.
 
-The desktop launcher isolates data for Microsoft Edge/Chrome and Firefox; Firefox opens the offline app with a separate protected profile but does not support Chromium live-file sharing. If only an unsupported default browser is available, Windows fallback cannot guarantee profile isolation.
+The desktop launcher isolates data for Edge, Chrome, Brave, Vivaldi, Chromium, and Firefox. Firefox opens the offline app with a separate protected profile but does not support Chromium live-file sharing. If only an unsupported default browser is available, Windows fallback cannot guarantee profile isolation.
 
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'

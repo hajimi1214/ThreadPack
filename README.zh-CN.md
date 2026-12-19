@@ -132,7 +132,7 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 安装到 D:\Apps\ThreadPack 时，隔离浏览器配置与项目数据库默认单独保存在同级目录 D:\Apps\ThreadPack.data，仅授予当前 Windows 用户、SYSTEM 与 Administrators；升级和卸载不会删除该目录。初次安装可追加 -DataDirectory D:\ThreadPackData 选择其他 D 盘位置。安装器会记录并在升级时保留该路径；更换数据路径不会自动搬迁已有浏览器数据。
 
-桌面启动器会为 Edge/Chrome 和 Firefox 隔离配置数据。Firefox 使用单独的受保护配置打开离线应用，但不支持 Chromium 实时文件共享。若系统只能使用未支持的默认浏览器，Windows 回退方式无法保证配置隔离。
+桌面启动器会为 Edge、Chrome、Brave、Vivaldi、Chromium 和 Firefox 隔离配置数据。Firefox 使用单独的受保护配置打开离线应用，但不支持 Chromium 实时文件共享。若系统只能使用未支持的默认浏览器，Windows 回退方式无法保证配置隔离。
 
 ```powershell
 & '.\Install-ThreadPack.ps1' -InstallDirectory 'D:\Apps\ThreadPack'
