@@ -152,3 +152,12 @@ If a replacement's signed supersession commits but its separate confirmation tra
 - Windows TypeScript check passes. Full suites, Firefox/WebKit, forced process termination and power-loss recovery remain unverified.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Atomic replacement candidate creation — 2026-12-19
+
+The replacement candidate is now prepared without persisting it. Its insertion shares the signed supersession transaction with the prior fact's confirmation revocation, reciprocal history link, trust-chain head, and accepted-proposal cleanup. If the transaction aborts, the previous confirmed fact remains unchanged, no orphan replacement candidate appears, and the trust chain does not advance. The still-open form can be retried; the user must explicitly submit again.
+
+- Focused Chromium fault-injection regression passes **1/1**. It aborts after the previous fact mutation is queued, verifies the old fact, candidate absence, and trust chain are unchanged, then retries and verifies one complete replacement with its signed supersession and confirmation events.
+- The TypeScript, Web and CLI production build passes. The follow-on interrupted-confirmation recovery regression passes **1/1**; full suites, Firefox/WebKit and OS process-crash behavior remain unverified.
+
+Stage 2 remains **CONDITIONAL PASS**.

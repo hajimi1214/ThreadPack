@@ -2159,12 +2159,19 @@ test('an aborted supersession transaction preserves the original fact and trust 
   expect(oldFact?.status).toBe('confirmed');
   expect(oldFact?.revision).toBe(priorOldFact?.revision);
   expect(oldFact?.supersededBy).toBeUndefined();
-  expect(newFact?.status).toBe('needs-review');
+  expect(newFact).toBeUndefined();
   expect(newFact?.supersedes).toBeUndefined();
   expect(newFact?.confirmationEventId).toBeUndefined();
   expect(after.trustSequence).toBe(before.trustSequence);
   expect(after.trustHead).toBe(before.trustHead);
   expect(after.events).toEqual(before.events);
+
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.superseded').filter({ hasText: originalStatement })).toBeVisible();
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: replacementStatement })).toBeVisible();
+  const retried = await readProjectMemorySnapshot(page, projectId!);
+  expect(retried.trustSequence).toBe(before.trustSequence + 2);
+  expect(retried.events.map(event => event.eventType)).toEqual(['claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed']);
 });
 
 test('an aborted replacement confirmation resumes from a signed supersession review state', async ({ page }) => {

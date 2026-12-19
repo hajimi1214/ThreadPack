@@ -690,6 +690,10 @@ interface TrustFactMutation {
   expectedRevision: number;
   apply: (fact: ProjectMemoryFact, event: SignedTrustEvent, changedAt: number) => void;
 }
+interface TrustFactAddition {
+  fact: ProjectMemoryFact;
+  apply: (fact: ProjectMemoryFact, event: SignedTrustEvent, changedAt: number) => void;
+}
 interface TrustProposalMutation {
   proposalId: string;
   expectedStatus?: ProjectUpdateProposal['status'];
@@ -823,7 +827,7 @@ async function appendProjectTrustEvent(
   projectId: string,
   draft: TrustEventDraft,
   options: { signer?: LocalSigningIdentity; replacementIdentity?: LocalSigningIdentity; discardReplacedPrivateKey?: boolean; trustAfterRecovery?: boolean;
-    factMutation?: TrustFactMutation; factMutations?: TrustFactMutation[]; revokeAcceptedProposalFactIds?: string[];
+    factMutation?: TrustFactMutation; factMutations?: TrustFactMutation[]; factAddition?: TrustFactAddition; revokeAcceptedProposalFactIds?: string[];
     proposalMutation?: TrustProposalMutation } = {},
 ): Promise<SignedTrustEvent> {
   const before = await getProjectTrustSummary(projectId);
@@ -859,9 +863,10 @@ async function appendProjectTrustEvent(
   const factMutations = [...(options.factMutation ? [options.factMutation] : []), ...(options.factMutations ?? [])];
   const mutationIds = new Set(factMutations.map(mutation => mutation.factId));
   if (mutationIds.size !== factMutations.length) throw new Error('A signed trust event cannot mutate the same project fact more than once.');
+  if (options.factAddition && mutationIds.has(options.factAddition.fact.id)) throw new Error('A signed trust event cannot add and mutate the same project fact.');
   const revokeAcceptedProposalFactIds = [...new Set(options.revokeAcceptedProposalFactIds ?? [])];
   await withTransaction(['projects', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors',
-    ...(factMutations.length ? ['memory'] : []), ...(revokeAcceptedProposalFactIds.length || options.proposalMutation ? ['updates'] : [])], 'readwrite', async transaction => {
+    ...(factMutations.length || options.factAddition ? ['memory'] : []), ...(revokeAcceptedProposalFactIds.length || options.proposalMutation ? ['updates'] : [])], 'readwrite', async transaction => {
     const projects = transaction.objectStore('projects');
     const trustStore = transaction.objectStore('projectTrust');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
@@ -926,6 +931,27 @@ async function appendProjectTrustEvent(
       }
       mutation.apply(fact, event, changedAt);
       memory.put(fact);
+    }
+    if (options.factAddition) {
+      const memory = transaction.objectStore('memory');
+      const fact = { ...options.factAddition.fact };
+      if (fact.projectId !== projectId || fact.key !== projectId + String.fromCharCode(0) + fact.id
+        || fact.origin !== 'user' || fact.status !== 'needs-review' || !fact.supersedes
+        || fact.confirmationEventId || fact.conflictsWith.length) {
+        throw new Error('The replacement fact is not a valid review candidate.');
+      }
+      if (await idbRequest<ProjectMemoryFact | undefined>(memory.get(fact.key))) {
+        throw new Error('The replacement fact identifier is already in use.');
+      }
+      const matching = await idbRequest<ProjectMemoryFact[]>(memory.index('projectTopic').getAll(
+        IDBKeyRange.only([projectId, fact.category, fact.normalizedTopic])));
+      if (matching.some(existing => existing.id !== fact.supersedes && !isTerminalMemoryStatus(existing.status)
+        && (existing.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
+          || fact.category === 'task' && existing.taskState !== fact.taskState))) {
+        throw new Error('Another project fact changed into a conflict before the replacement could be committed.');
+      }
+      options.factAddition.apply(fact, event, changedAt);
+      memory.add(fact);
     }
     if (options.proposalMutation) {
       const mutation = options.proposalMutation;
@@ -1922,7 +1948,7 @@ export async function updateProjectMemoryEvidenceRelation(
   return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? current;
 }
 
-async function createProjectMemoryFactInternal(projectId: string, input: ProjectMemoryInput): Promise<ProjectMemoryFact> {
+async function createProjectMemoryFactInternal(projectId: string, input: ProjectMemoryInput, persist = true): Promise<ProjectMemoryFact> {
   if (!input || !MEMORY_CATEGORIES.includes(input.category) || !['user', 'ai'].includes(input.origin)
     || !MEMORY_STATUSES.includes(input.status) || typeof input.topic !== 'string' || !input.topic.trim()
     || input.topic.length > 160 || typeof input.statement !== 'string' || !input.statement.trim()
@@ -1955,7 +1981,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     throw new Error('Every AI suggestion must cite selected conversation evidence.');
   }
   const id = makeId();
-  return withTransaction(['projects', 'memory', 'updates'], 'readwrite', async transaction => {
+  return withTransaction(persist ? ['projects', 'memory', 'updates'] : ['projects', 'memory'], persist ? 'readwrite' : 'readonly', async transaction => {
     const projects = transaction.objectStore('projects');
     const memory = transaction.objectStore('memory');
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
@@ -2051,6 +2077,10 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       && !isTerminalMemoryStatus(previous.status)
       && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
         || fact.category === 'task' && previous.taskState !== fact.taskState));
+    if (!persist) {
+      if (conflicts.length) throw new Error('Resolve other active conflicts before replacing a confirmed fact.');
+      return fact;
+    }
     if (conflicts.length) {
       if (fact.origin === 'user') {
         if (fact.status === 'confirmed') fact.reviewStateBeforeConflict = 'confirmed';
@@ -2238,11 +2268,10 @@ async function recordFactConfirmationRevocation(
   return revoked;
 }
 
-async function recordFactSupersession(projectId: string, replacementId: string, previousId: string, decisionNote?: string): Promise<ProjectMemoryFact> {
+async function recordFactSupersession(projectId: string, replacement: ProjectMemoryFact, previousId: string, decisionNote?: string): Promise<ProjectMemoryFact> {
   const [facts, trust] = await Promise.all([listProjectMemory(projectId), getProjectTrustSummary(projectId)]);
-  const replacement = facts.find(fact => fact.id === replacementId);
   const previous = facts.find(fact => fact.id === previousId);
-  if (!replacement || replacement.origin !== 'user' || replacement.status !== 'needs-review'
+  if (replacement.projectId !== projectId || replacement.origin !== 'user' || replacement.status !== 'needs-review'
     || replacement.confirmationEventId || replacement.conflictsWith.length) {
     throw new Error('The replacement must remain an unconflicted review candidate until the prior fact is safely superseded.');
   }
@@ -2251,6 +2280,7 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
     throw new Error('The selected fact changed or is no longer an authenticated current fact. Resolve it before replacing it.');
   }
   if (!trust.readyForConfirmations || !trust.state) throw new Error('Project trust is unavailable. Restore local trust before replacing a confirmed fact.');
+  replacement.supersedes = previous.id;
 
   const lifecycleProjectId = trust.state.sourceProjectId ?? projectId;
   const nextRevision = (previous.revision ?? 1) + 1;
@@ -2269,8 +2299,8 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
       lifecycleRevision: nextRevision, lifecycleProjectId,
       ...(decisionNote ? { decisionNote } : {}),
     },
-  }, { factMutations: [
-    {
+  }, {
+    factMutation: {
       factId: previous.id, expectedUpdatedAt: previous.updatedAt, expectedRevision: previous.revision ?? 1,
       apply(current, event, changedAt) {
         if (current.status !== 'confirmed' || current.confirmationEventId !== confirmation.id || current.conflictsWith.length) {
@@ -2291,21 +2321,29 @@ async function recordFactSupersession(projectId: string, replacementId: string, 
         current.updatedAt = changedAt;
       },
     },
-    {
-      factId: replacement.id, expectedUpdatedAt: replacement.updatedAt, expectedRevision: replacement.revision ?? 1,
+    factAddition: {
+      fact: replacement,
       apply(current, _event, changedAt) {
-        if (current.status !== 'needs-review' || current.confirmationEventId || current.conflictsWith.length) {
-          throw new Error('The replacement review candidate changed before its history link could be committed.');
-        }
         current.supersedes = previous.id;
         current.updatedAt = changedAt;
       },
     },
-  ], revokeAcceptedProposalFactIds: [previous.id] });
+    revokeAcceptedProposalFactIds: [previous.id],
+  });
 
   const updated = (await listProjectMemory(projectId)).find(fact => fact.id === replacement.id);
   if (!updated) throw new Error('The signed replacement completed but its project fact is unavailable.');
   return updated;
+}
+
+async function createSupersessionReplacement(
+  projectId: string, input: ProjectMemoryInput, previousId: string, decisionNote?: string,
+): Promise<ProjectMemoryFact> {
+  const replacement = await createProjectMemoryFactInternal(projectId, input, false);
+  if (replacement.status !== 'needs-review' || replacement.conflictsWith.length) {
+    throw new Error('The replacement candidate could not be prepared for explicit review.');
+  }
+  return recordFactSupersession(projectId, replacement, previousId, decisionNote);
 }
 
 export class ProjectMemoryReplacementConfirmationError extends Error {
@@ -2321,6 +2359,11 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
     throw new Error('Decision notes are only supported when confirming a project memory fact.');
   }
   if (input.status === 'confirmed') await ensureProjectTrustReady(projectId);
+  if (input.status === 'confirmed' && input.supersedes) {
+    const replacement = await createSupersessionReplacement(projectId, input, input.supersedes, normalizedDecisionNote);
+    try { return await recordFactConfirmation(projectId, replacement, normalizedDecisionNote); }
+    catch (cause) { throw new ProjectMemoryReplacementConfirmationError(replacement.id, cause); }
+  }
   const beforeFacts = await listProjectMemory(projectId);
   const fact = await createProjectMemoryFactInternal(projectId, input);
   const afterFacts = await listProjectMemory(projectId);
@@ -2351,11 +2394,6 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
     const current = (await listProjectMemory(projectId)).find(item => item.id === fact.id);
     if (!current) throw new Error('The project fact disappeared before its confirmation was signed.');
     return recordFactConfirmation(projectId, current, normalizedDecisionNote);
-  }
-  if (input.status === 'confirmed' && input.supersedes && fact.status === 'needs-review' && !fact.conflictsWith.length) {
-    const replacement = await recordFactSupersession(projectId, fact.id, input.supersedes, normalizedDecisionNote);
-    try { return await recordFactConfirmation(projectId, replacement, normalizedDecisionNote); }
-    catch (cause) { throw new ProjectMemoryReplacementConfirmationError(replacement.id, cause); }
   }
   return (await listProjectMemory(projectId)).find(item => item.id === fact.id) ?? fact;
 }
