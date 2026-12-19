@@ -136,7 +136,9 @@ try {
   if ($dataRoot -eq $dataRootName.TrimEnd('\', '/') -or $dataRoot.Length -le $dataRootName.Length) {
     throw 'The MCP credential data directory cannot be a drive root.'
   }
-  if (-not (Test-Path -LiteralPath $BackupPath -PathType Leaf)) { throw 'The selected project backup file does not exist.' }
+  $resolvedBackupPath = [System.IO.Path]::GetFullPath($BackupPath)
+  if (-not (Test-Path -LiteralPath $resolvedBackupPath -PathType Leaf)) { throw 'The selected project backup file does not exist.' }
+  Assert-NoReparseAncestors -Path $resolvedBackupPath
   foreach ($path in @($nodePath, $cliPath, $launcherSourcePath)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'The portable MCP runtime or launcher is missing.' }
   }
@@ -174,10 +176,12 @@ try {
   $token = [string]$issuedClient.token
   $credential = @{
     format = 'threadpack_dpapi_mcp_credential'
-    version = 1
+    version = 2
     clientId = $ClientId
     projectId = $ProjectId
     tokenEnvironment = $TokenEnvironment
+    backupPath = $resolvedBackupPath
+    registryPath = $registryPath
     token = $token
     launcherPath = $clientLauncherPath
     launcherSha256 = $launcherHash
@@ -201,7 +205,7 @@ try {
   [Array]::Clear($protectedBytes, 0, $protectedBytes.Length)
 
   $arguments = @('-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $clientLauncherPath,
-    $credentialPath, 'mcp', '--backup', [System.IO.Path]::GetFullPath($BackupPath), '--project-id', $ProjectId,
+    $credentialPath, 'mcp', '--backup', $resolvedBackupPath, '--project-id', $ProjectId,
     '--client-id', $ClientId, '--client-registry', $registryPath, '--client-token-env', $TokenEnvironment)
   if ($InboxPath) { $arguments += @('--inbox', [System.IO.Path]::GetFullPath($InboxPath)) }
   if ($ConnectionLogPath) { $arguments += @('--connection-log', [System.IO.Path]::GetFullPath($ConnectionLogPath)) }

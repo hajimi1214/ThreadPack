@@ -111,11 +111,13 @@ try {
   $payloadText = [System.Text.UTF8Encoding]::new($false, $true).GetString($payloadBytes)
   $payload = $payloadText | ConvertFrom-Json
   if (($payload.format -ne 'threadpack_dpapi_mcp_credential') -or
-    ($payload.version -ne 1) -or
+    ($payload.version -ne 2) -or
     ($payload.clientId -notmatch '^[a-z0-9][a-z0-9._-]{0,63}$') -or
     ($payload.projectId -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$') -or
     ($payload.tokenEnvironment -notmatch '^THREADPACK_[A-Z0-9_]{1,54}$') -or
     ($payload.token -notmatch '^[A-Za-z0-9_-]{43}$') -or
+    ($payload.backupPath -notmatch '^[A-Za-z]:\\') -or
+    ($payload.registryPath -notmatch '^[A-Za-z]:\\') -or
     ($payload.launcherPath -ne [System.IO.Path]::GetFullPath($PSCommandPath)) -or
     ($payload.launcherSha256 -notmatch '^[a-f0-9]{64}$') -or
     ($payload.runtimePath -notmatch '^[A-Za-z]:\\') -or
@@ -129,11 +131,20 @@ try {
     (Get-UniqueOptionValue -Arguments $mcpArguments -Option '--client-token-env') -cne $payload.tokenEnvironment) {
     throw 'The MCP launcher arguments do not match the encrypted client credential.'
   }
+  $backupPath = [System.IO.Path]::GetFullPath([string]$payload.backupPath)
+  $registryPath = [System.IO.Path]::GetFullPath([string]$payload.registryPath)
+  if ((Get-UniqueOptionValue -Arguments $mcpArguments -Option '--backup') -cne $backupPath -or
+    (Get-UniqueOptionValue -Arguments $mcpArguments -Option '--client-registry') -cne $registryPath) {
+    throw 'The MCP launcher data paths do not match the encrypted client credential.'
+  }
   $nodePath = [System.IO.Path]::GetFullPath([string]$payload.runtimePath)
   $cliPath = [System.IO.Path]::GetFullPath([string]$payload.cliPath)
   foreach ($path in @($nodePath, $cliPath, $PSCommandPath)) {
     Assert-NoReparseAncestors -Path $path
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'The bundled ThreadPack MCP runtime is unavailable.' }
+  }
+  foreach ($path in @($backupPath, $registryPath)) {
+    Assert-NoReparseAncestors -Path $path
   }
   if (((Get-ThreadPackSha256 -Path $PSCommandPath) -ne $payload.launcherSha256) -or
     ((Get-ThreadPackSha256 -Path $nodePath) -ne $payload.runtimeSha256) -or
@@ -143,6 +154,7 @@ try {
   if (-not (Test-Path -LiteralPath $nodePath -PathType Leaf) -or -not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
     throw 'The bundled ThreadPack Node runtime is unavailable.'
   }
+  if (-not (Test-Path -LiteralPath $backupPath -PathType Leaf)) { throw 'The bound ThreadPack backup is unavailable.' }
 
   $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
   $processInfo.FileName = $nodePath
