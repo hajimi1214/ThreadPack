@@ -1271,6 +1271,30 @@ test('similar memory wording prompts manual comparison without blocking review',
   await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: proposedStatement })).toBeVisible();
 });
 
+test('active user facts with terminal punctuation variants merge instead of conflicting', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const firstStatement = 'The retention policy is limited to this project.';
+  const secondStatement = 'The retention policy is limited to this project!';
+  const saveReviewFact = async (statement: string) => {
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Retention');
+    await form.locator('textarea').nth(0).fill(statement);
+    await form.locator('select').nth(1).selectOption('user');
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  };
+
+  await saveReviewFact(firstStatement);
+  const existing = dialog.locator('.memory-fact.needs-review').filter({ hasText: firstStatement });
+  await expect(existing).toBeVisible();
+  await saveReviewFact(secondStatement);
+  await expect(dialog.locator('.memory-fact.needs-review')).toHaveCount(1);
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: firstStatement })).toBeVisible();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: secondStatement })).toHaveCount(0);
+});
+
 test('similar-claim hint opens a terminal record for explicit reconsideration', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);

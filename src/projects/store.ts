@@ -8,7 +8,7 @@ import {
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
-import { canReviewMemoryStatusTransition, isTerminalMemoryStatus, normalizeMemoryClaimText } from './memory-lifecycle';
+import { canReviewMemoryStatusTransition, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -946,8 +946,8 @@ async function appendProjectTrustEvent(
       const matching = await idbRequest<ProjectMemoryFact[]>(memory.index('projectTopic').getAll(
         IDBKeyRange.only([projectId, fact.category, fact.normalizedTopic])));
       if (matching.some(existing => existing.id !== fact.supersedes && !isTerminalMemoryStatus(existing.status)
-        && (existing.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
-          || fact.category === 'task' && existing.taskState !== fact.taskState))) {
+        && (!sameMemoryClaimText(existing.statement, fact.statement)
+          || fact.category === 'task' && (existing.taskState ?? 'unclear') !== (fact.taskState ?? 'unclear')))) {
         throw new Error('Another project fact changed into a conflict before the replacement could be committed.');
       }
       options.factAddition.apply(fact, event, changedAt);
@@ -2034,8 +2034,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         IDBKeyRange.only([projectId, fact.category, fact.normalizedTopic])));
       const sameUserFact = input.origin === 'user' && matching.find(previous => previous.origin === 'user'
         && !isTerminalMemoryStatus(previous.status)
-        && previous.statement.trim().normalize('NFKC').toLocaleLowerCase() === fact.statement.normalize('NFKC').toLocaleLowerCase()
-        && previous.taskState === fact.taskState && previous.reconsiders === fact.reconsiders);
+        && sameMemoryClaimText(previous.statement, fact.statement)
+        && (previous.taskState ?? 'unclear') === (fact.taskState ?? 'unclear') && previous.reconsiders === fact.reconsiders);
       if (sameUserFact) {
         if (input.status === 'confirmed' && sameUserFact.conflictsWith.length) throw new Error('Resolve the listed conflicts before confirming this fact.');
         const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
@@ -2060,8 +2060,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         return sameUserFact;
       }
       const duplicateAIFact = input.origin === 'ai' && matching.find(previous => previous.origin === 'ai' && previous.status === 'proposed'
-        && previous.statement.trim().normalize('NFKC').toLocaleLowerCase() === fact.statement.normalize('NFKC').toLocaleLowerCase()
-        && previous.taskState === fact.taskState);
+        && sameMemoryClaimText(previous.statement, fact.statement)
+        && (previous.taskState ?? 'unclear') === (fact.taskState ?? 'unclear'));
       if (duplicateAIFact) {
         const evidenceKey = (item: MemoryEvidence) => item.kind === 'conversation'
           ? `${item.kind}\0${item.sessionId}\0${item.version}\0${item.messageId}\0${item.messageFingerprint}`
@@ -2080,8 +2080,8 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     }
     const conflicts = matching.filter(previous => previous.id !== input.supersedes
       && !isTerminalMemoryStatus(previous.status)
-      && (previous.statement.trim().normalize('NFKC').toLocaleLowerCase() !== fact.statement.normalize('NFKC').toLocaleLowerCase()
-        || fact.category === 'task' && previous.taskState !== fact.taskState));
+      && (!sameMemoryClaimText(previous.statement, fact.statement)
+        || fact.category === 'task' && (previous.taskState ?? 'unclear') !== (fact.taskState ?? 'unclear')));
     if (!persist) {
       if (conflicts.length) throw new Error('Resolve other active conflicts before replacing a confirmed fact.');
       return fact;
