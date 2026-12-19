@@ -39,6 +39,8 @@ The confirmation rationale follow-up adds an optional signed reason to explicit 
 
 Explicit human acceptance of an MCP/WorkBuddy candidate now also supports a signed decision reason. Its focused JSONL import/accept/backup assertion passes 1/1 and exercises double-abort stale-review recovery. Two additional MCP refresh/coordination browser cases remain unverified on this host because the D-drive ancestor ACL gate refuses the test registry; real external identity and client continuation remain open.
 
+Rejecting an imported candidate can now retain a reason through backup export/import; the UI labels it unauthenticated and the focused Chromium flow verifies no memory fact is created (1/1). Other browsers and overall Stage 2 acceptance remain open.
+
 Stage 4 routes Browser memory views, Markdown and JSON Context Pack generation, MCP project Context and Tasks through one canonical in-memory projection. It adds project-bound comparison baselines and filtered incremental context. Baselines are client-supplied comparison inputs and do not provide authentication or automatic cross-process synchronization.
 
 Stages 3–4 remain conditional on platform and product acceptance limits recorded in their reports. Stage 2's current-source Linux typecheck, unit/MCP suite and production build passed; Linux browser E2E remains NOT VERIFIED. Stage 3 preserves the v7 IndexedDB schema, imports v1-v8 into untrusted v9 project copies, and validates v9 exports with an ordered manifest. Page-level interruption resume is verified; OS process kill, power-loss and disk-exhaustion continuation remain NOT VERIFIED. Real cross-AI exchange has not yet been verified.

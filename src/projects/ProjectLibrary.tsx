@@ -85,6 +85,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
   const [proposalAcceptanceReason, setProposalAcceptanceReason] = useState('');
+  const [confirmProposalRejectionId, setConfirmProposalRejectionId] = useState('');
+  const [proposalRejectionReason, setProposalRejectionReason] = useState('');
   const [editingProposalId, setEditingProposalId] = useState('');
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
   const [editingProposalStatement, setEditingProposalStatement] = useState('');
@@ -401,11 +403,16 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setProposalAcceptanceReason('');
       return;
     }
+    if (decision === 'rejected' && confirmProposalRejectionId !== proposal.id) {
+      setConfirmProposalRejectionId(proposal.id);
+      setProposalRejectionReason('');
+      return;
+    }
     void run('proposal-review', async () => {
       let completed = false;
       try {
         const factStatus = await reviewProjectUpdateProposal(selectedProject.id, proposal.id, decision,
-          decision === 'accepted' ? proposalAcceptanceReason : undefined);
+          decision === 'accepted' ? proposalAcceptanceReason : proposalRejectionReason);
         setTaskClaims(await listProjectTaskClaims(selectedProject.id));
         await refreshProjectMetadata(selectedProject.id);
         notify(decision === 'accepted'
@@ -417,6 +424,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         if (completed && decision === 'accepted') {
           setConfirmProposalAcceptanceId('');
           setProposalAcceptanceReason('');
+        }
+        if (completed && decision === 'rejected') {
+          setConfirmProposalRejectionId('');
+          setProposalRejectionReason('');
         }
       }
     });
@@ -918,6 +929,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                   onChange={event => setProposalAcceptanceReason(event.target.value)} /></label>
                 <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
                 <button className="text-button" disabled={!!busy} onClick={() => { setConfirmProposalAcceptanceId(''); setProposalAcceptanceReason(''); }}>{t.cancel}</button>
+              </div> : confirmProposalRejectionId === proposal.id ? <div className="project-update-reject-confirmation">
+                <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={proposalRejectionReason}
+                  onChange={event => setProposalRejectionReason(event.target.value)} /></label>
+                <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
+                <button className="text-button" disabled={!!busy} onClick={() => { setConfirmProposalRejectionId(''); setProposalRejectionReason(''); }}>{t.cancel}</button>
               </div> : <>
                 <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
                 <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
@@ -931,6 +947,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
+              {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {t.memoryDecisionNoteUnverified}</small>}
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
           </article>)}

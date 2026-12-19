@@ -125,3 +125,12 @@ Explicitly accepting an imported MCP/WorkBuddy candidate now offers the same opt
 - Synthetic Chromium JSONL import → pending review → reasoned acceptance → signed backup event passes **1/1**, including double-abort recovery.
 - Windows TypeScript check passes; Chromium integration tests for MCP refresh/task coordination could not pass the workstation's D-drive ancestor ACL gate and remain **NOT VERIFIED** here.
 - Real WorkBuddy/Codex identity, authorization and continuation remain open. Stage 2 remains **CONDITIONAL PASS**; Stage 6 remains **IN PROGRESS**.
+
+### Rejection rationale for client candidates — 2026-12-19
+
+Rejecting a pending MCP/WorkBuddy candidate can now retain an optional bounded note in the candidate's local audit record and project backup. Because candidate-rejection notes are not bound to the project trust event chain, the history UI explicitly labels them **not authenticated**; rejection creates no memory fact.
+
+- Focused Chromium JSONL import/review regression passes **1/1**, verifying reasoned rejection, no fact creation, the unverified UI label and backup persistence.
+- Windows TypeScript check passes. Full suites and other browsers were not rerun.
+
+Stage 2 remains **CONDITIONAL PASS**.

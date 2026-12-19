@@ -2942,9 +2942,6 @@ export async function reviewProjectUpdateProposal(
 ): Promise<MemoryStatus | undefined> {
   await expireProjectMemoryFacts(projectId);
   const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
-  if (normalizedDecisionNote && decision !== 'accepted') {
-    throw new Error('Decision notes are only supported when accepting a project update.');
-  }
   const now = Date.now();
   const proposal = await withTransaction(['updates'], 'readwrite', async transaction => {
     const updates = transaction.objectStore('updates');
@@ -2986,6 +2983,8 @@ export async function reviewProjectUpdateProposal(
       current.status = decision;
       current.reviewedAt = Date.now();
       if (acceptedFactId) current.acceptedFactId = acceptedFactId;
+      if (decision === 'rejected' && normalizedDecisionNote) current.reviewNote = normalizedDecisionNote;
+      else delete current.reviewNote;
       delete current.reviewingSince;
       current.statusHistory.push({ status: decision, changedAt: current.reviewedAt });
       appendProposalAudit(current, decision, 'user', current.reviewedAt);
@@ -3644,6 +3643,14 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     || !Number.isSafeInteger(value.createdAt) || value.reviewedAt !== undefined && !Number.isSafeInteger(value.reviewedAt)) {
     throw new Error('The project backup contains an invalid candidate update.');
   }
+  let reviewNote: string | undefined;
+  if (value.reviewNote !== undefined) {
+    try { reviewNote = normalizeMemoryDecisionNote(value.reviewNote as string); }
+    catch { throw new Error('The project backup contains an invalid candidate decision note.'); }
+    if (reviewNote !== value.reviewNote || value.status !== 'rejected') {
+      throw new Error('The project backup contains an invalid candidate decision note.');
+    }
+  }
   const statusHistory = value.statusHistory.map(change => {
     if (!isRecord(change) || !['pending', 'reviewing', 'accepted', 'rejected', 'revoked'].includes(change.status as string)
       || !Number.isSafeInteger(change.changedAt)) throw new Error('The project backup contains invalid update status history.');
@@ -3706,7 +3713,7 @@ function validateBackupUpdate(value: unknown, projectId: string, sourceProjectId
     idempotencyKey: value.idempotencyKey as string, status: value.status as ProjectUpdateProposal['status'], statusHistory, auditHistory,
     ...(typeof value.acceptedFactId === 'string' ? { acceptedFactId: value.acceptedFactId } : {}), createdAt: value.createdAt as number,
     ...(typeof value.reviewedAt === 'number' ? { reviewedAt: value.reviewedAt } : {}),
-    ...(typeof value.reviewNote === 'string' ? { reviewNote: value.reviewNote } : {}),
+    ...(reviewNote ? { reviewNote } : {}),
   };
 }
 
