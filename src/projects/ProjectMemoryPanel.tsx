@@ -166,9 +166,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [recoveryImportPassphrase, setRecoveryImportPassphrase] = useState('');
   const [recoveryFingerprintConfirmation, setRecoveryFingerprintConfirmation] = useState('');
   const [confirmRevokeKeyId, setConfirmRevokeKeyId] = useState('');
+  const [confirmFactId, setConfirmFactId] = useState('');
   const [confirmRejectFactId, setConfirmRejectFactId] = useState('');
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
   const [confirmReviewFactId, setConfirmReviewFactId] = useState('');
+  const [confirmationDecisionNote, setConfirmationDecisionNote] = useState('');
   const [rejectDecisionNote, setRejectDecisionNote] = useState('');
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [reviewDecisionNote, setReviewDecisionNote] = useState('');
@@ -335,6 +337,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     await reviewFact(fact, 'rejected', rejectDecisionNote);
     setConfirmRejectFactId('');
     setRejectDecisionNote('');
+  }
+
+  function requestFactConfirmation(fact: ProjectMemoryFact) {
+    setConfirmationDecisionNote('');
+    setConfirmFactId(fact.id);
+  }
+
+  async function confirmFactConfirmation(fact: ProjectMemoryFact) {
+    if (await reviewFact(fact, 'confirmed', confirmationDecisionNote)) {
+      setConfirmFactId('');
+      setConfirmationDecisionNote('');
+    }
   }
 
   async function confirmFactRevocation(fact: ProjectMemoryFact) {
@@ -813,7 +827,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {factReviewAction(fact)}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && !isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
-        {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
+        {fact.status !== 'confirmed' && (confirmFactId === fact.id ? <div className="memory-fact-confirmation">
+          <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={confirmationDecisionNote} onChange={event => setConfirmationDecisionNote(event.target.value)} /></label>
+          <div>
+            <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void confirmFactConfirmation(fact)}>{t.memoryConfirmFact}</button>
+            <button className="text-button" disabled={!!working} onClick={() => { setConfirmFactId(''); setConfirmationDecisionNote(''); }}>{t.cancel}</button>
+          </div>
+        </div> : <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => requestFactConfirmation(fact)}>{t.memoryConfirmFact}</button>)}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
           <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={revokeDecisionNote} onChange={event => setRevokeDecisionNote(event.target.value)} /></label>

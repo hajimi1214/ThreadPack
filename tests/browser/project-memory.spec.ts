@@ -506,6 +506,77 @@ test('marking an AI proposal for review keeps its decision reason explicitly unv
   expect(history.at(-1)?.trustEventId).toBeUndefined();
 });
 
+test('confirming a memory fact signs its decision reason and detects tampering', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Approval boundary');
+  const statement = 'Publishing requires explicit owner approval.';
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const candidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await candidate.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmation = candidate.locator('.memory-fact-confirmation');
+  const decisionNote = 'The owner approved the policy in the release review.';
+  await confirmation.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(decisionNote);
+  await confirmation.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+  const confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmed).toContainText('Signed by this project’s local trusted key');
+  const historyDetails = confirmed.locator('.memory-status-history');
+  await historyDetails.locator('summary').click();
+  await expect(historyDetails).toContainText('Decision reason: ' + decisionNote);
+  await expect(historyDetails).toContainText('Decision reason authenticated by this local project key');
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const saved = snapshot.facts.find(item => item.statement === statement) as {
+    id?: string; confirmationEventId?: string; statusHistory?: { status: string; decisionNote?: string; trustEventId?: string }[];
+  } | undefined;
+  const history = saved?.statusHistory ?? [];
+  expect(history.at(-1)).toMatchObject({ status: 'confirmed', decisionNote, trustEventId: saved?.confirmationEventId });
+  const event = snapshot.events.find(item => item.id === saved?.confirmationEventId);
+  expect(event?.eventType).toBe('claim.confirmed');
+  expect(event?.details?.decisionNote).toBe(decisionNote);
+
+  await page.evaluate(async ({ activeProjectId, factId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('memory', 'readwrite');
+    const store = transaction.objectStore('memory');
+    const recordsRequest = store.index('projectId').getAll(IDBKeyRange.only(activeProjectId));
+    recordsRequest.onsuccess = () => {
+      const fact = recordsRequest.result.find(record => record.id === factId);
+      const change = fact?.statusHistory?.at(-1);
+      if (!fact || change?.status !== 'confirmed' || typeof change.decisionNote !== 'string') {
+        throw new Error('The signed confirmation reason is unavailable for tampering verification.');
+      }
+      change.decisionNote += ' altered';
+      store.put(fact);
+    };
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { activeProjectId: projectId!, factId: String(saved!.id) });
+  await page.reload();
+  const reopened = await openProjectMemory(page);
+  const tampered = reopened.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await tampered.locator('.memory-status-history summary').click();
+  await expect(tampered.locator('.memory-status-history')).toContainText('Decision reason is not authenticated on this device');
+  await expect(tampered.locator('.memory-status-history')).not.toContainText('Decision reason authenticated by this local project key');
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

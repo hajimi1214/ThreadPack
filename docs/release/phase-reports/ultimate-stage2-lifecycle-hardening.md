@@ -107,3 +107,13 @@ An update candidate now remains visible as “review started” when its decisio
 - This closes the MCP update-review recovery case only. Memory-fact replacement interruption/double-failure, shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Confirmation decision rationale — 2026-12-19
+
+Explicitly confirming a project fact can now include an optional decision reason of up to 500 characters. For a transition into confirmed, the status-history entry and the signed `claim.confirmed` event carry the same note. Re-confirming an already-confirmed fact preserves its existing reason unless a new one is supplied. The confirmation remains bound to the local project trust key; the note describes the user's decision and does not prove that the claim is true.
+
+- Focused Chromium regression: **1/1 passed**. It confirms a review candidate with a reason, checks the signed event and history entry, then tampers with the stored note and verifies the UI no longer labels that reason authenticated.
+- Windows `npm run check` passed; the Playwright test built the current Web bundle.
+- Full suites, other browsers, backup round-trip and overall Stage 2 acceptance were not rerun or established.
+
+Stage 2 remains **CONDITIONAL PASS**.

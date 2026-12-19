@@ -2106,7 +2106,7 @@ async function ensureProjectTrustReady(projectId: string): Promise<void> {
   if (!trust.state.recoveryAcknowledgedAt) throw new Error('Download and acknowledge the encrypted recovery kit before adding trusted project history.');
 }
 
-async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact): Promise<ProjectMemoryFact> {
+async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact, decisionNote?: string): Promise<ProjectMemoryFact> {
   await ensureProjectTrustReady(projectId);
   const transitionToConfirmed = fact.status !== 'confirmed';
   if (transitionToConfirmed && (!canReviewMemoryStatusTransition(fact.status, 'confirmed') || fact.conflictsWith.length)) {
@@ -2116,6 +2116,7 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
   const trust = await getProjectTrustSummary(projectId);
   if (!trust.state) throw new Error('Set up a local trust identity before confirming project facts.');
   const revision = (fact.revision ?? 1) + (transitionToConfirmed ? 1 : 0);
+  const confirmationDecisionNote = decisionNote ?? (transitionToConfirmed ? undefined : fact.statusHistory?.at(-1)?.decisionNote);
   const candidate = { ...fact, status: 'confirmed' as const, revision,
     confirmationProjectId: trust.state.sourceProjectId ?? fact.projectId, confirmationVersion };
   const material = await factConfirmationMaterial(candidate);
@@ -2125,6 +2126,7 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
     details: {
       confirmationVersion, expiresAt: candidate.expiresAt ?? null, toStatus: 'confirmed',
       lifecycleRevision: revision, lifecycleProjectId: candidate.confirmationProjectId,
+      ...(confirmationDecisionNote ? { decisionNote: confirmationDecisionNote } : {}),
     },
   }, { factMutation: {
     factId: fact.id, expectedUpdatedAt: fact.updatedAt, expectedRevision: fact.revision ?? 1,
@@ -2134,12 +2136,14 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
       }
       if (transitionToConfirmed) {
         current.status = 'confirmed';
-        appendStatusChange(current, 'confirmed', changedAt, event);
+        appendStatusChange(current, 'confirmed', changedAt, event, confirmationDecisionNote);
         current.revision = revision;
         delete current.reviewStateBeforeConflict;
       } else {
         const statusChange = current.statusHistory?.at(-1);
         if (statusChange?.status === 'confirmed') {
+          if (confirmationDecisionNote) statusChange.decisionNote = confirmationDecisionNote;
+          else delete statusChange.decisionNote;
           statusChange.trustEventId = event.id;
           statusChange.trustEventHash = event.eventHash;
           statusChange.trustKeyId = event.actorKeyId;
@@ -2388,14 +2392,14 @@ export async function updateProjectMemoryStatus(
   projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string,
 ): Promise<ProjectMemoryFact> {
   const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
-  if (normalizedDecisionNote && status !== 'needs-review' && status !== 'rejected' && status !== 'revoked') {
-    throw new Error('Decision notes are only supported for review, rejected or revoked memory facts.');
+  if (normalizedDecisionNote && status !== 'confirmed' && status !== 'needs-review' && status !== 'rejected' && status !== 'revoked') {
+    throw new Error('Decision notes are only supported for confirmation, review, rejected or revoked memory facts.');
   }
   await expireProjectMemoryFacts(projectId);
   const before = await withTransaction(['memory'], 'readonly', async transaction =>
     idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
   if (!before) throw new Error('This project memory entry is unavailable.');
-  if (status === 'confirmed') return recordFactConfirmation(projectId, before);
+  if (status === 'confirmed') return recordFactConfirmation(projectId, before, normalizedDecisionNote);
   const trust = await getProjectTrustSummary(projectId);
   const priorConfirmationTrust = await factConfirmationTrust(before, trust);
   const shouldRevokeSignedConfirmation = !!before.confirmationEventId
