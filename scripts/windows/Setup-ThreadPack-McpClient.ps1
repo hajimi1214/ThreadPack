@@ -9,7 +9,8 @@ param(
   [string]$DataDirectory = (Join-Path $env:USERPROFILE '.threadpack-mcp\portable'),
   [ValidateSet('json', 'toml')][string]$Format = 'json',
   [switch]$AllowCandidateUpdates,
-  [switch]$AllowTaskCoordination
+  [switch]$AllowTaskCoordination,
+  [switch]$VerifyLauncher
 )
 
 $ErrorActionPreference = 'Stop'
@@ -219,6 +220,20 @@ try {
   } else {
     $tomlArgs = @($arguments | ForEach-Object { ConvertTo-TomlString -Value ([string]$_) }) -join ', '
     $configuration = @('[mcp_servers.threadpack]', 'command = ' + (ConvertTo-TomlString -Value $powershellPath), 'args = [' + $tomlArgs + ']') -join [Environment]::NewLine
+  }
+  if ($VerifyLauncher) {
+    $probeReceipt = Invoke-RegistryCommand -Arguments @('mcp-client', 'probe', '--launcher', $clientLauncherPath,
+      '--credential', $credentialPath, '--registry', $registryPath, '--backup', $resolvedBackupPath,
+      '--project-id', $ProjectId, '--id', $ClientId, '--client-token-env', $TokenEnvironment)
+    if ($probeReceipt.status -cne 'ready' -or
+      $probeReceipt.projectId -cne $ProjectId -or
+      $probeReceipt.sourceVersion -notmatch '^[a-f0-9]{64}$' -or
+      $probeReceipt.localClientPrincipalAuthenticated -ne $true -or
+      $probeReceipt.externalClientIdentityVerified -ne $false) {
+      throw 'The authenticated MCP launcher did not verify the selected local project snapshot.'
+    }
+    [Console]::Error.WriteLine('The authenticated launcher read the selected local snapshot. sourceVersion=' + $probeReceipt.sourceVersion +
+      '; externalClientIdentityVerified=false.')
   }
   Write-Output $configuration
   $completed = $true

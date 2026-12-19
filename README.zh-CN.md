@@ -120,6 +120,14 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 ### Windows 便携版
 
+如需配置本地 MCP 客户端，请在解压目录运行包内设置脚本。添加 `-VerifyLauncher` 后，设置器会启动生成的 DPAPI 保护 launcher 并进行只读快照请求，成功后再输出客户端配置：
+
+```powershell
+& '.\Setup-ThreadPack-McpClient.ps1' -ProjectId '精确项目ID' -BackupPath 'D:\Data\project.jsonl' -ClientId codex -Format toml -VerifyLauncher
+```
+
+生成的配置仍只写入 stdout；stderr 会提示本地快照版本。该探测只验证本机 launcher 和 ThreadPack 凭据，不验证 Codex 或其他外部账号。凭据默认保存在受保护的当前用户配置目录。
+
 将 Windows 便携 ZIP 解压到你控制的目录。安装器默认使用当前用户的 Programs 目录，可能位于 C 盘。若要安装到 D 盘，请在解压目录打开 PowerShell 并明确指定目标目录：
 
 ```powershell

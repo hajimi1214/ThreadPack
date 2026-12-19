@@ -294,3 +294,10 @@ Accepting a pending WorkBuddy/MCP candidate now opens an optional, bounded decis
 - This remains synthetic/local evidence. Real WorkBuddy/Codex acceptance, account identity, cross-client continuation and WorkBuddy's local-file-access P1 remain open; Stage 6 remains **IN PROGRESS**.
 
 Pending-candidate rejection also accepts an optional reason. With a ready local identity, the reason and rejection status are committed together in a signed trust event; the focused Chromium inbox regression verifies backup import is untrusted until the matching recovery kit re-trusts the project. Without local trust, the note remains explicitly unauthenticated. Rejection does not create a memory fact. Real external-client and account identity remain unverified.
+
+### Optional local launcher verification during setup — 2026-12-20
+
+Windows MCP client setup accepts the optional VerifyLauncher switch. After generating the protected per-client DPAPI credential and token-free JSON/TOML configuration, setup invokes the local read-only mcp-client probe against the exact launcher, credential, registry, backup and project scope. Setup emits the client configuration only after a ready receipt confirms the local principal and a valid source version; a sanitized stderr notice reports sourceVersion and externalClientIdentityVerified=false. A failure follows the existing rollback/revocation path and does not emit a client configuration.
+
+- The Windows PowerShell harness passes 1/1. It creates a temporary protected credential with a synthetic local CLI shim, verifies the probe receives the exact generated paths and scope, confirms the stdout configuration contains no token, and checks the sanitized receipt notice.
+- This harness validates setup wiring only; the shim does not launch the DPAPI MCP wrapper. The separate Windows launcher-probe integration test remains skipped when the workstation's D-drive ancestors fail the strict registry ACL policy. Real WorkBuddy/Codex process loading and account identity remain NOT VERIFIED; the WorkBuddy local-file-access P1 and Stage 6 acceptance remain open.

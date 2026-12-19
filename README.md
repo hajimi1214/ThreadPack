@@ -118,6 +118,14 @@ The hosted application is also an installable PWA. In a supporting browser, use 
 
 ### Windows portable package
 
+To configure a local MCP client, run the packaged setup script from the extracted folder. Add `-VerifyLauncher` to have setup start the generated DPAPI-protected launcher and make a read-only snapshot request before it emits the client configuration:
+
+```powershell
+& '.\Setup-ThreadPack-McpClient.ps1' -ProjectId 'exact-project-id' -BackupPath 'D:\Data\project.jsonl' -ClientId codex -Format toml -VerifyLauncher
+```
+
+The generated configuration stays on stdout; a sanitized stderr notice reports the local snapshot version. The probe verifies the local launcher and ThreadPack credential only; it does not verify Codex or another external account. The credential store defaults to the protected per-user profile location.
+
 Extract the Windows portable ZIP to a folder you control. The installer defaults to your per-user Programs directory, which may be on C:. To choose a D-drive install, run PowerShell from the extracted package folder and pass the destination explicitly:
 
 ```powershell
