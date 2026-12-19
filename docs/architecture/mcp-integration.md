@@ -28,6 +28,8 @@ MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能�
 
 `threadpack mcp --check` 以只读方式验证备份、收件箱、项目范围和本地进程配置下可用的工具，并输出诊断 JSON 后退出。可选 `--client-config <file>` 检查文件/祖先权限；仅当文件受保护且不超过 256 KiB 时，才在内存中比较已知 JSON `mcpServers.threadpack` 或 Codex TOML `[mcp_servers.threadpack]` 参数与当前项目范围和权限设置。诊断还输出 `readyForCurrentProcess`，仅在权限安全、参数匹配、认证要求满足且内嵌令牌（如有）匹配当前进程时为真。输出不包含配置路径、命令文本或令牌值。仅解析生成器的单行 Codex TOML 数组子集，其他 TOML/格式报告为不支持。Windows 检查文件 ACL 与祖先目录 ACL；POSIX 检查文件所有者/权限及祖先目录所有者/可写权限。该检查不会修复权限，不核验 `command` 指向的可执行文件，不启动 MCP stdio 会话，不探测外部 AI 客户端，也不证明对端已连接或受 ThreadPack 权限约束。
 
+Windows portable 客户端可以用 `threadpack mcp-client probe --registry <registry> --launcher <Run-<id>-ThreadPack-Mcp.ps1> --credential <credential.dpapi> --backup <project.jsonl> --project-id <id> --id <client-id> --client-token-env <THREADPACK_NAME>` 实际启动 DPAPI 保护的本地 launcher，执行 MCP initialize 与只读 `threadpack_project_context` 请求。成功回执包含项目 ID 和快照 `sourceVersion`，不包含本地路径、令牌或事实正文；它证明该 launcher 在当前 Windows 用户下完成一次已认证的本地 stdio 读取，不证明 WorkBuddy/Codex 身份或客户端已连接。传入 `--previous-source-version <sha256> --require-source-change` 可要求快照确实前进；传入 `--expected-confirmed-fact-id <id>` 可要求指定事实出现在快照且状态为 confirmed。超时限制为 5–60 秒。此命令仅支持 Windows PowerShell 5.1 portable launcher。
+
 外部 AI 产品是否能配置 stdio、本地服务进程权限及模型自动调用工具取决于客户端版本和用户授权。仅有 MCP 服务可启动或协议工具可被测试不代表任意客户端真实支持或已完成接续。
 
 ## Credential handling in generated client snippets

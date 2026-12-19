@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { build } from 'esbuild';
+import { test } from 'node:test';
+import { issueMcpClient } from '../cli/mcp-client-registry';
+import { runMcpClientProbe } from '../cli/mcp-client-probe';
+
+test('Windows authenticated launcher probe verifies a read-only shared snapshot', { skip: process.platform !== 'win32' }, async context => {
+  const folder = await mkdtemp(join(process.env.THREADPACK_MCP_PROBE_TEST_ROOT ?? tmpdir(), 'threadpack-mcp-probe-'));
+  const credentialsDirectory = join(folder, 'credentials');
+  const registryPath = join(folder, 'clients.json');
+  const backupPath = join(folder, 'project.jsonl');
+  const credentialPath = join(credentialsDirectory, 'probe.dpapi');
+  const launcherPath = resolve('scripts/windows/Run-ThreadPack-Mcp.ps1');
+  const cliPath = join(folder, 'threadpack.mjs');
+  const runtimePath = process.execPath;
+  const clientId = 'probe-client';
+  const projectId = 'probe-project';
+  const tokenEnvironment = 'THREADPACK_PROBE_CLIENT_TOKEN';
+
+  try {
+    const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const aclScript = [
+      "$ErrorActionPreference = 'Stop'",
+      '$directory = $env:THREADPACK_PROBE_CREDENTIALS',
+      '[System.IO.Directory]::CreateDirectory($directory) | Out-Null',
+      '$current = [System.Security.Principal.WindowsIdentity]::GetCurrent().User',
+      '$allowed = @($current, [System.Security.Principal.SecurityIdentifier]::new("S-1-5-18"), [System.Security.Principal.SecurityIdentifier]::new("S-1-5-32-544"))',
+      'function Set-ProbeAcl([string]$Path, [bool]$Directory) {',
+      '  $acl = if ($Directory) { [System.IO.Directory]::GetAccessControl($Path) } else { [System.IO.File]::GetAccessControl($Path) }',
+      '  $acl.SetAccessRuleProtection($true, $false)',
+      '  foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }',
+      '  foreach ($sid in $allowed) {',
+      '    if ($Directory) { $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow) }',
+      '    else { $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow) }',
+      '    [void]$acl.AddAccessRule($rule)',
+      '  }',
+      '  if ($Directory) { [System.IO.Directory]::SetAccessControl($Path, $acl) } else { [System.IO.File]::SetAccessControl($Path, $acl) }',
+      '}',
+      'Set-ProbeAcl $directory $true',
+      '$payload = @{ format = "threadpack_dpapi_mcp_credential"; version = 2; clientId = $env:THREADPACK_PROBE_CLIENT_ID; projectId = $env:THREADPACK_PROBE_PROJECT_ID; tokenEnvironment = $env:THREADPACK_PROBE_TOKEN_ENV; token = $env:THREADPACK_PROBE_TOKEN; backupPath = $env:THREADPACK_PROBE_BACKUP; registryPath = $env:THREADPACK_PROBE_REGISTRY; launcherPath = [System.IO.Path]::GetFullPath($env:THREADPACK_PROBE_LAUNCHER); launcherSha256 = (Get-FileHash -LiteralPath $env:THREADPACK_PROBE_LAUNCHER -Algorithm SHA256).Hash.ToLowerInvariant(); runtimePath = [System.IO.Path]::GetFullPath($env:THREADPACK_PROBE_RUNTIME); runtimeSha256 = (Get-FileHash -LiteralPath $env:THREADPACK_PROBE_RUNTIME -Algorithm SHA256).Hash.ToLowerInvariant(); cliPath = [System.IO.Path]::GetFullPath($env:THREADPACK_PROBE_CLI); cliSha256 = (Get-FileHash -LiteralPath $env:THREADPACK_PROBE_CLI -Algorithm SHA256).Hash.ToLowerInvariant() } | ConvertTo-Json -Compress',
+      'Add-Type -AssemblyName System.Security',
+      '$plain = [System.Text.UTF8Encoding]::new($false).GetBytes($payload)',
+      '$protected = [System.Security.Cryptography.ProtectedData]::Protect($plain, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)',
+      '[System.IO.File]::WriteAllText($env:THREADPACK_PROBE_CREDENTIAL, [Convert]::ToBase64String($protected) + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))',
+      'Set-ProbeAcl $env:THREADPACK_PROBE_CREDENTIAL $false',
+      '[Array]::Clear($plain, 0, $plain.Length)',
+      '[Array]::Clear($protected, 0, $protected.Length)',
+    ].join('\n');
+
+    const securedRoot = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from([
+        "$ErrorActionPreference = 'Stop'",
+        '$path = $env:THREADPACK_PROBE_ROOT',
+        '$acl = [System.IO.Directory]::GetAccessControl($path)',
+        '$acl.SetAccessRuleProtection($true, $false)',
+        'foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }',
+        '$allowed = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, [System.Security.Principal.SecurityIdentifier]::new("S-1-5-18"), [System.Security.Principal.SecurityIdentifier]::new("S-1-5-32-544"))',
+        'foreach ($sid in $allowed) { $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow); [void]$acl.AddAccessRule($rule) }',
+        '[System.IO.Directory]::SetAccessControl($path, $acl)',
+      ].join('; '), 'utf16le').toString('base64')], {
+      stdio: 'pipe', windowsHide: true, env: { ...process.env, THREADPACK_PROBE_ROOT: folder },
+    });
+    assert.equal(securedRoot.length, 0);
+    const backup = `${JSON.stringify({
+      type: 'threadpack_project', version: 2, projectId, createdAt: 1,
+      project: { name: 'Probe project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 0, revisionCount: 0, factCount: 0,
+    })}\n`;
+    await writeFile(backupPath, backup, 'utf8');
+    let issued: Awaited<ReturnType<typeof issueMcpClient>>;
+    try {
+      issued = await issueMcpClient({ registryPath, id: clientId, projectId, allowCandidateUpdates: false, allowTaskCoordination: false });
+    } catch (cause) {
+      if (cause instanceof Error && /ancestor directory is too broad or unstable/.test(cause.message)) {
+        context.skip('The Windows test root has writable ancestors and is rejected by the registry ACL policy. Set THREADPACK_MCP_PROBE_TEST_ROOT to an ACL-safe directory.');
+        return;
+      }
+      throw cause;
+    }
+    await build({ entryPoints: [resolve('cli/index.ts')], outfile: cliPath, bundle: true, platform: 'node', format: 'esm', target: 'node20',
+      define: { __THREADPACK_VERSION__: JSON.stringify('probe-test') } });
+    const credentialEnvironment = {
+      ...process.env, THREADPACK_PROBE_CREDENTIALS: credentialsDirectory, THREADPACK_PROBE_CREDENTIAL: credentialPath,
+      THREADPACK_PROBE_ROOT: folder, THREADPACK_PROBE_CLIENT_ID: clientId, THREADPACK_PROBE_PROJECT_ID: projectId,
+      THREADPACK_PROBE_TOKEN_ENV: tokenEnvironment, THREADPACK_PROBE_TOKEN: issued.token, THREADPACK_PROBE_BACKUP: backupPath,
+      THREADPACK_PROBE_REGISTRY: registryPath, THREADPACK_PROBE_LAUNCHER: launcherPath, THREADPACK_PROBE_RUNTIME: runtimePath,
+      THREADPACK_PROBE_CLI: cliPath,
+    };
+    execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(aclScript, 'utf16le').toString('base64')], { stdio: 'pipe', windowsHide: true, env: credentialEnvironment });
+    assert.match(await readFile(credentialPath, 'utf8'), /^[A-Za-z0-9+/]+=*\s*$/);
+
+    const receipt = await runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
+      clientTokenEnvironment: tokenEnvironment, requireSourceChange: false, timeoutMs: 15_000 });
+    assert.equal(receipt.status, 'ready');
+    assert.equal(receipt.transport, 'stdio');
+    assert.match(receipt.sourceVersion, /^[a-f0-9]{64}$/);
+    assert.equal(receipt.localClientPrincipalAuthenticated, true);
+    assert.equal(receipt.externalClientIdentityVerified, false);
+
+    await assert.rejects(runMcpClientProbe({ launcherPath, credentialPath, registryPath, backupPath, projectId, clientId,
+      clientTokenEnvironment: tokenEnvironment, previousSourceVersion: receipt.sourceVersion, requireSourceChange: true, timeoutMs: 15_000 }),
+    /TP-MCP-PROBE-CONTINUATION/);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
