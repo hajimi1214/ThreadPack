@@ -120,6 +120,7 @@ export interface ProjectUpdateAuditEntry {
 export interface MemoryStatusChange {
   status: MemoryStatus;
   changedAt: number;
+  decisionNote?: string;
   trustEventId?: string;
   trustEventHash?: string;
   trustKeyId?: string;

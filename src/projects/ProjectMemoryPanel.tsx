@@ -167,6 +167,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [confirmRevokeKeyId, setConfirmRevokeKeyId] = useState('');
   const [confirmRejectFactId, setConfirmRejectFactId] = useState('');
   const [confirmRevokeFactId, setConfirmRevokeFactId] = useState('');
+  const [rejectDecisionNote, setRejectDecisionNote] = useState('');
+  const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [error, setErrorState] = useState('');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
@@ -327,13 +329,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   async function confirmFactRejection(fact: ProjectMemoryFact) {
-    await reviewFact(fact, 'rejected');
+    await reviewFact(fact, 'rejected', rejectDecisionNote);
     setConfirmRejectFactId('');
+    setRejectDecisionNote('');
   }
 
   async function confirmFactRevocation(fact: ProjectMemoryFact) {
-    await reviewFact(fact, 'revoked');
+    await reviewFact(fact, 'revoked', revokeDecisionNote);
     setConfirmRevokeFactId('');
+    setRevokeDecisionNote('');
   }
 
   async function loadRecoveryFile(file?: File) {
@@ -447,10 +451,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
-  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked') {
+  async function reviewFact(fact: ProjectMemoryFact, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string) {
     setWorking(fact.id); setError('');
     try {
-      await updateProjectMemoryStatus(project.id, fact.id, status);
+      await updateProjectMemoryStatus(project.id, fact.id, status, decisionNote);
       setGenerated(null);
       await refreshMemory();
       await onChanged();
@@ -743,6 +747,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
               <span className={`memory-status ${change.status}`}>{memoryStatusLabel(change.status, t)}</span>
               {projectedExpiry && <small>{t.memoryStatusHistoryProjectedExpiry}</small>}
               {eventTrust && <small>{eventTrust}</small>}
+              {change.decisionNote && <small>{t.memoryDecisionNote}: {change.decisionNote} · {eventTrust === t.memoryStatusHistorySignedEvent && fact.lifecycleTrust === 'authenticated' ? t.memoryDecisionNoteSigned : t.memoryDecisionNoteUnverified}</small>}
             </div>
             <time dateTime={time.dateTime}>{time.label}</time>
           </li>;
@@ -781,20 +786,22 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {fact.status !== 'confirmed' && <button className="text-button" disabled={!!working || !trust.readyForConfirmations} onClick={() => void reviewFact(fact, 'confirmed')}>{t.memoryConfirmFact}</button>}
         {fact.status === 'confirmed' && (confirmRevokeFactId === fact.id ? <div className="memory-fact-revoke-confirmation">
           <p>{t.memoryRevokeFactConfirmPrompt}</p>
+          <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={revokeDecisionNote} onChange={event => setRevokeDecisionNote(event.target.value)} /></label>
           <div>
             <button className="text-button danger-text" disabled={!!working} onClick={() => void confirmFactRevocation(fact)}>{t.memoryRevokeFactConfirm}</button>
-            <button className="text-button" disabled={!!working} onClick={() => setConfirmRevokeFactId('')}>{t.cancel}</button>
+            <button className="text-button" disabled={!!working} onClick={() => { setConfirmRevokeFactId(''); setRevokeDecisionNote(''); }}>{t.cancel}</button>
           </div>
-        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRevokeFactId(fact.id)}>{t.memoryRevokeFact}</button>)}
+        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRevokeDecisionNote(''); setConfirmRevokeFactId(fact.id); }}>{t.memoryRevokeFact}</button>)}
         <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
         {fact.status !== 'needs-review' && <button className="text-button" disabled={!!working} onClick={() => void reviewFact(fact, 'needs-review')}>{t.memoryMarkReview}</button>}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>
+          <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={rejectDecisionNote} onChange={event => setRejectDecisionNote(event.target.value)} /></label>
           <div>
             <button className="text-button danger-text" disabled={!!working} onClick={() => void confirmFactRejection(fact)}>{t.memoryRejectConfirm}</button>
-            <button className="text-button" disabled={!!working} onClick={() => setConfirmRejectFactId('')}>{t.cancel}</button>
+            <button className="text-button" disabled={!!working} onClick={() => { setConfirmRejectFactId(''); setRejectDecisionNote(''); }}>{t.cancel}</button>
           </div>
-        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => setConfirmRejectFactId(fact.id)}>{t.memoryRejectFact}</button>}
+        </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRejectDecisionNote(''); setConfirmRejectFactId(fact.id); }}>{t.memoryRejectFact}</button>}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>

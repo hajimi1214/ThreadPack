@@ -74,3 +74,16 @@ Committed log copies use normalized line endings and whitespace. The original co
 ## Repository state
 
 The implementation commits are on `release-candidate/third-round-stage5-baseline`. The report and selected test logs are added in a separate documentation/evidence commit. The remote `main` branch and its history were not changed.
+
+## Decision-rationale follow-up (2026-12-19)
+
+Rejecting or revoking a project fact can include an optional user-authored decision reason, limited to 500 characters. The reason is stored with its status-history entry and included in the corresponding signed lifecycle event. Lifecycle verification requires the history value to match the event; changing the stored reason invalidates lifecycle authentication. Imported or unsigned reasons are presented as unverified. The controls and status history are localized in all five supported UI languages.
+
+Existing lifecycle events without a decision reason remain valid. The reason does not change status transitions, fact content, confirmation eligibility or automatic expiry behavior. Imported reasons remain unauthenticated under the existing backup trust rules; a reason-bearing backup restore round-trip was not exercised in this follow-up.
+
+- Windows TypeScript check: `npm run check` passed.
+- Focused Chromium regression: 2/2 passed. It covers rejection and signed-confirmation revocation, verifies the reason in status history and event details, then alters a stored reason and verifies it is no longer labeled authenticated.
+- The Playwright web server built the current Web bundle before running these tests.
+- Reason-bearing backup restore, full Node/browser suites and Firefox/WebKit were not rerun for this follow-up.
+
+Stage 2 remains **CONDITIONAL PASS**. This slice adds audit context to explicit user lifecycle decisions; platform and sustained-contention verification limits remain open.

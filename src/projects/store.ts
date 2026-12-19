@@ -296,9 +296,22 @@ async function revokeAcceptedProposals(transaction: IDBTransaction, projectId: s
   }
 }
 
+const MEMORY_DECISION_NOTE_MAX_LENGTH = 500;
+
+function normalizeMemoryDecisionNote(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw new Error('A memory decision note must be text.');
+  const note = value.trim();
+  if (note.length > MEMORY_DECISION_NOTE_MAX_LENGTH || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(note)) {
+    throw new Error('A memory decision note must be at most 500 characters and contain no control characters.');
+  }
+  return note || undefined;
+}
+
 function appendStatusChange(
   fact: ProjectMemoryFact, status: MemoryStatus, changedAt: number,
   event?: SignedTrustEvent,
+  decisionNote?: string,
 ): void {
   const history = fact.statusHistory ?? [{ status: fact.status, changedAt: fact.createdAt }];
   if (history.at(-1)?.status === status) {
@@ -306,7 +319,7 @@ function appendStatusChange(
     return;
   }
   if (history.length >= 10_000) throw new Error('This fact reached the supported lifecycle-history limit. Preserve its history and create a linked new fact.');
-  fact.statusHistory = [...history, { status, changedAt, ...(event ? {
+  fact.statusHistory = [...history, { status, changedAt, ...(decisionNote ? { decisionNote } : {}), ...(event ? {
     trustEventId: event.id, trustEventHash: event.eventHash, trustKeyId: event.actorKeyId,
   } : {}) }];
 }
@@ -323,8 +336,15 @@ function readStatusHistory(value: unknown, status: MemoryStatus, createdAt: numb
       || item.trustKeyId !== undefined && (typeof item.trustKeyId !== 'string' || !item.trustKeyId || item.trustKeyId.length > 100)) {
       throw new Error('The project backup contains invalid memory status authentication metadata.');
     }
+    let decisionNote: string | undefined;
+    try { decisionNote = normalizeMemoryDecisionNote(item.decisionNote); }
+    catch { throw new Error('The project backup contains an invalid memory decision note.'); }
+    if (item.decisionNote !== undefined && decisionNote !== item.decisionNote) {
+      throw new Error('The project backup contains an invalid memory decision note.');
+    }
     return {
       status: item.status as MemoryStatus, changedAt: item.changedAt as number,
+      ...(decisionNote ? { decisionNote } : {}),
       ...(typeof item.trustEventId === 'string' ? { trustEventId: item.trustEventId } : {}),
       ...(typeof item.trustEventHash === 'string' ? { trustEventHash: item.trustEventHash } : {}),
       ...(typeof item.trustKeyId === 'string' ? { trustKeyId: item.trustKeyId } : {}),
@@ -1530,6 +1550,7 @@ async function factLifecycleTrust(fact: ProjectMemoryFact, trust: ProjectTrustSu
   const event = trust.events.find(item => item.id === transition.trustEventId);
   if (!event || event.eventHash !== transition.trustEventHash || event.actorKeyId !== transition.trustKeyId
     || event.subjectId !== fact.id) return 'invalid';
+  if (event.details?.decisionNote !== transition.decisionNote) return 'invalid';
 
   const revocationReason = fact.status === 'rejected' ? 'rejected'
     : fact.status === 'revoked' ? 'revoked'
@@ -1571,6 +1592,7 @@ async function commitTrustedMemoryStatusTransition(
   status: TrustedLifecycleTarget,
   observedAt = Date.now(),
   proposalMutation?: TrustProposalMutation,
+  decisionNote?: string,
 ): Promise<ProjectMemoryFact> {
   const trust = await getProjectTrustSummary(projectId);
   if (!trust.readyForConfirmations || !trust.state) throw new Error('The local trust identity is not ready to sign this memory transition.');
@@ -1615,6 +1637,7 @@ async function commitTrustedMemoryStatusTransition(
       details: {
         confirmationEventId: before.confirmationEventId!, reason: status === 'needs-review' ? 'needs-review' : status,
         fromStatus: before.status, toStatus: status, lifecycleRevision: revision, lifecycleProjectId,
+        ...(decisionNote ? { decisionNote } : {}),
       },
     };
   } else {
@@ -1625,6 +1648,7 @@ async function commitTrustedMemoryStatusTransition(
       details: {
         fromStatus: before.status, toStatus: status, reason: statusReason!,
         lifecycleRevision: revision, lifecycleProjectId,
+        ...(decisionNote ? { decisionNote } : {}),
         ...(candidate.expiresAt !== undefined ? { expiresAt: candidate.expiresAt } : {}),
       },
     };
@@ -1653,7 +1677,7 @@ async function commitTrustedMemoryStatusTransition(
         current.conflictsWith = [];
         delete current.reviewStateBeforeConflict;
       }
-      appendStatusChange(current, status, committedAt, event);
+      appendStatusChange(current, status, committedAt, event, decisionNote);
       current.revision = revision;
       current.updatedAt = committedAt;
       current.lifecycleProjectId = lifecycleProjectId;
@@ -2315,7 +2339,7 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
 }
 
 async function updateProjectMemoryStatusInternal(
-  projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked',
+  projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string,
 ): Promise<ProjectMemoryFact> {
   if (!MEMORY_STATUSES.includes(status)) throw new Error('Choose a valid memory review state.');
   return withTransaction(['projects', 'memory', 'updates'], 'readwrite', async transaction => {
@@ -2348,7 +2372,7 @@ async function updateProjectMemoryStatusInternal(
       delete fact.reviewStateBeforeConflict;
     }
     fact.status = status;
-    appendStatusChange(fact, status, now);
+    appendStatusChange(fact, status, now, undefined, decisionNote);
     fact.updatedAt = now;
     fact.revision = (fact.revision ?? 0) + 1;
     if (status === 'rejected' || status === 'revoked') await revokeAcceptedProposals(transaction, projectId, fact.id, now);
@@ -2360,8 +2384,12 @@ async function updateProjectMemoryStatusInternal(
 }
 
 export async function updateProjectMemoryStatus(
-  projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked',
+  projectId: string, factId: string, status: 'confirmed' | 'needs-review' | 'rejected' | 'revoked', decisionNote?: string,
 ): Promise<ProjectMemoryFact> {
+  const normalizedDecisionNote = normalizeMemoryDecisionNote(decisionNote);
+  if (normalizedDecisionNote && status !== 'rejected' && status !== 'revoked') {
+    throw new Error('Decision notes are only supported for rejected or revoked memory facts.');
+  }
   await expireProjectMemoryFacts(projectId);
   const before = await withTransaction(['memory'], 'readonly', async transaction =>
     idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
@@ -2372,9 +2400,9 @@ export async function updateProjectMemoryStatus(
   const shouldRevokeSignedConfirmation = !!before.confirmationEventId
     && before.status === 'confirmed' && priorConfirmationTrust === 'authenticated';
   if (trust.readyForConfirmations && (status === 'rejected' || status === 'revoked' || shouldRevokeSignedConfirmation)) {
-    return commitTrustedMemoryStatusTransition(projectId, before, status);
+    return commitTrustedMemoryStatusTransition(projectId, before, status, Date.now(), undefined, normalizedDecisionNote);
   }
-  const updated = await updateProjectMemoryStatusInternal(projectId, factId, status);
+  const updated = await updateProjectMemoryStatusInternal(projectId, factId, status, normalizedDecisionNote);
   return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? updated;
 }
 

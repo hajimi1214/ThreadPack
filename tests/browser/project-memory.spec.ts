@@ -54,16 +54,19 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   return fact;
 }
 
-async function rejectFact(fact: Locator) {
+async function rejectFact(fact: Locator, decisionNote?: string) {
   await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(fact).toContainText('Reject this fact? It will remain in project history.');
-  await fact.locator('.memory-fact-reject-confirmation').getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  const confirmation = fact.locator('.memory-fact-reject-confirmation');
+  if (decisionNote) await confirmation.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(decisionNote);
+  await confirmation.getByRole('button', { name: 'Confirm rejection', exact: true }).click();
 }
 
-async function confirmFactRevocation(fact: Locator) {
+async function confirmFactRevocation(fact: Locator, decisionNote?: string) {
   await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Revoke', exact: true }).click();
   const confirmation = fact.locator('.memory-fact-revoke-confirmation');
   await expect(confirmation).toContainText('Revoke this confirmation? The fact will remain in project history.');
+  if (decisionNote) await confirmation.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(decisionNote);
   await confirmation.getByRole('button', { name: 'Confirm revocation', exact: true }).click();
 }
 
@@ -423,11 +426,11 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(conflict).toContainText('Needs review');
   const rejectionPromptLocales = [
-    { label: 'English', reject: 'Reject', prompt: 'Reject this fact? It will remain in project history.', confirm: 'Confirm rejection', cancel: 'Cancel', status: 'Needs review' },
-    { label: '简体中文', reject: '拒绝', prompt: '拒绝这条事实？它仍会保留在项目历史中。', confirm: '确认拒绝', cancel: '取消', status: '需要审查' },
-    { label: '日本語', reject: '却下', prompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', confirm: '却下を確定', cancel: 'キャンセル', status: '確認が必要' },
-    { label: 'Français', reject: 'Rejeter', prompt: 'Rejeter ce fait ? Il restera dans l’historique du projet.', confirm: 'Confirmer le rejet', cancel: 'Annuler', status: 'À vérifier' },
-    { label: 'Español', reject: 'Rechazar', prompt: '¿Rechazar este hecho? Permanecerá en el historial del proyecto.', confirm: 'Confirmar rechazo', cancel: 'Cancelar', status: 'Requiere revisión' },
+    { label: 'English', reject: 'Reject', prompt: 'Reject this fact? It will remain in project history.', confirm: 'Confirm rejection', cancel: 'Cancel', status: 'Needs review', reason: 'Decision reason' },
+    { label: '简体中文', reject: '拒绝', prompt: '拒绝这条事实？它仍会保留在项目历史中。', confirm: '确认拒绝', cancel: '取消', status: '需要审查', reason: '决策理由' },
+    { label: '日本語', reject: '却下', prompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', confirm: '却下を確定', cancel: 'キャンセル', status: '確認が必要', reason: '判断メモ' },
+    { label: 'Français', reject: 'Rejeter', prompt: 'Rejeter ce fait ? Il restera dans l’historique du projet.', confirm: 'Confirmer le rejet', cancel: 'Annuler', status: 'À vérifier', reason: 'Motif de décision' },
+    { label: 'Español', reject: 'Rechazar', prompt: '¿Rechazar este hecho? Permanecerá en el historial del proyecto.', confirm: 'Confirmar rechazo', cancel: 'Cancelar', status: 'Requiere revisión', reason: 'Motivo de la decisión' },
   ];
   for (const locale of rejectionPromptLocales) {
     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: locale.label });
@@ -436,7 +439,9 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
       .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
     await localizedPanel.locator('.memory-fact-actions').getByRole('button', { name: locale.reject, exact: true }).click();
     await expect(localizedPanel.getByText(locale.prompt, { exact: true })).toBeVisible();
-    await expect(localizedPanel.locator('.memory-fact-reject-confirmation').getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
+    const confirmation = localizedPanel.locator('.memory-fact-reject-confirmation');
+    await expect(confirmation.getByRole('textbox', { name: locale.reason, exact: true })).toBeVisible();
+    await expect(confirmation.getByRole('button', { name: locale.confirm, exact: true })).toBeVisible();
     await localizedPanel.locator('.memory-fact-reject-confirmation').getByRole('button', { name: locale.cancel, exact: true }).click();
     await expect(localizedPanel).toContainText(locale.status);
   }
@@ -447,10 +452,23 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   await expect(localizedConflict).toContainText('Needs review');
   await expect(conflict).toContainText('Needs review');
   await expect(dialog.locator('.memory-conflict-banner')).toBeVisible();
-  await rejectFact(conflict);
+  const decisionNote = 'It conflicts with the newer deployment evidence.';
+  await rejectFact(conflict, decisionNote);
   const rejectedConflict = dialog.locator('.memory-fact.rejected > p').getByText('The runtime requires a cloud connection.', { exact: true })
     .locator('xpath=ancestor::article[contains(concat(" ", normalize-space(@class), " "), " memory-fact ")]');
   await expect(rejectedConflict).toContainText('Rejected', { timeout: 30_000 });
+  const decisionHistory = rejectedConflict.locator('.memory-status-history');
+  await decisionHistory.locator('summary').click();
+  await expect(decisionHistory).toContainText('Decision reason: ' + decisionNote);
+  await expect(decisionHistory).toContainText('Decision reason authenticated by this local project key');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const persisted = snapshot.facts.find(record => record.statement === 'The runtime requires a cloud connection.')!;
+  const history = persisted.statusHistory as { status: string; decisionNote?: string; trustEventId?: string }[];
+  expect(history.at(-1)).toMatchObject({ status: 'rejected', decisionNote, trustEventId: expect.any(String) });
+  const signedDecision = snapshot.events.find(event => event.id === history.at(-1)?.trustEventId);
+  expect(signedDecision?.details?.decisionNote).toBe(decisionNote);
   await expect(dialog.locator('.memory-conflict-banner')).not.toBeVisible();
 
   await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill('offline runtime');
@@ -1421,17 +1439,54 @@ test('an aborted confirmation revocation leaves a confirmed fact and trust chain
   expect(afterAbort.trustHead).toBe(before.trustHead);
   expect(afterAbort.events).toEqual(before.events);
 
-  await confirmFactRevocation(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement }));
+  const decisionNote = 'The supporting evidence has been superseded.';
+  await confirmFactRevocation(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement }), decisionNote);
   const revoked = dialog.locator('.memory-fact.revoked').filter({ hasText: statement });
   await expect(revoked).toContainText('Confirmation was revoked');
   await expect(revoked).toContainText('Lifecycle event signed by this project’s local trusted key');
+  await revoked.locator('.memory-status-history summary').click();
+  await expect(revoked.locator('.memory-status-history')).toContainText('Decision reason: ' + decisionNote);
+  await expect(revoked.locator('.memory-status-history')).toContainText('Decision reason authenticated by this local project key');
   const completed = await readProjectMemorySnapshot(page, projectId!);
   const committed = completed.facts.find(item => item.statement === statement) as
-    { status?: string; confirmationRevocationEventId?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+    { id?: string; status?: string; confirmationRevocationEventId?: string; statusHistory?: { status: string; decisionNote?: string; trustEventId?: string }[] } | undefined;
+  expect(committed?.id).toBeTruthy();
   expect(committed?.status).toBe('revoked');
   expect(committed?.confirmationRevocationEventId).toBeTruthy();
   expect(committed?.statusHistory?.at(-1)?.trustEventId).toBe(committed?.confirmationRevocationEventId);
+  expect(committed?.statusHistory?.at(-1)?.decisionNote).toBe(decisionNote);
+  expect(completed.events.find(event => event.id === committed?.confirmationRevocationEventId)?.details?.decisionNote).toBe(decisionNote);
   expect(completed.trustSequence).toBe(before.trustSequence + 1);
+
+  await page.evaluate(async ({ activeProjectId, factId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['memory'], 'readwrite');
+    const store = transaction.objectStore('memory');
+    const recordsRequest = store.index('projectId').getAll(IDBKeyRange.only(activeProjectId));
+    recordsRequest.onsuccess = () => {
+      const fact = recordsRequest.result.find(record => record.id === factId);
+      const note = fact?.statusHistory?.at(-1)?.decisionNote;
+      if (!fact || typeof note !== 'string') throw new Error('The signed decision note is unavailable for tampering verification.');
+      fact.statusHistory.at(-1)!.decisionNote = note + ' altered';
+      store.put(fact);
+    };
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { activeProjectId: projectId!, factId: String(committed!.id) });
+  await page.reload();
+  const reopened = await openProjectMemory(page);
+  const tampered = reopened.locator('.memory-fact.revoked').filter({ hasText: statement });
+  await tampered.locator('.memory-status-history summary').click();
+  await expect(tampered.locator('.memory-status-history')).toContainText('Decision reason is not authenticated on this device');
+  await expect(tampered.locator('.memory-status-history')).not.toContainText('Decision reason authenticated by this local project key');
 });
 
 test('later rejection preserves the validity of an earlier signed confirmation revocation', async ({ page }) => {
