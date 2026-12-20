@@ -299,6 +299,15 @@ The upgrade harness now accepts either one Setup path (same-version over-install
 
 The candidate workflow now prepares that two-path input without changing the checked-out candidate: it archives commit `2313c447f885950ebb407c03c188edd382d2e540` under the Windows runner temp directory, pins only the temporary `package.json` and lockfile metadata to `1.7.0`, runs the existing Windows package command, and passes the resulting Setup together with the current `1.7.1` Setup to the upgrade harness. This is explicitly a **synthetic legacy baseline**, not a historical 1.7.0 release binary; the workflow summary must retain that qualification.
 
+## Candidate `efa44f3` — current desktop and portable executables
+
+The unsigned Windows x64 Setup and single-file Portable executable were freshly built from candidate commit `efa44f34d5b2ae1e5eb64486ce9745beccca5597` with Electron Builder; package output is isolated at `D:\ThreadPack-Windows-Candidate-20261218\packages-efa44f3`. The exact Setup passes the isolated D-drive NSIS installation harness: UI render, project creation, second launch restoring the same project ID, packaged MCP initialize/tools/list/context read, and silent uninstall removing the application while retaining the byte-identical isolated user-data sentinel. The exact single-file Portable executable passes UI/project creation/restart with its expected no-packaged-MCP boundary. Both are unsigned local-host artifacts; this is not clean-machine or external-client acceptance.
+
+- Setup: `125844054` bytes; SHA-256 `b212bae1b244213b097cbd5bfd7c461620de958f6b7511b37e76e96107c41029`.
+- Single-file Portable: `113425221` bytes; SHA-256 `e404d9ea43936b7ee1ad666fa4e8c24f6eae6c301d5a1b05169f91e49ece5ec1`.
+- Root `SHA256SUMS.txt` stores both executable hashes. Package source/commit was pushed before this local build; the executables are local evidence/output, not a formal release or a remotely published package. A directory Portable Bundle ZIP was not produced in this checkpoint.
+- Fresh Setup smoke printed the precise local packaged probe receipt `c70d0ca777c80add`; external-client identity remains explicitly unverified.
+
 The D-drive current-source `win-unpacked\ThreadPack.exe` smoke on this candidate passed the packaged UI render, project creation, restart restoration, read-only MCP `initialize`, `tools/list`, and project-context request. The receipt explicitly states that the local handshake does not prove an external AI client connection.
 
 ### 2026-12-21 local version-to-version installer smoke
