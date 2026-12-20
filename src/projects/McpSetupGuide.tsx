@@ -195,7 +195,9 @@ export default function McpSetupGuide({ projectId, t }: Props) {
         || receipt.readOnly !== true || receipt.externalClientIdentityVerified !== false) throw new Error();
       setDesktopProbeVersion(receipt.sourceVersion);
       setDesktopProbeState('ready');
-    } catch { setDesktopProbeState('failed'); }
+    } catch {
+      if (mounted.current && copyContextRef.current === copyContext) setDesktopProbeState('failed');
+    }
   }
 
   async function copyConfiguration() {

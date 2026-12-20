@@ -948,7 +948,7 @@ test('desktop MCP setup guide probes only read-only project reachability and san
   await expect(guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true })).toBeDisabled();
   const backupPath = 'C:\\Project Data\\shared project.jsonl';
   await backup.fill(backupPath);
-  const probeButton = guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true });
+  const probeButton = guide.locator('button[data-action="probe-desktop-mcp"]');
   await expect(probeButton).toBeEnabled();
   await probeButton.click();
   const status = guide.locator('.mcp-desktop-probe-status');
@@ -972,15 +972,21 @@ test('desktop MCP setup guide probes only read-only project reachability and san
 });
 
 test('desktop MCP setup guide discards a delayed probe after its project settings change', async ({ page }) => {
+  const failurePath = 'C:\\Project Data\\offline project.jsonl';
   await page.addInitScript(() => {
-    const windowWithProbe = window as Window & { threadpackHost?: Record<string, unknown> };
+    const windowWithProbe = window as Window & {
+      threadpackHost?: Record<string, unknown>;
+      __finishDesktopProbe?: (fails: boolean) => void;
+    };
     windowWithProbe.threadpackHost = {
       getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
         argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
-      probeDesktopMcp: async (backupPath: string, projectId: string) => {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return { status: 'ready', projectId, sourceVersion: 'b'.repeat(64), readOnly: true, externalClientIdentityVerified: false, backupPath };
-      },
+      probeDesktopMcp: (backupPath: string, projectId: string) => new Promise((resolveProbe, rejectProbe) => {
+        windowWithProbe.__finishDesktopProbe = fails => {
+          if (fails) rejectProbe(new Error('private offline error'));
+          else resolveProbe({ status: 'ready', projectId, sourceVersion: 'b'.repeat(64), readOnly: true, externalClientIdentityVerified: false, backupPath });
+        };
+      }),
     };
   });
   await page.goto('/');
@@ -994,10 +1000,23 @@ test('desktop MCP setup guide discards a delayed probe after its project setting
   await guide.getByLabel('MCP launch mode').selectOption('desktop');
   const backup = guide.getByLabel('Full shared backup path');
   await backup.fill('C:\\Project Data\\first project.jsonl');
-  const probeButton = guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true });
+  const probeButton = guide.locator('button[data-action="probe-desktop-mcp"]');
   await expect(probeButton).toBeEnabled();
   await probeButton.click();
+  await expect(probeButton).toHaveAttribute('data-state', 'checking');
   await backup.fill('C:\\Project Data\\second project.jsonl');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+  await page.evaluate(() => (window as Window & { __finishDesktopProbe?: (fails: boolean) => void }).__finishDesktopProbe?.(false));
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await backup.fill(failurePath);
+  await probeButton.click();
+  await expect(probeButton).toHaveAttribute('data-state', 'checking');
+  await backup.fill('C:\\Project Data\\latest project.jsonl');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+  await page.evaluate(() => (window as Window & { __finishDesktopProbe?: (fails: boolean) => void }).__finishDesktopProbe?.(true));
   await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
   await expect(probeButton).toHaveAttribute('data-state', 'idle');
 });
