@@ -375,6 +375,8 @@ test('Windows candidate workflow runs the NSIS same-version data-retention smoke
   assert.match(workflow, /ConvertFrom-Json -AsHashtable/);
   assert.ok(workflow.includes("$lock['packages']['']['version'] = '1.7.0'"));
   assert.match(workflow, /THREADPACK_LEGACY_SETUP/);
+  assert.match(workflow, /GITHUB_RUN_ID/);
+  assert.doesNotMatch(workflow, /Remove-Item -LiteralPath \$legacyRoot/);
 });
 
 test('NSIS upgrade smoke restores the project and retains user data', async () => {

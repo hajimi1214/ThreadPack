@@ -60,11 +60,11 @@ jobs:
         shell: pwsh
         run: |
           $legacyCommit = '2313c447f885950ebb407c03c188edd382d2e540'
-          $archive = Join-Path $env:RUNNER_TEMP 'threadpack-legacy-1.7.0.zip'
-          $legacyRoot = Join-Path $env:RUNNER_TEMP 'threadpack-legacy-1.7.0'
+          $runSuffix = "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $archive = Join-Path $env:RUNNER_TEMP ("threadpack-legacy-1.7.0-$runSuffix.zip")
+          $legacyRoot = Join-Path $env:RUNNER_TEMP ("threadpack-legacy-1.7.0-$runSuffix")
           git fetch --no-tags --depth=1 origin $legacyCommit
           git archive --format=zip --output=$archive $legacyCommit
-          if (Test-Path -LiteralPath $legacyRoot) { Remove-Item -LiteralPath $legacyRoot -Recurse -Force }
           New-Item -ItemType Directory -Path $legacyRoot -Force | Out-Null
           Expand-Archive -LiteralPath $archive -DestinationPath $legacyRoot -Force
           $packagePath = Join-Path $legacyRoot 'package.json'
