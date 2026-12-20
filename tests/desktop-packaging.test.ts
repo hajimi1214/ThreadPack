@@ -133,6 +133,9 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
   assert.ok(smoke.includes('tools/list'));
   assert.ok(smoke.includes('threadpack_project_context'));
   assert.ok(smoke.includes('Packaged desktop MCP'));
+  assert.match(smoke, /THREADPACK_DESKTOP_SMOKE_ROOT/);
+  assert.match(smoke, /smokeRootInfo\.isSymbolicLink\(\)/);
+  assert.match(smoke, /path\.dirname\(profilePath\) !== smokeRoot/);
 });
 
 test('candidate workflow uploads smoke-tested Windows packages without publishing a release', async () => {
@@ -141,6 +144,7 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(ciWorkflow, /branches:\s*\[main, 'release-candidate\/\*\*'\]/);
   assert.match(workflow, /branches:\s*\['release-candidate\/\*\*'\]/);
   assert.match(workflow, /npm run package:windows/);
+  assert.match(workflow, /THREADPACK_DESKTOP_SMOKE_ROOT/);
   assert.match(workflow, /id: package/);
   assert.match(workflow, /Tee-Object -FilePath artifacts\/windows-package\.log/);
   assert.match(workflow, /Upload packaging diagnostics/);
@@ -324,6 +328,8 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   const script = await readFile(installerSmokePath, 'utf8');
   assert.match(script, /process\.platform !== 'win32'/);
   assert.match(script, /threadpack-installer-smoke-/);
+  assert.match(script, /THREADPACK_DESKTOP_SMOKE_ROOT/);
+  assert.match(script, /smokeRootInfo\.isSymbolicLink\(\)/);
   assert.match(script, /run\(installerPath, \[\s*'\/S'/);
   assert.match(script, /desktop', 'smoke-installed\.cjs/);
   assert.match(script, /--require-mcp/);

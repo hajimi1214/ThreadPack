@@ -16,7 +16,12 @@ jobs:
   desktop:
     name: Package and smoke-test Windows desktop
     runs-on: windows-latest
+    env:
+      THREADPACK_DESKTOP_SMOKE_ROOT: ${{ runner.temp }}/threadpack-desktop-smoke
     steps:
+      - name: Prepare desktop smoke directory
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path $env:THREADPACK_DESKTOP_SMOKE_ROOT | Out-Null
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

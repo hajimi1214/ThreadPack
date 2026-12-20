@@ -11,8 +11,12 @@ if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile()
   throw new Error('Pass the packaged Windows NSIS setup executable.');
 }
 
-const tempRoot = path.resolve(os.tmpdir());
-const profilePath = fs.mkdtempSync(path.join(tempRoot, 'threadpack-installer-smoke-'));
+const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
+const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
+if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
+  throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be an existing regular directory.');
+}
+const profilePath = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installer-smoke-'));
 const installPath = path.join(profilePath, 'installed');
 const installedExecutable = path.join(installPath, 'ThreadPack.exe');
 const uninstaller = path.join(installPath, 'Uninstall ThreadPack.exe');
@@ -42,10 +46,7 @@ try {
   if (remaining.includes('ThreadPack.exe')) throw new Error('ThreadPack.exe remains after NSIS uninstall.');
   process.stdout.write('Isolated NSIS install, launch, and uninstall passed.\n');
 } finally {
-  const resolvedTempRoot = path.resolve(os.tmpdir());
-  const relativeProfile = path.relative(resolvedTempRoot, profilePath);
-  if (!relativeProfile || relativeProfile.startsWith('..') || path.isAbsolute(relativeProfile)
-    || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')) {
+  if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')) {
     throw new Error('Refusing to clean an unexpected NSIS smoke directory.');
   }
   fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });

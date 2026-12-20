@@ -15,6 +15,11 @@ const requireMcp = process.argv.includes('--require-mcp');
 const expectNoMcp = process.argv.includes('--expect-no-mcp');
 const portableProfileMode = process.argv.includes('--portable-profile');
 if (Number(requireMcp) + Number(expectNoMcp) > 1) throw new Error('Choose either --require-mcp or --expect-no-mcp.');
+const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
+const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
+if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
+  throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be an existing regular directory.');
+}
 const portableBundlePath = path.dirname(applicationEntry);
 const portableDataPath = path.join(portableBundlePath, 'data');
 const portableIncompletePath = path.join(portableBundlePath, 'INCOMPLETE');
@@ -37,7 +42,7 @@ if (portableProfileMode && (path.basename(portableBundlePath) !== 'ThreadPack-Po
   || initialDataInfo !== null || initialIncompleteInfo !== null)) {
   throw new Error('Portable profile smoke requires a fresh ThreadPack-Portable-Bundle directory without data or INCOMPLETE.');
 }
-const profilePath = fs.mkdtempSync(path.join(os.tmpdir(), 'threadpack-installed-smoke-'));
+const profilePath = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installed-smoke-'));
 let portableSmokeSucceeded = false;
 let portableIncompleteCreated = false;
 let portableIncompleteIdentity = null;
@@ -198,8 +203,7 @@ try {
     assertOwnedMarker();
     fs.unlinkSync(portableIncompletePath);
   }
-  const tempRoot = path.resolve(os.tmpdir());
-  if (path.dirname(profilePath) !== tempRoot || !path.basename(profilePath).startsWith('threadpack-installed-smoke-')) {
+  if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installed-smoke-')) {
     throw new Error('Refusing to clean an unexpected installed smoke profile path.');
   }
   fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
