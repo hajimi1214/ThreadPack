@@ -54,12 +54,43 @@ jobs:
       - name: Archive verified portable bundle
         if: steps.package.outcome == 'success'
         run: node scripts/archive-portable-bundle.cjs release/windows-installer/ThreadPack-Portable-Bundle --out release/windows-installer/ThreadPack-Portable-Bundle.zip
+      - name: Build synthetic 1.7.0 legacy Setup for versioned upgrade smoke
+        id: legacy
+        if: steps.package.outcome == 'success'
+        shell: pwsh
+        run: |
+          $legacyCommit = '2313c447f885950ebb407c03c188edd382d2e540'
+          $archive = Join-Path $env:RUNNER_TEMP 'threadpack-legacy-1.7.0.zip'
+          $legacyRoot = Join-Path $env:RUNNER_TEMP 'threadpack-legacy-1.7.0'
+          git fetch --no-tags --depth=1 origin $legacyCommit
+          git archive --format=zip --output=$archive $legacyCommit
+          if (Test-Path -LiteralPath $legacyRoot) { Remove-Item -LiteralPath $legacyRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $legacyRoot -Force | Out-Null
+          Expand-Archive -LiteralPath $archive -DestinationPath $legacyRoot -Force
+          $packagePath = Join-Path $legacyRoot 'package.json'
+          $lockPath = Join-Path $legacyRoot 'package-lock.json'
+          $package = Get-Content -Raw -LiteralPath $packagePath | ConvertFrom-Json
+          $package.version = '1.7.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $packagePath -Encoding utf8NoBOM
+          $lock = Get-Content -Raw -LiteralPath $lockPath | ConvertFrom-Json
+          $lock.version = '1.7.0'
+          $rootPackage = $lock.packages.PSObject.Properties[''].Value
+          $rootPackage.version = '1.7.0'
+          $lock | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $lockPath -Encoding utf8NoBOM
+          Push-Location $legacyRoot
+          npm ci
+          npm run package:windows
+          Pop-Location
+          $legacySetup = Join-Path $legacyRoot 'release/windows-installer/ThreadPack-1.7.0-Windows-x64-Setup.exe'
+          if (-not (Test-Path -LiteralPath $legacySetup -PathType Leaf)) { throw 'The synthetic legacy Setup was not produced.' }
+          "THREADPACK_LEGACY_SETUP=$legacySetup" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8NoBOM -Append
+          "Synthetic legacy source: $legacyCommit; package metadata pinned to 1.7.0; this is not a historical release binary." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
       - name: Upgrade and retain user data on NSIS candidate
-        if: steps.package.outcome == 'success'
-        run: node scripts/smoke-windows-upgrade.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+        if: steps.package.outcome == 'success' && steps.legacy.outcome == 'success'
+        run: node scripts/smoke-windows-upgrade.cjs "$env:THREADPACK_LEGACY_SETUP" release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
       - name: Hash candidate executables
         if: steps.package.outcome == 'success'
         shell: pwsh
