@@ -971,6 +971,37 @@ test('desktop MCP setup guide probes only read-only project reachability and san
   await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
 });
 
+test('desktop MCP setup guide discards a delayed probe after its project settings change', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithProbe = window as Window & { threadpackHost?: Record<string, unknown> };
+    windowWithProbe.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      probeDesktopMcp: async (backupPath: string, projectId: string) => {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return { status: 'ready', projectId, sourceVersion: 'b'.repeat(64), readOnly: true, externalClientIdentityVerified: false, backupPath };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Delayed desktop probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  const backup = guide.getByLabel('Full shared backup path');
+  await backup.fill('C:\\Project Data\\first project.jsonl');
+  const probeButton = guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true });
+  await expect(probeButton).toBeEnabled();
+  await probeButton.click();
+  await backup.fill('C:\\Project Data\\second project.jsonl');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+});
+
 test('MCP setup guide steps are localized and keyboard-operable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

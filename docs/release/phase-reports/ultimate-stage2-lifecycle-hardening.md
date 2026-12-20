@@ -220,3 +220,13 @@ New supersession revocation events now sign the replacement fact ID, and the rep
 - TypeScript, Web and CLI production build passes. Other browsers, full suites and operating-system crash recovery remain unverified.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Sign an unchanged comparison and restore its trust — 2026-12-21
+
+An unsigned, current pair comparison now exposes an explicit **Sign this comparison** action once local project trust is ready. It records the same verdict using the existing revision-checked signed transaction; neither fact is confirmed or reclassified. Changing or signing a comparison also clears the previously generated context so the user cannot reuse a stale comparison preview. The action is localized in all five interface languages.
+
+- Focused Chromium regression passes **1/1**: unsigned comparison, trust setup, explicit same-verdict signing with one appended event, context invalidation/rebuild, changed verdict, backup downgrade, isolated-device matching-key re-trust, and authenticated display after reload. Raw imported records deliberately remain unverified; the read path derives authentication from the trust chain instead of rewriting that cached field.
+- TypeScript, Web build and dictionary tests **2/2** pass. Earlier attempts exposed a missing asynchronous restore-completion wait and an assertion that incorrectly treated raw IndexedDB data as the derived authentication result; both fixture assertions are corrected. A separate anchored-grep invocation selected no tests and is excluded from passing evidence.
+- Hosted Windows ancestor ACL execution, other browser engines, real WorkBuddy/Codex continuation and full product acceptance remain unverified. The Stage 7 fixture wiring was checked without production-policy changes; its single local contract test passes, not its hosted ACL runtime.
+
+Stage 2 remains **CONDITIONAL PASS**; the ten-stage goal remains incomplete.

@@ -243,6 +243,7 @@ const zh: Record<TranslationKey, string> = {
   memorySimilaritySaved: '比较结论已保存。', memorySimilarityStale: '事实有变更，先前比较已过期；请重新比较。',
   memorySimilarityAuthenticated: '已由此项目的本地可信密钥签署', memorySimilarityUnverified: '已保存，但此设备未认证该比较结论',
   memorySimilarityInvalid: '保存的比较结论与项目签名历史不匹配',
+  memorySimilaritySign: '签署此比较结论',
   memoryTaskProgress: '任务进度', memoryTaskNotStarted: '尚未开始', memoryTaskInProgress: '进行中',
   memoryTaskDone: '已完成', memoryTaskBlocked: '受阻', memoryTaskUnclear: '未明确',
   memoryReplaces: '替代旧事实', memoryNoReplacement: '不替代旧事实',

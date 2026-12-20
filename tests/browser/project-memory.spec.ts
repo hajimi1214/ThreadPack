@@ -1419,7 +1419,8 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
 });
 
-test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page }) => {
+test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page, browser }) => {
+  test.setTimeout(120_000);
   await page.goto('/');
   const evidenceText = 'Browser sessions should be retained after the application closes.';
   await importConversation(page, 'ai-similar-memory.json', evidenceText);
@@ -1468,6 +1469,7 @@ test('AI similarity decisions persist, sign, and downgrade on backup import', as
   await warning.getByRole('button', { name: 'Same claim', exact: true }).click();
   await expect(warning).toContainText('Human comparison: Same claim');
   await expect(warning).toContainText('Stored but not authenticated on this device');
+  await expect(warning.getByRole('button', { name: 'Sign this comparison', exact: true })).toHaveCount(0);
   await expect(proposal).toContainText('AI proposal · not confirmed');
 
   await page.reload();
@@ -1476,7 +1478,23 @@ test('AI similarity decisions persist, sign, and downgrade on backup import', as
   const resumedWarning = resumedProposal.locator('.memory-ai-similar-claims');
   await expect(resumedWarning).toContainText('Human comparison: Same claim');
   await expect(resumedWarning).toContainText('Stored but not authenticated on this device');
-  await setupLocalProjectTrust(page, resumedDialog);
+  const recoveryBundle = await setupLocalProjectTrust(page, resumedDialog);
+  const beforeSigning = await readProjectMemorySnapshot(page, projectId!);
+  await resumedDialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  await expect(resumedDialog.locator('.memory-context-output')).toHaveValue(/decision not authenticated on this device/);
+  await resumedWarning.getByRole('button', { name: 'Sign this comparison', exact: true }).click();
+  await expect(resumedWarning).toContainText('Human comparison: Same claim');
+  await expect(resumedWarning).toContainText('Signed by this project’s local trusted key');
+  await expect(resumedWarning.getByRole('button', { name: 'Sign this comparison', exact: true })).toHaveCount(0);
+  const signedComparison = await readProjectMemorySnapshot(page, projectId!);
+  expect(signedComparison.trustSequence).toBe(beforeSigning.trustSequence + 1);
+  expect(signedComparison.events.at(-1)).toMatchObject({
+    eventType: 'claim.similarity-reviewed', details: { decision: 'same-claim' },
+  });
+  await expect(resumedProposal).toHaveClass(/proposed/);
+  await expect(resumedDialog.locator('.memory-context-output')).toHaveCount(0);
+  await resumedDialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  await expect(resumedDialog.locator('.memory-context-output')).toHaveValue(/decision signed by the project-local key/);
   await resumedWarning.getByRole('button', { name: 'Different claims', exact: true }).click();
   await expect(resumedWarning).toContainText('Human comparison: Different claims');
   await expect(resumedWarning).toContainText('Signed by this project’s local trusted key');
@@ -1546,6 +1564,51 @@ test('AI similarity decisions persist, sign, and downgrade on backup import', as
   await expect(resumedDialog.locator('.memory-fact.needs-review').filter({ hasText: savedStatement })).toHaveClass(/memory-fact-focused/);
   await expect(importedProposal).toContainText('AI proposal · not confirmed');
   await expect(resumedDialog.locator('.memory-fact.confirmed').filter({ hasText: 'Sessions survive quitting the application.' })).toHaveCount(0);
+
+  const trustedDevicePage = await browser.newPage();
+  try {
+    await trustedDevicePage.goto('/');
+    const trustedDeviceDialog = await openProjectMemory(trustedDevicePage);
+    await restoreBackup(trustedDevicePage, trustedDeviceDialog, 'similarity-retrusted-copy.jsonl', backup);
+    await expect(trustedDeviceDialog.locator('.project-list-item')).toHaveCount(2);
+    const restoredProjectId = (await readProjectTrustStates(trustedDevicePage))
+      .find(state => state.sourceProjectId === projectId && state.trustStatus === 'untrusted-import')?.projectId;
+    expect(restoredProjectId).toBeTruthy();
+    await trustedDeviceDialog.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`).click();
+    const trustPanel = trustedDeviceDialog.getByLabel('Verifiable project confirmations');
+    const recoveryFileInput = trustPanel.getByLabel('Recovery kit JSON file', { exact: true });
+    await expect(recoveryFileInput).toHaveCount(1);
+    await recoveryFileInput.setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    const trustedCopyProposal = trustedDeviceDialog.locator('.memory-fact.proposed').filter({
+      hasText: 'Sessions survive quitting the application.',
+    });
+    await expect(trustedCopyProposal.locator('.memory-ai-similar-claims'))
+      .toContainText('Signed by this project’s local trusted key');
+    const trustedCopySnapshot = await readProjectMemorySnapshot(trustedDevicePage, restoredProjectId!);
+    const trustedCopyFact = trustedCopySnapshot.facts.find(fact =>
+      fact.statement === 'Sessions survive quitting the application.') as
+      { similarityDecisions?: { trustStatus: string; trustEventId?: string }[] } | undefined;
+    expect(trustedCopyFact?.similarityDecisions?.[0]?.trustStatus).toBe('unverified');
+    expect(trustedCopyFact?.similarityDecisions?.[0]?.trustEventId).toBe(
+      reviewedProposal?.similarityDecisions?.find(item => item.otherFactId === savedReviewFact?.id)?.trustEventId,
+    );
+    await trustedDevicePage.reload();
+    const reopenedTrustedDialog = await openProjectMemory(trustedDevicePage);
+    await reopenedTrustedDialog.locator(`.project-list-item[data-project-id="${restoredProjectId}"]`).click();
+    const reopenedTrustedProposal = reopenedTrustedDialog.locator('.memory-fact.proposed').filter({
+      hasText: 'Sessions survive quitting the application.',
+    });
+    await expect(reopenedTrustedProposal.locator('.memory-ai-similar-claims'))
+      .toContainText('Signed by this project’s local trusted key');
+  } finally {
+    await trustedDevicePage.close();
+  }
 });
 
 test('active user facts with terminal punctuation variants merge instead of conflicting', async ({ page }) => {

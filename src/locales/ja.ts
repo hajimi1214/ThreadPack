@@ -246,6 +246,7 @@ const ja: Record<TranslationKey, string> = {
   memorySimilaritySaved: '比較結果を保存しました。', memorySimilarityStale: '事実が変更されたため以前の比較は古くなりました。もう一度比較してください。',
   memorySimilarityAuthenticated: 'このプロジェクトのローカル信頼鍵で署名済み', memorySimilarityUnverified: '保存済みですが、この端末では認証されていません',
   memorySimilarityInvalid: '保存された比較結果がプロジェクトの署名履歴と一致しません',
+  memorySimilaritySign: 'この比較結果に署名',
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',

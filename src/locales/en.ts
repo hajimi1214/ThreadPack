@@ -244,6 +244,7 @@ const en = {
   memorySimilaritySaved: 'Comparison decision saved.', memorySimilarityStale: 'An earlier comparison is out of date because a fact changed; review again.',
   memorySimilarityAuthenticated: 'Signed by this project’s local trusted key', memorySimilarityUnverified: 'Stored but not authenticated on this device',
   memorySimilarityInvalid: 'The stored comparison does not match its signed project history',
+  memorySimilaritySign: 'Sign this comparison',
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',

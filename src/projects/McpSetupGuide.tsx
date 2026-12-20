@@ -190,6 +190,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     setDesktopProbeVersion('');
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId);
+      if (!mounted.current || copyContextRef.current !== copyContext) return;
       if (!receipt || receipt.status !== 'ready' || receipt.projectId !== projectId || !/^[a-f0-9]{64}$/.test(receipt.sourceVersion)
         || receipt.readOnly !== true || receipt.externalClientIdentityVerified !== false) throw new Error();
       setDesktopProbeVersion(receipt.sourceVersion);

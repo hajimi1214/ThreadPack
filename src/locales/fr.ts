@@ -354,6 +354,7 @@ const fr: Record<TranslationKey, string> = {
   memorySimilaritySaved: 'Décision de comparaison enregistrée.', memorySimilarityStale: 'Un fait a changé ; la comparaison précédente est obsolète. Comparez à nouveau.',
   memorySimilarityAuthenticated: 'Signé par la clé locale de confiance du projet', memorySimilarityUnverified: 'Enregistré, mais non authentifié sur cet appareil',
   memorySimilarityInvalid: 'La comparaison enregistrée ne correspond pas à l’historique signé du projet',
+  memorySimilaritySign: 'Signer cette comparaison',
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',

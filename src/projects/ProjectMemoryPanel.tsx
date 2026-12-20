@@ -606,6 +606,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await recordProjectMemorySimilarityDecision(
         project.id, fact.id, other.id, fact.revision ?? 1, other.revision ?? 1, decision,
       );
+      setGenerated(null);
       await refreshMemory();
       await onChanged();
       notify(t.memorySimilaritySaved);
@@ -928,6 +929,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
             <button type="button" className="text-button" aria-pressed={decision?.decision === 'distinct'}
               disabled={!!working || refreshing || decision?.decision === 'distinct'}
               onClick={() => void reviewSimilarity(storedFact, other, 'distinct')}>{t.memorySimilarityDistinctClaims}</button>
+            {decision?.trustStatus === 'unverified' && trust.readyForConfirmations && <button type="button" className="text-button"
+              disabled={!!working || refreshing}
+              onClick={() => void reviewSimilarity(storedFact, other, decision.decision)}>{t.memorySimilaritySign}</button>}
           </div>}
           </li>;
         })}</ul></div>
