@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReviewMemoryStatusTransition, effectiveMemoryStatus, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import { canReviewMemoryStatusTransition, effectiveMemoryStatus, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 
 test('terminal memory statuses cannot re-enter the active lifecycle', () => {
   for (const terminal of ['rejected', 'superseded', 'expired', 'revoked'] as const) {
@@ -25,6 +25,19 @@ test('expiry projection preserves explicit terminal history and expires active r
   assert.equal(effectiveMemoryStatus('needs-review', now, now), 'expired');
   assert.equal(effectiveMemoryStatus('rejected', now - 1, now), 'rejected');
   assert.equal(effectiveMemoryStatus('expired', undefined, now), 'expired');
+});
+
+test('upcoming expiry reminders use local calendar days and omit terminal or already-expired facts', () => {
+  const now = new Date(2026, 11, 17, 23, 30).getTime();
+  const facts = [
+    { id: 'soon-late', topic: 'Later', status: 'confirmed' as const, expiresAt: new Date(2026, 11, 23, 23, 59, 59, 999).getTime() },
+    { id: 'soon-first', topic: 'Today', status: 'needs-review' as const, expiresAt: new Date(2026, 11, 17, 23, 59, 59, 999).getTime() },
+    { id: 'outside-window', topic: 'Next week', status: 'confirmed' as const, expiresAt: new Date(2026, 11, 24, 0, 0, 0, 0).getTime() },
+    { id: 'expired', topic: 'Already expired', status: 'confirmed' as const, expiresAt: now },
+    { id: 'terminal', topic: 'Rejected', status: 'rejected' as const, expiresAt: new Date(2026, 11, 18, 23, 59, 59, 999).getTime() },
+    { id: 'no-expiry', topic: 'Permanent', status: 'confirmed' as const },
+  ];
+  assert.deepEqual(findExpiringMemoryFacts(facts, now).map(fact => fact.id), ['soon-first', 'soon-late']);
 });
 
 test('claim normalization catches Unicode width and whitespace duplicates', () => {

@@ -10,6 +10,22 @@ export function effectiveMemoryStatus(status: MemoryStatus, expiresAt: number | 
   return !isTerminalMemoryStatus(status) && expiresAt !== undefined && expiresAt <= now ? 'expired' : status;
 }
 
+type ExpiringMemoryFact = Pick<ProjectMemoryFact, 'id' | 'topic' | 'status' | 'expiresAt'>;
+
+export function findExpiringMemoryFacts(
+  facts: readonly ExpiringMemoryFact[], now = Date.now(), withinCalendarDays = 7,
+): ExpiringMemoryFact[] {
+  if (!Number.isSafeInteger(withinCalendarDays) || withinCalendarDays < 1) return [];
+  const windowEnd = new Date(now);
+  windowEnd.setHours(0, 0, 0, 0);
+  windowEnd.setDate(windowEnd.getDate() + withinCalendarDays);
+  const endTimestamp = windowEnd.getTime();
+  return facts.filter(fact => fact.expiresAt !== undefined && fact.expiresAt > now
+    && !isTerminalMemoryStatus(effectiveMemoryStatus(fact.status, fact.expiresAt, now))
+    && fact.expiresAt < endTimestamp)
+    .sort((first, second) => first.expiresAt! - second.expiresAt! || first.id.localeCompare(second.id));
+}
+
 export function normalizeMemoryClaimText(value: string): string {
   return value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase().replace(/[.!?。！？…؟]+$/u, '');
 }

@@ -11,7 +11,7 @@ import {
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
-import { findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
+import { findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -254,6 +254,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const expiringFacts = useMemo(() => findExpiringMemoryFacts(projection.currentFacts), [projection]);
   const potentialDuplicateClaims = useMemo(
     () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts, topic), [statement, category, taskState, facts, topic],
   );
@@ -864,6 +865,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
+    {expiringFacts.length > 0 && <aside className="memory-expiration-reminder" aria-label={t.memoryExpiringSoon}>
+      <strong>{t.memoryExpiringSoon}</strong>
+      <ul>{expiringFacts.map(expiringFact => {
+        const fact = facts.find(candidate => candidate.id === expiringFact.id);
+        return <li key={expiringFact.id}><button className="text-button" disabled={!!working || refreshing || !fact}
+          aria-label={t.memoryReviewExpiringFact.replace('{topic}', expiringFact.topic)}
+          onClick={() => { if (fact) void startCorrection(fact); }}>
+          {expiringFact.topic} · {new Date(expiringFact.expiresAt!).toLocaleDateString(lang)}
+        </button></li>;
+      })}</ul>
+    </aside>}
     <div className="memory-fact-list" ref={memoryFactListRef}>{projectedFacts.map(fact => {
       const similarAIClaims = fact.origin === 'ai' && fact.status === 'proposed'
         ? findPotentialDuplicateMemoryClaims(fact.statement, fact.category, fact.taskState ?? 'unclear', facts, fact.topic)

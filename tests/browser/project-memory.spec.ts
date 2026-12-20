@@ -1701,6 +1701,25 @@ test.describe('local calendar dates for memory expiry', () => {
     await fact.getByRole('button', { name: 'Correct or replace', exact: true }).click();
     await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-17');
   });
+
+  test('upcoming expiry reminder opens the fact correction form', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-18T07:30:00.000Z') });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary network rule');
+    await form.locator('textarea').nth(0).fill('This temporary network rule is valid through the next week.');
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill('2026-12-23');
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+    const reminder = dialog.locator('.memory-expiration-reminder');
+    await expect(reminder).toContainText('Facts expiring within the next 7 local calendar days');
+    await reminder.getByRole('button', { name: 'Review or extend: Temporary network rule' }).click();
+    await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-23');
+  });
 });
 
 test('expired facts leave current context while preserving signed history after reload', async ({ page }) => {

@@ -360,6 +360,7 @@ const fr: Record<TranslationKey, string> = {
   memoryDecisionNote: 'Motif de décision', memoryDecisionNoteSigned: 'Motif de décision authentifié par la clé locale du projet', memoryDecisionNoteUnverified: 'Motif de décision non authentifié sur cet appareil',
   memoryMarkReviewPrompt: 'Marquer ce fait pour vérification ? Il restera dans l’historique du projet.', memoryMarkReviewConfirmedPrompt: 'Marquer ce fait pour vérification ? Sa confirmation actuelle sera révoquée ; le fait restera dans l’historique du projet.', memoryMarkReviewConfirm: 'Confirmer la vérification',
   memoryReconsiderFact: 'Réexaminer comme nouvel élément', memoryExpiresAt: 'Valable jusqu’à la date locale (facultatif)',
+  memoryExpiringSoon: 'Faits arrivant à expiration dans les 7 prochains jours calendaires locaux', memoryReviewExpiringFact: 'Examiner ou prolonger : {topic}',
   memoryReconsideredFrom: 'Réexamine un élément historique terminal',
   memoryLifecycleSigned: 'Événement de cycle de vie signé par la clé locale de confiance',
   memoryLifecycleUnverified: 'État du cycle de vie non authentifié', memoryLifecycleInvalid: 'Signature du cycle de vie invalide',
