@@ -1885,6 +1885,52 @@ test.describe('local calendar dates for memory expiry', () => {
     await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-23');
   });
 
+  test('open project memory expires a signed fact and refreshes the shared context on deadline', async ({ page }) => {
+    test.setTimeout(120_000);
+    const now = new Date('2026-12-18T07:30:00.000Z');
+    await page.clock.install({ time: now });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await setupLocalProjectTrust(page, dialog);
+    const statement = 'The temporary endpoint remains enabled through the local expiry date.';
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary endpoint');
+    await form.locator('textarea').nth(0).fill(statement);
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill('2026-12-18');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    const confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    await expect(confirmed).toBeVisible();
+    await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+    await expect(dialog.locator('.memory-context-output')).toContainText(statement);
+    const before = await readProjectMemorySnapshot(page, projectId!);
+    const dueFact = before.facts.find(fact => fact.statement === statement) as { id: string; expiresAt: number } | undefined;
+    expect(dueFact?.expiresAt).toBeGreaterThan(now.getTime());
+    if (!dueFact) throw new Error('The expiring project fact was not persisted.');
+
+    await page.clock.fastForward(dueFact.expiresAt - now.getTime() + 1);
+    const expired = dialog.locator('.memory-fact.expired').filter({ hasText: statement });
+    await expect(expired).toBeVisible();
+    const snapshot = await readProjectMemorySnapshot(page, projectId!);
+    const expiredFact = snapshot.facts.find(fact => fact.id === dueFact.id) as {
+      status?: string; revision?: number; statusHistory?: { status: string; trustEventId?: string }[]
+    } | undefined;
+    expect(expiredFact?.status).toBe('expired');
+    expect(expiredFact?.statusHistory?.at(-1)?.status).toBe('expired');
+    const eventId = expiredFact?.statusHistory?.at(-1)?.trustEventId;
+    expect(snapshot.events.find(event => event.id === eventId)?.details?.toStatus).toBe('expired');
+    expect(snapshot.events.filter(event => event.eventType === 'claim.confirmation-revoked' && event.subjectId === dueFact.id)).toHaveLength(1);
+    await expect(dialog.locator('.memory-context-output')).toHaveCount(0);
+    const buildContext = dialog.getByRole('button', { name: 'Build context', exact: true });
+    await expect(buildContext).toBeEnabled();
+    await buildContext.click();
+    await expect(dialog.locator('.memory-context-output')).not.toContainText(statement);
+  });
+
   test('renewing an authenticated expiring fact uses the signed replacement lifecycle', async ({ page }) => {
     test.setTimeout(120_000);
     await page.clock.install({ time: new Date('2026-12-18T07:30:00.000Z') });

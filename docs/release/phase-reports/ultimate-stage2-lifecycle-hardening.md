@@ -230,3 +230,13 @@ An unsigned, current pair comparison now exposes an explicit **Sign this compari
 - Hosted Windows ancestor ACL execution, other browser engines, real WorkBuddy/Codex continuation and full product acceptance remain unverified. The Stage 7 fixture wiring was checked without production-policy changes; its single local contract test passes, not its hosted ACL runtime.
 
 Stage 2 remains **CONDITIONAL PASS**; the ten-stage goal remains incomplete.
+
+### Live-page expiration refresh and shared-state propagation — 2026-12-21
+
+An open project-memory panel now schedules one bounded refresh for the nearest future expiry while the panel is visible. It does not poll continuously, avoids 32-bit timer overflow for distant dates, and rechecks immediately when the document becomes visible again. The refresh materializes the existing atomic signed expiration transition, removes the fact from the current context projection, retains its terminal history, and asks the project library to propagate the changed snapshot to the configured shared state. Background expiry refresh does not disable the user’s context controls; ordinary user-initiated refreshes retain their existing loading gate.
+
+- Current-source Chromium expiration group passes **5/5**: local date selection, reminder correction, live same-page expiry/context removal with one authenticated expiration event, signed renewal, and reload/history preservation. The new live-page case advances Playwright time past the exact stored deadline without reloading or another user memory action.
+- Windows typecheck and production Web build pass. The real shared-file/WorkBuddy client remains outside this synthetic browser evidence; the callback uses the existing project-library shared-state synchronization path and no new storage protocol.
+- The ten-stage goal remains incomplete; process-kill/power-loss recovery, other browser engines and real cross-client continuation remain open.
+
+Stage 2 remains **CONDITIONAL PASS**.

@@ -201,6 +201,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setErrorState(message);
   }, []);
   const memoryReadSequence = useRef(0);
+  const expirationRefreshInFlight = useRef(false);
+  const expirationRefreshAttemptAt = useRef(0);
   const memoryFactListRef = useRef<HTMLDivElement>(null);
   const [focusedMemoryFactId, setFocusedMemoryFactId] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -282,9 +284,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     ...(filterUpdatedAfter ? { updatedAfter: new Date(`${filterUpdatedAfter}T00:00:00`).getTime() } : {}),
   }), [filterCategory, filterStatus, filterTrust, filterFactId, filterSession, filterVersion, filterSourceKind, filterSourceReference, filterUpdatedAfter]);
 
-  async function refreshMemory() {
+  async function refreshMemory(propagateSharedState = true) {
     const readSequence = ++memoryReadSequence.current;
-    setRefreshing(true);
+    if (propagateSharedState) setRefreshing(true);
     setGenerated(null);
     setError('');
     let source = 'memory records';
@@ -294,16 +296,22 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       ]);
       if (readSequence !== memoryReadSequence.current) return;
       source = 'session index';
+      const expiredFactIds = new Set(nextFacts.filter(fact => fact.status === 'expired').map(fact => fact.id));
+      const hasNewlyExpiredFacts = facts.some(fact => !isTerminalMemoryStatus(fact.status) && expiredFactIds.has(fact.id));
       setFacts(nextFacts);
       setSessionStates(nextSessions);
       setTrust(nextTrust);
       const recovery = recoverableReplacement(nextFacts);
       setReplacementRecoveryFactId(recovery?.factId ?? '');
       setReplacementRecoveryDecisionNote(recovery?.decisionNote ?? '');
+      if (hasNewlyExpiredFacts) {
+        if (propagateSharedState) await onChanged();
+        else void onChanged().catch(() => undefined);
+      }
     } catch (value) {
       if (readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
     } finally {
-      if (readSequence === memoryReadSequence.current) setRefreshing(false);
+      if (propagateSharedState && readSequence === memoryReadSequence.current) setRefreshing(false);
     }
   }
 
@@ -461,6 +469,52 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
   }, [project.id, reloadKey, t.memoryLoadFailed]);
+
+  useEffect(() => {
+    let active = true;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const maximumTimeout = 2_147_000_000;
+    const scheduleNextExpiry = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      const nextExpiry = facts.reduce((nearest, fact) => !isTerminalMemoryStatus(fact.status)
+        && fact.expiresAt !== undefined && fact.expiresAt > Date.now()
+        ? Math.min(nearest, fact.expiresAt) : nearest, Number.POSITIVE_INFINITY);
+      if (!Number.isFinite(nextExpiry)) return;
+      const delay = Math.max(0, Math.min(maximumTimeout, nextExpiry - Date.now() + 1));
+      timeout = setTimeout(() => { void refreshWhenDue(); }, delay);
+    };
+    const refreshWhenDue = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      const isDue = facts.some(fact => !isTerminalMemoryStatus(fact.status)
+        && fact.expiresAt !== undefined && fact.expiresAt <= Date.now());
+      if (!isDue) { scheduleNextExpiry(); return; }
+      if (refreshing || expirationRefreshInFlight.current) return;
+      const retryDelay = 60_000 - (Date.now() - expirationRefreshAttemptAt.current);
+      if (retryDelay > 0) {
+        timeout = setTimeout(() => { void refreshWhenDue(); }, retryDelay);
+        return;
+      }
+      expirationRefreshAttemptAt.current = Date.now();
+      expirationRefreshInFlight.current = true;
+      try { await refreshMemory(false); }
+      finally {
+        expirationRefreshInFlight.current = false;
+        scheduleNextExpiry();
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (timeout !== undefined) clearTimeout(timeout);
+      timeout = undefined;
+      if (document.visibilityState === 'visible') void refreshWhenDue();
+    };
+    scheduleNextExpiry();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      if (timeout !== undefined) clearTimeout(timeout);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [facts, project.id, refreshing]);
 
   useEffect(() => {
     if (!evidenceSessionId) { setEvidenceRevisions([]); setEvidenceMessages([]); setEvidenceMessageId(''); return; }
