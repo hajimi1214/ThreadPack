@@ -476,6 +476,10 @@ test('project context exports only mirrored current similarity decisions as non-
     facts: { id: string; similarityDecisions?: { otherFactId: string; decision: string }[] }[];
   };
   assert.equal(memoryPack.facts.find(item => item.id === first.id)?.similarityDecisions?.[0]?.otherFactId, second.id);
+  const decisionQuery = generateProjectContext({ project, facts: [first, second], sessions: [], query: 'different claims',
+    budget: 4000, projection: currentProjection });
+  assert.ok(decisionQuery.includedFactIds.includes(first.id));
+  assert.ok(decisionQuery.includedFactIds.includes(second.id));
 
   const staleOther = { ...second, revision: 4 };
   const staleProjection = createProjectMemoryProjection([first, staleOther], 21);

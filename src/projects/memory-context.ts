@@ -33,6 +33,11 @@ function factStatusLabel(fact: ProjectedMemoryFact): string {
 
 const stopWords = new Set(['project', 'threadpack', 'current', 'status', 'fact', 'memory', 'context', 'task', 'next']);
 
+function similarityDecisionSearchText(fact: ProjectMemoryFact): string {
+  return (fact.similarityDecisions ?? []).map(decision =>
+    `${decision.decision === 'same-claim' ? 'same claim same-claim' : 'different claims distinct'} ${decision.otherFactId} ${decision.trustStatus}`).join(' ');
+}
+
 function contextHeading(value: string): string {
   return value.replace(/[\\`*_{}[\]<>#]/g, '\\$&');
 }
@@ -65,7 +70,7 @@ function terms(value: string): string[] {
 }
 
 function scoreFact(fact: ProjectMemoryFact, queryTerms: string[]): number {
-  const text = `${fact.category} ${fact.topic} ${fact.statement}`.toLocaleLowerCase();
+  const text = `${fact.category} ${fact.topic} ${fact.statement} ${similarityDecisionSearchText(fact)}`.toLocaleLowerCase();
   const matches = queryTerms.filter(term => text.includes(term)).length;
   const status = fact.status === 'confirmed' ? fact.confirmationTrust === 'authenticated' ? 80 : 35 : fact.status === 'needs-review' ? 45 : 25;
   const evidence = fact.evidence.some(item => item.bindingStatus === 'source_matched'
@@ -108,7 +113,7 @@ function similarityDecisionText(fact: ProjectMemoryFact): string {
 
 function matchesContextQuery(fact: ProjectedMemoryFact, queryTerms: string[]): boolean {
   return !queryTerms.length || queryTerms.some(term =>
-    `${fact.id} ${fact.category} ${fact.topic} ${fact.statement} ${fact.evidence.map(item => item.reference).join(' ')}`
+    `${fact.id} ${fact.category} ${fact.topic} ${fact.statement} ${similarityDecisionSearchText(fact)} ${fact.evidence.map(item => item.reference).join(' ')}`
       .toLocaleLowerCase().includes(term));
 }
 
@@ -206,7 +211,7 @@ export function generateProjectContext(input: {
   const terminalHistoryFacts = deltaOnly ? historical : hasProjectionFilters
     ? filterProjectedMemoryFacts(projection.terminalHistory, terminalFilters) : projection.terminalHistory;
   const directMatches = facts.filter(fact => !queryTerms.length
-    || queryTerms.some(term => `${fact.id} ${fact.category} ${fact.topic} ${fact.statement} ${fact.evidence.map(item => item.reference).join(' ')}`.toLocaleLowerCase().includes(term)));
+    || queryTerms.some(term => `${fact.id} ${fact.category} ${fact.topic} ${fact.statement} ${similarityDecisionSearchText(fact)} ${fact.evidence.map(item => item.reference).join(' ')}`.toLocaleLowerCase().includes(term)));
   const directIds = new Set(directMatches.map(fact => fact.id));
   const relatedIds = new Set(directMatches.flatMap(fact => fact.conflictsWith).filter(id => !directIds.has(id)));
   const relatedMatches = facts.filter(fact => relatedIds.has(fact.id));
