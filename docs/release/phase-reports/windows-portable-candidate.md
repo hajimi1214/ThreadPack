@@ -346,3 +346,12 @@ The unsigned Windows x64 Setup and single-file Portable were built from candidat
 - Single-file Portable: 113,396,917 bytes; SHA-256 fd3604a2120392c43b0d315f3daa47801b0013177576e3d860e8a9c5ba53f4de.
 - Typecheck, Web build, desktop packaging contracts 17/17, client-config helper tests 2/2, and focused Chromium privacy/enablement UI 1/1 pass. The packaged MCP helper was also launched against a valid synthetic backup and an intentionally insecure config: it returned only exposed/not-inspected/not-ready status and suppressed config paths, command text and token sentinels. This proves the fail-closed path, not a positive protected-config match.
 - Artifacts are unsigned local-host builds. Clean-machine installation, a protected matching config selected through the real native dialog, real WorkBuddy/Codex identity and tool calls, code signing and owner-authorized release remain open.
+
+### Exact packaged MCP-config-check candidate 9456464
+
+The bounded-helper test and explicit allowlist receipt refinement were pushed as candidate 9456464bce18fcf711bdb851bea1ce1a7dddb43b. The exact source produced a fresh D-drive Windows x64 Setup and Portable; the exact Setup passed the isolated NSIS install/project creation/restart restoration/packaged read-only MCP/uninstall/sentinel-retention smoke.
+
+- Setup: 125,845,967 bytes, SHA-256 ee0c16f13b51dbe50a0e0c98088150413f5ede1419c837d81e095bfa3083e47c.
+- Single-file Portable: 113,396,922 bytes, SHA-256 5b92aa77684e233fdf34c9a106090b73cc73ea754d3e1f1e03755989a801d00d.
+- Helper tests pass 2/2, desktop package contracts 17/17, config-check UI privacy regression 1/1, typecheck and package:web build pass. The actual packaged helper + MCP server returned exposed/not-inspected/not-ready for an intentionally insecure config without disclosing the path/command/token sentinel. The positive ready-config response remains supported by synthetic renderer/allowlist tests only; invoking the native dialog on a real protected config has not been acceptance-tested.
+- Both packages are unsigned and validated on this host. Real external-client config loading/identity, clean-machine startup, code signing and owner-authorized distribution remain open.
