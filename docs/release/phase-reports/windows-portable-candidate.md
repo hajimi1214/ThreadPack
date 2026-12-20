@@ -269,6 +269,16 @@ The committed candidate snapshot 5113ee244291a0c546060a5c794ec62b43d72b8b was re
 - The output directory contains SHA256SUMS.txt for those three files (manifest SHA-256 0ffda1bbfd13954bc8db99a674c3fdb622fed9cd91a0c21aa0744da3183d96a5). This is local-host evidence only; signatures, clean-machine and upgrade checks, real external-client identity/continuation and owner-authorized release remain open.
 
 
+
+### 2026-12-20 current-source packages with candidate inbox preflight
+
+Candidate source `c49847eb28ed40d83dec99882876659e7dd1c2b8` was rebuilt with electron-builder 26.18.0 and Electron 45.6.1 x64 into `release/windows-delivery-check-c49847e`. The exact NSIS Setup passes isolated install, two launches with project persistence and local packaged MCP probe, then uninstall with the user-data sentinel retained. The exact single-file Portable passes UI/project restart and does not expose MCP. The current directory Portable Bundle passes project restart and the packaged read-only MCP probe; its profile data and INCOMPLETE marker are absent after smoke.
+
+- Setup: 125,840,311 bytes; SHA-256 `d82381d11a65f840bcc75967a95b679c1537158b33f671b8139dc01aa20ae9f2`.
+- Single-file Portable: 113,392,791 bytes; SHA-256 `d46b4486892527684562cff741b0bbbc98bab14e11d1c8bd30299d4a1797b876`.
+- Directory Portable Bundle ZIP: 164,863,379 bytes; SHA-256 `0a0c7aa4c5d202309c70b04bf50596451657c0d3cbfc46d489e8e1590698767b`. The 80 payload hashes plus embedded manifest were rechecked against all 81 ZIP entries.
+- The output root `SHA256SUMS.txt` lists the three packages (manifest SHA-256 `891bff9bb34215428bf5b77c3288f7a1ecca118556111d0ebe99116f86de1685`); all three entries reverify. All artifacts are unsigned and validated only on this host. Clean-machine/upgrade behavior, real WorkBuddy/Codex identity and continuation, and owner-authorized distribution remain open.
+
 ## Remaining acceptance
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.
