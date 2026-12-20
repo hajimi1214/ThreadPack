@@ -294,3 +294,12 @@ Candidate source `08410e3b5ec6a3f4f4ccc67ec932b94313a29a07` was rebuilt into `re
 #### Same-version reinstall/retention smoke
 
 The exact `08410e3` Setup passes the isolated NSIS data-retention harness: initial install and project creation, a second silent install to the same target, launch and restore of the exact prior project, then uninstall. A sentinel placed under the application's smoke profile remains byte-identical after uninstall. This verifies same-version over-install/reinstall behavior on the current host; it is not evidence for an upgrade from an older ThreadPack version. The candidate workflow now runs this check after the basic install smoke.
+
+### 2026-12-21 current-source streaming inbox preview packages
+
+Candidate `11a288f9a9c3b1cb34265364338c3c932cff4a68` was rebuilt into `release/windows-delivery-check-11a288f` after the count-only inbox preview moved to streaming UTF-8 parsing and rejects oversized records before import. `npm run check` and `npm run build:web` pass; focused Chromium intake regressions pass 2/2. The exact Setup passes install, project persistence, packaged MCP read-only guide probe, uninstall and a same-version over-install with project restoration and user-data sentinel retention. The single-file Portable passes UI/project restart with its no-MCP boundary; the directory Portable Bundle passes restart and packaged read-only MCP probe. The Bundle ZIP has 81 entries and all 80 payload hashes plus its embedded manifest match.
+
+- Setup: 125,840,391 bytes; SHA-256 `215006047afd396163b5f030a14d2d9345f527fbf12f134a549fc20395fd413e`.
+- Single-file Portable: 113,422,885 bytes; SHA-256 `d0dae44bbe4ceabf88c204b2218a7d1dc0c9c14b26410e8f452788effbb32b2b`.
+- Directory Portable Bundle ZIP: 164,863,799 bytes; SHA-256 `7df2795196ba1732517abebcd8db8c6cceb46a1d684e5a2884a9796c96707edd`.
+- Root `SHA256SUMS.txt` SHA-256: `ab2c52d658477cc9e811c42bd5b22fd18b3b2b809e341f12898e34b270714a51`. Artifacts are unsigned; this is current-host/same-version evidence only. Clean-machine and version-to-version upgrades, real WorkBuddy/Codex identity and continuation, signing and owner-authorized release remain open.
