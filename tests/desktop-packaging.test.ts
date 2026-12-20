@@ -372,6 +372,8 @@ test('Windows candidate workflow runs the NSIS same-version data-retention smoke
   assert.match(workflow, /git archive --format=zip/);
   assert.match(workflow, /2313c447f885950ebb407c03c188edd382d2e540/);
   assert.match(workflow, /package\.version = '1\.7\.0'/);
+  assert.match(workflow, /ConvertFrom-Json -AsHashtable/);
+  assert.ok(workflow.includes("$lock['packages']['']['version'] = '1.7.0'"));
   assert.match(workflow, /THREADPACK_LEGACY_SETUP/);
 });
 

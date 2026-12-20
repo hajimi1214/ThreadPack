@@ -72,10 +72,9 @@ jobs:
           $package = Get-Content -Raw -LiteralPath $packagePath | ConvertFrom-Json
           $package.version = '1.7.0'
           $package | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $packagePath -Encoding utf8NoBOM
-          $lock = Get-Content -Raw -LiteralPath $lockPath | ConvertFrom-Json
-          $lock.version = '1.7.0'
-          $rootPackage = $lock.packages.PSObject.Properties[''].Value
-          $rootPackage.version = '1.7.0'
+          $lock = Get-Content -Raw -LiteralPath $lockPath | ConvertFrom-Json -AsHashtable
+          $lock['version'] = '1.7.0'
+          $lock['packages']['']['version'] = '1.7.0'
           $lock | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $lockPath -Encoding utf8NoBOM
           Push-Location $legacyRoot
           npm ci
