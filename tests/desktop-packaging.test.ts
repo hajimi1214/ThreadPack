@@ -14,6 +14,7 @@ const installerSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-install
 const upgradeSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-upgrade.cjs');
 const desktopBuildPath = join(process.cwd(), 'scripts', 'build-desktop.mjs');
 const desktopMainPath = join(process.cwd(), 'desktop', 'main.cjs');
+const desktopLauncherPath = join(process.cwd(), 'scripts', 'windows', 'Launch-ThreadPack-Desktop.ps1');
 const packagedSmokePath = join(process.cwd(), 'desktop', 'smoke-installed.cjs');
 const portableBundleScriptPath = join(process.cwd(), 'scripts', 'prepare-portable-bundle.cjs');
 const portableBundleArchiveScriptPath = join(process.cwd(), 'scripts', 'archive-portable-bundle.cjs');
@@ -100,6 +101,21 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
   assert.equal(config.portable?.requestExecutionLevel, 'user');
   assert.equal(config.portable?.unpackDirName, false);
+});
+
+test('portable desktop launcher uses PowerShell ACL cmdlets and verifies profile access', async () => {
+  const launcher = await readFile(desktopLauncherPath, 'utf8');
+
+  assert.doesNotMatch(launcher, /\[System\.IO\.Directory\]::(?:Get|Set)AccessControl\s*\(/);
+  assert.match(launcher, /\$acl\s*=\s*Get-Acl\s+-LiteralPath\s+\$target/);
+  assert.match(launcher, /Set-Acl\s+-LiteralPath\s+\$target\s+-AclObject\s+\$acl/);
+  assert.match(launcher, /\$verified\s*=\s*Get-Acl\s+-LiteralPath\s+\$target/);
+  assert.match(launcher, /\$acl\.SetAccessRuleProtection\(\$true,\s*\$false\)/);
+  assert.match(launcher, /\$allowedSids\s*=\s*@\(\$currentSid,\s*\$systemSid,\s*\$administratorsSid\)/);
+  assert.match(launcher, /if \(\$insecure -and -not \$created -and @\(Get-ChildItem -LiteralPath \$target -Force\)\.Count -gt 0\)/);
+  assert.match(launcher, /Assert-NoReparseAncestors -Path \$target/);
+  assert.match(launcher, /if \(-not \$verified\.AreAccessRulesProtected -or \$verified\.GetOwner\(\[System\.Security\.Principal\.SecurityIdentifier\]\)\.Value -ne \$currentSid\)/);
+  assert.match(launcher, /if \(\(\(\[int\]\$verifiedRights\[\$sidValue\]\) -band \$fullControl\) -ne \$fullControl\)/);
 });
 
 test('Windows installer is per-user and configured to retain local data on uninstall', async () => {

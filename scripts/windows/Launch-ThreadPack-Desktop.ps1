@@ -42,7 +42,7 @@ function Initialize-ThreadPackBrowserProfile {
   $systemSid = 'S-1-5-18'
   $administratorsSid = 'S-1-5-32-544'
   $allowedSids = @($currentSid, $systemSid, $administratorsSid)
-  $acl = [System.IO.Directory]::GetAccessControl($target)
+  $acl = Get-Acl -LiteralPath $target
   $ownerSid = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
   if ($ownerSid -ne $currentSid) { throw 'The ThreadPack browser profile must be owned by the current Windows user.' }
   $insecure = -not $acl.AreAccessRulesProtected
@@ -74,9 +74,9 @@ function Initialize-ThreadPackBrowserProfile {
         $inheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)
       [void]$acl.AddAccessRule($rule)
     }
-    [System.IO.Directory]::SetAccessControl($target, $acl)
+    Set-Acl -LiteralPath $target -AclObject $acl
   }
-  $verified = [System.IO.Directory]::GetAccessControl($target)
+  $verified = Get-Acl -LiteralPath $target
   if (-not $verified.AreAccessRulesProtected -or $verified.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $currentSid) {
     throw 'The ThreadPack browser profile ACL could not be protected.'
   }

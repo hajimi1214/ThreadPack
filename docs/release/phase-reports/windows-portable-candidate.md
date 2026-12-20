@@ -308,6 +308,17 @@ The unsigned Windows x64 Setup and single-file Portable executable were freshly 
 - Root `SHA256SUMS.txt` stores both executable hashes. Package source/commit was pushed before this local build; the executables are local evidence/output, not a formal release or a remotely published package. A directory Portable Bundle ZIP was not produced in this checkpoint.
 - Fresh Setup smoke printed the precise local packaged probe receipt `c70d0ca777c80add`; external-client identity remains explicitly unverified.
 
+### Directory portable follow-up and PowerShell 5.1 runtime finding
+
+A self-contained Web/CLI portable directory was subsequently built from source after commit `f3d3926`. It includes the pinned Node.js `v24.14.1` runtime (SHA-256 `58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f` as recorded by the earlier package checkpoint) and both launch scripts. The manifest contains 18 payload entries, and every directory file, checksum line and all 20 ZIP entries were independently verified. The packaged Node CLI help command starts successfully. The exact ZIP is 34,717,779 bytes, SHA-256 `435079b1695b6dd6a5cb18b06cf3d061eccd39a03f1ddb3ef1e7014d35023a46`.
+
+The first `-InitializeProfile` run reproduced a real launcher issue: the ACL script called the unavailable Windows PowerShell 5.1 `System.IO.Directory.GetAccessControl` API. The candidate launcher now uses the supported `Get-Acl` / `Set-Acl` cmdlets, preserving the existing protected-owner and allow-list verification, nonempty-insecure-profile refusal and reparse-ancestor checks. `tests/desktop-packaging.test.ts` passes **16/16**, including a regression preventing reuse of those missing .NET APIs.
+
+After the fix, an exact directory bundle was rebuilt at `D:\ThreadPack-Windows-Candidate-20261218\portable-bundle-f3d3926-ps51`. Using `System32\WindowsPowerShell\v1.0\powershell.exe` (Windows PowerShell **5.1.26100.10248**), the packaged `-Check`, `-InitializeProfile`, then `-Check` flow passes. The profile is protected, owned by the current user and grants only the expected user/SYSTEM/Administrators principals. A separate nonempty profile with inherited broad access is refused with exit code 1 and its sentinel remains byte-identical. The packaged Node runtime starts the CLI `--help` entry; the manifest and all 18 payload/checksum entries verify, and the ZIP's 20 entries match the packaged directory.
+
+- Fixed directory Portable Bundle ZIP: 34,717,776 bytes; SHA-256 `d76e5d2e3d5fdfde68d8838e19c9d3dc05693f2e66ed2669fc7042c373684c8b`. Bundled Node.js `v24.14.1` SHA-256 remains `58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f`.
+- This resolves the PowerShell 5.1 protected-profile setup and refusal path. The launcher was run with `-Check` and `-InitializeProfile`; it was **not** used to open a browser window in this GUI check, so the directory bundle's browser UI/project restart remains unverified. The separate single-file Portable and Electron Setup smokes above still pass.
+
 The D-drive current-source `win-unpacked\ThreadPack.exe` smoke on this candidate passed the packaged UI render, project creation, restart restoration, read-only MCP `initialize`, `tools/list`, and project-context request. The receipt explicitly states that the local handshake does not prove an external AI client connection.
 
 ### 2026-12-21 local version-to-version installer smoke
