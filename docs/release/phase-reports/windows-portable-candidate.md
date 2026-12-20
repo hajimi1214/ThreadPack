@@ -301,6 +301,12 @@ The candidate workflow now prepares that two-path input without changing the che
 
 The D-drive current-source `win-unpacked\ThreadPack.exe` smoke on this candidate passed the packaged UI render, project creation, restart restoration, read-only MCP `initialize`, `tools/list`, and project-context request. The receipt explicitly states that the local handshake does not prove an external AI client connection.
 
+### 2026-12-21 local version-to-version installer smoke
+
+The two-Setup harness passed on the D-drive Windows host with the synthetic metadata-pinned `1.7.0` legacy Setup followed by the candidate `1.7.1` Setup. The old package created a project in the isolated profile, the current package replaced it in the same install directory, and the current application restored the same project ID. Silent uninstall removed the application while leaving the user-data sentinel byte-identical. The exact installer SHA-256 values were `E964F7242A215FC00E5D266ACE4E48BA556C2D824C411A731ED4D8911F05933C` (synthetic legacy) and `D131F2C1E7DA02114063CC812130B449B2383C7609112252EF65627F5A96D4FC` (current candidate).
+
+The synthetic legacy package was built from reachable commit `2313c447f885950ebb407c03c188edd382d2e540` after pinning only package version metadata; that source commit itself recorded version `1.7.1`. This verifies the NSIS version-to-version replacement path and current data-retention behavior, not compatibility with a historically distributed `1.7.0` binary or a schema change unique to such a binary. The hosted workflow now runs the same two-package path, but its hosted result is not yet confirmed.
+
 ### 2026-12-21 current-source streaming inbox preview packages
 
 Candidate `11a288f9a9c3b1cb34265364338c3c932cff4a68` was rebuilt into `release/windows-delivery-check-11a288f` after the count-only inbox preview moved to streaming UTF-8 parsing and rejects oversized records before import. `npm run check` and `npm run build:web` pass; focused Chromium intake regressions pass 2/2. The exact Setup passes install, project persistence, packaged MCP read-only guide probe, uninstall and a same-version over-install with project restoration and user-data sentinel retention. The single-file Portable passes UI/project restart with its no-MCP boundary; the directory Portable Bundle passes restart and packaged read-only MCP probe. The Bundle ZIP has 81 entries and all 80 payload hashes plus its embedded manifest match.
