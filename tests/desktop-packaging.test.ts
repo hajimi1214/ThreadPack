@@ -372,7 +372,10 @@ test('Windows candidate workflow runs the NSIS same-version data-retention smoke
 test('NSIS upgrade smoke restores the project and retains user data', async () => {
   const script = await readFile(upgradeSmokePath, 'utf8');
   assert.match(script, /threadpack-installer-smoke-upgrade-/);
-  assert.match(script, /Upgrade NSIS installer/);
+  assert.match(script, /Current NSIS upgrade installer/);
+  assert.match(script, /legacyInstallerPath/);
+  assert.match(script, /currentInstallerPath/);
+  assert.match(script, /must be different files for a version-to-version upgrade/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
   assert.match(script, /THREADPACK_DESKTOP_PROFILE/);
   assert.match(script, /projectRestored/);

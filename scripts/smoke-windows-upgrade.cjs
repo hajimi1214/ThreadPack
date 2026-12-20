@@ -5,9 +5,17 @@ const { spawnSync } = require('node:child_process');
 
 if (process.platform !== 'win32') throw new Error('The Windows upgrade smoke test requires Windows.');
 
-const installerPath = path.resolve(process.argv[2] || '');
-if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile() || path.extname(installerPath).toLowerCase() !== '.exe') {
-  throw new Error('Pass the packaged Windows NSIS setup executable.');
+const legacyInstallerPath = path.resolve(process.argv[2] || '');
+const currentInstallerPath = path.resolve(process.argv[3] || process.argv[2] || '');
+function assertInstallerPath(installerPath, label) {
+  if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile() || path.extname(installerPath).toLowerCase() !== '.exe') {
+    throw new Error(`Pass the ${label} packaged Windows NSIS setup executable.`);
+  }
+}
+assertInstallerPath(legacyInstallerPath, 'legacy');
+assertInstallerPath(currentInstallerPath, 'current');
+if (process.argv[3] && legacyInstallerPath === currentInstallerPath) {
+  throw new Error('Legacy and current NSIS setup executables must be different files for a version-to-version upgrade.');
 }
 
 const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
@@ -31,13 +39,13 @@ function run(executable, args, label, timeout, env = process.env) {
 }
 
 try {
-  run(installerPath, ['/S', '/D=' + installPath], 'Initial NSIS installer', 180_000);
+  run(legacyInstallerPath, ['/S', '/D=' + installPath], 'Legacy NSIS installer', 180_000);
   if (!fs.existsSync(installedExecutable)) throw new Error('The initial installer did not place ThreadPack.exe.');
   run(process.execPath, [smokeScript, installedExecutable, '--require-mcp'], 'Initial installed application smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
   fs.writeFileSync(sentinelPath, sentinel, { encoding: 'utf8', flag: 'wx' });
 
-  run(installerPath, ['/S', '/D=' + installPath], 'Upgrade NSIS installer', 180_000);
+  run(currentInstallerPath, ['/S', '/D=' + installPath], 'Current NSIS upgrade installer', 180_000);
   const resultPath = path.join(profilePath, 'upgrade-result.json');
   run(installedExecutable, [], 'Upgraded installed application smoke', 60_000, {
     ...process.env,
@@ -57,7 +65,7 @@ try {
   if (!sentinelInfo?.isFile() || sentinelInfo.isSymbolicLink() || fs.readFileSync(sentinelPath, 'utf8') !== sentinel) {
     throw new Error('The upgrade smoke did not retain user data after uninstall.');
   }
-  process.stdout.write('Isolated NSIS upgrade, project restoration, uninstall, and user-data retention passed.\n');
+  process.stdout.write(`${process.argv[3] ? 'Version-to-version' : 'Same-version'} NSIS upgrade, project restoration, uninstall, and user-data retention passed.\n`);
 } finally {
   if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-upgrade-')) {
     throw new Error('Refusing to clean an unexpected NSIS upgrade smoke directory.');
