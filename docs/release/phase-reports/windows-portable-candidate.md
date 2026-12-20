@@ -223,6 +223,10 @@ After the smoke harness was extended to verify the packaged desktop MCP setup sn
 
 The single-file portable archive itself passes 7-Zip structural verification. Extracting its embedded app payload manually and launching the contained ThreadPack.exe passes the same UI, project persistence, desktop MCP setup, MCP JSON-RPC read and restart smoke. This narrows the current failure to the generated single-file/installer wrapper path rather than the packaged Electron application payload.
 
+### 2026-12-20 smoke-root follow-up
+
+Commit 2fd9215 makes the desktop, installed-app, and NSIS smoke harnesses use an explicit THREADPACK_DESKTOP_SMOKE_ROOT with a regular-directory and cleanup-boundary check. With the existing D-drive Setup candidate and this root at D:\ThreadPack-Windows-Candidate-20261218\desktop-smoke, the NSIS smoke now passes isolated per-user installation, two launches with project restoration, packaged MCP initialize/tools-list/read-only context access, uninstall, and user-data cleanup. The previous NSIS exit-code-2 result is superseded for this harness configuration. The same corrected harness still times out after 30 seconds on the single-file Portable executable; single-file wrapper acceptance remains **NOT VERIFIED**. The source tree contract suite passes 12/12. This does not verify a clean machine, code signing, upgrade behavior, or a real WorkBuddy/Codex client.
+
 ## Remaining acceptance
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.
