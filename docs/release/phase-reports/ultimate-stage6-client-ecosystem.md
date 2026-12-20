@@ -322,3 +322,5 @@ Selecting a WorkBuddy/MCP JSONL file now opens a count-only preview before impor
 - This improves file selection and intake clarity only. It does not verify that a real WorkBuddy client is configured to write the selected file, authenticate its account identity, or stay within ThreadPack's project boundary.
 
 The preflight UI is included in the current-source Windows package rebuilt from candidate c49847eb28ed40d83dec99882876659e7dd1c2b8. Exact Setup install/restart/MCP-probe/uninstall, single-file Portable restart, and directory Bundle restart/MCP-probe smokes pass. The package hashes and ZIP verification are recorded in the Windows candidate report. This does not change the unresolved real WorkBuddy local-file access P1 or external identity/continuation status.
+
+The follow-up candidate 08410e3 additionally rejects structurally incomplete update/task envelopes during the count-only preview. Its current-source Portable and directory Bundle smokes pass, with the Bundle ZIP verified against all 80 manifest payload hashes. This remains local intake and packaging evidence, not real WorkBuddy account or permission verification.
