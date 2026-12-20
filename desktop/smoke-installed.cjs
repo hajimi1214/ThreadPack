@@ -13,6 +13,7 @@ if (!fs.existsSync(applicationEntry) || !fs.statSync(applicationEntry).isFile() 
 
 const requireMcp = process.argv.includes('--require-mcp');
 const expectNoMcp = process.argv.includes('--expect-no-mcp');
+const legacyCompatibilityMode = process.argv.includes('--legacy-compatibility');
 const portableProfileMode = process.argv.includes('--portable-profile');
 if (Number(requireMcp) + Number(expectNoMcp) > 1) throw new Error('Choose either --require-mcp or --expect-no-mcp.');
 const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
@@ -130,12 +131,12 @@ try {
       sessionCount: 0, revisionCount: 0, factCount: 0,
     }) + '\n', 'utf8');
   }
-  if (mcpLaunchAvailable && (observation.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
+  if (!legacyCompatibilityMode && mcpLaunchAvailable && (observation.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
     || observation.coreOperation?.desktopMcpSetup?.outputIncludesMcpServer !== true)) {
     throw new Error('The installed application did not generate a packaged desktop MCP configuration.');
   }
-  if (requireMcp && !mcpLaunchAvailable && !portableProfileMode) throw new Error('The installed NSIS application did not expose its packaged MCP runtime.');
-  if (expectNoMcp && mcpLaunch !== null) throw new Error('The portable application unexpectedly exposed the desktop MCP runtime.');
+  if (!legacyCompatibilityMode && requireMcp && !mcpLaunchAvailable && !portableProfileMode) throw new Error('The installed NSIS application did not expose its packaged MCP runtime.');
+  if (!legacyCompatibilityMode && expectNoMcp && mcpLaunch !== null) throw new Error('The portable application unexpectedly exposed the desktop MCP runtime.');
   const secondObservation = runSmoke(resultPath('smoke-result-second.json'), 'Restarted installed application smoke', firstArgs);
   if (secondObservation.coreOperation?.projectCreated !== false
     || secondObservation.coreOperation?.projectRestored !== true
@@ -144,13 +145,13 @@ try {
     || portableProfileMode && secondObservation.portableProfilePath !== portableDataPath) {
     throw new Error('The installed application did not restore the project after restart.');
   }
-  if (requireMcp && mcpLaunchAvailable && secondObservation.coreOperation?.desktopMcpSetup?.localProbePassed !== true) {
+  if (!legacyCompatibilityMode && requireMcp && mcpLaunchAvailable && secondObservation.coreOperation?.desktopMcpSetup?.localProbePassed !== true) {
     throw new Error('The desktop setup guide did not pass the read-only packaged MCP probe.');
   }
   if (portableProfileMode && (secondObservation.portableProfilePath !== portableDataPath || !fs.statSync(portableDataPath).isDirectory())) {
     throw new Error('The portable profile did not persist under the bundle data directory.');
   }
-  if (mcpLaunchAvailable || portableProfileMode) {
+  if (!legacyCompatibilityMode && (mcpLaunchAvailable || portableProfileMode)) {
     const projectId = observation.coreOperation.projectId;
     const backupPath = desktopMcpProbeBackupPath;
     const requests = [

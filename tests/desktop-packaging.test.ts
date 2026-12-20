@@ -354,6 +354,7 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(script, /run\(installerPath, \[\s*'\/S'/);
   assert.match(script, /desktop', 'smoke-installed\.cjs/);
   assert.match(script, /--require-mcp/);
+  assert.match(packagedSmoke, /legacyCompatibilityMode/);
   assert.match(script, /user-data-sentinel\.json/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
   assert.match(packagedSmoke, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
@@ -381,6 +382,8 @@ test('NSIS upgrade smoke restores the project and retains user data', async () =
   assert.match(script, /legacyInstallerPath/);
   assert.match(script, /currentInstallerPath/);
   assert.match(script, /must be different files for a version-to-version upgrade/);
+  assert.match(script, /legacy-compatibility/);
+  assert.match(script, /upgraded current application did not expose a packaged desktop MCP setup/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
   assert.match(script, /THREADPACK_DESKTOP_PROFILE/);
   assert.match(script, /projectRestored/);

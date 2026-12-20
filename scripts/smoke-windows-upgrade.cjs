@@ -41,7 +41,7 @@ function run(executable, args, label, timeout, env = process.env) {
 try {
   run(legacyInstallerPath, ['/S', '/D=' + installPath], 'Legacy NSIS installer', 180_000);
   if (!fs.existsSync(installedExecutable)) throw new Error('The initial installer did not place ThreadPack.exe.');
-  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp'], 'Initial installed application smoke', 60_000,
+  run(process.execPath, [smokeScript, installedExecutable, ...(process.argv[3] ? ['--legacy-compatibility'] : ['--require-mcp'])], 'Initial installed application smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
   fs.writeFileSync(sentinelPath, sentinel, { encoding: 'utf8', flag: 'wx' });
 
@@ -57,6 +57,10 @@ try {
   if (result.coreOperation?.projectCreated !== false || result.coreOperation?.projectRestored !== true
     || result.coreOperation?.projectPersisted !== true) {
     throw new Error('The upgraded application did not restore the existing project.');
+  }
+  if (process.argv[3] && (result.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
+    || result.coreOperation?.desktopMcpSetup?.outputIncludesMcpServer !== true)) {
+    throw new Error('The upgraded current application did not expose a packaged desktop MCP setup.');
   }
   if (!fs.existsSync(uninstaller)) throw new Error('The upgraded install did not preserve its uninstaller.');
   run(uninstaller, ['/S', '_?=' + installPath], 'NSIS upgrade smoke uninstaller', 180_000);
