@@ -126,6 +126,21 @@ export interface MemoryStatusChange {
   trustKeyId?: string;
 }
 
+export type ProjectMemorySimilarityVerdict = 'same-claim' | 'distinct';
+export type ProjectMemorySimilarityTrustStatus = 'authenticated' | 'unverified' | 'invalid' | 'inactive';
+
+export interface ProjectMemorySimilarityDecision {
+  otherFactId: string;
+  factRevision: number;
+  otherFactRevision: number;
+  decision: ProjectMemorySimilarityVerdict;
+  recordedAt: number;
+  trustStatus: ProjectMemorySimilarityTrustStatus;
+  trustEventId?: string;
+  trustEventHash?: string;
+  trustKeyId?: string;
+}
+
 export type EvidenceBindingStatus = 'source_matched' | 'unverified' | 'invalid';
 export type EvidenceRelation = 'supports' | 'contradicts' | 'context_only' | 'insufficient' | 'unverified';
 export type EvidenceRelationBasis = 'user_attestation' | 'independent_verification' | 'none';
@@ -194,6 +209,7 @@ export interface ProjectMemoryFact {
   origin: MemoryOrigin;
   status: MemoryStatus;
   statusHistory?: MemoryStatusChange[];
+  similarityDecisions?: ProjectMemorySimilarityDecision[];
   confirmationEventId?: string;
   confirmationProjectId?: string;
   confirmationVersion?: number;

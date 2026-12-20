@@ -1371,7 +1371,28 @@ test('similar memory wording prompts manual comparison without blocking review',
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
   await form.locator('select').nth(1).selectOption('user');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
-  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: proposedStatement })).toBeVisible();
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const proposedFact = dialog.locator('.memory-fact.needs-review').first();
+  await expect(proposedFact).toBeVisible();
+  await expect(proposedFact).toContainText(proposedStatement);
+  const comparison = proposedFact.locator('.memory-ai-similar-claims');
+  await comparison.getByRole('button', { name: 'Different claims', exact: true }).click();
+  await expect(comparison).toContainText('Human comparison: Different claims');
+  await expect(comparison).toContainText('Stored but not authenticated on this device');
+  const updatedRecords = await readProjectMemorySnapshot(page, projectId!);
+  const firstFact = updatedRecords.facts.find(fact => fact.statement === originalStatement) as
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+  const secondFact = updatedRecords.facts.find(fact => fact.statement === proposedStatement) as
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+  expect(firstFact?.status).toBe('needs-review');
+  expect(secondFact?.status).toBe('needs-review');
+  expect(firstFact?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: secondFact?.id, decision: 'distinct', trustStatus: 'unverified',
+  }));
+  expect(secondFact?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: firstFact?.id, decision: 'distinct', trustStatus: 'unverified',
+  }));
 });
 
 test('same-topic paraphrase prompts manual comparison with limited wording overlap', async ({ page }) => {
@@ -1398,11 +1419,13 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
 });
 
-test('AI memory proposals surface similar saved claims for comparison before confirmation', async ({ page }) => {
+test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page }) => {
   await page.goto('/');
   const evidenceText = 'Browser sessions should be retained after the application closes.';
   await importConversation(page, 'ai-similar-memory.json', evidenceText);
   const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
   await saveCurrentSession(dialog);
   const savedStatement = 'Browser sessions persist after the application closes.';
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
@@ -1411,6 +1434,7 @@ test('AI memory proposals surface similar saved claims for comparison before con
   await form.locator('input').nth(0).fill('Session retention');
   await form.locator('textarea').nth(0).fill(savedStatement);
   await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2099-12-31');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
   const savedFact = dialog.locator('.memory-fact.needs-review').filter({ hasText: savedStatement });
   await expect(savedFact).toBeVisible();
@@ -1441,10 +1465,87 @@ test('AI memory proposals surface similar saved claims for comparison before con
   const warning = proposal.locator('.memory-ai-similar-claims');
   await expect(warning).toContainText('resembles saved project memory');
   await expect(warning).toContainText(savedStatement);
-  await warning.getByRole('button', { name: 'Review this saved fact', exact: true }).click();
-  await expect(savedFact).toHaveClass(/memory-fact-focused/);
-  await expect(dialog.locator('.memory-fact.proposed').filter({ hasText: 'Sessions survive quitting the application.' })).toContainText('AI proposal · not confirmed');
-  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Sessions survive quitting the application.' })).toHaveCount(0);
+  await warning.getByRole('button', { name: 'Same claim', exact: true }).click();
+  await expect(warning).toContainText('Human comparison: Same claim');
+  await expect(warning).toContainText('Stored but not authenticated on this device');
+  await expect(proposal).toContainText('AI proposal · not confirmed');
+
+  await page.reload();
+  const resumedDialog = await openProjectMemory(page);
+  const resumedProposal = resumedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Sessions survive quitting the application.' });
+  const resumedWarning = resumedProposal.locator('.memory-ai-similar-claims');
+  await expect(resumedWarning).toContainText('Human comparison: Same claim');
+  await expect(resumedWarning).toContainText('Stored but not authenticated on this device');
+  await setupLocalProjectTrust(page, resumedDialog);
+  await resumedWarning.getByRole('button', { name: 'Different claims', exact: true }).click();
+  await expect(resumedWarning).toContainText('Human comparison: Different claims');
+  await expect(resumedWarning).toContainText('Signed by this project’s local trusted key');
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const reviewedProposal = snapshot.facts.find(fact => fact.statement === 'Sessions survive quitting the application.') as
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; factRevision: number; otherFactRevision: number; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+  const savedReviewFact = snapshot.facts.find(fact => fact.statement === savedStatement) as
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; factRevision: number; otherFactRevision: number; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+  expect(reviewedProposal?.status).toBe('proposed');
+  expect(savedReviewFact?.status).toBe('needs-review');
+  expect(reviewedProposal?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: savedReviewFact?.id, factRevision: reviewedProposal?.revision ?? 1,
+    otherFactRevision: savedReviewFact?.revision ?? 1, decision: 'distinct', trustStatus: 'authenticated',
+  }));
+  expect(savedReviewFact?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: reviewedProposal?.id, factRevision: savedReviewFact?.revision ?? 1,
+    otherFactRevision: reviewedProposal?.revision ?? 1, decision: 'distinct', trustStatus: 'authenticated',
+  }));
+  expect(reviewedProposal?.similarityDecisions?.find(item => item.otherFactId === savedReviewFact?.id)?.trustEventId)
+    .toBeTruthy();
+
+  const backupDownload = page.waitForEvent('download');
+  await resumedDialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  const backup = await readFile(backupPath!, 'utf8');
+  const backupRecords = backup.trim().split(/\r?\n/).map(line => JSON.parse(line) as {
+    type: string; trustStateCount?: number; data?: { id?: string; statement?: string; similarityDecisions?: { decision: string; trustStatus: string }[] };
+  });
+  const backedUpProposal = backupRecords.find(record => record.type === 'memory'
+    && record.data?.statement === 'Sessions survive quitting the application.');
+  expect(backedUpProposal?.data?.similarityDecisions).toContainEqual(expect.objectContaining({
+    decision: 'distinct', trustStatus: 'authenticated',
+  }));
+  expect(backupRecords[0]?.trustStateCount).toBe(1);
+  const resumedSavedFact = resumedDialog.locator('.memory-fact.needs-review').filter({ hasText: savedStatement });
+  await resumedSavedFact.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  const correctionForm = resumedDialog.locator('.memory-form');
+  await expect(correctionForm.locator('input[type="date"]')).toHaveValue('2099-12-31');
+  await correctionForm.locator('select').nth(1).selectOption('user');
+  await correctionForm.locator('input[type="date"]').fill('2099-12-30');
+  await correctionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(resumedWarning).toContainText('An earlier comparison is out of date because a fact changed; review again.');
+  const staleSnapshot = await readProjectMemorySnapshot(page, projectId!);
+  const staleProposal = staleSnapshot.facts.find(fact => fact.statement === 'Sessions survive quitting the application.') as
+    { id?: string; revision?: number; similarityDecisions?: { otherFactId: string; otherFactRevision: number }[] } | undefined;
+  const staleSavedFact = staleSnapshot.facts.find(fact => fact.statement === savedStatement) as
+    { id?: string; revision?: number } | undefined;
+  const staleReview = staleProposal?.similarityDecisions?.find(item => item.otherFactId === staleSavedFact?.id);
+  expect(staleReview?.otherFactRevision).not.toBe(staleSavedFact?.revision ?? 1);
+  await restoreBackup(page, resumedDialog, 'similarity-decision-copy.jsonl', backup);
+  await expect(resumedDialog.locator('.project-list-item')).toHaveCount(2);
+  const importedProjectId = await resumedDialog.locator('.project-list-item').evaluateAll((items, sourceId) =>
+    items.map(item => item.getAttribute('data-project-id')).find(id => !!id && id !== sourceId), projectId);
+  expect(importedProjectId).toBeTruthy();
+  await resumedDialog.locator(`.project-list-item[data-project-id="${importedProjectId}"]`).click();
+  const importedProposal = resumedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Sessions survive quitting the application.' });
+  const importedWarning = importedProposal.locator('.memory-ai-similar-claims');
+  await expect(importedWarning).toContainText('Human comparison: Different claims');
+  await expect(importedWarning).toContainText('Stored but not authenticated on this device');
+  const importedSnapshot = await readProjectMemorySnapshot(page, importedProjectId!);
+  const importedFact = importedSnapshot.facts.find(fact => fact.statement === 'Sessions survive quitting the application.') as
+    { status?: string; similarityDecisions?: { trustStatus: string }[] } | undefined;
+  expect(importedFact?.status).toBe('proposed');
+  expect(importedFact?.similarityDecisions?.[0]?.trustStatus).toBe('unverified');
+
+  await importedWarning.getByRole('button', { name: 'Review this saved fact', exact: true }).click();
+  await expect(resumedDialog.locator('.memory-fact.needs-review').filter({ hasText: savedStatement })).toHaveClass(/memory-fact-focused/);
+  await expect(importedProposal).toContainText('AI proposal · not confirmed');
+  await expect(resumedDialog.locator('.memory-fact.confirmed').filter({ hasText: 'Sessions survive quitting the application.' })).toHaveCount(0);
 });
 
 test('active user facts with terminal punctuation variants merge instead of conflicting', async ({ page }) => {

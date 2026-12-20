@@ -7,9 +7,9 @@ import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from '
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
-  revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus, ProjectMemoryReplacementConfirmationError,
+  recordProjectMemorySimilarityDecision, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus, ProjectMemoryReplacementConfirmationError,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemorySimilarityDecision, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
 import { findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
@@ -164,6 +164,25 @@ function recoverableReplacement(facts: readonly ProjectMemoryFact[]) {
     }
   }
   return undefined;
+}
+
+function currentSimilarityDecision(
+  fact: ProjectMemoryFact, other: ProjectMemoryFact,
+): ProjectMemorySimilarityDecision | undefined {
+  const factRevision = fact.revision ?? 1;
+  const otherRevision = other.revision ?? 1;
+  const review = fact.similarityDecisions?.find(item => item.otherFactId === other.id
+    && item.factRevision === factRevision && item.otherFactRevision === otherRevision);
+  const mirrored = other.similarityDecisions?.find(item => item.otherFactId === fact.id
+    && item.factRevision === otherRevision && item.otherFactRevision === factRevision);
+  if (!review || !mirrored || review.decision !== mirrored.decision || review.recordedAt !== mirrored.recordedAt
+    || review.trustStatus !== mirrored.trustStatus || review.trustEventId !== mirrored.trustEventId
+    || review.trustEventHash !== mirrored.trustEventHash || review.trustKeyId !== mirrored.trustKeyId) return undefined;
+  return review;
+}
+
+function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: string): boolean {
+  return fact.similarityDecisions?.some(item => item.otherFactId === otherFactId) ?? false;
 }
 
 export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
@@ -595,6 +614,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
+  async function reviewSimilarity(fact: ProjectMemoryFact, other: ProjectMemoryFact, decision: 'same-claim' | 'distinct') {
+    if (working || refreshing) return;
+    setWorking('similarity-review'); setError('');
+    try {
+      await recordProjectMemorySimilarityDecision(
+        project.id, fact.id, other.id, fact.revision ?? 1, other.revision ?? 1, decision,
+      );
+      await refreshMemory();
+      await onChanged();
+      notify(t.memorySimilaritySaved);
+    } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
+    finally { setWorking(''); }
+  }
+
   async function startCorrection(fact: ProjectMemoryFact) {
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
@@ -877,10 +910,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       })}</ul>
     </aside>}
     <div className="memory-fact-list" ref={memoryFactListRef}>{projectedFacts.map(fact => {
-      const similarAIClaims = fact.origin === 'ai' && fact.status === 'proposed'
-        ? findPotentialDuplicateMemoryClaims(fact.statement, fact.category, fact.taskState ?? 'unclear', facts, fact.topic)
-          .filter(candidate => candidate.fact.id !== fact.id)
-        : [];
+      const similarFacts = findPotentialDuplicateMemoryClaims(
+        fact.statement, fact.category, fact.taskState ?? 'unclear', facts, fact.topic,
+      ).filter(candidate => candidate.fact.id !== fact.id);
+      const storedFact = facts.find(candidate => candidate.id === fact.id);
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
@@ -892,11 +925,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked' || fact.confirmationTrust === 'invalid') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
-      {similarAIClaims.length > 0 && <aside className="memory-unverified-note memory-ai-similar-claims" role="note">
-        <ShieldAlert size={13} /><div><p>{t.memoryAISimilarClaimsHint}</p><ul>{similarAIClaims.map(({ fact: similar }) => <li key={similar.id}>
+      {similarFacts.length > 0 && <aside className="memory-unverified-note memory-ai-similar-claims" role="note">
+        <ShieldAlert size={13} /><div><p>{fact.origin === 'ai' && fact.status === 'proposed' ? t.memoryAISimilarClaimsHint : t.memorySimilarClaimsHint}</p><p>{t.memorySimilarityDecisionHint}</p><ul>{similarFacts.map(({ fact: similar }) => {
+          const other = facts.find(candidate => candidate.id === similar.id);
+          const decision = storedFact && other ? currentSimilarityDecision(storedFact, other) : undefined;
+          const hasHistory = !!storedFact && hasSimilarityDecisionHistory(storedFact, similar.id)
+            || !!other && hasSimilarityDecisionHistory(other, fact.id);
+          return <li key={similar.id}>
           <strong>{memoryCategoryLabel(similar.category, t)} · {similar.topic} · {memoryStatusLabel(similar.status, t)}</strong> · {similar.statement.slice(0, 240)}{similar.statement.length > 240 ? '…' : ''}
           <button type="button" className="text-button" onClick={() => reviewSimilarMemoryFact(similar.id)}>{t.memoryReviewSimilarClaim}</button>
-        </li>)}</ul></div>
+          {decision ? <small className="memory-similarity-result">{t.memorySimilarityDecision}: {decision.decision === 'same-claim' ? t.memorySimilaritySameClaim : t.memorySimilarityDistinctClaims} · {decision.trustStatus === 'authenticated' ? t.memorySimilarityAuthenticated : decision.trustStatus === 'unverified' ? t.memorySimilarityUnverified : t.memorySimilarityInvalid}</small>
+            : hasHistory && <small className="memory-similarity-result">{t.memorySimilarityStale}</small>}
+          {storedFact && other && <div className="memory-similarity-actions">
+            <button type="button" className="text-button" aria-pressed={decision?.decision === 'same-claim'}
+              disabled={!!working || refreshing || decision?.decision === 'same-claim'}
+              onClick={() => void reviewSimilarity(storedFact, other, 'same-claim')}>{t.memorySimilaritySameClaim}</button>
+            <button type="button" className="text-button" aria-pressed={decision?.decision === 'distinct'}
+              disabled={!!working || refreshing || decision?.decision === 'distinct'}
+              onClick={() => void reviewSimilarity(storedFact, other, 'distinct')}>{t.memorySimilarityDistinctClaims}</button>
+          </div>}
+          </li>;
+        })}</ul></div>
       </aside>}
       {statusHistory.length > 1 && <details className="memory-status-history">
         <summary>{t.memoryStatusHistory.replace('{count}', String(statusHistory.length))}</summary>

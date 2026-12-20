@@ -1,7 +1,7 @@
 import type { SourcePlatform } from '../core';
 import { searchPattern } from '../preview';
 import { sha256Fingerprint } from '../handoff-draft';
-import type { EvidenceAssessment, EvidenceKind, EvidenceRelation, MemoryCategory, MemoryEvidence, MemoryEvidenceInput, MemoryOrigin, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemoryInput, ProjectTaskClaim, ProjectTaskClaimAction, ProjectTaskClaimEvent, ProjectTaskClaimState, ProjectUpdateAction, ProjectUpdateAuditEntry, ProjectUpdateProposal, ProjectUpdateStatus, ProjectUpdateStatusChange, TaskState } from './memory-types';
+import type { EvidenceAssessment, EvidenceKind, EvidenceRelation, MemoryCategory, MemoryEvidence, MemoryEvidenceInput, MemoryOrigin, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemoryInput, ProjectMemorySimilarityDecision, ProjectMemorySimilarityVerdict, ProjectTaskClaim, ProjectTaskClaimAction, ProjectTaskClaimEvent, ProjectTaskClaimState, ProjectUpdateAction, ProjectUpdateAuditEntry, ProjectUpdateProposal, ProjectUpdateStatus, ProjectUpdateStatusChange, TaskState } from './memory-types';
 import {
   assessEvidenceBinding, bindNewConversationEvidence, canAttestEvidenceRelation, createEvidenceRelationEvent, invalidEvidenceBinding,
   indexEvidenceMessages, validateEvidenceRelation,
@@ -1852,14 +1852,180 @@ export async function listProjectMemory(projectId: string): Promise<ProjectMemor
     idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))));
   const trust = await getProjectTrustSummary(projectId);
   const assess = evidenceReader({ projectId, sourceProjectId: projectId });
+  const factsById = new Map(facts.map(fact => [fact.id, fact]));
   for (const fact of facts) {
     const evidence: MemoryEvidence[] = [];
     for (const citation of fact.evidence) evidence.push(await assess(citation, fact));
     fact.evidence = evidence;
     fact.confirmationTrust = await factConfirmationTrust(fact, trust);
     fact.lifecycleTrust = await factLifecycleTrust(fact, trust);
+    if (fact.similarityDecisions) {
+      fact.similarityDecisions = await Promise.all(fact.similarityDecisions.map(decision =>
+        assessProjectMemorySimilarityDecision(fact, decision, factsById, trust)));
+    }
   }
   return facts.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+const MAX_MEMORY_SIMILARITY_DECISIONS_PER_FACT = 500;
+
+async function memorySimilarityEventMaterial(
+  projectId: string, fact: ProjectMemoryFact, other: ProjectMemoryFact, decision: ProjectMemorySimilarityVerdict,
+): Promise<{ subjectId: string; subjectFingerprint: string; details: Record<string, unknown> }> {
+  const pair = [fact, other].sort((first, second) => first.id.localeCompare(second.id));
+  const factIds = pair.map(item => item.id);
+  const factRevisions = pair.map(item => item.revision ?? 1);
+  const subjectFingerprint = await sha256Fingerprint(JSON.stringify([
+    'threadpack-memory-similarity-review-v1', projectId, factIds, factRevisions, decision,
+  ]));
+  return {
+    subjectId: `similarity:${subjectFingerprint}`, subjectFingerprint,
+    details: { factIds, factRevisions, decision },
+  };
+}
+
+function assertMemorySimilarityPair(
+  projectId: string, fact: ProjectMemoryFact | undefined, other: ProjectMemoryFact | undefined,
+  expectedFactRevision: number, expectedOtherFactRevision: number,
+): asserts fact is ProjectMemoryFact {
+  if (!fact || !other || fact.projectId !== projectId || other.projectId !== projectId || fact.id === other.id) {
+    throw new Error('Choose two distinct memory facts in the same project.');
+  }
+  if ((fact.revision ?? 1) !== expectedFactRevision || (other.revision ?? 1) !== expectedOtherFactRevision) {
+    throw new Error('A fact changed after this comparison opened. Review the current versions again.');
+  }
+  if (fact.category !== other.category || fact.category === 'task' && (fact.taskState ?? 'unclear') !== (other.taskState ?? 'unclear')) {
+    throw new Error('Only facts in the same category and task state can be compared.');
+  }
+}
+
+async function assessProjectMemorySimilarityDecision(
+  fact: ProjectMemoryFact, decision: ProjectMemorySimilarityDecision, factsById: Map<string, ProjectMemoryFact>,
+  trust: ProjectTrustSummary,
+): Promise<ProjectMemorySimilarityDecision> {
+  const other = factsById.get(decision.otherFactId);
+  if (!other || decision.factRevision !== (fact.revision ?? 1) || decision.otherFactRevision !== (other.revision ?? 1)) {
+    return { ...decision, trustStatus: 'inactive' };
+  }
+  const mirrored = other.similarityDecisions?.find(item => item.otherFactId === fact.id
+    && item.factRevision === decision.otherFactRevision && item.otherFactRevision === decision.factRevision);
+  if (!mirrored || mirrored.decision !== decision.decision || mirrored.recordedAt !== decision.recordedAt
+    || mirrored.trustEventId !== decision.trustEventId || mirrored.trustEventHash !== decision.trustEventHash
+    || mirrored.trustKeyId !== decision.trustKeyId) {
+    return { ...decision, trustStatus: 'invalid' };
+  }
+  if (!decision.trustEventId || !decision.trustEventHash || !decision.trustKeyId) {
+    return { ...decision, trustStatus: decision.trustStatus === 'authenticated' ? 'invalid' : 'unverified' };
+  }
+  if (trust.issue || trust.verification && !trust.verification.valid) return { ...decision, trustStatus: 'invalid' };
+  if (!trust.trusted || !trust.verification) return { ...decision, trustStatus: 'unverified' };
+  const event = trust.events.find(candidate => candidate.id === decision.trustEventId);
+  const sourceProjectId = trust.state?.sourceProjectId ?? fact.projectId;
+  const material = await memorySimilarityEventMaterial(sourceProjectId, fact, other, decision.decision);
+  const valid = !!event && trust.verification.verifiedEventIds.includes(decision.trustEventId)
+    && event.eventType === 'claim.similarity-reviewed' && event.projectId === sourceProjectId
+    && event.eventHash === decision.trustEventHash && event.actorKeyId === decision.trustKeyId
+    && event.subjectId === material.subjectId && event.subjectFingerprint === material.subjectFingerprint
+    && event.details?.decision === decision.decision
+    && JSON.stringify(event.details?.factIds) === JSON.stringify(material.details.factIds)
+    && JSON.stringify(event.details?.factRevisions) === JSON.stringify(material.details.factRevisions)
+    && event.changedAt === decision.recordedAt;
+  return { ...decision, trustStatus: valid ? 'authenticated' : 'invalid' };
+}
+
+export async function recordProjectMemorySimilarityDecision(
+  projectId: string, factId: string, otherFactId: string, expectedFactRevision: number,
+  expectedOtherFactRevision: number, decision: ProjectMemorySimilarityVerdict,
+): Promise<ProjectMemorySimilarityDecision> {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 200
+    || typeof factId !== 'string' || !factId || factId.length > 200
+    || typeof otherFactId !== 'string' || !otherFactId || otherFactId.length > 200
+    || !Number.isSafeInteger(expectedFactRevision) || expectedFactRevision < 1
+    || !Number.isSafeInteger(expectedOtherFactRevision) || expectedOtherFactRevision < 1
+    || !['same-claim', 'distinct'].includes(decision)) {
+    throw new Error('Choose a valid pair of memory facts and a comparison decision.');
+  }
+  const before = await withTransaction(['projects', 'memory'], 'readonly', async transaction => {
+    const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
+    const memory = transaction.objectStore('memory');
+    const [fact, other] = await Promise.all([
+      idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${factId}`)),
+      idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${otherFactId}`)),
+    ]);
+    if (!project || project.restoringSince) throw new Error('This project is unavailable for memory comparison.');
+    assertMemorySimilarityPair(projectId, fact, other, expectedFactRevision, expectedOtherFactRevision);
+    if (!fact || !other) throw new Error('Choose two distinct memory facts in the same project.');
+    return { fact, other };
+  });
+  const trust = await getProjectTrustSummary(projectId);
+  const appendToFact = (target: ProjectMemoryFact, otherId: string, record: ProjectMemorySimilarityDecision, changedAt: number) => {
+    const previous = target.similarityDecisions ?? [];
+    const next = [...previous.filter(item => item.otherFactId !== otherId), record];
+    if (next.length > MAX_MEMORY_SIMILARITY_DECISIONS_PER_FACT) {
+      throw new Error('This fact already has too many saved comparisons.');
+    }
+    target.similarityDecisions = next;
+    target.updatedAt = changedAt;
+  };
+  if (trust.readyForConfirmations) {
+    const sourceProjectId = trust.state?.sourceProjectId ?? projectId;
+    const material = await memorySimilarityEventMaterial(sourceProjectId, before.fact, before.other, decision);
+    let saved: ProjectMemorySimilarityDecision | undefined;
+    const event = await appendProjectTrustEvent(projectId, {
+      eventType: 'claim.similarity-reviewed', subjectId: material.subjectId, subjectFingerprint: material.subjectFingerprint,
+      subjectVersion: Math.max(expectedFactRevision, expectedOtherFactRevision), evidenceFingerprints: [], changedAt: Date.now(),
+      details: material.details,
+    }, { factMutations: [
+      { factId, expectedUpdatedAt: before.fact.updatedAt, expectedRevision: expectedFactRevision,
+        apply: (current, signed, changedAt) => {
+          if (JSON.stringify(current.similarityDecisions ?? []) !== JSON.stringify(before.fact.similarityDecisions ?? [])) {
+            throw new Error('A comparison decision changed while this signed review was being prepared. Review the current pair again.');
+          }
+          saved = { otherFactId, factRevision: expectedFactRevision, otherFactRevision: expectedOtherFactRevision,
+            decision, recordedAt: signed.changedAt, trustStatus: 'authenticated',
+            trustEventId: signed.id, trustEventHash: signed.eventHash, trustKeyId: signed.actorKeyId };
+          appendToFact(current, otherFactId, saved, changedAt);
+        } },
+      { factId: otherFactId, expectedUpdatedAt: before.other.updatedAt, expectedRevision: expectedOtherFactRevision,
+        apply: (current, signed, changedAt) => {
+          if (JSON.stringify(current.similarityDecisions ?? []) !== JSON.stringify(before.other.similarityDecisions ?? [])) {
+            throw new Error('A comparison decision changed while this signed review was being prepared. Review the current pair again.');
+          }
+          const mirror: ProjectMemorySimilarityDecision = { otherFactId: factId, factRevision: expectedOtherFactRevision,
+            otherFactRevision: expectedFactRevision, decision, recordedAt: signed.changedAt, trustStatus: 'authenticated',
+            trustEventId: signed.id, trustEventHash: signed.eventHash, trustKeyId: signed.actorKeyId };
+          appendToFact(current, factId, mirror, changedAt);
+        } },
+    ] });
+    if (!saved || saved.trustEventId !== event.id) throw new Error('The signed comparison could not be recorded.');
+    return saved;
+  }
+  const changedAt = Date.now();
+  const unverified: ProjectMemorySimilarityDecision = { otherFactId, factRevision: expectedFactRevision,
+    otherFactRevision: expectedOtherFactRevision, decision, recordedAt: changedAt, trustStatus: 'unverified' };
+  await withTransaction(['projects', 'memory'], 'readwrite', async transaction => {
+    const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
+    const memory = transaction.objectStore('memory');
+    const [fact, other] = await Promise.all([
+      idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${factId}`)),
+      idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${otherFactId}`)),
+    ]);
+    if (!project || project.restoringSince) throw new Error('This project is unavailable for memory comparison.');
+    assertMemorySimilarityPair(projectId, fact, other, expectedFactRevision, expectedOtherFactRevision);
+    if (!fact || !other) throw new Error('Choose two distinct memory facts in the same project.');
+    if (fact.updatedAt !== before.fact.updatedAt || other.updatedAt !== before.other.updatedAt
+      || JSON.stringify(fact.similarityDecisions ?? []) !== JSON.stringify(before.fact.similarityDecisions ?? [])
+      || JSON.stringify(other.similarityDecisions ?? []) !== JSON.stringify(before.other.similarityDecisions ?? [])) {
+      throw new Error('A fact changed after this comparison opened. Review the current versions again.');
+    }
+    appendToFact(fact, otherFactId, unverified, changedAt);
+    appendToFact(other, factId, { ...unverified, otherFactId: factId,
+      factRevision: expectedOtherFactRevision, otherFactRevision: expectedFactRevision }, changedAt);
+    memory.put(fact); memory.put(other);
+    touchProject(project, changedAt);
+    transaction.objectStore('projects').put(project);
+  });
+  return unverified;
 }
 
 export async function updateProjectMemoryEvidenceRelation(
@@ -3657,6 +3823,39 @@ async function memoryBackupFingerprint(data: Omit<ProjectMemoryFact, 'key' | 'pr
   return sha256Fingerprint(JSON.stringify(data));
 }
 
+function validateBackupSimilarityDecisions(value: unknown, factId: string): ProjectMemorySimilarityDecision[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_MEMORY_SIMILARITY_DECISIONS_PER_FACT) {
+    throw new Error('The project backup contains invalid memory comparisons.');
+  }
+  const otherFactIds = new Set<string>();
+  return value.map(candidate => {
+    if (!isRecord(candidate) || typeof candidate.otherFactId !== 'string' || !candidate.otherFactId
+      || candidate.otherFactId === factId || candidate.otherFactId.length > 200 || otherFactIds.has(candidate.otherFactId)
+      || !Number.isSafeInteger(candidate.factRevision) || (candidate.factRevision as number) < 1
+      || !Number.isSafeInteger(candidate.otherFactRevision) || (candidate.otherFactRevision as number) < 1
+      || !['same-claim', 'distinct'].includes(candidate.decision as string)
+      || !Number.isSafeInteger(candidate.recordedAt)
+      || candidate.trustStatus !== undefined && !['authenticated', 'unverified', 'invalid', 'inactive'].includes(candidate.trustStatus as string)
+      || candidate.trustEventId !== undefined && (typeof candidate.trustEventId !== 'string' || !candidate.trustEventId || candidate.trustEventId.length > 200)
+      || candidate.trustEventHash !== undefined && (typeof candidate.trustEventHash !== 'string' || !/^[a-f0-9]{64}$/i.test(candidate.trustEventHash))
+      || candidate.trustKeyId !== undefined && (typeof candidate.trustKeyId !== 'string' || !candidate.trustKeyId || candidate.trustKeyId.length > 200)
+      || [candidate.trustEventId, candidate.trustEventHash, candidate.trustKeyId].some(item => item !== undefined)
+        && [candidate.trustEventId, candidate.trustEventHash, candidate.trustKeyId].some(item => item === undefined)) {
+      throw new Error('The project backup contains invalid memory comparisons.');
+    }
+    otherFactIds.add(candidate.otherFactId);
+    return {
+      otherFactId: candidate.otherFactId, factRevision: candidate.factRevision as number,
+      otherFactRevision: candidate.otherFactRevision as number, decision: candidate.decision as ProjectMemorySimilarityVerdict,
+      recordedAt: candidate.recordedAt as number, trustStatus: 'unverified',
+      ...(typeof candidate.trustEventId === 'string' ? { trustEventId: candidate.trustEventId } : {}),
+      ...(typeof candidate.trustEventHash === 'string' ? { trustEventHash: candidate.trustEventHash } : {}),
+      ...(typeof candidate.trustKeyId === 'string' ? { trustKeyId: candidate.trustKeyId } : {}),
+    };
+  });
+}
+
 async function validateBackupMemory(value: unknown, projectId: string, factIds: Set<string>, assess: ReturnType<typeof evidenceReader>): Promise<ProjectMemoryFact> {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200
     || !MEMORY_CATEGORIES.includes(value.category as MemoryCategory)
@@ -3686,6 +3885,7 @@ async function validateBackupMemory(value: unknown, projectId: string, factIds: 
     throw new Error('The project backup contains an invalid memory record.');
   }
   const id = value.id;
+  const similarityDecisions = validateBackupSimilarityDecisions(value.similarityDecisions, id);
   if (factIds.has(id)) throw new Error('The project backup contains duplicate memory IDs.');
   factIds.add(id);
   const evidence: MemoryEvidence[] = [];
@@ -3718,6 +3918,7 @@ async function validateBackupMemory(value: unknown, projectId: string, factIds: 
     topic: value.topic, normalizedTopic, statement: value.statement, origin: value.origin as MemoryOrigin,
     status: value.status as MemoryStatus, statusHistory, evidence, conflictsWith: [...value.conflictsWith as string[]],
     revision: Number.isSafeInteger(value.revision) ? value.revision as number : Math.max(1, statusHistory.length),
+    ...(similarityDecisions ? { similarityDecisions } : {}),
     ...(typeof value.confirmationEventId === 'string' ? { confirmationEventId: value.confirmationEventId } : {}),
     ...(typeof value.confirmationProjectId === 'string' ? { confirmationProjectId: value.confirmationProjectId } : {}),
     ...(typeof value.confirmationVersion === 'number' ? { confirmationVersion: value.confirmationVersion } : {}),

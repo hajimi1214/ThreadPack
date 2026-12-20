@@ -162,6 +162,9 @@
 .memory-fact{min-width:0;padding:10px;border:1px solid #e4eaf2;border-radius:5px;background:#fff;}
 .memory-fact.memory-fact-focused{outline:2px solid #7394ca;outline-offset:2px;}
 .memory-similar-claim-warning .text-button{display:block;margin-top:5px;}
+.memory-similarity-result{display:block;margin-top:5px;color:#5a6d86;font-size:9px;line-height:1.5;}
+.memory-similarity-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.memory-similarity-actions .text-button[aria-pressed=true]{font-weight:700;color:#344f79;}
 .memory-fact.needs-review{border-left:3px solid #d4a057;}
 .memory-fact.proposed{border-left:3px solid #7892bd;}
 .memory-fact.rejected,.memory-fact.superseded,.memory-fact.expired,.memory-fact.revoked{background:#f8f9fb;}
