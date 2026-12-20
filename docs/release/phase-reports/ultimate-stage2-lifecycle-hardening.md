@@ -177,6 +177,15 @@ If a replacement's signed supersession commits but its separate confirmation tra
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### One-click interrupted replacement recovery — 2026-12-20
+
+When a signed supersession commits but the separate replacement-confirmation transaction aborts, the memory panel now exposes a direct explicit-confirmation action in the recovery card. The action reuses the normal trusted status transition; it does not bypass the signed-event validation, and reloading the saved candidate remains non-confirming.
+
+- The focused Chromium regression passes **1/1**: inject an abort at replacement confirmation, verify the old fact remains signed as superseded and the new fact remains a linked review candidate, use the recovery-card confirmation action, then verify one confirmed replacement and the expected trust-chain sequence.
+- npm run build:web passes; the Playwright browser test reuses the separately started preview server to avoid the combined build/preview timeout. Full suites, Firefox/WebKit and process/power-loss recovery remain unverified.
+
+Stage 2 remains **CONDITIONAL PASS**.
+
 ### Atomic replacement candidate creation — 2026-12-19
 
 The replacement candidate is now prepared without persisting it. Its insertion shares the signed supersession transaction with the prior fact's confirmation revocation, reciprocal history link, trust-chain head, and accepted-proposal cleanup. If the transaction aborts, the previous confirmed fact remains unchanged, no orphan replacement candidate appears, and the trust chain does not advance. The still-open form can be retried; the user must explicitly submit again.
