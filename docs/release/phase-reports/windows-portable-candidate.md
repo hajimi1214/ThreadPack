@@ -279,7 +279,7 @@ Candidate source `c49847eb28ed40d83dec99882876659e7dd1c2b8` was rebuilt with ele
 - Directory Portable Bundle ZIP: 164,863,379 bytes; SHA-256 `0a0c7aa4c5d202309c70b04bf50596451657c0d3cbfc46d489e8e1590698767b`. The 80 payload hashes plus embedded manifest were rechecked against all 81 ZIP entries.
 - The output root `SHA256SUMS.txt` lists the three packages (manifest SHA-256 `891bff9bb34215428bf5b77c3288f7a1ecca118556111d0ebe99116f86de1685`); all three entries reverify. All artifacts are unsigned and validated only on this host. Clean-machine/upgrade behavior, real WorkBuddy/Codex identity and continuation, and owner-authorized distribution remain open.
 
-## Remaining acceptance
+## Candidate artifact and current-source evidence
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, version-to-version upgrade, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.
 
