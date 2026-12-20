@@ -102,6 +102,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupInput = useRef<HTMLInputElement>(null);
   const candidateInboxInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
+  const inboxLoadInFlight = useRef(false);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
   useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
@@ -258,24 +259,36 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProjectId) { setProposals([]); return; }
     let active = true;
     const load = async () => {
-      const result = sharedStatus.inboxConnected
-        ? await importSharedProjectUpdates(selectedProjectId)
-        : { imported: 0, pending: 0, changed: false };
-      const next = await listProjectUpdateProposals(selectedProjectId);
-      const nextTaskClaims = await listProjectTaskClaims(selectedProjectId);
-      if (active) {
-        setProposals(next);
-        setTaskClaims(nextTaskClaims);
-        if (result.changed) {
-          const status = await syncSharedProjectBackup(selectedProjectId);
-          setSharedStatus(status);
-          setProjects(await listProjects());
+      if (!active || document.visibilityState !== 'visible' || inboxLoadInFlight.current) return;
+      inboxLoadInFlight.current = true;
+      try {
+        const result = sharedStatus.inboxConnected
+          ? await importSharedProjectUpdates(selectedProjectId)
+          : { imported: 0, pending: 0, changed: false };
+        const next = await listProjectUpdateProposals(selectedProjectId);
+        const nextTaskClaims = await listProjectTaskClaims(selectedProjectId);
+        if (active) {
+          setProposals(next);
+          setTaskClaims(nextTaskClaims);
+          if (result.changed) {
+            const status = await syncSharedProjectBackup(selectedProjectId);
+            setSharedStatus(status);
+            setProjects(await listProjects());
+          }
         }
+      } finally {
+        inboxLoadInFlight.current = false;
       }
     };
     void load().catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
     const timer = sharedStatus.inboxConnected ? window.setInterval(() => { void load().catch(() => {}); }, 2000) : undefined;
-    return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
+    const handleVisibilityChange = () => { if (document.visibilityState === 'visible') void load().catch(() => {}); };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [selectedProjectId, sharedStatus.inboxConnected, projectReload, t.projectStorageError]);
 
   const hasReviewingProposal = proposals.some(proposal => proposal.status === 'reviewing');

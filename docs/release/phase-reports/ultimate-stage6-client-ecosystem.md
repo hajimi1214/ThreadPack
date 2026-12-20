@@ -325,6 +325,13 @@ The preflight UI is included in the current-source Windows package rebuilt from 
 
 The follow-up candidate 08410e3 additionally rejects structurally incomplete update/task envelopes during the count-only preview. Its current-source Portable and directory Bundle smokes pass, with the Bundle ZIP verified against all 80 manifest payload hashes. This remains local intake and packaging evidence, not real WorkBuddy account or permission verification.
 
+### Visible, single-flight update-inbox polling — 2026-12-21
+
+The connected local update inbox now polls only while the project library is visible and skips a tick when an earlier import/read/snapshot operation is still running. A visibility restoration triggers an immediate catch-up read. This prevents hidden windows from continuing file work and prevents overlapping imports from racing the same inbox cursor; explicit user checks and the existing fail-closed import validation remain unchanged.
+
+- TypeScript and production Web build pass after the change. The existing independent MCP refresh browser regression was attempted on the current source but stopped before the flow at the known Windows registry fixture boundary: the D-drive ancestor chain was rejected by the production ACL policy (`ancestorWriteRules=5`). It is not counted as a product pass or a code failure; no ACL gate was weakened.
+- Real WorkBuddy/Codex file production, account identity and external continuation remain unverified.
+
 ### Drop stale packaged-client probe receipts — 2026-12-21
 
 The desktop-only read-only MCP guide now discards a delayed probe result if its backup path, project, launch mode or generated launch configuration changes before the response returns. A late result can no longer repopulate the status badge for settings that were not probed. The change remains within the unauthenticated read-only packaged probe; enabling a token, candidate updates or task coordination still disables that probe.
