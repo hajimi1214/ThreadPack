@@ -526,10 +526,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       let unsupported = 0;
       for (const line of lines) {
         try {
-          const record = JSON.parse(line) as { type?: unknown; version?: unknown } | null;
+          const record = JSON.parse(line) as { type?: unknown; version?: unknown; proposal?: unknown; event?: unknown } | null;
           if (!record || typeof record !== 'object' || record.version !== 1) { unsupported++; continue; }
-          if (record.type === 'threadpack_update') updates++;
-          else if (record.type === 'threadpack_task_claim') taskClaims++;
+          if (record.type === 'threadpack_update' && record.proposal && typeof record.proposal === 'object') updates++;
+          else if (record.type === 'threadpack_task_claim' && record.event && typeof record.event === 'object') taskClaims++;
           else unsupported++;
         } catch { unsupported++; }
       }

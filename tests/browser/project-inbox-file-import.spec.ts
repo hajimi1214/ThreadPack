@@ -20,6 +20,10 @@ test('candidate inbox preview blocks empty and malformed files without importing
   await expect(preview).toContainText('1 records');
   await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
   await expect(library.locator('.project-update-item')).toHaveCount(0);
+  await input.setInputFiles({ name: 'missing-payload-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(JSON.stringify({ type: 'threadpack_update', version: 1 })) });
+  preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toContainText('1 unsupported');
+  await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
 });
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
