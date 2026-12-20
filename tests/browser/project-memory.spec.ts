@@ -1720,6 +1720,49 @@ test.describe('local calendar dates for memory expiry', () => {
     await reminder.getByRole('button', { name: 'Review or extend: Temporary network rule' }).click();
     await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-23');
   });
+
+  test('renewing an authenticated expiring fact uses the signed replacement lifecycle', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.clock.install({ time: new Date('2026-12-18T07:30:00.000Z') });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await setupLocalProjectTrust(page, dialog);
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary network rule');
+    await form.locator('textarea').nth(0).fill('This temporary network rule is valid through the next week.');
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill('2026-12-23');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+    const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'This temporary network rule is valid through the next week.' });
+    await expect(original).toBeVisible();
+    const originalSnapshot = await readProjectMemorySnapshot(page, projectId!);
+    const originalFact = originalSnapshot.facts.find(fact => fact.statement === 'This temporary network rule is valid through the next week.') as
+      { id: string } | undefined;
+    expect(originalFact?.id).toBeTruthy();
+    const reminder = dialog.locator('.memory-expiration-reminder');
+    await reminder.getByRole('button', { name: 'Review or extend: Temporary network rule' }).click();
+    await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-23');
+    await form.locator('select').nth(1).selectOption('user');
+    await form.getByRole('textbox', { name: 'Decision reason', exact: true }).fill('The policy review extends the current network rule.');
+    await form.locator('input[type="date"]').fill('2026-12-30');
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+    await expect(dialog.locator('.memory-fact.superseded').filter({ hasText: 'This temporary network rule is valid through the next week.' })).toBeVisible();
+    const renewed = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'This temporary network rule is valid through the next week.' });
+    await expect(renewed).toBeVisible();
+    const renewedSnapshot = await readProjectMemorySnapshot(page, projectId!);
+    const renewedFact = renewedSnapshot.facts.find(fact => fact.id !== originalFact?.id && fact.statement === 'This temporary network rule is valid through the next week.') as
+      { status?: string; supersedes?: string; expiresAt?: number; confirmationTrust?: string } | undefined;
+    expect(renewedFact?.status).toBe('confirmed');
+    expect(renewedFact?.supersedes).toBe(originalFact?.id);
+    expect(renewedFact?.confirmationTrust).toBe('authenticated');
+    expect(new Date(renewedFact?.expiresAt ?? 0).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles' })).toBe('12/30/2026');
+  });
 });
 
 test('expired facts leave current context while preserving signed history after reload', async ({ page }) => {
