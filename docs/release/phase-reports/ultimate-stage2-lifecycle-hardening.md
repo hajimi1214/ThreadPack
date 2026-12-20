@@ -115,6 +115,14 @@ The non-blocking duplicate-review hint now normalizes conservative English word 
 - Memory lifecycle unit coverage passes **10/10**, including plural/gerund topic normalization, a similar-topic paraphrase, and an unrelated-topic negative case.
 - Stage 2 remains **CONDITIONAL PASS**; semantic equivalence, real-world identity and broader platform acceptance remain outside this local rule.
 
+### AI proposal similarity review handoff — 2026-12-20
+
+AI-extracted memory proposals now show the same bounded, non-blocking similarity signal as the manual memory form when a saved project fact has similar wording or a related normalized topic. The proposal remains 'proposed' and unconfirmed. The user can open the saved fact from the proposal card, compare its status, evidence and history, and then independently confirm, reject, or leave the AI proposal unchanged.
+
+- Chromium regression passes **1/1**: synthetic AI extraction creates a proposal, the proposal displays the saved similar fact, the review action focuses the historical fact, and the AI proposal remains explicitly unconfirmed.
+- The endpoint fixture is synthetic and the API credential is held only in memory; this does not establish external AI identity or semantic equivalence.
+- Stage 2 remains **CONDITIONAL PASS**.
+
 ### Terminal-punctuation duplicate normalization — 2026-12-19
 
 The exact normalized duplicate guard now ignores sentence-final full stop, question and exclamation marks, ellipsis, and their common CJK/Arabic equivalents. It continues to preserve internal punctuation and does not infer semantic paraphrases.

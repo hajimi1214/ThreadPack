@@ -832,6 +832,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
     <div className="memory-fact-list" ref={memoryFactListRef}>{projectedFacts.map(fact => {
+      const similarAIClaims = fact.origin === 'ai' && fact.status === 'proposed'
+        ? findPotentialDuplicateMemoryClaims(fact.statement, fact.category, fact.taskState ?? 'unclear', facts, fact.topic)
+          .filter(candidate => candidate.fact.id !== fact.id)
+        : [];
       const linkedConflictFacts = fact.conflictsWith
         .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
@@ -843,6 +847,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked' || fact.confirmationTrust === 'invalid') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
       <strong>{fact.topic}</strong><p>{fact.statement}</p>
+      {similarAIClaims.length > 0 && <aside className="memory-unverified-note memory-ai-similar-claims" role="note">
+        <ShieldAlert size={13} /><div><p>{t.memoryAISimilarClaimsHint}</p><ul>{similarAIClaims.map(({ fact: similar }) => <li key={similar.id}>
+          <strong>{memoryCategoryLabel(similar.category, t)} · {similar.topic} · {memoryStatusLabel(similar.status, t)}</strong> · {similar.statement.slice(0, 240)}{similar.statement.length > 240 ? '…' : ''}
+          <button type="button" className="text-button" onClick={() => reviewSimilarMemoryFact(similar.id)}>{t.memoryReviewSimilarClaim}</button>
+        </li>)}</ul></div>
+      </aside>}
       {statusHistory.length > 1 && <details className="memory-status-history">
         <summary>{t.memoryStatusHistory.replace('{count}', String(statusHistory.length))}</summary>
         <p>{t.memoryStatusHistoryHint}</p>

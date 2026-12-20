@@ -1295,6 +1295,55 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
 });
 
+test('AI memory proposals surface similar saved claims for comparison before confirmation', async ({ page }) => {
+  await page.goto('/');
+  const evidenceText = 'Browser sessions should be retained after the application closes.';
+  await importConversation(page, 'ai-similar-memory.json', evidenceText);
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  const savedStatement = 'Browser sessions persist after the application closes.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Session retention');
+  await form.locator('textarea').nth(0).fill(savedStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const savedFact = dialog.locator('.memory-fact.needs-review').filter({ hasText: savedStatement });
+  await expect(savedFact).toBeVisible();
+
+  await page.route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      evidenceMessages: { sessionId: string; version: number; messageId: string }[];
+    };
+    const source = payload.evidenceMessages[0]!;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+      category: 'constraint', topic: 'Retaining browser sessions', statement: 'Sessions survive quitting the application.',
+      evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: evidenceText }],
+    }] }) } }] } });
+  });
+
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-ai-similarity-secret');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+
+  const proposal = dialog.locator('.memory-fact.proposed').filter({ hasText: 'Sessions survive quitting the application.' });
+  const warning = proposal.locator('.memory-ai-similar-claims');
+  await expect(warning).toContainText('resembles saved project memory');
+  await expect(warning).toContainText(savedStatement);
+  await warning.getByRole('button', { name: 'Review this saved fact', exact: true }).click();
+  await expect(savedFact).toHaveClass(/memory-fact-focused/);
+  await expect(dialog.locator('.memory-fact.proposed').filter({ hasText: 'Sessions survive quitting the application.' })).toContainText('AI proposal · not confirmed');
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: 'Sessions survive quitting the application.' })).toHaveCount(0);
+});
+
 test('active user facts with terminal punctuation variants merge instead of conflicting', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);

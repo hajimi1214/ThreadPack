@@ -176,6 +176,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupStepApply: '生成した設定を選択したクライアントの MCP 設定にコピーして保存し、クライアントを再起動します。設定ファイルとトークンを保護してください。',
   mcpSetupStepCheck: '同じオプションで threadpack mcp --check を実行します。これはローカル設定を確認するもので、クライアントの接続やツール呼び出しを証明しません。',
   mcpSetupLaunchMode: 'MCP の起動方法', mcpSetupLaunchCli: 'CLI · threadpack mcp', mcpSetupLaunchDesktop: 'インストール済み ThreadPack デスクトップアプリ', mcpSetupLaunchUnavailable: 'デスクトップ MCP の起動設定を利用できません。CLI モードを使用してください。',
+  memoryAISimilarClaimsHint: 'この AI 提案は保存済みのプロジェクト記憶と似た表現です。判断する前に記録を比較してください。この表現ヒントは同じ意味かどうかを判定しません。',
   mcpSetupClient: 'クライアント形式', mcpSetupWorkBuddySafetyWarning: 'ThreadPack の権限は自身の MCP ツールにのみ適用されます。WorkBuddy 内蔵のファイル/ワークスペース機能を制限したり、外部アカウントを確認したりはできません。接続前に WorkBuddy のファイル/ワークスペース権限を対象プロジェクトに限定し、広範囲またはドライブ全体へのアクセスを無効にしてください。候補提出が必要になるまでは ThreadPack を読み取り専用にし、候補は ThreadPack 内で個別に確認してから承認してください。',
   mcpSetupCommand: 'ThreadPack CLI コマンド', mcpSetupDesktopCommand: 'インストール済みデスクトップ実行ファイル', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',

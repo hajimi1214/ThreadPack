@@ -174,6 +174,7 @@ const en = {
   mcpSetupStepApply: 'Copy the snippet into the selected client’s MCP configuration, save it, and restart that client. Protect the configuration and any token.',
   mcpSetupStepCheck: 'Run threadpack mcp --check with the same options. This checks the local setup but does not prove the client connected or called a tool.',
   mcpSetupLaunchMode: 'MCP launch mode', mcpSetupLaunchCli: 'CLI · threadpack mcp', mcpSetupLaunchDesktop: 'Installed ThreadPack desktop app', mcpSetupLaunchUnavailable: 'The desktop MCP launch configuration is unavailable. Use the CLI mode.',
+  memoryAISimilarClaimsHint: 'This AI suggestion resembles saved project memory. Compare the records before deciding; this wording hint does not determine whether they mean the same thing.',
   mcpSetupClient: 'Client format', mcpSetupWorkBuddySafetyWarning: 'ThreadPack permissions apply only to its own MCP tools. They do not restrict WorkBuddy’s built-in file or workspace tools or verify its account identity. Before connecting, limit WorkBuddy filesystem/workspace access to the intended project and disable broad or full-drive access. Keep ThreadPack read-only until candidate submissions are needed; review every candidate in ThreadPack before accepting it.',
   mcpSetupCommand: 'ThreadPack CLI command', mcpSetupDesktopCommand: 'Installed desktop executable', mcpSetupBackup: 'Full shared backup path',
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
