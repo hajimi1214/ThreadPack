@@ -11,6 +11,7 @@ import {
 } from './store';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
+import { MAX_SHARED_PROJECT_BACKUP_BYTES } from './limits';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import McpClientManager from './McpClientManager';
@@ -19,6 +20,7 @@ import { getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents }
 import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
+interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
@@ -83,6 +85,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
   const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
+  const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [projectTrustSummary, setProjectTrustSummary] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
   const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
@@ -100,6 +103,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const candidateInboxInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
@@ -509,14 +513,41 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  function importCandidateInboxFile(file: File | null) {
+  function previewCandidateInboxFile(file: File | null) {
     if (!selectedProject || !file) return;
     const projectId = selectedProject.id;
+    setCandidateInboxPreview(null);
+    void run('inbox-file-preview', async () => {
+      if (file.size > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error(t.projectUpdateInboxFileTooLarge);
+      const text = await file.text();
+      const lines = text.split(/\r?\n/u).filter(line => line.trim().length > 0);
+      let updates = 0;
+      let taskClaims = 0;
+      let unsupported = 0;
+      for (const line of lines) {
+        try {
+          const record = JSON.parse(line) as { type?: unknown; version?: unknown } | null;
+          if (!record || typeof record !== 'object' || record.version !== 1) { unsupported++; continue; }
+          if (record.type === 'threadpack_update') updates++;
+          else if (record.type === 'threadpack_task_claim') taskClaims++;
+          else unsupported++;
+        } catch { unsupported++; }
+      }
+      setCandidateInboxPreview({ file, projectId, fileName: file.name, records: lines.length, updates, taskClaims, unsupported });
+    });
+  }
+
+  function importPreviewedCandidateFile() {
+    if (!selectedProject || !candidateInboxPreview || candidateInboxPreview.projectId !== selectedProject.id
+      || candidateInboxPreview.unsupported || candidateInboxPreview.updates + candidateInboxPreview.taskClaims === 0) return;
+    const projectId = selectedProject.id;
+    const file = candidateInboxPreview.file;
     void run('inbox-file-import', async () => {
       const result = await importSharedProjectUpdatesFile(projectId, file);
       setProposals(await listProjectUpdateProposals(projectId));
       setTaskClaims(await listProjectTaskClaims(projectId));
       await refreshProjectMetadata(projectId);
+      setCandidateInboxPreview(null);
       if (result.imported) notify(t.projectUpdateFileImported.replace('{count}', new Intl.NumberFormat(lang).format(result.imported)));
       else notify(t.projectUpdateNoNewUpdates);
     });
@@ -915,8 +946,21 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <RefreshCw size={13} />{sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxReconnect : t.projectUpdateCheck}
           </button>}
           <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
-          <input ref={candidateInboxInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson" aria-label={t.projectUpdateImportFileInput} disabled={!!busy} onChange={event => { importCandidateInboxFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+          <input ref={candidateInboxInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson" aria-label={t.projectUpdateImportFileInput} disabled={!!busy} onChange={event => { previewCandidateInboxFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
           <button className="button secondary small" disabled={!!busy || !selectedProject} onClick={() => candidateInboxInput.current?.click()}><Upload size={13} />{t.projectUpdateImportFile}</button>
+          {candidateInboxPreview?.projectId === selectedProject.id && <div className="project-update-list project-update-inbox-preview">
+            <h4>{t.projectUpdatePreviewTitle}</h4>
+            <small>{candidateInboxPreview.fileName}</small>
+            <p role="status">{t.projectUpdatePreviewSummary
+              .replace('{records}', new Intl.NumberFormat(lang).format(candidateInboxPreview.records))
+              .replace('{updates}', new Intl.NumberFormat(lang).format(candidateInboxPreview.updates))
+              .replace('{claims}', new Intl.NumberFormat(lang).format(candidateInboxPreview.taskClaims))
+              .replace('{unsupported}', new Intl.NumberFormat(lang).format(candidateInboxPreview.unsupported))}</p>
+            <p>{t.projectUpdatePreviewNote}</p>
+            <button className="button secondary small" disabled={!!busy || candidateInboxPreview.unsupported > 0
+              || candidateInboxPreview.updates + candidateInboxPreview.taskClaims === 0} onClick={importPreviewedCandidateFile}>{t.projectUpdateImportPreview}</button>
+            <button className="text-button" disabled={!!busy} onClick={() => setCandidateInboxPreview(null)}>{t.cancel}</button>
+          </div>}
         </div>
         <McpSetupGuide projectId={selectedProject.id} t={t} />
         <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />

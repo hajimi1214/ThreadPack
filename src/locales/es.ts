@@ -421,6 +421,11 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   snippetWrap: "Ajustar las líneas de código",
   projectSupportRuntimeEvents: 'Eventos recientes de la aplicación', projectSupportRuntimeEventsHint: 'Esta pestaña conserva hasta 100 eventos recientes con códigos fijos y marcas de tiempo. No registra textos de error, datos del proyecto ni trazas.', projectSupportNoRuntimeEvents: 'No se han registrado eventos de la aplicación en esta pestaña.',
   thirdPartyNotices: "Licencias de código abierto",
+  projectUpdatePreviewTitle: "Vista previa del archivo de candidatos",
+  projectUpdatePreviewSummary: "{records} registros · {updates} actualizaciones candidatas · {claims} eventos de tarea · {unsupported} no compatibles",
+  projectUpdatePreviewNote: "La vista previa solo muestra recuentos. La importación vuelve a comprobar el proyecto, las huellas y las pruebas; las actualizaciones siguen pendientes de revisión.",
+  projectUpdateImportPreview: "Importar archivo previsualizado",
+  projectUpdateInboxFileTooLarge: "La bandeja supera el límite de 256 MiB.",
 
 };
 

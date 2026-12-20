@@ -311,6 +311,11 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   snippetWrap: "Wrap code lines",
   projectSupportRuntimeEvents: 'Recent application events', projectSupportRuntimeEventsHint: 'This tab keeps up to 100 recent event times and fixed event codes. Error text, project data and stack traces are not recorded.', projectSupportNoRuntimeEvents: 'No application events have been recorded in this tab.',
   thirdPartyNotices: "Open-source licenses",
+  projectUpdatePreviewTitle: "Candidate file preview",
+  projectUpdatePreviewSummary: "{records} records · {updates} candidate updates · {claims} task events · {unsupported} unsupported",
+  projectUpdatePreviewNote: "Preview shows counts only. Import rechecks project scope, fingerprints and evidence; candidate updates remain pending review.",
+  projectUpdateImportPreview: "Import previewed file",
+  projectUpdateInboxFileTooLarge: "The candidate inbox exceeds the 256 MiB limit.",
 
 } as const;
 export default en;

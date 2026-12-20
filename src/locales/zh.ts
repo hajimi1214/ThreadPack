@@ -310,6 +310,11 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   snippetWrap: "代码自动换行",
   projectSupportRuntimeEvents: '最近的应用事件', projectSupportRuntimeEventsHint: '当前标签页最多保留最近 100 条事件时间和固定事件代码，不记录错误文字、项目数据或堆栈。', projectSupportNoRuntimeEvents: '此标签页中尚未记录应用事件。',
   thirdPartyNotices: "开源许可证",
+  projectUpdatePreviewTitle: "候选文件预览",
+  projectUpdatePreviewSummary: "{records} 条记录 · {updates} 条候选更新 · {claims} 条任务事件 · {unsupported} 条不支持",
+  projectUpdatePreviewNote: "预览仅显示计数。导入时会再次校验项目范围、指纹和证据；候选只进入待审状态，不会自动接受。",
+  projectUpdateImportPreview: "导入预览文件",
+  projectUpdateInboxFileTooLarge: "候选收件箱超过 256 MiB 上限。",
 
 };
 export default zh;

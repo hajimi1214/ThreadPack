@@ -313,3 +313,10 @@ The installed Electron project setup guide now offers a local packaged-MCP check
 ### Latest exact Windows candidates — 2026-12-20
 
 Candidate 5113ee2 was rebuilt into a separate D-drive output: Setup, single-file Portable and directory Portable Bundle each passed their current-source UI/persistence boundaries; the Setup and directory bundle also passed packaged read-only MCP checks. The directory ZIP was extracted and all 80 manifest-listed payload hashes matched. Setup uninstall retained the isolated user-data sentinel. These are local packaged-server checks only and do not prove real WorkBuddy/Codex identity or cross-client model continuity.
+
+### Candidate inbox file preflight — 2026-12-20
+
+Selecting a WorkBuddy/MCP JSONL file now opens a count-only preview before importing. It shows the basename and counts of supported update records, task-claim events and unsupported/malformed lines, without rendering paths or record contents. Empty, unsupported or malformed files cannot be imported from the preview. A second explicit action invokes the existing strict import validation; imported updates remain pending and are never automatically accepted.
+
+- The focused Chromium tests pass **2/2**: empty and malformed JSONL remain unimported, and a valid synthetic WorkBuddy candidate is absent during preview, enters pending review only after explicit import, and still requires the existing separate user acceptance.
+- This improves file selection and intake clarity only. It does not verify that a real WorkBuddy client is configured to write the selected file, authenticate its account identity, or stay within ThreadPack's project boundary.

@@ -313,6 +313,11 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   snippetWrap: "コードを折り返す",
   projectSupportRuntimeEvents: '最近のアプリケーションイベント', projectSupportRuntimeEventsHint: 'このタブでは直近 100 件までの時刻と固定イベントコードを保持します。エラー文、プロジェクトデータ、スタックトレースは記録しません。', projectSupportNoRuntimeEvents: 'このタブではアプリケーションイベントは記録されていません。',
   thirdPartyNotices: "オープンソースライセンス",
+  projectUpdatePreviewTitle: "候補ファイルのプレビュー",
+  projectUpdatePreviewSummary: "{records} 件 · 候補更新 {updates} 件 · タスクイベント {claims} 件 · 未対応 {unsupported} 件",
+  projectUpdatePreviewNote: "プレビューには件数のみ表示されます。インポート時にプロジェクト範囲、指紋、証拠を再検証し、候補は確認待ちのまま保持します。",
+  projectUpdateImportPreview: "プレビューしたファイルをインポート",
+  projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。",
 
 };
 

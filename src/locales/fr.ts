@@ -421,6 +421,11 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   snippetWrap: "Activer le retour à la ligne",
   projectSupportRuntimeEvents: 'Événements récents de l’application', projectSupportRuntimeEventsHint: 'Cet onglet conserve jusqu’à 100 événements récents avec des codes fixes et leurs horodatages. Aucun texte d’erreur, donnée de projet ou trace de pile n’est enregistré.', projectSupportNoRuntimeEvents: 'Aucun événement de l’application n’a été enregistré dans cet onglet.',
   thirdPartyNotices: "Licences open source",
+  projectUpdatePreviewTitle: "Aperçu du fichier candidat",
+  projectUpdatePreviewSummary: "{records} enregistrements · {updates} mises à jour candidates · {claims} événements de tâche · {unsupported} non pris en charge",
+  projectUpdatePreviewNote: "L’aperçu affiche uniquement des nombres. L’importation revérifie le projet, les empreintes et les preuves ; les propositions restent à examiner.",
+  projectUpdateImportPreview: "Importer le fichier prévisualisé",
+  projectUpdateInboxFileTooLarge: "La boîte de réception dépasse la limite de 256 Mio.",
 
 };
 

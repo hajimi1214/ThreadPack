@@ -4,6 +4,24 @@ import { test, expect } from '@playwright/test';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 import { acceptProjectUpdate } from './helpers/project-update-review';
 
+test('candidate inbox preview blocks empty and malformed files without importing them', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Inbox preview project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  const input = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
+  await input.setInputFiles({ name: 'empty-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.alloc(0) });
+  let preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toContainText('0 records');
+  await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
+  await input.setInputFiles({ name: 'malformed-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from('{invalid json}') });
+  preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toContainText('1 records');
+  await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
+  await expect(library.locator('.project-update-item')).toHaveCount(0);
+});
+
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
   const marker = 'WORKBUDDY_INBOX_FILE_IMPORT_SOURCE_MARKER';
   await page.addInitScript(() => {
@@ -72,8 +90,14 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   const inboxLine = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
   const inboxInput = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
   await inboxInput.setInputFiles({ name: 'workbuddy-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(inboxLine) });
+  const preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText('workbuddy-candidate-inbox.jsonl');
+  await expect(preview).not.toContainText(proposal.statement);
 
   const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
+  await expect(candidate).toHaveCount(0);
+  await preview.getByRole('button', { name: 'Import previewed file', exact: true }).click();
   await expect(candidate).toContainText(proposal.statement);
   await expect(candidate).toContainText('WorkBuddy');
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: proposal.statement })).toHaveCount(0);
@@ -110,6 +134,7 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     fingerprint: digest(JSON.stringify(rejectedProposal)), proposal: rejectedProposal,
   });
   await inboxInput.setInputFiles({ name: 'rejected-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(rejectedInboxLine) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
   const rejectedCandidate = library.locator('.project-update-item').filter({ hasText: rejectedProposal.statement });
   await expect(rejectedCandidate).toContainText(rejectedProposal.statement);
   const rejectionReason = 'This claim conflicts with the release approval policy.';
@@ -221,6 +246,7 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     fingerprint: digest(JSON.stringify(recoveryProposal)), proposal: recoveryProposal,
   });
   await inboxInput.setInputFiles({ name: 'recoverable-review-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(recoveryInboxLine) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
   const recoveryCandidate = library.locator('.project-update-item').filter({ hasText: recoveryProposal.statement });
   await expect(recoveryCandidate).toContainText(recoveryProposal.statement);
   await page.evaluate(() => {
@@ -265,6 +291,7 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
     fingerprint: digest(JSON.stringify(forgedProposal)), proposal: forgedProposal,
   });
   await inboxInput.setInputFiles({ name: 'forged-project-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(forgedInboxLine) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
   await expect(library.getByRole('alert')).toContainText('candidate failed validation');
   await expect(library.locator('.project-update-item').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
