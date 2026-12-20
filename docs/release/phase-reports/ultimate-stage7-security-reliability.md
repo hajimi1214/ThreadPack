@@ -259,3 +259,12 @@ Implementation added after `cac8e4d` on `release-candidate/third-round-stage5-ba
 Regression coverage now includes POSIX writable ancestors, sticky temporary ancestors, canonicalized directory aliases, root-run foreign-owner directories, Windows read-only ancestor grants, write-only/create-file grants, and modify grants. `npm run check` passes on the current Windows checkout. A read-only PowerShell evaluation of the Windows directory ACL rule reports a private user-owned profile directory as secure. The targeted `tests/mcp.test.ts` run on this workstation is **NOT VERIFIED** (11 passed, 14 failed, 2 skipped): registry setup under the existing D: temp hierarchy is correctly rejected because `D:\` grants `Authenticated Users` Modify, so the Windows ACL regression did not reach its fixture assertions. The security check was not weakened to bypass that inherited ACL. A CI runner with a protected temporary path or an isolated POSIX run is still needed to validate these regressions end to end.
 
 The checks reduce exposure to untrusted ancestor replacement but do not bind all Node filesystem operations to a directory handle; a privileged or same-user actor able to swap and restore ancestors during an operation remains outside the proven guarantee. The real WorkBuddy configuration ACL and Stage 6 local-file P1 remain open. Stage 7 remains **IN PROGRESS**.
+
+## POSIX ancestor regression execution — 2026-12-20
+
+The focused POSIX registry tests were run from the same D-drive candidate source in Ubuntu WSL, using an isolated Node.js 22.16.0 Linux runtime checked against the official Node SHA-256 manifest. Linux esbuild dependencies and compiled test output stayed in a separate D-drive verification directory; permission fixtures used `/tmp`.
+
+This follow-up satisfies the prior pending POSIX run only; the protected Windows ancestor-ACL runtime remains unverified.
+
+- POSIX registry suite passes **3/3**: group/other parent access is rejected; writable ancestors are rejected while sticky temporary ancestors remain accepted; canonical path aliases are normalized and foreign-owned private parents are rejected.
+- This verifies the Linux/POSIX implementation on the tested Ubuntu WSL filesystem only. Windows ancestor ACL integration, other POSIX filesystem ACL projections, full Node/MCP suite and same-user process isolation remain NOT VERIFIED.
