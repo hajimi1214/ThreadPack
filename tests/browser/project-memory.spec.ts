@@ -2574,6 +2574,9 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   expect(after.trustSequence).toBe(before.trustSequence + 1);
   expect(after.events.map(event => event.eventType)).toEqual(['claim.confirmed', 'claim.confirmation-revoked']);
 
+  await page.reload();
+  dialog = await openProjectMemory(page);
+  await dialog.locator('.project-list-item[data-project-id="' + projectId + '"]').click();
   await expect(dialog.locator('.memory-replacement-recovery')).toContainText('Replacement confirmation was interrupted.');
   const reviewCandidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
   await expect(reviewCandidate).toBeVisible();

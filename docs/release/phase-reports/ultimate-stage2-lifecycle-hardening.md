@@ -108,11 +108,11 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
-### Interrupted replacement confirmation retains decision rationale — 2026-12-20
+### Interrupted replacement confirmation resumes after reload — 2026-12-20
 
-When the signed supersession succeeds but the replacement confirmation transaction aborts, the explicit recovery action now carries the user's bounded decision note into the replacement confirmation. The note remains attached to both the supersession history and the final signed confirmation instead of disappearing during same-session recovery.
+When the signed supersession succeeds but the replacement confirmation transaction aborts, the recovery card is rediscovered after reopening the project from its verified supersession link. Its explicit confirmation carries the user's bounded decision note into the replacement confirmation, preserving the reason in both the supersession history and final signed event across a UI reload.
 
-- Focused Chromium fault-injection recovery regression passes **1/1**, checking the replacement status-history note and matching signed confirmation event after retry.
+- Focused Chromium fault-injection recovery regression passes **1/1**, checking reload recovery, the replacement status-history note and matching signed confirmation event after retry.
 - Windows `npm run check` and `npm run build:web` pass for the current source.
 - Full suites, other browsers and process/power-loss recovery remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 

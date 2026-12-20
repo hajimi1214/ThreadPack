@@ -2155,7 +2155,6 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
   const trust = await getProjectTrustSummary(projectId);
   if (!trust.state) throw new Error('Set up a local trust identity before confirming project facts.');
   const revision = (fact.revision ?? 1) + (transitionToConfirmed ? 1 : 0);
-  const confirmationDecisionNote = decisionNote ?? (transitionToConfirmed ? undefined : fact.statusHistory?.at(-1)?.decisionNote);
   let supersededFact: ProjectMemoryFact | undefined;
   if (fact.supersedes) {
     supersededFact = await withTransaction(['memory'], 'readonly', transaction =>
@@ -2165,6 +2164,9 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
       throw new Error('The prior fact’s signed supersession no longer links to this replacement. Reopen and review the saved fact.');
     }
   }
+  const confirmationDecisionNote = decisionNote ?? (transitionToConfirmed
+    ? supersededFact?.statusHistory?.at(-1)?.decisionNote
+    : fact.statusHistory?.at(-1)?.decisionNote);
   const candidate = { ...fact, status: 'confirmed' as const, revision,
     confirmationProjectId: trust.state.sourceProjectId ?? fact.projectId, confirmationVersion };
   const material = await factConfirmationMaterial(candidate);

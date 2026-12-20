@@ -152,6 +152,20 @@ function localDateEndTimestamp(dateValue: string): number {
   return nextDay.getTime() - 1;
 }
 
+function recoverableReplacement(facts: readonly ProjectMemoryFact[]) {
+  const previousById = new Map(facts.map(fact => [fact.id, fact]));
+  for (const candidate of facts) {
+    if (candidate.status !== 'needs-review' || !candidate.supersedes) continue;
+    const previous = previousById.get(candidate.supersedes);
+    const transition = previous?.statusHistory?.at(-1);
+    if (previous?.status === 'superseded' && previous.supersededBy === candidate.id
+      && previous.lifecycleTrust === 'authenticated' && transition?.status === 'superseded') {
+      return { factId: candidate.id, decisionNote: transition.decisionNote ?? '' };
+    }
+  }
+  return undefined;
+}
+
 export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const statusHistoryDateFormatter = useMemo(() =>
@@ -278,6 +292,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       setFacts(nextFacts);
       setSessionStates(nextSessions);
       setTrust(nextTrust);
+      const recovery = recoverableReplacement(nextFacts);
+      setReplacementRecoveryFactId(recovery?.factId ?? '');
+      setReplacementRecoveryDecisionNote(recovery?.decisionNote ?? '');
     } catch (value) {
       if (readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
     } finally {
@@ -430,6 +447,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       .then(([nextFacts, nextSessions, nextTrust]) => {
         if (active && readSequence === memoryReadSequence.current) {
           setFacts(nextFacts); setSessionStates(nextSessions); setTrust(nextTrust); setError('');
+          const recovery = recoverableReplacement(nextFacts);
+          setReplacementRecoveryFactId(recovery?.factId ?? '');
+          setReplacementRecoveryDecisionNote(recovery?.decisionNote ?? '');
         }
       }).catch(value => {
         if (active && readSequence === memoryReadSequence.current) setError(`${t.memoryLoadFailed} (${source}) · ${diagnosticMessage(value, 'Unknown storage error')}`);
