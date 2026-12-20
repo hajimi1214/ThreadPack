@@ -173,6 +173,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [confirmationDecisionNote, setConfirmationDecisionNote] = useState('');
   const [replacementDecisionNote, setReplacementDecisionNote] = useState('');
   const [replacementRecoveryFactId, setReplacementRecoveryFactId] = useState('');
+  const [replacementRecoveryDecisionNote, setReplacementRecoveryDecisionNote] = useState('');
   const [rejectDecisionNote, setRejectDecisionNote] = useState('');
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [reviewDecisionNote, setReviewDecisionNote] = useState('');
@@ -514,6 +515,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     } catch (value) {
       if (value instanceof ProjectMemoryReplacementConfirmationError) {
         setReplacementRecoveryFactId(value.factId);
+        setReplacementRecoveryDecisionNote(replacementDecisionNote);
         resetFactForm();
         if (!await reloadReplacementState(value.factId)) return;
       }
@@ -538,7 +540,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setWorking(fact.id); setError('');
     try {
       await updateProjectMemoryStatus(project.id, fact.id, status, decisionNote);
-      if (replacementRecoveryFactId === fact.id) setReplacementRecoveryFactId('');
+      if (replacementRecoveryFactId === fact.id) {
+        setReplacementRecoveryFactId('');
+        setReplacementRecoveryDecisionNote('');
+      }
       setGenerated(null);
       await refreshMemory();
       await onChanged();
@@ -553,7 +558,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (!replacementRecoveryFactId || working) return;
     const replacement = facts.find(fact => fact.id === replacementRecoveryFactId);
     if (!replacement) { setError(t.memoryLoadFailed); return; }
-    await reviewFact(replacement, 'confirmed');
+    await reviewFact(replacement, 'confirmed', replacementRecoveryDecisionNote || undefined);
   }
 
   async function reviewEvidenceRelation(fact: ProjectMemoryFact, evidenceId: string, relation: EvidenceRelation) {

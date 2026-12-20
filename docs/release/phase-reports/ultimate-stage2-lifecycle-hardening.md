@@ -108,6 +108,14 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Interrupted replacement confirmation retains decision rationale — 2026-12-20
+
+When the signed supersession succeeds but the replacement confirmation transaction aborts, the explicit recovery action now carries the user's bounded decision note into the replacement confirmation. The note remains attached to both the supersession history and the final signed confirmation instead of disappearing during same-session recovery.
+
+- Focused Chromium fault-injection recovery regression passes **1/1**, checking the replacement status-history note and matching signed confirmation event after retry.
+- Windows `npm run check` and `npm run build:web` pass for the current source.
+- Full suites, other browsers and process/power-loss recovery remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
 ### Topic-normalized similarity review signal — 2026-12-20
 
 The non-blocking duplicate-review hint now normalizes conservative English word forms (plural, past-tense and gerund endings) to one bounded token per word and compares a short topic with the same lexical-overlap threshold. This catches a topic rewrite such as “Session retention” versus “Retaining browser sessions” when the statement also shares strong wording, without inflating term counts; unrelated topics remain unlisted. The signal is explicitly advisory: it does not classify semantic equivalence, mutate lifecycle status, create a conflict, or prevent the user from saving a review candidate.

@@ -2545,6 +2545,7 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   await setupLocalProjectTrust(page, dialog);
   const originalStatement = 'The service stays on the internal network.';
   const replacementStatement = 'The service stays on the isolated internal network.';
+  const replacementDecisionNote = 'The network policy was formally updated.';
   const original = await addConfirmedUserFact(dialog, 'Network boundary', originalStatement);
   const before = await readProjectMemorySnapshot(page, projectId!);
 
@@ -2552,6 +2553,7 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   const form = dialog.locator('.memory-form');
   await form.locator('select').nth(1).selectOption('user');
   await form.locator('textarea').nth(0).fill(replacementStatement);
+  await form.getByRole('textbox', { name: 'Decision reason', exact: true }).fill(replacementDecisionNote);
   await abortNextLifecycleTransaction(page, 'confirmation-event');
   await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
   await expect(dialog.locator('.memory-replacement-recovery')).toBeVisible();
@@ -2581,11 +2583,15 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
 
   after = await readProjectMemorySnapshot(page, projectId!);
   const confirmedReplacement = after.facts.find(item => item.statement === replacementStatement) as
-    { status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+    { status?: string; supersedes?: string; confirmationTrust?: string; confirmationEventId?: string; statusHistory?: { status: string; decisionNote?: string; trustEventId?: string }[] } | undefined;
   expect(confirmedReplacement?.status).toBe('confirmed');
   expect(confirmedReplacement?.supersedes).toBe(oldFact?.id);
   expect(confirmedReplacement?.confirmationTrust).toBe('authenticated');
   expect(confirmedReplacement?.confirmationEventId).toBeTruthy();
+  const confirmationHistory = confirmedReplacement?.statusHistory?.find(change => change.status === 'confirmed');
+  expect(confirmationHistory?.decisionNote).toBe(replacementDecisionNote);
+  const confirmationEvent = after.events.find(event => event.id === confirmationHistory?.trustEventId);
+  expect(confirmationEvent?.details?.decisionNote).toBe(replacementDecisionNote);
   expect(after.trustSequence).toBe(before.trustSequence + 2);
   expect(after.events.map(event => event.eventType)).toEqual([
     'claim.confirmed', 'claim.confirmation-revoked', 'claim.confirmed',
