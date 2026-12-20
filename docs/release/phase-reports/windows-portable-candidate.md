@@ -257,7 +257,7 @@ The D-drive `windows-delivery-check-desktop-mcp-probe-final-setup` Setup executa
 - The desktop/security/probe suite passes **12/12** and the packaging-contract suite passes **12/12**. The probe only verifies ThreadPack's local server and selected backup; it does not prove real WorkBuddy/Codex client identity, configuration loading or model tool calls.
 - The package is unsigned. Clean-machine install and upgrade behavior, real external-client continuation and owner-authorized distribution remain open.
 
-## Remaining acceptance
+## Current-source package delivery
 
 ### 2026-12-20 exact packages rebuilt from candidate 5113ee2
 
@@ -267,5 +267,8 @@ The committed candidate snapshot 5113ee244291a0c546060a5c794ec62b43d72b8b was re
 - Single-file Portable: 113,416,600 bytes; SHA-256 6e25d878854b3398a39d61e55d16dd864818bfb872ada8f74dca94dd2e5948aa.
 - Directory Portable Bundle ZIP: 164,862,408 bytes; SHA-256 bde5bd3f99c00846b2ddd7ec6ccb6bec5f948ad4c226f97a362c659a92d40f6e. The bundle manifest has 80 payload hashes (81 ZIP entries including the manifest); every ZIP payload and the embedded manifest were compared after extraction.
 - The output directory contains SHA256SUMS.txt for those three files (manifest SHA-256 0ffda1bbfd13954bc8db99a674c3fdb622fed9cd91a0c21aa0744da3183d96a5). This is local-host evidence only; signatures, clean-machine and upgrade checks, real external-client identity/continuation and owner-authorized release remain open.
+
+
+## Remaining acceptance
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.

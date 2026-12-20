@@ -2580,6 +2580,12 @@ test('an aborted replacement confirmation resumes from a signed supersession rev
   await expect(dialog.locator('.memory-replacement-recovery')).toContainText('Replacement confirmation was interrupted.');
   const reviewCandidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
   await expect(reviewCandidate).toBeVisible();
+  await abortNextLifecycleTransaction(page, 'confirmation-event');
+  await dialog.locator('.memory-replacement-recovery').getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.locator('.memory-replacement-recovery')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('confirmation-event');
   await dialog.locator('.memory-replacement-recovery').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(dialog.locator('.memory-fact.confirmed')).toHaveCount(1);
   await expect(dialog.locator('.memory-fact.superseded')).toContainText('Confirmation was revoked');

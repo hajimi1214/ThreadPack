@@ -104,15 +104,15 @@ An update candidate now remains visible as “review started” when its decisio
 
 - Focused Chromium regression: **1/1 passed**. It injects aborts into both the accepted-status transaction and the first recovery transaction, verifies the candidate remains visible, advances the stored review timestamp past the stale threshold, then verifies automatic recovery to accepted with exactly one confirmed fact.
 - Windows `npm run check` passed, and the Playwright web server built the current Web bundle for the E2E.
-- This closes the MCP update-review recovery case only. The follow-up below closes memory-fact replacement confirmation recovery across UI reload. Shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
+- This closes the MCP update-review recovery case only. The follow-up below covers memory-fact replacement confirmation recovery across UI reload and a second transaction abort during the user retry. Shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
 
 Stage 2 remains **CONDITIONAL PASS**.
 
-### Interrupted replacement confirmation resumes after reload — 2026-12-20
+### Interrupted replacement confirmation survives retry abort and reload — 2026-12-20
 
-When the signed supersession succeeds but the replacement confirmation transaction aborts, the recovery card is rediscovered after reopening the project from its verified supersession link. Its explicit confirmation carries the user's bounded decision note into the replacement confirmation, preserving the reason in both the supersession history and final signed event across a UI reload.
+When the signed supersession succeeds but the replacement confirmation transaction aborts, the recovery card is rediscovered after reopening the project from its verified supersession link. If the first explicit retry also aborts, the card remains available for another user action; it does not auto-confirm. A subsequent explicit confirmation carries the bounded decision note into the signed replacement confirmation, preserving the reason across reload and double failure.
 
-- Focused Chromium fault-injection recovery regression passes **1/1**, checking reload recovery, the replacement status-history note and matching signed confirmation event after retry.
+- Focused Chromium fault-injection recovery regression passes **1/1**, injecting an abort both before and after reload, checking the recovery card remains actionable and verifying the replacement status-history note and matching signed confirmation event after the next explicit retry.
 - Windows `npm run check` and `npm run build:web` pass for the current source.
 - Full suites, other browsers and process/power-loss recovery remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 
