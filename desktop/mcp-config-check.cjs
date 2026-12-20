@@ -4,7 +4,8 @@ const MAX_OUTPUT_BYTES = 256 * 1024;
 
 function runDesktopMcpConfigCheck(options) {
   return new Promise((resolve, reject) => {
-    const child = spawn(options.executablePath, [
+    const spawnProcess = options.spawnProcess ?? spawn;
+    const child = spawnProcess(options.executablePath, [
       options.serverPath, '--backup', options.backupPath, '--project-id', options.projectId,
       '--read-only', '--check', '--client-config', options.configPath,
     ], {
@@ -48,8 +49,9 @@ function runDesktopMcpConfigCheck(options) {
         finish(null, Object.freeze({
           status: 'ready',
           format: config.format === 'toml' ? 'toml' : config.format === 'json' ? 'json' : 'unknown',
-          state: typeof config.state === 'string' ? config.state : 'unknown',
-          entryState: typeof config.entryState === 'string' ? config.entryState : 'unknown',
+          state: ['protected', 'exposed', 'missing'].includes(config.state) ? config.state : 'unknown',
+          entryState: ['arguments-match', 'arguments-mismatch', 'invalid', 'unsupported', 'too-large', 'unavailable', 'not-inspected']
+            .includes(config.entryState) ? config.entryState : 'unknown',
           commandPresent: config.commandPresent === true,
           embeddedToken: config.embeddedToken === true,
           readyForCurrentProcess: config.readyForCurrentProcess === true,

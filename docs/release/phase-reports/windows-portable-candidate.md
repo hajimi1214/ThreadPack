@@ -337,3 +337,12 @@ Candidate `11a288f9a9c3b1cb34265364338c3c932cff4a68` was rebuilt into `release/w
 - Single-file Portable: 113,422,885 bytes; SHA-256 `d0dae44bbe4ceabf88c204b2218a7d1dc0c9c14b26410e8f452788effbb32b2b`.
 - Directory Portable Bundle ZIP: 164,863,799 bytes; SHA-256 `7df2795196ba1732517abebcd8db8c6cceb46a1d684e5a2884a9796c96707edd`.
 - Root `SHA256SUMS.txt` SHA-256: `ab2c52d658477cc9e811c42bd5b22fd18b3b2b809e341f12898e34b270714a51`. Artifacts are unsigned; this is current-host/same-version evidence only. Clean-machine and version-to-version upgrades, real WorkBuddy/Codex identity and continuation, signing and owner-authorized release remain open.
+
+## Candidate 3d366c7 — local MCP client-configuration check
+
+The unsigned Windows x64 Setup and single-file Portable were built from candidate 3d366c7f739b503ceec06fb1f6484ff579a026d5 into D:ThreadPack-Windows-Candidate-20261218packages-3d366c7-final. The exact Setup passes isolated NSIS install, project creation, restart restoration, packaged MCP initialize/tools/list/context read, silent uninstall and user-data-sentinel retention. The new configuration-check action is included in this package. The smoke did not invoke its native open-file dialog, so the UI-to-native-dialog-to-MCP config check is not reported as package-smoke verified.
+
+- Setup: 125,845,967 bytes; SHA-256 e34ea0bad0340506ce554931de66667269b183fe7d61f988b7e87377f90c3064.
+- Single-file Portable: 113,396,917 bytes; SHA-256 fd3604a2120392c43b0d315f3daa47801b0013177576e3d860e8a9c5ba53f4de.
+- Typecheck, Web build, desktop packaging contracts 17/17, client-config helper tests 2/2, and focused Chromium privacy/enablement UI 1/1 pass. The packaged MCP helper was also launched against a valid synthetic backup and an intentionally insecure config: it returned only exposed/not-inspected/not-ready status and suppressed config paths, command text and token sentinels. This proves the fail-closed path, not a positive protected-config match.
+- Artifacts are unsigned local-host builds. Clean-machine installation, a protected matching config selected through the real native dialog, real WorkBuddy/Codex identity and tool calls, code signing and owner-authorized release remain open.
