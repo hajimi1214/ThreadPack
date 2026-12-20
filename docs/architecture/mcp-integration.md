@@ -30,6 +30,8 @@ MCP 工具 schema、Context/Tasks 投影、候选 inbox、默认只读、按能�
 
 Windows portable 客户端可以用 `threadpack mcp-client probe --registry <registry> --launcher <Run-<id>-ThreadPack-Mcp.ps1> --credential <credential.dpapi> --backup <project.jsonl> --project-id <id> --id <client-id> --client-token-env <THREADPACK_NAME>` 实际启动 DPAPI 保护的本地 launcher，执行 MCP initialize 与只读 `threadpack_project_context` 请求。成功回执包含项目 ID 和快照 `sourceVersion`，不包含本地路径、令牌或事实正文；它证明该 launcher 在当前 Windows 用户下完成一次已认证的本地 stdio 读取，不证明 WorkBuddy/Codex 身份或客户端已连接。传入 `--previous-source-version <sha256> --require-source-change` 可要求快照确实前进；传入 `--expected-confirmed-fact-id <id>` 可要求指定事实出现在快照且状态为 confirmed。超时限制为 5–60 秒。此命令仅支持 Windows PowerShell 5.1 portable launcher。
 
+安装的 Electron 桌面配置引导还提供独立的本地只读 MCP 检查。只有选择 desktop launch mode 且未配置客户端身份/写权限时，按钮才会运行。IPC 固定启动安装包自带的 MCP server，以选定备份和项目 ID 执行 initialize、tools/list 与 project-context read；任何非只读或不完整工具集、错误项目范围、超时或无效快照均失败关闭。接收的 MCP 正文只在主进程内校验，renderer 只收到 ready 状态、项目 ID、sourceVersion、readOnly=true 和 externalClientIdentityVerified=false。探针收据、错误消息和剪贴板不包含路径、token 或事实正文。该检查验证当前桌面包能否按本地路径读到匹配项目，不检查外部 AI 客户端、其配置/账号或其是否发起连接。
+
 外部 AI 产品是否能配置 stdio、本地服务进程权限及模型自动调用工具取决于客户端版本和用户授权。仅有 MCP 服务可启动或协议工具可被测试不代表任意客户端真实支持或已完成接续。
 
 ## Credential handling in generated client snippets

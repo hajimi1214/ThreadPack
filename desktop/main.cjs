@@ -4,7 +4,8 @@ const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electron');
 const { createManagementHandlers } = require('./management-adapter.cjs');
 const { getManagementDialogCopy } = require('./management-dialogs.cjs');
-const { APP_URL, MANAGEMENT_CHANNELS, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
+const { runDesktopMcpProbe } = require('./mcp-probe.cjs');
+const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
 
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
 const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desktop', 'management-registry.mjs')).href;
@@ -155,12 +156,18 @@ async function createMainWindow() {
       argsPrefix: [path.join(process.resourcesPath, 'mcp-server-cli.mjs')],
       env: Object.freeze({ ELECTRON_RUN_AS_NODE: '1' }) });
   });
+  ipcMain.handle('threadpack:mcp:probe', (event, ...args) => {
+    assertTrustedMcpProbeRequest(event, window.webContents, args);
+    if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged desktop MCP check is unavailable.');
+    return runDesktopMcpProbe({ executablePath: process.execPath,
+      serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'), backupPath: args[0], projectId: args[1], timeoutMs: 30_000 });
+  });
 
   if (smokeMode) {
     smokeTimeout = setTimeout(() => {
       process.stderr.write('Desktop startup smoke timed out\n');
       app.exit(1);
-    }, 15000);
+    }, process.env.THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH ? 45_000 : 15_000);
     window.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
       clearTimeout(smokeTimeout);
       process.stderr.write(`Desktop startup smoke failed to load (${errorCode}): ${errorDescription}\n`);
@@ -190,14 +197,14 @@ async function createMainWindow() {
         })()`);
         result.portableProfilePath = portableProfilePath;
         const coreOperation = await window.webContents.executeJavaScript(`(async () => {
-          const waitFor = async predicate => {
+          const waitFor = async (predicate, failure = 'Desktop core-operation smoke timed out') => {
             const deadline = performance.now() + 10000;
             while (performance.now() < deadline) {
               const value = predicate();
               if (value) return value;
               await new Promise(resolve => setTimeout(resolve, 50));
             }
-            throw new Error('Desktop core-operation smoke timed out');
+            throw new Error(failure);
           };
           const projectsButton = document.querySelector('nav.main-nav button:nth-child(3)');
           if (!(projectsButton instanceof HTMLButtonElement)) throw new Error('Desktop projects entry is unavailable');
@@ -261,7 +268,8 @@ async function createMainWindow() {
             if (!(backupInput instanceof HTMLInputElement)) throw new Error('Desktop MCP backup input is unavailable');
             const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
             if (!inputSetter) throw new Error('Desktop MCP backup input setter is unavailable');
-            inputSetter.call(backupInput, 'desktop-smoke-project.jsonl');
+            const probeBackupPath = ${JSON.stringify(process.env.THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH || '')};
+            inputSetter.call(backupInput, probeBackupPath || 'desktop-smoke-project.jsonl');
             backupInput.dispatchEvent(new Event('input', { bubbles: true }));
             backupInput.dispatchEvent(new Event('change', { bubbles: true }));
             desktopMcpSetup = await waitFor(() => {
@@ -269,6 +277,20 @@ async function createMainWindow() {
               return output instanceof HTMLTextAreaElement && output.value.includes('mcp-server-cli.mjs')
                 ? { launchMode: launchMode.value, outputIncludesMcpServer: true } : null;
             });
+            if (probeBackupPath) {
+              const probeButton = await waitFor(() => setupGuide.querySelector('button[data-action="probe-desktop-mcp"]'),
+                'Desktop MCP probe button did not render in launch mode ' + launchMode.value);
+              if (!(probeButton instanceof HTMLButtonElement)) throw new Error('Desktop MCP probe action is unavailable');
+              await waitFor(() => !probeButton.disabled, 'Desktop MCP probe stayed disabled after the smoke backup path was set');
+              probeButton.click();
+              await waitFor(() => probeButton.dataset.state === 'ready' || probeButton.dataset.state === 'failed',
+                'Desktop MCP probe did not settle to a ready or failed state');
+              const probeStatus = setupGuide.querySelector('.mcp-desktop-probe-status')?.textContent ?? '';
+              if (probeButton.dataset.state !== 'ready') throw new Error('Desktop MCP probe returned a non-ready status: ' + probeStatus.slice(0, 200));
+              if (probeStatus.includes(probeBackupPath)) throw new Error('Desktop MCP probe status disclosed the backup path');
+              desktopMcpSetup.localProbePassed = true;
+              desktopMcpSetup.localProbeReceipt = probeStatus;
+            }
           }
           return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,
             mcpLaunchConfiguration, desktopMcpSetup };

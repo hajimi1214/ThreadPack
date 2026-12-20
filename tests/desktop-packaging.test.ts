@@ -91,6 +91,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
     'desktop/main.cjs',
     'desktop/management-adapter.cjs',
     'desktop/management-dialogs.cjs',
+    'desktop/mcp-probe.cjs',
     'desktop/preload.cjs',
     'desktop/security.cjs',
   ]);
@@ -130,6 +131,8 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
   assert.ok(build.includes("outfile: 'dist-desktop/mcp-server-cli.mjs'"));
   assert.ok(main.includes("path.join(process.resourcesPath, 'mcp-server-cli.mjs')"));
   assert.ok(main.includes("ELECTRON_RUN_AS_NODE: '1'"));
+  assert.ok(main.includes('runDesktopMcpProbe'));
+  assert.ok(main.includes('threadpack:mcp:probe'));
   assert.ok(smoke.includes('tools/list'));
   assert.ok(smoke.includes('threadpack_project_context'));
   assert.ok(smoke.includes('Packaged desktop MCP'));
@@ -329,6 +332,7 @@ test('portable bundle rejects symbolic links and preserves its failure marker', 
 
 test('NSIS smoke uses an isolated temporary install, packaged launch check, and uninstall', async () => {
   const script = await readFile(installerSmokePath, 'utf8');
+  const packagedSmoke = await readFile(packagedSmokePath, 'utf8');
   assert.match(script, /process\.platform !== 'win32'/);
   assert.match(script, /threadpack-installer-smoke-/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_ROOT/);
@@ -336,6 +340,10 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(script, /run\(installerPath, \[\s*'\/S'/);
   assert.match(script, /desktop', 'smoke-installed\.cjs/);
   assert.match(script, /--require-mcp/);
+  assert.match(script, /user-data-sentinel\.json/);
+  assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
+  assert.match(packagedSmoke, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
+  assert.match(packagedSmoke, /ownsProfilePath/);
   assert.match(script, /Uninstall ThreadPack\.exe/);
   assert.match(script, /run\(uninstaller, \[\s*'\/S', '_\?='/);
   assert.ok(script.includes('fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 })'));

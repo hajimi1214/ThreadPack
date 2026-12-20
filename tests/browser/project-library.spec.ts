@@ -917,6 +917,60 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   }
 });
 
+test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: { backupPath: string; projectId: string }[] = [];
+    const windowWithProbe = window as Window & {
+      __desktopProbeCalls?: typeof calls;
+      threadpackHost?: Record<string, unknown>;
+    };
+    windowWithProbe.__desktopProbeCalls = calls;
+    windowWithProbe.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      probeDesktopMcp: async (backupPath: string, projectId: string) => {
+        calls.push({ backupPath, projectId });
+        if (calls.length > 1) throw new Error('PRIVATE_PATH_AND_CONTEXT_SENTINEL');
+        return { status: 'ready', projectId, sourceVersion: 'a'.repeat(64), readOnly: true, externalClientIdentityVerified: false };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Desktop MCP probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  const backup = guide.getByLabel('Full shared backup path');
+  await expect(guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true })).toBeDisabled();
+  const backupPath = 'C:\\Project Data\\shared project.jsonl';
+  await backup.fill(backupPath);
+  const probeButton = guide.getByRole('button', { name: 'Test packaged MCP (read-only)', exact: true });
+  await expect(probeButton).toBeEnabled();
+  await probeButton.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(probeButton).toHaveAttribute('data-state', 'ready');
+  await expect(status).toContainText('Read-only MCP handshake succeeded for this project.');
+  await expect(status).toContainText('Snapshot aaaaaaaaaaaaaaaa');
+  await expect(status).not.toContainText(backupPath);
+  await expect(status).not.toContainText('PRIVATE_PATH_AND_CONTEXT_SENTINEL');
+  expect(await page.evaluate(() => (window as Window & { __desktopProbeCalls?: { backupPath: string; projectId: string }[] })
+    .__desktopProbeCalls)).toEqual([{ backupPath, projectId }]);
+
+  await backup.fill('C:\\Project Data\\different project.jsonl');
+  await expect(status).toHaveCount(0);
+  await probeButton.click();
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveText('The packaged MCP check could not read this project backup. Verify the path and project ID.');
+  await expect(guide.locator('.mcp-desktop-probe-status')).not.toContainText('PRIVATE_PATH_AND_CONTEXT_SENTINEL');
+  await dialog.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await dialog.getByLabel('Client registry path').fill('C:\\Project Data\\mcp-clients.json');
+  await expect(probeButton).toBeDisabled();
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+});
+
 test('MCP setup guide steps are localized and keyboard-operable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

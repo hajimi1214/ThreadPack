@@ -20,6 +20,18 @@ const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
 if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
   throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be an existing regular directory.');
 }
+const requestedProfilePath = process.env.THREADPACK_DESKTOP_SMOKE_PROFILE_PATH;
+if (requestedProfilePath && portableProfileMode) throw new Error('An external profile path is not supported for portable bundle smoke.');
+const profilePath = requestedProfilePath ? path.resolve(requestedProfilePath)
+  : fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installed-smoke-'));
+const ownsProfilePath = !requestedProfilePath;
+if (requestedProfilePath) {
+  const profileInfo = fs.lstatSync(profilePath, { throwIfNoEntry: false });
+  if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')
+    || !profileInfo?.isDirectory() || profileInfo.isSymbolicLink()) {
+    throw new Error('THREADPACK_DESKTOP_SMOKE_PROFILE_PATH must be an isolated installer smoke directory.');
+  }
+}
 const requestedSmokeTimeout = process.env.THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS;
 const smokeTimeoutMs = requestedSmokeTimeout === undefined
   ? portableProfileMode || expectNoMcp ? 120_000 : 60_000
@@ -49,7 +61,7 @@ if (portableProfileMode && (path.basename(portableBundlePath) !== 'ThreadPack-Po
   || initialDataInfo !== null || initialIncompleteInfo !== null)) {
   throw new Error('Portable profile smoke requires a fresh ThreadPack-Portable-Bundle directory without data or INCOMPLETE.');
 }
-const profilePath = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installed-smoke-'));
+let desktopMcpProbeBackupPath = '';
 let portableSmokeSucceeded = false;
 let portableIncompleteCreated = false;
 let portableIncompleteIdentity = null;
@@ -73,7 +85,8 @@ function runSmoke(resultPath, label, args = []) {
   const result = spawnSync(command, commandArguments, {
     encoding: 'utf8',
     env: { ...process.env, ...(!portableProfileMode ? { THREADPACK_DESKTOP_PROFILE: profilePath } : {}), THREADPACK_DESKTOP_SMOKE: '1',
-      THREADPACK_DESKTOP_SMOKE_RESULT: resultPath },
+      THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
+      ...(requireMcp && desktopMcpProbeBackupPath ? { THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH: desktopMcpProbeBackupPath } : {}) },
     timeout: smokeTimeoutMs,
     windowsHide: true,
     windowsVerbatimArguments: portableProfileMode,
@@ -106,6 +119,17 @@ try {
   const mcpLaunch = observation.coreOperation?.mcpLaunchConfiguration;
   const mcpLaunchAvailable = !!mcpLaunch && path.isAbsolute(mcpLaunch.command ?? '')
     && mcpLaunch.env?.ELECTRON_RUN_AS_NODE === '1' && path.isAbsolute(mcpLaunch.argsPrefix?.[0] ?? '');
+  if (requireMcp && mcpLaunchAvailable) {
+    desktopMcpProbeBackupPath = path.join(profilePath, 'ThreadPack MCP 数据 smoke', '共享 project.jsonl');
+    fs.mkdirSync(path.dirname(desktopMcpProbeBackupPath), { recursive: true });
+    const createdAt = Date.now();
+    const projectId = observation.coreOperation.projectId;
+    fs.writeFileSync(desktopMcpProbeBackupPath, JSON.stringify({
+      type: 'threadpack_project', version: 2, projectId, createdAt,
+      project: { name: 'Desktop MCP smoke', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
+      sessionCount: 0, revisionCount: 0, factCount: 0,
+    }) + '\n', 'utf8');
+  }
   if (mcpLaunchAvailable && (observation.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
     || observation.coreOperation?.desktopMcpSetup?.outputIncludesMcpServer !== true)) {
     throw new Error('The installed application did not generate a packaged desktop MCP configuration.');
@@ -120,20 +144,15 @@ try {
     || portableProfileMode && secondObservation.portableProfilePath !== portableDataPath) {
     throw new Error('The installed application did not restore the project after restart.');
   }
+  if (requireMcp && mcpLaunchAvailable && secondObservation.coreOperation?.desktopMcpSetup?.localProbePassed !== true) {
+    throw new Error('The desktop setup guide did not pass the read-only packaged MCP probe.');
+  }
   if (portableProfileMode && (secondObservation.portableProfilePath !== portableDataPath || !fs.statSync(portableDataPath).isDirectory())) {
     throw new Error('The portable profile did not persist under the bundle data directory.');
   }
   if (mcpLaunchAvailable || portableProfileMode) {
-    const projectId = 'desktop-mcp-smoke-project';
-    const createdAt = Date.now();
-    const backupDirectory = path.join(profilePath, 'ThreadPack MCP 数据 smoke');
-    fs.mkdirSync(backupDirectory, { recursive: true });
-    const backupPath = path.join(backupDirectory, '共享 project.jsonl');
-    fs.writeFileSync(backupPath, JSON.stringify({
-      type: 'threadpack_project', version: 2, projectId, createdAt,
-      project: { name: 'Desktop MCP smoke', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
-      sessionCount: 0, revisionCount: 0, factCount: 0,
-    }) + '\n', 'utf8');
+    const projectId = observation.coreOperation.projectId;
+    const backupPath = desktopMcpProbeBackupPath;
     const requests = [
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'desktop-smoke', version: '1' } } },
       { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -210,8 +229,10 @@ try {
     assertOwnedMarker();
     fs.unlinkSync(portableIncompletePath);
   }
-  if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installed-smoke-')) {
-    throw new Error('Refusing to clean an unexpected installed smoke profile path.');
+  if (ownsProfilePath) {
+    if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installed-smoke-')) {
+      throw new Error('Refusing to clean an unexpected installed smoke profile path.');
+    }
+    fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
   }
-  fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
 }

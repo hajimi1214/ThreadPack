@@ -241,6 +241,22 @@ The current candidate source at commit c3dbe313731e3e61510fb48d3bd18a769b119797 
 - The independent output folder includes a root SHA256SUMS.txt for Setup, single-file Portable and bundle ZIP; the 3 entries reverify against their files and the manifest SHA-256 is 9bcafd66c0d5c234cc9f55c85c4b08f1050d39c2492f2c3d21130ffaa25eb873.
 - This is exact-package acceptance on the current host, not clean-machine or upgrade testing. Authenticode, actual WorkBuddy/Codex identity/config consumption and cross-client continuation remain open; candidate publication and main merge still require owner authorization.
 
+### 2026-12-20 installed desktop MCP probe
+
+The installed project setup guide now exposes a local packaged-MCP probe in desktop/read-only mode. On first launch the smoke fixture creates a synthetic project; on the restart it supplies a matching project backup, clicks the guide action and validates a bounded source-version receipt. The probe launches the bundled server through the trusted Electron IPC path, passes only the --read-only option, rejects any write-capable tool list, and does not return backup path, token or fact text. Authenticated or write-enabled setup snippets do not offer this test.
+
+- The exact D-drive NSIS Setup package is 125,839,032 bytes, SHA-256 2c2eb5cdb2b9f9771ee2e1478c98cbe8b1d20447e4f5cbe77116a3b4b95c43e7; install, initial/restarted project persistence, packaged MCP initialize/tools/context, local probe receipt and uninstall all pass.
+- The exact directory Portable Bundle smoke passes the same local probe on second launch, keeps its profile adjacent to the bundle, removes data and INCOMPLETE after smoke, and creates a ZIP of 164,857,597 bytes with SHA-256 92e1cec7bab3d087456fd7dc2516c04c7f30e59ddae2d29d094e47229a55c16c. Its manifest has 79 payload hash entries (80 ZIP entries including the manifest) and SHA-256 4e65fcdf7a9f4c626ba6dd3597b770e2b71dd6bf425e6ab4280248e006389fe3.
+- Current-source typecheck passes; desktop/security/probe tests pass 12/12, packaging contracts 12/12 and the Chromium guide interaction 1/1. This remains a local service/backup check, not real WorkBuddy/Codex connection or identity verification; clean-machine testing, signing, upgrades and owner-authorized release remain open.
+
+### 2026-12-20 final NSIS smoke and uninstall-retention assertion
+
+The D-drive `windows-delivery-check-desktop-mcp-probe-final-setup` Setup executable (125,839,225 bytes; SHA-256 `0206705AFE41D6F2D5445DAA75B3C92A0C2621A049542EE1516750233F8A7FE9`) was installed into an isolated smoke directory. The updated harness ran the app twice using a fixture profile under that directory, verified project restoration and the setup-guide UI → packaged MCP read-only probe receipt, then uninstalled the app. It confirmed `ThreadPack.exe` was removed and a sentinel in the preserved user-data profile was unchanged; only the uninstaller executable remained inside the isolated install directory before fixture cleanup.
+
+- Exact Setup install, two launches, project persistence, packaged MCP `initialize`/`tools/list`/context read, guide probe receipt, uninstall and user-data sentinel check pass on this host.
+- The desktop/security/probe suite passes **12/12** and the packaging-contract suite passes **12/12**. The probe only verifies ThreadPack's local server and selected backup; it does not prove real WorkBuddy/Codex client identity, configuration loading or model tool calls.
+- The package is unsigned. Clean-machine install and upgrade behavior, real external-client continuation and owner-authorized distribution remain open.
+
 ## Remaining acceptance
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.

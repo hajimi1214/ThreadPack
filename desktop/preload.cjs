@@ -16,4 +16,6 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
     const configuration = await ipcRenderer.invoke('threadpack:mcp:launch-config');
     return configuration ? Object.freeze(configuration) : null;
   },
+  probeDesktopMcp: async (backupPath, projectId) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:mcp:probe', backupPath, projectId)),
 }));

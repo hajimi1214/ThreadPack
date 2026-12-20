@@ -1,12 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const path = require('node:path');
 const {
   APP_URL,
   MANAGEMENT_CHANNELS,
   assertTrustedHandleRequest,
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
+  assertTrustedMcpProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,
   contentSecurityPolicy,
@@ -54,6 +56,7 @@ test('desktop management methods require the exact trusted renderer frame and na
   assert.doesNotThrow(() => assertTrustedIssueRequest(event, webContents, ['project:one', handle, 'workbuddy', true, false]));
   assert.doesNotThrow(() => assertTrustedHandleRequest(event, webContents, ['project:one', handle], 'rotate'));
   assert.doesNotThrow(() => assertTrustedPermissionsRequest(event, webContents, ['project:one', handle, false, true]));
+  assert.doesNotThrow(() => assertTrustedMcpProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one']));
 
   for (const [assertRequest, args] of [
     [assertTrustedRegistryRequest, ['project:one\n']],
@@ -66,6 +69,15 @@ test('desktop management methods require the exact trusted renderer frame and na
     [assertTrustedHandleRequest, ['project:one', 'workbuddy']],
     [assertTrustedPermissionsRequest, ['project:one', handle, true, 1]],
   ]) assert.throws(() => assertRequest(event, webContents, args, 'test'));
+
+  for (const args of [
+    ['relative.jsonl', 'project:one'],
+    ['C:\\backup.jsonl'],
+    ['C:\\backup.jsonl', 'project:one\\n'],
+    ['C:\\backup.jsonl', 'project:one', 'extra'],
+    ['C:\\backup.jsonl\0invalid', 'project:one'],
+  ]) assert.throws(() => assertTrustedMcpProbeRequest(event, webContents, args));
+  assert.throws(() => assertTrustedMcpProbeRequest({ sender: {}, senderFrame: frame }, webContents, ['C:\\backup.jsonl', 'project:one']));
 
   assert.throws(() => assertTrustedLocaleRequest(event, webContents, ['zh-CN']));
   assert.throws(() => assertTrustedLocaleRequest({ sender: {}, senderFrame: frame }, webContents, ['zh']));

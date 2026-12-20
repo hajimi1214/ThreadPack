@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const path = require('node:path');
 
 const APP_URL = 'threadpack://app/index.html';
 const MANAGEMENT_CHANNELS = Object.freeze({
@@ -14,6 +15,7 @@ const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const HANDLE = /^[A-Za-z0-9_-]{43}$/;
 const LOCALES = new Set(['en', 'zh', 'ja', 'fr', 'es']);
+const MCP_BACKUP_PATH = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 
 function matchesExact(pattern, value) {
   return typeof value === 'string' && pattern.exec(value)?.[0] === value;
@@ -63,6 +65,13 @@ function assertTrustedPermissionsRequest(event, webContents, args) {
   if (typeof args[2] !== 'boolean' || typeof args[3] !== 'boolean') throw new Error('Unauthorized permissions request');
 }
 
+function assertTrustedMcpProbeRequest(event, webContents, args) {
+  assertTrustedRequest(event, webContents, args, 'MCP probe');
+  if (args.length !== 2 || typeof args[0] !== 'string' || !path.isAbsolute(args[0])
+    || args[0].length > 32_768 || args[0].includes('\0')
+    || !matchesExact(MCP_BACKUP_PATH, args[1])) throw new Error('Unauthorized MCP probe request');
+}
+
 function createManagementCapabilityHandler(webContents, nativeSecretDeliveryAvailable) {
   return (event, ...args) => {
     assertTrustedManagementRequest(event, webContents, args);
@@ -106,6 +115,7 @@ module.exports = {
   assertTrustedHandleRequest,
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
+  assertTrustedMcpProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,
   createManagementCapabilityHandler,
