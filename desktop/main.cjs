@@ -244,8 +244,34 @@ async function createMainWindow() {
           db.close();
           if (!records || records.id !== projectId || records.name !== projectName) throw new Error('Desktop project was not persisted');
           const mcpLaunchConfiguration = await window.threadpackHost.getMcpLaunchConfiguration();
+          let desktopMcpSetup = null;
+          if (mcpLaunchConfiguration) {
+            const setupGuide = [...dialog.querySelectorAll('details.mcp-setup-guide')]
+              .find(candidate => !candidate.classList.contains('mcp-client-manager'));
+            if (!(setupGuide instanceof HTMLDetailsElement)) throw new Error('Desktop MCP setup guide is unavailable');
+            setupGuide.open = true;
+            const launchMode = setupGuide.querySelector('select');
+            if (!(launchMode instanceof HTMLSelectElement) || ![...launchMode.options].some(option => option.value === 'desktop')) {
+              throw new Error('Desktop MCP launch mode is unavailable');
+            }
+            launchMode.value = 'desktop';
+            launchMode.dispatchEvent(new Event('change', { bubbles: true }));
+            const setupInputs = [...setupGuide.querySelectorAll('input')];
+            const backupInput = setupInputs[1];
+            if (!(backupInput instanceof HTMLInputElement)) throw new Error('Desktop MCP backup input is unavailable');
+            const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            if (!inputSetter) throw new Error('Desktop MCP backup input setter is unavailable');
+            inputSetter.call(backupInput, 'desktop-smoke-project.jsonl');
+            backupInput.dispatchEvent(new Event('input', { bubbles: true }));
+            backupInput.dispatchEvent(new Event('change', { bubbles: true }));
+            desktopMcpSetup = await waitFor(() => {
+              const output = setupGuide.querySelector('textarea');
+              return output instanceof HTMLTextAreaElement && output.value.includes('mcp-server-cli.mjs')
+                ? { launchMode: launchMode.value, outputIncludesMcpServer: true } : null;
+            });
+          }
           return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,
-            mcpLaunchConfiguration };
+            mcpLaunchConfiguration, desktopMcpSetup };
         })()`);
         result.coreOperation = coreOperation;
         const resultJson = JSON.stringify(result);

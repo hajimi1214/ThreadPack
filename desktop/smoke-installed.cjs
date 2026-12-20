@@ -94,6 +94,10 @@ try {
   const mcpLaunch = observation.coreOperation?.mcpLaunchConfiguration;
   const mcpLaunchAvailable = !!mcpLaunch && path.isAbsolute(mcpLaunch.command ?? '')
     && mcpLaunch.env?.ELECTRON_RUN_AS_NODE === '1' && path.isAbsolute(mcpLaunch.argsPrefix?.[0] ?? '');
+  if (mcpLaunchAvailable && (observation.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
+    || observation.coreOperation?.desktopMcpSetup?.outputIncludesMcpServer !== true)) {
+    throw new Error('The installed application did not generate a packaged desktop MCP configuration.');
+  }
   if (requireMcp && !mcpLaunchAvailable && !portableProfileMode) throw new Error('The installed NSIS application did not expose its packaged MCP runtime.');
   if (expectNoMcp && mcpLaunch !== null) throw new Error('The portable application unexpectedly exposed the desktop MCP runtime.');
   const secondObservation = runSmoke(resultPath('smoke-result-second.json'), 'Restarted installed application smoke', firstArgs);

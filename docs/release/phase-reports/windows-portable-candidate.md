@@ -217,6 +217,10 @@ The candidate now includes a Windows x64 Electron desktop shell, an unsigned per
 
 This is still a candidate, not formal release acceptance. Authenticode signing, clean-machine installation, upgrade behavior, real WorkBuddy/Codex account identity and external-client continuation remain unverified. The D-drive protected-ancestor ACL gate still causes the local registry mutation integration test to skip; the test is not counted as passed. Owner authorization remains required before distribution or merging `main`.
 
+### Current host packaging boundary — 2026-12-20
+
+After the smoke harness was extended to verify the packaged desktop MCP setup snippet, the current D-drive build was rerun. The source-built desktop smoke passed, and the directory Portable Bundle passed fresh-profile startup, restart restoration, packaged MCP initialize, tools/list, and read-only context access. The single-file Portable executable and the NSIS setup executable both returned Windows process exit code 2 before producing a smoke result on this host; the same boundary was observed with the prior single-file candidate. These two wrapper results are **NOT VERIFIED**, not counted as passes, and require a clean Windows host or packaging-runtime investigation before claiming single-file/NSIS acceptance.
+
 ## Remaining acceptance
 
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.
