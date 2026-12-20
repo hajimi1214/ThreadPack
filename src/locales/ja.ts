@@ -317,7 +317,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   projectUpdatePreviewSummary: "{records} 件 · 候補更新 {updates} 件 · タスクイベント {claims} 件 · 未対応 {unsupported} 件",
   projectUpdatePreviewNote: "プレビューには件数のみ表示されます。インポート時にプロジェクト範囲、指紋、証拠を再検証し、候補は確認待ちのまま保持します。",
   projectUpdateImportPreview: "プレビューしたファイルをインポート",
-  projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。",
+  projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。", projectUpdateInboxInvalidEncoding: "候補受信箱は有効な UTF-8 JSONL ではありません。",
 
 };
 

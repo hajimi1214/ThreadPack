@@ -11,7 +11,7 @@ import {
 } from './store';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
-import { MAX_SHARED_PROJECT_BACKUP_BYTES } from './limits';
+import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import McpClientManager from './McpClientManager';
@@ -519,21 +519,58 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setCandidateInboxPreview(null);
     void run('inbox-file-preview', async () => {
       if (file.size > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error(t.projectUpdateInboxFileTooLarge);
-      const text = await file.text();
-      const lines = text.split(/\r?\n/u).filter(line => line.trim().length > 0);
+      const reader = file.stream().getReader();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      let records = 0;
       let updates = 0;
       let taskClaims = 0;
       let unsupported = 0;
-      for (const line of lines) {
+      let pendingLine = '';
+      let pendingBytes = 0;
+      let oversizedLine = false;
+      const processLine = (line: string, oversized: boolean) => {
+        if (!oversized && !line.trim()) return;
+        records++;
+        if (oversized || utf8ByteLength(line) > 64 * 1024) { unsupported++; return; }
         try {
           const record = JSON.parse(line) as { type?: unknown; version?: unknown; proposal?: unknown; event?: unknown } | null;
-          if (!record || typeof record !== 'object' || record.version !== 1) { unsupported++; continue; }
+          if (!record || typeof record !== 'object' || record.version !== 1) { unsupported++; return; }
           if (record.type === 'threadpack_update' && record.proposal && typeof record.proposal === 'object') updates++;
           else if (record.type === 'threadpack_task_claim' && record.event && typeof record.event === 'object') taskClaims++;
           else unsupported++;
         } catch { unsupported++; }
-      }
-      setCandidateInboxPreview({ file, projectId, fileName: file.name, records: lines.length, updates, taskClaims, unsupported });
+      };
+      const consumeText = (text: string) => {
+        let start = 0;
+        for (let newline = text.indexOf('\n'); newline >= 0; newline = text.indexOf('\n', start)) {
+          const segment = text.slice(start, newline);
+          pendingBytes += utf8ByteLength(segment);
+          if (pendingBytes > 64 * 1024) oversizedLine = true;
+          else if (!oversizedLine) pendingLine += segment;
+          processLine(pendingLine.endsWith('\r') ? pendingLine.slice(0, -1) : pendingLine, oversizedLine);
+          pendingLine = '';
+          pendingBytes = 0;
+          oversizedLine = false;
+          start = newline + 1;
+        }
+        const tail = text.slice(start);
+        pendingBytes += utf8ByteLength(tail);
+        if (pendingBytes > 64 * 1024) oversizedLine = true;
+        else if (!oversizedLine) pendingLine += tail;
+      };
+      try {
+        for (;;) {
+          const next = await reader.read();
+          if (next.done) break;
+          consumeText(decoder.decode(next.value, { stream: true }));
+        }
+        consumeText(decoder.decode());
+        if (pendingBytes || pendingLine || oversizedLine) processLine(pendingLine, oversizedLine);
+      } catch {
+        await reader.cancel().catch(() => {});
+        throw new Error(t.projectUpdateInboxInvalidEncoding);
+      } finally { reader.releaseLock(); }
+      setCandidateInboxPreview({ file, projectId, fileName: file.name, records, updates, taskClaims, unsupported });
     });
   }
 

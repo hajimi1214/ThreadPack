@@ -314,7 +314,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   projectUpdatePreviewSummary: "{records} 条记录 · {updates} 条候选更新 · {claims} 条任务事件 · {unsupported} 条不支持",
   projectUpdatePreviewNote: "预览仅显示计数。导入时会再次校验项目范围、指纹和证据；候选只进入待审状态，不会自动接受。",
   projectUpdateImportPreview: "导入预览文件",
-  projectUpdateInboxFileTooLarge: "候选收件箱超过 256 MiB 上限。",
+  projectUpdateInboxFileTooLarge: "候选收件箱超过 256 MiB 上限。", projectUpdateInboxInvalidEncoding: "候选收件箱不是有效的 UTF-8 JSONL。",
 
 };
 export default zh;

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 import { acceptProjectUpdate } from './helpers/project-update-review';
 
-test('candidate inbox preview blocks empty and malformed files without importing them', async ({ page }) => {
+test('candidate inbox preview streams counts and blocks empty, malformed, and oversized records', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
@@ -24,6 +24,14 @@ test('candidate inbox preview blocks empty and malformed files without importing
   preview = library.locator('.project-update-inbox-preview');
   await expect(preview).toContainText('1 unsupported');
   await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
+  const oversizedRecord = JSON.stringify({ type: 'threadpack_update', version: 1, proposal: { padding: 'x'.repeat(65 * 1024) } });
+  await input.setInputFiles({ name: 'oversized-record-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(oversizedRecord) });
+  preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toContainText('1 unsupported');
+  await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeDisabled();
+  await input.setInputFiles({ name: 'invalid-utf8-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from([0xff, 0xfe]) });
+  await expect(library.getByRole('alert')).toContainText('not valid UTF-8 JSONL');
+  await expect(library.locator('.project-update-inbox-preview')).toHaveCount(0);
 });
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
