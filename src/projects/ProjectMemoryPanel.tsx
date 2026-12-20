@@ -549,6 +549,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
+  async function retryReplacementConfirmation() {
+    if (!replacementRecoveryFactId || working) return;
+    const replacement = facts.find(fact => fact.id === replacementRecoveryFactId);
+    if (!replacement) { setError(t.memoryLoadFailed); return; }
+    await reviewFact(replacement, 'confirmed');
+  }
+
   async function reviewEvidenceRelation(fact: ProjectMemoryFact, evidenceId: string, relation: EvidenceRelation) {
     if (working) return;
     setWorking(evidenceId); setError('');
@@ -762,6 +769,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     {replacementRecoveryFactId && <div className="memory-replacement-recovery">
       <p role="status">{t.memoryReplacementNeedsConfirmation}</p>
       <button className="button secondary small" disabled={!!working || refreshing} onClick={() => void reloadReplacementState(replacementRecoveryFactId)}>{t.memoryReloadReplacement}</button>
+      <button className="button primary small" disabled={!!working || refreshing} onClick={() => void retryReplacementConfirmation()}>{t.memoryConfirmFact}</button>
     </div>}
     {refreshing && <p className="project-memory-loading" role="status"><LoaderCircle size={14} className="spin" />{t.projectWorking}</p>}
     {projection.currentFacts.some(fact => fact.conflictsWith.length > 0) && <p className="memory-conflict-banner"><ShieldAlert size={14} />{t.memoryConflictAlert}</p>}
