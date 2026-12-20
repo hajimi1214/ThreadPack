@@ -322,6 +322,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   projectUpdatePreviewNote: "预览仅显示计数。导入时会再次校验项目范围、指纹和证据；候选只进入待审状态，不会自动接受。",
   projectUpdateImportPreview: "导入预览文件",
   projectUpdateInboxFileTooLarge: "候选收件箱超过 256 MiB 上限。", projectUpdateInboxInvalidEncoding: "候选收件箱不是有效的 UTF-8 JSONL。",
+  mcpSetupDesktopConfigCheck: '检查本地客户端配置', mcpSetupDesktopConfigChecking: '正在检查本地客户端配置…', mcpSetupDesktopConfigReady: '本地配置检查：{summary}。不会显示或验证路径、密钥和客户端身份。', mcpSetupDesktopConfigFailed: '无法检查本地 MCP 客户端配置。',
 
 };
 export default zh;

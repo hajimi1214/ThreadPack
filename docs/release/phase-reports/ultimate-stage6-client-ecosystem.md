@@ -332,6 +332,13 @@ The connected local update inbox now polls only while the project library is vis
 - TypeScript and production Web build pass after the change. The existing independent MCP refresh browser regression was attempted on the current source but stopped before the flow at the known Windows registry fixture boundary: the D-drive ancestor chain was rejected by the production ACL policy (`ancestorWriteRules=5`). It is not counted as a product pass or a code failure; no ACL gate was weakened.
 - Real WorkBuddy/Codex file production, account identity and external continuation remain unverified.
 
+### Packaged local client-configuration check — 2026-12-21
+
+The packaged desktop setup guide now offers a local Check client config action when the generated desktop configuration is read-only and unauthenticated. The main process opens a user-selected JSON or Codex TOML file, invokes the already bundled MCP server with --check --client-config, and returns only bounded format/state/boolean fields. Paths, file contents, token values, project facts and external identity never cross the IPC boundary. Authenticated or write-enabled setup disables the action rather than implying that the external client was verified.
+
+- The desktop packaging contract suite passes 17/17, including bounded output and IPC wiring assertions. The focused Chromium UI regression passes 1/1: the synthetic packaged check returns a protected/arguments-match/ready receipt, while injected path and token sentinels never appear and enabling local client identity disables the check.
+- This verifies ThreadPack's packaged local configuration assessor only. It does not open or authenticate a real WorkBuddy/Codex account, validate the external client's sandbox, or prove that the client loaded the configuration and called a tool.
+
 ### Drop stale packaged-client probe receipts — 2026-12-21
 
 The desktop-only read-only MCP guide now discards a delayed probe result if its backup path, project, launch mode or generated launch configuration changes before the response returns. A late result can no longer repopulate the status badge for settings that were not probed. The change remains within the unauthenticated read-only packaged probe; enabling a token, candidate updates or task coordination still disables that probe.

@@ -323,6 +323,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   projectUpdatePreviewNote: "Preview shows counts only. Import rechecks project scope, fingerprints and evidence; candidate updates remain pending review.",
   projectUpdateImportPreview: "Import previewed file",
   projectUpdateInboxFileTooLarge: "The candidate inbox exceeds the 256 MiB limit.", projectUpdateInboxInvalidEncoding: "The candidate inbox is not valid UTF-8 JSONL.",
+  mcpSetupDesktopConfigCheck: 'Check local client config', mcpSetupDesktopConfigChecking: 'Checking local client config…', mcpSetupDesktopConfigReady: 'Local config check: {summary}. Paths, secrets and client identity are not shown or verified.', mcpSetupDesktopConfigFailed: 'The local MCP client config could not be checked.',
 
 } as const;
 export default en;

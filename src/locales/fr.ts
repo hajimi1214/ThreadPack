@@ -434,6 +434,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   projectUpdateImportPreview: "Importer le fichier prévisualisé",
   projectUpdateInboxFileTooLarge: "La boîte de réception dépasse la limite de 256 Mio.", projectUpdateInboxInvalidEncoding: "La boîte ne contient pas de JSONL UTF-8 valide.",
 
+  mcpSetupDesktopConfigCheck: 'Vérifier la configuration locale', mcpSetupDesktopConfigChecking: 'Vérification de la configuration locale…', mcpSetupDesktopConfigReady: 'Vérification locale : {summary}. Les chemins, secrets et l’identité client ne sont ni affichés ni vérifiés.', mcpSetupDesktopConfigFailed: 'La configuration MCP locale n’a pas pu être vérifiée.',
 };
 
 export default fr;

@@ -434,6 +434,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   projectUpdateImportPreview: "Importar archivo previsualizado",
   projectUpdateInboxFileTooLarge: "La bandeja supera el límite de 256 MiB.", projectUpdateInboxInvalidEncoding: "La bandeja no contiene JSONL UTF-8 válido.",
 
+  mcpSetupDesktopConfigCheck: 'Comprobar configuración local', mcpSetupDesktopConfigChecking: 'Comprobando configuración local…', mcpSetupDesktopConfigReady: 'Comprobación local: {summary}. No se muestran ni verifican rutas, secretos o identidad del cliente.', mcpSetupDesktopConfigFailed: 'No se pudo comprobar la configuración MCP local.',
 };
 
 export default es;

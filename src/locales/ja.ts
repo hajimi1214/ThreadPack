@@ -326,6 +326,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   projectUpdateImportPreview: "プレビューしたファイルをインポート",
   projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。", projectUpdateInboxInvalidEncoding: "候補受信箱は有効な UTF-8 JSONL ではありません。",
 
+  mcpSetupDesktopConfigCheck: 'ローカルクライアント設定を確認', mcpSetupDesktopConfigChecking: 'ローカルクライアント設定を確認中…', mcpSetupDesktopConfigReady: 'ローカル設定の確認：{summary}。パス、秘密情報、クライアント ID は表示・検証されません。', mcpSetupDesktopConfigFailed: 'ローカル MCP クライアント設定を確認できませんでした。',
 };
 
 export default ja;

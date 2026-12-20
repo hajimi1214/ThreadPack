@@ -94,6 +94,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
     'desktop/management-adapter.cjs',
     'desktop/management-dialogs.cjs',
     'desktop/mcp-probe.cjs',
+    'desktop/mcp-config-check.cjs',
     'desktop/preload.cjs',
     'desktop/security.cjs',
   ]);
@@ -101,6 +102,18 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
   assert.equal(config.portable?.requestExecutionLevel, 'user');
   assert.equal(config.portable?.unpackDirName, false);
+});
+
+test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {
+  const checker = await readFile(join(process.cwd(), 'desktop', 'mcp-config-check.cjs'), 'utf8');
+  const main = await readFile(desktopMainPath, 'utf8');
+  assert.match(checker, /--check/);
+  assert.match(checker, /--client-config/);
+  assert.match(checker, /MAX_OUTPUT_BYTES/);
+  assert.match(checker, /readyForCurrentProcess/);
+  assert.doesNotMatch(checker, /configPath.*resolve|backupPath.*resolve/);
+  assert.match(main, /threadpack:mcp:config-check/);
+  assert.match(main, /showOpenDialog/);
 });
 
 test('portable desktop launcher uses PowerShell ACL cmdlets and verifies profile access', async () => {

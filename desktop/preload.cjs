@@ -18,4 +18,6 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
   },
   probeDesktopMcp: async (backupPath, projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:probe', backupPath, projectId)),
+  checkMcpClientConfig: async (backupPath, projectId) => Object.freeze(
+    await ipcRenderer.invoke('threadpack:mcp:config-check', backupPath, projectId)),
 }));

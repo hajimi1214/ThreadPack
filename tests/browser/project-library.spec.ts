@@ -971,6 +971,38 @@ test('desktop MCP setup guide probes only read-only project reachability and san
   await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
 });
 
+test('desktop MCP setup guide checks a local client config without disclosing secrets', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown> };
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\\\ThreadPack\\\\ThreadPack.exe',
+        argsPrefix: ['C:\\\\ThreadPack\\\\resources\\\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      checkMcpClientConfig: async () => ({
+        status: 'ready', format: 'json', state: 'protected', entryState: 'arguments-match',
+        commandPresent: true, embeddedToken: true, readyForCurrentProcess: true,
+        configPath: 'PRIVATE_CONFIG_PATH', token: 'PRIVATE_TOKEN',
+      }),
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Desktop config check project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  await guide.getByLabel('Full shared backup path').fill('C:\\\\Project Data\\\\config-check.jsonl');
+  const checkButton = guide.locator('button[data-action="check-mcp-client-config"]');
+  await expect(checkButton).toBeEnabled();
+  await checkButton.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(status).toContainText('Local config check: json · protected · arguments-match · ready');
+  await expect(status).not.toContainText('PRIVATE_CONFIG_PATH');
+  await expect(status).not.toContainText('PRIVATE_TOKEN');
+  await dialog.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await expect(checkButton).toBeDisabled();
+});
+
 test('desktop MCP setup guide discards a delayed probe after its project settings change', async ({ page }) => {
   const failurePath = 'C:\\Project Data\\offline project.jsonl';
   await page.addInitScript(() => {

@@ -5,6 +5,7 @@ const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electr
 const { createManagementHandlers } = require('./management-adapter.cjs');
 const { getManagementDialogCopy } = require('./management-dialogs.cjs');
 const { runDesktopMcpProbe } = require('./mcp-probe.cjs');
+const { runDesktopMcpConfigCheck } = require('./mcp-config-check.cjs');
 const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
 
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
@@ -161,6 +162,19 @@ async function createMainWindow() {
     if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged desktop MCP check is unavailable.');
     return runDesktopMcpProbe({ executablePath: process.execPath,
       serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'), backupPath: args[0], projectId: args[1], timeoutMs: 30_000 });
+  });
+  ipcMain.handle('threadpack:mcp:config-check', async (event, ...args) => {
+    assertTrustedMcpProbeRequest(event, window.webContents, args);
+    if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged desktop MCP check is unavailable.');
+    const selected = await dialog.showOpenDialog(window, {
+      title: 'Check local MCP client configuration',
+      properties: ['openFile'],
+      filters: [{ name: 'MCP client configuration', extensions: ['json', 'toml'] }],
+    });
+    if (selected.canceled || !selected.filePaths[0]) return Object.freeze({ status: 'cancelled' });
+    return runDesktopMcpConfigCheck({ executablePath: process.execPath,
+      serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'), backupPath: args[0], projectId: args[1],
+      configPath: selected.filePaths[0], timeoutMs: 30_000 });
   });
 
   if (smokeMode) {

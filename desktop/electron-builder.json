@@ -13,6 +13,7 @@
     "desktop/management-adapter.cjs",
     "desktop/management-dialogs.cjs",
     "desktop/mcp-probe.cjs",
+    "desktop/mcp-config-check.cjs",
     "desktop/preload.cjs",
     "desktop/security.cjs"
   ],
