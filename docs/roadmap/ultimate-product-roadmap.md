@@ -29,6 +29,8 @@ The Windows upgrade harness now supports an explicit legacy/current Setup pair a
 
 The Windows candidate workflow now builds a temporary synthetic `1.7.0` Setup from the prior desktop-capable source archive `2313c44` by pinning only package metadata, then runs the explicit `1.7.0 → 1.7.1` upgrade harness in the runner temp directory. This validates installer replacement and data retention, but cannot establish compatibility with a historically shipped 1.7.0 binary; the hosted run remains the authoritative pending evidence.
 
+The current-source unpacked Windows desktop also passes its packaged UI/restart and read-only MCP initialize/tools/context smoke on the D-drive host. This remains local ThreadPack-server evidence, not WorkBuddy/Codex client identity or model-call evidence.
+
 Stage 2 adds explicit rejected, superseded, expired and revoked fact states, signed lifecycle events when the local trust identity is available, exact duplicate rejection, user-linked reconsideration, optional expiration, terminal-history projections and a first-class user-preference category. Static backup import remains untrusted until locally re-trusted.
 
 The c49847e Windows rebuild includes the count-only WorkBuddy/MCP candidate-file preflight. Setup and both Portable variants pass current-source launch/persistence boundaries, and the Setup plus directory bundle pass packaged MCP reads; package and bundle hashes are recorded in the Windows candidate report. The preview remains a local intake aid, not real-client authorization or identity verification.
