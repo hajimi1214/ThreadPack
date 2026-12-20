@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -88,8 +89,18 @@ function writeExclusive(target, contents) {
   fs.writeFileSync(target, contents, { flag: 'wx', encoding: 'utf8' });
 }
 
+function optionalArgument(name) {
+  if (process.argv[3] !== name) return undefined;
+  const value = process.argv[4];
+  if (!value || value.startsWith('--')) fail(name + ' requires a value.');
+  return value;
+}
+
 function preparePortableBundle() {
-  if (process.argv.length !== 3) fail('Usage: node scripts/prepare-portable-bundle.cjs release/<package>/win-unpacked');
+  const zipArgument = optionalArgument('--zip');
+  if (process.argv.length !== (zipArgument ? 5 : 3)) {
+    fail('Usage: node scripts/prepare-portable-bundle.cjs release/<package>/win-unpacked [--zip release/<package>/ThreadPack-Portable-Bundle.zip]');
+  }
   const root = path.resolve(process.cwd());
   const releaseRoot = path.join(root, 'release');
   const sourceArgument = process.argv[2];
@@ -104,13 +115,26 @@ function preparePortableBundle() {
   const sourceParent = path.dirname(source);
   assertDirectoryPath(releaseRoot, sourceParent, 'Source');
   const destination = path.join(sourceParent, bundleName);
+  const archive = zipArgument ? path.resolve(root, zipArgument) : undefined;
+  if (archive) {
+    const archiveParts = zipArgument.split(/[\/]/);
+    if (path.isAbsolute(zipArgument) || archiveParts[0] !== 'release'
+      || archiveParts.some(part => !part || part === '.' || part === '..')
+      || !archive.toLowerCase().endsWith('.zip')) {
+      fail('The ZIP must be a relative release/*.zip path.');
+    }
+    assertDirectoryPath(releaseRoot, path.dirname(archive), 'ZIP');
+    if (archive === destination || isWithin(destination, archive)) fail('The ZIP must be outside the bundle directory.');
+  }
   if (!isWithin(releaseRoot, destination) || path.dirname(destination) !== sourceParent) {
     fail('The bundle destination must be a sibling beneath the release directory.');
   }
   if (info(destination)) fail('The bundle destination already exists and will not be overwritten.');
+  if (archive && info(archive)) fail('The ZIP already exists and will not be overwritten.');
 
   fs.mkdirSync(destination);
   const incompletePath = path.join(destination, incompleteName);
+  const stagingArchive = archive ? archive.replace(/.zip$/iu, '.staging-' + process.pid + '.zip') : undefined;
   let markerWritten = false;
   try {
     writeExclusive(incompletePath, 'Portable bundle generation is incomplete. Do not use this directory.\n');
@@ -163,11 +187,25 @@ function preparePortableBundle() {
     }
     fs.unlinkSync(incompletePath);
     markerWritten = false;
+    if (archive) {
+      const powershellPath = path.resolve(process.env.SystemRoot || 'C:\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const command = "$ErrorActionPreference='Stop'; Compress-Archive -Path $env:THREADPACK_BUNDLE_SOURCE -DestinationPath $env:THREADPACK_BUNDLE_ARCHIVE -CompressionLevel Optimal";
+      execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text', '-EncodedCommand',
+        Buffer.from(command, 'utf16le').toString('base64')], {
+        encoding: 'utf8', timeout: 180_000, windowsHide: true,
+        env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: process.env.TEMP, TMP: process.env.TMP,
+          THREADPACK_BUNDLE_SOURCE: destination, THREADPACK_BUNDLE_ARCHIVE: stagingArchive },
+      });
+      assertRegularFile(stagingArchive, 'Portable Bundle ZIP');
+      fs.renameSync(stagingArchive, archive);
+    }
     process.stdout.write('Prepared portable bundle: ' + path.relative(root, destination) + '\n');
+    if (archive) process.stdout.write('Prepared portable bundle ZIP: ' + path.relative(root, archive) + '\n');
   } catch (error) {
     if (!markerWritten) {
       try { writeExclusive(incompletePath, 'Portable bundle generation is incomplete. Do not use this directory.\n'); } catch {}
     }
+    if (stagingArchive) fs.rmSync(stagingArchive, { force: true });
     throw error;
   }
 }

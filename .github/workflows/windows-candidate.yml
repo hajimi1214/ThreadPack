@@ -46,6 +46,9 @@ jobs:
       - name: Smoke-test portable bundle executable
         if: steps.package.outcome == 'success'
         run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-Portable-Bundle/ThreadPack.exe --require-mcp --portable-profile
+      - name: Archive verified portable bundle
+        if: steps.package.outcome == 'success'
+        run: node scripts/archive-portable-bundle.cjs release/windows-installer/ThreadPack-Portable-Bundle --out release/windows-installer/ThreadPack-Portable-Bundle.zip
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
@@ -55,7 +58,8 @@ jobs:
         run: |
           $files = @(
             'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe',
-            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe'
+            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe',
+            'release/windows-installer/ThreadPack-Portable-Bundle.zip'
           )
           $lines = foreach ($file in $files) {
             $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file

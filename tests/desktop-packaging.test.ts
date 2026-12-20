@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { unzipSync } from 'fflate';
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
@@ -14,19 +15,22 @@ const desktopBuildPath = join(process.cwd(), 'scripts', 'build-desktop.mjs');
 const desktopMainPath = join(process.cwd(), 'desktop', 'main.cjs');
 const packagedSmokePath = join(process.cwd(), 'desktop', 'smoke-installed.cjs');
 const portableBundleScriptPath = join(process.cwd(), 'scripts', 'prepare-portable-bundle.cjs');
+const portableBundleArchiveScriptPath = join(process.cwd(), 'scripts', 'archive-portable-bundle.cjs');
+const portableBundleTestRoot = resolve(process.env.THREADPACK_PORTABLE_BUNDLE_TEST_ROOT ?? tmpdir());
 const portableBundleFixtures: string[] = [];
 
 after(async () => {
   for (const directory of portableBundleFixtures) {
     const target = resolve(directory);
-    assert.equal(dirname(target), resolve(tmpdir()), 'Fixture cleanup must remain directly under the OS temporary directory.');
+    assert.equal(dirname(target), portableBundleTestRoot, 'Fixture cleanup must remain directly under the configured test directory.');
     assert.ok(basename(target).startsWith('threadpack-portable-bundle-'), 'Fixture cleanup must target only this test prefix.');
     await rm(target, { recursive: true, force: true });
   }
 });
 
 async function createPortableBundleFixture(includeMcp = true) {
-  const root = await mkdtemp(join(tmpdir(), 'threadpack-portable-bundle-'));
+  await mkdir(portableBundleTestRoot, { recursive: true });
+  const root = await mkdtemp(join(portableBundleTestRoot, 'threadpack-portable-bundle-'));
   portableBundleFixtures.push(root);
   const source = join(root, 'release', 'windows-installer', 'win-unpacked');
   await mkdir(join(source, 'resources'), { recursive: true });
@@ -38,8 +42,12 @@ async function createPortableBundleFixture(includeMcp = true) {
   return { root, source, destination: join(root, 'release', 'windows-installer', 'ThreadPack-Portable-Bundle') };
 }
 
-function runPortableBundle(root: string, source = 'release/windows-installer/win-unpacked') {
-  return spawnSync(process.execPath, [portableBundleScriptPath, source], { cwd: root, encoding: 'utf8', windowsHide: true });
+function runPortableBundle(root: string, source = 'release/windows-installer/win-unpacked', zip?: string) {
+  return spawnSync(process.execPath, [portableBundleScriptPath, source, ...(zip ? ['--zip', zip] : [])], { cwd: root, encoding: 'utf8', windowsHide: true });
+}
+
+function runPortableBundleArchive(root: string, bundle = 'release/windows-installer/ThreadPack-Portable-Bundle', archive = 'release/windows-installer/ThreadPack-Portable-Bundle.zip') {
+  return spawnSync(process.execPath, [portableBundleArchiveScriptPath, bundle, '--out', archive], { cwd: root, encoding: 'utf8', windowsHide: true });
 }
 
 function sha256(bytes: Uint8Array) {
@@ -145,6 +153,8 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(workflow, /desktop\/smoke-installed\.cjs/);
   assert.match(workflow, /Portable\.exe --expect-no-mcp/);
   assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);
+  assert.match(workflow, /scripts\/archive-portable-bundle\.cjs release\/windows-installer\/ThreadPack-Portable-Bundle --out release\/windows-installer\/ThreadPack-Portable-Bundle\.zip/);
+  assert.match(workflow, /ThreadPack-Portable-Bundle\.zip/);
   assert.match(workflow, /actions\/upload-artifact@v4/);
   assert.match(workflow, /SHA256SUMS\.txt/);
   assert.doesNotMatch(workflow, /gh release (?:create|upload)|actions\/create-release|release\.publish/);
@@ -166,6 +176,8 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(script, /Start-ThreadPack-MCP\.cmd/);
   assert.match(script, /README-PORTABLE\.txt/);
   assert.match(script, /SHA256SUMS\.txt/);
+  assert.match(script, /--zip/);
+  assert.match(script, /Compress-Archive/);
   assert.match(script, /INCOMPLETE/);
   assert.match(script, /symbolic link/);
   assert.match(script, /THREADPACK_PORTABLE_PROFILE=1/);
@@ -218,6 +230,53 @@ test('portable bundle copies the app, writes launchers, and verifies all file ch
     (await listFiles(destination)).filter(name => name !== 'SHA256SUMS.txt' && name !== 'INCOMPLETE'));
   for (const entry of checksums) assert.equal(sha256(await readFile(join(destination, ...entry.name.split('/')))), entry.digest, entry.name);
   assert.ok(!(await listFiles(destination)).includes('INCOMPLETE'));
+});
+
+test('portable bundle can create a shareable ZIP without the incomplete marker', async context => {
+  if (process.platform !== 'win32') {
+    context.skip('ZIP creation uses the Windows PowerShell archive provider.');
+    return;
+  }
+  const { root, destination } = await createPortableBundleFixture();
+  const zipRelative = 'release/windows-installer/ThreadPack-Portable-Bundle.zip';
+  const result = runPortableBundle(root, 'release/windows-installer/win-unpacked', zipRelative);
+  assert.equal(result.status, 0, result.stdout + '\n' + result.stderr);
+  const archive = unzipSync(await readFile(join(root, zipRelative)));
+  const names = Object.keys(archive);
+  const normalizedNames = names.map(name => name.replace(/\\/g, '/'));
+  assert.ok(normalizedNames.some(name => name.endsWith('ThreadPack.exe')));
+  assert.ok(normalizedNames.some(name => name.endsWith('SHA256SUMS.txt')));
+  assert.ok(!normalizedNames.some(name => name.endsWith('INCOMPLETE')));
+  assert.ok(!normalizedNames.some(name => /(^|\/)data(\/|$)/.test(name)));
+  assert.ok(!(await listFiles(destination)).includes('INCOMPLETE'));
+});
+
+test('portable bundle archive verifies the manifest and refuses replacement', async context => {
+  if (process.platform !== 'win32') {
+    context.skip('ZIP creation uses the Windows PowerShell archive provider.');
+    return;
+  }
+  const { root, destination } = await createPortableBundleFixture();
+  const prepared = runPortableBundle(root);
+  assert.equal(prepared.status, 0, prepared.stdout + '\\n' + prepared.stderr);
+  const archiveRelative = 'release/windows-installer/ThreadPack-Portable-Bundle.zip';
+  const result = runPortableBundleArchive(root, 'release/windows-installer/ThreadPack-Portable-Bundle', archiveRelative);
+  assert.equal(result.status, 0, result.stdout + '\\n' + result.stderr);
+  const archive = unzipSync(await readFile(join(root, archiveRelative)));
+  const entries = new Map(Object.entries(archive).map(([name, bytes]) => [name.replace(/\\/g, '/').replace(/^ThreadPack-Portable-Bundle\//, ''), bytes]));
+  const checksumLines = (await readFile(join(destination, 'SHA256SUMS.txt'), 'utf8')).trim().split(/\r?\n/);
+  const payloadNames = checksumLines.map(line => {
+    const match = line.match(/^([a-f0-9]{64})  (.+)$/);
+    assert.ok(match, 'Portable Bundle manifest entries must be valid.');
+    return match[2];
+  });
+  assert.deepEqual([...entries.keys()].sort(), [...payloadNames, 'SHA256SUMS.txt'].sort());
+  for (const name of [...payloadNames, 'SHA256SUMS.txt']) {
+    assert.deepEqual(Buffer.from(entries.get(name)!), await readFile(join(destination, ...name.split('/'))), name);
+  }
+  assert.ok(![...entries.keys()].some(name => name === 'INCOMPLETE' || /(^|\/)data(\/|$)/.test(name)));
+  const refused = runPortableBundleArchive(root, 'release/windows-installer/ThreadPack-Portable-Bundle', archiveRelative);
+  assert.equal(refused.status, 1, refused.stdout + '\\n' + refused.stderr);
 });
 
 test('portable bundle failures retain INCOMPLETE and refuse overwriting existing output', async () => {
