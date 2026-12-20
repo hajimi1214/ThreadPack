@@ -346,3 +346,10 @@ The desktop-only read-only MCP guide now discards a delayed probe result if its 
 - Chromium delayed-response regression passes **1/1** after rebuilding the current Web bundle. The initial attempt reused a pre-edit preview bundle and was correctly excluded; the current-source retry passed.
 - The regression holds both success and private failure responses open, changes the configured backup while each request is pending, then resolves each response and verifies neither can restore stale success or failure status. TypeScript passes after adding the symmetric failure-path guard.
 - This is renderer status protection over a local synthetic response only. It does not validate WorkBuddy/Codex identity, client configuration consumption or model calls. Stage 6 and its WorkBuddy local-file-access P1 remain open.
+
+### Stream explicit candidate-file imports — 2026-12-21
+
+The explicit JSONL candidate-file import now reads `File.stream()` incrementally instead of materializing the full file text and a second split-lines array. It applies fatal UTF-8 decoding, preserves the 64 KiB per-record and 256 MiB total-file limits, and continues validating the full input—including project scope, fingerprints and source-bound evidence—before the existing single import transaction writes candidates. Imported updates remain pending review; preview and import still use separate explicit user actions.
+
+- The focused Chromium regression passes **1/1** and temporarily makes `Blob.prototype.text()` throw; preview and explicit import still succeed with zero calls. The current-source Web production build and TypeScript check pass.
+- This reduces peak text/line-copy memory for explicit file intake only. It does not validate a real WorkBuddy/Codex client, external account identity or client permissions; those and WorkBuddy's local-file-access P1 remain open.

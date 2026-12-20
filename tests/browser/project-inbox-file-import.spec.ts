@@ -34,6 +34,97 @@ test('candidate inbox preview streams counts and blocks empty, malformed, and ov
   await expect(library.locator('.project-update-inbox-preview')).toHaveCount(0);
 });
 
+test('explicit candidate inbox import streams the file without calling File.text', async ({ page }) => {
+  const marker = 'STREAMING_INBOX_IMPORT_SOURCE_MARKER';
+  await page.addInitScript(() => {
+    const testWindow = window as Window & { __threadpackTestNow?: number };
+    testWindow.__threadpackTestNow = Date.now();
+    Date.now = () => testWindow.__threadpackTestNow!;
+  });
+  await page.goto('/');
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'streaming-inbox-source.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'streaming-inbox-source', title: 'Streaming inbox source',
+      messages: [{ id: 'streaming-inbox-message', role: 'user', content: 'The release owner requires ' + marker + ' before approval.' }],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Streaming inbox project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(library.locator('.project-session-item')).toContainText('Streaming inbox source');
+  await setupLocalProjectTrust(page, library);
+
+  const backupDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  expect(backupPath).toBeTruthy();
+  const records = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+    type: string; projectId?: string; data?: { id?: string; currentVersion?: number; sessionId?: string; version?: number; content?: string };
+  });
+  const projectId = records.find(record => record.type === 'threadpack_project')?.projectId;
+  const session = records.find(record => record.type === 'session')?.data;
+  const revision = records.find(record => record.type === 'revision' && record.data?.sessionId === session?.id
+    && record.data?.version === session?.currentVersion)?.data;
+  expect(projectId).toBeTruthy();
+  expect(session?.id).toBeTruthy();
+  expect(session?.currentVersion).toBeGreaterThan(0);
+  expect(revision?.content).toBeTruthy();
+  const sourceMessage = revision!.content!.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { id?: string; content?: string })
+    .find(message => message.content?.includes(marker));
+  expect(sourceMessage?.id).toBeTruthy();
+
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const candidateCreatedAt = await page.evaluate(() => (window as Window & { __threadpackTestNow?: number }).__threadpackTestNow!);
+  const client = 'streaming-file-fixture';
+  const idempotencyKey = 'streaming-file-import:release-owner';
+  const proposal = {
+    id: 'mcp-' + digest(JSON.stringify([projectId, client, idempotencyKey])).slice(0, 40),
+    projectId, client, idempotencyKey, sessionId: session!.id, sessionVersion: session!.currentVersion,
+    messageId: sourceMessage!.id, category: 'decision', topic: 'Release approval',
+    statement: 'The release owner requires explicit approval before publishing.',
+    evidenceReference: 'Synthetic conversation export', evidenceQuote: marker, createdAt: candidateCreatedAt,
+  };
+  const inboxLine = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
+  const input = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
+  await input.setInputFiles({ name: 'streaming-candidate-inbox.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(inboxLine) });
+  const preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText('1 candidate updates');
+
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __fileTextDescriptor?: PropertyDescriptor | null; __fileTextCalls?: number };
+    const descriptor = Object.getOwnPropertyDescriptor(Blob.prototype, 'text');
+    testWindow.__fileTextDescriptor = descriptor ?? null;
+    testWindow.__fileTextCalls = 0;
+    Object.defineProperty(Blob.prototype, 'text', {
+      configurable: true,
+      enumerable: descriptor?.enumerable ?? false,
+      writable: true,
+      value() {
+        testWindow.__fileTextCalls = (testWindow.__fileTextCalls ?? 0) + 1;
+        throw new Error('Explicit inbox import must stream the file instead of calling File.text().');
+      },
+    });
+  });
+  try {
+    await preview.getByRole('button', { name: 'Import previewed file', exact: true }).click();
+    const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
+    await expect(candidate).toContainText(proposal.statement);
+    expect(await page.evaluate(() => (window as Window & { __fileTextCalls?: number }).__fileTextCalls)).toBe(0);
+  } finally {
+    await page.evaluate(() => {
+      const testWindow = window as Window & { __fileTextDescriptor?: PropertyDescriptor | null; __fileTextCalls?: number };
+      if (testWindow.__fileTextDescriptor) Object.defineProperty(Blob.prototype, 'text', testWindow.__fileTextDescriptor);
+      else delete (Blob.prototype as { text?: Blob['text'] }).text;
+      delete testWindow.__fileTextDescriptor;
+      delete testWindow.__fileTextCalls;
+    });
+  }
+});
+
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
   const marker = 'WORKBUDDY_INBOX_FILE_IMPORT_SOURCE_MARKER';
   await page.addInitScript(() => {

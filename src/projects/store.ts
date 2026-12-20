@@ -3002,8 +3002,71 @@ export async function listProjectUpdateProposals(projectId: string): Promise<Pro
       .sort((first, second) => second.createdAt - first.createdAt));
 }
 
+async function* projectUpdateInboxTextLines(text: string): AsyncGenerator<string> {
+  let start = 0;
+  while (start < text.length) {
+    const newline = text.indexOf('\n', start);
+    if (newline < 0) { yield text.slice(start); return; }
+    const line = text.slice(start, newline);
+    yield line.endsWith('\r') ? line.slice(0, -1) : line;
+    start = newline + 1;
+  }
+}
+
+async function* projectUpdateInboxFileLines(file: File): AsyncGenerator<string> {
+  const reader = file.stream().getReader();
+  let pending: Uint8Array[] = [];
+  let pendingLength = 0;
+  let totalBytes = 0;
+  let finished = false;
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const append = (bytes: Uint8Array) => {
+    if (!bytes.length) return;
+    pending.push(bytes);
+    pendingLength += bytes.length;
+    if (pendingLength > 64 * 1024 + 1) throw new Error('The update inbox contains an oversized record.');
+  };
+  const decode = (stripCarriageReturn: boolean) => {
+    const bytes = new Uint8Array(pendingLength);
+    let offset = 0;
+    for (const part of pending) { bytes.set(part, offset); offset += part.length; }
+    const byteLength = stripCarriageReturn && bytes.at(-1) === 0x0d ? bytes.length - 1 : bytes.length;
+    if (byteLength > 64 * 1024) throw new Error('The update inbox contains an oversized record.');
+    try { return decoder.decode(bytes.subarray(0, byteLength)); }
+    catch { throw new Error('The update inbox contains invalid UTF-8.'); }
+  };
+  try {
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) { finished = true; break; }
+      totalBytes += next.value.byteLength;
+      if (totalBytes > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error('The update inbox exceeds the 256 MiB limit.');
+      let start = 0;
+      for (let newline = next.value.indexOf(0x0a); newline >= 0; newline = next.value.indexOf(0x0a, start)) {
+        append(next.value.subarray(start, newline));
+        const line = decode(true);
+        pending = [];
+        pendingLength = 0;
+        yield line;
+        start = newline + 1;
+      }
+      append(next.value.subarray(start));
+    }
+    if (pendingLength) yield decode(false);
+  } finally {
+    if (!finished) await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 async function importProjectUpdateInboxText(
   projectId: string, text: string, inboxReadOffset?: number,
+): Promise<ProjectUpdateImportResult> {
+  return importProjectUpdateInboxLines(projectId, projectUpdateInboxTextLines(text), inboxReadOffset);
+}
+
+async function importProjectUpdateInboxLines(
+  projectId: string, lines: AsyncIterable<string>, inboxReadOffset?: number,
 ): Promise<ProjectUpdateImportResult> {
   const destinationProject = await withTransaction(['projects'], 'readonly', transaction =>
     idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
@@ -3012,7 +3075,8 @@ async function importProjectUpdateInboxText(
     migration.sourceProjectId ? [migration.sourceProjectId] : [])]);
   const candidates: ProjectUpdateProposal[] = [];
   const taskClaimCandidates: ProjectTaskClaimEvent[] = [];
-  for (const line of text.split(/\r?\n/).filter(Boolean)) {
+  for await (const line of lines) {
+    if (!line) continue;
     if (utf8ByteLength(line) > 64 * 1024) throw new Error('The update inbox contains an oversized record.');
     let value: unknown;
     try { value = JSON.parse(line) as unknown; }
@@ -3145,14 +3209,12 @@ export async function importSharedProjectUpdatesFile(projectId: string, file: Fi
   const project = await withTransaction(['projects'], 'readonly', transaction =>
     idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
   if (!project || project.restoringSince) throw new Error('This project is unavailable.');
-  if (!file || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.text !== 'function') {
+  if (!file || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.stream !== 'function') {
     throw new Error('Choose a valid candidate update inbox file.');
   }
   if (file.size > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error('The update inbox exceeds the 256 MiB limit.');
   await expireProjectMemoryFacts(projectId);
-  const text = await file.text();
-  if (utf8ByteLength(text) > MAX_SHARED_PROJECT_BACKUP_BYTES) throw new Error('The update inbox exceeds the 256 MiB limit.');
-  return importProjectUpdateInboxText(projectId, text);
+  return importProjectUpdateInboxLines(projectId, projectUpdateInboxFileLines(file));
 }
 
 export async function connectSharedProjectInbox(projectId: string, handle: SharedProjectFileHandle): Promise<ProjectUpdateImportResult> {
