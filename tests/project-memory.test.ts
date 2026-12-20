@@ -453,6 +453,42 @@ test('project context search ranks exact facts, reports stale evidence and omits
   assert.ok(generated.usedCharacters <= generated.budget);
 });
 
+test('project context exports only mirrored current similarity decisions as non-evidence metadata', () => {
+  const decision = { otherFactId: 'comparison-other', factRevision: 2, otherFactRevision: 3,
+    decision: 'distinct' as const, recordedAt: 12, trustStatus: 'authenticated' as const,
+    trustEventId: 'comparison-event', trustEventHash: 'a'.repeat(64), trustKeyId: 'comparison-key' };
+  const otherDecision = { ...decision, otherFactId: 'comparison-current', factRevision: 3, otherFactRevision: 2 };
+  const first = fact({ id: 'comparison-current', topic: 'Runtime', statement: 'The runtime is local.', revision: 2,
+    similarityDecisions: [decision] });
+  const second = fact({ id: 'comparison-other', topic: 'Runtime', statement: 'The process remains local.', revision: 3,
+    similarityDecisions: [otherDecision] });
+  const project = { name: 'Comparison project', summary: '', importantNotes: '' };
+  const currentProjection = createProjectMemoryProjection([first, second], 20);
+  const current = generateProjectContext({ project, facts: [first, second], sessions: [], query: '', budget: 4000, projection: currentProjection });
+  assert.match(current.text, /USER COMPARISON RECORDS · comparison metadata, not claim evidence/);
+  assert.match(current.text, /the user recorded different claims/);
+  assert.match(current.text, /decision signed by the project-local key/);
+  assert.match(current.text, /does not confirm either claim or establish truth/);
+  assert.equal(current.projectedFacts.find(item => item.id === first.id)?.similarityDecisions?.[0]?.otherFactId, second.id);
+  const packageFiles = unzipSync(buildProjectContextPackage({ project, facts: [first, second], sessions: [],
+    generated: current, projection: currentProjection }).bytes);
+  const memoryPack = JSON.parse(strFromU8(packageFiles['threadpack-memory.json']!)) as {
+    facts: { id: string; similarityDecisions?: { otherFactId: string; decision: string }[] }[];
+  };
+  assert.equal(memoryPack.facts.find(item => item.id === first.id)?.similarityDecisions?.[0]?.otherFactId, second.id);
+
+  const staleOther = { ...second, revision: 4 };
+  const staleProjection = createProjectMemoryProjection([first, staleOther], 21);
+  const stale = generateProjectContext({ project, facts: [first, staleOther], sessions: [], query: '', budget: 4000, projection: staleProjection });
+  assert.doesNotMatch(stale.text, /USER COMPARISON RECORDS/);
+  assert.equal(stale.projectedFacts.some(item => item.similarityDecisions?.length), false);
+
+  const oneSidedProjection = createProjectMemoryProjection([first, { ...second, similarityDecisions: [] }], 22);
+  const oneSided = generateProjectContext({ project, facts: [first, { ...second, similarityDecisions: [] }],
+    sessions: [], query: '', budget: 4000, projection: oneSidedProjection });
+  assert.doesNotMatch(oneSided.text, /USER COMPARISON RECORDS/);
+});
+
 test('project context never truncates a fact and reports budget omissions', () => {
   const oversized = fact({ id: 'oversized', topic: 'Build', statement: 'A'.repeat(1400) });
   const result = generateProjectContext({ project: { name: 'P', summary: '', importantNotes: '' },

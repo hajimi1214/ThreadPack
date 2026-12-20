@@ -387,6 +387,7 @@ export interface ProjectedMemoryFactRecord {
   statusHistory: MemoryStatusChange[];
   taskState?: TaskState;
   revision?: number;
+  similarityDecisions?: ProjectMemorySimilarityDecision[];
   createdAt: number;
   updatedAt: number;
   expiresAt?: number;

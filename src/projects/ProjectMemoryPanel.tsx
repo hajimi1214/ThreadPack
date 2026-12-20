@@ -9,9 +9,9 @@ import {
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
   recordProjectMemorySimilarityDecision, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus, ProjectMemoryReplacementConfirmationError,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectMemorySimilarityDecision, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
-import { findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
+import { currentProjectMemorySimilarityDecision, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, memoryProjectStateKey } from './memory-context';
@@ -164,21 +164,6 @@ function recoverableReplacement(facts: readonly ProjectMemoryFact[]) {
     }
   }
   return undefined;
-}
-
-function currentSimilarityDecision(
-  fact: ProjectMemoryFact, other: ProjectMemoryFact,
-): ProjectMemorySimilarityDecision | undefined {
-  const factRevision = fact.revision ?? 1;
-  const otherRevision = other.revision ?? 1;
-  const review = fact.similarityDecisions?.find(item => item.otherFactId === other.id
-    && item.factRevision === factRevision && item.otherFactRevision === otherRevision);
-  const mirrored = other.similarityDecisions?.find(item => item.otherFactId === fact.id
-    && item.factRevision === otherRevision && item.otherFactRevision === factRevision);
-  if (!review || !mirrored || review.decision !== mirrored.decision || review.recordedAt !== mirrored.recordedAt
-    || review.trustStatus !== mirrored.trustStatus || review.trustEventId !== mirrored.trustEventId
-    || review.trustEventHash !== mirrored.trustEventHash || review.trustKeyId !== mirrored.trustKeyId) return undefined;
-  return review;
 }
 
 function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: string): boolean {
@@ -928,7 +913,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {similarFacts.length > 0 && <aside className="memory-unverified-note memory-ai-similar-claims" role="note">
         <ShieldAlert size={13} /><div><p>{fact.origin === 'ai' && fact.status === 'proposed' ? t.memoryAISimilarClaimsHint : t.memorySimilarClaimsHint}</p><p>{t.memorySimilarityDecisionHint}</p><ul>{similarFacts.map(({ fact: similar }) => {
           const other = facts.find(candidate => candidate.id === similar.id);
-          const decision = storedFact && other ? currentSimilarityDecision(storedFact, other) : undefined;
+          const decision = storedFact && other ? currentProjectMemorySimilarityDecision(storedFact, other) : undefined;
           const hasHistory = !!storedFact && hasSimilarityDecisionHistory(storedFact, similar.id)
             || !!other && hasSimilarityDecisionHistory(other, fact.id);
           return <li key={similar.id}>

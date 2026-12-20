@@ -973,10 +973,15 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   const records = [
     { type: 'threadpack_project', version: 2, projectId: 'canonical-project', createdAt: now,
       project: { name: 'Canonical projection', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
-      sessionCount: 0, revisionCount: 0, factCount: 4 },
+      sessionCount: 0, revisionCount: 0, factCount: 5 },
     ...[
       { id: 'ai-legacy-confirmed', category: 'task', topic: 'Import', statement: 'The import is complete.', origin: 'ai', status: 'confirmed' },
-      { id: 'user-legacy-confirmed', category: 'decision', topic: 'Storage', statement: 'Keep the store local.', origin: 'user', status: 'confirmed' },
+      { id: 'user-legacy-confirmed', category: 'decision', topic: 'Storage', statement: 'Keep the store local.', origin: 'user', status: 'confirmed',
+        similarityDecisions: [{ otherFactId: 'similar-decision', factRevision: 1, otherFactRevision: 1, decision: 'distinct',
+          recordedAt: now + 1, trustStatus: 'authenticated', trustEventId: 'forged-event', trustEventHash: 'a'.repeat(64), trustKeyId: 'forged-key' }] },
+      { id: 'similar-decision', category: 'decision', topic: 'Storage', statement: 'Keep only local project records.', origin: 'user', status: 'needs-review',
+        similarityDecisions: [{ otherFactId: 'user-legacy-confirmed', factRevision: 1, otherFactRevision: 1, decision: 'distinct',
+          recordedAt: now + 1, trustStatus: 'authenticated', trustEventId: 'forged-event', trustEventHash: 'a'.repeat(64), trustKeyId: 'forged-key' }] },
       { id: 'rejected-record', category: 'decision', topic: 'Transport', statement: 'Use plain HTTP.', origin: 'user', status: 'rejected' },
       { id: 'user-backup-task', category: 'task', topic: 'Backup', statement: 'Restore the last known good version.', origin: 'user', status: 'confirmed', taskState: 'in-progress' },
     ].map((data, index) => {
@@ -1006,6 +1011,7 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   const responses = result.stdout.trim().split('\n').map(line => JSON.parse(line) as {
     result?: { structuredContent?: { projectionVersion?: number; projectionStateKey?: string; projectionIndex?: Record<string, unknown>;
       facts?: { id: string; category: string; origin: string; status: string; trust: string; confirmationTrust: string; lifecycleTrust: string;
+        similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[];
         evidence: { id: string; bindingStatus: string; relation: string; relationBasis: string; trust: string }[] }[];
       terminalHistory?: { facts: { id: string; status: string; trust: string }[] }; filtersApplied?: Record<string, unknown>;
       tasks?: { id: string; category: string; origin: string; status: string; trust: string; confirmationTrust: string; lifecycleTrust: string;
@@ -1019,9 +1025,14 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   const active = responses[0]!.result!.structuredContent!;
   assert.equal(active.projectionVersion, 1);
   assert.deepEqual(active.filtersApplied, { category: 'decision', status: 'active' });
-  assert.deepEqual(active.facts!.map(fact => [fact.id, fact.status, fact.trust, fact.confirmationTrust]), [
-    ['user-legacy-confirmed', 'confirmed', 'legacy-confirmed-claim-unverified', 'legacy-unverified'],
-  ]);
+  assert.deepEqual(active.facts!.map(fact => fact.id).sort(), ['similar-decision', 'user-legacy-confirmed']);
+  assert.equal(active.facts!.find(fact => fact.id === 'user-legacy-confirmed')?.confirmationTrust, 'legacy-unverified');
+  assert.deepEqual(active.facts!.find(fact => fact.id === 'user-legacy-confirmed')?.similarityDecisions, [{
+    otherFactId: 'similar-decision', factRevision: 1, otherFactRevision: 1, decision: 'distinct', recordedAt: now + 1,
+    trustStatus: 'unverified', trustEventId: 'forged-event', trustEventHash: 'a'.repeat(64), trustKeyId: 'forged-key',
+  }]);
+  assert.match(responses[0]!.result?.content?.[0]?.text ?? '', /USER COMPARISON RECORDS/);
+  assert.match(responses[0]!.result?.content?.[0]?.text ?? '', /decision not authenticated on this device/);
   assert.deepEqual(active.terminalHistory!.facts, []);
 
   const terminal = responses[1]!.result!.structuredContent!;

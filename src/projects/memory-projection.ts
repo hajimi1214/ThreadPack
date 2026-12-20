@@ -1,5 +1,5 @@
 import type { ConfirmationTrustStatus, LifecycleTrustStatus, MemoryEvidence, MemoryProjectionFilters, MemoryStatus, ProjectMemoryDelta, ProjectMemoryFact, ProjectMemoryProjectionIndex, ProjectedMemoryFactRecord, ProjectedTerminalMemory } from './memory-types';
-import { effectiveMemoryStatus, isTerminalMemoryStatus } from './memory-lifecycle';
+import { currentProjectMemorySimilarityDecision, effectiveMemoryStatus, isTerminalMemoryStatus } from './memory-lifecycle';
 
 export const PROJECT_MEMORY_PROJECTION_VERSION = 1 as const;
 
@@ -42,6 +42,7 @@ export function serializeProjectedMemoryFact(fact: ProjectedMemoryFact): Project
     ...(fact.storedStatus ? { storedStatus: fact.storedStatus } : {}),
     projectionWarnings: fact.projectionWarnings,
     statusHistory: fact.statusHistory, taskState: fact.taskState, revision: fact.revision,
+    ...(fact.similarityDecisions?.length ? { similarityDecisions: fact.similarityDecisions } : {}),
     createdAt: fact.createdAt, updatedAt: fact.updatedAt,
     expiresAt: fact.expiresAt, expiredAt: fact.expiredAt, reconsiders: fact.reconsiders,
     confirmationEventId: fact.confirmationEventId, confirmationProjectId: fact.confirmationProjectId,
@@ -241,7 +242,16 @@ export function createProjectMemoryProjection(facts: ProjectMemoryFact[], asOf =
   if (!Number.isSafeInteger(asOf) || asOf < 0) throw new Error('Projection time must be a nonnegative integer timestamp.');
   const resolvedProjectId = projectId ?? facts[0]?.projectId ?? '';
   if (facts.some(fact => fact.projectId !== resolvedProjectId)) throw new Error('A project memory projection cannot mix project records.');
-  const projectedFacts = facts.map(fact => projectFact(fact, asOf));
+  const factsById = new Map(facts.map(fact => [fact.id, fact]));
+  const projectedFacts = facts.map(fact => {
+    const projected = projectFact(fact, asOf);
+    projected.similarityDecisions = (fact.similarityDecisions ?? []).flatMap(decision => {
+      const other = factsById.get(decision.otherFactId);
+      const current = other ? currentProjectMemorySimilarityDecision(fact, other) : undefined;
+      return current ? [current] : [];
+    });
+    return projected;
+  });
   const currentFacts = projectedFacts.filter(fact => !isTerminalMemoryStatus(fact.status));
   const terminalHistory = projectedFacts.filter(fact => isTerminalMemoryStatus(fact.status))
     .sort((first, second) => second.updatedAt - first.updatedAt || first.id.localeCompare(second.id));

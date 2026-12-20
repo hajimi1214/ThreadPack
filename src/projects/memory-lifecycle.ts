@@ -1,4 +1,4 @@
-import type { MemoryCategory, MemoryStatus, ProjectMemoryFact, TaskState } from './memory-types';
+import type { MemoryCategory, MemoryStatus, ProjectMemoryFact, ProjectMemorySimilarityDecision, TaskState } from './memory-types';
 
 export const TERMINAL_MEMORY_STATUSES: readonly MemoryStatus[] = ['rejected', 'superseded', 'expired', 'revoked'];
 
@@ -8,6 +8,28 @@ export function isTerminalMemoryStatus(status: MemoryStatus): boolean {
 
 export function effectiveMemoryStatus(status: MemoryStatus, expiresAt: number | undefined, now = Date.now()): MemoryStatus {
   return !isTerminalMemoryStatus(status) && expiresAt !== undefined && expiresAt <= now ? 'expired' : status;
+}
+
+export function currentProjectMemorySimilarityDecision(
+  fact: Pick<ProjectMemoryFact, 'id' | 'revision' | 'category' | 'taskState' | 'similarityDecisions'>,
+  other: Pick<ProjectMemoryFact, 'id' | 'revision' | 'category' | 'taskState' | 'similarityDecisions'>,
+): ProjectMemorySimilarityDecision | undefined {
+  if (fact.category !== other.category || fact.category === 'task' && (fact.taskState ?? 'unclear') !== (other.taskState ?? 'unclear')) {
+    return undefined;
+  }
+  const factRevision = fact.revision ?? 1;
+  const otherRevision = other.revision ?? 1;
+  const decisions = fact.similarityDecisions?.filter(item => item.otherFactId === other.id
+    && item.factRevision === factRevision && item.otherFactRevision === otherRevision) ?? [];
+  const mirroredDecisions = other.similarityDecisions?.filter(item => item.otherFactId === fact.id
+    && item.factRevision === otherRevision && item.otherFactRevision === factRevision) ?? [];
+  if (decisions.length !== 1 || mirroredDecisions.length !== 1) return undefined;
+  const decision = decisions[0]!;
+  const mirrored = mirroredDecisions[0]!;
+  if (decision.decision !== mirrored.decision || decision.recordedAt !== mirrored.recordedAt
+    || decision.trustStatus !== mirrored.trustStatus || decision.trustEventId !== mirrored.trustEventId
+    || decision.trustEventHash !== mirrored.trustEventHash || decision.trustKeyId !== mirrored.trustKeyId) return undefined;
+  return decision;
 }
 
 type ExpiringMemoryFact = Pick<ProjectMemoryFact, 'id' | 'topic' | 'status' | 'expiresAt'>;

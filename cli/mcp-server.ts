@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { generateProjectContext } from '../src/projects/memory-context';
-import type { GeneratedProjectContext, MemoryEvidence, MemoryProjectionFilters, MemorySessionState, ProjectMemoryFact, ProjectMemoryProjectionIndex, ProjectTaskClaimEvent, ProjectTrustState } from '../src/projects/memory-types';
+import type { GeneratedProjectContext, MemoryEvidence, MemoryProjectionFilters, MemorySessionState, ProjectMemoryFact, ProjectMemoryProjectionIndex, ProjectMemorySimilarityDecision, ProjectMemorySimilarityVerdict, ProjectTaskClaimEvent, ProjectTrustState } from '../src/projects/memory-types';
 import { assessEvidenceBinding, bindNewConversationEvidence, prepareEvidenceRevision, validateEvidenceRelation } from '../src/projects/evidence-binding';
 import type { IndexedEvidenceRevision } from '../src/projects/evidence-binding';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES } from '../src/projects/limits';
@@ -228,6 +228,35 @@ async function readInboxForProject(path: string, projectId: string): Promise<Inb
   return withInboxLock(path, projectId, async records => ({ value: records }));
 }
 
+function parseMemorySimilarityDecisions(value: unknown, factId: string, index: number): ProjectMemorySimilarityDecision[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 500) throw error(`Project backup memory record ${index} has invalid comparison history.`);
+  const otherIds = new Set<string>();
+  return value.map(candidate => {
+    if (!isRecord(candidate) || typeof candidate.otherFactId !== 'string' || !candidate.otherFactId
+      || candidate.otherFactId.length > 200 || candidate.otherFactId === factId || otherIds.has(candidate.otherFactId)
+      || !Number.isSafeInteger(candidate.factRevision) || (candidate.factRevision as number) < 1
+      || !Number.isSafeInteger(candidate.otherFactRevision) || (candidate.otherFactRevision as number) < 1
+      || !['same-claim', 'distinct'].includes(candidate.decision as string) || !Number.isSafeInteger(candidate.recordedAt)
+      || candidate.trustEventId !== undefined && (typeof candidate.trustEventId !== 'string' || !candidate.trustEventId || candidate.trustEventId.length > 200)
+      || candidate.trustEventHash !== undefined && (typeof candidate.trustEventHash !== 'string' || !/^[a-f0-9]{64}$/i.test(candidate.trustEventHash))
+      || candidate.trustKeyId !== undefined && (typeof candidate.trustKeyId !== 'string' || !candidate.trustKeyId || candidate.trustKeyId.length > 200)
+      || [candidate.trustEventId, candidate.trustEventHash, candidate.trustKeyId].some(item => item !== undefined)
+        && [candidate.trustEventId, candidate.trustEventHash, candidate.trustKeyId].some(item => item === undefined)) {
+      throw error(`Project backup memory record ${index} has invalid comparison history.`);
+    }
+    otherIds.add(candidate.otherFactId);
+    return {
+      otherFactId: candidate.otherFactId, factRevision: candidate.factRevision as number,
+      otherFactRevision: candidate.otherFactRevision as number, decision: candidate.decision as ProjectMemorySimilarityVerdict,
+      recordedAt: candidate.recordedAt as number, trustStatus: 'unverified',
+      ...(typeof candidate.trustEventId === 'string' ? { trustEventId: candidate.trustEventId } : {}),
+      ...(typeof candidate.trustEventHash === 'string' ? { trustEventHash: candidate.trustEventHash } : {}),
+      ...(typeof candidate.trustKeyId === 'string' ? { trustKeyId: candidate.trustKeyId } : {}),
+    };
+  });
+}
+
 function parseFact(data: unknown, index: number): ProjectMemoryFact {
   if (!isRecord(data) || typeof data.id !== 'string' || !data.id
     || !MEMORY_CATEGORIES.has(data.category as string) || !MEMORY_STATUSES.has(data.status as string)
@@ -244,6 +273,7 @@ function parseFact(data: unknown, index: number): ProjectMemoryFact {
   const evidence = data.evidence.map(value => ({ ...(value as MemoryEvidence),
     bindingStatus: 'unverified' as const, bindingIssue: undefined,
     relation: 'unverified' as const, relationBasis: 'none' as const }));
+  const similarityDecisions = parseMemorySimilarityDecisions(data.similarityDecisions, data.id, index);
   const status = effectiveMemoryStatus(data.status as ProjectMemoryFact['status'],
     Number.isSafeInteger(data.expiresAt) ? data.expiresAt as number : undefined);
   const statusHistory = Array.isArray(data.statusHistory) ? [...data.statusHistory] : undefined;
@@ -255,6 +285,7 @@ function parseFact(data: unknown, index: number): ProjectMemoryFact {
   }
   return {
     ...(data as Omit<ProjectMemoryFact, 'key' | 'projectId'>),
+    ...(similarityDecisions ? { similarityDecisions } : {}),
     status, ...(statusHistory ? { statusHistory } : {}),
     ...(expiredAt !== undefined ? { expiredAt } : {}),
     evidence,
