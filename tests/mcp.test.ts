@@ -21,7 +21,13 @@ let folder: string;
 let cli: string;
 
 before(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'threadpack-mcp-'));
+  const configuredRoot = process.env.THREADPACK_MCP_TEST_ROOT;
+  if (configuredRoot && process.platform === 'win32') {
+    await mkdir(configuredRoot, { recursive: true });
+    folder = await mkdtemp(join(configuredRoot, 'threadpack-mcp-'));
+  } else {
+    folder = await mkdtemp(join(tmpdir(), 'threadpack-mcp-'));
+  }
   if (process.platform === 'win32') {
     const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const script = [

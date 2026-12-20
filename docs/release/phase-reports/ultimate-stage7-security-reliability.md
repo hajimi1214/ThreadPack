@@ -268,3 +268,9 @@ This follow-up satisfies the prior pending POSIX run only; the protected Windows
 
 - POSIX registry suite passes **3/3**: group/other parent access is rejected; writable ancestors are rejected while sticky temporary ancestors remain accepted; canonical path aliases are normalized and foreign-owned private parents are rejected.
 - This verifies the Linux/POSIX implementation on the tested Ubuntu WSL filesystem only. Windows ancestor ACL integration, other POSIX filesystem ACL projections, full Node/MCP suite and same-user process isolation remain NOT VERIFIED.
+
+## Windows protected-fixture CI wiring — 2026-12-20
+
+The Windows job in .github/workflows/ci.yml now creates a dedicated ACL-protected directory beneath the hosted runner temporary area and exports it as THREADPACK_MCP_TEST_ROOT before npm test. tests/mcp.test.ts uses that root for its Windows registry fixtures when the variable is present; local runs without the variable retain the existing system temporary-directory behavior. This prevents the hosted regression from inheriting the broad D-drive permissions that blocked the local fixture.
+
+The hosted Windows ACL regression has not yet been observed after this wiring change. Until a candidate CI run reports the result, Windows ancestor ACL integration remains **NOT VERIFIED**.

@@ -28,8 +28,45 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Prepare protected Windows MCP test root
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { throw 'RUNNER_TEMP is required.' }
+          $runnerTemp = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\')
+          $root = Join-Path $runnerTemp ("threadpack-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $root = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $root).Path)
+          $acl = Get-Acl -LiteralPath $root
+          $acl.SetAccessRuleProtection($true, $false)
+          foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }
+          $identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'), [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))
+          $inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+          foreach ($identity in $identities) {
+            $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, $inheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)
+            [void]$acl.AddAccessRule($rule)
+          }
+          Set-Acl -LiteralPath $root -AclObject $acl
+          $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $allowed = @($currentSid, 'S-1-5-18', 'S-1-5-32-544')
+          $acl = Get-Acl -LiteralPath $root
+          $unexpected = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $allowed })
+          if (-not $acl.AreAccessRulesProtected -or $unexpected.Count -ne 0) { throw 'Protected ACL fixture validation failed.' }
+          "THREADPACK_ACL_TEMP_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "THREADPACK_MCP_TEST_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: npm test
       - run: npm run build
+      - name: Remove protected Windows MCP test root
+        if: ${{ always() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          $root = $env:THREADPACK_ACL_TEMP_ROOT
+          if ([string]::IsNullOrWhiteSpace($root)) { exit 0 }
+          $runnerTemp = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\')
+          $resolvedRoot = [System.IO.Path]::GetFullPath($root).TrimEnd('\')
+          if (-not $resolvedRoot.StartsWith(($runnerTemp + '\'), [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to remove a path outside RUNNER_TEMP: $resolvedRoot" }
+          if (Test-Path -LiteralPath $resolvedRoot) { Remove-Item -LiteralPath $resolvedRoot -Recurse -Force -ErrorAction Stop }
 
   browser:
     name: Browser checks (${{ matrix.browser }})
