@@ -462,6 +462,109 @@ test('marking a confirmed fact for review signs its decision reason', async ({ p
   expect(signedDecision?.details?.decisionNote).toBe(decisionNote);
 });
 
+test('a signed review reason survives backup import and matching-key re-trust', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const recoveryBundle = await setupLocalProjectTrust(page, dialog);
+  const statement = 'A changed deployment boundary must be reviewed again.';
+  const confirmed = await addConfirmedUserFact(dialog, 'Deployment boundary', statement);
+  const decisionNote = 'The service moved to a new runtime and needs fresh evidence.';
+  await markFactForReview(confirmed, 'Mark this fact for review? Its current confirmation will be revoked; the fact will remain in project history.', decisionNote);
+  const needsReview = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  const history = needsReview.locator('.memory-status-history');
+  await history.locator('summary').click();
+  await expect(history).toContainText('Decision reason authenticated by this local project key');
+
+  const backupDownload = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  expect(backupPath).toBeTruthy();
+  const restoredPage = await page.context().browser()!.newPage();
+  try {
+    await restoredPage.goto(new URL(page.url()).origin);
+    const restoredDialog = await openProjectMemory(restoredPage);
+    await restoreBackup(restoredPage, restoredDialog, 'signed-review-reason-backup.jsonl', await readFile(backupPath!, 'utf8'));
+    await expect(restoredDialog.locator('.project-list-item')).toHaveCount(2);
+    const importedProjectId = (await readProjectTrustStates(restoredPage))
+      .find(state => state.trustStatus === 'untrusted-import')?.projectId;
+    expect(importedProjectId).toBeTruthy();
+    await restoredDialog.locator('.project-list-item[data-project-id="' + importedProjectId + '"]').click();
+    const importedFact = restoredDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+    const importedHistory = importedFact.locator('.memory-status-history');
+    await importedHistory.locator('summary').click();
+    await expect(importedHistory).toContainText('Decision reason: ' + decisionNote);
+    await expect(importedHistory).toContainText('Decision reason is not authenticated on this device');
+
+    const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    await expect(importedHistory).toContainText('Decision reason authenticated by this local project key');
+  } finally {
+    await restoredPage.close();
+  }
+});
+
+test('signed rejection and revocation reasons survive backup import and matching-key re-trust', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const recoveryBundle = await setupLocalProjectTrust(page, dialog);
+  const revokedStatement = 'A runtime exception no longer applies.';
+  const revoked = await addConfirmedUserFact(dialog, 'Runtime exception', revokedStatement);
+  const revocationNote = 'The exception expired after the runtime upgrade.';
+  await confirmFactRevocation(revoked, revocationNote);
+
+  const rejectedStatement = 'The old deployment host remains supported.';
+  const rejected = await addConfirmedUserFact(dialog, 'Deployment support', rejectedStatement);
+  const rejectionNote = 'The owner confirmed that this host is retired.';
+  await rejectFact(rejected, rejectionNote);
+
+  const backupDownload = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  expect(backupPath).toBeTruthy();
+  const restoredPage = await page.context().browser()!.newPage();
+  try {
+    await restoredPage.goto(new URL(page.url()).origin);
+    const restoredDialog = await openProjectMemory(restoredPage);
+    await restoreBackup(restoredPage, restoredDialog, 'signed-terminal-reasons-backup.jsonl', await readFile(backupPath!, 'utf8'));
+    await expect(restoredDialog.locator('.project-list-item')).toHaveCount(2);
+    const importedProjectId = (await readProjectTrustStates(restoredPage))
+      .find(state => state.trustStatus === 'untrusted-import')?.projectId;
+    expect(importedProjectId).toBeTruthy();
+    await restoredDialog.locator('.project-list-item[data-project-id="' + importedProjectId + '"]').click();
+    const importedRevoked = restoredDialog.locator('.memory-fact.revoked').filter({ hasText: revokedStatement });
+    const importedRejected = restoredDialog.locator('.memory-fact.rejected').filter({ hasText: rejectedStatement });
+    const revokedHistory = importedRevoked.locator('.memory-status-history');
+    const rejectedHistory = importedRejected.locator('.memory-status-history');
+    await revokedHistory.locator('summary').click();
+    await rejectedHistory.locator('summary').click();
+    await expect(revokedHistory).toContainText('Decision reason: ' + revocationNote);
+    await expect(revokedHistory).toContainText('Decision reason is not authenticated on this device');
+    await expect(rejectedHistory).toContainText('Decision reason: ' + rejectionNote);
+    await expect(rejectedHistory).toContainText('Decision reason is not authenticated on this device');
+
+    const trustPanel = restoredDialog.getByLabel('Verifiable project confirmations');
+    await trustPanel.locator('input[type="file"]').setInputFiles({
+      name: 'recovery-kit.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(recoveryBundle)),
+    });
+    await trustPanel.locator('input[type="password"]').fill('synthetic-stage-one-recovery-passphrase');
+    await trustPanel.locator('input:not([type])').fill(recoveryBundle.publicKeyFingerprint);
+    await trustPanel.getByRole('button', { name: 'Re-trust this device', exact: true }).click();
+    await expect(trustPanel).toContainText('Signed confirmations are enabled on this device.');
+    await expect(revokedHistory).toContainText('Decision reason authenticated by this local project key');
+    await expect(rejectedHistory).toContainText('Decision reason authenticated by this local project key');
+  } finally {
+    await restoredPage.close();
+  }
+});
+
 test('marking an AI proposal for review keeps its decision reason explicitly unverified', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

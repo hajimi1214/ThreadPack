@@ -186,6 +186,15 @@ When a signed supersession commits but the separate replacement-confirmation tra
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Review, rejection and revocation rationale backup round-trips — 2026-12-20
+
+Signed decision reasons for the remaining user-controlled fact transitions now have focused backup round-trip coverage. A confirmed fact marked for review preserves its reason as untrusted when imported, then displays it as authenticated after matching-key re-trust. A combined rejection/revocation flow checks the same downgrade and restoration for both terminal statuses.
+
+- Chromium: signed mark-for-review rationale import/re-trust 1/1; signed rejection plus revocation rationale import/re-trust 1/1.
+- Windows npm run check passes. The browser runs used a separately built current Web bundle and D-drive preview server; the complete Stage 2 suite, other browser engines, historical backups and process/power-loss recovery remain unverified.
+
+Stage 2 remains **CONDITIONAL PASS**.
+
 ### Atomic replacement candidate creation — 2026-12-19
 
 The replacement candidate is now prepared without persisting it. Its insertion shares the signed supersession transaction with the prior fact's confirmation revocation, reciprocal history link, trust-chain head, and accepted-proposal cleanup. If the transaction aborts, the previous confirmed fact remains unchanged, no orphan replacement candidate appears, and the trust chain does not advance. The still-open form can be retried; the user must explicitly submit again.
