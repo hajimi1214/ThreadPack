@@ -259,4 +259,13 @@ The D-drive `windows-delivery-check-desktop-mcp-probe-final-setup` Setup executa
 
 ## Remaining acceptance
 
+### 2026-12-20 exact packages rebuilt from candidate 5113ee2
+
+The committed candidate snapshot 5113ee244291a0c546060a5c794ec62b43d72b8b was rebuilt with electron-builder 26.18.0 and Electron 45.6.1 x64 into the independent D-drive output release/windows-delivery-check-5113ee2. All three generated payloads were exercised on this host: Setup passes isolated per-user install, initial and restart project persistence, packaged guide-to-MCP probe, independent read-only MCP request, uninstall and preserved user-data sentinel; the single-file Portable passes UI, create/restart persistence and its expected no-MCP boundary; the directory Portable Bundle passes its adjacent-profile create/restart flow and packaged MCP probe. Its temporary data directory and INCOMPLETE marker are absent after smoke.
+
+- Setup: 125,839,378 bytes; SHA-256 40a8698627699ebe659f6bff55d57c3db57865b95607eb1fd851ecf416ba39a.
+- Single-file Portable: 113,416,600 bytes; SHA-256 6e25d878854b3398a39d61e55d16dd864818bfb872ada8f74dca94dd2e5948aa.
+- Directory Portable Bundle ZIP: 164,862,408 bytes; SHA-256 bde5bd3f99c00846b2ddd7ec6ccb6bec5f948ad4c226f97a362c659a92d40f6e. The bundle manifest has 80 payload hashes (81 ZIP entries including the manifest); every ZIP payload and the embedded manifest were compared after extraction.
+- The output directory contains SHA256SUMS.txt for those three files (manifest SHA-256 0ffda1bbfd13954bc8db99a674c3fdb622fed9cd91a0c21aa0744da3183d96a5). This is local-host evidence only; signatures, clean-machine and upgrade checks, real external-client identity/continuation and owner-authorized release remain open.
+
 The candidate includes the earlier D-drive-tested Web/CLI package, DPAPI-protected MCP bootstrap, and the Electron desktop candidate above. Real WorkBuddy/Codex launch, account identity, shared-memory refresh, clean-machine installation, Authenticode signature, upgrade behavior, and owner-authorized formal release remain open. The WorkBuddy local-file access P1 remains open. AA through AG retain their prior browser-profile evidence; no real external AI client was used in this desktop smoke. This artifact is a candidate only; owner authorization is still required before distribution or formal release.

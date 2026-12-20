@@ -309,3 +309,7 @@ The installed Electron project setup guide now offers a local packaged-MCP check
 - TypeScript passes; desktop/security/probe tests pass 12/12, packaging contracts pass 12/12, and the project-library guide regression passes 1/1 on Chromium.
 - Exact D-drive NSIS install/launch/restart/uninstall passes with a successful real packaged UI → IPC → MCP child-process read-only probe. Exact directory Portable Bundle smoke passes the same probe after restart and removes its temporary profile data; its ZIP archive verifies against 79 payload hashes.
 - This verifies only ThreadPack's packaged server against a user-selected local backup. It does not connect to or validate WorkBuddy/Codex, their account identity, inherited client permissions or model tool calls. WorkBuddy's separate local-file-access P1 and overall Stage 6 acceptance remain open.
+
+### Latest exact Windows candidates — 2026-12-20
+
+Candidate 5113ee2 was rebuilt into a separate D-drive output: Setup, single-file Portable and directory Portable Bundle each passed their current-source UI/persistence boundaries; the Setup and directory bundle also passed packaged read-only MCP checks. The directory ZIP was extracted and all 80 manifest-listed payload hashes matched. Setup uninstall retained the isolated user-data sentinel. These are local packaged-server checks only and do not prove real WorkBuddy/Codex identity or cross-client model continuity.
