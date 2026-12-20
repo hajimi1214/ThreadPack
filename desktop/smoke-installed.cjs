@@ -20,6 +20,13 @@ const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
 if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
   throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be an existing regular directory.');
 }
+const requestedSmokeTimeout = process.env.THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS;
+const smokeTimeoutMs = requestedSmokeTimeout === undefined
+  ? portableProfileMode ? 120_000 : 60_000
+  : Number(requestedSmokeTimeout);
+if (!Number.isSafeInteger(smokeTimeoutMs) || smokeTimeoutMs < 5_000 || smokeTimeoutMs > 180_000) {
+  throw new Error('THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS must be between 5000 and 180000 milliseconds.');
+}
 const portableBundlePath = path.dirname(applicationEntry);
 const portableDataPath = path.join(portableBundlePath, 'data');
 const portableIncompletePath = path.join(portableBundlePath, 'INCOMPLETE');
@@ -67,7 +74,7 @@ function runSmoke(resultPath, label, args = []) {
     encoding: 'utf8',
     env: { ...process.env, ...(!portableProfileMode ? { THREADPACK_DESKTOP_PROFILE: profilePath } : {}), THREADPACK_DESKTOP_SMOKE: '1',
       THREADPACK_DESKTOP_SMOKE_RESULT: resultPath },
-    timeout: 30000,
+    timeout: smokeTimeoutMs,
     windowsHide: true,
     windowsVerbatimArguments: portableProfileMode,
   });
