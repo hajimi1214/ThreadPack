@@ -135,7 +135,7 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
   assert.ok(smoke.includes('Packaged desktop MCP'));
   assert.match(smoke, /THREADPACK_DESKTOP_SMOKE_ROOT/);
   assert.match(smoke, /THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS/);
-  assert.match(smoke, /portableProfileMode \? 120_000 : 60_000/);
+  assert.match(smoke, /portableProfileMode \|\| expectNoMcp \? 120_000 : 60_000/);
   assert.match(smoke, /smokeTimeoutMs > 180_000/);
   assert.match(smoke, /smokeRootInfo\.isSymbolicLink\(\)/);
   assert.match(smoke, /path\.dirname\(profilePath\) !== smokeRoot/);

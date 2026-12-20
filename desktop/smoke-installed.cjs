@@ -22,7 +22,7 @@ if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
 }
 const requestedSmokeTimeout = process.env.THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS;
 const smokeTimeoutMs = requestedSmokeTimeout === undefined
-  ? portableProfileMode ? 120_000 : 60_000
+  ? portableProfileMode || expectNoMcp ? 120_000 : 60_000
   : Number(requestedSmokeTimeout);
 if (!Number.isSafeInteger(smokeTimeoutMs) || smokeTimeoutMs < 5_000 || smokeTimeoutMs > 180_000) {
   throw new Error('THREADPACK_DESKTOP_SMOKE_TIMEOUT_MS must be between 5000 and 180000 milliseconds.');
