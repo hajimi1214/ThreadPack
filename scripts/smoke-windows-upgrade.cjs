@@ -1,0 +1,66 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+if (process.platform !== 'win32') throw new Error('The Windows upgrade smoke test requires Windows.');
+
+const installerPath = path.resolve(process.argv[2] || '');
+if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile() || path.extname(installerPath).toLowerCase() !== '.exe') {
+  throw new Error('Pass the packaged Windows NSIS setup executable.');
+}
+
+const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
+const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
+if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be a regular directory.');
+
+const profilePath = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installer-smoke-upgrade-'));
+const installPath = path.join(profilePath, 'installed');
+const installedExecutable = path.join(installPath, 'ThreadPack.exe');
+const uninstaller = path.join(installPath, 'Uninstall ThreadPack.exe');
+const smokeScript = path.resolve(__dirname, '..', 'desktop', 'smoke-installed.cjs');
+const sentinelPath = path.join(profilePath, 'user-data-sentinel.json');
+const sentinel = JSON.stringify({ purpose: 'upgrade-retention-smoke', marker: 'threadpack-user-data-retained' }) + '\n';
+
+function run(executable, args, label, timeout, env = process.env) {
+  const result = spawnSync(executable, args, { encoding: 'utf8', timeout, windowsHide: true, env });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(label + ' exited with ' + (result.status ?? 'no status') + '.');
+}
+
+try {
+  run(installerPath, ['/S', '/D=' + installPath], 'Initial NSIS installer', 180_000);
+  if (!fs.existsSync(installedExecutable)) throw new Error('The initial installer did not place ThreadPack.exe.');
+  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp'], 'Initial installed application smoke', 60_000,
+    { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
+  fs.writeFileSync(sentinelPath, sentinel, { encoding: 'utf8', flag: 'wx' });
+
+  run(installerPath, ['/S', '/D=' + installPath], 'Upgrade NSIS installer', 180_000);
+  const resultPath = path.join(profilePath, 'upgrade-result.json');
+  run(installedExecutable, [], 'Upgraded installed application smoke', 60_000, {
+    ...process.env,
+    THREADPACK_DESKTOP_PROFILE: profilePath,
+    THREADPACK_DESKTOP_SMOKE: '1',
+    THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
+  });
+  const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
+  if (result.coreOperation?.projectCreated !== false || result.coreOperation?.projectRestored !== true
+    || result.coreOperation?.projectPersisted !== true) {
+    throw new Error('The upgraded application did not restore the existing project.');
+  }
+  if (!fs.existsSync(uninstaller)) throw new Error('The upgraded install did not preserve its uninstaller.');
+  run(uninstaller, ['/S', '_?=' + installPath], 'NSIS upgrade smoke uninstaller', 180_000);
+  if (fs.existsSync(installedExecutable)) throw new Error('ThreadPack.exe remains after upgrade smoke uninstall.');
+  const sentinelInfo = fs.lstatSync(sentinelPath, { throwIfNoEntry: false });
+  if (!sentinelInfo?.isFile() || sentinelInfo.isSymbolicLink() || fs.readFileSync(sentinelPath, 'utf8') !== sentinel) {
+    throw new Error('The upgrade smoke did not retain user data after uninstall.');
+  }
+  process.stdout.write('Isolated NSIS upgrade, project restoration, uninstall, and user-data retention passed.\n');
+} finally {
+  if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-upgrade-')) {
+    throw new Error('Refusing to clean an unexpected NSIS upgrade smoke directory.');
+  }
+  fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
+}

@@ -33,9 +33,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { throw 'RUNNER_TEMP is required.' }
-          $runnerTemp = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\')
-          $root = Join-Path $runnerTemp ("threadpack-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { throw 'LOCALAPPDATA is required.' }
+          $tempBase = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Temp')).TrimEnd('\')
+          $root = Join-Path $tempBase ("threadpack-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
           New-Item -ItemType Directory -Path $root -Force | Out-Null
           $root = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $root).Path)
           $acl = Get-Acl -LiteralPath $root
@@ -63,9 +63,9 @@ jobs:
         run: |
           $root = $env:THREADPACK_ACL_TEMP_ROOT
           if ([string]::IsNullOrWhiteSpace($root)) { exit 0 }
-          $runnerTemp = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\')
+          $tempBase = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Temp')).TrimEnd('\')
           $resolvedRoot = [System.IO.Path]::GetFullPath($root).TrimEnd('\')
-          if (-not $resolvedRoot.StartsWith(($runnerTemp + '\'), [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to remove a path outside RUNNER_TEMP: $resolvedRoot" }
+          if (-not $resolvedRoot.StartsWith(($tempBase + '\'), [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to remove a path outside the runner user temp directory: $resolvedRoot" }
           if (Test-Path -LiteralPath $resolvedRoot) { Remove-Item -LiteralPath $resolvedRoot -Recurse -Force -ErrorAction Stop }
 
   browser:

@@ -57,6 +57,9 @@ jobs:
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
         run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+      - name: Upgrade and retain user data on NSIS candidate
+        if: steps.package.outcome == 'success'
+        run: node scripts/smoke-windows-upgrade.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
       - name: Hash candidate executables
         if: steps.package.outcome == 'success'
         shell: pwsh

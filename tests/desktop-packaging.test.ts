@@ -11,6 +11,7 @@ const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
 const candidateWorkflowPath = join(process.cwd(), '.github', 'workflows', 'windows-candidate.yml');
 const installerSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-installer.cjs');
+const upgradeSmokePath = join(process.cwd(), 'scripts', 'smoke-windows-upgrade.cjs');
 const desktopBuildPath = join(process.cwd(), 'scripts', 'build-desktop.mjs');
 const desktopMainPath = join(process.cwd(), 'desktop', 'main.cjs');
 const packagedSmokePath = join(process.cwd(), 'desktop', 'smoke-installed.cjs');
@@ -169,6 +170,18 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(workflow, /SHA256SUMS\.txt/);
   assert.doesNotMatch(workflow, /gh release (?:create|upload)|actions\/create-release|release\.publish/);
   assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
+});
+
+test('Windows CI uses an ACL-protected per-user MCP test root and removes only its fixture', async () => {
+  const workflow = await readFile(ciWorkflowPath, 'utf8');
+  const mcpTests = await readFile(join(process.cwd(), 'tests', 'mcp.test.ts'), 'utf8');
+  assert.match(workflow, /Prepare protected Windows MCP test root/);
+  assert.match(workflow, /SetAccessRuleProtection\(\$true, \$false\)/);
+  assert.match(workflow, /THREADPACK_MCP_TEST_ROOT=/);
+  assert.match(workflow, /THREADPACK_ACL_TEMP_ROOT=/);
+  assert.match(workflow, /always\(\).*runner\.os == 'Windows'/);
+  assert.match(workflow, /Refusing to remove a path outside the runner user temp directory/);
+  assert.match(mcpTests, /process\.env\.THREADPACK_MCP_TEST_ROOT/);
 });
 
 test('candidate workflow prepares and smoke-tests the portable bundle', async () => {
@@ -347,4 +360,21 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(script, /Uninstall ThreadPack\.exe/);
   assert.match(script, /run\(uninstaller, \[\s*'\/S', '_\?='/);
   assert.ok(script.includes('fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 })'));
+});
+
+test('Windows candidate workflow runs the NSIS same-version data-retention smoke', async () => {
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  assert.match(workflow, /smoke-windows-upgrade\.cjs/);
+  assert.match(workflow, /Upgrade and retain user data on NSIS candidate/);
+});
+
+test('NSIS upgrade smoke restores the project and retains user data', async () => {
+  const script = await readFile(upgradeSmokePath, 'utf8');
+  assert.match(script, /threadpack-installer-smoke-upgrade-/);
+  assert.match(script, /Upgrade NSIS installer/);
+  assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
+  assert.match(script, /THREADPACK_DESKTOP_PROFILE/);
+  assert.match(script, /projectRestored/);
+  assert.match(script, /user-data-sentinel|upgrade-retention-smoke/);
+  assert.match(script, /Uninstall ThreadPack\.exe/);
 });
