@@ -178,6 +178,7 @@ test('Windows CI uses an ACL-protected per-user MCP test root and removes only i
   assert.match(workflow, /Prepare protected Windows MCP test root/);
   assert.match(workflow, /SetAccessRuleProtection\(\$true, \$false\)/);
   assert.match(workflow, /THREADPACK_MCP_TEST_ROOT=/);
+  assert.match(workflow, /THREADPACK_MCP_PROBE_TEST_ROOT=/);
   assert.match(workflow, /THREADPACK_ACL_TEMP_ROOT=/);
   assert.match(workflow, /always\(\).*runner\.os == 'Windows'/);
   assert.match(workflow, /Refusing to remove a path outside the runner user temp directory/);
