@@ -104,7 +104,7 @@ An update candidate now remains visible as “review started” when its decisio
 
 - Focused Chromium regression: **1/1 passed**. It injects aborts into both the accepted-status transaction and the first recovery transaction, verifies the candidate remains visible, advances the stored review timestamp past the stale threshold, then verifies automatic recovery to accepted with exactly one confirmed fact.
 - Windows `npm run check` passed, and the Playwright web server built the current Web bundle for the E2E.
-- This closes the MCP update-review recovery case only. Memory-fact replacement interruption/double-failure, shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
+- This closes the MCP update-review recovery case only. The follow-up below closes memory-fact replacement confirmation recovery across UI reload. Shared-file synchronization in this recovery branch, full suites, Firefox/WebKit and overall Stage 2 acceptance remain open.
 
 Stage 2 remains **CONDITIONAL PASS**.
 
