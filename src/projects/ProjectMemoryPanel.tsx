@@ -578,7 +578,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         evidence = [{ kind: evidenceKind, reference: evidenceReference, commit: evidenceCommit,
           command: evidenceKind === 'test' ? evidenceCommand : undefined, quote: evidenceQuote }];
       }
-      const expiresAt = expiresAtDate ? localDateEndTimestamp(expiresAtDate) : undefined;
+      let expiresAt = expiresAtDate ? localDateEndTimestamp(expiresAtDate) : undefined;
+      if (expiresAt !== undefined && expiresAt <= Date.now()) {
+        expiresAt = undefined;
+        setExpiresAtDate('');
+      }
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
       await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status,
@@ -676,7 +680,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
     setReplacementDecisionNote('');
-    setExpiresAtDate(fact.expiresAt ? localDateInputValue(new Date(fact.expiresAt)) : '');
+    setExpiresAtDate(fact.expiresAt && fact.expiresAt > Date.now()
+      ? localDateInputValue(new Date(fact.expiresAt)) : '');
     setReconsidersId(''); setCreateOpen(true);
   }
 

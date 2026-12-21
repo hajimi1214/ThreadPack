@@ -1866,6 +1866,68 @@ test.describe('local calendar dates for memory expiry', () => {
     await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-17');
   });
 
+  test('saving an active correction after its copied expiry passes clears the stale date', async ({ page }) => {
+    const now = new Date('2026-12-18T20:00:00.000Z');
+    await page.clock.install({ time: now });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+
+    const expiryDate = await page.evaluate(() => {
+      const date = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    });
+    const originalStatement = 'This temporary network rule is valid through its review date.';
+    const replacementStatement = 'This temporary network rule is under renewed review.';
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary network rule');
+    await form.locator('textarea').nth(0).fill(originalStatement);
+    await form.locator('select').nth(1).selectOption('user');
+    const expiryInput = form.locator('input[type="date"]');
+    await expiryInput.fill(expiryDate);
+    await expect(expiryInput).toHaveValue(expiryDate);
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+    const originalReview = dialog.locator('.memory-fact.needs-review').filter({ hasText: originalStatement });
+    await expect(originalReview).toBeVisible();
+    const saved = await readProjectMemorySnapshot(page, projectId!);
+    const original = saved.facts.find(fact => fact.statement === originalStatement) as
+      { id: string; expiresAt: number } | undefined;
+    if (!original) throw new Error('The expiring project fact was not persisted.');
+    expect(original.expiresAt).toBeGreaterThan(now.getTime());
+
+    await originalReview.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+    const correctionForm = dialog.locator('.memory-form');
+    const copiedExpiry = correctionForm.locator('input[type="date"]');
+    await expect(copiedExpiry).toHaveValue(expiryDate);
+    await page.clock.fastForward(original.expiresAt - now.getTime() + 1);
+    const currentLocalDate = await page.evaluate(() => {
+      const date = new Date();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${date.getFullYear()}-${month}-${day}`;
+    });
+    expect(currentLocalDate > expiryDate).toBe(true);
+    await expect(copiedExpiry).toHaveValue(expiryDate);
+
+    await correctionForm.locator('textarea').nth(0).fill(replacementStatement);
+    await correctionForm.locator('select').nth(1).selectOption('user');
+    await correctionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+    const replacementReview = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
+    await expect(replacementReview).toBeVisible();
+    const updated = await readProjectMemorySnapshot(page, projectId!);
+    const replacementFact = updated.facts.find(fact => fact.statement === replacementStatement) as
+      { status?: string; expiresAt?: number } | undefined;
+    expect(replacementFact?.status).toBe('needs-review');
+    expect(replacementFact?.expiresAt).toBeUndefined();
+  });
+
   test('upcoming expiry reminder opens the fact correction form', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-18T07:30:00.000Z') });
     await page.goto('/');
