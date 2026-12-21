@@ -6,7 +6,8 @@ const { createManagementHandlers } = require('./management-adapter.cjs');
 const { getManagementDialogCopy } = require('./management-dialogs.cjs');
 const { runDesktopMcpProbe } = require('./mcp-probe.cjs');
 const { runDesktopMcpConfigCheck } = require('./mcp-config-check.cjs');
-const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
+const { runDesktopMcpAuthProbe } = require('./mcp-auth-probe.cjs');
+const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpAuthProbeRequest, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
 
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
 const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desktop', 'management-registry.mjs')).href;
@@ -162,6 +163,25 @@ async function createMainWindow() {
     if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged desktop MCP check is unavailable.');
     return runDesktopMcpProbe({ executablePath: process.execPath,
       serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'), backupPath: args[0], projectId: args[1], timeoutMs: 30_000 });
+  });
+  ipcMain.handle('threadpack:mcp:auth-probe', (event, ...args) => {
+    assertTrustedMcpAuthProbeRequest(event, window.webContents, args);
+    if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged authenticated MCP probe is unavailable.');
+    const [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion] = args;
+    const profilePath = path.resolve(process.env.USERPROFILE || app.getPath('home'));
+    const dataDirectory = path.join(profilePath, '.threadpack-mcp', 'portable');
+    const credentialsPath = path.join(dataDirectory, 'credentials');
+    const expectedRegistryPath = path.join(dataDirectory, 'clients.json');
+    if (path.resolve(registryPath).toLocaleLowerCase('en-US') !== expectedRegistryPath.toLocaleLowerCase('en-US')) {
+      throw new Error('The managed MCP registry path is not the protected default profile registry.');
+    }
+    return runDesktopMcpAuthProbe({ executablePath: process.execPath,
+      serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'),
+      trustedLauncherPath: path.join(process.resourcesPath, 'Run-ThreadPack-Mcp.ps1'),
+      launcherPath: path.join(credentialsPath, 'Run-' + clientId + '-ThreadPack-Mcp.ps1'),
+      credentialPath: path.join(credentialsPath, clientId + '.dpapi'),
+      registryPath: expectedRegistryPath, backupPath, projectId, clientId, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination,
+      ...(previousSourceVersion ? { previousSourceVersion } : {}), requireSourceChange: false, timeoutMs: 30_000 });
   });
   ipcMain.handle('threadpack:mcp:config-check', async (event, ...args) => {
     assertTrustedMcpProbeRequest(event, window.webContents, args);

@@ -37,12 +37,14 @@ Run the probe from the portable package's command prompt or with `threadpack` on
 
 ```powershell
 threadpack mcp-client probe `
-  --launcher "$env:USERPROFILE\.threadpack-mcp\Run-ThreadPack-Mcp.ps1" `
-  --credential "$env:USERPROFILE\.threadpack-mcp\credential.dpapi" `
-  --registry "$env:USERPROFILE\.threadpack-mcp\clients.json" `
+  --launcher "$env:USERPROFILE\.threadpack-mcp\portable\credentials\Run-workbuddy-ThreadPack-Mcp.ps1" `
+  --credential "$env:USERPROFILE\.threadpack-mcp\portable\credentials\workbuddy.dpapi" `
+  --registry "$env:USERPROFILE\.threadpack-mcp\portable\clients.json" `
   --backup 'D:\Projects\sample\project.jsonl' `
   --project-id sample-project --id workbuddy `
-  --client-token-env THREADPACK_WORKBUDDY_TOKEN
+  --client-token-env THREADPACK_CLIENT_TOKEN
 ```
 
 Add `--allow-candidate-updates` or `--allow-task-coordination` only when those grants are enabled for this launcher. A successful JSON receipt confirms the local launcher, credential, permissions, and current project snapshot; it does not authenticate the external client account.
+
+The installed Windows desktop also offers **Verify managed client launcher** in the desktop MCP setup guide when authenticated client settings are selected. This action checks only the standard DPAPI profile above; the desktop derives the launcher and credential paths from the client ID, requires the registry path to match the standard profile registry, verifies the launcher against the packaged ThreadPack script, and runs the bundled read-only probe with a filtered environment. It does not execute the command from a client configuration, disclose the token, or prove that WorkBuddy/Codex loaded the settings. Custom `-DataDirectory` locations and same-user process isolation are not covered.

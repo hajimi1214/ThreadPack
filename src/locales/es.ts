@@ -435,6 +435,8 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   projectUpdateInboxFileTooLarge: "La bandeja supera el límite de 256 MiB.", projectUpdateInboxInvalidEncoding: "La bandeja no contiene JSONL UTF-8 válido.",
 
   mcpSetupDesktopConfigCheck: 'Comprobar configuración local', mcpSetupDesktopConfigChecking: 'Comprobando configuración local…', mcpSetupDesktopConfigReady: 'Comprobación local: {summary}. No se muestran ni verifican rutas, secretos o identidad del cliente.', mcpSetupDesktopConfigFailed: 'No se pudo comprobar la configuración MCP local.',
+  mcpSetupDesktopAuthProbe: 'Verificar lanzador administrado', mcpSetupDesktopAuthProbeChecking: 'Verificando cliente local autenticado…', mcpSetupDesktopAuthProbeReady: 'El cliente local se autenticó y leyó la instantánea {version} ({change}). La identidad del cliente externo sigue sin verificarse.', mcpSetupDesktopAuthProbeFailed: 'El lanzador MCP administrado no completó la comprobación de solo lectura.',
+  mcpSetupSnapshotInitial: 'instantánea inicial', mcpSetupSnapshotAdvanced: 'la instantánea avanzó desde la comprobación anterior', mcpSetupSnapshotUnchanged: 'la instantánea no cambió desde la comprobación anterior',
 };
 
 export default es;

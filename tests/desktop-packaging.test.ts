@@ -95,10 +95,14 @@ test('Windows installer packages only built UI and the desktop host', async () =
     'desktop/management-dialogs.cjs',
     'desktop/mcp-probe.cjs',
     'desktop/mcp-config-check.cjs',
+    'desktop/mcp-auth-probe.cjs',
     'desktop/preload.cjs',
     'desktop/security.cjs',
   ]);
-  assert.deepEqual(config.extraResources, [{ from: 'dist-desktop/mcp-server-cli.mjs', to: 'mcp-server-cli.mjs' }]);
+  assert.deepEqual(config.extraResources, [
+    { from: 'dist-desktop/mcp-server-cli.mjs', to: 'mcp-server-cli.mjs' },
+    { from: 'scripts/windows/Run-ThreadPack-Mcp.ps1', to: 'Run-ThreadPack-Mcp.ps1' },
+  ]);
   assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
   assert.equal(config.portable?.requestExecutionLevel, 'user');
   assert.equal(config.portable?.unpackDirName, false);

@@ -1003,6 +1003,97 @@ test('desktop MCP setup guide checks a local client config without disclosing se
   await expect(checkButton).toBeDisabled();
 });
 
+test('desktop MCP setup guide probes the managed authenticated launcher and reports snapshot continuation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: unknown[][] = [];
+    let probeNumber = 0;
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __managedProbeCalls?: unknown[][] };
+    windowWithHost.__managedProbeCalls = calls;
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      probeManagedMcpClient: async (...args: unknown[]) => {
+        calls.push(args);
+        probeNumber++;
+        return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 1 ? 'a'.repeat(64) : 'b'.repeat(64),
+          sourceChanged: probeNumber === 1 ? null : true, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
+          backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Managed client probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  const backupPath = 'C:\\Project Data\\managed-client.jsonl';
+  await guide.getByLabel('Full shared backup path').fill(backupPath);
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  const registryPath = 'C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json';
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await guide.getByLabel('Client registry path').fill(registryPath);
+  await guide.getByLabel('Token environment variable').fill('THREADPACK_CLIENT_TOKEN');
+  const probeButton = guide.locator('button[data-action="probe-managed-mcp-client"]');
+  await expect(probeButton).toBeEnabled();
+  await probeButton.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (initial snapshot).');
+  await expect(status).toContainText('External client identity remains unverified.');
+  await expect(status).not.toContainText(registryPath);
+  await expect(status).not.toContainText('PRIVATE_');
+  await probeButton.click();
+  await expect(status).toContainText('Local client authenticated and read snapshot bbbbbbbbbbbbbbbb (snapshot advanced since the prior probe).');
+  const calls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
+  expect(calls).toEqual([
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'a'.repeat(64)],
+  ]);
+});
+
+test('desktop MCP setup guide discards a delayed managed-client probe after settings change', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithHost = window as Window & {
+      threadpackHost?: Record<string, unknown>;
+      __finishManagedProbe?: () => void;
+    };
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      probeManagedMcpClient: (backupPath: string, projectId: string, _clientId: string, _registryPath: string,
+        _tokenEnvironment: string, candidateUpdates: boolean, taskCoordination: boolean) => new Promise(resolveProbe => {
+        windowWithHost.__finishManagedProbe = () => resolveProbe({ status: 'ready', projectId, sourceVersion: 'c'.repeat(64),
+          sourceChanged: null, permissions: { candidateUpdates, taskCoordination }, localClientPrincipalAuthenticated: true,
+          externalClientIdentityVerified: false, backupPath, token: 'PRIVATE_TOKEN_SENTINEL' });
+      }),
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Stale managed client probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  await guide.getByLabel('Full shared backup path').fill('C:\\Project Data\\stale-client-probe.jsonl');
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await guide.getByLabel('Client registry path').fill('C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json');
+  const probeButton = guide.locator('button[data-action="probe-managed-mcp-client"]');
+  await probeButton.click();
+  await expect(probeButton).toHaveAttribute('data-state', 'checking');
+  await guide.getByLabel('Registered client ID').fill('codex');
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await page.evaluate(() => (window as Window & { __finishManagedProbe?: () => void }).__finishManagedProbe?.());
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
+  await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+});
+
 test('desktop MCP setup guide discards a delayed probe after its project settings change', async ({ page }) => {
   const failurePath = 'C:\\Project Data\\offline project.jsonl';
   await page.addInitScript(() => {

@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
   },
   probeDesktopMcp: async (backupPath, projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:probe', backupPath, projectId)),
+  probeManagedMcpClient: async (backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion) => {
+    const args = [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination];
+    if (previousSourceVersion) args.push(previousSourceVersion);
+    return Object.freeze(await ipcRenderer.invoke('threadpack:mcp:auth-probe', ...args));
+  },
   checkMcpClientConfig: async (backupPath, projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:config-check', backupPath, projectId)),
 }));

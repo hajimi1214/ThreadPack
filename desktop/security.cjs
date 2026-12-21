@@ -72,6 +72,20 @@ function assertTrustedMcpProbeRequest(event, webContents, args) {
     || !matchesExact(MCP_BACKUP_PATH, args[1])) throw new Error('Unauthorized MCP probe request');
 }
 
+function assertTrustedMcpAuthProbeRequest(event, webContents, args) {
+  assertTrustedMcpProbeRequest(event, webContents, args.slice(0, 2));
+  if (args.length !== 7 && args.length !== 8) throw new Error('Unauthorized authenticated MCP probe request');
+  const [, , clientId, registryPath, tokenEnvironment, candidateUpdates, taskCoordination, previousSourceVersion] = args;
+  if (typeof clientId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(clientId)
+    || typeof registryPath !== 'string' || !path.isAbsolute(registryPath)
+    || registryPath.length > 32_768 || registryPath.includes('\0')
+    || typeof tokenEnvironment !== 'string' || !/^THREADPACK_[A-Z0-9_]{1,54}$/.test(tokenEnvironment)
+    || typeof candidateUpdates !== 'boolean' || typeof taskCoordination !== 'boolean'
+    || args.length === 8 && (typeof previousSourceVersion !== 'string' || !/^[a-f0-9]{64}$/.test(previousSourceVersion))) {
+    throw new Error('Unauthorized authenticated MCP probe request');
+  }
+}
+
 function createManagementCapabilityHandler(webContents, nativeSecretDeliveryAvailable) {
   return (event, ...args) => {
     assertTrustedManagementRequest(event, webContents, args);
@@ -116,6 +130,7 @@ module.exports = {
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
   assertTrustedMcpProbeRequest,
+  assertTrustedMcpAuthProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,
   createManagementCapabilityHandler,

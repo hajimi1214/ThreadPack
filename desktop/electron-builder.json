@@ -14,11 +14,13 @@
     "desktop/management-dialogs.cjs",
     "desktop/mcp-probe.cjs",
     "desktop/mcp-config-check.cjs",
+    "desktop/mcp-auth-probe.cjs",
     "desktop/preload.cjs",
     "desktop/security.cjs"
   ],
   "extraResources": [
-    { "from": "dist-desktop/mcp-server-cli.mjs", "to": "mcp-server-cli.mjs" }
+    { "from": "dist-desktop/mcp-server-cli.mjs", "to": "mcp-server-cli.mjs" },
+    { "from": "scripts/windows/Run-ThreadPack-Mcp.ps1", "to": "Run-ThreadPack-Mcp.ps1" }
   ],
   "extraMetadata": {
     "main": "desktop/main.cjs"

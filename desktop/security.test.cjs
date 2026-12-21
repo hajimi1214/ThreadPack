@@ -8,6 +8,7 @@ const {
   assertTrustedHandleRequest,
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
+  assertTrustedMcpAuthProbeRequest,
   assertTrustedMcpProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,
@@ -57,6 +58,17 @@ test('desktop management methods require the exact trusted renderer frame and na
   assert.doesNotThrow(() => assertTrustedHandleRequest(event, webContents, ['project:one', handle], 'rotate'));
   assert.doesNotThrow(() => assertTrustedPermissionsRequest(event, webContents, ['project:one', handle, false, true]));
   assert.doesNotThrow(() => assertTrustedMcpProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one']));
+  assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
+    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false]));
+  assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
+    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'a'.repeat(64)]));
+  for (const args of [
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', '../../other', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', 'client-registry.json', 'THREADPACK_CLIENT_TOKEN', true, false],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'CLIENT_TOKEN', true, false],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', 'true', false],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'invalid'],
+  ]) assert.throws(() => assertTrustedMcpAuthProbeRequest(event, webContents, args));
 
   for (const [assertRequest, args] of [
     [assertTrustedRegistryRequest, ['project:one\n']],
