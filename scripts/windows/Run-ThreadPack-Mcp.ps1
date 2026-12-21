@@ -64,28 +64,6 @@ function Get-ThreadPackSha256 {
   } finally { $sha256.Dispose() }
 }
 
-function ConvertTo-NativeArgument {
-  param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value)
-  if ($Value.Length -gt 0 -and $Value -notmatch '[\s"]') { return $Value }
-  $builder = [System.Text.StringBuilder]::new()
-  [void]$builder.Append('"')
-  $backslashes = 0
-  foreach ($character in $Value.ToCharArray()) {
-    if ($character -eq '\') { $backslashes++; continue }
-    if ($character -eq '"') {
-      [void]$builder.Append(('\' * (2 * $backslashes + 1)))
-      [void]$builder.Append('"')
-      $backslashes = 0
-      continue
-    }
-    if ($backslashes -gt 0) { [void]$builder.Append(('\' * $backslashes)); $backslashes = 0 }
-    [void]$builder.Append($character)
-  }
-  if ($backslashes -gt 0) { [void]$builder.Append(('\' * (2 * $backslashes))) }
-  [void]$builder.Append('"')
-  return $builder.ToString()
-}
-
 $secure = $null
 $payload = $null
 $payloadText = $null
@@ -156,24 +134,20 @@ try {
   }
   if (-not (Test-Path -LiteralPath $backupPath -PathType Leaf)) { throw 'The bound ThreadPack backup is unavailable.' }
 
-  $processInfo = [System.Diagnostics.ProcessStartInfo]::new()
-  $processInfo.FileName = $nodePath
-  $processInfo.WorkingDirectory = $PSScriptRoot
-  $processInfo.UseShellExecute = $false
   $nativeArguments = @($cliPath) + $mcpArguments
-  $processInfo.Arguments = (($nativeArguments | ForEach-Object { ConvertTo-NativeArgument -Value ([string]$_) }) -join ' ')
-  $processInfo.EnvironmentVariables[[string]$payload.tokenEnvironment] = [string]$payload.token
-  $process = [System.Diagnostics.Process]::new()
-  $process.StartInfo = $processInfo
-  if (-not $process.Start()) { throw 'The bundled ThreadPack MCP process could not be started.' }
-  $process.WaitForExit()
-  $mcpExitCode = $process.ExitCode
+  $tokenEnvironmentName = [string]$payload.tokenEnvironment
+  $previousTokenValue = [System.Environment]::GetEnvironmentVariable($tokenEnvironmentName, [System.EnvironmentVariableTarget]::Process)
+  try {
+    [System.Environment]::SetEnvironmentVariable($tokenEnvironmentName, [string]$payload.token, [System.EnvironmentVariableTarget]::Process)
+    & $nodePath @nativeArguments
+    $mcpExitCode = $LASTEXITCODE
+  } finally {
+    [System.Environment]::SetEnvironmentVariable($tokenEnvironmentName, $previousTokenValue, [System.EnvironmentVariableTarget]::Process)
+  }
 } catch {
   [Console]::Error.WriteLine('ThreadPack authenticated MCP launcher failed. Check the local credential, client scope, registry ACL and bundled runtime.')
   exit 1
 } finally {
-  if ($process -and -not $process.HasExited) { $process.Kill() }
-  if ($process) { $process.Dispose() }
   if ($protectedBytes) { [Array]::Clear($protectedBytes, 0, $protectedBytes.Length) }
   if ($payloadBytes) { [Array]::Clear($payloadBytes, 0, $payloadBytes.Length) }
   $payload = $null

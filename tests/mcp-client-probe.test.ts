@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
@@ -14,6 +14,35 @@ test('MCP probe classifies only bounded registry ACL failures without exposing d
   assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry is invalid or cannot be accessed securely.'), true);
   assert.equal(isMcpProbeRegistryAclFailure('The MCP process closed before the response.'), false);
   assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry ancestor directory is too broad or unstable.', true), false);
+});
+
+test('Windows PowerShell forwards stdio to a native child without encoding', { skip: process.platform !== 'win32' }, async () => {
+  const root = process.env.THREADPACK_MCP_PROBE_TEST_ROOT ?? tmpdir();
+  await mkdir(root, { recursive: true });
+  const folder = await mkdtemp(join(root, 'threadpack-mcp-stdio-'));
+  const cliPath = join(folder, 'stdio-echo.cjs');
+  const scriptPath = join(folder, 'native-stdio-test.ps1');
+  const launcher = await readFile(resolve('scripts/windows/Run-ThreadPack-Mcp.ps1'), 'utf8');
+
+  try {
+    assert.match(launcher, /& \$nodePath @nativeArguments/);
+    assert.doesNotMatch(launcher, /RedirectStandard(?:Input|Output|Error)\s*=\s*\$true/);
+    await writeFile(cliPath, 'process.stdin.once("data", chunk => { process.stdout.write(chunk); process.exit(0); });\n', 'utf8');
+    await writeFile(scriptPath, [
+      '$ErrorActionPreference = "Stop"',
+      '& $env:THREADPACK_RELAY_RUNTIME $env:THREADPACK_RELAY_CLI',
+      'exit $LASTEXITCODE',
+    ].join('\n'), 'utf8');
+    const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const message = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n';
+    const result = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath], {
+      input: message, encoding: 'utf8', windowsHide: true, timeout: 10_000,
+      env: { ...process.env, THREADPACK_RELAY_RUNTIME: process.execPath, THREADPACK_RELAY_CLI: cliPath },
+    });
+    assert.equal(result, message);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test('Windows authenticated launcher probe verifies a read-only shared snapshot', { skip: process.platform !== 'win32' }, async context => {
