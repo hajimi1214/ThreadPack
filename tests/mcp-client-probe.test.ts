@@ -23,23 +23,33 @@ test('Windows PowerShell forwards stdio to a native child without encoding', { s
   const cliPath = join(folder, 'stdio-echo.cjs');
   const scriptPath = join(folder, 'native-stdio-test.ps1');
   const launcher = await readFile(resolve('scripts/windows/Run-ThreadPack-Mcp.ps1'), 'utf8');
+  const launchStart = launcher.indexOf('$nativeArguments = @($cliPath) + $mcpArguments');
+  const launchEndMarker = '\n} catch {';
+  const launchEnd = launcher.indexOf(launchEndMarker, launchStart);
 
   try {
-    assert.match(launcher, /& \$nodePath @nativeArguments/);
-    assert.doesNotMatch(launcher, /RedirectStandard(?:Input|Output|Error)\s*=\s*\$true/);
-    await writeFile(cliPath, 'process.stdin.once("data", chunk => { process.stdout.write(chunk); process.exit(0); });\n', 'utf8');
+    assert.ok(launchStart >= 0 && launchEnd > launchStart, 'launcher direct-child block is present');
+    const launchScript = launcher.slice(launchStart, launchEnd);
+    assert.match(launchScript, /& \$nodePath @nativeArguments/);
+    assert.match(launchScript, /Push-Location -LiteralPath \$PSScriptRoot/);
+    assert.match(launchScript, /Pop-Location/);
+    assert.doesNotMatch(launchScript, /RedirectStandard(?:Input|Output|Error)\s*=\s*\$true/);
+    await writeFile(cliPath, 'process.stdout.write(process.cwd());\n', 'utf8');
     await writeFile(scriptPath, [
       '$ErrorActionPreference = "Stop"',
-      '& $env:THREADPACK_RELAY_RUNTIME $env:THREADPACK_RELAY_CLI',
+      '$nodePath = $env:THREADPACK_RELAY_RUNTIME',
+      '$cliPath = $env:THREADPACK_RELAY_CLI',
+      '$mcpArguments = @()',
+      '$payload = @{ tokenEnvironment = "THREADPACK_TEST_TOKEN"; token = $env:THREADPACK_TEST_TOKEN }',
+      launchScript,
       'exit $LASTEXITCODE',
     ].join('\n'), 'utf8');
     const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    const message = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n';
     const result = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath], {
-      input: message, encoding: 'utf8', windowsHide: true, timeout: 10_000,
-      env: { ...process.env, THREADPACK_RELAY_RUNTIME: process.execPath, THREADPACK_RELAY_CLI: cliPath },
+      encoding: 'utf8', windowsHide: true, timeout: 10_000,
+      env: { ...process.env, THREADPACK_RELAY_RUNTIME: process.execPath, THREADPACK_RELAY_CLI: cliPath, THREADPACK_TEST_TOKEN: 'A'.repeat(43) },
     });
-    assert.equal(result, message);
+    assert.equal(result, folder);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
