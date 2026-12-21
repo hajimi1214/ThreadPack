@@ -42,6 +42,21 @@ interface DesktopMcpAuthProbeReceipt {
   externalClientIdentityVerified: false;
 }
 
+type ManagedProbeErrorCode = 'TP-MCP-PROBE-ARGUMENTS' | 'TP-MCP-PROBE-LAUNCHER' | 'TP-MCP-PROBE-PERMISSIONS'
+  | 'TP-MCP-PROBE-SNAPSHOT' | 'TP-MCP-PROBE-PROTOCOL' | 'TP-MCP-PROBE-CONTINUATION';
+
+const MANAGED_PROBE_ERROR_CODES: readonly ManagedProbeErrorCode[] = [
+  'TP-MCP-PROBE-ARGUMENTS', 'TP-MCP-PROBE-LAUNCHER', 'TP-MCP-PROBE-PERMISSIONS',
+  'TP-MCP-PROBE-SNAPSHOT', 'TP-MCP-PROBE-PROTOCOL', 'TP-MCP-PROBE-CONTINUATION',
+];
+
+function managedProbeErrorCode(value: unknown): ManagedProbeErrorCode | null {
+  if (!(value instanceof Error)) return null;
+  const match = value.message.match(/TP-MCP-PROBE-[A-Z-]+/);
+  return match && MANAGED_PROBE_ERROR_CODES.includes(match[0] as ManagedProbeErrorCode)
+    ? match[0] as ManagedProbeErrorCode : null;
+}
+
 interface Props {
   projectId: string;
   reloadKey?: number;
@@ -130,6 +145,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const [desktopAuthProbeState, setDesktopAuthProbeState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopAuthProbeVersion, setDesktopAuthProbeVersion] = useState('');
   const [desktopAuthProbeChanged, setDesktopAuthProbeChanged] = useState<boolean | null>(null);
+  const [desktopAuthProbeFailureCode, setDesktopAuthProbeFailureCode] = useState<ManagedProbeErrorCode | null>(null);
   const desktopAuthProbeGeneration = useRef(0);
   const desktopAuthProbeVersionScope = useRef('');
   const [desktopConfigCheckState, setDesktopConfigCheckState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
@@ -275,6 +291,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeState('idle');
     setDesktopAuthProbeVersion('');
     setDesktopAuthProbeChanged(null);
+    setDesktopAuthProbeFailureCode(null);
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath,
@@ -312,6 +329,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeState('checking');
     setDesktopAuthProbeVersion('');
     setDesktopAuthProbeChanged(null);
+    setDesktopAuthProbeFailureCode(null);
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId, resolvedClientId,
         clientRegistryPath.trim(), clientTokenEnvironment.trim(), allowCandidates, allowTaskCoordination, previousSourceVersion, confirmedFactId);
@@ -327,8 +345,11 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       desktopAuthProbeVersionScope.current = probeScope;
       saveManagedProbeBaseline(projectId, resolvedClientId, receipt.sourceVersion);
       setDesktopAuthProbeState('ready');
-    } catch {
-      if (mounted.current && desktopAuthProbeGeneration.current === generation && desktopAuthProbeContextRef.current === context) setDesktopAuthProbeState('failed');
+    } catch (value) {
+      if (mounted.current && desktopAuthProbeGeneration.current === generation && desktopAuthProbeContextRef.current === context) {
+        setDesktopAuthProbeFailureCode(managedProbeErrorCode(value));
+        setDesktopAuthProbeState('failed');
+      }
     }
   }
 
@@ -459,7 +480,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           .replace('{change}', desktopAuthProbeChanged === null ? t.mcpSetupSnapshotInitial
             : desktopAuthProbeChanged ? t.mcpSetupSnapshotAdvanced : t.mcpSetupSnapshotUnchanged)
           .replace('{fact}', expectedConfirmedFactId ? t.mcpSetupFactPresent : t.mcpSetupFactNotRequested)}</p>}
-        {desktopAuthProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopAuthProbeFailed}</p>}
+        {desktopAuthProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{desktopAuthProbeFailureCode
+          ? t.mcpSetupDesktopAuthProbeFailedCode.replace('{code}', desktopAuthProbeFailureCode)
+          : t.mcpSetupDesktopAuthProbeFailed}</p>}
       </>}
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
     </div>

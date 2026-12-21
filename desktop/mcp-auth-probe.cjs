@@ -9,7 +9,16 @@ const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN_ENVIRONMENT = /^THREADPACK_[A-Z0-9_]{1,54}$/;
 const VERSION = /^[a-f0-9]{64}$/;
 const MAX_STDOUT_BYTES = 64 * 1024;
+const MAX_STDERR_BYTES = 4 * 1024;
 const MAX_LAUNCHER_BYTES = 128 * 1024;
+const SAFE_PROBE_ERROR_CODES = new Set([
+  'TP-MCP-PROBE-ARGUMENTS',
+  'TP-MCP-PROBE-LAUNCHER',
+  'TP-MCP-PROBE-PERMISSIONS',
+  'TP-MCP-PROBE-SNAPSHOT',
+  'TP-MCP-PROBE-PROTOCOL',
+  'TP-MCP-PROBE-CONTINUATION',
+]);
 const RECEIPT_KEYS = [
   'candidateUpdates',
   'expectedConfirmed',
@@ -25,8 +34,17 @@ const RECEIPT_KEYS = [
   'transport',
 ].sort();
 
-function probeError() {
-  return new Error('The desktop MCP authentication check could not be completed.');
+function probeError(code) {
+  return new Error('The desktop MCP authentication check could not be completed.'
+    + (SAFE_PROBE_ERROR_CODES.has(code) ? ' (' + code + ')' : ''));
+}
+
+function safeProbeErrorCode(stderr, overflowed) {
+  if (overflowed || !stderr) return undefined;
+  const matches = [...stderr.matchAll(/(?:^|\s)(TP-MCP-PROBE-(?:ARGUMENTS|LAUNCHER|PERMISSIONS|SNAPSHOT|PROTOCOL|CONTINUATION)):/g)]
+    .map(match => match[1]);
+  if (matches.length !== 1 || !SAFE_PROBE_ERROR_CODES.has(matches[0])) return undefined;
+  return matches[0];
 }
 
 function isRecord(value) {
@@ -198,6 +216,9 @@ async function runDesktopMcpAuthProbe(options) {
     let settled = false;
     let outputBytes = 0;
     const outputChunks = [];
+    let errorBytes = 0;
+    let errorOverflowed = false;
+    const errorChunks = [];
     const timer = setTimeout(() => fail(), options.timeoutMs + 2_000);
 
     function finish(error, receipt) {
@@ -217,7 +238,7 @@ async function runDesktopMcpAuthProbe(options) {
       child = spawnProcess(options.executablePath, arguments_, {
         env: environment,
         shell: false,
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
     } catch {
@@ -230,6 +251,14 @@ async function runDesktopMcpAuthProbe(options) {
       fail();
       return;
     }
+    if (child.stderr && typeof child.stderr.on === 'function') child.stderr.on('data', chunk => {
+      if (settled || errorOverflowed) return;
+      const buffer = Buffer.isBuffer(chunk) ? chunk : typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : null;
+      if (!buffer) { errorOverflowed = true; errorChunks.length = 0; return; }
+      errorBytes += buffer.length;
+      if (errorBytes > MAX_STDERR_BYTES) { errorOverflowed = true; errorChunks.length = 0; return; }
+      errorChunks.push(buffer);
+    });
 
     child.stdout.on('data', chunk => {
       if (settled) return;
@@ -248,7 +277,11 @@ async function runDesktopMcpAuthProbe(options) {
     child.once('error', () => fail());
     child.once('close', code => {
       if (code !== 0 || settled) {
-        if (!settled) fail();
+        if (!settled) {
+          const stderr = errorOverflowed ? '' : Buffer.concat(errorChunks, errorBytes).toString('utf8');
+          terminate(child);
+          finish(probeError(safeProbeErrorCode(stderr, errorOverflowed)));
+        }
         return;
       }
       try {
