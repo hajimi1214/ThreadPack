@@ -44,6 +44,7 @@ interface DesktopMcpAuthProbeReceipt {
 
 interface Props {
   projectId: string;
+  reloadKey?: number;
   t: Record<TranslationKey, string>;
 }
 
@@ -103,7 +104,7 @@ function saveManagedProbeBaseline(projectId: string, clientId: string, sourceVer
   try { localStorage.setItem(managedProbeBaselineKey(projectId, clientId), sourceVersion); } catch { }
 }
 
-export default function McpSetupGuide({ projectId, t }: Props) {
+export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const launchConfigurationHost = typeof window === 'undefined' ? undefined : (window as Window & {
     threadpackHost?: {
       getMcpLaunchConfiguration?: () => Promise<McpLaunchConfiguration | null>;
@@ -209,7 +210,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
       setExpectedConfirmedFactId(current => confirmed.some(fact => fact.id === current) ? current : '');
     }).catch(() => { if (active) setConfirmedMemoryFacts([]); });
     return () => { active = false; };
-  }, [authenticated, managedMcpProbeAvailable, projectId]);
+  }, [authenticated, managedMcpProbeAvailable, projectId, reloadKey]);
 
   useEffect(() => {
     const getAvailability = launchConfigurationHost?.getManagedMcpProbeAvailability;

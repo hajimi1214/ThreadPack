@@ -175,6 +175,7 @@ test('Windows installer is per-user and configured to retain local data on unins
 test('desktop build includes the existing MCP server as a bundled packaged entry point', async () => {
   const build = await readFile(desktopBuildPath, 'utf8');
   const main = await readFile(desktopMainPath, 'utf8');
+  const entry = await readFile(join(process.cwd(), 'desktop', 'mcp-server-cli.ts'), 'utf8');
   const smoke = await readFile(packagedSmokePath, 'utf8');
   assert.ok(build.includes("entryPoints: ['desktop/mcp-server-cli.ts']"));
   assert.ok(build.includes("outfile: 'dist-desktop/mcp-server-cli.mjs'"));
@@ -182,6 +183,9 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
   assert.ok(main.includes("ELECTRON_RUN_AS_NODE: '1'"));
   assert.ok(main.includes('runDesktopMcpProbe'));
   assert.ok(main.includes('threadpack:mcp:probe'));
+  assert.ok(entry.includes('runMcpClientCommand(arguments_.slice(1))'));
+  assert.ok(entry.includes("if (arguments_[1] !== 'probe')"));
+  assert.ok(entry.includes("await runMcpServer(arguments_, __THREADPACK_VERSION__)"));
   assert.ok(smoke.includes('tools/list'));
   assert.ok(smoke.includes('threadpack_project_context'));
   assert.ok(smoke.includes('Packaged desktop MCP'));

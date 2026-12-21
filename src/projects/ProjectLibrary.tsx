@@ -1012,7 +1012,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <button className="text-button" disabled={!!busy} onClick={() => setCandidateInboxPreview(null)}>{t.cancel}</button>
           </div>}
         </div>
-        <McpSetupGuide projectId={selectedProject.id} t={t} />
+        <McpSetupGuide projectId={selectedProject.id} reloadKey={projectReload} t={t} />
         <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
