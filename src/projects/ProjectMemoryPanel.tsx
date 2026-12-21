@@ -936,6 +936,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <p className="memory-unverified-note memory-wide"><ShieldAlert size={13} />{t.memoryUserRecordedDisclaimer}</p>
       </>}
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={localDateInputValue(new Date())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
+      {expiresAtDate && localDateEndTimestamp(expiresAtDate) <= Date.now() && <p className="memory-unverified-note memory-wide" role="note">{t.memoryExpiredDateNotice}</p>}
       <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
       {replacesId && <label className="memory-wide"><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={replacementDecisionNote} onChange={event => setReplacementDecisionNote(event.target.value)} /></label>}
       {reconsidersId && <p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p>}

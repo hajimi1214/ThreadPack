@@ -258,6 +258,7 @@ const ja: Record<TranslationKey, string> = {
   memoryDecisionNote: '判断メモ', memoryDecisionNoteSigned: '判断メモはこのプロジェクトのローカル鍵で認証済みです', memoryDecisionNoteUnverified: 'このデバイスでは判断メモを認証していません',
   memoryMarkReviewPrompt: 'この事実を確認対象にしますか？事実はプロジェクト履歴に残ります。', memoryMarkReviewConfirmedPrompt: 'この事実を確認対象にしますか？現在の確認は取り消され、事実はプロジェクト履歴に残ります。', memoryMarkReviewConfirm: '確認対象にする',
   memoryReconsiderFact: '新しい確認項目として再検討', memoryExpiresAt: '現地日付まで有効（任意）',
+  memoryExpiredDateNotice: 'この日付は過ぎています。未来の日付を選び直さない限り、保存される事実に有効期限は設定されません。',
   memoryExpiringSoon: '今後7暦日以内に期限切れとなる事実', memoryReviewExpiringFact: '確認または延長: {topic}',
   memoryReconsideredFrom: '終了した履歴項目を再検討',
   memoryLifecycleSigned: 'このプロジェクトのローカル信頼鍵で署名された履歴イベント',

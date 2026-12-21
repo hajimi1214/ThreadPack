@@ -1915,6 +1915,7 @@ test.describe('local calendar dates for memory expiry', () => {
     });
     expect(currentLocalDate > expiryDate).toBe(true);
     await expect(copiedExpiry).toHaveValue(expiryDate);
+    await expect(correctionForm.getByRole('note')).toContainText('This date has passed.');
 
     await correctionForm.locator('textarea').nth(0).fill(replacementStatement);
     await correctionForm.locator('select').nth(1).selectOption('user');
