@@ -267,5 +267,5 @@ Stage 2 remains **CONDITIONAL PASS**.
 
 Each memory fact now has a collapsed manual comparison picker for any other fact in the same category; task facts are further restricted to the same task state. The user can record either verdict through the existing revision-checked, mirrored comparison path, which retains its existing local-signing behavior. No similarity guess is made and neither fact's lifecycle status is changed by the comparison.
 
-- A focused Chromium regression passes **1/1** for two same-category facts with unrelated wording and topics that do not trigger a heuristic hint. The user explicitly records “Same claim”; both mirrored decisions persist as unverified while both facts remain in review.
+- A focused Chromium regression passes **1/1** for two same-category facts with unrelated wording and topics that do not trigger a heuristic hint. The user records “Same claim” as unverified, enables local project trust, then explicitly signs it; one authenticated event is mirrored to both decisions while both facts remain in review.
 - Production Web build and TypeScript check pass. This provides a manual path for missed paraphrases, not automatic semantic equivalence or factual verification; Stage 2 remains **CONDITIONAL PASS**.

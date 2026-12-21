@@ -1419,7 +1419,7 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
 });
 
-test('manual comparison records a same-category pair without a similarity hint', async ({ page }) => {
+test('manual comparison records and signs a same-category pair without a similarity hint', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
@@ -1482,6 +1482,31 @@ test('manual comparison records a same-category pair without a similarity hint',
   expect(updatedParaphrase?.similarityDecisions).toContainEqual(expect.objectContaining({
     otherFactId: original?.id, decision: 'same-claim', trustStatus: 'unverified',
   }));
+
+  await setupLocalProjectTrust(page, dialog);
+  const beforeSigning = await readProjectMemorySnapshot(page, projectId!);
+  if (!await manualComparison.evaluate(element => (element as HTMLDetailsElement).open)) {
+    await manualComparison.locator('summary').click();
+  }
+  const signButton = manualComparison.getByRole('button', { name: 'Sign this comparison', exact: true });
+  await expect(signButton).toBeVisible();
+  await signButton.click();
+  await expect(recordedDecision).toContainText('Signed by this project’s local trusted key');
+
+  const signed = await readProjectMemorySnapshot(page, projectId!);
+  const signedOriginal = signed.facts.find(fact => fact.id === original!.id) as
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+  const signedParaphrase = signed.facts.find(fact => fact.id === paraphrase!.id) as
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+  const signedOriginalDecision = signedOriginal?.similarityDecisions?.find(item => item.otherFactId === paraphrase?.id);
+  const signedParaphraseDecision = signedParaphrase?.similarityDecisions?.find(item => item.otherFactId === original?.id);
+  expect(signed.trustSequence).toBe(beforeSigning.trustSequence + 1);
+  expect(signed.events.at(-1)).toMatchObject({ eventType: 'claim.similarity-reviewed', details: { decision: 'same-claim' } });
+  expect(signedOriginal?.status).toBe('needs-review');
+  expect(signedParaphrase?.status).toBe('needs-review');
+  expect(signedOriginalDecision).toMatchObject({ decision: 'same-claim', trustStatus: 'authenticated' });
+  expect(signedParaphraseDecision).toMatchObject({ decision: 'same-claim', trustStatus: 'authenticated' });
+  expect(signedOriginalDecision?.trustEventId).toBe(signedParaphraseDecision?.trustEventId);
 });
 
 test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page, browser }) => {
