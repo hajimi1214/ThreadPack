@@ -183,6 +183,8 @@ test('desktop build includes the existing MCP server as a bundled packaged entry
   assert.ok(main.includes("ELECTRON_RUN_AS_NODE: '1'"));
   assert.ok(main.includes('runDesktopMcpProbe'));
   assert.ok(main.includes('threadpack:mcp:probe'));
+  assert.ok(main.includes('getManagedMcpProbeAvailability'));
+  assert.match(smoke, /managedMcpProbeAvailability.*managedMcpProbeAvailable/);
   assert.ok(entry.includes('runMcpClientCommand(arguments_.slice(1))'));
   assert.ok(entry.includes("if (arguments_[1] !== 'probe')"));
   assert.ok(entry.includes("await runMcpServer(arguments_, __THREADPACK_VERSION__)"));

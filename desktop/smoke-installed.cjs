@@ -118,6 +118,9 @@ try {
     throw new Error('The portable app launcher did not select the adjacent data directory.');
   }
   const mcpLaunch = observation.coreOperation?.mcpLaunchConfiguration;
+  if (!legacyCompatibilityMode && observation.coreOperation?.managedMcpProbeAvailability?.managedMcpProbeAvailable !== true) {
+    throw new Error('The packaged application did not expose the managed authenticated MCP probe capability.');
+  }
   const mcpLaunchAvailable = !!mcpLaunch && path.isAbsolute(mcpLaunch.command ?? '')
     && mcpLaunch.env?.ELECTRON_RUN_AS_NODE === '1' && path.isAbsolute(mcpLaunch.argsPrefix?.[0] ?? '');
   if (requireMcp && mcpLaunchAvailable) {
