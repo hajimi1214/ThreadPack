@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { access, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -24,8 +24,21 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     'const args = process.argv.slice(2);',
     'const value = flag => args[args.indexOf(flag) + 1];',
     'appendFileSync(process.env.THREADPACK_SETUP_CLI_CALLS, JSON.stringify(args) + "\\n");',
-    'if (args[0] !== "mcp-client") process.exit(2);',
-    'if (args[1] === "list") console.log("[]");',
+    'if (args[0] === "mcp") {',
+    '  if (process.env.THREADPACK_CLIENT_TOKEN !== "' + token + '") process.exit(24);',
+    '  process.stderr.write("SYNTHETIC_MCP_STDERR\\n");',
+    '  let pending = ""; process.stdin.setEncoding("utf8");',
+    '  process.stdin.on("data", chunk => { pending += chunk; let newline = pending.indexOf("\\n"); while (newline >= 0) {',
+    '    const line = pending.slice(0, newline).trim(); pending = pending.slice(newline + 1); newline = pending.indexOf("\\n"); if (!line) continue;',
+    '    const request = JSON.parse(line); if (!Object.hasOwn(request, "id")) continue; let result;',
+    '    if (request.method === "initialize") result = { protocolVersion: "2024-11-05", capabilities: {}, serverInfo: { name: "stdio-fixture", version: "1" } };',
+    '    else if (request.method === "tools/list") result = { tools: [{ name: "threadpack_project_context", inputSchema: { type: "object" } }] };',
+    '    else if (request.method === "tools/call") result = { structuredContent: { sourceVersion: "' + sourceVersion + '", localClientPrincipalAuthenticated: true, facts: [] } };',
+    '    else process.exit(25);',
+    '    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }) + "\\n");',
+    '  } }); process.stdin.on("end", () => process.exit(23));',
+    '} else if (args[0] !== "mcp-client") process.exit(2);',
+    'else if (args[1] === "list") console.log("[]");',
     'else if (args[1] === "issue") console.log(JSON.stringify({ id: value("--id"), projectId: value("--project-id"), token: "' + token + '" }));',
     'else if (args[1] === "probe") { const factId = value("--expected-confirmed-fact-id"); console.log(JSON.stringify({ status: process.env.THREADPACK_SETUP_PROBE_STATUS || "ready", projectId: value("--project-id"), sourceVersion: "' + sourceVersion + '", previousSourceVersion: value("--previous-source-version") || null, sourceChanged: args.includes("--require-source-change") ? true : null, candidateUpdates: process.env.THREADPACK_SETUP_CANDIDATE_UPDATES === "false" ? false : args.includes("--allow-candidate-updates"), taskCoordination: args.includes("--allow-task-coordination"), expectedConfirmedFactId: factId || null, expectedConfirmed: factId ? process.env.THREADPACK_SETUP_EXPECTED_CONFIRMED !== "false" : null, localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false })); }',
     'else if (args[1] === "revoke") console.log(JSON.stringify({ id: value("--id"), revoked: true }));',
@@ -82,6 +95,95 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     const credential = await readFile(join(dataDirectory, 'credentials', clientId + '.dpapi'), 'utf8');
     assert.doesNotMatch(credential, new RegExp(token));
 
+    const launcherPath = join(dataDirectory, 'credentials', 'Run-' + clientId + '-ThreadPack-Mcp.ps1');
+    const launcherProbe = spawnSync(powershellPath, [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', launcherPath,
+      join(dataDirectory, 'credentials', clientId + '.dpapi'), 'mcp', '--backup', backupPath,
+      '--project-id', projectId, '--client-id', clientId, '--client-registry', join(dataDirectory, 'clients.json'),
+      '--client-token-env', 'THREADPACK_CLIENT_TOKEN',
+    ], {
+      input: [
+        JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', clientInfo: { name: 'stdio-test', version: '1' }, capabilities: {} } }),
+        JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+        JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+        JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: { budget: 1000 } } }),
+      ].join('\n') + '\n',
+      encoding: 'utf8', windowsHide: true, timeout: 20_000,
+      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, TEMP: root, TMP: root },
+    });
+    assert.equal(launcherProbe.status, 23, launcherProbe.stderr);
+    const forwardedResponses = (launcherProbe.stdout ?? '').trim().split(/\r?\n/).map(line => JSON.parse(line) as { id: number });
+    assert.deepEqual(forwardedResponses.map(response => response.id), [1, 2, 3]);
+    assert.ok(!(launcherProbe.stdout ?? '').includes('SYNTHETIC_MCP_STDERR'));
+    assert.match(launcherProbe.stderr ?? '', /SYNTHETIC_MCP_STDERR/);
+    assert.doesNotMatch((launcherProbe.stdout ?? '') + (launcherProbe.stderr ?? ''), new RegExp(token));
+
+    const interactiveLauncher = spawn(powershellPath, [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', launcherPath,
+      join(dataDirectory, 'credentials', clientId + '.dpapi'), 'mcp', '--backup', backupPath,
+      '--project-id', projectId, '--client-id', clientId, '--client-registry', join(dataDirectory, 'clients.json'),
+      '--client-token-env', 'THREADPACK_CLIENT_TOKEN',
+    ], {
+      windowsHide: true,
+      env: { ...process.env, THREADPACK_SETUP_CLI_CALLS: callsPath, TEMP: root, TMP: root },
+    });
+    let interactivePending = '';
+    let interactiveStderr = '';
+    const interactiveResponses: Array<{ id?: number }> = [];
+    const responseWaiters: Array<(response: { id?: number }) => void> = [];
+    interactiveLauncher.stdout.setEncoding('utf8');
+    interactiveLauncher.stderr.setEncoding('utf8');
+    interactiveLauncher.stdout.on('data', (chunk: string) => {
+      interactivePending += chunk;
+      let newline = interactivePending.indexOf('\n');
+      while (newline >= 0) {
+        const line = interactivePending.slice(0, newline).trim();
+        interactivePending = interactivePending.slice(newline + 1);
+        if (line) {
+          const response = JSON.parse(line) as { id?: number };
+          const waiter = responseWaiters.shift();
+          if (waiter) waiter(response);
+          else interactiveResponses.push(response);
+        }
+        newline = interactivePending.indexOf('\n');
+      }
+    });
+    interactiveLauncher.stderr.on('data', (chunk: string) => { interactiveStderr += chunk; });
+    const waitForResponse = (id: number) => new Promise<{ id?: number }>((resolveResponse, rejectResponse) => {
+      const existingIndex = interactiveResponses.findIndex(response => response.id === id);
+      if (existingIndex >= 0) {
+        resolveResponse(interactiveResponses.splice(existingIndex, 1)[0]!);
+        return;
+      }
+      const timeout = setTimeout(() => rejectResponse(new Error('Timed out waiting for MCP response ' + id + '; stdout buffer: ' + interactivePending + '; stderr: ' + interactiveStderr)), 10_000);
+      responseWaiters.push(response => {
+        clearTimeout(timeout);
+        if (response.id !== id) rejectResponse(new Error('Received unexpected MCP response ' + response.id));
+        else resolveResponse(response);
+      });
+    });
+    try {
+      const sendRequest = async (request: Record<string, unknown>, id: number) => {
+        const response = waitForResponse(id);
+        interactiveLauncher.stdin.write(JSON.stringify(request) + '\n');
+        await response;
+      };
+      await sendRequest({ jsonrpc: '2.0', id: 11, method: 'initialize', params: { protocolVersion: '2024-11-05', clientInfo: { name: 'interactive-test', version: '1' }, capabilities: {} } }, 11);
+      interactiveLauncher.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+      await sendRequest({ jsonrpc: '2.0', id: 12, method: 'tools/list', params: {} }, 12);
+      await sendRequest({ jsonrpc: '2.0', id: 13, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: { budget: 1000 } } }, 13);
+      interactiveLauncher.stdin.end();
+      const interactiveExit = await new Promise<number | null>((resolveExit, rejectExit) => {
+        interactiveLauncher.once('error', rejectExit);
+        interactiveLauncher.once('exit', code => resolveExit(code));
+      });
+      assert.equal(interactiveExit, 23, interactiveStderr);
+      assert.match(interactiveStderr, /SYNTHETIC_MCP_STDERR/);
+      assert.doesNotMatch(interactiveStderr, new RegExp(token));
+    } finally {
+      if (interactiveLauncher.exitCode === null) interactiveLauncher.kill();
+    }
+
     const failedClientId = 'probe-failure';
     const failedDataDirectory = join(root, 'failed-client-data');
     const failed = spawnSync(powershellPath, [
@@ -118,6 +220,9 @@ test('Windows MCP client setup verifies its generated protected launcher before 
     const allCalls = (await readFile(callsPath, 'utf8')).trim().split(String.fromCharCode(10)).map(line => JSON.parse(line) as string[]);
     assert.ok(allCalls.some(args => args[0] === 'mcp-client' && args[1] === 'revoke' && args[args.indexOf('--id') + 1] === failedPermissionClientId));
   } finally {
+    if (process.platform === 'win32') {
+      spawnSync('icacls.exe', [root, '/reset', '/T', '/C'], { encoding: 'utf8', windowsHide: true });
+    }
     await rm(root, { recursive: true, force: true });
   }
 });
