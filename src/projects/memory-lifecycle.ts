@@ -27,6 +27,7 @@ export function currentProjectMemorySimilarityDecision(
   const decision = decisions[0]!;
   const mirrored = mirroredDecisions[0]!;
   if (decision.decision !== mirrored.decision || decision.recordedAt !== mirrored.recordedAt
+    || decision.decisionNote !== mirrored.decisionNote
     || decision.trustStatus !== mirrored.trustStatus || decision.trustEventId !== mirrored.trustEventId
     || decision.trustEventHash !== mirrored.trustEventHash || decision.trustKeyId !== mirrored.trustKeyId) return undefined;
   return decision;

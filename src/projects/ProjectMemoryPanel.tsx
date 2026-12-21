@@ -206,6 +206,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const memoryFactListRef = useRef<HTMLDivElement>(null);
   const [focusedMemoryFactId, setFocusedMemoryFactId] = useState('');
   const [manualSimilarityPair, setManualSimilarityPair] = useState({ factId: '', otherFactId: '' });
+  const [similarityDecisionNote, setSimilarityDecisionNote] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<MemoryCategory>('decision');
   const [topic, setTopic] = useState('');
@@ -690,13 +691,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
-  async function reviewSimilarity(fact: ProjectMemoryFact, other: ProjectMemoryFact, decision: 'same-claim' | 'distinct') {
+  async function reviewSimilarity(fact: ProjectMemoryFact, other: ProjectMemoryFact, decision: 'same-claim' | 'distinct', decisionNote?: string) {
     if (working || refreshing) return;
     setWorking('similarity-review'); setError('');
     try {
       await recordProjectMemorySimilarityDecision(
-        project.id, fact.id, other.id, fact.revision ?? 1, other.revision ?? 1, decision,
+        project.id, fact.id, other.id, fact.revision ?? 1, other.revision ?? 1, decision, decisionNote,
       );
+      setSimilarityDecisionNote('');
       setGenerated(null);
       await refreshMemory();
       await onChanged();
@@ -1133,14 +1135,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <summary>{t.memorySimilarityCompareAny}</summary>
         <div>
           {manualComparableFacts.length ? <label><span>{t.memorySimilaritySelectFact}</span><select aria-label={t.memorySimilaritySelectFact}
-            value={manualOtherFact?.id ?? ''} onChange={event => setManualSimilarityPair({ factId: fact.id, otherFactId: event.target.value })}>
+            value={manualOtherFact?.id ?? ''} onChange={event => { setManualSimilarityPair({ factId: fact.id, otherFactId: event.target.value }); setSimilarityDecisionNote(''); }}>
             <option value="">{t.memorySimilaritySelectFact}</option>
             {manualComparableFacts.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.topic} · {candidate.statement.slice(0, 120)}</option>)}
           </select></label> : <p role="note">{t.memorySimilarityNoComparableFacts}</p>}
-          {manualOtherFact && <><p className="memory-similarity-result" role="note">{t.memorySimilarityDecisionHint}</p>{manualDecision && <small className="memory-similarity-result" role="status">{t.memorySimilarityDecision}: {manualDecision.decision === 'same-claim' ? t.memorySimilaritySameClaim : t.memorySimilarityDistinctClaims} · {manualDecision.trustStatus === 'authenticated' ? t.memorySimilarityAuthenticated : manualDecision.trustStatus === 'unverified' ? t.memorySimilarityUnverified : t.memorySimilarityInvalid}</small>}
+          {manualOtherFact && <><p className="memory-similarity-result" role="note">{t.memorySimilarityDecisionHint}</p><label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={similarityDecisionNote} onChange={event => setSimilarityDecisionNote(event.target.value)} /></label>{manualDecision && <small className="memory-similarity-result" role="status">{t.memorySimilarityDecision}: {manualDecision.decision === 'same-claim' ? t.memorySimilaritySameClaim : t.memorySimilarityDistinctClaims} · {manualDecision.trustStatus === 'authenticated' ? t.memorySimilarityAuthenticated : manualDecision.trustStatus === 'unverified' ? t.memorySimilarityUnverified : t.memorySimilarityInvalid}{manualDecision.decisionNote && <>{' · '}{t.memoryDecisionNote}: {manualDecision.decisionNote}</>}</small>}
             <div className="memory-similarity-actions">
-              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'same-claim'} disabled={!!working || refreshing || manualDecision?.decision === 'same-claim'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'same-claim')}>{t.memorySimilaritySameClaim}</button>
-              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'distinct'} disabled={!!working || refreshing || manualDecision?.decision === 'distinct'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'distinct')}>{t.memorySimilarityDistinctClaims}</button>
+              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'same-claim'} disabled={!!working || refreshing || manualDecision?.decision === 'same-claim'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'same-claim', similarityDecisionNote)}>{t.memorySimilaritySameClaim}</button>
+              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'distinct'} disabled={!!working || refreshing || manualDecision?.decision === 'distinct'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'distinct', similarityDecisionNote)}>{t.memorySimilarityDistinctClaims}</button>
               {manualDecision?.trustStatus === 'unverified' && trust.readyForConfirmations && <button type="button" className="text-button" disabled={!!working || refreshing} onClick={() => void reviewSimilarity(fact, manualOtherFact, manualDecision.decision)}>{t.memorySimilaritySign}</button>}
             </div>
           </>}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReviewMemoryStatusTransition, effectiveMemoryStatus, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, effectiveMemoryStatus, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 
 test('terminal memory statuses cannot re-enter the active lifecycle', () => {
   for (const terminal of ['rejected', 'superseded', 'expired', 'revoked'] as const) {
@@ -72,6 +72,20 @@ test('claim normalization ignores equivalent sentence-ending punctuation', () =>
     assert.equal(sameMemoryClaimText('Use HTTPS', variant), true, variant);
   }
   assert.equal(sameMemoryClaimText('Do not use HTTP.', 'Use HTTP.'), false);
+});
+
+test('current comparison requires mirrored decision rationale to match', () => {
+  const first = { id: 'first', revision: 2, category: 'decision' as const, similarityDecisions: [{
+    otherFactId: 'second', factRevision: 2, otherFactRevision: 3, decision: 'distinct' as const,
+    decisionNote: 'The evidence describes separate rollout gates.', recordedAt: 10, trustStatus: 'unverified' as const,
+  }] };
+  const second = { id: 'second', revision: 3, category: 'decision' as const, similarityDecisions: [{
+    otherFactId: 'first', factRevision: 3, otherFactRevision: 2, decision: 'distinct' as const,
+    decisionNote: 'The evidence describes separate rollout gates.', recordedAt: 10, trustStatus: 'unverified' as const,
+  }] };
+  assert.equal(currentProjectMemorySimilarityDecision(first, second)?.decisionNote, 'The evidence describes separate rollout gates.');
+  second.similarityDecisions[0]!.decisionNote = 'Tampered rationale';
+  assert.equal(currentProjectMemorySimilarityDecision(first, second), undefined);
 });
 
 test('potential duplicate hints surface strong cross-topic wording overlap without classifying claims', () => {

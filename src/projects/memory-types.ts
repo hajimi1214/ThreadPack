@@ -134,6 +134,7 @@ export interface ProjectMemorySimilarityDecision {
   factRevision: number;
   otherFactRevision: number;
   decision: ProjectMemorySimilarityVerdict;
+  decisionNote?: string;
   recordedAt: number;
   trustStatus: ProjectMemorySimilarityTrustStatus;
   trustEventId?: string;

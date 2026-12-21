@@ -269,3 +269,10 @@ Each memory fact now has a collapsed manual comparison picker for any other fact
 
 - A focused Chromium regression passes **1/1** for two same-category facts with unrelated wording and topics that do not trigger a heuristic hint. The user records “Same claim” as unverified, enables local project trust, then explicitly signs it; one authenticated event is mirrored to both decisions while both facts remain in review.
 - Production Web build and TypeScript check pass. This provides a manual path for missed paraphrases, not automatic semantic equivalence or factual verification; Stage 2 remains **CONDITIONAL PASS**.
+
+### Auditable rationale for manual comparisons — 2026-12-21
+
+Manual same-category comparisons now accept an optional bounded decision reason. The reason is mirrored on both facts, included in the signed claim.similarity-reviewed event, retained by the validated backup-import path as unverified, and restored as authenticated only when the matching local trust chain validates the event. A changed or tampered mirror reason invalidates the current comparison without changing either fact's lifecycle status.
+
+- The focused Chromium comparison regression passes **1/1**, covering a reasoned unverified comparison, visible rationale, mirrored stored data, explicit signing and the signed event details. The lifecycle unit regression passes **1/1** for a tampered mirrored reason; a separate browser backup round-trip was not rerun in this slice.
+- TypeScript and the current Web production build pass. This records the user's review rationale but does not establish semantic equivalence, factual truth, external identity or cross-client continuation; Stage 2 remains **CONDITIONAL PASS**.

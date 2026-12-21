@@ -1464,23 +1464,26 @@ test('manual comparison records and signs a same-category pair without a similar
   await manualComparison.locator('summary').click();
   await manualComparison.getByLabel('Select a fact to compare', { exact: true }).selectOption(paraphrase!.id);
   await expect(manualComparison.getByRole('note')).toContainText('does not confirm, reject, merge, or remove either fact');
+  const comparisonNote = 'Separate launch and session evidence should remain distinct.';
+  await manualComparison.getByLabel('Decision reason', { exact: true }).fill(comparisonNote);
   await manualComparison.getByRole('button', { name: 'Same claim', exact: true }).click();
   const recordedDecision = manualComparison.getByRole('status');
   await expect(recordedDecision).toContainText('Human comparison: Same claim');
   await expect(recordedDecision).toContainText('Stored but not authenticated on this device');
+  await expect(recordedDecision).toContainText(comparisonNote);
 
   const after = await readProjectMemorySnapshot(page, projectId!);
   const updatedOriginal = after.facts.find(fact => fact.id === original!.id) as
-    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string }[] } | undefined;
   const updatedParaphrase = after.facts.find(fact => fact.id === paraphrase!.id) as
-    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string }[] } | undefined;
   expect(updatedOriginal?.status).toBe('needs-review');
   expect(updatedParaphrase?.status).toBe('needs-review');
   expect(updatedOriginal?.similarityDecisions).toContainEqual(expect.objectContaining({
-    otherFactId: paraphrase?.id, decision: 'same-claim', trustStatus: 'unverified',
+    otherFactId: paraphrase?.id, decision: 'same-claim', decisionNote: comparisonNote, trustStatus: 'unverified',
   }));
   expect(updatedParaphrase?.similarityDecisions).toContainEqual(expect.objectContaining({
-    otherFactId: original?.id, decision: 'same-claim', trustStatus: 'unverified',
+    otherFactId: original?.id, decision: 'same-claim', decisionNote: comparisonNote, trustStatus: 'unverified',
   }));
 
   await setupLocalProjectTrust(page, dialog);
@@ -1495,17 +1498,17 @@ test('manual comparison records and signs a same-category pair without a similar
 
   const signed = await readProjectMemorySnapshot(page, projectId!);
   const signedOriginal = signed.facts.find(fact => fact.id === original!.id) as
-    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string; trustEventId?: string }[] } | undefined;
   const signedParaphrase = signed.facts.find(fact => fact.id === paraphrase!.id) as
-    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string; trustEventId?: string }[] } | undefined;
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string; trustEventId?: string }[] } | undefined;
   const signedOriginalDecision = signedOriginal?.similarityDecisions?.find(item => item.otherFactId === paraphrase?.id);
   const signedParaphraseDecision = signedParaphrase?.similarityDecisions?.find(item => item.otherFactId === original?.id);
   expect(signed.trustSequence).toBe(beforeSigning.trustSequence + 1);
-  expect(signed.events.at(-1)).toMatchObject({ eventType: 'claim.similarity-reviewed', details: { decision: 'same-claim' } });
+  expect(signed.events.at(-1)).toMatchObject({ eventType: 'claim.similarity-reviewed', details: { decision: 'same-claim', decisionNote: comparisonNote } });
   expect(signedOriginal?.status).toBe('needs-review');
   expect(signedParaphrase?.status).toBe('needs-review');
-  expect(signedOriginalDecision).toMatchObject({ decision: 'same-claim', trustStatus: 'authenticated' });
-  expect(signedParaphraseDecision).toMatchObject({ decision: 'same-claim', trustStatus: 'authenticated' });
+  expect(signedOriginalDecision).toMatchObject({ decision: 'same-claim', decisionNote: comparisonNote, trustStatus: 'authenticated' });
+  expect(signedParaphraseDecision).toMatchObject({ decision: 'same-claim', decisionNote: comparisonNote, trustStatus: 'authenticated' });
   expect(signedOriginalDecision?.trustEventId).toBe(signedParaphraseDecision?.trustEventId);
 });
 
