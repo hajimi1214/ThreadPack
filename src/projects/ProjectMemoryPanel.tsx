@@ -222,6 +222,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [evidenceCommit, setEvidenceCommit] = useState('');
   const [evidenceCommand, setEvidenceCommand] = useState('');
   const [replacesId, setReplacesId] = useState('');
+  const [correctingFactId, setCorrectingFactId] = useState('');
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
   const [working, setWorking] = useState('');
@@ -555,7 +556,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
-    setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setExpiresAtDate('');
+    setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setCorrectingFactId(''); setExpiresAtDate('');
     setReplacementDecisionNote('');
     setReconsidersId(''); setMessageSearch(''); setCreateOpen(false);
   }
@@ -569,6 +570,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (working) return;
     setWorking('save'); setError('');
     try {
+      let finalStatus = status;
+      let finalReconsidersId = reconsidersId;
+      if (correctingFactId) {
+        const latestFacts = await listProjectMemory(project.id);
+        const correctedFact = latestFacts.find(fact => fact.id === correctingFactId);
+        if (correctedFact && isTerminalMemoryStatus(correctedFact.status)) {
+          finalStatus = 'needs-review';
+          finalReconsidersId = correctingFactId;
+        }
+      }
       let evidence: MemoryEvidenceInput[] = [];
       if (evidenceKind === 'conversation') {
         if (!evidenceSessionId || !evidenceMessageId) throw new Error(t.memorySelectCitation);
@@ -585,16 +596,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
       await createProjectMemoryFact(project.id, {
-        category, topic, statement, origin: 'user', status,
+        category, topic, statement, origin: 'user', status: finalStatus,
         ...(category === 'task' ? { taskState } : {}), evidence,
-        ...(replacesId && status === 'confirmed' ? { supersedes: replacesId } : {}),
+        ...(replacesId && finalStatus === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
-        ...(reconsidersId ? { reconsiders: reconsidersId } : {}),
-      }, replacesId && status === 'confirmed' ? replacementDecisionNote : undefined);
+        ...(finalReconsidersId ? { reconsiders: finalReconsidersId } : {}),
+      }, replacesId && finalStatus === 'confirmed' ? replacementDecisionNote : undefined);
       resetFactForm();
       await refreshMemory();
       await onChanged();
-      notify(status === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
+      notify(finalStatus === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
     } catch (value) {
       if (value instanceof ProjectMemoryReplacementConfirmationError) {
         setReplacementRecoveryFactId(value.factId);
@@ -673,6 +684,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   async function startCorrection(fact: ProjectMemoryFact) {
+    setCorrectingFactId(fact.id);
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
@@ -686,6 +698,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   function startReconsideration(fact: ProjectMemoryFact) {
+    setCorrectingFactId('');
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     const conversationEvidence = fact.evidence.find(item => item.kind === 'conversation'

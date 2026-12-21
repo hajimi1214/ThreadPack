@@ -231,6 +231,13 @@ An unsigned, current pair comparison now exposes an explicit **Sign this compari
 
 Stage 2 remains **CONDITIONAL PASS**; the ten-stage goal remains incomplete.
 
+### Expiry crossing during memory correction — 2026-12-21
+
+Correcting a still-active fact now rechecks its lifecycle before save. If its expiry passed while the form was open, the saved replacement becomes a separate `needs-review` record linked through `reconsiders`; the expired source remains immutable history and its past deadline is not copied. The form explains when a retained date has passed. Correcting an active same-user fact with no expiry now removes both the old `expiresAt` and stale `expiredAt` fields.
+
+- Focused Chromium regressions pass **3/3**: an open correction crossing its deadline creates a linked review item, clearing a future expiry removes the stored deadline, and a passed date is disclosed before saving. Windows `npm run check` passes.
+- This is synthetic local-browser evidence; real client refresh/continuation, other browser engines, and the full Stage 2 acceptance remain unverified. Stage 2 remains **CONDITIONAL PASS**.
+
 ### Live-page expiration refresh and shared-state propagation — 2026-12-21
 
 An open project-memory panel now schedules one bounded refresh for the nearest future expiry while the panel is visible. It does not poll continuously, avoids 32-bit timer overflow for distant dates, and rechecks immediately when the document becomes visible again. The refresh materializes the existing atomic signed expiration transition, removes the fact from the current context projection, retains its terminal history, and asks the project library to propagate the changed snapshot to the configured shared state. Background expiry refresh does not disable the user’s context controls; ordinary user-initiated refreshes retain their existing loading gate.

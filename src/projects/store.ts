@@ -2214,8 +2214,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
         const storedStatus = input.status === 'confirmed' ? 'needs-review' : input.status;
         if (sameUserFact.status !== storedStatus) appendStatusChange(sameUserFact, storedStatus, now);
         sameUserFact.status = storedStatus;
-        if (input.expiresAt !== undefined && sameUserFact.expiresAt !== input.expiresAt) {
-          sameUserFact.expiresAt = input.expiresAt;
+        if (sameUserFact.expiresAt !== input.expiresAt) {
+          if (input.expiresAt !== undefined) sameUserFact.expiresAt = input.expiresAt;
+          else delete sameUserFact.expiresAt;
           delete sameUserFact.expiredAt;
         }
         sameUserFact.updatedAt = now;
