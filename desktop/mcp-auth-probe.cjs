@@ -1,4 +1,5 @@
 const { createHash, timingSafeEqual } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const { lstat, open } = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -170,6 +171,13 @@ function validateReceipt(output, options) {
 
 function terminate(child) {
   if (!child || child.exitCode !== null || child.killed || typeof child.kill !== 'function') return;
+  if (process.platform === 'win32' && Number.isSafeInteger(child.pid) && child.pid > 0) {
+    try {
+      execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'),
+        ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 2_000 });
+      return;
+    } catch { }
+  }
   try { child.kill(); } catch { }
 }
 

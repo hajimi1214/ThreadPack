@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
     await ipcRenderer.invoke('threadpack:management:revoke', projectId, clientHandle)),
   setManagementLocale: async locale => ipcRenderer.invoke('threadpack:management:locale', locale),
   getManagementCapability: async () => Object.freeze(await ipcRenderer.invoke('threadpack:management:capability')),
+  getManagedMcpProbeAvailability: async () => Object.freeze(await ipcRenderer.invoke('threadpack:mcp:auth-probe:availability')),
   getMcpLaunchConfiguration: async () => {
     const configuration = await ipcRenderer.invoke('threadpack:mcp:launch-config');
     return configuration ? Object.freeze(configuration) : null;

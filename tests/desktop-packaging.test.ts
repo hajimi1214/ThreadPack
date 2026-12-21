@@ -120,6 +120,21 @@ test('desktop MCP client-config check is bounded and returns sanitized status on
   assert.match(main, /showOpenDialog/);
 });
 
+test('packaged portable desktop exposes only the managed authenticated read-only probe', async () => {
+  const main = await readFile(desktopMainPath, 'utf8');
+  const preload = await readFile(join(process.cwd(), 'desktop', 'preload.cjs'), 'utf8');
+  assert.match(main, /threadpack:mcp:auth-probe:availability/);
+  assert.match(main, /managedMcpProbeAvailable/);
+  assert.match(main, /Run-ThreadPack-Mcp\.ps1/);
+  const probeStart = main.indexOf("ipcMain.handle('threadpack:mcp:auth-probe'");
+  const probeEnd = main.indexOf("ipcMain.handle('threadpack:mcp:config-check'", probeStart);
+  assert.ok(probeStart >= 0 && probeEnd > probeStart);
+  assert.match(main.slice(probeStart, probeEnd), /runDesktopMcpAuthProbe/);
+  assert.doesNotMatch(main.slice(probeStart, probeEnd), /PORTABLE_EXECUTABLE_FILE/);
+  assert.match(preload, /probeManagedMcpClient/);
+  assert.match(preload, /getManagedMcpProbeAvailability/);
+});
+
 test('portable desktop launcher uses PowerShell ACL cmdlets and verifies profile access', async () => {
   const launcher = await readFile(desktopLauncherPath, 'utf8');
 

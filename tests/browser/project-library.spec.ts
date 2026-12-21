@@ -926,6 +926,7 @@ test('desktop MCP setup guide probes only read-only project reachability and san
     };
     windowWithProbe.__desktopProbeCalls = calls;
     windowWithProbe.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
       getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
         argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
       probeDesktopMcp: async (backupPath: string, projectId: string) => {
@@ -1010,6 +1011,7 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
     const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __managedProbeCalls?: unknown[][] };
     windowWithHost.__managedProbeCalls = calls;
     windowWithHost.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
       getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
         argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
       probeManagedMcpClient: async (...args: unknown[]) => {
@@ -1030,7 +1032,6 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
   expect(projectId).toBeTruthy();
   await dialog.getByText('MCP client setup guide', { exact: true }).click();
   const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
-  await guide.getByLabel('MCP launch mode').selectOption('desktop');
   const backupPath = 'C:\\Project Data\\managed-client.jsonl';
   await guide.getByLabel('Full shared backup path').fill(backupPath);
   await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
@@ -1062,6 +1063,7 @@ test('desktop MCP setup guide discards a delayed managed-client probe after sett
       __finishManagedProbe?: () => void;
     };
     windowWithHost.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
       getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
         argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
       probeManagedMcpClient: (backupPath: string, projectId: string, _clientId: string, _registryPath: string,
@@ -1089,6 +1091,8 @@ test('desktop MCP setup guide discards a delayed managed-client probe after sett
   await guide.getByLabel('Registered client ID').fill('codex');
   await expect(probeButton).toHaveAttribute('data-state', 'idle');
   await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await expect(probeButton).toHaveAttribute('data-state', 'idle');
   await page.evaluate(() => (window as Window & { __finishManagedProbe?: () => void }).__finishManagedProbe?.());
   await expect(probeButton).toHaveAttribute('data-state', 'idle');
   await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);

@@ -1,4 +1,5 @@
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electron');
@@ -144,6 +145,13 @@ async function createMainWindow() {
     },
   });
   ipcMain.handle(MANAGEMENT_CHANNELS.capability, handlers.getManagementCapability);
+  ipcMain.handle('threadpack:mcp:auth-probe:availability', async (event, ...args) => {
+    const capability = await handlers.getManagementCapability(event, ...args);
+    const managedMcpProbeAvailable = app.isPackaged
+      && fsSync.existsSync(path.join(process.resourcesPath, 'mcp-server-cli.mjs'))
+      && fsSync.existsSync(path.join(process.resourcesPath, 'Run-ThreadPack-Mcp.ps1'));
+    return Object.freeze({ ...capability, managedMcpProbeAvailable });
+  });
   ipcMain.handle(MANAGEMENT_CHANNELS.locale, handlers.setManagementLocale);
   ipcMain.handle(MANAGEMENT_CHANNELS.registry, handlers.listProjectClients);
   ipcMain.handle(MANAGEMENT_CHANNELS.issue, handlers.issueProjectClient);
@@ -166,7 +174,7 @@ async function createMainWindow() {
   });
   ipcMain.handle('threadpack:mcp:auth-probe', (event, ...args) => {
     assertTrustedMcpAuthProbeRequest(event, window.webContents, args);
-    if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged authenticated MCP probe is unavailable.');
+    if (!app.isPackaged) throw new Error('The packaged authenticated MCP probe is unavailable.');
     const [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion] = args;
     const profilePath = path.resolve(process.env.USERPROFILE || app.getPath('home'));
     const dataDirectory = path.join(profilePath, '.threadpack-mcp', 'portable');
