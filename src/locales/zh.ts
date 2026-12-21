@@ -258,6 +258,7 @@ const zh: Record<TranslationKey, string> = {
   memoryExpiredDateNotice: '此有效期已过；除非重新选择未来日期，否则保存后的事实将不设到期日。',
   memoryExpiringSoon: '未来7个本地日历日内到期的事实', memoryReviewExpiringFact: '检查或延长：{topic}',
   memoryReconsideredFrom: '重新考虑一条已终结的历史记录',
+  memoryReconsideredBy: '后续重新审阅项', memoryOpenReconsideration: '打开后续审阅项',
   memoryLifecycleSigned: '由此项目的本地可信密钥签署的生命周期事件',
   memoryLifecycleUnverified: '生命周期状态未经认证', memoryLifecycleInvalid: '生命周期签名无效',
   memoryOriginAI: 'AI 提取', memoryOriginUser: '用户录入', memoryConfirmFact: '确认', memoryRejectFact: '拒绝', memoryRejectConfirmPrompt: '拒绝这条事实？它仍会保留在项目历史中。', memoryRejectConfirm: '确认拒绝',

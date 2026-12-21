@@ -261,6 +261,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const reconsiderationsByFact = useMemo(() => {
+    const linkedFacts = new Map<string, typeof projectedFacts>();
+    for (const candidate of projectedFacts) {
+      if (!candidate.reconsiders) continue;
+      const reconsiderations = linkedFacts.get(candidate.reconsiders) ?? [];
+      reconsiderations.push(candidate);
+      linkedFacts.set(candidate.reconsiders, reconsiderations);
+    }
+    return linkedFacts;
+  }, [projectedFacts]);
   const expiringFacts = useMemo(() => findExpiringMemoryFacts(projection.currentFacts), [projection]);
   const potentialDuplicateClaims = useMemo(
     () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts, topic), [statement, category, taskState, facts, topic],
@@ -991,6 +1001,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
+      const reconsiderations = reconsiderationsByFact.get(fact.id) ?? [];
       return <article className={`memory-fact ${fact.status}${focusedMemoryFactId === fact.id ? ' memory-fact-focused' : ''}`} data-memory-fact-id={fact.id} tabIndex={-1} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked' || fact.confirmationTrust === 'invalid') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
@@ -1096,6 +1107,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
+      </div>}
+      {reconsiderations.length > 0 && <div className="memory-fact-actions">
+        <small>{t.memoryReconsideredBy}</small>
+        {reconsiderations.map(candidate => <button type="button" className="text-button" key={candidate.id}
+          onClick={() => setFocusedMemoryFactId(candidate.id)}>{t.memoryOpenReconsideration}: {candidate.topic} · {memoryStatusLabel(candidate.status, t)}</button>)}
       </div>}
       {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {fact.reconsiders}</small>}
       {fact.expiresAt && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}

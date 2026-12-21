@@ -369,6 +369,7 @@ const es: Record<TranslationKey, string> = {
   memoryExpiredDateNotice: 'Esta fecha ya pasó. El hecho guardado no tendrá vencimiento, salvo que elijas una fecha futura.',
   memoryExpiringSoon: 'Hechos que caducan en los próximos 7 días del calendario local', memoryReviewExpiringFact: 'Revisar o ampliar: {topic}',
   memoryReconsideredFrom: 'Reconsidera un registro histórico terminal',
+  memoryReconsideredBy: 'Elementos de revisión posteriores', memoryOpenReconsideration: 'Abrir revisión posterior',
   memoryLifecycleSigned: 'Evento de ciclo de vida firmado por la clave local de confianza',
   memoryLifecycleUnverified: 'Estado del ciclo de vida sin autenticar', memoryLifecycleInvalid: 'Firma del ciclo de vida no válida',
   memoryOriginAI: 'Extraído por IA', memoryOriginUser: 'Introducido por el usuario', memoryConfirmFact: 'Confirmar', memoryRejectFact: 'Rechazar', memoryRejectConfirmPrompt: '¿Rechazar este hecho? Permanecerá en el historial del proyecto.', memoryRejectConfirm: 'Confirmar rechazo',
