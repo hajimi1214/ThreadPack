@@ -242,7 +242,7 @@ const ja: Record<TranslationKey, string> = {
   memorySimilarClaimsHint: '保存済みの事実に似た表現があります。これは文面の重なりを示すだけで、意味を判定するものではありません。保存前に内容を比較してください。保存は妨げられません。',
   memoryReviewSimilarClaim: '保存済みの事実を確認',
   memorySimilarityDecision: 'ユーザーによる比較', memorySimilarityDecisionHint: 'この比較は、どちらの事実も確認・却下・統合・削除しません。',
-  memorySimilaritySameClaim: '同じ主張', memorySimilarityDistinctClaims: '異なる主張',
+  memorySimilaritySameClaim: '同じ主張', memorySimilarityDistinctClaims: '異なる主張', memorySimilarityCompareAny: '別の保存済み事実と比較', memorySimilaritySelectFact: '比較する事実を選択', memorySimilarityNoComparableFacts: 'このカテゴリに比較可能な別の事実はありません。',
   memorySimilaritySaved: '比較結果を保存しました。', memorySimilarityStale: '事実が変更されたため以前の比較は古くなりました。もう一度比較してください。',
   memorySimilarityAuthenticated: 'このプロジェクトのローカル信頼鍵で署名済み', memorySimilarityUnverified: '保存済みですが、この端末では認証されていません',
   memorySimilarityInvalid: '保存された比較結果がプロジェクトの署名履歴と一致しません',

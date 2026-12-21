@@ -350,7 +350,7 @@ const es: Record<TranslationKey, string> = {
   memorySimilarClaimsHint: 'Hay hechos guardados con una redacción similar. Esta indicación de coincidencia textual no juzga el significado; compara las afirmaciones antes de guardar. No bloquea el guardado.',
   memoryReviewSimilarClaim: 'Revisar este hecho guardado',
   memorySimilarityDecision: 'Comparación humana', memorySimilarityDecisionHint: 'Esta comparación no confirma, rechaza, combina ni elimina ninguno de los hechos.',
-  memorySimilaritySameClaim: 'La misma afirmación', memorySimilarityDistinctClaims: 'Afirmaciones diferentes',
+  memorySimilaritySameClaim: 'La misma afirmación', memorySimilarityDistinctClaims: 'Afirmaciones diferentes', memorySimilarityCompareAny: 'Comparar con otro hecho guardado', memorySimilaritySelectFact: 'Seleccione un hecho para comparar', memorySimilarityNoComparableFacts: 'No hay otro hecho comparable en esta categoría.',
   memorySimilaritySaved: 'Se guardó la decisión de comparación.', memorySimilarityStale: 'Un hecho cambió y la comparación anterior ya no está vigente; revísala de nuevo.',
   memorySimilarityAuthenticated: 'Firmado por la clave local de confianza del proyecto', memorySimilarityUnverified: 'Guardado, pero no autenticado en este dispositivo',
   memorySimilarityInvalid: 'La comparación guardada no coincide con el historial firmado del proyecto',

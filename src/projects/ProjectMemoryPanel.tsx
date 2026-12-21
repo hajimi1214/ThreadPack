@@ -205,6 +205,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const expirationRefreshAttemptAt = useRef(0);
   const memoryFactListRef = useRef<HTMLDivElement>(null);
   const [focusedMemoryFactId, setFocusedMemoryFactId] = useState('');
+  const [manualSimilarityPair, setManualSimilarityPair] = useState({ factId: '', otherFactId: '' });
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<MemoryCategory>('decision');
   const [topic, setTopic] = useState('');
@@ -276,6 +277,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const potentialDuplicateClaims = useMemo(
     () => findPotentialDuplicateMemoryClaims(statement, category, taskState, facts, topic), [statement, category, taskState, facts, topic],
   );
+  useEffect(() => { setManualSimilarityPair({ factId: '', otherFactId: '' }); }, [project.id]);
   useEffect(() => {
     if (!focusedMemoryFactId) return;
     const fact = Array.from(memoryFactListRef.current?.querySelectorAll<HTMLElement>('[data-memory-fact-id]') ?? [])
@@ -1013,6 +1015,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
       const reconsiderations = reconsiderationsByFact.get(fact.id) ?? [];
+      const manualComparableFacts = projectedFacts.filter(candidate => candidate.id !== fact.id
+        && candidate.category === fact.category
+        && (fact.category !== 'task' || (candidate.taskState ?? 'unclear') === (fact.taskState ?? 'unclear')));
+      const manualOtherCandidate = manualSimilarityPair.factId === fact.id
+        ? manualComparableFacts.find(candidate => candidate.id === manualSimilarityPair.otherFactId)
+        : undefined;
+      const manualOtherFact = manualOtherCandidate ? facts.find(candidate => candidate.id === manualOtherCandidate.id) : undefined;
+      const manualDecision = storedFact && manualOtherFact ? currentProjectMemorySimilarityDecision(storedFact, manualOtherFact) : undefined;
       return <article className={`memory-fact ${fact.status}${focusedMemoryFactId === fact.id ? ' memory-fact-focused' : ''}`} data-memory-fact-id={fact.id} tabIndex={-1} key={fact.id}>
       <div className="memory-fact-heading"><span className={`memory-status ${fact.status}`}>{memoryStatusLabel(fact.status, t)}</span>{(fact.status === 'confirmed' || fact.confirmationTrust === 'revoked' || fact.confirmationTrust === 'invalid') && <span className="memory-confirmation-trust">{confirmationTrustLabel(fact, t)}</span>}{isTerminalMemoryStatus(fact.status) && <span className="memory-confirmation-trust">{lifecycleTrustLabel(fact, t)}</span>}<span>{memoryCategoryLabel(fact.category, t)}</span><span>{fact.origin === 'ai' ? t.memoryOriginAI : t.memoryOriginUser}</span>{fact.category === 'task' && <span className="memory-task-progress">{t.memoryTaskProgress}: {taskStateLabel(fact.taskState ?? 'unclear', t)}</span>}{staleCount(fact) && <span className="memory-stale"><ShieldAlert size={12} />{t.memoryStaleEvidence}</span>}</div>
       {fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && <small className="memory-conflict-note">{t.memoryProjectionAIConfirmWarning}</small>}
@@ -1119,6 +1129,23 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
       </div>}
+      <details className="memory-manual-similarity">
+        <summary>{t.memorySimilarityCompareAny}</summary>
+        <div>
+          {manualComparableFacts.length ? <label><span>{t.memorySimilaritySelectFact}</span><select aria-label={t.memorySimilaritySelectFact}
+            value={manualOtherFact?.id ?? ''} onChange={event => setManualSimilarityPair({ factId: fact.id, otherFactId: event.target.value })}>
+            <option value="">{t.memorySimilaritySelectFact}</option>
+            {manualComparableFacts.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.topic} · {candidate.statement.slice(0, 120)}</option>)}
+          </select></label> : <p role="note">{t.memorySimilarityNoComparableFacts}</p>}
+          {manualOtherFact && <><p className="memory-similarity-result" role="note">{t.memorySimilarityDecisionHint}</p>{manualDecision && <small className="memory-similarity-result" role="status">{t.memorySimilarityDecision}: {manualDecision.decision === 'same-claim' ? t.memorySimilaritySameClaim : t.memorySimilarityDistinctClaims} · {manualDecision.trustStatus === 'authenticated' ? t.memorySimilarityAuthenticated : manualDecision.trustStatus === 'unverified' ? t.memorySimilarityUnverified : t.memorySimilarityInvalid}</small>}
+            <div className="memory-similarity-actions">
+              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'same-claim'} disabled={!!working || refreshing || manualDecision?.decision === 'same-claim'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'same-claim')}>{t.memorySimilaritySameClaim}</button>
+              <button type="button" className="text-button" aria-pressed={manualDecision?.decision === 'distinct'} disabled={!!working || refreshing || manualDecision?.decision === 'distinct'} onClick={() => void reviewSimilarity(fact, manualOtherFact, 'distinct')}>{t.memorySimilarityDistinctClaims}</button>
+              {manualDecision?.trustStatus === 'unverified' && trust.readyForConfirmations && <button type="button" className="text-button" disabled={!!working || refreshing} onClick={() => void reviewSimilarity(fact, manualOtherFact, manualDecision.decision)}>{t.memorySimilaritySign}</button>}
+            </div>
+          </>}
+        </div>
+      </details>
       {reconsiderations.length > 0 && <div className="memory-fact-actions">
         <small>{t.memoryReconsideredBy}</small>
         {reconsiderations.map(candidate => <button type="button" className="text-button" key={candidate.id}

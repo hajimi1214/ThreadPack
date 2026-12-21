@@ -240,7 +240,7 @@ const en = {
   memorySimilarClaimsHint: 'Saved facts use similar wording. This text-overlap hint is not a semantic judgment; compare the claims before saving. Saving is not blocked.',
   memoryReviewSimilarClaim: 'Review this saved fact',
   memorySimilarityDecision: 'Human comparison', memorySimilarityDecisionHint: 'This comparison does not confirm, reject, merge, or remove either fact.',
-  memorySimilaritySameClaim: 'Same claim', memorySimilarityDistinctClaims: 'Different claims',
+  memorySimilaritySameClaim: 'Same claim', memorySimilarityDistinctClaims: 'Different claims', memorySimilarityCompareAny: 'Compare with another saved fact', memorySimilaritySelectFact: 'Select a fact to compare', memorySimilarityNoComparableFacts: 'No other fact in this category can be compared.',
   memorySimilaritySaved: 'Comparison decision saved.', memorySimilarityStale: 'An earlier comparison is out of date because a fact changed; review again.',
   memorySimilarityAuthenticated: 'Signed by this project’s local trusted key', memorySimilarityUnverified: 'Stored but not authenticated on this device',
   memorySimilarityInvalid: 'The stored comparison does not match its signed project history',

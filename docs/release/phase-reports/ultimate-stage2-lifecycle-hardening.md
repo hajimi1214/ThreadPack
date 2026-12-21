@@ -50,7 +50,7 @@ The initial 8-worker Chromium project-suite attempt had four failures, including
 - **P2 — Platform coverage.** Linux remains unverified. Firefox and WebKit skip the isolated-device re-trust case due to browser capability limitations. Chromium covers the local-file path.
 - **P2 — Parallel browser-test stability.** The 8-worker run had four failures, while the serialized rerun passed. The reason is not proven and should be investigated before relying on high-parallelism CI results.
 - **NOT VERIFIED — Failure injection.** Forced process termination or power loss during replacement confirmation is not reproduced. The current-source Chromium suite does verify a transaction abort after the supersession signature and a subsequent user confirmation, and the new candidate-review test aborts both decision and immediate recovery transactions before verifying automatic recovery. Other failure points remain outside these focused cases.
-- **Existing scope limits.** Exact normalized duplicate detection does not identify semantic paraphrases. Local signatures authenticate the project event chain, not real-world identity or factual truth.
+- **Existing scope limits.** Save-time duplicate prevention remains exact-text based. Heuristic hints and manual pair comparison support user review, but do not determine semantic equivalence or factual truth. Local signatures authenticate the project event chain, not real-world identity.
 
 No P0/P1 defect remains known in the tested lifecycle flows. Stage 2 remains conditional pending the platform and failure-injection evidence above.
 
@@ -262,3 +262,10 @@ An open project-memory panel now schedules one bounded refresh for the nearest f
 - The ten-stage goal remains incomplete; process-kill/power-loss recovery, other browser engines and real cross-client continuation remain open.
 
 Stage 2 remains **CONDITIONAL PASS**.
+
+### Manual pair comparison beyond heuristic hints — 2026-12-21
+
+Each memory fact now has a collapsed manual comparison picker for any other fact in the same category; task facts are further restricted to the same task state. The user can record either verdict through the existing revision-checked, mirrored comparison path, which retains its existing local-signing behavior. No similarity guess is made and neither fact's lifecycle status is changed by the comparison.
+
+- A focused Chromium regression passes **1/1** for two same-category facts with unrelated wording and topics that do not trigger a heuristic hint. The user explicitly records “Same claim”; both mirrored decisions persist as unverified while both facts remain in review.
+- Production Web build and TypeScript check pass. This provides a manual path for missed paraphrases, not automatic semantic equivalence or factual verification; Stage 2 remains **CONDITIONAL PASS**.

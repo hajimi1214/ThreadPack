@@ -350,7 +350,7 @@ const fr: Record<TranslationKey, string> = {
   memorySimilarClaimsHint: 'Des faits enregistrés ont une formulation proche. Cette indication de chevauchement textuel ne juge pas le sens ; comparez les affirmations avant l’enregistrement. Elle ne bloque pas l’enregistrement.',
   memoryReviewSimilarClaim: 'Examiner ce fait enregistré',
   memorySimilarityDecision: 'Comparaison humaine', memorySimilarityDecisionHint: 'Cette comparaison ne confirme, ne rejette, ne fusionne ni ne supprime aucun fait.',
-  memorySimilaritySameClaim: 'Même affirmation', memorySimilarityDistinctClaims: 'Affirmations différentes',
+  memorySimilaritySameClaim: 'Même affirmation', memorySimilarityDistinctClaims: 'Affirmations différentes', memorySimilarityCompareAny: 'Comparer avec un autre fait enregistré', memorySimilaritySelectFact: 'Choisir un fait à comparer', memorySimilarityNoComparableFacts: 'Aucun autre fait de cette catégorie ne peut être comparé.',
   memorySimilaritySaved: 'Décision de comparaison enregistrée.', memorySimilarityStale: 'Un fait a changé ; la comparaison précédente est obsolète. Comparez à nouveau.',
   memorySimilarityAuthenticated: 'Signé par la clé locale de confiance du projet', memorySimilarityUnverified: 'Enregistré, mais non authentifié sur cet appareil',
   memorySimilarityInvalid: 'La comparaison enregistrée ne correspond pas à l’historique signé du projet',

@@ -239,7 +239,7 @@ const zh: Record<TranslationKey, string> = {
   memorySimilarClaimsHint: '已有记忆的措辞较相近。此提示只表示文本重合，不判断语义；请保存前比较主张。此提示不会阻止保存。',
   memoryReviewSimilarClaim: '打开查看此条记忆',
   memorySimilarityDecision: '人工比较结论', memorySimilarityDecisionHint: '此比较不会确认、拒绝、合并或删除任何一条事实。',
-  memorySimilaritySameClaim: '同一主张', memorySimilarityDistinctClaims: '不同主张',
+  memorySimilaritySameClaim: '同一主张', memorySimilarityDistinctClaims: '不同主张', memorySimilarityCompareAny: '与另一条已保存事实比较', memorySimilaritySelectFact: '选择要比较的事实', memorySimilarityNoComparableFacts: '当前类别没有其他可比较事实。',
   memorySimilaritySaved: '比较结论已保存。', memorySimilarityStale: '事实有变更，先前比较已过期；请重新比较。',
   memorySimilarityAuthenticated: '已由此项目的本地可信密钥签署', memorySimilarityUnverified: '已保存，但此设备未认证该比较结论',
   memorySimilarityInvalid: '保存的比较结论与项目签名历史不匹配',

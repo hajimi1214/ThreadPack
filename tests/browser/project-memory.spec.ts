@@ -1419,6 +1419,71 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await expect(form.getByRole('button', { name: 'Save for review', exact: true })).toBeEnabled();
 });
 
+test('manual comparison records a same-category pair without a similarity hint', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const originalStatement = 'A saved session resumes after the client restarts.';
+  const paraphraseStatement = 'The application restores a signed-in user at launch.';
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Session continuity');
+  await form.locator('textarea').nth(0).fill(originalStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByText(originalStatement, { exact: true })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Authentication recovery');
+  await form.locator('textarea').nth(0).fill(paraphraseStatement);
+  await expect(form.locator('.memory-similar-claim-warning')).toHaveCount(0);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByText(paraphraseStatement, { exact: true })).toBeVisible();
+
+  let before = await readProjectMemorySnapshot(page, projectId!);
+  await expect.poll(async () => {
+    before = await readProjectMemorySnapshot(page, projectId!);
+    return before.facts.some(fact => fact.statement === originalStatement)
+      && before.facts.some(fact => fact.statement === paraphraseStatement);
+  }).toBe(true);
+  const original = before.facts.find(fact => fact.statement === originalStatement) as
+    { id: string; status?: string } | undefined;
+  const paraphrase = before.facts.find(fact => fact.statement === paraphraseStatement) as
+    { id: string; status?: string } | undefined;
+  expect(original?.id).toBeTruthy();
+  expect(paraphrase?.id).toBeTruthy();
+
+  const originalCard = dialog.locator(`.memory-fact.needs-review[data-memory-fact-id="${original!.id}"]`);
+  const manualComparison = originalCard.locator('.memory-manual-similarity');
+  await manualComparison.locator('summary').click();
+  await manualComparison.getByLabel('Select a fact to compare', { exact: true }).selectOption(paraphrase!.id);
+  await expect(manualComparison.getByRole('note')).toContainText('does not confirm, reject, merge, or remove either fact');
+  await manualComparison.getByRole('button', { name: 'Same claim', exact: true }).click();
+  const recordedDecision = manualComparison.getByRole('status');
+  await expect(recordedDecision).toContainText('Human comparison: Same claim');
+  await expect(recordedDecision).toContainText('Stored but not authenticated on this device');
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const updatedOriginal = after.facts.find(fact => fact.id === original!.id) as
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+  const updatedParaphrase = after.facts.find(fact => fact.id === paraphrase!.id) as
+    { status?: string; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+  expect(updatedOriginal?.status).toBe('needs-review');
+  expect(updatedParaphrase?.status).toBe('needs-review');
+  expect(updatedOriginal?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: paraphrase?.id, decision: 'same-claim', trustStatus: 'unverified',
+  }));
+  expect(updatedParaphrase?.similarityDecisions).toContainEqual(expect.objectContaining({
+    otherFactId: original?.id, decision: 'same-claim', trustStatus: 'unverified',
+  }));
+});
+
 test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto('/');
