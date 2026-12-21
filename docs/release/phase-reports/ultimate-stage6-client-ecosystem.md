@@ -370,3 +370,10 @@ The packaged managed-client probe can optionally assert one specific locally aut
 
 - TypeScript/Web build passes. Auth helper plus IPC security tests pass **9/9** and desktop packaging contracts pass **18/18**. The focused Chromium probe group passes **3/3** with one worker: no fact assertion, selected signed fact present, mismatched fact receipt rejected, snapshot advancement, and A→B→A stale-response rejection. An earlier three-worker attempt emitted a Node V8 allocation OOM after all visible cases reported pass; the serial rerun completed cleanly, and only its result is counted.
 - The assertion proves only that the local DPAPI-bound principal read a local backup snapshot containing that fact as confirmed. It does not verify external WorkBuddy/Codex account identity, configuration consumption, independent truth or cross-device authentication.
+
+### Resume the local snapshot cursor across probe-panel sessions — 2026-12-21
+
+The managed-client probe now saves only its validated 64-character lowercase-hex `sourceVersion` as a local UI cursor keyed by project and client ID. On a later panel session it reloads that baseline, verifies it against the expected hash shape, and asks the bundled probe to compare the current snapshot. A successful probe replaces the hint; malformed or unavailable browser storage is ignored. This state is not used for authentication, authorization, memory trust or fact decisions.
+
+- Current-source Web/TypeScript build passes. The focused Chromium selected-fact assertion and persisted-cursor regressions pass **2/2**; the earlier serial managed-probe/stale-response group passes **4/4**.
+- The local cursor is user-editable browser storage and only drives a visible source-version comparison. The authenticated launcher still validates the actual credential, project scope, ACL and current snapshot independently. Cross-client account identity and real WorkBuddy/Codex continuation remain unverified.

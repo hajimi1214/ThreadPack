@@ -88,6 +88,21 @@ function isMcpLaunchConfiguration(value: unknown): value is McpLaunchConfigurati
     && !environmentValue.includes(String.fromCharCode(0)));
 }
 
+function managedProbeBaselineKey(projectId: string, clientId: string): string {
+  return `threadpack:mcp-probe:v1:` + projectId + ':' + clientId;
+}
+
+function readManagedProbeBaseline(projectId: string, clientId: string): string | undefined {
+  try {
+    const value = localStorage.getItem(managedProbeBaselineKey(projectId, clientId));
+    return value && /^[a-f0-9]{64}$/.test(value) ? value : undefined;
+  } catch { return undefined; }
+}
+
+function saveManagedProbeBaseline(projectId: string, clientId: string, sourceVersion: string): void {
+  try { localStorage.setItem(managedProbeBaselineKey(projectId, clientId), sourceVersion); } catch { }
+}
+
 export default function McpSetupGuide({ projectId, t }: Props) {
   const launchConfigurationHost = typeof window === 'undefined' ? undefined : (window as Window & {
     threadpackHost?: {
@@ -115,6 +130,7 @@ export default function McpSetupGuide({ projectId, t }: Props) {
   const [desktopAuthProbeVersion, setDesktopAuthProbeVersion] = useState('');
   const [desktopAuthProbeChanged, setDesktopAuthProbeChanged] = useState<boolean | null>(null);
   const desktopAuthProbeGeneration = useRef(0);
+  const desktopAuthProbeVersionScope = useRef('');
   const [desktopConfigCheckState, setDesktopConfigCheckState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
@@ -287,7 +303,9 @@ export default function McpSetupGuide({ projectId, t }: Props) {
     if (typeof probe !== 'function') { setDesktopAuthProbeState('failed'); return; }
     const context = desktopAuthProbeContext;
     const generation = ++desktopAuthProbeGeneration.current;
-    const previousSourceVersion = desktopAuthProbeVersion || undefined;
+    const probeScope = projectId + '\0' + resolvedClientId;
+    const previousSourceVersion = desktopAuthProbeVersionScope.current === probeScope && desktopAuthProbeVersion
+      ? desktopAuthProbeVersion : readManagedProbeBaseline(projectId, resolvedClientId);
     const confirmedFactId = confirmedMemoryFacts.some(fact => fact.id === expectedConfirmedFactId)
       ? expectedConfirmedFactId : undefined;
     setDesktopAuthProbeState('checking');
@@ -305,6 +323,8 @@ export default function McpSetupGuide({ projectId, t }: Props) {
         || receipt.localClientPrincipalAuthenticated !== true || receipt.externalClientIdentityVerified !== false) throw new Error();
       setDesktopAuthProbeVersion(receipt.sourceVersion);
       setDesktopAuthProbeChanged(receipt.sourceChanged);
+      desktopAuthProbeVersionScope.current = probeScope;
+      saveManagedProbeBaseline(projectId, resolvedClientId, receipt.sourceVersion);
       setDesktopAuthProbeState('ready');
     } catch {
       if (mounted.current && desktopAuthProbeGeneration.current === generation && desktopAuthProbeContextRef.current === context) setDesktopAuthProbeState('failed');

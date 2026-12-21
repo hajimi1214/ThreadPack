@@ -1135,6 +1135,48 @@ test('CLI managed MCP probe verifies a selected authenticated fact and rejects a
   ]);
 });
 
+test('CLI managed MCP probe resumes a validated local snapshot cursor', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: unknown[][] = [];
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __managedProbeCalls?: unknown[][] };
+    windowWithHost.__managedProbeCalls = calls;
+    windowWithHost.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
+      probeManagedMcpClient: async (...args: unknown[]) => {
+        calls.push(args);
+        return { status: 'ready', projectId: args[1], sourceVersion: 'f'.repeat(64),
+          sourceChanged: typeof args[7] === 'string' ? args[7] !== 'f'.repeat(64) : null,
+          permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Persisted managed probe cursor project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await page.evaluate(id => localStorage.setItem('threadpack:mcp-probe:v1:' + id + ':workbuddy', 'e'.repeat(64)), projectId);
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('Full shared backup path').fill('C:\\Project Data\\cursor.jsonl');
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await guide.getByLabel('Client registry path').fill('C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json');
+  await guide.getByLabel('Token environment variable').fill('THREADPACK_CLIENT_TOKEN');
+  const probeButton = guide.locator('button[data-action="probe-managed-mcp-client"]');
+  await probeButton.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(status).toContainText('Local client authenticated and read snapshot ffffffffffffffff (snapshot advanced since the prior probe; no fact assertion requested).');
+  const recordedCalls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
+  expect(recordedCalls).toEqual([[
+    'C:\\Project Data\\cursor.jsonl', projectId, 'workbuddy', 'C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json',
+    'THREADPACK_CLIENT_TOKEN', false, false, 'e'.repeat(64), undefined,
+  ]]);
+  expect(await page.evaluate(id => localStorage.getItem('threadpack:mcp-probe:v1:' + id + ':workbuddy'), projectId)).toBe('f'.repeat(64));
+});
+
 test('desktop MCP setup guide discards a delayed managed-client probe after settings change', async ({ page }) => {
   await page.addInitScript(() => {
     const windowWithHost = window as Window & {
