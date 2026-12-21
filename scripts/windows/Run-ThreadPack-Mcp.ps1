@@ -137,12 +137,14 @@ try {
   $nativeArguments = @($cliPath) + $mcpArguments
   $tokenEnvironmentName = [string]$payload.tokenEnvironment
   $previousTokenValue = [System.Environment]::GetEnvironmentVariable($tokenEnvironmentName, [System.EnvironmentVariableTarget]::Process)
+  Push-Location -LiteralPath $PSScriptRoot
   try {
     [System.Environment]::SetEnvironmentVariable($tokenEnvironmentName, [string]$payload.token, [System.EnvironmentVariableTarget]::Process)
     & $nodePath @nativeArguments
     $mcpExitCode = $LASTEXITCODE
   } finally {
     [System.Environment]::SetEnvironmentVariable($tokenEnvironmentName, $previousTokenValue, [System.EnvironmentVariableTarget]::Process)
+    Pop-Location
   }
 } catch {
   [Console]::Error.WriteLine('ThreadPack authenticated MCP launcher failed. Check the local credential, client scope, registry ACL and bundled runtime.')
