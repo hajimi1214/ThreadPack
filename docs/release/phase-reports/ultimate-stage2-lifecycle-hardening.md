@@ -108,6 +108,13 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Low-overlap same-topic comparison hints — 2026-12-21
+
+Potential-duplicate review now surfaces same-topic, same-category claims with a single shared meaningful term at a minimum 0.15 term-overlap score. This only opens a manual comparison hint; it does not classify semantic equivalence, change lifecycle state, or block saving. Exact normalized duplicate handling is unchanged.
+
+- Lifecycle unit tests pass **12/12** under `TZ=America/Los_Angeles`; the focused Chromium same-topic low-overlap interaction passes **1/1**. The production Web build and TypeScript check pass.
+- Semantic equivalence remains open: the local heuristic cannot establish that different wording expresses the same fact. Stage 2 remains **CONDITIONAL PASS**.
+
 ### Preserve correction evidence source — 2026-12-21
 
 Opening a correction now reuses an available saved-message, repository/test, or user-recorded evidence source instead of defaulting to a conversation citation. If the original conversation is no longer in the project, correction falls back to user-recorded evidence, so an evidence-bound fact remains editable without first creating unrelated project history. A changed claim is still saved as a separate review candidate under the existing conflict rules.

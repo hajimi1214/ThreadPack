@@ -114,7 +114,7 @@ export function findPotentialDuplicateMemoryClaims(
     const shared = [...terms].filter(term => otherTerms.has(term)).length;
     const overlap = shared * 2 / (terms.size + otherTerms.size);
     const topicMatches = Boolean(topic.trim()) && similarMemoryTopic(topic, fact.topic);
-    return shared >= 3 && overlap >= 0.62 || topicMatches && shared >= 2 && overlap >= 0.32 ? [{ fact, overlap }] : [];
+    return shared >= 3 && overlap >= 0.62 || topicMatches && shared >= 1 && overlap >= 0.15 ? [{ fact, overlap }] : [];
   }).sort((first, second) => second.overlap - first.overlap || first.fact.id.localeCompare(second.fact.id)).slice(0, 3);
 }
 

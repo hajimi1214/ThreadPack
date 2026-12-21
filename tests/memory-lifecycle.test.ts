@@ -95,13 +95,14 @@ test('potential duplicate hints match task progress only within the same task st
   assert.deepEqual(matches.map(match => match.fact.id), ['blocked']);
 });
 
-test('potential duplicate hints include same-topic paraphrases but not unrelated claims', () => {
+test('potential duplicate hints include low-overlap same-topic paraphrases but not unrelated claims', () => {
   const facts = [
-    { id: 'paraphrase', category: 'constraint', topic: 'Session retention', statement: 'Browser sessions persist after the application closes.', status: 'confirmed' },
+    { id: 'paraphrase', category: 'constraint', topic: 'Session retention', statement: 'The session stays available through client shutdown.', status: 'confirmed' },
     { id: 'unrelated', category: 'constraint', topic: 'Session retention', statement: 'Delete cached responses every week.', status: 'confirmed' },
   ] as const;
-  const matches = findPotentialDuplicateMemoryClaims('Sessions survive quitting the application.', 'constraint', 'unclear', facts, 'Session retention');
+  const matches = findPotentialDuplicateMemoryClaims('A session returns after reboot.', 'constraint', 'unclear', facts, 'Session retention');
   assert.deepEqual(matches.map(match => match.fact.id), ['paraphrase']);
+  assert.ok(matches[0]!.overlap < 0.32);
 });
 
 test('potential duplicate hints normalize topic word forms for manual paraphrase review', () => {

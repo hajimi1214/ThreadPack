@@ -1398,7 +1398,7 @@ test('similar memory wording prompts manual comparison without blocking review',
 test('same-topic paraphrase prompts manual comparison with limited wording overlap', async ({ page }) => {
   await page.goto('/');
   const dialog = await openProjectMemory(page);
-  const originalStatement = 'Browser sessions persist after the application closes.';
+  const originalStatement = 'The session stays available through client shutdown.';
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   let form = dialog.locator('.memory-form');
   await form.locator('select').nth(0).selectOption('constraint');
@@ -1407,7 +1407,7 @@ test('same-topic paraphrase prompts manual comparison with limited wording overl
   await form.locator('select').nth(1).selectOption('user');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
 
-  const proposedStatement = 'Sessions survive quitting the application.';
+  const proposedStatement = 'A session returns after reboot.';
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   form = dialog.locator('.memory-form');
   await form.locator('select').nth(0).selectOption('constraint');
