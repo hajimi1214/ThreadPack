@@ -262,6 +262,7 @@ const ja: Record<TranslationKey, string> = {
   memoryExpiringSoon: '今後7暦日以内に期限切れとなる事実', memoryReviewExpiringFact: '確認または延長: {topic}',
   memoryReconsideredFrom: '終了した履歴項目を再検討',
   memoryReconsideredBy: '後続の再検討項目', memoryOpenReconsideration: '後続の再検討を開く',
+  memoryOpenReconsideredSource: '元の記録を開く',
   memoryLifecycleSigned: 'このプロジェクトのローカル信頼鍵で署名された履歴イベント',
   memoryLifecycleUnverified: '履歴状態は未認証', memoryLifecycleInvalid: '履歴署名が無効',
   memoryOriginAI: 'AI が抽出', memoryOriginUser: 'ユーザーが入力', memoryConfirmFact: '確認', memoryRejectFact: '却下', memoryRejectConfirmPrompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', memoryRejectConfirm: '却下を確定',

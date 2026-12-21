@@ -260,6 +260,7 @@ const en = {
   memoryExpiringSoon: 'Facts expiring within the next 7 local calendar days', memoryReviewExpiringFact: 'Review or extend: {topic}',
   memoryReconsideredFrom: 'Reconsiders a terminal historical record',
   memoryReconsideredBy: 'Follow-up review items', memoryOpenReconsideration: 'Open follow-up review',
+  memoryOpenReconsideredSource: 'Open original record',
   memoryLifecycleSigned: 'Lifecycle event signed by this project’s local trusted key',
   memoryLifecycleUnverified: 'Lifecycle status not authenticated', memoryLifecycleInvalid: 'Lifecycle signature invalid',
   memoryOriginAI: 'AI suggested', memoryOriginUser: 'User entered', memoryConfirmFact: 'Confirm', memoryRejectFact: 'Reject', memoryRejectConfirmPrompt: 'Reject this fact? It will remain in project history.', memoryRejectConfirm: 'Confirm rejection',

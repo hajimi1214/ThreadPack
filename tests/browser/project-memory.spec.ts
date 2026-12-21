@@ -1670,6 +1670,10 @@ test('similar-claim hint opens a terminal record for explicit reconsideration', 
 
   const reconsidered = dialog.locator('.memory-fact.needs-review').filter({ hasText: originalStatement });
   await expect(reconsidered).toContainText('Reconsiders a terminal historical record');
+  const sourceLink = reconsidered.getByRole('button', { name: /Open original record/ });
+  await expect(sourceLink).toBeVisible();
+  await sourceLink.click();
+  await expect(rejected).toBeFocused();
   await expect(dialog.locator('.memory-fact.rejected').filter({ hasText: originalStatement })).toBeVisible();
   const followUpLink = dialog.locator('.memory-fact.rejected').filter({ hasText: originalStatement })
     .getByRole('button', { name: /Open follow-up review/ });

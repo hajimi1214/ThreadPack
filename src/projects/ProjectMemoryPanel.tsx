@@ -261,6 +261,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);
   const projection = useMemo(() => createProjectMemoryProjection(facts, Date.now(), project.id), [facts, project.id]);
   const projectedFacts = useMemo(() => [...projection.currentFacts, ...projection.terminalHistory], [projection]);
+  const projectedFactsById = useMemo(() => new Map(projectedFacts.map(fact => [fact.id, fact])), [projectedFacts]);
   const reconsiderationsByFact = useMemo(() => {
     const linkedFacts = new Map<string, typeof projectedFacts>();
     for (const candidate of projectedFacts) {
@@ -573,7 +574,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   function reviewSimilarMemoryFact(factId: string) {
     resetFactForm();
+    focusMemoryFact(factId);
+  }
+
+  function focusMemoryFact(factId: string) {
     setFocusedMemoryFactId(factId);
+    const fact = Array.from(memoryFactListRef.current?.querySelectorAll<HTMLElement>('[data-memory-fact-id]') ?? [])
+      .find(element => element.dataset.memoryFactId === factId);
+    if (!fact) return;
+    fact.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    fact.focus({ preventScroll: true });
   }
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
@@ -995,9 +1005,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       ).filter(candidate => candidate.fact.id !== fact.id);
       const storedFact = facts.find(candidate => candidate.id === fact.id);
       const linkedConflictFacts = fact.conflictsWith
-        .map(conflictId => projectedFacts.find(candidate => candidate.id === conflictId))
+        .map(conflictId => projectedFactsById.get(conflictId))
         .filter((candidate): candidate is typeof fact => !!candidate);
       const missingConflictCount = fact.conflictsWith.length - linkedConflictFacts.length;
+      const reconsideredSource = fact.reconsiders ? projectedFactsById.get(fact.reconsiders) : undefined;
       const statusHistory = fact.statusHistory?.length
         ? fact.statusHistory
         : [{ status: fact.status, changedAt: fact.createdAt }];
@@ -1111,9 +1122,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {reconsiderations.length > 0 && <div className="memory-fact-actions">
         <small>{t.memoryReconsideredBy}</small>
         {reconsiderations.map(candidate => <button type="button" className="text-button" key={candidate.id}
-          onClick={() => setFocusedMemoryFactId(candidate.id)}>{t.memoryOpenReconsideration}: {candidate.topic} · {memoryStatusLabel(candidate.status, t)}</button>)}
+          onClick={() => focusMemoryFact(candidate.id)}>{t.memoryOpenReconsideration}: {candidate.topic} · {memoryStatusLabel(candidate.status, t)}</button>)}
       </div>}
-      {fact.reconsiders && <small>{t.memoryReconsideredFrom} · {fact.reconsiders}</small>}
+      {fact.reconsiders && <div className="memory-reconsideration-links"><small>{t.memoryReconsideredFrom}</small>
+        {reconsideredSource ? <button type="button" className="text-button"
+          onClick={() => focusMemoryFact(reconsideredSource.id)}>{t.memoryOpenReconsideredSource}: {reconsideredSource.topic} · {memoryStatusLabel(reconsideredSource.status, t)}</button>
+          : <small>{fact.reconsiders}</small>}
+      </div>}
       {fact.expiresAt && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}
     </article>;
     })}</div>
