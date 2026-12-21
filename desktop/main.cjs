@@ -281,6 +281,7 @@ async function createMainWindow() {
           }
           const projectId = projectItem.getAttribute('data-project-id');
           if (!projectId) throw new Error('Desktop project creation returned no project ID');
+          const managedMcpProbeAvailability = await window.threadpackHost.getManagedMcpProbeAvailability();
           const request = indexedDB.open('threadpack-project-library');
           const db = await new Promise((resolve, reject) => {
             request.onsuccess = () => resolve(request.result);
@@ -337,7 +338,7 @@ async function createMainWindow() {
             }
           }
           return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,
-            mcpLaunchConfiguration, desktopMcpSetup };
+            managedMcpProbeAvailability, mcpLaunchConfiguration, desktopMcpSetup };
         })()`);
         result.coreOperation = coreOperation;
         const resultJson = JSON.stringify(result);
