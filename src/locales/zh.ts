@@ -257,7 +257,7 @@ const zh: Record<TranslationKey, string> = {
   memoryReconsiderFact: '作为新审查项重新考虑', memoryExpiresAt: '有效至本地日期（可选）',
   memoryExpiredDateNotice: '此有效期已过；除非重新选择未来日期，否则保存后的事实将不设到期日。',
   memoryExpiringSoon: '未来7个本地日历日内到期的事实', memoryReviewExpiringFact: '检查或延长：{topic}',
-  memoryReconsideredFrom: '重新考虑一条已终结的历史记录',
+  memoryReconsideredFrom: '重新考虑一条已终结的历史记录', memoryReconsiderationExpiryHint: '原有效期不会沿用；如有需要，请重新选择新的可选截止日期。',
   memoryReconsideredBy: '后续重新审阅项', memoryOpenReconsideration: '打开后续审阅项',
   memoryOpenReconsideredSource: '打开原始记录',
   memoryLifecycleSigned: '由此项目的本地可信密钥签署的生命周期事件',

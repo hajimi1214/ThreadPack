@@ -368,7 +368,7 @@ const es: Record<TranslationKey, string> = {
   memoryReconsiderFact: 'Reconsiderar como nuevo elemento de revisión', memoryExpiresAt: 'Válido hasta la fecha local (opcional)',
   memoryExpiredDateNotice: 'Esta fecha ya pasó. El hecho guardado no tendrá vencimiento, salvo que elijas una fecha futura.',
   memoryExpiringSoon: 'Hechos que caducan en los próximos 7 días del calendario local', memoryReviewExpiringFact: 'Revisar o ampliar: {topic}',
-  memoryReconsideredFrom: 'Reconsidera un registro histórico terminal',
+  memoryReconsideredFrom: 'Reconsidera un registro histórico terminal', memoryReconsiderationExpiryHint: 'La fecha de vencimiento anterior no se conserva; elija una nueva fecha opcional si es necesario.',
   memoryReconsideredBy: 'Elementos de revisión posteriores', memoryOpenReconsideration: 'Abrir revisión posterior',
   memoryOpenReconsideredSource: 'Abrir registro original',
   memoryLifecycleSigned: 'Evento de ciclo de vida firmado por la clave local de confianza',

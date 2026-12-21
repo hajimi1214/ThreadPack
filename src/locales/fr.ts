@@ -368,7 +368,7 @@ const fr: Record<TranslationKey, string> = {
   memoryReconsiderFact: 'Réexaminer comme nouvel élément', memoryExpiresAt: 'Valable jusqu’à la date locale (facultatif)',
   memoryExpiredDateNotice: 'Cette date est passée. Le fait enregistré n’aura pas d’expiration, sauf si vous choisissez une date future.',
   memoryExpiringSoon: 'Faits arrivant à expiration dans les 7 prochains jours calendaires locaux', memoryReviewExpiringFact: 'Examiner ou prolonger : {topic}',
-  memoryReconsideredFrom: 'Réexamine un élément historique terminal',
+  memoryReconsideredFrom: 'Réexamine un élément historique terminal', memoryReconsiderationExpiryHint: 'L’ancienne date d’expiration n’est pas reprise ; choisissez une nouvelle date facultative si nécessaire.',
   memoryReconsideredBy: 'Éléments de réexamen associés', memoryOpenReconsideration: 'Ouvrir le réexamen associé',
   memoryOpenReconsideredSource: 'Ouvrir l’enregistrement d’origine',
   memoryLifecycleSigned: 'Événement de cycle de vie signé par la clé locale de confiance',

@@ -240,9 +240,10 @@ Stage 2 remains **CONDITIONAL PASS**; the ten-stage goal remains incomplete.
 
 ### Expiry crossing during memory correction — 2026-12-21
 
-Correcting a still-active fact now rechecks its lifecycle before save. If its expiry passed while the form was open, the saved replacement becomes a separate `needs-review` record linked through `reconsiders`; the expired source remains immutable history and its past deadline is not copied. The form explains when a retained date has passed. Correcting an active same-user fact with no expiry now removes both the old `expiresAt` and stale `expiredAt` fields.
+Correcting a still-active fact now rechecks its lifecycle before save. If its expiry passed while the form was open, the saved replacement becomes a separate `needs-review` record linked through `reconsiders`; the expired source remains immutable history and its past deadline is not copied. Reconsidering an already-terminal fact also starts without its past expiry, and the form explains that a new optional date can be chosen. The form explains when a retained date has passed. Correcting an active same-user fact with no expiry now removes both the old `expiresAt` and stale `expiredAt` fields.
 
 - Focused Chromium regressions pass **3/3**: an open correction crossing its deadline creates a linked review item, clearing a future expiry removes the stored deadline, and a passed date is disclosed before saving. Windows `npm run check` passes.
+- Additional focused Chromium regression passes **1/1**: after the source fact is visibly expired, explicit reconsideration creates a linked review item with no inherited deadline. The fixture waits for the terminal card and new review card before reading the snapshot; no broader suite was rerun. The localized form note explains the cleared expiry.
 - This is synthetic local-browser evidence; real client refresh/continuation, other browser engines, and the full Stage 2 acceptance remain unverified. Stage 2 remains **CONDITIONAL PASS**.
 
 ### Live-page expiration refresh and shared-state propagation — 2026-12-21

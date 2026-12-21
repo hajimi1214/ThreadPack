@@ -258,7 +258,7 @@ const en = {
   memoryReconsiderFact: 'Reconsider as a new review item', memoryExpiresAt: 'Valid through local date (optional)',
   memoryExpiredDateNotice: 'This date has passed. The saved fact will have no expiry unless you choose a future date.',
   memoryExpiringSoon: 'Facts expiring within the next 7 local calendar days', memoryReviewExpiringFact: 'Review or extend: {topic}',
-  memoryReconsideredFrom: 'Reconsiders a terminal historical record',
+  memoryReconsideredFrom: 'Reconsiders a terminal historical record', memoryReconsiderationExpiryHint: 'The old expiry is not carried forward; choose a new optional date if needed.',
   memoryReconsideredBy: 'Follow-up review items', memoryOpenReconsideration: 'Open follow-up review',
   memoryOpenReconsideredSource: 'Open original record',
   memoryLifecycleSigned: 'Lifecycle event signed by this project’s local trusted key',
