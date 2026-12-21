@@ -108,6 +108,13 @@ An update candidate now remains visible as “review started” when its decisio
 
 Stage 2 remains **CONDITIONAL PASS**.
 
+### Preserve correction evidence source — 2026-12-21
+
+Opening a correction now reuses an available saved-message, repository/test, or user-recorded evidence source instead of defaulting to a conversation citation. If the original conversation is no longer in the project, correction falls back to user-recorded evidence, so an evidence-bound fact remains editable without first creating unrelated project history. A changed claim is still saved as a separate review candidate under the existing conflict rules.
+
+- Chromium project-library regression passes **1/1**: create a user-sourced fact in a project without saved conversations, correct it, verify the user evidence source stays selected, and save the linked review item without a missing-citation error. Windows `npm run check` passes.
+- Other evidence combinations and browser engines were not rerun. This local flow does not verify external-client identity or continuation. Stage 2 remains **CONDITIONAL PASS**.
+
 ### Interrupted replacement confirmation survives retry abort and reload — 2026-12-20
 
 When the signed supersession succeeds but the replacement confirmation transaction aborts, the recovery card is rediscovered after reopening the project from its verified supersession link. If the first explicit retry also aborts, the card remains available for another user action; it does not auto-confirm. A subsequent explicit confirmation carries the bounded decision note into the signed replacement confirmation, preserving the reason across reload and double failure.

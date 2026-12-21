@@ -687,8 +687,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setCorrectingFactId(fact.id);
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    setEvidenceKind('conversation'); setEvidenceSessionId(fact.evidence.find(item => item.kind === 'conversation')?.sessionId ?? sessionChoices[0]?.id ?? '');
-    setEvidenceVersion(fact.evidence.find(item => item.kind === 'conversation')?.version ?? 1);
+    const conversationEvidence = fact.evidence.find(item => item.kind === 'conversation'
+      && sessionChoices.some(session => session.id === item.sessionId));
+    const repositoryEvidence = fact.evidence.find(item => item.kind === 'repository' || item.kind === 'test');
+    const userEvidence = fact.evidence.find(item => item.kind === 'user');
+    setEvidenceKind(conversationEvidence ? 'conversation' : repositoryEvidence?.kind ?? 'user');
+    setEvidenceSessionId(conversationEvidence?.sessionId ?? '');
+    setEvidenceVersion(conversationEvidence?.version ?? 1);
+    setEvidenceMessageId(conversationEvidence?.messageId ?? '');
+    setEvidenceReference(repositoryEvidence?.reference ?? '');
+    setEvidenceCommit(repositoryEvidence?.commit ?? '');
+    setEvidenceCommand(repositoryEvidence?.command ?? '');
+    setEvidenceQuote(conversationEvidence?.quote ?? repositoryEvidence?.quote ?? userEvidence?.quote ?? '');
+    setMessageSearch('');
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
     setReplacementDecisionNote('');

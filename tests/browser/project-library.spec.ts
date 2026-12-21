@@ -132,6 +132,31 @@ test('project library metadata and guidance meet readable text contrast', async 
   expect(dimensions.dialog).toBeLessThanOrEqual(dimensions.viewport);
 });
 
+test('correcting a user-authored fact keeps an evidence source usable without project history', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Standalone memory correction');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Network boundary');
+  await form.locator('textarea').nth(0).fill('The service stays on the private network.');
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const original = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The service stays on the private network.' });
+  await expect(original).toBeVisible();
+  await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await expect(form.locator('select').nth(1)).toHaveValue('user');
+  await form.locator('textarea').nth(0).fill('The service stays on the isolated private network.');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review')).toHaveCount(2);
+  await expect(dialog.getByText('The service stays on the isolated private network.', { exact: true })).toHaveCount(2);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
+
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
