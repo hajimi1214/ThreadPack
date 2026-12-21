@@ -6,6 +6,15 @@ import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { test } from 'node:test';
 import { issueMcpClient } from '../cli/mcp-client-registry';
+import { isMcpProbeRegistryAclFailure } from '../cli/mcp-client-probe';
+
+test('MCP probe classifies only bounded registry ACL failures without exposing details', () => {
+  assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry ancestor directory is too broad or unstable (ancestorWriteRules=2).'), true);
+  assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry ACL is too broad or incomplete (otherAllowRules=1).'), true);
+  assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry is invalid or cannot be accessed securely.'), true);
+  assert.equal(isMcpProbeRegistryAclFailure('The MCP process closed before the response.'), false);
+  assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry ancestor directory is too broad or unstable.', true), false);
+});
 
 test('Windows authenticated launcher probe verifies a read-only shared snapshot', { skip: process.platform !== 'win32' }, async context => {
   const folder = await mkdtemp(join(process.env.THREADPACK_MCP_PROBE_TEST_ROOT ?? tmpdir(), 'threadpack-mcp-probe-'));

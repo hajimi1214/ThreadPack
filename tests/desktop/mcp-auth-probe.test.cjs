@@ -17,6 +17,7 @@ const allowedCodes = [
   'TP-MCP-PROBE-SNAPSHOT',
   'TP-MCP-PROBE-PROTOCOL',
   'TP-MCP-PROBE-CONTINUATION',
+  'TP-MCP-PROBE-REGISTRY',
 ];
 
 test.after(async () => {

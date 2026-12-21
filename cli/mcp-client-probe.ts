@@ -6,6 +6,7 @@ const CLIENT_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const TOKEN_ENVIRONMENT = /^THREADPACK_[A-Z0-9_]{1,54}$/;
 const VERSION = /^[a-f0-9]{64}$/;
+const MAX_PROBE_STDERR_BYTES = 4 * 1024;
 
 export interface McpClientProbeOptions {
   launcherPath: string;
@@ -66,7 +67,11 @@ function terminate(child: ReturnType<typeof spawn>): void {
   try { child.kill('SIGKILL'); } catch { }
 }
 
-async function nextLine(iterator: AsyncIterator<string>, timeoutMs: number): Promise<string> {
+export function isMcpProbeRegistryAclFailure(stderr: string, overflowed = false): boolean {
+  return !overflowed && /The MCP client registry (?:is invalid or cannot be accessed securely|ACL is too broad or incomplete|ancestor directory is too broad or unstable)/i.test(stderr);
+}
+
+async function nextLine(iterator: AsyncIterator<string>, timeoutMs: number, onClosedWithoutResponse: () => void): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
@@ -75,13 +80,16 @@ async function nextLine(iterator: AsyncIterator<string>, timeoutMs: number): Pro
     ]);
     if (result.kind === 'timeout') fail('TP-MCP-PROBE-PROTOCOL', 'The MCP response timed out.');
     const lineResult = result as { kind: 'line'; value: IteratorResult<string> };
-    if (lineResult.value.done || typeof lineResult.value.value !== 'string') fail('TP-MCP-PROBE-PROTOCOL', 'The MCP process closed before the response.');
+    if (lineResult.value.done || typeof lineResult.value.value !== 'string') {
+      onClosedWithoutResponse();
+      fail('TP-MCP-PROBE-PROTOCOL', 'The MCP process closed before the response.');
+    }
     return lineResult.value.value;
   } finally { if (timer) clearTimeout(timer); }
 }
 
-async function readResponse(iterator: AsyncIterator<string>, id: number, timeoutMs: number): Promise<Record<string, unknown>> {
-  const line = await nextLine(iterator, timeoutMs);
+async function readResponse(iterator: AsyncIterator<string>, id: number, timeoutMs: number, onClosedWithoutResponse: () => void): Promise<Record<string, unknown>> {
+  const line = await nextLine(iterator, timeoutMs, onClosedWithoutResponse);
   let value: unknown;
   try { value = JSON.parse(line) as unknown; } catch { fail('TP-MCP-PROBE-PROTOCOL', 'The MCP response was not valid JSON.'); }
   if (!isRecord(value)) throw new ProbeError('TP-MCP-PROBE-PROTOCOL', 'The MCP response did not contain an object.');
@@ -130,16 +138,35 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
   ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   const lines = createInterface({ input: child.stdout });
   const iterator = lines[Symbol.asyncIterator]();
-  child.stderr.resume();
+  const stderrChunks: Buffer[] = [];
+  let stderrBytes = 0;
+  let stderrOverflowed = false;
+  child.stderr.on('data', (chunk: Buffer | string) => {
+    if (stderrOverflowed) return;
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    if (stderrBytes + bytes.length > MAX_PROBE_STDERR_BYTES) {
+      stderrOverflowed = true;
+      stderrChunks.length = 0;
+      return;
+    }
+    stderrChunks.push(Buffer.from(bytes));
+    stderrBytes += bytes.length;
+  });
+  const failIfRegistryAclRejected = () => {
+    const stderr = stderrOverflowed ? '' : Buffer.concat(stderrChunks, stderrBytes).toString('utf8');
+    if (isMcpProbeRegistryAclFailure(stderr, stderrOverflowed)) {
+      fail('TP-MCP-PROBE-REGISTRY', 'The local MCP client registry failed its Windows permission check.');
+    }
+  };
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     writeRequest(child, { jsonrpc: '2.0', id: 1, method: 'initialize', params: {
       protocolVersion: '2024-11-05', clientInfo: { name: 'threadpack-probe', version: '1' }, capabilities: {},
     } });
-    await readResponse(iterator, 1, options.timeoutMs);
+    await readResponse(iterator, 1, options.timeoutMs, failIfRegistryAclRejected);
     writeRequest(child, { jsonrpc: '2.0', method: 'notifications/initialized' });
     writeRequest(child, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
-    const toolNames = readToolNames(await readResponse(iterator, 2, options.timeoutMs));
+    const toolNames = readToolNames(await readResponse(iterator, 2, options.timeoutMs, failIfRegistryAclRejected));
     const candidateUpdates = toolNames.has('threadpack_project_submit_update');
     const taskCoordination = toolNames.has('threadpack_project_claim_task');
     if (candidateUpdates !== (options.allowCandidateUpdates ?? false) || taskCoordination !== (options.allowTaskCoordination ?? false)) {
@@ -148,7 +175,7 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     const arguments_: Record<string, unknown> = { budget: 1000 };
     if (options.expectedConfirmedFactId) arguments_.filters = { factId: options.expectedConfirmedFactId };
     writeRequest(child, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: arguments_ } });
-    const result = await readResponse(iterator, 3, options.timeoutMs);
+    const result = await readResponse(iterator, 3, options.timeoutMs, failIfRegistryAclRejected);
     const structured = result.structuredContent;
     if (!isRecord(structured)) throw new ProbeError('TP-MCP-PROBE-SNAPSHOT', 'The shared project snapshot result was invalid.');
     const snapshot = structured;

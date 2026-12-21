@@ -18,6 +18,7 @@ const SAFE_PROBE_ERROR_CODES = new Set([
   'TP-MCP-PROBE-SNAPSHOT',
   'TP-MCP-PROBE-PROTOCOL',
   'TP-MCP-PROBE-CONTINUATION',
+  'TP-MCP-PROBE-REGISTRY',
 ]);
 const RECEIPT_KEYS = [
   'candidateUpdates',
@@ -41,7 +42,7 @@ function probeError(code) {
 
 function safeProbeErrorCode(stderr, overflowed) {
   if (overflowed || !stderr) return undefined;
-  const matches = [...stderr.matchAll(/(?:^|\s)(TP-MCP-PROBE-(?:ARGUMENTS|LAUNCHER|PERMISSIONS|SNAPSHOT|PROTOCOL|CONTINUATION)):/g)]
+  const matches = [...stderr.matchAll(/(?:^|\s)(TP-MCP-PROBE-(?:ARGUMENTS|LAUNCHER|PERMISSIONS|SNAPSHOT|PROTOCOL|CONTINUATION|REGISTRY)):/g)]
     .map(match => match[1]);
   if (matches.length !== 1 || !SAFE_PROBE_ERROR_CODES.has(matches[0])) return undefined;
   return matches[0];

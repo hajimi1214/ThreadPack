@@ -65,9 +65,10 @@ function receiptFor(options) {
   };
 }
 
-function createChild(output, exitCode = 0) {
+function createChild(output, exitCode = 0, stderrOutput = '') {
   const child = new EventEmitter();
   child.stdout = new PassThrough();
+  child.stderr = new PassThrough();
   child.exitCode = null;
   child.killed = false;
   child.kill = () => {
@@ -76,12 +77,18 @@ function createChild(output, exitCode = 0) {
     child.emit('close', 1, null);
     return true;
   };
+  let stdoutEnded = false;
+  let stderrEnded = false;
+  const closeChild = () => {
+    if (!stdoutEnded || !stderrEnded) return;
+    child.exitCode = exitCode;
+    child.emit('close', exitCode, null);
+  };
   queueMicrotask(() => {
-    child.stdout.once('end', () => {
-      child.exitCode = exitCode;
-      child.emit('close', exitCode, null);
-    });
+    child.stdout.once('end', () => { stdoutEnded = true; closeChild(); });
+    child.stderr.once('end', () => { stderrEnded = true; closeChild(); });
     child.stdout.end(output);
+    child.stderr.end(stderrOutput);
   });
   return child;
 }
@@ -120,7 +127,7 @@ test('desktop auth probe verifies launcher bytes and returns only a sanitized re
       spawnOptions: {
         env: spawned.spawnOptions.env,
         shell: false,
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       },
     });

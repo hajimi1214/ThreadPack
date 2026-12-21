@@ -1043,7 +1043,7 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
       probeManagedMcpClient: async (...args: unknown[]) => {
         calls.push(args);
         probeNumber++;
-        if (probeNumber === 4) throw new Error('The local path C:\\private\\backup.jsonl and PRIVATE_TOKEN must not be exposed. TP-MCP-PROBE-PROTOCOL');
+        if (probeNumber === 4) throw new Error('The local path C:\\private\\backup.jsonl and PRIVATE_TOKEN must not be exposed. TP-MCP-PROBE-REGISTRY');
         return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 2 ? 'b'.repeat(64) : 'a'.repeat(64),
           sourceChanged: probeNumber === 1 ? null : true, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
@@ -1086,7 +1086,7 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
   ]);
   await probeButton.click();
   await expect(probeButton).toHaveAttribute('data-state', 'failed');
-  await expect(status).toContainText('TP-MCP-PROBE-PROTOCOL');
+  await expect(status).toContainText('TP-MCP-PROBE-REGISTRY');
   await expect(status).not.toContainText('C:\\private\\backup.jsonl');
   await expect(status).not.toContainText('PRIVATE_TOKEN');
 });
