@@ -1866,6 +1866,47 @@ test.describe('local calendar dates for memory expiry', () => {
     await expect(dialog.locator('.memory-form input[type="date"]')).toHaveValue('2026-12-17');
   });
 
+  test('stores both daylight-saving transition dates through local end of day', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-03-08T19:00:00.000Z') });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    const transitions = [
+      { date: '2026-03-08', instant: '2026-03-08T19:00:00.000Z', label: 'spring' },
+      { date: '2026-11-01', instant: '2026-11-01T20:00:00.000Z', label: 'fall' },
+    ];
+
+    for (const transition of transitions) {
+      await page.clock.setFixedTime(new Date(transition.instant));
+      const statement = `The ${transition.label} daylight-saving expiry remains local.`;
+      await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+      const form = dialog.locator('.memory-form');
+      await form.locator('select').nth(0).selectOption('constraint');
+      await form.locator('input').nth(0).fill(`${transition.label} transition`);
+      await form.locator('textarea').nth(0).fill(statement);
+      await form.locator('select').nth(1).selectOption('user');
+      await form.locator('input[type="date"]').fill(transition.date);
+      await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+      await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+
+      const snapshot = await readProjectMemorySnapshot(page, projectId!);
+      const fact = snapshot.facts.find(item => item.statement === statement) as { expiresAt?: number } | undefined;
+      expect(fact?.expiresAt).toBeTruthy();
+      const boundary = await page.evaluate(timestamp => {
+        const end = new Date(timestamp!);
+        const nextDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+        nextDay.setDate(nextDay.getDate() + 1);
+        return { year: end.getFullYear(), month: end.getMonth() + 1, day: end.getDate(), hour: end.getHours(),
+          minute: end.getMinutes(), second: end.getSeconds(), millisecond: end.getMilliseconds(),
+          localDayHours: (nextDay.getTime() - new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime()) / 3_600_000 };
+      }, fact?.expiresAt);
+      expect(boundary).toMatchObject({ year: Number(transition.date.slice(0, 4)), month: Number(transition.date.slice(5, 7)),
+        day: Number(transition.date.slice(8, 10)), hour: 23, minute: 59, second: 59, millisecond: 999,
+        localDayHours: transition.label === 'spring' ? 23 : 25 });
+    }
+  });
+
   test('saving an active correction after its copied expiry passes clears the stale date', async ({ page }) => {
     const now = new Date('2026-12-18T20:00:00.000Z');
     await page.clock.install({ time: now });

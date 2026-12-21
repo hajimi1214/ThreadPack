@@ -40,6 +40,27 @@ test('upcoming expiry reminders use local calendar days and omit terminal or alr
   assert.deepEqual(findExpiringMemoryFacts(facts, now).map(fact => fact.id), ['soon-first', 'soon-late']);
 });
 
+test('upcoming expiry reminders keep local calendar boundaries across daylight-saving changes', () => {
+  const transitions = [
+    { id: 'spring-forward', now: new Date(2026, 2, 7, 23, 30), dateStart: new Date(2026, 2, 8, 0, 0),
+      nextDateStart: new Date(2026, 2, 9, 0, 0), expectedHours: 23 },
+    { id: 'fall-back', now: new Date(2026, 9, 31, 23, 30), dateStart: new Date(2026, 10, 1, 0, 0),
+      nextDateStart: new Date(2026, 10, 2, 0, 0), expectedHours: 25 },
+  ];
+
+  for (const transition of transitions) {
+    assert.equal((transition.nextDateStart.getTime() - transition.dateStart.getTime()) / 3_600_000, transition.expectedHours);
+    const facts = [
+      { id: `${transition.id}-last-millisecond`, topic: 'Transition', status: 'needs-review' as const,
+        expiresAt: transition.nextDateStart.getTime() - 1 },
+      { id: `${transition.id}-exclusive-boundary`, topic: 'Boundary', status: 'confirmed' as const,
+        expiresAt: transition.nextDateStart.getTime() },
+    ];
+    assert.deepEqual(findExpiringMemoryFacts(facts, transition.now.getTime(), 2).map(fact => fact.id),
+      [`${transition.id}-last-millisecond`], transition.id);
+  }
+});
+
 test('claim normalization catches Unicode width and whitespace duplicates', () => {
   assert.equal(normalizeMemoryClaimText('  Ｕse   HTTPS  '), 'use https');
   assert.equal(sameMemoryClaimText('Use HTTPS', '  use   https '), true);
