@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { setupLocalProjectTrust } from './helpers/project-trust';
 
 async function importConversation(page: Page, name: string, content: string) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -1017,9 +1018,9 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
       probeManagedMcpClient: async (...args: unknown[]) => {
         calls.push(args);
         probeNumber++;
-        return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 1 ? 'a'.repeat(64) : 'b'.repeat(64),
+        return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 2 ? 'b'.repeat(64) : 'a'.repeat(64),
           sourceChanged: probeNumber === 1 ? null : true, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
-          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
           backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
       },
     };
@@ -1043,16 +1044,94 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
   await expect(probeButton).toBeEnabled();
   await probeButton.click();
   const status = guide.locator('.mcp-desktop-probe-status');
-  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (initial snapshot).');
+  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (initial snapshot; no fact assertion requested).');
   await expect(status).toContainText('External client identity remains unverified.');
   await expect(status).not.toContainText(registryPath);
   await expect(status).not.toContainText('PRIVATE_');
   await probeButton.click();
-  await expect(status).toContainText('Local client authenticated and read snapshot bbbbbbbbbbbbbbbb (snapshot advanced since the prior probe).');
+  await expect(status).toContainText('Local client authenticated and read snapshot bbbbbbbbbbbbbbbb (snapshot advanced since the prior probe; no fact assertion requested).');
+  await probeButton.click();
+  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (snapshot advanced since the prior probe; no fact assertion requested).');
   const calls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
   expect(calls).toEqual([
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined],
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'a'.repeat(64)],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'a'.repeat(64), undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'b'.repeat(64), undefined],
+  ]);
+});
+
+test('CLI managed MCP probe verifies a selected authenticated fact and rejects a mismatched receipt', async ({ page }) => {
+  const confirmedStatement = 'The local MCP client must read the confirmed project snapshot.';
+  await page.addInitScript(() => {
+    const calls: unknown[][] = [];
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __managedProbeCalls?: unknown[][] };
+    windowWithHost.__managedProbeCalls = calls;
+    windowWithHost.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      probeManagedMcpClient: async (...args: unknown[]) => {
+        calls.push(args);
+        return { status: 'ready', projectId: args[1], sourceVersion: 'd'.repeat(64),
+          sourceChanged: args[7] ? false : null, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
+          expectedConfirmed: calls.length === 1, backupPath: 'PRIVATE_BACKUP_PATH',
+          token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Confirmed fact CLI probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const memoryForm = dialog.locator('.memory-form');
+  await memoryForm.locator('select').nth(0).selectOption('constraint');
+  await memoryForm.locator('input').nth(0).fill('MCP snapshot');
+  await memoryForm.locator('textarea').nth(0).fill(confirmedStatement);
+  await memoryForm.locator('select').nth(1).selectOption('user');
+  await memoryForm.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const confirmedFact = dialog.locator('.memory-fact.confirmed').filter({ hasText: confirmedStatement });
+  await expect(confirmedFact).toContainText('Signed by this project’s local trusted key');
+  const confirmedFactId = await confirmedFact.getAttribute('data-memory-fact-id');
+  expect(confirmedFactId).toBeTruthy();
+
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('cli');
+  const backupPath = 'C:\\Project Data\\confirmed-fact-cli-probe.jsonl';
+  const registryPath = 'C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json';
+  await guide.getByLabel('Full shared backup path').fill(backupPath);
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await guide.getByLabel('Client registry path').fill(registryPath);
+  await guide.getByLabel('Token environment variable').fill('THREADPACK_CLIENT_TOKEN');
+  const expectedFactSelector = guide.getByRole('combobox', { name: 'Expected confirmed fact (optional)', exact: true });
+  await expect(expectedFactSelector.locator('option')).toHaveCount(2);
+  await expectedFactSelector.selectOption({ label: 'constraint · MCP snapshot' });
+  expect(await expectedFactSelector.inputValue()).toBe(confirmedFactId);
+
+  const probeButton = guide.locator('button[data-action="probe-managed-mcp-client"]');
+  await expect(probeButton).toBeEnabled();
+  await probeButton.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(probeButton).toHaveAttribute('data-state', 'ready');
+  await expect(status).toContainText('Local client authenticated and read snapshot dddddddddddddddd (initial snapshot; selected fact is confirmed in the snapshot).');
+  await expect(status).not.toContainText(backupPath);
+  await expect(status).not.toContainText('PRIVATE_');
+  await expect(status).not.toContainText(confirmedStatement);
+  await expect(status).not.toContainText(confirmedFactId!);
+
+  await probeButton.click();
+  await expect(probeButton).toHaveAttribute('data-state', 'failed');
+  await expect(status).toHaveText('The managed MCP launcher could not complete a read-only probe.');
+  const calls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
+  expect(calls).toEqual([
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, confirmedFactId],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'd'.repeat(64), confirmedFactId],
   ]);
 });
 

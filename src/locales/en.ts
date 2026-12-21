@@ -324,7 +324,8 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   projectUpdateImportPreview: "Import previewed file",
   projectUpdateInboxFileTooLarge: "The candidate inbox exceeds the 256 MiB limit.", projectUpdateInboxInvalidEncoding: "The candidate inbox is not valid UTF-8 JSONL.",
   mcpSetupDesktopConfigCheck: 'Check local client config', mcpSetupDesktopConfigChecking: 'Checking local client config…', mcpSetupDesktopConfigReady: 'Local config check: {summary}. Paths, secrets and client identity are not shown or verified.', mcpSetupDesktopConfigFailed: 'The local MCP client config could not be checked.',
-  mcpSetupDesktopAuthProbe: 'Verify managed client launcher', mcpSetupDesktopAuthProbeChecking: 'Verifying local authenticated client…', mcpSetupDesktopAuthProbeReady: 'Local client authenticated and read snapshot {version} ({change}). External client identity remains unverified.', mcpSetupDesktopAuthProbeFailed: 'The managed MCP launcher could not complete a read-only probe.',
+  mcpSetupDesktopAuthProbe: 'Verify managed client launcher', mcpSetupDesktopAuthProbeChecking: 'Verifying local authenticated client…', mcpSetupDesktopAuthProbeReady: 'Local client authenticated and read snapshot {version} ({change}; {fact}). External client identity remains unverified.', mcpSetupDesktopAuthProbeFailed: 'The managed MCP launcher could not complete a read-only probe.',
+  mcpSetupExpectedConfirmedFact: 'Expected confirmed fact (optional)', mcpSetupNoFactAssertion: 'Do not check a specific fact', mcpSetupFactPresent: 'selected fact is confirmed in the snapshot', mcpSetupFactNotRequested: 'no fact assertion requested',
   mcpSetupSnapshotInitial: 'initial snapshot', mcpSetupSnapshotAdvanced: 'snapshot advanced since the prior probe', mcpSetupSnapshotUnchanged: 'snapshot unchanged since the prior probe',
 
 } as const;

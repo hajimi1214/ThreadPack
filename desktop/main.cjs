@@ -175,7 +175,7 @@ async function createMainWindow() {
   ipcMain.handle('threadpack:mcp:auth-probe', (event, ...args) => {
     assertTrustedMcpAuthProbeRequest(event, window.webContents, args);
     if (!app.isPackaged) throw new Error('The packaged authenticated MCP probe is unavailable.');
-    const [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion] = args;
+    const [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, taskCoordination, previousSourceVersion, expectedConfirmedFactId] = args;
     const profilePath = path.resolve(process.env.USERPROFILE || app.getPath('home'));
     const dataDirectory = path.join(profilePath, '.threadpack-mcp', 'portable');
     const credentialsPath = path.join(dataDirectory, 'credentials');
@@ -188,8 +188,10 @@ async function createMainWindow() {
       trustedLauncherPath: path.join(process.resourcesPath, 'Run-ThreadPack-Mcp.ps1'),
       launcherPath: path.join(credentialsPath, 'Run-' + clientId + '-ThreadPack-Mcp.ps1'),
       credentialPath: path.join(credentialsPath, clientId + '.dpapi'),
-      registryPath: expectedRegistryPath, backupPath, projectId, clientId, clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination,
-      ...(previousSourceVersion ? { previousSourceVersion } : {}), requireSourceChange: false, timeoutMs: 30_000 });
+      registryPath: expectedRegistryPath, backupPath, projectId, clientId, clientTokenEnvironment, allowCandidateUpdates,
+      allowTaskCoordination: taskCoordination,
+      ...(previousSourceVersion ? { previousSourceVersion } : {}),
+      ...(expectedConfirmedFactId ? { expectedConfirmedFactId } : {}), requireSourceChange: false, timeoutMs: 30_000 });
   });
   ipcMain.handle('threadpack:mcp:config-check', async (event, ...args) => {
     assertTrustedMcpProbeRequest(event, window.webContents, args);
