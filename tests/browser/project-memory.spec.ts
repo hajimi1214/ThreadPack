@@ -1377,21 +1377,24 @@ test('similar memory wording prompts manual comparison without blocking review',
   await expect(proposedFact).toBeVisible();
   await expect(proposedFact).toContainText(proposedStatement);
   const comparison = proposedFact.locator('.memory-ai-similar-claims');
+  const comparisonNote = 'The transport rule is distinct from the outbound topic label.';
+  await comparison.getByLabel('Decision reason', { exact: true }).fill(comparisonNote);
   await comparison.getByRole('button', { name: 'Different claims', exact: true }).click();
   await expect(comparison).toContainText('Human comparison: Different claims');
   await expect(comparison).toContainText('Stored but not authenticated on this device');
+  await expect(comparison).toContainText(comparisonNote);
   const updatedRecords = await readProjectMemorySnapshot(page, projectId!);
   const firstFact = updatedRecords.facts.find(fact => fact.statement === originalStatement) as
-    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string }[] } | undefined;
   const secondFact = updatedRecords.facts.find(fact => fact.statement === proposedStatement) as
-    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; trustStatus: string }[] } | undefined;
+    { status?: string; id?: string; revision?: number; similarityDecisions?: { otherFactId: string; decision: string; decisionNote?: string; trustStatus: string }[] } | undefined;
   expect(firstFact?.status).toBe('needs-review');
   expect(secondFact?.status).toBe('needs-review');
   expect(firstFact?.similarityDecisions).toContainEqual(expect.objectContaining({
-    otherFactId: secondFact?.id, decision: 'distinct', trustStatus: 'unverified',
+    otherFactId: secondFact?.id, decision: 'distinct', decisionNote: comparisonNote, trustStatus: 'unverified',
   }));
   expect(secondFact?.similarityDecisions).toContainEqual(expect.objectContaining({
-    otherFactId: firstFact?.id, decision: 'distinct', trustStatus: 'unverified',
+    otherFactId: firstFact?.id, decision: 'distinct', decisionNote: comparisonNote, trustStatus: 'unverified',
   }));
 });
 

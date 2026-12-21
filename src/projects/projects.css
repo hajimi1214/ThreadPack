@@ -143,6 +143,8 @@
 .memory-status-history li small{color:#5e6d82;font-size:9px;line-height:1.5;overflow-wrap:anywhere;}
 .memory-status-history time{flex:0 1 auto;color:#5e6d82;font-size:9px;line-height:1.5;text-align:right;overflow-wrap:anywhere;}
 .memory-conflict-banner svg,.memory-ai-privacy svg,.memory-unverified-note svg{flex:0 0 auto;margin-top:1px;}
+.memory-similarity-note{display:grid;gap:4px;margin-top:5px;font-size:9px;color:#5a6d86;}
+.memory-similarity-note textarea{width:100%;min-height:34px;resize:vertical;padding:6px 7px;border:1px solid #dfe6f0;border-radius:4px;background:#fff;font:inherit;line-height:1.5;color:#273d5c;}
 .memory-trust-panel{display:grid;gap:8px;margin:12px 0;padding:11px;border:1px solid #e4eaf2;border-radius:5px;background:#f8fafd;}
 .memory-trust-heading{display:flex;align-items:center;gap:7px;font-size:10px;color:#425b7b;}
 .memory-trust-panel p,.memory-trust-panel small{font-size:9px;line-height:1.65;color:#5a6d86;overflow-wrap:anywhere;}

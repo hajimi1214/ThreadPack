@@ -276,3 +276,10 @@ Manual same-category comparisons now accept an optional bounded decision reason.
 
 - The focused Chromium comparison regression passes **1/1**, covering a reasoned unverified comparison, visible rationale, mirrored stored data, explicit signing and the signed event details. The lifecycle unit regression passes **1/1** for a tampered mirrored reason; a separate browser backup round-trip was not rerun in this slice.
 - TypeScript and the current Web production build pass. This records the user's review rationale but does not establish semantic equivalence, factual truth, external identity or cross-client continuation; Stage 2 remains **CONDITIONAL PASS**.
+
+### Rationale entry on heuristic comparison cards — 2026-12-21
+
+The same bounded comparison reason is now available directly on heuristic similar-claim cards, not only in the collapsed all-facts picker. Each card keeps its input isolated by fact pair, sends the note through the existing revision-checked mirrored store, and displays the saved reason beside the trust status. It remains a user review aid; no lifecycle status or automatic semantic judgment changes.
+
+- The focused Chromium heuristic-comparison regression passes **1/1**, covering visible reason entry, unverified mirrored persistence and status display. The current Web build and TypeScript check pass.
+- Real-world semantic equivalence, factual truth, external client identity and cross-client continuation remain outside this local workflow; Stage 2 remains **CONDITIONAL PASS**.
