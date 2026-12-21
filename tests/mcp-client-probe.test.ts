@@ -80,7 +80,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       }
       throw cause;
     }
-    await build({ entryPoints: [resolve('cli/index.ts')], outfile: cliPath, bundle: true, platform: 'node', format: 'esm', target: 'node20',
+    await build({ entryPoints: [resolve('desktop/mcp-server-cli.ts')], outfile: cliPath, bundle: true, platform: 'node', format: 'esm', target: 'node20',
       define: { __THREADPACK_VERSION__: JSON.stringify('probe-test') } });
     const credentialEnvironment = {
       ...process.env, THREADPACK_PROBE_CREDENTIALS: credentialsDirectory, THREADPACK_PROBE_CREDENTIAL: credentialPath,
@@ -129,6 +129,9 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     assert.match(staleProbe.stderr, /TP-MCP-PROBE-CONTINUATION/);
     assert.ok(!staleProbe.stderr.includes(issued.token));
   } finally {
+    if (process.platform === 'win32') {
+      spawnSync('icacls.exe', [folder, '/reset', '/T', '/C'], { encoding: 'utf8', windowsHide: true });
+    }
     await rm(folder, { recursive: true, force: true });
   }
 });
