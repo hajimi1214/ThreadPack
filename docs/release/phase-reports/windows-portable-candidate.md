@@ -423,3 +423,10 @@ Web and CLI were rebuilt from candidate 2091a71 and packaged with the pinned Nod
 
 - The portable manifest records the pinned runtime SHA-256 58E74BF02FC5BBACC41DCB8BEF089961CD5BDDD37830B87784E4FC624D145D1F. All 18 payload entries match. The 20-entry ZIP is 34,727,076 bytes; SHA-256 5C15DE191E2E061EFEF45858A04B04BE37CE5E82DED059940AEFEEF284B5C5CD. Manifest SHA-256: E463A8C200769D8C443016899F4276B9D91C7C1CE89169B4262419E849DD4C3E.
 - This verifies packaged CLI startup, no-write MCP diagnosis and archive integrity on the current Windows host only. It does not open the Web UI, restore a real project, or verify WorkBuddy/Codex client identity, configuration consumption, claims or tool calls. Signing and clean-machine acceptance remain NOT VERIFIED.
+
+### Current-source Web/CLI Portable with owned-task-claim probe — candidate 2925791 — 2026-12-22
+
+The Web/CLI build was refreshed from candidate 2925791 into D:/ThreadPack-Windows-Candidate-20261222/webcli-2925791-claim-assertion with the pinned Node.js v24.14.1 win-x64 runtime. The packaged mcp-client probe help exposes --require-owned-task-claim. Packaged mcp --check on the disposable synthetic project returns ready and lists the read-only task-context tool.
+
+- All 18 manifest payloads match and all 20 ZIP entries match the directory. ZIP: 34,727,528 bytes; SHA-256 346F53EE26EF7EE7172C3FEB078F33004CA91A346D0BFE4230791DB2BD3C4DB3. Manifest SHA-256: 081711677C1526B6839CB01556FF4E2302D55575627A86D3D14819E7B7080CFD.
+- This is same-host package/CLI verification only. The claim-ownership requirement was tested at the pure probe contract level; a protected Windows authenticated end-to-end claim fixture remains blocked by local ancestor ACL policy. External WorkBuddy/Codex identity, config consumption and tool use, Web UI/project restart, signing and clean-machine acceptance remain NOT VERIFIED.
