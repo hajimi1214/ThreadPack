@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const currentPackageVersion = require('../package.json').version;
 
 if (process.platform !== 'win32') throw new Error('The Windows upgrade smoke test requires Windows.');
 
@@ -30,6 +31,20 @@ const smokeScript = path.resolve(__dirname, '..', 'desktop', 'smoke-installed.cj
 const sentinelPath = path.join(profilePath, 'user-data-sentinel.json');
 const sentinel = JSON.stringify({ purpose: 'upgrade-retention-smoke', marker: 'threadpack-user-data-retained' }) + '\n';
 
+function installedPackageVersion() {
+  const powershellPath = path.join(process.env.SystemRoot || 'C:\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const result = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+    '[Console]::Out.Write((Get-Item -LiteralPath $env:THREADPACK_UPGRADE_EXECUTABLE).VersionInfo.FileVersion)'], {
+    encoding: 'utf8', timeout: 10_000, windowsHide: true,
+    env: { ...process.env, THREADPACK_UPGRADE_EXECUTABLE: installedExecutable },
+  });
+  const version = result.stdout?.trim();
+  if (result.error || result.status !== 0 || typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error('The installed application package version is invalid.');
+  }
+  return version;
+}
+
 function run(executable, args, label, timeout, env = process.env) {
   const result = spawnSync(executable, args, { encoding: 'utf8', timeout, windowsHide: true, env });
   if (result.stdout) process.stdout.write(result.stdout);
@@ -41,11 +56,20 @@ function run(executable, args, label, timeout, env = process.env) {
 try {
   run(legacyInstallerPath, ['/S', '/D=' + installPath], 'Legacy NSIS installer', 180_000);
   if (!fs.existsSync(installedExecutable)) throw new Error('The initial installer did not place ThreadPack.exe.');
+  const legacyVersion = installedPackageVersion();
+  if (process.argv[3] ? legacyVersion === currentPackageVersion : legacyVersion !== currentPackageVersion) {
+    throw new Error('The initial installer package version does not match the requested upgrade mode.');
+  }
   run(process.execPath, [smokeScript, installedExecutable, ...(process.argv[3] ? ['--legacy-compatibility'] : ['--require-mcp'])], 'Initial installed application smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
   fs.writeFileSync(sentinelPath, sentinel, { encoding: 'utf8', flag: 'wx' });
 
   run(currentInstallerPath, ['/S', '/D=' + installPath], 'Current NSIS upgrade installer', 180_000);
+  const upgradedVersion = installedPackageVersion();
+  if (upgradedVersion !== currentPackageVersion || process.argv[3] && upgradedVersion === legacyVersion) {
+    throw new Error('The upgraded installation does not contain the expected newer application version.');
+  }
+  process.stdout.write('Installed package versions: ' + legacyVersion + ' -> ' + upgradedVersion + '.\n');
   const resultPath = path.join(profilePath, 'upgrade-result.json');
   run(installedExecutable, [], 'Upgraded installed application smoke', 60_000, {
     ...process.env,

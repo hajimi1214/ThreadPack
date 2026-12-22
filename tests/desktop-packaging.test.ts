@@ -452,6 +452,11 @@ test('NSIS upgrade smoke restores the project and retains user data', async () =
   assert.match(script, /Current NSIS upgrade installer/);
   assert.match(script, /legacyInstallerPath/);
   assert.match(script, /currentInstallerPath/);
+  assert.match(script, /installedPackageVersion/);
+  assert.match(script, /currentPackageVersion/);
+  assert.match(script, /THREADPACK_UPGRADE_EXECUTABLE/);
+  assert.match(script, /VersionInfo.FileVersion/);
+  assert.match(script, /expected newer application version/);
   assert.match(script, /must be different files for a version-to-version upgrade/);
   assert.match(script, /legacy-compatibility/);
   assert.match(script, /upgraded current application did not expose a packaged desktop MCP setup/);
