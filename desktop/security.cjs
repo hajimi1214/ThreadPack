@@ -74,8 +74,8 @@ function assertTrustedMcpProbeRequest(event, webContents, args) {
 
 function assertTrustedMcpAuthProbeRequest(event, webContents, args) {
   assertTrustedMcpProbeRequest(event, webContents, args.slice(0, 2));
-  if (args.length !== 9) throw new Error('Unauthorized authenticated MCP probe request');
-  const [, , clientId, registryPath, tokenEnvironment, candidateUpdates, taskCoordination, previousSourceVersion, expectedConfirmedFactId] = args;
+  if (args.length !== 10) throw new Error('Unauthorized authenticated MCP probe request');
+  const [, , clientId, registryPath, tokenEnvironment, candidateUpdates, taskCoordination, previousSourceVersion, expectedConfirmedFactId, expectedTaskId] = args;
   if (typeof clientId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(clientId)
     || typeof registryPath !== 'string' || !path.isAbsolute(registryPath)
     || registryPath.length > 32_768 || registryPath.includes('\0')
@@ -83,7 +83,9 @@ function assertTrustedMcpAuthProbeRequest(event, webContents, args) {
     || typeof candidateUpdates !== 'boolean' || typeof taskCoordination !== 'boolean'
     || previousSourceVersion !== null && (typeof previousSourceVersion !== 'string' || !/^[a-f0-9]{64}$/.test(previousSourceVersion))
     || expectedConfirmedFactId !== null && (typeof expectedConfirmedFactId !== 'string' || expectedConfirmedFactId.length < 1
-      || expectedConfirmedFactId.length > 200 || /[\u0000-\u001f\u007f]/.test(expectedConfirmedFactId))) {
+      || expectedConfirmedFactId.length > 200 || /[\u0000-\u001f\u007f]/.test(expectedConfirmedFactId))
+    || expectedTaskId !== null && (typeof expectedTaskId !== 'string' || expectedTaskId.length < 1
+      || expectedTaskId.length > 200 || /[\u0000-\u001f\u007f]/.test(expectedTaskId))) {
     throw new Error('Unauthorized authenticated MCP probe request');
   }
 }

@@ -1047,6 +1047,7 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
         return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 2 ? 'b'.repeat(64) : 'a'.repeat(64),
           sourceChanged: probeNumber === 1 ? null : true, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
+          expectedTaskAvailable: args[9] ? true : null,
           backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
       },
     };
@@ -1070,19 +1071,19 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
   await expect(probeButton).toBeEnabled();
   await probeButton.click();
   const status = guide.locator('.mcp-desktop-probe-status');
-  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (initial snapshot; no fact assertion requested).');
+  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (initial snapshot; no fact assertion requested; no task assertion requested).');
   await expect(status).toContainText('External client identity remains unverified.');
   await expect(status).not.toContainText(registryPath);
   await expect(status).not.toContainText('PRIVATE_');
   await probeButton.click();
-  await expect(status).toContainText('Local client authenticated and read snapshot bbbbbbbbbbbbbbbb (snapshot advanced since the prior probe; no fact assertion requested).');
+  await expect(status).toContainText('Local client authenticated and read snapshot bbbbbbbbbbbbbbbb (snapshot advanced since the prior probe; no fact assertion requested; no task assertion requested).');
   await probeButton.click();
-  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (snapshot advanced since the prior probe; no fact assertion requested).');
+  await expect(status).toContainText('Local client authenticated and read snapshot aaaaaaaaaaaaaaaa (snapshot advanced since the prior probe; no fact assertion requested; no task assertion requested).');
   const calls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
   expect(calls).toEqual([
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined],
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'a'.repeat(64), undefined],
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'b'.repeat(64), undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined, undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'a'.repeat(64), undefined, undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'b'.repeat(64), undefined, undefined],
   ]);
   await probeButton.click();
   await expect(probeButton).toHaveAttribute('data-state', 'failed');
@@ -1106,7 +1107,7 @@ test('CLI managed MCP probe verifies a selected authenticated fact and rejects a
         return { status: 'ready', projectId: args[1], sourceVersion: 'd'.repeat(64),
           sourceChanged: args[7] ? false : null, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
-          expectedConfirmed: calls.length === 1, backupPath: 'PRIVATE_BACKUP_PATH',
+          expectedConfirmed: calls.length === 1, expectedTaskAvailable: args[9] ? true : null, backupPath: 'PRIVATE_BACKUP_PATH',
           token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
       },
     };
@@ -1161,8 +1162,8 @@ test('CLI managed MCP probe verifies a selected authenticated fact and rejects a
   await expect(status).toHaveText('The managed MCP launcher could not complete a read-only probe.');
   const calls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
   expect(calls).toEqual([
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, confirmedFactId],
-    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'd'.repeat(64), confirmedFactId],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, confirmedFactId, undefined],
+    [backupPath, projectId, 'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, 'd'.repeat(64), confirmedFactId, undefined],
   ]);
 });
 
@@ -1178,7 +1179,8 @@ test('CLI managed MCP probe resumes a validated local snapshot cursor', async ({
         return { status: 'ready', projectId: args[1], sourceVersion: 'f'.repeat(64),
           sourceChanged: typeof args[7] === 'string' ? args[7] !== 'f'.repeat(64) : null,
           permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
-          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null };
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
+          expectedTaskAvailable: args[9] ? true : null };
       },
     };
   });
@@ -1199,13 +1201,74 @@ test('CLI managed MCP probe resumes a validated local snapshot cursor', async ({
   const probeButton = guide.locator('button[data-action="probe-managed-mcp-client"]');
   await probeButton.click();
   const status = guide.locator('.mcp-desktop-probe-status');
-  await expect(status).toContainText('Local client authenticated and read snapshot ffffffffffffffff (snapshot advanced since the prior probe; no fact assertion requested).');
+  await expect(status).toContainText('Local client authenticated and read snapshot ffffffffffffffff (snapshot advanced since the prior probe; no fact assertion requested; no task assertion requested).');
   const recordedCalls = await page.evaluate(() => (window as Window & { __managedProbeCalls?: unknown[][] }).__managedProbeCalls);
   expect(recordedCalls).toEqual([[
     'C:\\Project Data\\cursor.jsonl', projectId, 'workbuddy', 'C:\\Users\\owner\\.threadpack-mcp\\portable\\clients.json',
-    'THREADPACK_CLIENT_TOKEN', false, false, 'e'.repeat(64), undefined,
+    'THREADPACK_CLIENT_TOKEN', false, false, 'e'.repeat(64), undefined, undefined,
   ]]);
   expect(await page.evaluate(id => localStorage.getItem('threadpack:mcp-probe:v1:' + id + ':workbuddy'), projectId)).toBe('f'.repeat(64));
+});
+
+test('managed MCP probe asserts one unfinished confirmed task without revealing its contents', async ({ page }) => {
+  const taskStatement = 'Resume the protected local task from its saved evidence anchor.';
+  await page.addInitScript(() => {
+    const calls: unknown[][] = [];
+    const hostWindow = window as Window & { threadpackHost?: Record<string, unknown>; __taskProbeCalls?: unknown[][] };
+    hostWindow.__taskProbeCalls = calls;
+    hostWindow.threadpackHost = {
+      getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
+      probeManagedMcpClient: async (...args: unknown[]) => {
+        calls.push(args);
+        return { status: 'ready', projectId: args[1], sourceVersion: '9'.repeat(64),
+          sourceChanged: null, expectedConfirmed: null, expectedTaskAvailable: args[9] ? true : null,
+          permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
+          localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
+          taskStatement: 'PRIVATE_TASK_STATEMENT', backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN' };
+      },
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Task probe project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill('Backup continuity');
+  await form.locator('textarea').nth(0).fill(taskStatement);
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const taskFact = dialog.locator('.memory-fact.confirmed').filter({ hasText: taskStatement });
+  await expect(taskFact).toContainText('Signed by this project’s local trusted key');
+  const taskId = await taskFact.getAttribute('data-memory-fact-id');
+  expect(taskId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const backupPath = 'C:\Project Data\task-probe.jsonl';
+  const registryPath = 'C:\Users\owner\.threadpack-mcp\portable\clients.json';
+  await guide.getByLabel('Full shared backup path').fill(backupPath);
+  await guide.getByLabel('Authenticate this local MCP client', { exact: true }).check();
+  await guide.getByLabel('Registered client ID').fill('workbuddy');
+  await guide.getByLabel('Client registry path').fill(registryPath);
+  await guide.getByLabel('Token environment variable').fill('THREADPACK_CLIENT_TOKEN');
+  const taskSelector = guide.getByRole('combobox', { name: 'Expected task (optional)', exact: true });
+  await expect(taskSelector.locator('option')).toHaveCount(2);
+  await taskSelector.selectOption({ label: 'task · Backup continuity · in-progress' });
+  expect(await taskSelector.inputValue()).toBe(taskId);
+  const probe = guide.locator('button[data-action="probe-managed-mcp-client"]');
+  await probe.click();
+  const status = guide.locator('.mcp-desktop-probe-status');
+  await expect(probe).toHaveAttribute('data-state', 'ready');
+  await expect(status).toContainText('selected task is present in the snapshot');
+  await expect(status).not.toContainText(taskStatement);
+  await expect(status).not.toContainText('PRIVATE_');
+  await expect(status).not.toContainText(backupPath);
+  const calls = await page.evaluate(() => (window as Window & { __taskProbeCalls?: unknown[][] }).__taskProbeCalls);
+  expect(calls).toEqual([[backupPath, await dialog.locator('.project-list-item').getAttribute('data-project-id'),
+    'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined, taskId]]);
 });
 
 test('desktop MCP setup guide discards a delayed managed-client probe after settings change', async ({ page }) => {

@@ -120,7 +120,8 @@ export function hasExpectedTaskContinuation(value: unknown, taskId: string, sour
   if (!isRecord(value) || !isRecord(value.structuredContent)) return false;
   const packet = value.structuredContent;
   return packet.sourceVersion === sourceVersion && isRecord(packet.task) && packet.task.id === taskId && packet.task.category === 'task'
-    && packet.task.status === 'confirmed' && isRecord(packet.continuation)
+    && packet.task.status === 'confirmed' && ['not-started', 'in-progress', 'unclear'].includes(packet.task.taskState as string)
+    && isRecord(packet.continuation)
     && packet.continuation.readOnly === true && packet.continuation.claimRequiredForResult === true
     && packet.continuation.externalClientIdentityVerified === false;
 }

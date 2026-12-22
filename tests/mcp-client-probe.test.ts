@@ -12,7 +12,7 @@ import { hasExpectedTaskContinuation, isMcpProbeRegistryAclFailure } from '../cl
 test('MCP probe accepts only an unfinished confirmed task with explicit claim boundaries', () => {
   const packet = { structuredContent: {
     sourceVersion: 'a'.repeat(64),
-    task: { id: 'task-1', category: 'task', status: 'confirmed' },
+    task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
     continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
   } };
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), true);
@@ -22,6 +22,13 @@ test('MCP probe accepts only an unfinished confirmed task with explicit claim bo
     sourceVersion: packet.structuredContent.sourceVersion,
     task: { id: 'task-1', category: 'task', status: 'needs-review' }, continuation: packet.structuredContent.continuation,
   } }, 'task-1', 'a'.repeat(64)), false);
+  for (const taskState of ['done', 'blocked', undefined]) {
+    assert.equal(hasExpectedTaskContinuation({ structuredContent: {
+      sourceVersion: packet.structuredContent.sourceVersion,
+      task: { id: 'task-1', category: 'task', status: 'confirmed', taskState },
+      continuation: packet.structuredContent.continuation,
+    } }, 'task-1', 'a'.repeat(64)), false);
+  }
   assert.equal(hasExpectedTaskContinuation({ structuredContent: {
     sourceVersion: packet.structuredContent.sourceVersion,
     task: packet.structuredContent.task,

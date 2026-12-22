@@ -59,16 +59,17 @@ test('desktop management methods require the exact trusted renderer frame and na
   assert.doesNotThrow(() => assertTrustedPermissionsRequest(event, webContents, ['project:one', handle, false, true]));
   assert.doesNotThrow(() => assertTrustedMcpProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one']));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
-    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null]));
+    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null, null]));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
-    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'a'.repeat(64), 'confirmed-fact-1']));
+    'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'a'.repeat(64), 'confirmed-fact-1', 'task-1']));
   for (const args of [
-    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', '../../other', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null],
-    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', 'client-registry.json', 'THREADPACK_CLIENT_TOKEN', true, false, null, null],
-    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'CLIENT_TOKEN', true, false, null, null],
-    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', 'true', false, null, null],
-    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'invalid', null],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', '../../other', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null, null],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', 'client-registry.json', 'THREADPACK_CLIENT_TOKEN', true, false, null, null, null],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'CLIENT_TOKEN', true, false, null, null, null],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', 'true', false, null, null, null],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, 'invalid', null, null],
     [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, 'bad\nID'],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null, 'bad-task\nID'],
   ]) assert.throws(() => assertTrustedMcpAuthProbeRequest(event, webContents, args));
 
   for (const [assertRequest, args] of [

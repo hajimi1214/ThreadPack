@@ -83,6 +83,8 @@ function validateOptions(options) {
     || options.expectedConfirmedFactId !== undefined && (typeof options.expectedConfirmedFactId !== 'string'
       || options.expectedConfirmedFactId.length < 1 || options.expectedConfirmedFactId.length > 200
       || hasControlCharacters(options.expectedConfirmedFactId))
+    || options.expectedTaskId !== undefined && (typeof options.expectedTaskId !== 'string'
+      || options.expectedTaskId.length < 1 || options.expectedTaskId.length > 200 || hasControlCharacters(options.expectedTaskId))
     || options.requireSourceChange && options.previousSourceVersion === undefined
     || !Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 5_000 || options.timeoutMs > 60_000
     || options.spawnProcess !== undefined && typeof options.spawnProcess !== 'function') {
@@ -142,6 +144,7 @@ function buildArguments(options) {
     ...(options.previousSourceVersion ? ['--previous-source-version', options.previousSourceVersion] : []),
     ...(options.requireSourceChange ? ['--require-source-change'] : []),
     ...(options.expectedConfirmedFactId ? ['--expected-confirmed-fact-id', options.expectedConfirmedFactId] : []),
+    ...(options.expectedTaskId ? ['--expected-task-id', options.expectedTaskId] : []),
     '--timeout-ms', String(options.timeoutMs),
   ];
 }
@@ -171,7 +174,7 @@ function validateReceipt(output, options) {
       ? null : receipt.sourceVersion !== options.previousSourceVersion)
     || receipt.expectedConfirmedFactId !== (options.expectedConfirmedFactId ?? null)
     || receipt.expectedConfirmed !== (options.expectedConfirmedFactId === undefined ? null : true)
-    || receipt.expectedTaskAvailable !== null
+    || receipt.expectedTaskAvailable !== (options.expectedTaskId ? true : null)
     || receipt.localClientPrincipalAuthenticated !== true || receipt.externalClientIdentityVerified !== false) {
     throw probeError();
   }
@@ -181,6 +184,7 @@ function validateReceipt(output, options) {
     sourceVersion: receipt.sourceVersion,
     sourceChanged: receipt.sourceChanged,
     expectedConfirmed: receipt.expectedConfirmed,
+    expectedTaskAvailable: receipt.expectedTaskAvailable,
     localClientPrincipalAuthenticated: true,
     externalClientIdentityVerified: false,
     permissions: Object.freeze({

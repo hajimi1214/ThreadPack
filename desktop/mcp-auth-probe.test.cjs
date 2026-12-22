@@ -60,7 +60,7 @@ function receiptFor(options) {
     sourceChanged: true,
     expectedConfirmedFactId: options.expectedConfirmedFactId,
     expectedConfirmed: true,
-    expectedTaskAvailable: null,
+    expectedTaskAvailable: options.expectedTaskId ? true : null,
     localClientPrincipalAuthenticated: true,
     externalClientIdentityVerified: false,
   };
@@ -96,6 +96,7 @@ function createChild(output, exitCode = 0, stderrOutput = '') {
 
 test('desktop auth probe verifies launcher bytes and returns only a sanitized receipt', async () => {
   const options = await createFixture();
+  options.expectedTaskId = 'task-1';
   const token = 'PRIVATE_TOKEN_SENTINEL';
   const priorToken = process.env[options.clientTokenEnvironment];
   process.env[options.clientTokenEnvironment] = token;
@@ -123,6 +124,7 @@ test('desktop auth probe verifies launcher bytes and returns only a sanitized re
         '--previous-source-version', options.previousSourceVersion,
         '--require-source-change',
         '--expected-confirmed-fact-id', options.expectedConfirmedFactId,
+        '--expected-task-id', options.expectedTaskId,
         '--timeout-ms', String(options.timeoutMs),
       ],
       spawnOptions: {
@@ -143,6 +145,7 @@ test('desktop auth probe verifies launcher bytes and returns only a sanitized re
       sourceVersion: 'a'.repeat(64),
       sourceChanged: true,
       expectedConfirmed: true,
+      expectedTaskAvailable: true,
       localClientPrincipalAuthenticated: true,
       externalClientIdentityVerified: false,
       permissions: { candidateUpdates: true, taskCoordination: false },
