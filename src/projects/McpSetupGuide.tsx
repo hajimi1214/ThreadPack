@@ -128,7 +128,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       probeDesktopMcp?: (backupPath: string, projectId: string) => Promise<DesktopMcpProbeReceipt>;
       probeManagedMcpClient?: (backupPath: string, projectId: string, clientId: string, registryPath: string,
         clientTokenEnvironment: string, allowCandidateUpdates: boolean, allowTaskCoordination: boolean,
-        previousSourceVersion?: string, expectedConfirmedFactId?: string, expectedTaskId?: string) => Promise<DesktopMcpAuthProbeReceipt>;
+        previousSourceVersion?: string, expectedConfirmedFactId?: string, expectedTaskId?: string,
+        requireOwnedTaskClaim?: boolean) => Promise<DesktopMcpAuthProbeReceipt>;
       checkMcpClientConfig?: (backupPath: string, projectId: string) => Promise<DesktopMcpConfigReceipt>;
     };
   }).threadpackHost;
@@ -163,6 +164,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const [confirmedMemoryTasks, setConfirmedMemoryTasks] = useState<Array<Pick<ProjectMemoryFact, 'id' | 'topic' | 'taskState'>>>([]);
   const [expectedConfirmedFactId, setExpectedConfirmedFactId] = useState('');
   const [expectedTaskId, setExpectedTaskId] = useState('');
+  const [requireOwnedTaskClaim, setRequireOwnedTaskClaim] = useState(false);
   const [embedClientToken, setEmbedClientToken] = useState(false);
   const [authenticateClient, setAuthenticateClient] = useState(false);
   const [allowCandidates, setAllowCandidates] = useState(false);
@@ -204,7 +206,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const ready = (launchMode === 'cli' || desktopLaunchState === 'ready')
     && !!command.trim() && !!backupPath.trim() && authReady;
   const desktopAuthProbeContext = JSON.stringify([projectId, launchMode, backupPath, authenticated, resolvedClientId,
-    clientRegistryPath, clientTokenEnvironment, allowCandidates, allowTaskCoordination, expectedConfirmedFactId, expectedTaskId]);
+    clientRegistryPath, clientTokenEnvironment, allowCandidates, allowTaskCoordination, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim]);
   const desktopAuthProbeContextRef = useRef(desktopAuthProbeContext);
   desktopAuthProbeContextRef.current = desktopAuthProbeContext;
   const copyContext = JSON.stringify([projectId, launchMode, ready, configuration]);
@@ -217,6 +219,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       setConfirmedMemoryTasks([]);
       setExpectedConfirmedFactId('');
       setExpectedTaskId('');
+      setRequireOwnedTaskClaim(false);
       return;
     }
     let active = true;
@@ -308,7 +311,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath,
-    clientTokenEnvironment, expectedConfirmedFactId, expectedTaskId, launchMode, projectId, target]);
+    clientTokenEnvironment, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim, launchMode, projectId, target]);
 
   async function probeDesktopConnection() {
     if (!ready || launchMode !== 'desktop' || authenticated || desktopProbeState === 'checking') return;
@@ -347,7 +350,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId, resolvedClientId,
         clientRegistryPath.trim(), clientTokenEnvironment.trim(), allowCandidates, allowTaskCoordination,
-        previousSourceVersion, confirmedFactId, taskId);
+        previousSourceVersion, confirmedFactId, taskId, Boolean(taskId && requireOwnedTaskClaim));
       if (!mounted.current || desktopAuthProbeGeneration.current !== generation || desktopAuthProbeContextRef.current !== context) return;
       if (!receipt || receipt.status !== 'ready' || receipt.projectId !== projectId
         || !/^[a-f0-9]{64}$/.test(receipt.sourceVersion)
@@ -489,10 +492,12 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           {confirmedMemoryFacts.map(fact => <option key={fact.id} value={fact.id}>{fact.category} · {fact.topic}</option>)}
         </select></label>
         <label><span>{t.mcpSetupExpectedTask}</span><select value={expectedTaskId}
-          onChange={event => setExpectedTaskId(event.target.value)}>
+          onChange={event => { setExpectedTaskId(event.target.value); if (!event.target.value) setRequireOwnedTaskClaim(false); }}>
           <option value="">{t.mcpSetupNoTaskAssertion}</option>
           {confirmedMemoryTasks.map(task => <option key={task.id} value={task.id}>task · {task.topic} · {task.taskState ?? 'unclear'}</option>)}
         </select></label>
+        <label><input type="checkbox" checked={requireOwnedTaskClaim} disabled={!expectedTaskId}
+          onChange={event => setRequireOwnedTaskClaim(event.target.checked)} /> {t.mcpSetupRequireOwnedTaskClaim}</label>
         <button className="button secondary small" data-action="probe-managed-mcp-client" data-state={desktopAuthProbeState}
           aria-busy={desktopAuthProbeState === 'checking'} disabled={!ready || desktopAuthProbeState === 'checking'}
           onClick={() => void probeManagedClient()}>{desktopAuthProbeState === 'checking' ? t.mcpSetupDesktopAuthProbeChecking : t.mcpSetupDesktopAuthProbe}</button>
@@ -501,7 +506,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           .replace('{change}', desktopAuthProbeChanged === null ? t.mcpSetupSnapshotInitial
             : desktopAuthProbeChanged ? t.mcpSetupSnapshotAdvanced : t.mcpSetupSnapshotUnchanged)
           .replace('{fact}', expectedConfirmedFactId ? t.mcpSetupFactPresent : t.mcpSetupFactNotRequested)
-          .replace('{task}', expectedTaskId ? t.mcpSetupTaskPresent : t.mcpSetupTaskNotRequested)}</p>}
+          .replace('{task}', requireOwnedTaskClaim ? t.mcpSetupTaskClaimOwned
+            : expectedTaskId ? t.mcpSetupTaskPresent : t.mcpSetupTaskNotRequested)}</p>}
         {desktopAuthProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{desktopAuthProbeFailureCode
           ? t.mcpSetupDesktopAuthProbeFailedCode.replace('{code}', desktopAuthProbeFailureCode)
           : t.mcpSetupDesktopAuthProbeFailed}</p>}

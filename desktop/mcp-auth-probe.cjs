@@ -85,6 +85,8 @@ function validateOptions(options) {
       || hasControlCharacters(options.expectedConfirmedFactId))
     || options.expectedTaskId !== undefined && (typeof options.expectedTaskId !== 'string'
       || options.expectedTaskId.length < 1 || options.expectedTaskId.length > 200 || hasControlCharacters(options.expectedTaskId))
+    || options.requireOwnedTaskClaim !== undefined && typeof options.requireOwnedTaskClaim !== 'boolean'
+    || options.requireOwnedTaskClaim === true && !options.expectedTaskId
     || options.requireSourceChange && options.previousSourceVersion === undefined
     || !Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 5_000 || options.timeoutMs > 60_000
     || options.spawnProcess !== undefined && typeof options.spawnProcess !== 'function') {
@@ -145,6 +147,7 @@ function buildArguments(options) {
     ...(options.requireSourceChange ? ['--require-source-change'] : []),
     ...(options.expectedConfirmedFactId ? ['--expected-confirmed-fact-id', options.expectedConfirmedFactId] : []),
     ...(options.expectedTaskId ? ['--expected-task-id', options.expectedTaskId] : []),
+    ...(options.requireOwnedTaskClaim ? ['--require-owned-task-claim'] : []),
     '--timeout-ms', String(options.timeoutMs),
   ];
 }

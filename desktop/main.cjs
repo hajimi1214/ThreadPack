@@ -176,7 +176,7 @@ async function createMainWindow() {
     assertTrustedMcpAuthProbeRequest(event, window.webContents, args);
     if (!app.isPackaged) throw new Error('The packaged authenticated MCP probe is unavailable.');
     const [backupPath, projectId, clientId, registryPath, clientTokenEnvironment, allowCandidateUpdates, taskCoordination,
-      previousSourceVersion, expectedConfirmedFactId, expectedTaskId] = args;
+      previousSourceVersion, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim] = args;
     const profilePath = path.resolve(process.env.USERPROFILE || app.getPath('home'));
     const dataDirectory = path.join(profilePath, '.threadpack-mcp', 'portable');
     const credentialsPath = path.join(dataDirectory, 'credentials');
@@ -193,7 +193,7 @@ async function createMainWindow() {
       allowTaskCoordination: taskCoordination,
       ...(previousSourceVersion ? { previousSourceVersion } : {}),
       ...(expectedConfirmedFactId ? { expectedConfirmedFactId } : {}),
-      ...(expectedTaskId ? { expectedTaskId } : {}), requireSourceChange: false, timeoutMs: 30_000 });
+      ...(expectedTaskId ? { expectedTaskId } : {}), requireOwnedTaskClaim, requireSourceChange: false, timeoutMs: 30_000 });
   });
   ipcMain.handle('threadpack:mcp:config-check', async (event, ...args) => {
     assertTrustedMcpProbeRequest(event, window.webContents, args);

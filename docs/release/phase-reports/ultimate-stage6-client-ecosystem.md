@@ -416,3 +416,10 @@ The Windows managed-client probe accepts optional --require-owned-task-claim wit
 
 - The task continuation probe contract passes **1/1**, covering match, another-client and no-claim failures; TypeScript and CLI production build pass.
 - The MCP task lease end-to-end fixture remains blocked before claim assertions by the local D-drive ancestor ACL, and is NOT VERIFIED. The claim label remains unverified metadata, not external identity.
+
+### Desktop task-claim assertion control — 2026-12-22
+
+The authenticated desktop setup guide now offers a checkbox, enabled only after a specific unfinished task is selected, to require an active claim matching the configured client ID. The boolean crosses a strict trusted-renderer IPC shape and is forwarded to the existing read-only probe. It defaults off; no claim is created or renewed, and no claim ID or task text is returned to the UI receipt.
+
+- The focused Chromium task-guide flow passes **1/1**, verifying the selected-task requirement, sanitized status and exact forwarded option. Desktop helper/IPC tests pass **9/9**; TypeScript, Web/CLI build and desktop payload build pass.
+- This is a synthetic renderer/helper flow. Protected Windows registry ancestry still prevents the positive authenticated claim integration fixture on this workstation; external WorkBuddy/Codex identity and actual task operations remain **NOT VERIFIED**.

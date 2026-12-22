@@ -97,6 +97,7 @@ function createChild(output, exitCode = 0, stderrOutput = '') {
 test('desktop auth probe verifies launcher bytes and returns only a sanitized receipt', async () => {
   const options = await createFixture();
   options.expectedTaskId = 'task-1';
+  options.requireOwnedTaskClaim = true;
   const token = 'PRIVATE_TOKEN_SENTINEL';
   const priorToken = process.env[options.clientTokenEnvironment];
   process.env[options.clientTokenEnvironment] = token;
@@ -125,6 +126,7 @@ test('desktop auth probe verifies launcher bytes and returns only a sanitized re
         '--require-source-change',
         '--expected-confirmed-fact-id', options.expectedConfirmedFactId,
         '--expected-task-id', options.expectedTaskId,
+        '--require-owned-task-claim',
         '--timeout-ms', String(options.timeoutMs),
       ],
       spawnOptions: {

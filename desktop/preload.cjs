@@ -20,10 +20,10 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
   probeDesktopMcp: async (backupPath, projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:probe', backupPath, projectId)),
   probeManagedMcpClient: async (backupPath, projectId, clientId, registryPath, clientTokenEnvironment,
-    allowCandidateUpdates, allowTaskCoordination, previousSourceVersion, expectedConfirmedFactId, expectedTaskId) => Object.freeze(
+    allowCandidateUpdates, allowTaskCoordination, previousSourceVersion, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:auth-probe', backupPath, projectId, clientId, registryPath,
       clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion ?? null,
-      expectedConfirmedFactId ?? null, expectedTaskId ?? null)),
+      expectedConfirmedFactId ?? null, expectedTaskId ?? null, requireOwnedTaskClaim === true)),
   checkMcpClientConfig: async (backupPath, projectId) => Object.freeze(
     await ipcRenderer.invoke('threadpack:mcp:config-check', backupPath, projectId)),
 }));
