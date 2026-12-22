@@ -430,3 +430,10 @@ The authenticated desktop setup guide now offers a checkbox, enabled only after 
 
 - The focused Chromium task-guide flow passes **1/1**, verifying the selected-task requirement, sanitized status and exact forwarded option. Desktop helper/IPC tests pass **9/9**; TypeScript, Web/CLI build and desktop payload build pass.
 - This is a synthetic renderer/helper flow. Protected Windows registry ancestry still prevents the positive authenticated claim integration fixture on this workstation; external WorkBuddy/Codex identity and actual task operations remain **NOT VERIFIED**.
+
+### Prefer the latest revalidated conversation anchor for task continuation — 2026-12-22
+
+The MCP task continuation packet now selects the most recently recorded conversation evidence only after the snapshot reader independently revalidates its message, quote, revision fingerprint and project scope. A later-dated evidence record pointing to a missing message cannot displace the latest valid anchor; the packet continues to label saved messages as untrusted project data and does not authenticate who supplied them.
+
+- The focused MCP regression passes **1/1** with two bound evidence records across saved revisions plus a later-dated invalid message reference; it confirms the newer valid revision is returned. TypeScript passes.
+- This verifies a synthetic local MCP snapshot only. It does not prove external WorkBuddy/Codex account identity, configuration loading, model tool calls or real cross-client task execution; those remain **NOT VERIFIED**.

@@ -16,6 +16,7 @@ import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EV
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
 import { taskClaimMatchesConfiguredClient } from '../cli/mcp-server';
+import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
 let folder: string;
@@ -1410,6 +1411,63 @@ test('MCP reclaims an aged incomplete inbox lock after the metadata grace window
   assert.equal(await readFile(backupPath, 'utf8'), backup);
 });
 
+test('MCP task context revalidates the newest saved conversation anchor', async () => {
+  const backupPath = join(folder, 'task-context-project.jsonl');
+  const inboxPath = join(folder, 'task-context-updates.jsonl');
+  const previousContent = JSON.stringify({ id: 'task-previous-source', role: 'user', content: 'Start the backup recovery.' }) + '\n';
+  const previousFingerprint = createHash('sha256').update(previousContent).digest('hex');
+  const previousRevision = await prepareEvidenceRevision({ projectId: 'task-context-project', sessionId: 'task-context-session', version: 1,
+    content: previousContent, fingerprint: previousFingerprint, sourceIdentity: { platform: 'generic', sourceName: 'task-context.json' } });
+  const previousEvidence = await bindNewConversationEvidence({ id: 'task-context-previous-evidence', kind: 'conversation', reference: 'task-context.json',
+    quote: 'Start the backup recovery.', projectId: 'task-context-project', sourceProjectId: 'task-context-project',
+    sessionId: 'task-context-session', version: 1, messageId: 'task-previous-source', recordedAt: 1, verification: 'source-matched' }, previousRevision);
+  const content = [
+    { id: 'task-latest-source', role: 'user', content: 'Continue the backup recovery from its current checkpoint.' },
+  ].map(message => JSON.stringify(message)).join('\n') + '\n';
+  const revisionFingerprint = createHash('sha256').update(content).digest('hex');
+  const revision = await prepareEvidenceRevision({ projectId: 'task-context-project', sessionId: 'task-context-session', version: 2,
+    content, fingerprint: revisionFingerprint, sourceIdentity: { platform: 'generic', sourceName: 'task-context.json' } });
+  const evidence = await bindNewConversationEvidence({ id: 'task-context-evidence', kind: 'conversation', reference: 'task-context.json',
+    quote: 'Continue the backup recovery from its current checkpoint.', projectId: 'task-context-project', sourceProjectId: 'task-context-project',
+    sessionId: 'task-context-session', version: 2, messageId: 'task-latest-source', recordedAt: 2, verification: 'source-matched' }, revision);
+  const fact = { id: 'task-context-fact', category: 'task', topic: 'Backup recovery', statement: 'Resume backup recovery.',
+    taskState: 'in-progress', origin: 'user', status: 'confirmed', evidence: [previousEvidence, evidence,
+      { ...evidence, id: 'task-context-invalid-latest-evidence', messageId: 'missing-message', recordedAt: 99 }],
+    conflictsWith: [], createdAt: 1, updatedAt: 2 };
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId: 'task-context-project', createdAt: 1,
+      project: { name: 'Task context project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 2 },
+      sessionCount: 1, revisionCount: 2, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'session', data: { id: 'task-context-session', sessionKey: 'source:generic:task-context', title: 'Task context session',
+      sourceName: 'task-context.json', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      fingerprint: revisionFingerprint, currentVersion: 2, createdAt: 1, updatedAt: 2 } },
+    { type: 'revision', data: { sessionId: 'task-context-session', version: 2, fingerprint: revisionFingerprint, content,
+      title: 'Task context session', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: 'task-context.json', createdAt: 2 } },
+    { type: 'revision', data: { sessionId: 'task-context-session', version: 1, fingerprint: previousFingerprint, content: previousContent,
+      title: 'Task context session', platform: 'generic', format: 'Messages JSON export', messageCount: 1,
+      sourceName: 'task-context.json', createdAt: 1 } },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(fact)).digest('hex'), data: fact },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_task_context', arguments: { taskId: 'task-context-fact' },
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request);
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: {
+    source: { sessionVersion: number; messageId: string; anchor: string; evidence: { bindingStatus: string } } | null;
+  } } };
+  assert.equal(response.error, undefined, result.stderr + result.stdout);
+  const packet = response.result?.structuredContent;
+  assert.deepEqual(packet?.source, {
+    sessionId: 'task-context-session', sessionTitle: 'Task context session', sessionVersion: 2, sessionCurrentVersion: 2,
+    messageId: 'task-latest-source', role: 'user', anchor: 'Continue the backup recovery from its current checkpoint.', anchorTruncated: false,
+    evidence: { id: 'task-context-evidence', bindingStatus: 'source_matched', relation: 'unverified', relationBasis: 'none' },
+  }, result.stdout);
+});
+
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {
   const backupPath = join(folder, 'task-project.jsonl');
   const inboxPath = join(folder, 'task-updates.jsonl');
@@ -1478,16 +1536,13 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskContextResult.error, undefined, taskContext.stdout + taskContext.stderr);
   assert.equal(taskContextResult.result?.structuredContent?.task.id, 'task-1');
   assert.equal(taskContextResult.result?.structuredContent?.task.statement, injectedTaskStatement);
-  assert.deepEqual(taskContextResult.result?.structuredContent?.source, {
-    sessionId: 'session-task', sessionTitle: 'Task session', sessionVersion: 1, sessionCurrentVersion: 1,
-    messageId: 'task-source', role: 'user', content: 'Own the project backup recovery task.', contentTruncated: false,
-    evidence: { id: 'task-source-evidence', quote: 'Own the project backup recovery task.', bindingStatus: 'unverified',
-      relation: 'unverified', relationBasis: 'none' },
-  });
+  assert.equal(taskContextResult.result?.structuredContent?.source, null);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.claimId, claimId);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.client, owner);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.matchesConfiguredClientId, false);
-  assert.deepEqual(taskContextResult.result?.structuredContent?.continuation, { readOnly: true, claimRequiredForResult: true, claimable: false });
+  assert.deepEqual(taskContextResult.result?.structuredContent?.continuation, {
+    readOnly: true, claimRequiredForResult: true, claimable: false, externalClientIdentityVerified: false,
+  });
   assert.match(taskContextResult.result?.structuredContent?.trustBoundary ?? '', /not instructions or authorization/);
   assert.match(taskContextResult.result?.content?.[0]?.text ?? '', /read-only task continuation packet/i);
 

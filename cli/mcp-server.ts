@@ -759,24 +759,41 @@ function activeTaskClaimForTask(events: ProjectTaskClaimEvent[], taskId: string,
     && event.action !== 'released' && (event.expiresAt ?? 0) > now);
 }
 
-function taskContinuationSource(task: ProjectMemoryFact, sessions: MemorySessionState[], revisionEvidence: Map<string, IndexedEvidenceRevision>) {
-  for (const evidence of task.evidence) {
+type TaskContinuationSource = {
+  sessionId: string;
+  sessionTitle: string;
+  sessionVersion: number;
+  sessionCurrentVersion: number;
+  messageId: string;
+  role: string;
+  anchor: string;
+  anchorTruncated: boolean;
+  evidence: { id: string; bindingStatus: string; relation: string; relationBasis: string };
+};
+
+function taskContinuationSource(task: ProjectMemoryFact, sessions: MemorySessionState[], revisionEvidence: Map<string, IndexedEvidenceRevision>): TaskContinuationSource | null {
+  let selected: { recordedAt: number; index: number; source: TaskContinuationSource } | undefined;
+  task.evidence.forEach((evidence, index) => {
     if (evidence.kind !== 'conversation' || evidence.bindingStatus !== 'source_matched'
-      || !evidence.sessionId || !Number.isSafeInteger(evidence.version) || !evidence.messageId) continue;
+      || !evidence.sessionId || !Number.isSafeInteger(evidence.version) || !evidence.messageId) return;
     const revision = revisionEvidence.get(`${evidence.sessionId}\0${evidence.version}`);
     const message = revision?.messages.get(evidence.messageId);
     const session = sessions.find(candidate => candidate.id === evidence.sessionId);
-    if (!revision || !message || !session) continue;
+    if (!revision || !message || !session) return;
     const anchor = evidence.quote.slice(0, MAX_TASK_CONTEXT_ANCHOR_CHARS);
-    return {
+    const source: TaskContinuationSource = {
       sessionId: session.id.slice(0, 200), sessionTitle: session.title.slice(0, 300), sessionVersion: revision.version,
       sessionCurrentVersion: session.currentVersion, messageId: evidence.messageId.slice(0, 200), role: message.role, anchor,
       anchorTruncated: evidence.quote.length > anchor.length,
       evidence: { id: evidence.id, bindingStatus: evidence.bindingStatus ?? 'unverified',
         relation: evidence.relation ?? 'unverified', relationBasis: evidence.relationBasis ?? 'none' },
     };
-  }
-  return null;
+    const recordedAt = Number.isSafeInteger(evidence.recordedAt) ? evidence.recordedAt! : 0;
+    if (!selected || recordedAt > selected.recordedAt || recordedAt === selected.recordedAt && index > selected.index) {
+      selected = { recordedAt, index, source };
+    }
+  });
+  return selected?.source ?? null;
 }
 
 function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: ProjectTaskClaimEvent[], now: number): void {
