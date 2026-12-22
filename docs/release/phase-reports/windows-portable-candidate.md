@@ -407,3 +407,12 @@ The Web/CLI package was rebuilt from the current candidate source into the separ
 - ZIP: 34,727,005 bytes; SHA-256 C1D9E96DF2D42FEEC0043FCF282DD68939F138EE8199A5013AE826CA1EFB8DCF. Manifest SHA-256: 44AA5F11640FCD8E2F986FC41BBDD71E82DBE200FEFCABDAAF7E48B6ED4CAD4A. All manifest-listed directory payload hashes and every ZIP member verify (20/20 files including generated manifest/checksum records).
 - Packaged CLI reports version 1.7.1. Its MCP --check on a disposable synthetic backup returns ready and lists the read-only task-context tool; probe help exposes --expected-task-id. The packaged desktop launcher -Check reports mode=app, browserDetected=true, isolatedProfileSupported=true, and the versioned Web entry without opening a browser.
 - This verifies the CLI/Desktop launcher artifacts and local MCP diagnostics only. No browser window was opened; no real client consumed the configuration or called the tool. Signing, clean-machine install, Windows ACL-hosted positive DPAPI probe, WorkBuddy/Codex identity and cross-client continuation remain NOT VERIFIED.
+
+### Web/CLI Portable runtime pin — candidate 2cfc61a — 2026-12-22
+
+The Web/CLI portable packager now accepts only the pinned Windows x64 Node.js v24.14.1 binary with SHA-256 58E74BF02FC5BBACC41DCB8BEF089961CD5BDDD37830B87784E4FC624D145D1F. It hashes the runtime before executing it, rejects non-x64 packaging hosts, and records the runtime version/hash in PORTABLE-MANIFEST.json.
+
+- Focused pin contract passes 1/1; the complete desktop packaging contract file passes 19/19.
+- A one-byte-tampered 91,426,304-byte runtime (SHA-256 prefix 53C5F168F9D949CC) is rejected with exit code 1 before execution and produces neither output directory nor ZIP.
+- A fresh package from the pinned runtime reports CLI version 1.7.1; all 18 manifest payloads and 19 checksum rows verify. Its ZIP has 20 entries, 34,727,028 bytes, and SHA-256 1705926876E5955795BECFAED78E3013E022A23E6DE7188E1D53BEE4A0F55C26; extracted ZIP payloads match the package directory. Manifest SHA-256 is 98F0ADD7C255E265E439F5788022C224693E89310A5477FD41A9AADB4595F48E.
+- This is local same-host Web/CLI package integrity evidence only, not browser UI/project restart or external WorkBuddy/Codex acceptance. Authenticode, clean-machine install, hosted ACL runtime and real-client identity/continuation remain NOT VERIFIED.
