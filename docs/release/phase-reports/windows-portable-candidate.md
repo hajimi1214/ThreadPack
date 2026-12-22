@@ -431,6 +431,13 @@ The Web/CLI build was refreshed from candidate 2925791 into D:/ThreadPack-Window
 - All 18 manifest payloads match and all 20 ZIP entries match the directory. ZIP: 34,727,528 bytes; SHA-256 346F53EE26EF7EE7172C3FEB078F33004CA91A346D0BFE4230791DB2BD3C4DB3. Manifest SHA-256: 081711677C1526B6839CB01556FF4E2302D55575627A86D3D14819E7B7080CFD.
 - This is same-host package/CLI verification only. The claim-ownership requirement was tested at the pure probe contract level; a protected Windows authenticated end-to-end claim fixture remains blocked by local ancestor ACL policy. External WorkBuddy/Codex identity, config consumption and tool use, Web UI/project restart, signing and clean-machine acceptance remain NOT VERIFIED.
 
+### Current-source Web/CLI Portable with owned-claim expiry guard — candidate 27d074d — 2026-12-22
+
+The current Web/CLI bundle was rebuilt from candidate 27d074d with the pinned Node.js v24.14.1 win-x64 runtime into D:/ThreadPack-Windows-Candidate-20261222/webcli-27d074d-lease-guard. Its CLI reports 1.7.1; probe help includes --require-owned-task-claim. A disposable synthetic project MCP --check reports ready and does not change the input backup SHA-256.
+
+- All 18 manifest payload entries match. ZIP has 20 entries and is 34,727,878 bytes; SHA-256 430FBB5F82BF7DC74AC66B28EC4D78EF2C3FC78CDFA4538AD10028CE1FC68B92. Manifest SHA-256 BC916A68CE497BED14553172244CC762FABF3DDCA72598D2648A6F22C699EDDD.
+- This is same-host package and synthetic read-only MCP-check evidence. No positive protected DPAPI claim probe or real WorkBuddy/Codex task call was performed; those, code signing and clean-machine acceptance remain NOT VERIFIED.
+
 ### Current-source Electron Setup and Portable with desktop task-claim assertion — candidate 704fe25 — 2026-12-22
 
 Unsigned x64 Electron 45.6.1 Setup and single-file Portable artifacts were built from candidate 704fe25 into D:/ThreadPack-Windows-Candidate-20261222/electron-704fe25-claim-ui. The packaged app.asar inspection confirms the new assertion is present in the renderer, preload, IPC security, main-process bridge and auth-probe helper.
