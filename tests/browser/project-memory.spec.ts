@@ -2640,9 +2640,14 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   const before = await readProjectMemorySnapshot(page, projectId!);
 
   await page.evaluate(() => {
-    const target = window as Window & { __confirmationSignStarted?: boolean; __releaseConfirmationSign?: () => void };
+    const target = window as Window & {
+      __confirmationSignStarted?: boolean;
+      __releaseConfirmationSign?: () => void;
+      __restoreConfirmationSign?: () => void;
+    };
     const subtle = crypto.subtle;
     const originalSign = subtle.sign.bind(subtle);
+    target.__restoreConfirmationSign = () => { subtle.sign = originalSign; };
     subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
       target.__confirmationSignStarted = true;
       target.__releaseConfirmationSign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
@@ -2658,6 +2663,7 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(persistedDeadline).toBeDefined();
   expect(await page.evaluate(() => Date.now())).toBeGreaterThan(persistedDeadline!);
   await page.evaluate(() => (window as Window & { __releaseConfirmationSign?: () => void }).__releaseConfirmationSign?.());
+  await page.evaluate(() => (window as Window & { __restoreConfirmationSign?: () => void }).__restoreConfirmationSign?.());
   const after = await readProjectMemorySnapshot(page, projectId!);
   const fact = after.facts.find(item => item.statement === statement) as
     { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
@@ -2671,7 +2677,6 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Local project library', exact: true })).toHaveCount(0);
-  await page.reload();
   const reopened = await openProjectMemory(page);
   await expect(reopened.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
   const afterLifecycleRead = await readProjectMemorySnapshot(page, projectId!);
