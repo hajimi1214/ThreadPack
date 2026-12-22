@@ -270,6 +270,10 @@ CI runs tests and builds on Linux and Windows, with browser tests on Linux. The 
 
 For parser reports, provide a minimal synthetic fixture, the source tool/version, and the expected result. Do not attach real conversation archives or credentials. Contribution requirements are in [CONTRIBUTING.md](CONTRIBUTING.md); selection evidence and scope decisions are in [docs/RESEARCH.md](docs/RESEARCH.md).
 
+### MCP task continuation
+
+`threadpack_project_task_context` is a read-only MCP continuation tool for one unfinished confirmed task. It returns the current snapshot version, a bounded exact saved-message quote anchor, evidence trust summaries and current claim state. It never returns a full session or local file path, and clients must still claim a task before submitting a result. All task text and message anchors remain untrusted project data.
+
 ## License
 
 [MIT](LICENSE). ThreadPack is an independent project and is not affiliated with or endorsed by OpenAI or Anthropic.

@@ -283,3 +283,10 @@ The same bounded comparison reason is now available directly on heuristic simila
 
 - The focused Chromium heuristic-comparison regression passes **1/1**, covering visible reason entry, unverified mirrored persistence and status display. The current Web build and TypeScript check pass.
 - Real-world semantic equivalence, factual truth, external client identity and cross-client continuation remain outside this local workflow; Stage 2 remains **CONDITIONAL PASS**.
+
+### Read-only task continuation packet — 2026-12-21
+
+The MCP read surface now exposes `threadpack_project_task_context` for one unfinished confirmed task. It returns a bounded saved conversation anchor when the task has one, the current snapshot/projection identifiers, evidence binding status, and the current temporary claim. The packet is explicitly read-only: task text, saved messages and client labels remain untrusted data, and a client still needs an active claim before submitting a result. It never asserts external client identity.
+
+- The focused canonical MCP projection regression passes **1/1**, covering tool discovery, task selection, an exact saved-message quote anchor, unverified evidence status, an active claim from the shared backup, untrusted boundary text and claim-required metadata. The authenticated task-lease fixture was extended to exercise a continuation packet under a client-held claim, but the current Windows test root fails closed at the existing ancestor ACL policy gate before registry setup; that authenticated run is **NOT VERIFIED**. A mistakenly broad test invocation also reported 16 unrelated/environment failures (including the same ACL gate and the known UTC DST expectation); no broad-suite pass is claimed.
+- TypeScript check passes. This is a local MCP continuation surface, not proof of WorkBuddy/Codex configuration consumption, external identity, model tool calls or real cross-client continuation; Stage 2 remains **CONDITIONAL PASS** and the ten-stage goal remains incomplete.
