@@ -2617,6 +2617,57 @@ test('an aborted confirmation transaction leaves its candidate in review without
   expect(after.events).toEqual(before.events);
 });
 
+test('a confirmation whose signature finishes after expiry aborts its trust event atomically', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+
+  const statement = 'A confirmation that expires while signing must not be committed.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Confirmation deadline race');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-12-23');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const candidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(candidate).toBeVisible();
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await page.evaluate(() => {
+    const target = window as Window & { __confirmationSignStarted?: boolean; __releaseConfirmationSign?: () => void };
+    const subtle = crypto.subtle;
+    const originalSign = subtle.sign.bind(subtle);
+    subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
+      target.__confirmationSignStarted = true;
+      target.__releaseConfirmationSign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
+    })) as SubtleCrypto['sign'];
+  });
+  await candidate.locator('.memory-fact-actions').getByRole('button', { name: 'Confirm', exact: true }).click();
+  const confirmation = candidate.locator('.memory-fact-confirmation');
+  await confirmation.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __confirmationSignStarted?: boolean }).__confirmationSignStarted))
+    .toBe(true);
+  await page.clock.setFixedTime(new Date('2026-12-24T00:00:00.000Z'));
+  await page.evaluate(() => (window as Window & { __releaseConfirmationSign?: () => void }).__releaseConfirmationSign?.());
+  await expect(dialog.getByRole('alert')).toContainText('expired before its confirmation could be committed');
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const fact = after.facts.find(item => item.statement === statement) as
+    { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
+  expect(fact?.status).toBe('needs-review');
+  expect(fact?.confirmationTrust).not.toBe('authenticated');
+  expect(fact?.confirmationEventId).toBeUndefined();
+  expect(after.trustSequence).toBe(before.trustSequence);
+  expect(after.trustHead).toBe(before.trustHead);
+  expect(after.events).toEqual(before.events);
+});
+
 test('an aborted rejection transaction leaves the candidate and trust chain unchanged', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
