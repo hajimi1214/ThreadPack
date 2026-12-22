@@ -454,3 +454,11 @@ The exact current 1.7.1 NSIS Setup above was tested over a separately built synt
 - The version-to-version smoke installs 1.7.0, creates a project, installs 1.7.1 over the same directory, verifies the same project ID restores, confirms the upgraded packaged desktop MCP setup is available, uninstalls the app, and verifies the user-data sentinel remains byte-identical. The exact run passes on this host.
 - The upgrade smoke now reads the installed executable's Windows FileVersion before and after setup and refuses version-to-version evidence unless the initial and upgraded file versions differ and the upgraded version equals the current package version. The repeated exact run reports 1.7.0 -> 1.7.1; its focused packaging contract passes 1/1.
 - This validates NSIS upgrade mechanics against a synthetic compatible prior build, not a clean-machine migration from an actual historic release or real client connection. Signing, real WorkBuddy/Codex identity and external task claims remain NOT VERIFIED.
+
+### Current-source Electron Setup and Portable with expiry-race fix — candidate 4064a18 — 2026-12-22
+
+Unsigned x64 Electron 45.6.1 Setup and single-file Portable were freshly rebuilt from candidate 4064a18 into D:/ThreadPack-Windows-Candidate-20261222/electron-4064a18-lifecycle. The exact packaged app.asar has SHA-256 38938A82C9E8061380CC56A2CFDC5B72B0D723CFEF5ABBC8C977D45714CA7BDD; its compiled Web entry contains the expiry-confirmation abort path.
+
+- Setup: 125,862,577 bytes; SHA-256 3BDA5E69520F2FA38A36663E0C0CE83180D73188651130871E01CC5794878F91. Exact isolated install/launch, project create and same-ID restart restoration, packaged read-only MCP initialize/tools/context/task read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,434,330 bytes; SHA-256 3697A27ED25DA5546F63351E531C213CC3CFC82F01E24B62A968B27F04698DED. Exact UI/project restart smoke passes with the expected no-packaged-MCP boundary.
+- These are unsigned same-host artifact smokes. The Stage 2 signature-delay expiration regression is synthetic Chromium evidence; no external client consumed the confirmed project or exercised a real account. Clean-machine/signing and real WorkBuddy/Codex acceptance remain NOT VERIFIED.
