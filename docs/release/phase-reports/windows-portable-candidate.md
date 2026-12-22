@@ -416,3 +416,10 @@ The Web/CLI portable packager now accepts only the pinned Windows x64 Node.js v2
 - A one-byte-tampered 91,426,304-byte runtime (SHA-256 prefix 53C5F168F9D949CC) is rejected with exit code 1 before execution and produces neither output directory nor ZIP.
 - A fresh package from the pinned runtime reports CLI version 1.7.1; all 18 manifest payloads and 19 checksum rows verify. Its ZIP has 20 entries, 34,727,028 bytes, and SHA-256 1705926876E5955795BECFAED78E3013E022A23E6DE7188E1D53BEE4A0F55C26; extracted ZIP payloads match the package directory. Manifest SHA-256 is 98F0ADD7C255E265E439F5788022C224693E89310A5477FD41A9AADB4595F48E.
 - This is local same-host Web/CLI package integrity evidence only, not browser UI/project restart or external WorkBuddy/Codex acceptance. Authenticode, clean-machine install, hosted ACL runtime and real-client identity/continuation remain NOT VERIFIED.
+
+### Current-source Web/CLI Portable with task-lease continuation metadata — candidate 2091a71 — 2026-12-22
+
+Web and CLI were rebuilt from candidate 2091a71 and packaged with the pinned Node.js v24.14.1 win-x64 runtime into D:/ThreadPack-Windows-Candidate-20261222/webcli-2091a71-task-claim. The packaged CLI reports version 1.7.1. Its read-only MCP check against a disposable synthetic empty-project manifest returns ready and lists threadpack_project_task_context; the fixture backup SHA-256 is unchanged by the check.
+
+- The portable manifest records the pinned runtime SHA-256 58E74BF02FC5BBACC41DCB8BEF089961CD5BDDD37830B87784E4FC624D145D1F. All 18 payload entries match. The 20-entry ZIP is 34,727,076 bytes; SHA-256 5C15DE191E2E061EFEF45858A04B04BE37CE5E82DED059940AEFEEF284B5C5CD. Manifest SHA-256: E463A8C200769D8C443016899F4276B9D91C7C1CE89169B4262419E849DD4C3E.
+- This verifies packaged CLI startup, no-write MCP diagnosis and archive integrity on the current Windows host only. It does not open the Web UI, restore a real project, or verify WorkBuddy/Codex client identity, configuration consumption, claims or tool calls. Signing and clean-machine acceptance remain NOT VERIFIED.
