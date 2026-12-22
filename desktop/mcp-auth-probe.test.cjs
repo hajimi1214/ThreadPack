@@ -60,6 +60,7 @@ function receiptFor(options) {
     sourceChanged: true,
     expectedConfirmedFactId: options.expectedConfirmedFactId,
     expectedConfirmed: true,
+    expectedTaskAvailable: null,
     localClientPrincipalAuthenticated: true,
     externalClientIdentityVerified: false,
   };

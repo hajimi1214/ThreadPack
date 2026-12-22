@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -6,7 +7,27 @@ import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { test } from 'node:test';
 import { issueMcpClient } from '../cli/mcp-client-registry';
-import { isMcpProbeRegistryAclFailure } from '../cli/mcp-client-probe';
+import { hasExpectedTaskContinuation, isMcpProbeRegistryAclFailure } from '../cli/mcp-client-probe';
+
+test('MCP probe accepts only an unfinished confirmed task with explicit claim boundaries', () => {
+  const packet = { structuredContent: {
+    sourceVersion: 'a'.repeat(64),
+    task: { id: 'task-1', category: 'task', status: 'confirmed' },
+    continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
+  } };
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), true);
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'b'.repeat(64)), false);
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-2', 'a'.repeat(64)), false);
+  assert.equal(hasExpectedTaskContinuation({ structuredContent: {
+    sourceVersion: packet.structuredContent.sourceVersion,
+    task: { id: 'task-1', category: 'task', status: 'needs-review' }, continuation: packet.structuredContent.continuation,
+  } }, 'task-1', 'a'.repeat(64)), false);
+  assert.equal(hasExpectedTaskContinuation({ structuredContent: {
+    sourceVersion: packet.structuredContent.sourceVersion,
+    task: packet.structuredContent.task,
+    continuation: { ...packet.structuredContent.continuation, claimRequiredForResult: false },
+  } }, 'task-1', 'a'.repeat(64)), false);
+});
 
 test('MCP probe classifies only bounded registry ACL failures without exposing details', () => {
   assert.equal(isMcpProbeRegistryAclFailure('The MCP client registry ancestor directory is too broad or unstable (ancestorWriteRules=2).'), true);
@@ -112,11 +133,14 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       stdio: 'pipe', windowsHide: true, env: { ...process.env, THREADPACK_PROBE_ROOT: folder },
     });
     assert.equal(securedRoot.length, 0);
+    const task = { id: 'probe-task', category: 'task', topic: 'Probe continuation',
+      statement: 'Resume the locally shared task.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+      evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
     const backup = `${JSON.stringify({
       type: 'threadpack_project', version: 2, projectId, createdAt: 1,
       project: { name: 'Probe project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
-      sessionCount: 0, revisionCount: 0, factCount: 0,
-    })}\n`;
+      sessionCount: 0, revisionCount: 0, factCount: 1,
+    })}\n${JSON.stringify({ type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(task), 'utf8').digest('hex'), data: task })}\n`;
     await writeFile(backupPath, backup, 'utf8');
     let issued: Awaited<ReturnType<typeof issueMcpClient>>;
     try {
@@ -145,7 +169,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       '--launcher', launcherPath, '--credential', credentialPath, '--registry', registryPath, '--backup', backupPath,
       '--project-id', projectId, '--id', clientId, '--client-token-env', tokenEnvironment, '--timeout-ms', '15000',
       ...extraArguments], { encoding: 'utf8', windowsHide: true, timeout: 20_000 });
-    const writerProbe = runProbeCli(['--allow-candidate-updates', '--allow-task-coordination']);
+    const writerProbe = runProbeCli(['--allow-candidate-updates', '--allow-task-coordination', '--expected-task-id', 'probe-task']);
     assert.equal(writerProbe.status, 0, writerProbe.stderr);
     const receipt = JSON.parse(writerProbe.stdout) as {
       status: string;
@@ -155,6 +179,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       sourceVersion: string;
       localClientPrincipalAuthenticated: boolean;
       externalClientIdentityVerified: boolean;
+      expectedTaskAvailable: boolean | null;
     };
     assert.equal(receipt.status, 'ready');
     assert.equal(receipt.transport, 'stdio');
@@ -163,6 +188,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     assert.match(receipt.sourceVersion, /^[a-f0-9]{64}$/);
     assert.equal(receipt.localClientPrincipalAuthenticated, true);
     assert.equal(receipt.externalClientIdentityVerified, false);
+    assert.equal(receipt.expectedTaskAvailable, true);
     assert.ok(!writerProbe.stdout.includes(issued.token));
     assert.ok(!writerProbe.stderr.includes(issued.token));
     const readOnlyProbe = runProbeCli();

@@ -24,6 +24,7 @@ const RECEIPT_KEYS = [
   'candidateUpdates',
   'expectedConfirmed',
   'expectedConfirmedFactId',
+  'expectedTaskAvailable',
   'externalClientIdentityVerified',
   'localClientPrincipalAuthenticated',
   'previousSourceVersion',
@@ -170,6 +171,7 @@ function validateReceipt(output, options) {
       ? null : receipt.sourceVersion !== options.previousSourceVersion)
     || receipt.expectedConfirmedFactId !== (options.expectedConfirmedFactId ?? null)
     || receipt.expectedConfirmed !== (options.expectedConfirmedFactId === undefined ? null : true)
+    || receipt.expectedTaskAvailable !== null
     || receipt.localClientPrincipalAuthenticated !== true || receipt.externalClientIdentityVerified !== false) {
     throw probeError();
   }

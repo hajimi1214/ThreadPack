@@ -21,6 +21,7 @@ export interface McpClientProbeOptions {
   previousSourceVersion?: string;
   requireSourceChange: boolean;
   expectedConfirmedFactId?: string;
+  expectedTaskId?: string;
   timeoutMs: number;
 }
 
@@ -35,6 +36,7 @@ export interface McpClientProbeReceipt {
   sourceChanged: boolean | null;
   expectedConfirmedFactId: string | null;
   expectedConfirmed: boolean | null;
+  expectedTaskAvailable: boolean | null;
   localClientPrincipalAuthenticated: true;
   externalClientIdentityVerified: false;
 }
@@ -56,6 +58,8 @@ function validateOptions(options: McpClientProbeOptions): void {
   if (!TOKEN_ENVIRONMENT.test(options.clientTokenEnvironment)) fail('TP-MCP-PROBE-ARGUMENTS', 'The token environment is invalid.');
   if (options.previousSourceVersion !== undefined && !VERSION.test(options.previousSourceVersion)) fail('TP-MCP-PROBE-ARGUMENTS', 'The previous source version is invalid.');
   if (options.expectedConfirmedFactId !== undefined && (options.expectedConfirmedFactId.length < 1 || options.expectedConfirmedFactId.length > 200)) fail('TP-MCP-PROBE-ARGUMENTS', 'The expected fact ID is invalid.');
+  if (options.expectedTaskId !== undefined && (options.expectedTaskId.length < 1 || options.expectedTaskId.length > 200
+    || /[\u0000-\u001f\u007f]/.test(options.expectedTaskId))) fail('TP-MCP-PROBE-ARGUMENTS', 'The expected task ID is invalid.');
   if (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 5_000 || options.timeoutMs > 60_000) fail('TP-MCP-PROBE-ARGUMENTS', 'The timeout must be between 5000 and 60000 milliseconds.');
 }
 
@@ -110,6 +114,15 @@ function writeRequest(child: ReturnType<typeof spawn>, request: Record<string, u
 function factsContainConfirmed(value: unknown, factId: string): boolean {
   if (!isRecord(value) || !Array.isArray(value.facts)) return false;
   return value.facts.some(fact => isRecord(fact) && fact.id === factId && fact.status === 'confirmed');
+}
+
+export function hasExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string): boolean {
+  if (!isRecord(value) || !isRecord(value.structuredContent)) return false;
+  const packet = value.structuredContent;
+  return packet.sourceVersion === sourceVersion && isRecord(packet.task) && packet.task.id === taskId && packet.task.category === 'task'
+    && packet.task.status === 'confirmed' && isRecord(packet.continuation)
+    && packet.continuation.readOnly === true && packet.continuation.claimRequiredForResult === true
+    && packet.continuation.externalClientIdentityVerified === false;
 }
 
 function readToolNames(value: unknown): Set<string> {
@@ -167,6 +180,9 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     writeRequest(child, { jsonrpc: '2.0', method: 'notifications/initialized' });
     writeRequest(child, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const toolNames = readToolNames(await readResponse(iterator, 2, options.timeoutMs, failIfRegistryAclRejected));
+    if (options.expectedTaskId && !toolNames.has('threadpack_project_task_context')) {
+      fail('TP-MCP-PROBE-CONTINUATION', 'The MCP client did not expose the task continuation read tool.');
+    }
     const candidateUpdates = toolNames.has('threadpack_project_submit_update');
     const taskCoordination = toolNames.has('threadpack_project_claim_task');
     if (candidateUpdates !== (options.allowCandidateUpdates ?? false) || taskCoordination !== (options.allowTaskCoordination ?? false)) {
@@ -186,6 +202,15 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     if (options.requireSourceChange && (sourceChanged !== true)) fail('TP-MCP-PROBE-CONTINUATION', 'The shared project snapshot did not advance.');
     const expectedConfirmed = options.expectedConfirmedFactId ? factsContainConfirmed(structured, options.expectedConfirmedFactId) : null;
     if (options.expectedConfirmedFactId && expectedConfirmed !== true) fail('TP-MCP-PROBE-CONTINUATION', 'The expected project fact is not confirmed in the shared snapshot.');
+    let expectedTaskAvailable: boolean | null = null;
+    if (options.expectedTaskId) {
+      writeRequest(child, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: {
+        name: 'threadpack_project_task_context', arguments: { taskId: options.expectedTaskId },
+      } });
+      const taskResult = await readResponse(iterator, 4, options.timeoutMs, failIfRegistryAclRejected);
+      expectedTaskAvailable = hasExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion);
+      if (!expectedTaskAvailable) fail('TP-MCP-PROBE-CONTINUATION', 'The expected unfinished project task is unavailable for continuation.');
+    }
     child.stdin.end();
     await new Promise<void>((resolveClose, rejectClose) => {
       const timer = setTimeout(() => { closeTimer = timer; rejectClose(new ProbeError('TP-MCP-PROBE-PROTOCOL', 'The MCP launcher did not close after the read-only probe.')); }, options.timeoutMs);
@@ -193,6 +218,7 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     });
     return { status: 'ready', transport: 'stdio', projectId: options.projectId, candidateUpdates, taskCoordination, sourceVersion: snapshot.sourceVersion,
       previousSourceVersion: previous, sourceChanged, expectedConfirmedFactId: options.expectedConfirmedFactId ?? null, expectedConfirmed,
+      expectedTaskAvailable,
       localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false };
   } catch (cause) {
     if (cause instanceof ProbeError) throw cause;
