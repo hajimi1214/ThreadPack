@@ -10,6 +10,10 @@ export function effectiveMemoryStatus(status: MemoryStatus, expiresAt: number | 
   return !isTerminalMemoryStatus(status) && expiresAt !== undefined && expiresAt <= now ? 'expired' : status;
 }
 
+export function memoryFactExpiresAtCommit(expiresAt: number | undefined, committedAt: number): boolean {
+  return expiresAt !== undefined && expiresAt <= committedAt;
+}
+
 export function currentProjectMemorySimilarityDecision(
   fact: Pick<ProjectMemoryFact, 'id' | 'revision' | 'category' | 'taskState' | 'similarityDecisions'>,
   other: Pick<ProjectMemoryFact, 'id' | 'revision' | 'category' | 'taskState' | 'similarityDecisions'>,

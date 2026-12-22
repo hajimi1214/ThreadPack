@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, effectiveMemoryStatus, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
+import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, effectiveMemoryStatus, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus, memoryFactExpiresAtCommit, normalizeMemoryClaimText, sameMemoryClaimText } from '../src/projects/memory-lifecycle';
 
 test('terminal memory statuses cannot re-enter the active lifecycle', () => {
   for (const terminal of ['rejected', 'superseded', 'expired', 'revoked'] as const) {
@@ -25,6 +25,14 @@ test('expiry projection preserves explicit terminal history and expires active r
   assert.equal(effectiveMemoryStatus('needs-review', now, now), 'expired');
   assert.equal(effectiveMemoryStatus('rejected', now - 1, now), 'rejected');
   assert.equal(effectiveMemoryStatus('expired', undefined, now), 'expired');
+});
+
+test('confirmation commit rejects an expiry at or before its atomic commit time', () => {
+  const deadline = 1_800_000_000_000;
+  assert.equal(memoryFactExpiresAtCommit(deadline, deadline - 1), false);
+  assert.equal(memoryFactExpiresAtCommit(deadline, deadline), true);
+  assert.equal(memoryFactExpiresAtCommit(deadline, deadline + 1), true);
+  assert.equal(memoryFactExpiresAtCommit(undefined, deadline), false);
 });
 
 test('upcoming expiry reminders use local calendar days and omit terminal or already-expired facts', () => {

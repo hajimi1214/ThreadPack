@@ -290,3 +290,10 @@ The MCP read surface now exposes `threadpack_project_task_context` for one unfin
 
 - The focused canonical MCP projection regression passes **1/1**, covering tool discovery, task selection, an exact saved-message quote anchor, unverified evidence status, an active claim from the shared backup, untrusted boundary text and claim-required metadata. The authenticated task-lease fixture was extended to exercise a continuation packet under a client-held claim, but the current Windows test root fails closed at the existing ancestor ACL policy gate before registry setup; that authenticated run is **NOT VERIFIED**. A mistakenly broad test invocation also reported 16 unrelated/environment failures (including the same ACL gate and the known UTC DST expectation); no broad-suite pass is claimed.
 - TypeScript check passes. This is a local MCP continuation surface, not proof of WorkBuddy/Codex configuration consumption, external identity, model tool calls or real cross-client continuation; Stage 2 remains **CONDITIONAL PASS** and the ten-stage goal remains incomplete.
+
+### Reject confirmation that crosses a fact expiry deadline — 2026-12-22
+
+The signed confirmation transaction now checks the fact's expiration against the transaction's final commit timestamp, after signing and immediately before writing the confirmation event and fact mutation. If the deadline was crossed while confirmation was being prepared, throwing inside the transaction aborts the trust event and fact write together rather than confirming already-expired memory. The next lifecycle read remains responsible for persisting the signed expiration transition.
+
+- The exact boundary regression passes **1/1**: before deadline is allowed, deadline equality and after-deadline are rejected, and an absent deadline is allowed. TypeScript passes.
+- This validates the pure commit-time boundary and type integration; a crypto-delay browser fault-injection case and broader Stage 2 acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.

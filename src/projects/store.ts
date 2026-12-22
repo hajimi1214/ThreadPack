@@ -8,7 +8,7 @@ import {
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
-import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, isTerminalMemoryStatus, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
+import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, isTerminalMemoryStatus, memoryFactExpiresAtCommit, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -2362,6 +2362,9 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
       apply(current, event, changedAt) {
         if (current.status !== fact.status || current.conflictsWith.length || current.supersedes !== fact.supersedes) {
           throw new Error('The project fact changed or entered conflict review before confirmation.');
+        }
+        if (memoryFactExpiresAtCommit(current.expiresAt, changedAt)) {
+          throw new Error('This fact expired before its confirmation could be committed. Reopen the project to record its expiration, then reconsider it as a new review item.');
         }
         if (transitionToConfirmed) {
           current.status = 'confirmed';
