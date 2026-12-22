@@ -24,6 +24,7 @@ async function createFixture(includeWriteTool = false) {
   const tools = [
     { name: 'threadpack_project_context' },
     { name: 'threadpack_project_tasks' },
+    { name: 'threadpack_project_task_context' },
     ...(includeWriteTool ? [{ name: 'threadpack_project_submit_update' }] : []),
   ];
   const script = [

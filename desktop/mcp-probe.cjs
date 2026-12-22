@@ -59,7 +59,8 @@ function onlyReadTools(value) {
     if (!tool || typeof tool.name !== 'string' || names.has(tool.name)) return false;
     names.add(tool.name);
   }
-  return names.size === 2 && names.has('threadpack_project_context') && names.has('threadpack_project_tasks');
+  return names.size === 3 && names.has('threadpack_project_context') && names.has('threadpack_project_tasks')
+    && names.has('threadpack_project_task_context');
 }
 
 function waitForSuccessfulClose(child, deadline) {
