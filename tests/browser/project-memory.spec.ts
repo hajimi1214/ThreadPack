@@ -2664,15 +2664,18 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(await page.evaluate(() => Date.now())).toBeGreaterThan(persistedDeadline!);
   await page.evaluate(() => (window as Window & { __releaseConfirmationSign?: () => void }).__releaseConfirmationSign?.());
   await page.evaluate(() => (window as Window & { __restoreConfirmationSign?: () => void }).__restoreConfirmationSign?.());
+  const expired = dialog.locator('.memory-fact.expired').filter({ hasText: statement });
+  await expect(expired).toBeVisible({ timeout: 30_000 });
   const after = await readProjectMemorySnapshot(page, projectId!);
   const fact = after.facts.find(item => item.statement === statement) as
     { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
-  expect(fact?.status).toBe('needs-review');
+  expect(fact?.status).toBe('expired');
   expect(fact?.confirmationTrust).not.toBe('authenticated');
   expect(fact?.confirmationEventId).toBeUndefined();
-  expect(after.trustSequence).toBe(before.trustSequence);
-  expect(after.trustHead).toBe(before.trustHead);
-  expect(after.events).toEqual(before.events);
+  expect(after.trustSequence).toBe(before.trustSequence + 1);
+  expect(after.trustHead).not.toBe(before.trustHead);
+  expect(after.events.slice(0, before.events.length)).toEqual(before.events);
+  expect(after.events.at(-1)?.eventType).toBe('claim.expired');
   expect(after.events.some(event => event.eventType === 'claim.confirmed')).toBe(false);
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -2681,8 +2684,8 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   await expect(reopened.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
   const afterLifecycleRead = await readProjectMemorySnapshot(page, projectId!);
   expect(afterLifecycleRead.facts.find(item => item.statement === statement)?.status).toBe('expired');
-  expect(afterLifecycleRead.trustSequence).toBe(before.trustSequence + 1);
-  expect(afterLifecycleRead.events.slice(0, before.events.length)).toEqual(before.events);
+  expect(afterLifecycleRead.trustSequence).toBe(after.trustSequence);
+  expect(afterLifecycleRead.events).toEqual(after.events);
   expect(afterLifecycleRead.events.at(-1)?.eventType).toBe('claim.expired');
 });
 

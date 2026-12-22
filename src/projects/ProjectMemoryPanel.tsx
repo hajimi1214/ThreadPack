@@ -668,7 +668,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       notify(status === 'confirmed' ? t.memoryFactConfirmed : status === 'rejected' ? t.memoryFactRejected
         : status === 'revoked' ? t.memoryStatusRevoked : t.memoryFactNeedsReview);
       return true;
-    } catch (value) { setError(value instanceof Error ? value.message : t.memorySaveFailed); return false; }
+    } catch (value) {
+      const message = value instanceof Error ? value.message : '';
+      if (message.startsWith('This fact expired before its confirmation could be committed.')) {
+        setGenerated(null);
+        await refreshMemory();
+        await onChanged();
+      }
+      setError(message || t.memorySaveFailed);
+      return false;
+    }
     finally { setWorking(''); }
   }
 
