@@ -2668,6 +2668,15 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(after.trustHead).toBe(before.trustHead);
   expect(after.events).toEqual(before.events);
   expect(after.events.some(event => event.eventType === 'claim.confirmed')).toBe(false);
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await openProjectMemory(page);
+  const afterLifecycleRead = await readProjectMemorySnapshot(page, projectId!);
+  expect(afterLifecycleRead.facts.find(item => item.statement === statement)?.status).toBe('expired');
+  expect(afterLifecycleRead.trustSequence).toBe(before.trustSequence + 1);
+  expect(afterLifecycleRead.events.slice(0, before.events.length)).toEqual(before.events);
+  expect(afterLifecycleRead.events.at(-1)?.eventType).toBe('claim.expired');
 });
 
 test('an aborted rejection transaction leaves the candidate and trust chain unchanged', async ({ page }) => {
