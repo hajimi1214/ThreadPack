@@ -430,3 +430,11 @@ The Web/CLI build was refreshed from candidate 2925791 into D:/ThreadPack-Window
 
 - All 18 manifest payloads match and all 20 ZIP entries match the directory. ZIP: 34,727,528 bytes; SHA-256 346F53EE26EF7EE7172C3FEB078F33004CA91A346D0BFE4230791DB2BD3C4DB3. Manifest SHA-256: 081711677C1526B6839CB01556FF4E2302D55575627A86D3D14819E7B7080CFD.
 - This is same-host package/CLI verification only. The claim-ownership requirement was tested at the pure probe contract level; a protected Windows authenticated end-to-end claim fixture remains blocked by local ancestor ACL policy. External WorkBuddy/Codex identity, config consumption and tool use, Web UI/project restart, signing and clean-machine acceptance remain NOT VERIFIED.
+
+### Current-source Electron Setup and Portable with desktop task-claim assertion — candidate 704fe25 — 2026-12-22
+
+Unsigned x64 Electron 45.6.1 Setup and single-file Portable artifacts were built from candidate 704fe25 into D:/ThreadPack-Windows-Candidate-20261222/electron-704fe25-claim-ui. The packaged app.asar inspection confirms the new assertion is present in the renderer, preload, IPC security, main-process bridge and auth-probe helper.
+
+- NSIS Setup: 125,862,178 bytes; SHA-256 009CF504E51E68676A61AD7706B88A379694BE055EA5650D86C1C0C441B3AC23. The exact installer passes isolated D-drive install, packaged UI launch, project creation and restart restoration, packaged read-only MCP initialize/tools/context/task read, silent uninstall, and byte-preserved user-data sentinel.
+- Single-file Portable: 113,442,759 bytes; SHA-256 3FB8C5DA889E1E4C742B32960AB30BDF2DE1272AA2384B71C7C4D7990E757876. The exact executable passes packaged UI and project persistence/restart smoke with the expected no-packaged-MCP boundary.
+- These are same-host package checks. The focused synthetic Chromium test verifies the new checkbox and forwarded assertion flag, but the protected authenticated claim probe still has no local positive end-to-end result because D-drive ancestor ACL policy rejects its fixture. The option is not exercised against a real WorkBuddy/Codex task; signing and clean-machine acceptance remain NOT VERIFIED.
