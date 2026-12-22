@@ -6,6 +6,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const metadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const pinnedNodeVersion = 'v24.14.1';
+const pinnedNodeSha256 = '58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f';
 
 function usage() {
   console.log('Usage: node scripts/package-portable.mjs --out <directory> --node <node.exe> [--zip <archive.zip>] [--force]');
@@ -138,11 +140,11 @@ if (archive && (sameOrWithin(output, archive) || sameOrWithin(archive, output)))
   throw new Error('The portable ZIP must be separate from the portable directory.');
 }
 if (!statSync(runtime, { throwIfNoEntry: false })?.isFile()) throw new Error('The portable runtime path must be a regular file.');
+if (process.arch !== 'x64') throw new Error('Windows portable packaging requires an x64 Node.js host.');
+const runtimeSha256 = createHash('sha256').update(readFileSync(runtime)).digest('hex');
+if (runtimeSha256 !== pinnedNodeSha256) throw new Error('Portable Node.js runtime does not match the pinned v24.14.1 win-x64 SHA-256.');
 const runtimeVersion = execFileSync(runtime, ['--version'], { encoding: 'utf8', timeout: 10_000, windowsHide: true }).trim();
-const versionParts = runtimeVersion.match(/^v(\d+)\.(\d+)\.(\d+)/);
-if (!versionParts || Number(versionParts[1]) < 20 || Number(versionParts[1]) === 20 && Number(versionParts[2]) < 19) {
-  throw new Error('Portable Node.js runtime must satisfy the package requirement >=20.19.0.');
-}
+if (runtimeVersion !== pinnedNodeVersion) throw new Error('Portable Node.js runtime must report the pinned version ' + pinnedNodeVersion + '.');
 
 const files = [
   ['ThreadPack-' + metadata.version + '.html', join(root, 'dist', 'index.html')],
@@ -191,6 +193,8 @@ try {
     version: metadata.version,
     runtimeIncluded: true,
     runtimeFile: 'node.exe',
+    runtimeVersion: pinnedNodeVersion,
+    runtimeSha256,
     appLauncher: 'Launch-ThreadPack-Desktop.cmd',
     browserLauncher: 'ThreadPack-Open.cmd',
     cliLauncher: 'threadpack.cmd',

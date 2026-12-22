@@ -18,6 +18,7 @@ const desktopLauncherPath = join(process.cwd(), 'scripts', 'windows', 'Launch-Th
 const packagedSmokePath = join(process.cwd(), 'desktop', 'smoke-installed.cjs');
 const portableBundleScriptPath = join(process.cwd(), 'scripts', 'prepare-portable-bundle.cjs');
 const portableBundleArchiveScriptPath = join(process.cwd(), 'scripts', 'archive-portable-bundle.cjs');
+const webCliPortableScriptPath = join(process.cwd(), 'scripts', 'package-portable.mjs');
 const portableBundleTestRoot = resolve(process.env.THREADPACK_PORTABLE_BUNDLE_TEST_ROOT ?? tmpdir());
 const portableBundleFixtures: string[] = [];
 
@@ -55,6 +56,18 @@ function runPortableBundleArchive(root: string, bundle = 'release/windows-instal
 function sha256(bytes: Uint8Array) {
   return createHash('sha256').update(bytes).digest('hex');
 }
+
+test('Web/CLI portable packaging pins the Windows x64 Node runtime before executing it', async () => {
+  const script = await readFile(webCliPortableScriptPath, 'utf8');
+  assert.match(script, /const pinnedNodeVersion = 'v24.14.1'/);
+  assert.match(script, /const pinnedNodeSha256 = '58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f'/);
+  assert.match(script, /process.arch !== 'x64'/);
+  const checksumPosition = script.indexOf("createHash('sha256').update(readFileSync(runtime)).digest('hex')");
+  const executePosition = script.indexOf("execFileSync(runtime, ['--version']");
+  assert.ok(checksumPosition >= 0 && executePosition > checksumPosition, 'Runtime bytes must be pinned before executing node.exe.');
+  assert.match(script, /runtimeVersion: pinnedNodeVersion/);
+  assert.match(script, /runtimeSha256,/);
+});
 
 async function listFiles(directory: string, prefix = ''): Promise<string[]> {
   const files: string[] = [];
