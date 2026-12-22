@@ -298,3 +298,10 @@ The signed confirmation transaction now checks the fact's expiration against the
 - The exact boundary regression passes **1/1**: before deadline is allowed, deadline equality and after-deadline are rejected, and an absent deadline is allowed. TypeScript passes.
 - A focused Chromium fault-injection regression passes **1/1**: WebCrypto confirmation signing is held open until after the fact's deadline, then released; the operation is rejected, the candidate remains needs-review, and the trust sequence/head/event list are unchanged. Closing and reopening only the project-library dialog then persists exactly one signed claim.expired event and shows the fact as expired; no claim.confirmed event is present. The test restores the native WebCrypto sign function after releasing the held confirmation so the subsequent expiration signer is not intercepted, and waits for the project list's due-fact signing to finish before asserting. The precise boundary unit test passes **1/1**, and TypeScript passes.
 - Full Stage 2 acceptance, broader lifecycle suites/browsers and real external-client continuation remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Make local-calendar expiry tests portable across host timezones — 2026-12-22
+
+The DST reminder regression no longer hard-codes North American 23/25-hour transition lengths, which made it fail on UTC hosts despite correct local-calendar behavior. It now validates the host's constructed local day boundary (23, 24 or 25 hours) and retains inclusive-last-millisecond / exclusive-next-day boundary checks.
+
+- The complete memory-lifecycle unit file passes **14/14** on this Windows host; TypeScript passes. This is test portability evidence and does not claim browser DST verification in every timezone.
+- Broader Stage 2/browser acceptance and real external-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.
