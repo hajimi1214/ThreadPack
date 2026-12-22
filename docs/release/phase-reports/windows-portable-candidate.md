@@ -438,3 +438,11 @@ Unsigned x64 Electron 45.6.1 Setup and single-file Portable artifacts were built
 - NSIS Setup: 125,862,178 bytes; SHA-256 009CF504E51E68676A61AD7706B88A379694BE055EA5650D86C1C0C441B3AC23. The exact installer passes isolated D-drive install, packaged UI launch, project creation and restart restoration, packaged read-only MCP initialize/tools/context/task read, silent uninstall, and byte-preserved user-data sentinel.
 - Single-file Portable: 113,442,759 bytes; SHA-256 3FB8C5DA889E1E4C742B32960AB30BDF2DE1272AA2384B71C7C4D7990E757876. The exact executable passes packaged UI and project persistence/restart smoke with the expected no-packaged-MCP boundary.
 - These are same-host package checks. The focused synthetic Chromium test verifies the new checkbox and forwarded assertion flag, but the protected authenticated claim probe still has no local positive end-to-end result because D-drive ancestor ACL policy rejects its fixture. The option is not exercised against a real WorkBuddy/Codex task; signing and clean-machine acceptance remain NOT VERIFIED.
+
+### Synthetic 1.7.0 to current 1.7.1 Setup upgrade — candidate 704fe25 — 2026-12-22
+
+The exact current 1.7.1 NSIS Setup above was tested over a separately built synthetic 1.7.0 Setup from fixed source commit 2313c447f885950ebb407c03c188edd382d2e540. The legacy source package version and lock metadata were pinned to 1.7.0; its Electron 45.6.1 x64 runtime used the already-installed same-version local distribution. This legacy installer is not a historical release binary.
+
+- Synthetic legacy Setup: 125,835,632 bytes; SHA-256 04F7616C683C7284827E08F8777DB9F9221CAE2DDFCB52DF08B6F562A8CE90E3. Current Setup: 125,862,178 bytes; SHA-256 009CF504E51E68676A61AD7706B88A379694BE055EA5650D86C1C0C441B3AC23.
+- The version-to-version smoke installs 1.7.0, creates a project, installs 1.7.1 over the same directory, verifies the same project ID restores, confirms the upgraded packaged desktop MCP setup is available, uninstalls the app, and verifies the user-data sentinel remains byte-identical. The exact run passes on this host.
+- This validates NSIS upgrade mechanics against a synthetic compatible prior build, not a clean-machine migration from an actual historic release or real client connection. Signing, real WorkBuddy/Codex identity and external task claims remain NOT VERIFIED.
