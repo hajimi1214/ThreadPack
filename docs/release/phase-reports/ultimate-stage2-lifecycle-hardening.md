@@ -293,7 +293,7 @@ The MCP read surface now exposes `threadpack_project_task_context` for one unfin
 
 ### Reject confirmation that crosses a fact expiry deadline — 2026-12-22
 
-The signed confirmation transaction now checks the fact's expiration against the transaction's final commit timestamp, after signing and immediately before writing the confirmation event and fact mutation. If the deadline was crossed while confirmation was being prepared, throwing inside the transaction aborts the trust event and fact write together rather than confirming already-expired memory. The next lifecycle read remains responsible for persisting the signed expiration transition.
+The signed confirmation transaction now checks the fact's expiration against the live clock in the fact-write callback, after signing and after the transaction's preceding trust/anchor reads. If the deadline was crossed while confirmation was being prepared or the transaction was waiting on those reads, throwing inside the transaction aborts the trust event and fact write together rather than confirming already-expired memory. The next lifecycle read remains responsible for persisting the signed expiration transition.
 
 - The exact boundary regression passes **1/1**: before deadline is allowed, deadline equality and after-deadline are rejected, and an absent deadline is allowed. TypeScript passes.
 - This validates the pure commit-time boundary and type integration; a crypto-delay browser fault-injection case and broader Stage 2 acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.

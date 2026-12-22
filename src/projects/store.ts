@@ -2363,7 +2363,7 @@ async function recordFactConfirmation(projectId: string, fact: ProjectMemoryFact
         if (current.status !== fact.status || current.conflictsWith.length || current.supersedes !== fact.supersedes) {
           throw new Error('The project fact changed or entered conflict review before confirmation.');
         }
-        if (memoryFactExpiresAtCommit(current.expiresAt, changedAt)) {
+        if (memoryFactExpiresAtCommit(current.expiresAt, Date.now())) {
           throw new Error('This fact expired before its confirmation could be committed. Reopen the project to record its expiration, then reconsider it as a new review item.');
         }
         if (transitionToConfirmed) {
