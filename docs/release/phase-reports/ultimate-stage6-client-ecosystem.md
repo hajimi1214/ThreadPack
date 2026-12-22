@@ -409,3 +409,10 @@ The read-only task continuation packet now reports whether the active claim's cl
 - The pure ownership-label regression passes **1/1**, and TypeScript passes. The integration regression checks matching owner, competing client and no client ID while retaining the unverified-identity signal.
 - The focused Windows MCP lease integration attempt could not reach those assertions because local registry initialization rejected the D-drive ancestor chain (ancestorWriteRules=13). It is **NOT VERIFIED** on this workstation; no ACL policy was weakened.
 - This improves local continuation guidance only. It does not authenticate WorkBuddy/Codex or prove that an external client renews claims, executes tasks or submits results.
+
+### Assert ownership of an existing task lease during the read-only probe — 2026-12-22
+
+The Windows managed-client probe accepts optional --require-owned-task-claim with --expected-task-id. It succeeds only when the task packet's active claim reports a configured-client-ID match; it never claims or renews a task. The option is absent by default, preserving existing probe behavior.
+
+- The task continuation probe contract passes **1/1**, covering match, another-client and no-claim failures; TypeScript and CLI production build pass.
+- The MCP task lease end-to-end fixture remains blocked before claim assertions by the local D-drive ancestor ACL, and is NOT VERIFIED. The claim label remains unverified metadata, not external identity.

@@ -643,6 +643,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
       'client-token-env': { type: 'string' }, 'previous-source-version': { type: 'string' },
       'require-source-change': { type: 'boolean' }, 'expected-confirmed-fact-id': { type: 'string' },
       'expected-task-id': { type: 'string' },
+      'require-owned-task-claim': { type: 'boolean' },
       'timeout-ms': { type: 'string' },
     } });
   } catch { throw cliError(); }
@@ -654,7 +655,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
       '  threadpack mcp-client list --registry <file>',
       '  threadpack mcp-client rotate --registry <file> --id <id>',
       '  threadpack mcp-client revoke --registry <file> --id <id>',
-      '  threadpack mcp-client probe --launcher <file> --credential <file> --registry <file> --backup <file> --project-id <id> --id <id> --client-token-env <name> [--allow-candidate-updates] [--allow-task-coordination] [--previous-source-version <sha256>] [--require-source-change] [--expected-confirmed-fact-id <id>] [--expected-task-id <id>] [--timeout-ms <5000..60000>]',
+      '  threadpack mcp-client probe --launcher <file> --credential <file> --registry <file> --backup <file> --project-id <id> --id <id> --client-token-env <name> [--allow-candidate-updates] [--allow-task-coordination] [--previous-source-version <sha256>] [--require-source-change] [--expected-confirmed-fact-id <id>] [--expected-task-id <id>] [--require-owned-task-claim] [--timeout-ms <5000..60000>]',
       'Tokens are printed once. The registry stores only token hashes. Use the token in the client process environment.',
     ].join('\n') + '\n');
     return;
@@ -692,6 +693,7 @@ export async function runMcpClientCommand(arguments_: string[]): Promise<void> {
       requireSourceChange: parsed.values['require-source-change'] === true,
       expectedConfirmedFactId,
       expectedTaskId,
+      requireOwnedTaskClaim: parsed.values['require-owned-task-claim'] === true,
       timeoutMs,
     });
     process.stdout.write(JSON.stringify(receipt, null, 2) + '\n');

@@ -22,6 +22,7 @@ export interface McpClientProbeOptions {
   requireSourceChange: boolean;
   expectedConfirmedFactId?: string;
   expectedTaskId?: string;
+  requireOwnedTaskClaim?: boolean;
   timeoutMs: number;
 }
 
@@ -60,6 +61,8 @@ function validateOptions(options: McpClientProbeOptions): void {
   if (options.expectedConfirmedFactId !== undefined && (options.expectedConfirmedFactId.length < 1 || options.expectedConfirmedFactId.length > 200)) fail('TP-MCP-PROBE-ARGUMENTS', 'The expected fact ID is invalid.');
   if (options.expectedTaskId !== undefined && (options.expectedTaskId.length < 1 || options.expectedTaskId.length > 200
     || /[\u0000-\u001f\u007f]/.test(options.expectedTaskId))) fail('TP-MCP-PROBE-ARGUMENTS', 'The expected task ID is invalid.');
+  if (options.requireOwnedTaskClaim !== undefined && typeof options.requireOwnedTaskClaim !== 'boolean'
+    || options.requireOwnedTaskClaim === true && !options.expectedTaskId) fail('TP-MCP-PROBE-ARGUMENTS', 'An expected task ID is required to assert claim ownership.');
   if (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 5_000 || options.timeoutMs > 60_000) fail('TP-MCP-PROBE-ARGUMENTS', 'The timeout must be between 5000 and 60000 milliseconds.');
 }
 
@@ -116,14 +119,15 @@ function factsContainConfirmed(value: unknown, factId: string): boolean {
   return value.facts.some(fact => isRecord(fact) && fact.id === factId && fact.status === 'confirmed');
 }
 
-export function hasExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string): boolean {
+export function hasExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string, requireOwnedClaim = false): boolean {
   if (!isRecord(value) || !isRecord(value.structuredContent)) return false;
   const packet = value.structuredContent;
   return packet.sourceVersion === sourceVersion && isRecord(packet.task) && packet.task.id === taskId && packet.task.category === 'task'
     && packet.task.status === 'confirmed' && ['not-started', 'in-progress', 'unclear'].includes(packet.task.taskState as string)
     && isRecord(packet.continuation)
     && packet.continuation.readOnly === true && packet.continuation.claimRequiredForResult === true
-    && packet.continuation.externalClientIdentityVerified === false;
+    && packet.continuation.externalClientIdentityVerified === false
+    && (!requireOwnedClaim || isRecord(packet.activeClaim) && packet.activeClaim.matchesConfiguredClientId === true);
 }
 
 function readToolNames(value: unknown): Set<string> {
@@ -209,8 +213,10 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
         name: 'threadpack_project_task_context', arguments: { taskId: options.expectedTaskId },
       } });
       const taskResult = await readResponse(iterator, 4, options.timeoutMs, failIfRegistryAclRejected);
-      expectedTaskAvailable = hasExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion);
-      if (!expectedTaskAvailable) fail('TP-MCP-PROBE-CONTINUATION', 'The expected unfinished project task is unavailable for continuation.');
+      expectedTaskAvailable = hasExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion, options.requireOwnedTaskClaim === true);
+      if (!expectedTaskAvailable) fail('TP-MCP-PROBE-CONTINUATION', options.requireOwnedTaskClaim
+        ? 'The expected task is not claimed by this configured MCP client.'
+        : 'The expected unfinished project task is unavailable for continuation.');
     }
     child.stdin.end();
     await new Promise<void>((resolveClose, rejectClose) => {

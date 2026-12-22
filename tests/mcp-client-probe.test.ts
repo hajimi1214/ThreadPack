@@ -14,8 +14,14 @@ test('MCP probe accepts only an unfinished confirmed task with explicit claim bo
     sourceVersion: 'a'.repeat(64),
     task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
     continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
+    activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false },
   } };
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), true);
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64), true), true);
+  assert.equal(hasExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent,
+    activeClaim: { matchesConfiguredClientId: false, clientIdentityVerified: false },
+  } }, 'task-1', 'a'.repeat(64), true), false);
+  assert.equal(hasExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent, activeClaim: null } }, 'task-1', 'a'.repeat(64), true), false);
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'b'.repeat(64)), false);
   assert.equal(hasExpectedTaskContinuation(packet, 'task-2', 'a'.repeat(64)), false);
   assert.equal(hasExpectedTaskContinuation({ structuredContent: {

@@ -276,6 +276,8 @@ For parser reports, provide a minimal synthetic fixture, the source tool/version
 
 On Windows, `threadpack mcp-client probe` can optionally take `--expected-task-id <id>` to require that one unfinished confirmed task is available through the read-only continuation tool. The sanitized probe receipt reports only whether that check succeeded; it does not return task text, claims or evidence.
 
+For a task the client has already claimed, add `--require-owned-task-claim` alongside `--expected-task-id <id>` to fail unless the active claim label matches that configured client ID. This probe is read-only and never creates or renews a claim; the match does not authenticate the external client identity.
+
 ## License
 
 [MIT](LICENSE). ThreadPack is an independent project and is not affiliated with or endorsed by OpenAI or Anthropic.

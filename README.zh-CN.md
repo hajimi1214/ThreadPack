@@ -112,6 +112,10 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 ## 安装与使用
 
+### MCP 任务续接检查
+
+Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>` 检查共享快照中是否存在指定的未完成已确认任务。若客户端已先通过 MCP 认领该任务，可再加 `--require-owned-task-claim`，要求活动认领标签与配置的客户端 ID 匹配。探针只读，不会创建或续期认领；标签匹配也不代表已验证外部客户端身份。
+
 ### 浏览器应用
 
 直接使用[在线应用](https://hajimi1214.github.io/ThreadPack/)，或从[最新发布版本](https://github.com/hajimi1214/ThreadPack/releases/latest)下载离线 HTML 后用浏览器打开。下载版无需联网或启动本地服务器即可处理文件。
