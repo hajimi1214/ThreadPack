@@ -2670,6 +2670,7 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(after.events.some(event => event.eventType === 'claim.confirmed')).toBe(false);
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Local project library', exact: true })).toHaveCount(0);
   await page.reload();
   const reopened = await openProjectMemory(page);
   await expect(reopened.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
