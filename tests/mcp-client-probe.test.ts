@@ -14,7 +14,7 @@ test('MCP probe accepts only an unfinished confirmed task with explicit claim bo
     sourceVersion: 'a'.repeat(64),
     task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
     continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
-    activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false },
+    activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false, expiresAt: Date.now() + 60_000 },
   } };
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), true);
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64), true), true);
@@ -40,6 +40,25 @@ test('MCP probe accepts only an unfinished confirmed task with explicit claim bo
     task: packet.structuredContent.task,
     continuation: { ...packet.structuredContent.continuation, claimRequiredForResult: false },
   } }, 'task-1', 'a'.repeat(64)), false);
+});
+
+test('MCP owned-task probe rejects expired and malformed lease deadlines', () => {
+  const now = 1_800_000_000_000;
+  const packet = { structuredContent: {
+    sourceVersion: 'a'.repeat(64),
+    task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
+    continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
+    activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false, expiresAt: now + 1 },
+  } };
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64), true, now), true);
+  assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64), true, now + 1), false);
+  for (const expiresAt of [now - 1, now, undefined, null, String(now + 1), NaN, Infinity, now + 0.5]) {
+    const invalid = { structuredContent: { ...packet.structuredContent,
+      activeClaim: { ...packet.structuredContent.activeClaim, expiresAt },
+    } };
+    assert.equal(hasExpectedTaskContinuation(invalid, 'task-1', 'a'.repeat(64), true, now), false);
+    assert.equal(hasExpectedTaskContinuation(invalid, 'task-1', 'a'.repeat(64), false, now), true);
+  }
 });
 
 test('MCP probe classifies only bounded registry ACL failures without exposing details', () => {

@@ -417,6 +417,13 @@ The Windows managed-client probe accepts optional --require-owned-task-claim wit
 - The task continuation probe contract passes **1/1**, covering match, another-client and no-claim failures; TypeScript and CLI production build pass.
 - The MCP task lease end-to-end fixture remains blocked before claim assertions by the local D-drive ancestor ACL, and is NOT VERIFIED. The claim label remains unverified metadata, not external identity.
 
+### Reject expired leases in the optional continuation assertion — 2026-12-22
+
+When --require-owned-task-claim is enabled, the managed probe now requires an integer future expiresAt on the active claim and checks the same packet again immediately before returning a ready receipt. A lease that expires during the probe is rejected rather than reported as current ownership. The check remains optional and does not change ordinary task-presence probes.
+
+- Focused continuation tests pass **2/2**, covering current, expired-at-boundary, malformed, missing, non-finite, and fractional claim deadlines; TypeScript passes.
+- The protected Windows authenticated MCP fixture remains blocked before tool assertions by local ancestor ACL policy, so the actual signed/DPAPI lease path is still NOT VERIFIED. External WorkBuddy/Codex identity and task execution remain unverified.
+
 ### Desktop task-claim assertion control — 2026-12-22
 
 The authenticated desktop setup guide now offers a checkbox, enabled only after a specific unfinished task is selected, to require an active claim matching the configured client ID. The boolean crosses a strict trusted-renderer IPC shape and is forwarded to the existing read-only probe. It defaults off; no claim is created or renewed, and no claim ID or task text is returned to the UI receipt.
