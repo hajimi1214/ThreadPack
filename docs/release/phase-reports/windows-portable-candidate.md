@@ -462,3 +462,11 @@ Unsigned x64 Electron 45.6.1 Setup and single-file Portable were freshly rebuilt
 - Setup: 125,862,577 bytes; SHA-256 3BDA5E69520F2FA38A36663E0C0CE83180D73188651130871E01CC5794878F91. Exact isolated install/launch, project create and same-ID restart restoration, packaged read-only MCP initialize/tools/context/task read, uninstall and user-data sentinel retention pass.
 - Single-file Portable: 113,434,330 bytes; SHA-256 3697A27ED25DA5546F63351E531C213CC3CFC82F01E24B62A968B27F04698DED. Exact UI/project restart smoke passes with the expected no-packaged-MCP boundary.
 - These are unsigned same-host artifact smokes. The Stage 2 signature-delay expiration regression is synthetic Chromium evidence; no external client consumed the confirmed project or exercised a real account. Clean-machine/signing and real WorkBuddy/Codex acceptance remain NOT VERIFIED.
+
+### Current-source Electron Setup and Portable with immediate expiry-refresh feedback — candidate 0160ca3 — 2026-12-22
+
+Unsigned x64 Electron 45.6.1 Setup and Portable were rebuilt from candidate 0160ca3 into D:/ThreadPack-Windows-Candidate-20261222/electron-0160ca3-expiry-ui. The exact app.asar SHA-256 is 2D8A8AA24A70CA26488DF60FCD88E3A59B4DA313E57C196BCAEAE2B56786932B; its Web bundle contains the specific expired-confirmation rejection branch.
+
+- Setup: 125,862,683 bytes; SHA-256 2968AAB0C44F158A5B1711F3C6A8D886F34AB901C5E7B8207D89A828A71C8A19. Exact isolated install, UI startup, project create/restart restoration, packaged read-only MCP initialize/tools/context/task read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,435,718 bytes; SHA-256 E8C6F67BE951F7EA5FDEABEA57319B4714F97DA050A7A0A9987DA6AA8F043224. Exact UI/project restart smoke passes with expected no-packaged-MCP boundary.
+- Both are unsigned same-host artifacts. The focused Chromium race test verifies immediate expired-state refresh and one signed expiration event; real WorkBuddy/Codex identity/claim use and clean-machine/signing acceptance remain NOT VERIFIED.
