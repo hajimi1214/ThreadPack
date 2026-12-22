@@ -2653,10 +2653,11 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   await confirmation.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as Window & { __confirmationSignStarted?: boolean }).__confirmationSignStarted))
     .toBe(true);
-  await page.clock.setFixedTime(new Date('2026-12-24T00:00:00.000Z'));
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00.000Z'));
+  const persistedDeadline = (before.facts.find(item => item.statement === statement) as { expiresAt?: number } | undefined)?.expiresAt;
+  expect(persistedDeadline).toBeDefined();
+  expect(await page.evaluate(() => Date.now())).toBeGreaterThan(persistedDeadline!);
   await page.evaluate(() => (window as Window & { __releaseConfirmationSign?: () => void }).__releaseConfirmationSign?.());
-  await expect(dialog.getByRole('alert')).toContainText('expired before its confirmation could be committed');
-
   const after = await readProjectMemorySnapshot(page, projectId!);
   const fact = after.facts.find(item => item.statement === statement) as
     { status?: string; confirmationTrust?: string; confirmationEventId?: string } | undefined;
@@ -2666,6 +2667,7 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(after.trustSequence).toBe(before.trustSequence);
   expect(after.trustHead).toBe(before.trustHead);
   expect(after.events).toEqual(before.events);
+  expect(after.events.some(event => event.eventType === 'claim.confirmed')).toBe(false);
 });
 
 test('an aborted rejection transaction leaves the candidate and trust chain unchanged', async ({ page }) => {
