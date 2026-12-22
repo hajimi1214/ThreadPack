@@ -72,6 +72,10 @@ function contentFingerprint(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
+export function taskClaimMatchesConfiguredClient(configuredClientId: string, claimClient: string): boolean {
+  return configuredClientId.length > 0 && configuredClientId === claimClient;
+}
+
 function error(message: string): Error { return new Error(message); }
 
 interface InboxEnvelope {
@@ -1323,6 +1327,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
                 bindingStatus: item.bindingStatus ?? 'unverified', relation: item.relation ?? 'unverified',
                 relationBasis: item.relationBasis ?? 'none' })), evidenceOmittedCount: Math.max(0, task.evidence.length - MAX_TASK_CONTEXT_EVIDENCE), },
             source, activeClaim: activeClaim ? { claimId: activeClaim.claimId.slice(0, 200), client: activeClaim.client.slice(0, 200),
+              matchesConfiguredClientId: taskClaimMatchesConfiguredClient(policy.clientId, activeClaim.client),
               clientIdentityVerified: false, expiresAt: activeClaim.expiresAt } : null,
             continuation: { readOnly: true, claimRequiredForResult: true, claimable: !activeClaim,
               externalClientIdentityVerified: false },

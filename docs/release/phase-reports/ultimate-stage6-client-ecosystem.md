@@ -401,3 +401,11 @@ The authenticated desktop setup guide now selects a locally authenticated, unfin
 - The focused Windows regression passes **1/1** by executing the launcher's direct-child block with a synthetic native Node child, checking the JSON-RPC stdio boundary and the launcher-directory working directory. The launcher source rejects redirected standard streams; PowerShell syntax parsing and npm run check pass.
 - The launcher preserves the previous ProcessStartInfo working-directory contract with a scoped Push-Location/Pop-Location around direct child execution, so bundled relative resources still resolve from the launcher directory.
 - This proves only the stdio transport boundary. The protected D-drive fixture still rejects its broad ancestor ACL, so the positive DPAPI launcher probe, hosted Windows ACL execution, real WorkBuddy/Codex configuration consumption and external identity remain **NOT VERIFIED**.
+
+### Report current task-claim ownership to a continuing client — 2026-12-22
+
+The read-only task continuation packet now reports whether the active claim's client label matches the MCP request's configured client ID. The field is explicitly a string match over local coordination metadata, not proof of external-client identity; existing claim-required and read-only boundaries are unchanged. A returning owner can distinguish its own renewable lease from a claim held under another configured client ID.
+
+- The pure ownership-label regression passes **1/1**, and TypeScript passes. The integration regression checks matching owner, competing client and no client ID while retaining the unverified-identity signal.
+- The focused Windows MCP lease integration attempt could not reach those assertions because local registry initialization rejected the D-drive ancestor chain (ancestorWriteRules=13). It is **NOT VERIFIED** on this workstation; no ACL policy was weakened.
+- This improves local continuation guidance only. It does not authenticate WorkBuddy/Codex or prove that an external client renews claims, executes tasks or submits results.

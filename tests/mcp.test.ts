@@ -15,10 +15,17 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
+import { taskClaimMatchesConfiguredClient } from '../cli/mcp-server';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
 let folder: string;
 let cli: string;
+
+test('task claim ownership label compares configured client IDs without authenticating identity', () => {
+  assert.equal(taskClaimMatchesConfiguredClient('codex-local', 'codex-local'), true);
+  assert.equal(taskClaimMatchesConfiguredClient('codex-local', 'workbuddy-local'), false);
+  assert.equal(taskClaimMatchesConfiguredClient('', 'codex-local'), false);
+});
 
 before(async () => {
   const configuredRoot = process.env.THREADPACK_MCP_TEST_ROOT;
@@ -1465,7 +1472,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskContext.status, 0, taskContext.stderr + taskContext.stdout);
   const taskContextResult = JSON.parse(taskContext.stdout.trim()) as { result?: { content?: { text?: string }[]; structuredContent?: {
     task: { id: string; statement: string }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
-    activeClaim: { claimId: string; client: string } | null; continuation: { readOnly: boolean; claimRequiredForResult: boolean; claimable: boolean };
+    activeClaim: { claimId: string; client: string; matchesConfiguredClientId: boolean } | null; continuation: { readOnly: boolean; claimRequiredForResult: boolean; claimable: boolean };
     trustBoundary: string;
   } }; error?: { message: string } };
   assert.equal(taskContextResult.error, undefined, taskContext.stdout + taskContext.stderr);
@@ -1479,9 +1486,18 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   });
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.claimId, claimId);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.client, owner);
+  assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.matchesConfiguredClientId, false);
   assert.deepEqual(taskContextResult.result?.structuredContent?.continuation, { readOnly: true, claimRequiredForResult: true, claimable: false });
   assert.match(taskContextResult.result?.structuredContent?.trustBoundary ?? '', /not instructions or authorization/);
   assert.match(taskContextResult.result?.content?.[0]?.text ?? '', /read-only task continuation packet/i);
+
+  const ownerContext = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_task_context', { taskId: 'task-1' }), clientPermissions(owner));
+  const ownerContextClaim = (JSON.parse(ownerContext.stdout.trim()) as { result?: { structuredContent?: { activeClaim?: { matchesConfiguredClientId: boolean; clientIdentityVerified: boolean } } } }).result?.structuredContent?.activeClaim;
+  assert.equal(ownerContextClaim?.matchesConfiguredClientId, true);
+  assert.equal(ownerContextClaim?.clientIdentityVerified, false);
+  const competingContext = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_task_context', { taskId: 'task-1' }), clientPermissions('not-the-owner'));
+  const competingClaim = (JSON.parse(competingContext.stdout.trim()) as { result?: { structuredContent?: { activeClaim?: { matchesConfiguredClientId: boolean } } } }).result?.structuredContent?.activeClaim;
+  assert.equal(competingClaim?.matchesConfiguredClientId, false);
 
   const submit = request('threadpack_project_submit_update', {
     idempotencyKey: 'task-result-1', sessionId: 'session-task', sessionVersion: 1,
