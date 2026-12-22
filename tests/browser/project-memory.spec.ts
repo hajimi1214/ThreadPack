@@ -2671,7 +2671,8 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.reload();
-  await openProjectMemory(page);
+  const reopened = await openProjectMemory(page);
+  await expect(reopened.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
   const afterLifecycleRead = await readProjectMemorySnapshot(page, projectId!);
   expect(afterLifecycleRead.facts.find(item => item.statement === statement)?.status).toBe('expired');
   expect(afterLifecycleRead.trustSequence).toBe(before.trustSequence + 1);
