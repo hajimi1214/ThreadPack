@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -128,11 +129,14 @@ try {
     fs.mkdirSync(path.dirname(desktopMcpProbeBackupPath), { recursive: true });
     const createdAt = Date.now();
     const projectId = observation.coreOperation.projectId;
-    fs.writeFileSync(desktopMcpProbeBackupPath, JSON.stringify({
+    const smokeTask = { id: 'desktop-smoke-task', category: 'task', topic: 'Packaged task continuation',
+      statement: 'Resume the synthetic packaged task through the read-only task context tool.', taskState: 'in-progress',
+      origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt, updatedAt: createdAt };
+    fs.writeFileSync(desktopMcpProbeBackupPath, [JSON.stringify({
       type: 'threadpack_project', version: 2, projectId, createdAt,
       project: { name: 'Desktop MCP smoke', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
-      sessionCount: 0, revisionCount: 0, factCount: 0,
-    }) + '\n', 'utf8');
+      sessionCount: 0, revisionCount: 0, factCount: 1,
+    }), JSON.stringify({ type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(smokeTask), 'utf8').digest('hex'), data: smokeTask })].join('\n') + '\n', 'utf8');
   }
   if (!legacyCompatibilityMode && mcpLaunchAvailable && (observation.coreOperation?.desktopMcpSetup?.launchMode !== 'desktop'
     || observation.coreOperation?.desktopMcpSetup?.outputIncludesMcpServer !== true)) {
@@ -162,6 +166,7 @@ try {
       { jsonrpc: '2.0', method: 'notifications/initialized' },
       { jsonrpc: '2.0', id: 2, method: 'tools/list' },
       { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_context', arguments: { budget: 1000 } } },
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: 'desktop-smoke-task' } } },
     ].map(request => JSON.stringify(request)).join('\n') + '\n';
     const mcpLaunch = observation.coreOperation.mcpLaunchConfiguration;
     const mcpArguments = ['--backup', backupPath, '--project-id', projectId, '--read-only'];
@@ -179,15 +184,22 @@ try {
     let mcpResponses;
     try { mcpResponses = mcp.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line)); }
     catch { throw new Error('Packaged desktop MCP stdout was not JSON-RPC: ' + JSON.stringify(mcp.stdout.slice(0, 240))); }
-    if (mcpResponses.length !== 3 || mcpResponses[0]?.result?.protocolVersion !== '2024-11-05'
+    const taskPacket = mcpResponses[3]?.result?.structuredContent;
+    if (mcpResponses.length !== 4 || mcpResponses[0]?.result?.protocolVersion !== '2024-11-05'
       || !mcpResponses[1]?.result?.tools?.some(tool => tool.name === 'threadpack_project_context')
       || !mcpResponses[1]?.result?.tools?.some(tool => tool.name === 'threadpack_project_tasks')
+      || !mcpResponses[1]?.result?.tools?.some(tool => tool.name === 'threadpack_project_task_context')
       || !mcpResponses[2]?.result?.structuredContent?.sourceVersion
-      || mcpResponses[2]?.result?.structuredContent?.localClientPrincipalAuthenticated !== false) {
-      throw new Error('Packaged desktop MCP did not complete the read-only context flow.');
+      || mcpResponses[2]?.result?.structuredContent?.localClientPrincipalAuthenticated !== false
+      || taskPacket?.sourceVersion !== mcpResponses[2]?.result?.structuredContent?.sourceVersion
+      || taskPacket?.task?.id !== 'desktop-smoke-task' || taskPacket?.task?.status !== 'confirmed'
+      || taskPacket?.task?.taskState !== 'in-progress' || taskPacket?.activeClaim !== null
+      || taskPacket?.continuation?.readOnly !== true || taskPacket?.continuation?.claimRequiredForResult !== true
+      || taskPacket?.continuation?.externalClientIdentityVerified !== false) {
+      throw new Error('Packaged desktop MCP did not complete the read-only context and task-continuation flow.');
     }
     process.stdout.write('Packaged Electron host rendered the ThreadPack interface, created a project, and restored it after restart.\n');
-    process.stdout.write('Packaged Electron MCP passed initialize, tools/list, and project-context read.\n');
+    process.stdout.write('Packaged Electron MCP passed initialize, tools/list, project-context read, and same-snapshot task-continuation read.\n');
   } else {
     process.stdout.write('Packaged Electron host passed UI and project persistence smoke without exposing desktop MCP.\n');
   }
