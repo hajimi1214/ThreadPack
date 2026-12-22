@@ -76,33 +76,36 @@ test('Windows PowerShell forwards stdio to a native child without encoding', { s
   const cliPath = join(folder, 'stdio-echo.cjs');
   const scriptPath = join(folder, 'native-stdio-test.ps1');
   const launcher = await readFile(resolve('scripts/windows/Run-ThreadPack-Mcp.ps1'), 'utf8');
-  const launchStart = launcher.indexOf('$nativeArguments = @($cliPath) + $mcpArguments');
+  const launchStart = launcher.indexOf('$nativeArguments = @($cliPath) + @($mcpArguments | Select-Object -Skip 1)');
   const launchEndMarker = '\n} catch {';
   const launchEnd = launcher.indexOf(launchEndMarker, launchStart);
 
   try {
     assert.ok(launchStart >= 0 && launchEnd > launchStart, 'launcher direct-child block is present');
     const launchScript = launcher.slice(launchStart, launchEnd);
+    assert.match(launchScript, /@\(\$mcpArguments \| Select-Object -Skip 1\)/);
     assert.match(launchScript, /& \$nodePath @nativeArguments/);
     assert.match(launchScript, /Push-Location -LiteralPath \$PSScriptRoot/);
     assert.match(launchScript, /Pop-Location/);
     assert.doesNotMatch(launchScript, /RedirectStandard(?:Input|Output|Error)\s*=\s*\$true/);
-    await writeFile(cliPath, 'process.stdout.write(process.cwd());\n', 'utf8');
+    await writeFile(cliPath, 'process.stdin.setEncoding("utf8"); process.stdin.on("data", data => process.stdout.write(JSON.stringify({ cwd: process.cwd(), data, token: process.env.THREADPACK_TEST_TOKEN, args: process.argv.slice(2) })));\n', 'utf8');
     await writeFile(scriptPath, [
       '$ErrorActionPreference = "Stop"',
       '$nodePath = $env:THREADPACK_RELAY_RUNTIME',
       '$cliPath = $env:THREADPACK_RELAY_CLI',
-      '$mcpArguments = @()',
+      "$mcpArguments = @('mcp', '--backup', 'fixture.jsonl')",
       '$payload = @{ tokenEnvironment = "THREADPACK_TEST_TOKEN"; token = $env:THREADPACK_TEST_TOKEN }',
       launchScript,
       'exit $LASTEXITCODE',
     ].join('\n'), 'utf8');
     const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    const result = execFileSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath], {
-      encoding: 'utf8', windowsHide: true, timeout: 10_000,
+    const result = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath], {
+      input: '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n', encoding: 'utf8', windowsHide: true, timeout: 10_000,
       env: { ...process.env, THREADPACK_RELAY_RUNTIME: process.execPath, THREADPACK_RELAY_CLI: cliPath, THREADPACK_TEST_TOKEN: 'A'.repeat(43) },
     });
-    assert.equal(result, folder);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { cwd: folder, data: '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n',
+      token: 'A'.repeat(43), args: ['--backup', 'fixture.jsonl'] });
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

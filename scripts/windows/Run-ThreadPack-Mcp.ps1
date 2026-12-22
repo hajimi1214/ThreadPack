@@ -134,7 +134,7 @@ try {
   }
   if (-not (Test-Path -LiteralPath $backupPath -PathType Leaf)) { throw 'The bound ThreadPack backup is unavailable.' }
 
-  $nativeArguments = @($cliPath) + $mcpArguments
+  $nativeArguments = @($cliPath) + @($mcpArguments | Select-Object -Skip 1)
   $tokenEnvironmentName = [string]$payload.tokenEnvironment
   $previousTokenValue = [System.Environment]::GetEnvironmentVariable($tokenEnvironmentName, [System.EnvironmentVariableTarget]::Process)
   Push-Location -LiteralPath $PSScriptRoot

@@ -437,3 +437,10 @@ The MCP task continuation packet now selects the most recently recorded conversa
 
 - The focused MCP regression passes **1/1** with two bound evidence records across saved revisions plus a later-dated invalid message reference; it confirms the newer valid revision is returned. TypeScript passes.
 - This verifies a synthetic local MCP snapshot only. It does not prove external WorkBuddy/Codex account identity, configuration loading, model tool calls or real cross-client task execution; those remain **NOT VERIFIED**.
+
+### Route authenticated Windows launch through the packaged MCP entry — 2026-12-22
+
+The authenticated PowerShell launcher receives the public wrapper command mcp from generated client configuration, while the bundled mcp-server-cli.mjs entry expects its server options directly. The launcher now removes only that validated wrapper token before invoking the packaged entry. Its PowerShell 5.1 stdio regression sends an initialize JSON-RPC line through the native child and verifies the child receives stdin, returns stdout, inherits the configured token environment, and starts in the launcher directory.
+
+- The focused Windows PowerShell stdio and DPAPI authenticated-launcher probes pass **2/2**. The latter launches the source-built packaged MCP entry with a protected synthetic credential, reads the scoped project and task context, verifies read-only behavior and rejects a stale source cursor. TypeScript passes.
+- This is a local synthetic Windows integration fixture, not a released Setup/Portable artifact or real WorkBuddy/Codex identity/configuration acceptance. Hosted Windows CI, signed release artifacts and real external-client task continuation remain **NOT VERIFIED**.
