@@ -278,7 +278,7 @@ On Windows, `threadpack mcp-client probe` can optionally take `--expected-task-i
 
 For a task the client has already claimed, add `--require-owned-task-claim` alongside `--expected-task-id <id>` to fail unless the active claim label matches that configured client ID. This probe is read-only and never creates or renews a claim; the match does not authenticate the external client identity.
 
-The packaged desktop setup guide keeps the last validated task-anchor fingerprint tuple (or an explicit no-anchor marker) in browser-local storage, scoped by project, configured client and task. A later managed probe reports whether the local anchor is new, matches or differs from the previous probe, including after a page reload. Invalid or unavailable local cursor storage degrades to a first observation. This is an editable local cache hint over untrusted project data; it is not authentication, authorization or independent proof of a task update.
+The packaged desktop setup guide keeps the last validated task-anchor fingerprint tuple (or an explicit no-anchor marker) in browser-local storage, scoped by project, configured client and task. A later managed probe reports whether the local anchor is new, matches or differs from the previous probe, including after a page reload. Users can forget the local comparison for the selected task; the next probe starts a fresh comparison. Cursor reads are capped at 512 characters; malformed, oversized or unavailable local cursor storage degrades to a first observation. This is an editable local cache hint over untrusted project data; it is not authentication, authorization or independent proof of a task update.
 
 ## License
 

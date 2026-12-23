@@ -47,6 +47,7 @@ interface DesktopMcpAuthProbeReceipt {
 type TaskFingerprintTuple = { messageFingerprint: string; revisionFingerprint: string; quoteFingerprint: string };
 type TaskFingerprintCursor = TaskFingerprintTuple | null;
 type TaskFingerprintComparison = 'first' | 'same' | 'changed' | null;
+const MAX_TASK_FINGERPRINT_CURSOR_CHARS = 512;
 
 type ManagedProbeErrorCode = 'TP-MCP-PROBE-ARGUMENTS' | 'TP-MCP-PROBE-LAUNCHER' | 'TP-MCP-PROBE-PERMISSIONS'
   | 'TP-MCP-PROBE-SNAPSHOT' | 'TP-MCP-PROBE-PROTOCOL' | 'TP-MCP-PROBE-CONTINUATION' | 'TP-MCP-PROBE-REGISTRY';
@@ -127,6 +128,7 @@ function readManagedTaskFingerprint(projectId: string, clientId: string, taskId:
   try {
     const value = localStorage.getItem(managedTaskFingerprintKey(projectId, clientId, taskId));
     if (value === null) return undefined;
+    if (value.length > MAX_TASK_FINGERPRINT_CURSOR_CHARS) return undefined;
     if (value === 'none') return null;
     const parsed: unknown = JSON.parse(value);
     return isTaskFingerprintReceipt(parsed) && parsed !== null ? parsed : undefined;
@@ -187,6 +189,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const [desktopAuthProbeChanged, setDesktopAuthProbeChanged] = useState<boolean | null>(null);
   const [desktopAuthTaskFingerprint, setDesktopAuthTaskFingerprint] = useState('');
   const [desktopAuthTaskFingerprintComparison, setDesktopAuthTaskFingerprintComparison] = useState<TaskFingerprintComparison>(null);
+  const [desktopAuthTaskFingerprintCursorState, setDesktopAuthTaskFingerprintCursorState] = useState<'cleared' | 'failed' | null>(null);
   const [desktopAuthProbeFailureCode, setDesktopAuthProbeFailureCode] = useState<ManagedProbeErrorCode | null>(null);
   const desktopAuthProbeGeneration = useRef(0);
   const desktopAuthProbeVersionScope = useRef('');
@@ -349,6 +352,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeChanged(null);
     setDesktopAuthTaskFingerprint('');
     setDesktopAuthTaskFingerprintComparison(null);
+    setDesktopAuthTaskFingerprintCursorState(null);
     setDesktopAuthProbeFailureCode(null);
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
@@ -390,6 +394,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeChanged(null);
     setDesktopAuthTaskFingerprint('');
     setDesktopAuthTaskFingerprintComparison(null);
+    setDesktopAuthTaskFingerprintCursorState(null);
     setDesktopAuthProbeFailureCode(null);
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId, resolvedClientId,
@@ -443,6 +448,18 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       setDesktopConfigCheckState('ready');
     } catch {
       if (mounted.current && copyContextRef.current === copyContext) setDesktopConfigCheckState('failed');
+    }
+  }
+
+  function forgetManagedTaskFingerprint() {
+    if (!expectedTaskId) return;
+    try {
+      localStorage.removeItem(managedTaskFingerprintKey(projectId, resolvedClientId, expectedTaskId));
+      setDesktopAuthTaskFingerprint('');
+      setDesktopAuthTaskFingerprintComparison(null);
+      setDesktopAuthTaskFingerprintCursorState('cleared');
+    } catch {
+      setDesktopAuthTaskFingerprintCursorState('failed');
     }
   }
 
@@ -552,6 +569,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
         </select></label>
         <label><input type="checkbox" checked={requireOwnedTaskClaim} disabled={!expectedTaskId}
           onChange={event => setRequireOwnedTaskClaim(event.target.checked)} /> {t.mcpSetupRequireOwnedTaskClaim}</label>
+        {expectedTaskId && <button className="button secondary small" data-action="forget-task-anchor-cursor"
+          disabled={!ready || desktopAuthProbeState === 'checking'} onClick={forgetManagedTaskFingerprint}>{t.mcpSetupTaskFingerprintForget}</button>}
+        {desktopAuthTaskFingerprintCursorState && <p className="mcp-desktop-probe-status mcp-task-cursor-status" role="status">{desktopAuthTaskFingerprintCursorState === 'cleared'
+          ? t.mcpSetupTaskFingerprintForgotten : t.mcpSetupTaskFingerprintForgetFailed}</p>}
         <button className="button secondary small" data-action="probe-managed-mcp-client" data-state={desktopAuthProbeState}
           aria-busy={desktopAuthProbeState === 'checking'} disabled={!ready || desktopAuthProbeState === 'checking'}
           onClick={() => void probeManagedClient()}>{desktopAuthProbeState === 'checking' ? t.mcpSetupDesktopAuthProbeChecking : t.mcpSetupDesktopAuthProbe}</button>

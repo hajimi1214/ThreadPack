@@ -1236,6 +1236,8 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('Task probe project');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  if (!projectId) throw new Error('The managed task probe project ID was not rendered.');
   await setupLocalProjectTrust(page, dialog);
   await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
   const form = dialog.locator('.memory-form');
@@ -1248,7 +1250,7 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   const taskFact = dialog.locator('.memory-fact.confirmed').filter({ hasText: taskStatement });
   await expect(taskFact).toContainText('Signed by this project’s local trusted key');
   const taskId = await taskFact.getAttribute('data-memory-fact-id');
-  expect(taskId).toBeTruthy();
+  if (!taskId) throw new Error('The confirmed task ID was not rendered.');
   await dialog.getByText('MCP client setup guide', { exact: true }).click();
   const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
   const backupPath = 'C:\Project Data\task-probe.jsonl';
@@ -1297,6 +1299,20 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   await resumedGuide.locator('button[data-action="probe-managed-mcp-client"]').click();
   await expect(resumedGuide.locator('.mcp-desktop-probe-status'))
     .toContainText('message fingerprint aaaaaaaaaaaa · differs from prior local anchor');
+
+  await page.evaluate(({ id, selectedTaskId }) => localStorage.setItem(
+    ['threadpack:mcp-task-anchor:v1', id, 'workbuddy', selectedTaskId].map(encodeURIComponent).join(':'), 'x'.repeat(1024)),
+  { id: projectId, selectedTaskId: taskId });
+  await resumedGuide.locator('button[data-action="probe-managed-mcp-client"]').click();
+  await expect(resumedGuide.locator('.mcp-desktop-probe-status'))
+    .toContainText('message fingerprint aaaaaaaaaaaa · first local anchor comparison');
+  await resumedGuide.locator('button[data-action="forget-task-anchor-cursor"]').click();
+  await expect(resumedGuide.locator('.mcp-task-cursor-status')).toContainText('Local task comparison was forgotten');
+  const cursorKey = ['threadpack:mcp-task-anchor:v1', projectId, 'workbuddy', taskId].map(encodeURIComponent).join(':');
+  expect(await page.evaluate(key => localStorage.getItem(key), cursorKey)).toBeNull();
+  await resumedGuide.locator('button[data-action="probe-managed-mcp-client"]').click();
+  await expect(resumedGuide.locator('.mcp-desktop-probe-status'))
+    .toContainText('no bound message anchor · first local anchor comparison');
 });
 
 test('desktop MCP setup guide discards a delayed managed-client probe after settings change', async ({ page }) => {
