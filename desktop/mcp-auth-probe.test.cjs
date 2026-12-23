@@ -61,6 +61,9 @@ function receiptFor(options) {
     expectedConfirmedFactId: options.expectedConfirmedFactId,
     expectedConfirmed: true,
     expectedTaskAvailable: options.expectedTaskId ? true : null,
+    expectedTaskFingerprints: options.expectedTaskId ? {
+      messageFingerprint: 'b'.repeat(64), revisionFingerprint: 'c'.repeat(64), quoteFingerprint: 'd'.repeat(64),
+    } : null,
     localClientPrincipalAuthenticated: true,
     externalClientIdentityVerified: false,
   };
@@ -148,6 +151,9 @@ test('desktop auth probe verifies launcher bytes and returns only a sanitized re
       sourceChanged: true,
       expectedConfirmed: true,
       expectedTaskAvailable: true,
+      expectedTaskFingerprints: {
+        messageFingerprint: 'b'.repeat(64), revisionFingerprint: 'c'.repeat(64), quoteFingerprint: 'd'.repeat(64),
+      },
       localClientPrincipalAuthenticated: true,
       externalClientIdentityVerified: false,
       permissions: { candidateUpdates: true, taskCoordination: false },
@@ -173,6 +179,19 @@ test('desktop auth probe rejects a launcher hash mismatch before spawning', asyn
     },
   }), error => error.message === genericError);
   assert.equal(spawnCalled, false);
+});
+
+test('desktop auth probe rejects malformed task fingerprints from the child receipt', async () => {
+  const options = await createFixture();
+  options.expectedTaskId = 'task-1';
+  await assert.rejects(runDesktopMcpAuthProbe({
+    ...options,
+    spawnProcess() {
+      const receipt = receiptFor(options);
+      receipt.expectedTaskFingerprints.messageFingerprint = 'not-a-sha256';
+      return createChild(JSON.stringify(receipt));
+    },
+  }), error => error.message === genericError);
 });
 
 test('desktop auth probe returns a generic error without leaking process errors or secrets', async () => {

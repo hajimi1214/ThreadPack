@@ -461,3 +461,10 @@ The read-only task continuation packet now carries the validated SHA-256 fingerp
 ### Package continuation-fingerprint rebuild — candidate 5b547c0 — 2026-12-23
 
 The current Windows artifacts were rebuilt with the continuation fingerprint fields. Exact Setup install/restart/MCP/uninstall, single-file Portable no-MCP UI/restart, unpacked Electron host, and directory Bundle MCP/task-context smokes pass; the matching directory Bundle manifest contains 81 verified payload hashes and its ZIP was generated from that same payload. This remains local synthetic package evidence and does not authenticate or execute a real external WorkBuddy/Codex client.
+
+### Surface the verified task-anchor fingerprint in desktop managed-probe status — 2026-12-23
+
+The managed Windows MCP probe now carries only the validated message, revision and quote SHA-256 fingerprints from the read-only task-context packet through its strict JSON receipt. The trusted desktop bridge validates the exact three-field object and rejects malformed hashes; the setup guide displays only the first 12 characters of the message fingerprint alongside the selected task/claim status. Tasks without a bound conversation anchor remain available but show no fabricated fingerprint. The hash is a cache-comparison hint over untrusted project data, not proof of identity, integrity from an external client, or trust.
+
+- Focused CLI continuation tests pass **4/4** with the Windows authenticated fixture skipped by its ACL guard; desktop probe helper tests pass **6/6**. TypeScript/Web build passes, and the Chromium managed-task probe guide regression passes **1/1**, confirming a private task statement is not shown while the fingerprint prefix is visible.
+- Current-source Setup/Portable packaging is in progress; no package result is claimed in this entry until the exact build and smokes finish. Real WorkBuddy/Codex configuration consumption, identity and task execution remain **NOT VERIFIED**.

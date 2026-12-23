@@ -1047,7 +1047,7 @@ test('desktop MCP setup guide probes the managed authenticated launcher and repo
         return { status: 'ready', projectId: args[1], sourceVersion: probeNumber === 2 ? 'b'.repeat(64) : 'a'.repeat(64),
           sourceChanged: probeNumber === 1 ? null : true, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
-          expectedTaskAvailable: args[9] ? true : null,
+          expectedTaskAvailable: args[9] ? true : null, expectedTaskFingerprints: null,
           backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
       },
     };
@@ -1107,7 +1107,7 @@ test('CLI managed MCP probe verifies a selected authenticated fact and rejects a
         return { status: 'ready', projectId: args[1], sourceVersion: 'd'.repeat(64),
           sourceChanged: args[7] ? false : null, permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
-          expectedConfirmed: calls.length === 1, expectedTaskAvailable: args[9] ? true : null, backupPath: 'PRIVATE_BACKUP_PATH',
+          expectedConfirmed: calls.length === 1, expectedTaskAvailable: args[9] ? true : null, expectedTaskFingerprints: null, backupPath: 'PRIVATE_BACKUP_PATH',
           token: 'PRIVATE_TOKEN', facts: ['PRIVATE_FACT'] };
       },
     };
@@ -1180,7 +1180,7 @@ test('CLI managed MCP probe resumes a validated local snapshot cursor', async ({
           sourceChanged: typeof args[7] === 'string' ? args[7] !== 'f'.repeat(64) : null,
           permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false, expectedConfirmed: null,
-          expectedTaskAvailable: args[9] ? true : null };
+          expectedTaskAvailable: args[9] ? true : null, expectedTaskFingerprints: null };
       },
     };
   });
@@ -1222,6 +1222,7 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
         calls.push(args);
         return { status: 'ready', projectId: args[1], sourceVersion: '9'.repeat(64),
           sourceChanged: null, expectedConfirmed: null, expectedTaskAvailable: args[9] ? true : null,
+          expectedTaskFingerprints: args[9] ? { messageFingerprint: 'a'.repeat(64), revisionFingerprint: 'b'.repeat(64), quoteFingerprint: 'c'.repeat(64) } : null,
           permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
           taskStatement: 'PRIVATE_TASK_STATEMENT', backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN' };
@@ -1263,7 +1264,7 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   await probe.click();
   const status = guide.locator('.mcp-desktop-probe-status');
   await expect(probe).toHaveAttribute('data-state', 'ready');
-  await expect(status).toContainText('selected task has an active claim for this client');
+  await expect(status).toContainText('selected task has an active claim for this client · aaaaaaaaaaaa');
   await expect(status).not.toContainText(taskStatement);
   await expect(status).not.toContainText('PRIVATE_');
   await expect(status).not.toContainText(backupPath);

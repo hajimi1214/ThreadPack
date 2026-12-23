@@ -25,6 +25,7 @@ const RECEIPT_KEYS = [
   'expectedConfirmed',
   'expectedConfirmedFactId',
   'expectedTaskAvailable',
+  'expectedTaskFingerprints',
   'externalClientIdentityVerified',
   'localClientPrincipalAuthenticated',
   'previousSourceVersion',
@@ -56,6 +57,11 @@ function isRecord(value) {
 function hasExactKeys(value, expectedKeys) {
   const keys = Object.keys(value).sort();
   return keys.length === expectedKeys.length && keys.every((key, index) => key === expectedKeys[index]);
+}
+
+function isTaskFingerprints(value) {
+  return value === null || isRecord(value) && hasExactKeys(value, ['messageFingerprint', 'revisionFingerprint', 'quoteFingerprint'].sort())
+    && [value.messageFingerprint, value.revisionFingerprint, value.quoteFingerprint].every(item => typeof item === 'string' && VERSION.test(item));
 }
 
 function isAbsolutePath(value) {
@@ -178,6 +184,9 @@ function validateReceipt(output, options) {
     || receipt.expectedConfirmedFactId !== (options.expectedConfirmedFactId ?? null)
     || receipt.expectedConfirmed !== (options.expectedConfirmedFactId === undefined ? null : true)
     || receipt.expectedTaskAvailable !== (options.expectedTaskId ? true : null)
+    || !isTaskFingerprints(receipt.expectedTaskFingerprints)
+    || !options.expectedTaskId && receipt.expectedTaskFingerprints !== null
+    || receipt.expectedTaskAvailable !== true && receipt.expectedTaskFingerprints !== null
     || receipt.localClientPrincipalAuthenticated !== true || receipt.externalClientIdentityVerified !== false) {
     throw probeError();
   }
@@ -188,6 +197,7 @@ function validateReceipt(output, options) {
     sourceChanged: receipt.sourceChanged,
     expectedConfirmed: receipt.expectedConfirmed,
     expectedTaskAvailable: receipt.expectedTaskAvailable,
+    expectedTaskFingerprints: receipt.expectedTaskFingerprints,
     localClientPrincipalAuthenticated: true,
     externalClientIdentityVerified: false,
     permissions: Object.freeze({

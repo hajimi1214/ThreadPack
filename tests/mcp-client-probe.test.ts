@@ -7,16 +7,20 @@ import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { test } from 'node:test';
 import { issueMcpClient } from '../cli/mcp-client-registry';
-import { hasExpectedTaskContinuation, isMcpProbeRegistryAclFailure } from '../cli/mcp-client-probe';
+import { hasExpectedTaskContinuation, inspectExpectedTaskContinuation, isMcpProbeRegistryAclFailure } from '../cli/mcp-client-probe';
 
 test('MCP probe accepts only an unfinished confirmed task with explicit claim boundaries', () => {
   const packet = { structuredContent: {
     sourceVersion: 'a'.repeat(64),
     task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
+    source: { messageFingerprint: 'b'.repeat(64), revisionFingerprint: 'c'.repeat(64), quoteFingerprint: 'd'.repeat(64) },
     continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
     activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false, expiresAt: Date.now() + 60_000 },
   } };
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), true);
+  assert.deepEqual(inspectExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64)), {
+    fingerprints: { messageFingerprint: 'b'.repeat(64), revisionFingerprint: 'c'.repeat(64), quoteFingerprint: 'd'.repeat(64) },
+  });
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'a'.repeat(64), true), true);
   assert.equal(hasExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent,
     activeClaim: { matchesConfiguredClientId: false, clientIdentityVerified: false },
@@ -24,6 +28,10 @@ test('MCP probe accepts only an unfinished confirmed task with explicit claim bo
   assert.equal(hasExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent, activeClaim: null } }, 'task-1', 'a'.repeat(64), true), false);
   assert.equal(hasExpectedTaskContinuation(packet, 'task-1', 'b'.repeat(64)), false);
   assert.equal(hasExpectedTaskContinuation(packet, 'task-2', 'a'.repeat(64)), false);
+  assert.equal(inspectExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent,
+    source: { ...packet.structuredContent.source, quoteFingerprint: 'bad' },
+  } }, 'task-1', 'a'.repeat(64)), null);
+  assert.deepEqual(inspectExpectedTaskContinuation({ structuredContent: { ...packet.structuredContent, source: null } }, 'task-1', 'a'.repeat(64)), { fingerprints: null });
   assert.equal(hasExpectedTaskContinuation({ structuredContent: {
     sourceVersion: packet.structuredContent.sourceVersion,
     task: { id: 'task-1', category: 'task', status: 'needs-review' }, continuation: packet.structuredContent.continuation,
@@ -47,6 +55,7 @@ test('MCP owned-task probe rejects expired and malformed lease deadlines', () =>
   const packet = { structuredContent: {
     sourceVersion: 'a'.repeat(64),
     task: { id: 'task-1', category: 'task', status: 'confirmed', taskState: 'in-progress' },
+    source: null,
     continuation: { readOnly: true, claimRequiredForResult: true, externalClientIdentityVerified: false },
     activeClaim: { matchesConfiguredClientId: true, clientIdentityVerified: false, expiresAt: now + 1 },
   } };
@@ -213,6 +222,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
       candidateUpdates: boolean;
       taskCoordination: boolean;
       sourceVersion: string;
+      expectedTaskFingerprints: { messageFingerprint: string; revisionFingerprint: string; quoteFingerprint: string } | null;
       localClientPrincipalAuthenticated: boolean;
       externalClientIdentityVerified: boolean;
       expectedTaskAvailable: boolean | null;
@@ -225,6 +235,7 @@ test('Windows authenticated launcher probe verifies a read-only shared snapshot'
     assert.equal(receipt.localClientPrincipalAuthenticated, true);
     assert.equal(receipt.externalClientIdentityVerified, false);
     assert.equal(receipt.expectedTaskAvailable, true);
+    assert.equal(receipt.expectedTaskFingerprints, null);
     assert.ok(!writerProbe.stdout.includes(issued.token));
     assert.ok(!writerProbe.stderr.includes(issued.token));
     const readOnlyProbe = runProbeCli();

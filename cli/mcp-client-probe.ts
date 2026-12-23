@@ -38,6 +38,7 @@ export interface McpClientProbeReceipt {
   expectedConfirmedFactId: string | null;
   expectedConfirmed: boolean | null;
   expectedTaskAvailable: boolean | null;
+  expectedTaskFingerprints: { messageFingerprint: string; revisionFingerprint: string; quoteFingerprint: string } | null;
   localClientPrincipalAuthenticated: true;
   externalClientIdentityVerified: false;
 }
@@ -119,10 +120,17 @@ function factsContainConfirmed(value: unknown, factId: string): boolean {
   return value.facts.some(fact => isRecord(fact) && fact.id === factId && fact.status === 'confirmed');
 }
 
-export function hasExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string, requireOwnedClaim = false, now = Date.now()): boolean {
-  if (!isRecord(value) || !isRecord(value.structuredContent)) return false;
+export interface TaskContinuationFingerprints {
+  messageFingerprint: string;
+  revisionFingerprint: string;
+  quoteFingerprint: string;
+}
+
+export function inspectExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string,
+  requireOwnedClaim = false, now = Date.now()): { fingerprints: TaskContinuationFingerprints | null } | null {
+  if (!isRecord(value) || !isRecord(value.structuredContent)) return null;
   const packet = value.structuredContent;
-  return packet.sourceVersion === sourceVersion && isRecord(packet.task) && packet.task.id === taskId && packet.task.category === 'task'
+  const taskMatches = packet.sourceVersion === sourceVersion && isRecord(packet.task) && packet.task.id === taskId && packet.task.category === 'task'
     && packet.task.status === 'confirmed' && ['not-started', 'in-progress', 'unclear'].includes(packet.task.taskState as string)
     && isRecord(packet.continuation)
     && packet.continuation.readOnly === true && packet.continuation.claimRequiredForResult === true
@@ -130,6 +138,19 @@ export function hasExpectedTaskContinuation(value: unknown, taskId: string, sour
     && (!requireOwnedClaim || isRecord(packet.activeClaim) && packet.activeClaim.matchesConfiguredClientId === true
       && typeof packet.activeClaim.expiresAt === 'number' && Number.isSafeInteger(packet.activeClaim.expiresAt)
       && packet.activeClaim.expiresAt > now);
+  if (!taskMatches) return null;
+  if (packet.source === null) return { fingerprints: null };
+  if (!isRecord(packet.source)) return null;
+  const messageFingerprint = packet.source.messageFingerprint;
+  const revisionFingerprint = packet.source.revisionFingerprint;
+  const quoteFingerprint = packet.source.quoteFingerprint;
+  if (![messageFingerprint, revisionFingerprint, quoteFingerprint].every(item => typeof item === 'string' && VERSION.test(item))) return null;
+  return { fingerprints: { messageFingerprint: messageFingerprint as string,
+    revisionFingerprint: revisionFingerprint as string, quoteFingerprint: quoteFingerprint as string } };
+}
+
+export function hasExpectedTaskContinuation(value: unknown, taskId: string, sourceVersion: string, requireOwnedClaim = false, now = Date.now()): boolean {
+  return inspectExpectedTaskContinuation(value, taskId, sourceVersion, requireOwnedClaim, now) !== null;
 }
 
 function readToolNames(value: unknown): Set<string> {
@@ -210,16 +231,21 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
     const expectedConfirmed = options.expectedConfirmedFactId ? factsContainConfirmed(structured, options.expectedConfirmedFactId) : null;
     if (options.expectedConfirmedFactId && expectedConfirmed !== true) fail('TP-MCP-PROBE-CONTINUATION', 'The expected project fact is not confirmed in the shared snapshot.');
     let expectedTaskAvailable: boolean | null = null;
+    let expectedTaskFingerprints: TaskContinuationFingerprints | null = null;
     let taskResult: Record<string, unknown> | undefined;
     if (options.expectedTaskId) {
       writeRequest(child, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: {
         name: 'threadpack_project_task_context', arguments: { taskId: options.expectedTaskId },
       } });
       taskResult = await readResponse(iterator, 4, options.timeoutMs, failIfRegistryAclRejected);
-      expectedTaskAvailable = hasExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion, options.requireOwnedTaskClaim === true);
-      if (!expectedTaskAvailable) fail('TP-MCP-PROBE-CONTINUATION', options.requireOwnedTaskClaim
-        ? 'The expected task is not claimed by this configured MCP client.'
-        : 'The expected unfinished project task is unavailable for continuation.');
+      const taskContinuation = inspectExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion, options.requireOwnedTaskClaim === true);
+      expectedTaskAvailable = taskContinuation !== null;
+      expectedTaskFingerprints = taskContinuation?.fingerprints ?? null;
+      if (taskContinuation === null) {
+        fail('TP-MCP-PROBE-CONTINUATION', options.requireOwnedTaskClaim
+          ? 'The expected task is not claimed by this configured MCP client.'
+          : 'The expected unfinished project task is unavailable for continuation.');
+      }
     }
     child.stdin.end();
     await new Promise<void>((resolveClose, rejectClose) => {
@@ -227,12 +253,13 @@ export async function runMcpClientProbe(options: McpClientProbeOptions): Promise
       child.once('close', code => { clearTimeout(timer); if (code === 0) resolveClose(); else rejectClose(new ProbeError('TP-MCP-PROBE-LAUNCHER', 'The authenticated MCP launcher exited unsuccessfully.')); });
     });
     if (options.requireOwnedTaskClaim && options.expectedTaskId
-      && !hasExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion, true)) {
+      && !inspectExpectedTaskContinuation(taskResult, options.expectedTaskId, snapshot.sourceVersion, true)) {
       fail('TP-MCP-PROBE-CONTINUATION', 'The task claim expired before the read-only probe completed.');
     }
     return { status: 'ready', transport: 'stdio', projectId: options.projectId, candidateUpdates, taskCoordination, sourceVersion: snapshot.sourceVersion,
       previousSourceVersion: previous, sourceChanged, expectedConfirmedFactId: options.expectedConfirmedFactId ?? null, expectedConfirmed,
       expectedTaskAvailable,
+      expectedTaskFingerprints,
       localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false };
   } catch (cause) {
     if (cause instanceof ProbeError) throw cause;
