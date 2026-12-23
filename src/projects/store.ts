@@ -2055,6 +2055,7 @@ export async function updateProjectMemoryEvidenceRelation(
   projectId: string, factId: string, evidenceId: string, relation: EvidenceRelation,
 ): Promise<ProjectMemoryFact> {
   await expireProjectMemoryFacts(projectId);
+  try {
   if (!['supports', 'contradicts', 'context_only', 'insufficient', 'unverified'].includes(relation)) {
     throw new Error('Choose a valid evidence relationship.');
   }
@@ -2082,6 +2083,9 @@ export async function updateProjectMemoryEvidenceRelation(
   const signedRelationChange = relation !== 'unverified' || previousWasAttested;
   const nextRevision = (before.fact.revision ?? 1) + 1;
   const applyRelationChange = (fact: ProjectMemoryFact, signedEvent?: SignedTrustEvent) => {
+    if (fact.expiresAt !== undefined && fact.expiresAt <= Date.now()) {
+      throw new MemoryFactExpiredBeforeStatusTransitionError();
+    }
     const evidence = fact.evidence.find(item => item.id === evidenceId);
     if (!evidence || JSON.stringify(evidence) !== JSON.stringify(before.evidence)) {
       throw new Error('This evidence entry changed during review. Reopen it and try again.');
@@ -2140,6 +2144,14 @@ export async function updateProjectMemoryEvidenceRelation(
   if (!current) throw new Error('The project fact disappeared during evidence review.');
   if (revokeConfirmation) return recordFactConfirmationRevocation(projectId, before.fact, current, 'needs-review');
   return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? current;
+  } catch (error) {
+    if (!(error instanceof MemoryFactExpiredBeforeStatusTransitionError)) throw error;
+    await expireProjectMemoryFacts(projectId);
+    const expired = await withTransaction(['memory'], 'readonly', transaction =>
+      idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
+    if (!expired || expired.status !== 'expired') throw error;
+    return expired;
+  }
 }
 
 async function createProjectMemoryFactInternal(projectId: string, input: ProjectMemoryInput, persist = true): Promise<ProjectMemoryFact> {

@@ -319,3 +319,10 @@ When a signed correction's supersession signature completes after the source fac
 
 - The focused Chromium regression passes **1/1**, checking that the old fact remains expired and unsuperseded, the new item is linked as a review candidate with a fresh user-selected expiry, and only the expiration transition—not supersession—is recorded. TypeScript passes.
 - Other browsers, broader lifecycle races and real external-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.
+
+### Preserve expiry during evidence-relationship review — 2026-12-23
+
+Evidence-relationship assessment can read source history and wait for a local signature before updating a confirmed fact. The relation mutation now checks the deadline again at its actual write boundary. If the expiry passed while its attestation was being signed, the relation transaction aborts and the expiration lifecycle is materialized instead; the evidence relation remains unchanged.
+
+- Focused Chromium passes **1/1** with the signature held across expiry: the fact becomes expired, its relation stays unverified, and the trust history gains only the existing expiration revocation event (`reason=expired`), not a relation-attestation event. TypeScript passes.
+- This covers the evidence-relation transaction only; broader lifecycle races and real external-client continuation remain open. Stage 2 remains **CONDITIONAL PASS**.

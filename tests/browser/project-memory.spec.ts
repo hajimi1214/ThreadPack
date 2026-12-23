@@ -5112,6 +5112,71 @@ test('changing evidence relationships revokes the prior signed fact confirmation
   expect(trustEvents).toEqual(['claim.confirmed', 'evidence.relation-attested', 'claim.confirmation-revoked']);
 });
 
+test('an evidence relation signature that crosses expiry records expiration instead', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00.000Z') });
+  await page.goto('/');
+  await importConversation(page, 'relation-expiry.json', 'The service listens only on localhost.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Expiring network rule');
+  await form.locator('textarea').nth(0).fill('The service listens only on localhost.');
+  await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+  await form.locator('textarea').nth(1).fill('The service listens only on localhost.');
+  const expiryDate = await page.evaluate(() => {
+    const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await form.locator('input[type="date"]').fill(expiryDate);
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const fact = dialog.locator('.memory-fact.confirmed').filter({ hasText: 'The service listens only on localhost.' });
+  await expect(fact).toContainText('Signed by this project’s local trusted key');
+  const before = await readProjectMemorySnapshot(page, projectId!);
+  const saved = before.facts.find(item => item.statement === 'The service listens only on localhost.') as
+    { id: string; expiresAt?: number; evidence?: { id: string }[] } | undefined;
+  expect(saved?.expiresAt).toBeDefined();
+  expect(saved?.evidence?.[0]?.id).toBeDefined();
+
+  await page.evaluate(() => {
+    const target = window as Window & {
+      __relationSignStarted?: boolean;
+      __releaseRelationSign?: () => void;
+      __restoreRelationSign?: () => void;
+    };
+    const subtle = crypto.subtle;
+    const originalSign = subtle.sign.bind(subtle);
+    target.__restoreRelationSign = () => { subtle.sign = originalSign; };
+    subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
+      target.__relationSignStarted = true;
+      target.__releaseRelationSign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
+    })) as SubtleCrypto['sign'];
+  });
+  await fact.locator('.memory-evidence-relation select').selectOption('supports');
+  await expect.poll(() => page.evaluate(() => (window as Window & { __relationSignStarted?: boolean }).__relationSignStarted))
+    .toBe(true);
+  await page.clock.setFixedTime(new Date(saved!.expiresAt! + 1));
+  await page.evaluate(() => (window as Window & { __releaseRelationSign?: () => void }).__releaseRelationSign?.());
+  await page.evaluate(() => (window as Window & { __restoreRelationSign?: () => void }).__restoreRelationSign?.());
+  await expect(dialog.locator('.memory-fact.expired').filter({ hasText: 'The service listens only on localhost.' })).toBeVisible({ timeout: 30_000 });
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const expired = after.facts.find(item => item.id === saved!.id) as
+    { status?: string; evidence?: { relation?: string }[] } | undefined;
+  expect(expired?.status).toBe('expired');
+  expect(expired?.evidence?.[0]?.relation).toBe('unverified');
+  expect(after.trustSequence).toBe(before.trustSequence + 1);
+  expect(after.events.at(-1)?.eventType).toBe('claim.confirmation-revoked');
+  expect(after.events.at(-1)?.details?.reason).toBe('expired');
+  expect(after.events.some(event => event.eventType === 'evidence.relation-attested'
+    || event.eventType === 'claim.rejected')).toBe(false);
+});
+
 test('a user-attested evidence relation stays distinct from fact confirmation and backup import', async ({ page }, testInfo) => {
   await page.goto('/');
   await importConversation(page, 'relation.json', 'The service listens only on localhost.');
