@@ -247,6 +247,11 @@ async function createMainWindow() {
           throw new Error('React application did not render');
         })()`);
         result.portableProfilePath = portableProfilePath;
+        const smokeConnectionLogPath = process.env.THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH || '';
+        if (smokeConnectionLogPath) {
+          await window.webContents.executeJavaScript('window.__THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH__ = '
+            + JSON.stringify(smokeConnectionLogPath));
+        }
         const coreOperation = await window.webContents.executeJavaScript(`(async () => {
           const waitFor = async (predicate, failure = 'Desktop core-operation smoke timed out') => {
             const deadline = performance.now() + 10000;
@@ -287,6 +292,7 @@ async function createMainWindow() {
             projectCreated = true;
           }
           const projectId = projectItem.getAttribute('data-project-id');
+          const smokeConnectionLogPath = window.__THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH__ || '';
           if (!projectId) throw new Error('Desktop project creation returned no project ID');
           const managedMcpProbeAvailability = await window.threadpackHost.getManagedMcpProbeAvailability();
           const request = indexedDB.open('threadpack-project-library');
@@ -342,6 +348,25 @@ async function createMainWindow() {
               if (probeStatus.includes(probeBackupPath)) throw new Error('Desktop MCP probe status disclosed the backup path');
               desktopMcpSetup.localProbePassed = true;
               desktopMcpSetup.localProbeReceipt = probeStatus;
+            }
+            if (smokeConnectionLogPath && probeBackupPath) {
+              const connectionLogInput = setupInputs[3];
+              if (!(connectionLogInput instanceof HTMLInputElement)) throw new Error('Desktop MCP connection-log input is unavailable');
+              inputSetter.call(connectionLogInput, smokeConnectionLogPath);
+              connectionLogInput.dispatchEvent(new Event('input', { bubbles: true }));
+              connectionLogInput.dispatchEvent(new Event('change', { bubbles: true }));
+              const configCheckButton = setupGuide.querySelector('button[data-action="check-mcp-client-config"]');
+              if (!(configCheckButton instanceof HTMLButtonElement)) throw new Error('Desktop MCP connection-log check is unavailable');
+              await waitFor(() => !configCheckButton.disabled, 'Desktop MCP connection-log check stayed disabled');
+              configCheckButton.click();
+              await waitFor(() => configCheckButton.dataset.state === 'ready' || configCheckButton.dataset.state === 'failed',
+                'Desktop MCP connection-log check did not settle');
+              const connectionStatus = setupGuide.querySelector('.mcp-connection-log-status')?.textContent ?? '';
+              if (configCheckButton.dataset.state !== 'ready' || !connectionStatus.includes('threadpack_project_context')
+                || !connectionStatus.includes('threadpack_project_task_context') || connectionStatus.includes(smokeConnectionLogPath)) {
+                throw new Error('Desktop MCP connection-log check did not show sanitized observed tool metadata');
+              }
+              desktopMcpSetup.connectionObservationPassed = true;
             }
           }
           return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,

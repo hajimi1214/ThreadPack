@@ -16,7 +16,11 @@ const requireMcp = process.argv.includes('--require-mcp');
 const expectNoMcp = process.argv.includes('--expect-no-mcp');
 const legacyCompatibilityMode = process.argv.includes('--legacy-compatibility');
 const portableProfileMode = process.argv.includes('--portable-profile');
+const verifyConnectionLog = process.argv.includes('--verify-connection-log');
 if (Number(requireMcp) + Number(expectNoMcp) > 1) throw new Error('Choose either --require-mcp or --expect-no-mcp.');
+if (verifyConnectionLog && (!requireMcp || portableProfileMode || legacyCompatibilityMode)) {
+  throw new Error('--verify-connection-log requires a current NSIS Setup smoke with --require-mcp.');
+}
 const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
 const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
 if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
@@ -64,6 +68,7 @@ if (portableProfileMode && (path.basename(portableBundlePath) !== 'ThreadPack-Po
   throw new Error('Portable profile smoke requires a fresh ThreadPack-Portable-Bundle directory without data or INCOMPLETE.');
 }
 let desktopMcpProbeBackupPath = '';
+let desktopMcpConnectionLogPath = '';
 let portableSmokeSucceeded = false;
 let portableIncompleteCreated = false;
 let portableIncompleteIdentity = null;
@@ -88,7 +93,8 @@ function runSmoke(resultPath, label, args = []) {
     encoding: 'utf8',
     env: { ...process.env, ...(!portableProfileMode ? { THREADPACK_DESKTOP_PROFILE: profilePath } : {}), THREADPACK_DESKTOP_SMOKE: '1',
       THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
-      ...(requireMcp && desktopMcpProbeBackupPath ? { THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH: desktopMcpProbeBackupPath } : {}) },
+      ...(requireMcp && desktopMcpProbeBackupPath ? { THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH: desktopMcpProbeBackupPath } : {}),
+      ...(desktopMcpConnectionLogPath ? { THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH: desktopMcpConnectionLogPath } : {}) },
     timeout: smokeTimeoutMs,
     windowsHide: true,
     windowsVerbatimArguments: portableProfileMode,
@@ -170,6 +176,8 @@ try {
     ].map(request => JSON.stringify(request)).join('\n') + '\n';
     const mcpLaunch = observation.coreOperation.mcpLaunchConfiguration;
     const mcpArguments = ['--backup', backupPath, '--project-id', projectId, '--read-only'];
+    const smokeConnectionLogPath = verifyConnectionLog ? path.join(profilePath, 'desktop-smoke-connection-log.jsonl') : '';
+    if (smokeConnectionLogPath) mcpArguments.push('--connection-log', smokeConnectionLogPath);
     const mcpCommand = portableProfileMode ? process.env.ComSpec || 'cmd.exe' : mcpLaunch.command;
     const mcpCommandArguments = portableProfileMode
       ? ['/d', '/s', '/c', 'call "' + path.join(portableBundlePath, 'Start-ThreadPack-MCP.cmd') + '" '
@@ -197,6 +205,15 @@ try {
       || taskPacket?.continuation?.readOnly !== true || taskPacket?.continuation?.claimRequiredForResult !== true
       || taskPacket?.continuation?.externalClientIdentityVerified !== false) {
       throw new Error('Packaged desktop MCP did not complete the read-only context and task-continuation flow.');
+    }
+    if (smokeConnectionLogPath) {
+      desktopMcpConnectionLogPath = smokeConnectionLogPath;
+      const connectionObservation = runSmoke(resultPath('smoke-result-connection-log.json'),
+        'Packaged desktop connection-log observation smoke', firstArgs);
+      if (connectionObservation.coreOperation?.desktopMcpSetup?.connectionObservationPassed !== true) {
+        throw new Error('Packaged desktop setup guide did not read the synthetic MCP connection log through IPC.');
+      }
+      process.stdout.write('Packaged desktop setup guide read the existing MCP connection log through its sanitized IPC path.\n');
     }
     process.stdout.write('Packaged Electron host rendered the ThreadPack interface, created a project, and restored it after restart.\n');
     process.stdout.write('Packaged Electron MCP passed initialize, tools/list, project-context read, and same-snapshot task-continuation read.\n');
