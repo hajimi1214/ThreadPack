@@ -510,3 +510,9 @@ The project library now schedules a foreground refresh at the earliest visible t
 When the connected candidate inbox is polled in the background, an imported or recovered update now increments the project reload signal after the canonical project snapshot is synchronized. The memory panel and authenticated MCP setup guide therefore reread their confirmed facts/tasks instead of leaving a newly accepted task absent from the task selector until a full page reload. The existing proposal/claim lists still update in the same polling pass, and no candidate is auto-accepted.
 
 - This is a local UI synchronization fix layered on the existing inbox polling and review flow; the prior Chromium inbox-to-independent-MCP regression and TypeScript/Web build remain the relevant validation evidence. Real external-client identity and task execution remain **NOT VERIFIED**.
+
+### Clear claim assertion when a selected task becomes terminal — 2026-12-23
+
+When a refreshed project projection removes the selected task because it is now done or blocked, the setup guide now clears both the selected task and the local require-owned-claim checkbox. A later task selection therefore starts from an explicit assertion choice rather than inheriting a stale lease requirement from a completed task. This affects only the local UI assertion state; it does not release, renew or mutate any shared claim event.
+
+- TypeScript check passes. The prior Chromium task-coordination and inbox refresh regressions remain the focused local evidence for this setup-guide path; real external-client identity and task execution remain **NOT VERIFIED**.

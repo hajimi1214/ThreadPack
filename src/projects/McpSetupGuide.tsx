@@ -283,6 +283,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       setConfirmedMemoryTasks(tasks);
       setExpectedConfirmedFactId(current => confirmed.some(fact => fact.id === current) ? current : '');
       setExpectedTaskId(current => tasks.some(task => task.id === current) ? current : '');
+      setRequireOwnedTaskClaim(current => tasks.some(task => task.id === expectedTaskId) ? current : false);
     }).catch(() => { if (active) { setConfirmedMemoryFacts([]); setConfirmedMemoryTasks([]); } });
     return () => { active = false; };
   }, [authenticated, managedMcpProbeAvailable, projectId, reloadKey]);
