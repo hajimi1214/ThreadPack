@@ -1000,15 +1000,16 @@ test('desktop MCP setup guide probes only read-only project reachability and san
 
 test('desktop MCP setup guide checks a local client config without disclosing secrets', async ({ page }) => {
   await page.addInitScript(() => {
-    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown> };
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __configCheckCalls?: unknown[][] };
+    windowWithHost.__configCheckCalls = [];
     windowWithHost.threadpackHost = {
       getMcpLaunchConfiguration: async () => ({ command: 'C:\\\\ThreadPack\\\\ThreadPack.exe',
         argsPrefix: ['C:\\\\ThreadPack\\\\resources\\\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
-      checkMcpClientConfig: async () => ({
+      checkMcpClientConfig: async (...args: unknown[]) => { windowWithHost.__configCheckCalls!.push(args); return {
         status: 'ready', format: 'json', state: 'protected', entryState: 'arguments-match',
         commandPresent: true, embeddedToken: true, readyForCurrentProcess: true,
         configPath: 'PRIVATE_CONFIG_PATH', token: 'PRIVATE_TOKEN',
-      }),
+      }; },
     };
   });
   await page.goto('/');
@@ -1020,12 +1021,17 @@ test('desktop MCP setup guide checks a local client config without disclosing se
   await guide.getByLabel('MCP launch mode').selectOption('desktop');
   await guide.getByLabel('Full shared backup path').fill('C:\\\\Project Data\\\\config-check.jsonl');
   const checkButton = guide.locator('button[data-action="check-mcp-client-config"]');
+  await guide.getByLabel('Client config path (optional)').fill('C:/Project Data/workbuddy.toml');
   await expect(checkButton).toBeEnabled();
   await checkButton.click();
   const status = guide.locator('.mcp-desktop-probe-status');
   await expect(status).toContainText('Local config check: json · protected · arguments-match · ready');
   await expect(status).not.toContainText('PRIVATE_CONFIG_PATH');
   await expect(status).not.toContainText('PRIVATE_TOKEN');
+  expect(await page.evaluate(() => (window as Window & { __configCheckCalls?: unknown[][] }).__configCheckCalls))
+    .toHaveLength(1);
+  expect((await page.evaluate(() => (window as Window & { __configCheckCalls?: unknown[][] }).__configCheckCalls))?.[0]?.[2])
+    .toBe('C:/Project Data/workbuddy.toml');
   await dialog.getByLabel('Authenticate this local MCP client', { exact: true }).check();
   await expect(checkButton).toBeDisabled();
 });

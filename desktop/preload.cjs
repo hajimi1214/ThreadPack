@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('threadpackHost', Object.freeze({
     await ipcRenderer.invoke('threadpack:mcp:auth-probe', backupPath, projectId, clientId, registryPath,
       clientTokenEnvironment, allowCandidateUpdates, allowTaskCoordination, previousSourceVersion ?? null,
       expectedConfirmedFactId ?? null, expectedTaskId ?? null, requireOwnedTaskClaim === true)),
-  checkMcpClientConfig: async (backupPath, projectId) => Object.freeze(
-    await ipcRenderer.invoke('threadpack:mcp:config-check', backupPath, projectId)),
+  checkMcpClientConfig: async (backupPath, projectId, configPath) => {
+    const args = [backupPath, projectId];
+    if (typeof configPath === 'string' && configPath.trim()) args.push(configPath.trim());
+    return Object.freeze(await ipcRenderer.invoke('threadpack:mcp:config-check', ...args));
+  },
 }));

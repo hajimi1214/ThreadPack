@@ -498,6 +498,13 @@ The authenticated managed-probe guide now offers a task-scoped action to forget 
 - Focused Chromium regression passes **1/1**, covering an oversized malformed cursor fallback, explicit cursor removal, absence of the local key after removal, and a subsequent no-anchor probe reported as a first comparison. npm run check and npm run build:web pass.
 - This is a synthetic local UI flow only; real WorkBuddy/Codex storage, identity, receipt consumption and cross-client continuation remain **NOT VERIFIED**.
 
+### Manual packaged client-config path without native picker — 2026-12-23
+
+The packaged desktop setup guide now accepts an optional absolute JSON/TOML client-config path. When populated, the trusted preload forwards exactly that path through a dedicated IPC validator; when blank, the existing native file picker remains the fallback. The main process still returns only the bounded allowlisted status from the bundled read-only checker, and the renderer never receives config contents, paths from the receipt, tokens or client identity.
+
+- Desktop security/config tests pass **20/20** and the focused Chromium setup-guide regression passes **1/1** with a manual path forwarded to the host while private receipt fields remain absent. TypeScript check passes.
+- This removes the local native-picker interaction requirement for users who already know the path; it does not verify external client identity, WorkBuddy configuration semantics or real tool execution.
+
 ### Refresh task-claim status when a local lease expires — 2026-12-23
 
 The project library now schedules a foreground refresh at the earliest visible task-claim deadline, and refreshes claims when the page becomes visible again. This closes the local UI stale-state window when no shared inbox polling is active: an active claim changes to Claim expired without requiring a manual inbox check, while the existing MCP lease rules still require a fresh claim before work resumes. The refresh only rereads local claim events; it does not renew or release a lease and does not change external-client identity semantics.

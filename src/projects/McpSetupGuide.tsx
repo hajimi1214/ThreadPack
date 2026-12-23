@@ -170,7 +170,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
         clientTokenEnvironment: string, allowCandidateUpdates: boolean, allowTaskCoordination: boolean,
         previousSourceVersion?: string, expectedConfirmedFactId?: string, expectedTaskId?: string,
         requireOwnedTaskClaim?: boolean) => Promise<DesktopMcpAuthProbeReceipt>;
-      checkMcpClientConfig?: (backupPath: string, projectId: string) => Promise<DesktopMcpConfigReceipt>;
+      checkMcpClientConfig?: (backupPath: string, projectId: string, configPath?: string) => Promise<DesktopMcpConfigReceipt>;
     };
   }).threadpackHost;
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
@@ -197,6 +197,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [backupPath, setBackupPath] = useState('');
+  const [desktopConfigPath, setDesktopConfigPath] = useState('');
   const [inboxPath, setInboxPath] = useState('');
   const [connectionLogPath, setConnectionLogPath] = useState('');
   const [clientId, setClientId] = useState('');
@@ -357,7 +358,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeFailureCode(null);
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
-  }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath,
+  }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath, desktopConfigPath,
     clientTokenEnvironment, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim, launchMode, projectId, target]);
 
   async function probeDesktopConnection() {
@@ -439,7 +440,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopConfigCheckState('checking');
     setDesktopConfigCheckSummary('');
     try {
-      const receipt = await check.call(launchConfigurationHost, backupPath.trim(), projectId);
+      const receipt = await check.call(launchConfigurationHost, backupPath.trim(), projectId, desktopConfigPath.trim() || undefined);
       if (!mounted.current || copyContextRef.current !== copyContext) return;
       if (receipt.status === 'cancelled') { setDesktopConfigCheckState('idle'); return; }
       if (receipt.status !== 'ready' || !['json', 'toml', 'unknown'].includes(receipt.format ?? '')
@@ -553,6 +554,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}
         {desktopProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeFailed}</p>}
+        <label><span>{t.mcpSetupDesktopConfigPath}</span><input value={desktopConfigPath} onChange={event => setDesktopConfigPath(event.target.value)} placeholder={t.mcpSetupDesktopConfigPathPlaceholder} autoComplete="off" /></label>
         <button className="button secondary small" data-action="check-mcp-client-config" data-state={desktopConfigCheckState} aria-busy={desktopConfigCheckState === 'checking'} disabled={!ready || authenticated || desktopConfigCheckState === 'checking'} onClick={() => void checkDesktopClientConfiguration()}>{desktopConfigCheckState === 'checking' ? t.mcpSetupDesktopConfigChecking : t.mcpSetupDesktopConfigCheck}</button>
         {desktopConfigCheckState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopConfigReady.replace('{summary}', desktopConfigCheckSummary)}</p>}
         {desktopConfigCheckState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopConfigFailed}</p>}

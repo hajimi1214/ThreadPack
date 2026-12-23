@@ -72,6 +72,16 @@ function assertTrustedMcpProbeRequest(event, webContents, args) {
     || !matchesExact(MCP_BACKUP_PATH, args[1])) throw new Error('Unauthorized MCP probe request');
 }
 
+function assertTrustedMcpConfigCheckRequest(event, webContents, args) {
+  assertTrustedRequest(event, webContents, args, 'MCP client configuration check');
+  if ((args.length !== 2 && args.length !== 3) || typeof args[0] !== 'string' || !path.isAbsolute(args[0])
+    || args[0].length > 32_768 || args[0].includes('\0') || !matchesExact(MCP_BACKUP_PATH, args[1])
+    || args.length === 3 && (typeof args[2] !== 'string' || !path.isAbsolute(args[2])
+      || args[2].length > 32_768 || args[2].includes('\0'))) {
+    throw new Error('Unauthorized MCP client configuration check request');
+  }
+}
+
 function assertTrustedMcpAuthProbeRequest(event, webContents, args) {
   assertTrustedMcpProbeRequest(event, webContents, args.slice(0, 2));
   if (args.length !== 11) throw new Error('Unauthorized authenticated MCP probe request');
@@ -135,6 +145,7 @@ module.exports = {
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
   assertTrustedMcpProbeRequest,
+  assertTrustedMcpConfigCheckRequest,
   assertTrustedMcpAuthProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,

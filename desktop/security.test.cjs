@@ -9,6 +9,7 @@ const {
   assertTrustedIssueRequest,
   assertTrustedLocaleRequest,
   assertTrustedMcpAuthProbeRequest,
+  assertTrustedMcpConfigCheckRequest,
   assertTrustedMcpProbeRequest,
   assertTrustedPermissionsRequest,
   assertTrustedRegistryRequest,
@@ -58,6 +59,8 @@ test('desktop management methods require the exact trusted renderer frame and na
   assert.doesNotThrow(() => assertTrustedHandleRequest(event, webContents, ['project:one', handle], 'rotate'));
   assert.doesNotThrow(() => assertTrustedPermissionsRequest(event, webContents, ['project:one', handle, false, true]));
   assert.doesNotThrow(() => assertTrustedMcpProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one']));
+  assert.doesNotThrow(() => assertTrustedMcpConfigCheckRequest(event, webContents,
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', path.resolve('Client Data', 'config.toml')]));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
     'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null, null, false]));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
@@ -93,6 +96,12 @@ test('desktop management methods require the exact trusted renderer frame and na
     ['C:\\backup.jsonl', 'project:one', 'extra'],
     ['C:\\backup.jsonl\0invalid', 'project:one'],
   ]) assert.throws(() => assertTrustedMcpProbeRequest(event, webContents, args));
+  for (const args of [
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'relative.toml'],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', path.resolve('Client Data', 'config.toml') + '\0bad'],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'x'.repeat(32_769)],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', undefined],
+  ]) assert.throws(() => assertTrustedMcpConfigCheckRequest(event, webContents, args));
   assert.throws(() => assertTrustedMcpProbeRequest({ sender: {}, senderFrame: frame }, webContents, ['C:\\backup.jsonl', 'project:one']));
 
   assert.throws(() => assertTrustedLocaleRequest(event, webContents, ['zh-CN']));
