@@ -470,3 +470,12 @@ Unsigned x64 Electron 45.6.1 Setup and Portable were rebuilt from candidate 0160
 - Setup: 125,862,683 bytes; SHA-256 2968AAB0C44F158A5B1711F3C6A8D886F34AB901C5E7B8207D89A828A71C8A19. Exact isolated install, UI startup, project create/restart restoration, packaged read-only MCP initialize/tools/context/task read, uninstall and user-data sentinel retention pass.
 - Single-file Portable: 113,435,718 bytes; SHA-256 E8C6F67BE951F7EA5FDEABEA57319B4714F97DA050A7A0A9987DA6AA8F043224. Exact UI/project restart smoke passes with expected no-packaged-MCP boundary.
 - Both are unsigned same-host artifacts. The focused Chromium race test verifies immediate expired-state refresh and one signed expiration event; real WorkBuddy/Codex identity/claim use and clean-machine/signing acceptance remain NOT VERIFIED.
+
+### Current-source Windows Setup, single-file Portable and directory Bundle — candidate 17b8730 — 2026-12-22
+
+Unsigned x64 Electron 45.6.1 artifacts were rebuilt from candidate 17b8730 into D:/ThreadPack-Windows-Candidate-20261222/release-17b8730 after fixing the authenticated Windows launcher to remove the public mcp wrapper token before invoking the bundled mcp-server-cli.mjs entry.
+
+- Setup: 125,862,741 bytes; SHA-256 C8097B0F6817315CE064DB3DCD6413D865F9B0AA7FE10B9B09B250577BA58C75. Isolated D-drive NSIS install, Electron startup, project create/restart, packaged MCP initialize/tools/context/task read, silent uninstall and byte-preserved user-data sentinel all pass.
+- Single-file Portable: 113,445,105 bytes; SHA-256 DAA7A6AFC035209D4D60FA19B6E492B2E87C24A73D3EB793328773D6307C4094. The built executable is present; this report does not claim a separate single-file wrapper smoke beyond the directory/host evidence below.
+- Directory Portable Bundle: D:/ThreadPack-Windows-Candidate-20261222/release-17b8730/ThreadPack-Portable-Bundle; its manifest contains 81 payload hashes and all 81 verify. Portable-profile smoke passes UI startup, beside-bundle data persistence, restart restoration, packaged MCP read and task-context read; the smoke-owned profile data and INCOMPLETE marker are cleaned after success.
+- The focused Windows PowerShell stdio and protected synthetic DPAPI launcher probes pass 2/2. This proves the local packaged launcher boundary, not real WorkBuddy/Codex account identity, client configuration consumption, external task execution, hosted Windows ACL behavior, signing or clean-machine acceptance; those remain NOT VERIFIED.

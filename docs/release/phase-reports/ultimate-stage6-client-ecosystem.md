@@ -444,3 +444,9 @@ The authenticated PowerShell launcher receives the public wrapper command mcp fr
 
 - The focused Windows PowerShell stdio and DPAPI authenticated-launcher probes pass **2/2**. The latter launches the source-built packaged MCP entry with a protected synthetic credential, reads the scoped project and task context, verifies read-only behavior and rejects a stale source cursor. TypeScript passes.
 - This is a local synthetic Windows integration fixture, not a released Setup/Portable artifact or real WorkBuddy/Codex identity/configuration acceptance. Hosted Windows CI, signed release artifacts and real external-client task continuation remain **NOT VERIFIED**.
+
+### Candidate 17b8730 packaged launcher and portable smoke — 2026-12-22
+
+The current-source Windows candidate was rebuilt after the launcher wrapper-command fix. The exact Setup installed and uninstalled in an isolated D-drive directory while preserving a user-data sentinel; the packaged Electron host created and restored a project, read the packaged MCP snapshot and task context, and completed the local read-only probe. A directory Portable Bundle built from the same win-unpacked payload passed the beside-bundle profile persistence/restart flow and the same packaged MCP/task-context reads. The Bundle manifest contains 81 payload hashes, all verified.
+
+- These are same-host synthetic package checks. The Setup and Bundle do not authenticate a real WorkBuddy/Codex account or prove external client configuration consumption, model tool calls or real cross-client task execution; signing, clean-machine acceptance and hosted Windows ACL evidence remain **NOT VERIFIED**.
