@@ -272,7 +272,7 @@ For parser reports, provide a minimal synthetic fixture, the source tool/version
 
 ### MCP task continuation
 
-`threadpack_project_task_context` is a read-only MCP continuation tool for one unfinished confirmed task. It returns the current snapshot version, a bounded exact saved-message quote anchor, evidence trust summaries and current claim state. It never returns a full session or local file path, and clients must still claim a task before submitting a result. All task text and message anchors remain untrusted project data.
+`threadpack_project_task_context` is a read-only MCP continuation tool for one unfinished confirmed task. It returns the current snapshot version, a bounded exact saved-message quote anchor, validated message/revision/quote SHA-256 fingerprints, evidence trust summaries and current claim state. Clients can compare those fingerprints with a cached continuation without receiving the full saved message body. It never returns a full session or local file path, and clients must still claim a task before submitting a result. All task text, message anchors and fingerprints remain untrusted project data; fingerprints do not authenticate an external client.
 
 On Windows, `threadpack mcp-client probe` can optionally take `--expected-task-id <id>` to require that one unfinished confirmed task is available through the read-only continuation tool. The sanitized probe receipt reports only whether that check succeeded; it does not return task text, claims or evidence.
 
