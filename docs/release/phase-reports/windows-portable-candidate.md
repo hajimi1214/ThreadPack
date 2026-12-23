@@ -536,6 +536,17 @@ The exact current source at candidate 929e361 was rebuilt into D:/ThreadPack-Win
 
 These are same-host local candidate checks. The packages are unsigned; clean-machine installation, historical-release upgrade, hosted Windows ACL execution, real WorkBuddy/Codex identity/configuration consumption and external task execution remain NOT VERIFIED.
 
+### Current-source Windows Setup, Portable and Bundle with connection-log observation — candidate 6e658fb — 2026-12-23
+
+The exact source candidate 6e658fb, including the desktop metadata-only MCP connection-log observation flow, was rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-6e658fb.
+
+- Setup: 125,865,799 bytes; SHA-256 C39E5B72060964D8404998F8ADAD5F6A089ACA3C463690B26AFF07216D05C79D. Isolated install/start/project restart, packaged MCP context/task read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,441,793 bytes; SHA-256 A975DD105EBD119B2BE580D46D3D14EF66AEC2D7890997EF0A4E98CA7EFDDA66. UI/project persistence passes with the intentional no-packaged-MCP boundary.
+- Directory Portable Bundle: release/candidate-6e658fb/ThreadPack-Portable-Bundle. Portable-profile UI/project restart and packaged MCP/task read pass. All 81 payload manifest hashes verify; smoke data is absent afterward.
+- Portable Bundle ZIP: 164,891,247 bytes; SHA-256 F31A592AA02B4396456E550993C8BBAFEE1E6146328577EAB3A002971459C284.
+
+These are unsigned same-host artifacts. The connection-log UI reads existing metadata; the package smoke does not connect WorkBuddy/Codex or establish live external identity. Clean-machine, historical upgrade, hosted ACL, signing, real external-client use and authorized release remain NOT VERIFIED.
+
 ### Current-source Windows Setup, Portable and Bundle with manual config path — candidate 0b328ed — 2026-12-23
 
 The exact source candidate 0b328ed, including the manual desktop client-config path input and validated IPC fallback, was rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-0b328ed.
