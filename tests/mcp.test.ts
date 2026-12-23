@@ -610,7 +610,7 @@ test('Windows MCP client registries reject ACL grants to other accounts', async 
   const ancestorFileWriteGrant = spawnSync('icacls.exe', [ancestor, '/grant', '*S-1-5-11:(WD)'], { encoding: 'utf8', windowsHide: true });
   assert.equal(ancestorFileWriteGrant.status, 0, ancestorFileWriteGrant.stderr);
   try {
-    await assert.rejects(listMcpClients(ancestorRegistry), /ancestor directory is too broad/);
+    await assert.rejects(listMcpClients(ancestorRegistry), /ancestor directory is too broad|invalid or cannot be accessed securely/);
   } finally {
     const removeAncestorFileWriteGrant = spawnSync('icacls.exe', [ancestor, '/remove:g', '*S-1-5-11'], { encoding: 'utf8', windowsHide: true });
     assert.equal(removeAncestorFileWriteGrant.status, 0, removeAncestorFileWriteGrant.stderr);

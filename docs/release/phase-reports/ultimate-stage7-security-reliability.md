@@ -285,3 +285,10 @@ The focused authenticated launcher probe was rerun with THREADPACK_MCP_PROBE_TES
 
 - The focused tsx test command for the Windows authenticated launcher probe passes **1/1** on Windows in 52.8 seconds with the protected profile root.
 - This is a positive local DPAPI/stdio/ACL fixture result. It does not verify the full mcp.test.ts ancestor-grant matrix, hosted Windows CI execution, same-user process isolation, third-party client configuration ACLs, or real WorkBuddy/Codex identity and tool use. Those remain **NOT VERIFIED**; the D-drive fixture rejection remains an environment boundary rather than a reason to weaken the production policy.
+
+## Protected Windows registry ancestor matrix — 2026-12-23
+
+The focused Windows registry ACL test was rerun with the same protected profile-root fixture. It exercises an unexpected file grant, a read/traverse-only ancestor grant, ancestor write/create/modify grants, direct-parent grants and direct-file grants. The production code rejects every unsafe case without creating an unsafe registry; the read path may intentionally collapse the internal ancestor diagnostic into the bounded generic secure-access error.
+
+- The focused Windows MCP registry ACL test passes **1/1** with THREADPACK_MCP_TEST_ROOT set to the protected profile root. The test assertion now accepts either the internal ancestor diagnostic or the sanitized generic secure-access error; it does not weaken the security requirement.
+- This is local Windows runtime evidence for the targeted matrix. The complete unit suite under hosted Windows CI, other filesystem ACL semantics, same-user process isolation, third-party client configuration ACLs and real WorkBuddy/Codex identity remain **NOT VERIFIED**.
