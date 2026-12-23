@@ -278,3 +278,10 @@ The workflow PowerShell blocks parse successfully with the local PowerShell pars
 On 2026-12-21, the single focused packaging-contract case for protected Windows ACL fixture wiring passed **1/1** on the local workstation. This only rechecks workflow fixture variable coverage; it is not a Windows ACL runtime result from the GitHub-hosted runner. Hosted Windows registry and ancestor-ACL integration remains **NOT VERIFIED**.
 
 The same day, the Windows ACL runtime test was also attempted with `THREADPACK_MCP_TEST_ROOT=D:\ThreadPack-Windows-Candidate-20261218\mcp-acl-root`. That isolated directory's direct ACL lists only the current user, SYSTEM and Administrators, but its D-drive/checkout ancestors still fail the production chain check (`ancestorWriteRules=2`). The targeted test failed before reaching its ACL grant assertions. No ACL policy was relaxed; this local failure does not establish a hosted CI result.
+
+## Protected Windows authenticated launcher fixture — 2026-12-23
+
+The focused authenticated launcher probe was rerun with THREADPACK_MCP_PROBE_TEST_ROOT set to a profile directory whose ACL allows only the current user, SYSTEM and Administrators. The synthetic fixture creates a DPAPI CurrentUser credential, protects the registry and credential paths, starts the verified PowerShell launcher with inherited stdio, and reads the protected project snapshot/task packet through the read-only MCP path.
+
+- The focused tsx test command for the Windows authenticated launcher probe passes **1/1** on Windows in 52.8 seconds with the protected profile root.
+- This is a positive local DPAPI/stdio/ACL fixture result. It does not verify the full mcp.test.ts ancestor-grant matrix, hosted Windows CI execution, same-user process isolation, third-party client configuration ACLs, or real WorkBuddy/Codex identity and tool use. Those remain **NOT VERIFIED**; the D-drive fixture rejection remains an environment boundary rather than a reason to weaken the production policy.
