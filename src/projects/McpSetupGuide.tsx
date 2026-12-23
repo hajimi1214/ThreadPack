@@ -524,7 +524,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           .replace('{fact}', expectedConfirmedFactId ? t.mcpSetupFactPresent : t.mcpSetupFactNotRequested)
           .replace('{task}', expectedTaskId
             ? (requireOwnedTaskClaim ? t.mcpSetupTaskClaimOwned : t.mcpSetupTaskPresent)
-              + (desktopAuthTaskFingerprint ? ' · ' + desktopAuthTaskFingerprint : '')
+              + (desktopAuthTaskFingerprint ? ' · ' + t.mcpSetupTaskFingerprint.replace('{fingerprint}', desktopAuthTaskFingerprint) : '')
             : t.mcpSetupTaskNotRequested)}</p>}
         {desktopAuthProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{desktopAuthProbeFailureCode
           ? t.mcpSetupDesktopAuthProbeFailedCode.replace('{code}', desktopAuthProbeFailureCode)

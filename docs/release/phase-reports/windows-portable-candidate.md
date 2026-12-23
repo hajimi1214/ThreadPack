@@ -488,3 +488,12 @@ The MCP task-context continuation packet now exposes validated message, revision
 - Setup: SHA-256 86FA4185C00CC5E5F2AAC7E360E962E5FC08FC2C8C91470ABCCFC7F43CC5501F; single-file Portable: SHA-256 C754DAF2AA03F484997990A20FEF4BFDE9940FF3F0885E3EE8A343B942D0FCC4. Both are unsigned and newly generated. The exact Setup install/launch/restart/MCP/uninstall smoke passes; the exact single-file Portable UI/project-restart smoke passes with its intentional no-MCP boundary.
 - The new win-unpacked Electron host and matching directory Bundle smoke pass project create/restart, packaged MCP read and task-context read. The matching directory Bundle contains 81 verified payload hashes; its ZIP SHA-256 is 88F166C5D754AA1B0B05E1AFE46CF2383644CBCDBE092D4135932017509B68BA.
 - The focused task-context regression and TypeScript check pass. Real external-client consumption, signing, clean-machine installation, hosted Windows ACL and cross-client identity/task execution remain NOT VERIFIED.
+
+### Current-source managed-probe task fingerprint receipt — candidate 898069f — 2026-12-23
+
+The managed Windows probe now carries a task-anchor fingerprint tuple through the strict desktop receipt, and the setup guide shows a short message-fingerprint prefix only when a validated anchor exists. Artifacts were rebuilt from candidate 898069f into D:/ThreadPack-Windows-Candidate-20261222/release-managed-fingerprint.
+
+- Setup: 125,863,411 bytes; SHA-256 4F03F142D45AB32221EEE51B5658FC1C9953AA6565C3BE503AC827FB08CDF409. Exact isolated install/start/restart, packaged MCP read, uninstall and user-data sentinel smoke passes.
+- Single-file Portable: 113,431,395 bytes; SHA-256 EB479BFD425BE7164CF4F71A48D0FF602A6003EB1C336727269E26BAC2799F07. Exact UI/project restart smoke passes with the expected no-packaged-MCP boundary.
+- Directory Portable Bundle smoke passes beside-bundle project persistence/restart and packaged MCP/task-context reads. Its ZIP is 169,115,838 bytes; SHA-256 AE7AA4EB2F9F5C20C035DDE64CA261BEB7B2AEDC7848C591FAA2222BA27A257A; extracted manifest verification passes **81/81** payload hashes.
+- These are local same-host synthetic checks. The UI exposes no task body or full fingerprint; external client identity/configuration use, real cross-client execution, hosted Windows ACL, code signing and clean-machine acceptance remain NOT VERIFIED.

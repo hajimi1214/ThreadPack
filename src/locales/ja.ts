@@ -332,7 +332,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   mcpSetupDesktopConfigCheck: 'ローカルクライアント設定を確認', mcpSetupDesktopConfigChecking: 'ローカルクライアント設定を確認中…', mcpSetupDesktopConfigReady: 'ローカル設定の確認：{summary}。パス、秘密情報、クライアント ID は表示・検証されません。', mcpSetupDesktopConfigFailed: 'ローカル MCP クライアント設定を確認できませんでした。',
   mcpSetupDesktopAuthProbe: '管理対象ランチャーを検証', mcpSetupDesktopAuthProbeChecking: 'ローカル認証クライアントを確認中…', mcpSetupDesktopAuthProbeReady: 'ローカルクライアントを認証し、スナップショット {version} を読み取りました（{change}、{fact}、{task}）。外部クライアント ID は未検証です。', mcpSetupDesktopAuthProbeFailed: '管理対象 MCP ランチャーの読み取り専用確認に失敗しました。', mcpSetupDesktopAuthProbeFailedCode: '管理対象 MCP ランチャーの読み取り専用確認に失敗しました（診断コード：{code}）。非公開出力は表示しません。',
   mcpSetupExpectedConfirmedFact: '確認済みの期待値（任意）', mcpSetupNoFactAssertion: '特定の事実を確認しない', mcpSetupFactPresent: '選択した事実がスナップショットで確認済み', mcpSetupFactNotRequested: '事実の確認は指定されていません',
-  mcpSetupExpectedTask: '期待するタスク（任意）', mcpSetupNoTaskAssertion: '特定のタスクを確認しない', mcpSetupRequireOwnedTaskClaim: 'この設定済みクライアントの有効な claim を必須にする', mcpSetupTaskPresent: '選択したタスクがスナップショットに存在する', mcpSetupTaskClaimOwned: '選択したタスクにはこのクライアントの有効な claim がある', mcpSetupTaskNotRequested: 'タスクの確認は指定されていません',
+  mcpSetupExpectedTask: '期待するタスク（任意）', mcpSetupNoTaskAssertion: '特定のタスクを確認しない', mcpSetupRequireOwnedTaskClaim: 'この設定済みクライアントの有効な claim を必須にする', mcpSetupTaskPresent: '選択したタスクがスナップショットに存在する', mcpSetupTaskClaimOwned: '選択したタスクにはこのクライアントの有効な claim がある', mcpSetupTaskFingerprint: 'メッセージ指紋 {fingerprint}', mcpSetupTaskNotRequested: 'タスクの確認は指定されていません',
   mcpSetupSnapshotInitial: '初回スナップショット', mcpSetupSnapshotAdvanced: '前回の確認から更新', mcpSetupSnapshotUnchanged: '前回の確認から変更なし',
 };
 

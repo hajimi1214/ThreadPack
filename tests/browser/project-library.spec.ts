@@ -1264,8 +1264,9 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   await probe.click();
   const status = guide.locator('.mcp-desktop-probe-status');
   await expect(probe).toHaveAttribute('data-state', 'ready');
-  await expect(status).toContainText('selected task has an active claim for this client · aaaaaaaaaaaa');
+  await expect(status).toContainText('selected task has an active claim for this client · message fingerprint aaaaaaaaaaaa');
   await expect(status).not.toContainText(taskStatement);
+  await expect(status).not.toContainText('a'.repeat(64));
   await expect(status).not.toContainText('PRIVATE_');
   await expect(status).not.toContainText(backupPath);
   const calls = await page.evaluate(() => (window as Window & { __taskProbeCalls?: unknown[][] }).__taskProbeCalls);

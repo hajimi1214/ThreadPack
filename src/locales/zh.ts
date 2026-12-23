@@ -328,7 +328,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   mcpSetupDesktopConfigCheck: '检查本地客户端配置', mcpSetupDesktopConfigChecking: '正在检查本地客户端配置…', mcpSetupDesktopConfigReady: '本地配置检查：{summary}。不会显示或验证路径、密钥和客户端身份。', mcpSetupDesktopConfigFailed: '无法检查本地 MCP 客户端配置。',
   mcpSetupDesktopAuthProbe: '验证受管客户端启动器', mcpSetupDesktopAuthProbeChecking: '正在验证本地认证客户端…', mcpSetupDesktopAuthProbeReady: '本地客户端已认证并读取快照 {version}（{change}；{fact}；{task}）。外部客户端身份仍未验证。', mcpSetupDesktopAuthProbeFailed: '受管 MCP 启动器未能完成只读探测。', mcpSetupDesktopAuthProbeFailedCode: '受管 MCP 启动器未能完成只读探测（诊断码：{code}）。已隐藏私有输出。',
   mcpSetupExpectedConfirmedFact: '预期确认事实（可选）', mcpSetupNoFactAssertion: '不检查特定事实', mcpSetupFactPresent: '所选事实在快照中已确认', mcpSetupFactNotRequested: '未要求事实断言',
-  mcpSetupExpectedTask: '预期任务（可选）', mcpSetupNoTaskAssertion: '不检查特定任务', mcpSetupRequireOwnedTaskClaim: '要求活动认领匹配此客户端', mcpSetupTaskPresent: '所选任务存在于快照中', mcpSetupTaskClaimOwned: '所选任务有属于此客户端的活动认领', mcpSetupTaskNotRequested: '未要求任务断言',
+  mcpSetupExpectedTask: '预期任务（可选）', mcpSetupNoTaskAssertion: '不检查特定任务', mcpSetupRequireOwnedTaskClaim: '要求活动认领匹配此客户端', mcpSetupTaskPresent: '所选任务存在于快照中', mcpSetupTaskClaimOwned: '所选任务有属于此客户端的活动认领', mcpSetupTaskFingerprint: '消息指纹 {fingerprint}', mcpSetupTaskNotRequested: '未要求任务断言',
   mcpSetupSnapshotInitial: '初始快照', mcpSetupSnapshotAdvanced: '快照较上次探测已更新', mcpSetupSnapshotUnchanged: '快照与上次探测相同',
 
 };
