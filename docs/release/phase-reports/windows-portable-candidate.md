@@ -536,6 +536,17 @@ The exact current source at candidate 929e361 was rebuilt into D:/ThreadPack-Win
 
 These are same-host local candidate checks. The packages are unsigned; clean-machine installation, historical-release upgrade, hosted Windows ACL execution, real WorkBuddy/Codex identity/configuration consumption and external task execution remain NOT VERIFIED.
 
+### Current-source Windows Setup, Portable and Bundle with manual config path — candidate 0b328ed — 2026-12-23
+
+The exact source candidate 0b328ed, including the manual desktop client-config path input and validated IPC fallback, was rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-0b328ed.
+
+- Setup: 125,864,570 bytes; SHA-256 05388C44ACA44A2C1FA1B8B8615DEF4830151DED4A4381C7E8AB0DE2B2BF0376. Isolated D-drive install/start/project restart, packaged MCP context/task read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,415,712 bytes; SHA-256 44CDDABA6BACBB78CDF9985CD4B31EA5EA0F0A7C3B00F6241A5154A929C39AC3. UI/project persistence passes with its intentional no-packaged-MCP boundary.
+- Directory Portable Bundle: release/candidate-0b328ed/ThreadPack-Portable-Bundle. Portable-profile UI/project restart, packaged MCP context/task read and local probe pass; its 81-entry SHA256Sums manifest has zero failures.
+- Portable Bundle ZIP: 164,889,746 bytes; SHA-256 51220E5FFE85FF40B25F8F79BFAE5A292674DE4C5D797AF3E1E5756292092EE5. Smoke data was absent after the successful run.
+
+These are unsigned same-host candidate artifacts. Clean-machine installation, historical upgrade, hosted Windows ACL, real WorkBuddy/Codex identity/configuration consumption, external tool execution and authorized release remain NOT VERIFIED.
+
 ### Preserved ignored staging directories — local status check
 
 The two explicitly retained release staging directories remain present and were not cleaned. Both contain 78 files and are ignored by .gitignore; they are preserved local staging copies, not evidence for the current 542835e source or the uncommitted cursor changes.
