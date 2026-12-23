@@ -480,3 +480,11 @@ Unsigned x64 Electron 45.6.1 artifacts were rebuilt from candidate 17b8730 into 
 - Directory Portable Bundle: D:/ThreadPack-Windows-Candidate-20261222/release-17b8730/ThreadPack-Portable-Bundle; its manifest contains 81 payload hashes and all 81 verify. Portable-profile smoke passes UI startup, beside-bundle data persistence, restart restoration, packaged MCP read and task-context read; the smoke-owned profile data and INCOMPLETE marker are cleaned after success.
 - Portable Bundle ZIP: D:/ThreadPack-Windows-Candidate-20261222/release-17b8730/ThreadPack-Portable-Bundle.zip, 169,115,321 bytes; SHA-256 8A5554723100DD180EE3B0D6358D12D38C77D6AD5228FAC21AC32D98F89A4E2E. Extracted ZIP verification rechecked all 81 manifest payload hashes with zero failures.
 - The focused Windows PowerShell stdio and protected synthetic DPAPI launcher probes pass 2/2. This proves the local packaged launcher boundary, not real WorkBuddy/Codex account identity, client configuration consumption, external task execution, hosted Windows ACL behavior, signing or clean-machine acceptance; those remain NOT VERIFIED.
+
+### Current-source rebuild with continuation fingerprints — candidate 5b547c0 — 2026-12-23
+
+The MCP task-context continuation packet now exposes validated message, revision and quote fingerprints without exposing the saved message body. The current Web/Desktop/Windows artifacts were rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-5b547c0.
+
+- Setup: SHA-256 86FA4185C00CC5E5F2AAC7E360E962E5FC08FC2C8C91470ABCCFC7F43CC5501F; single-file Portable: SHA-256 C754DAF2AA03F484997990A20FEF4BFDE9940FF3F0885E3EE8A343B942D0FCC4. Both are unsigned and newly generated; this checkpoint does not claim a new installer-wrapper smoke.
+- The new win-unpacked Electron host smoke passes project create/restart, packaged MCP read and task-context read. The matching directory Bundle contains 81 verified payload hashes; its ZIP SHA-256 is 88F166C5D754AA1B0B05E1AFE46CF2383644CBCDBE092D4135932017509B68BA.
+- The focused task-context regression and TypeScript check pass. Real external-client consumption, signing, clean-machine installation, hosted Windows ACL and cross-client identity/task execution remain NOT VERIFIED.

@@ -457,3 +457,7 @@ The read-only task continuation packet now carries the validated SHA-256 fingerp
 
 - The focused MCP continuation regression passes **1/1** and TypeScript passes. It covers two bound revisions plus a later invalid reference and verifies the newest valid anchor together with all three fingerprints.
 - This improves synthetic local cache synchronization only. Real WorkBuddy/Codex configuration consumption, identity, model tool calls and cross-client execution remain **NOT VERIFIED**.
+
+### Package continuation-fingerprint rebuild — candidate 5b547c0 — 2026-12-23
+
+The current Windows artifacts were rebuilt with the continuation fingerprint fields. The new unpacked Electron host smoke confirms project persistence, packaged MCP reads and task-context reads; the matching directory Bundle manifest contains 81 verified payload hashes and its ZIP was generated from that same payload. This remains local synthetic package evidence and does not authenticate or execute a real external WorkBuddy/Codex client.
