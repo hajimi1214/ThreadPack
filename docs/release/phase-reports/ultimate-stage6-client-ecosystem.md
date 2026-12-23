@@ -450,3 +450,10 @@ The authenticated PowerShell launcher receives the public wrapper command mcp fr
 The current-source Windows candidate was rebuilt after the launcher wrapper-command fix. The exact Setup installed and uninstalled in an isolated D-drive directory while preserving a user-data sentinel; the packaged Electron host created and restored a project, read the packaged MCP snapshot and task context, and completed the local read-only probe. A directory Portable Bundle built from the same win-unpacked payload passed the beside-bundle profile persistence/restart flow and the same packaged MCP/task-context reads. The Bundle manifest contains 81 payload hashes, all verified.
 
 - These are same-host synthetic package checks. The Setup and Bundle do not authenticate a real WorkBuddy/Codex account or prove external client configuration consumption, model tool calls or real cross-client task execution; signing, clean-machine acceptance and hosted Windows ACL evidence remain **NOT VERIFIED**.
+
+### Add revalidated continuation fingerprints without exposing message bodies — 2026-12-22
+
+The read-only task continuation packet now carries the validated SHA-256 fingerprints for the selected message, saved revision and cited quote. A returning client can compare its local cache and detect stale or mismatched context without receiving the full saved message body. Fingerprints are emitted only after the snapshot reader revalidates the evidence binding and are normalized to lowercase hexadecimal; the existing trust boundary, claim requirement and external-identity disclaimer remain unchanged.
+
+- The focused MCP continuation regression passes **1/1** and TypeScript passes. It covers two bound revisions plus a later invalid reference and verifies the newest valid anchor together with all three fingerprints.
+- This improves synthetic local cache synchronization only. Real WorkBuddy/Codex configuration consumption, identity, model tool calls and cross-client execution remain **NOT VERIFIED**.

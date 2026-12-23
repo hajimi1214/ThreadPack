@@ -1464,6 +1464,9 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   assert.deepEqual(packet?.source, {
     sessionId: 'task-context-session', sessionTitle: 'Task context session', sessionVersion: 2, sessionCurrentVersion: 2,
     messageId: 'task-latest-source', role: 'user', anchor: 'Continue the backup recovery from its current checkpoint.', anchorTruncated: false,
+    messageFingerprint: evidence.messageFingerprint,
+    revisionFingerprint: evidence.revisionFingerprint,
+    quoteFingerprint: evidence.quoteFingerprint,
     evidence: { id: 'task-context-evidence', bindingStatus: 'source_matched', relation: 'unverified', relationBasis: 'none' },
   }, result.stdout);
 });

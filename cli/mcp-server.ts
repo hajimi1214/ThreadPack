@@ -768,6 +768,9 @@ type TaskContinuationSource = {
   role: string;
   anchor: string;
   anchorTruncated: boolean;
+  messageFingerprint?: string;
+  revisionFingerprint?: string;
+  quoteFingerprint?: string;
   evidence: { id: string; bindingStatus: string; relation: string; relationBasis: string };
 };
 
@@ -785,6 +788,12 @@ function taskContinuationSource(task: ProjectMemoryFact, sessions: MemorySession
       sessionId: session.id.slice(0, 200), sessionTitle: session.title.slice(0, 300), sessionVersion: revision.version,
       sessionCurrentVersion: session.currentVersion, messageId: evidence.messageId.slice(0, 200), role: message.role, anchor,
       anchorTruncated: evidence.quote.length > anchor.length,
+      ...(typeof evidence.messageFingerprint === 'string' && /^[a-f0-9]{64}$/i.test(evidence.messageFingerprint)
+        ? { messageFingerprint: evidence.messageFingerprint.toLowerCase() } : {}),
+      ...(typeof evidence.revisionFingerprint === 'string' && /^[a-f0-9]{64}$/i.test(evidence.revisionFingerprint)
+        ? { revisionFingerprint: evidence.revisionFingerprint.toLowerCase() } : {}),
+      ...(typeof evidence.quoteFingerprint === 'string' && /^[a-f0-9]{64}$/i.test(evidence.quoteFingerprint)
+        ? { quoteFingerprint: evidence.quoteFingerprint.toLowerCase() } : {}),
       evidence: { id: evidence.id, bindingStatus: evidence.bindingStatus ?? 'unverified',
         relation: evidence.relation ?? 'unverified', relationBasis: evidence.relationBasis ?? 'none' },
     };
