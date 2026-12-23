@@ -333,3 +333,10 @@ Trusted similarity decisions mutate both facts in one trust transaction. The sig
 
 - Serial Chromium comparison regressions pass **2/2**: the existing same-category pair still stores and signs mirrored decisions, and a delayed signature crossing expiry leaves both decisions absent while recording only the fact's signed expiration (**1/1**). TypeScript passes.
 - Other browsers and broader pair-contention/lifecycle cases were not rerun. Semantic equivalence, external-client identity and real cross-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.
+
+### Pair-comparison expiry guard follow-up — 2026-12-23
+
+The comparison UI now refreshes the project projection immediately when the atomic pair write aborts because a fact reached its expiry deadline, so both facts and the comparison controls reflect the new lifecycle state without relying on a later page reload.
+
+- The existing same-category signed comparison and the delayed-expiry pair regression pass serially in Chromium (**2/2**); TypeScript passes. The DPAPI-protected Windows authenticated launcher fixture also passes **1/1** using the already-protected per-user credential root. That launcher check validates its own synthetic read-only/task receipt path; it does not exercise similarity comparison or a real external AI account.
+- Broader pair contention, other browsers, hosted ACL execution and real WorkBuddy/Codex identity or continuation remain unverified; Stage 2 remains **CONDITIONAL PASS**.
