@@ -528,7 +528,7 @@ When a refreshed project projection removes the selected task because it is now 
 
 The desktop setup guide can now inspect a user-configured MCP connection log alongside its local configuration check. It displays the last client-declared name/version, bounded observed methods and tool names, and observation time, with an explicit unverified label. The main process runs the existing read-only MCP check; the desktop helper accepts only a bounded allowlist of log fields and rejects malformed observation data. It never returns the log path, arguments, project context, token or an identity assertion. A missing log or one without initialize/tool activity is reported as not observed.
 
-- Desktop helper/security tests pass **22/22** and the focused Chromium config/log UI regression passes **1/1**. TypeScript check passes.
+- Desktop helper/security tests pass **22/22** and the focused Chromium config/log UI regression passes **1/1**. The real MCP CLI log-write then read-only check round-trip passes **1/1** on Windows, confirms method/tool observations and unchanged log bytes, and excludes private prompt/client-label sentinels. TypeScript/Web build and main/preload/security/helper JavaScript syntax checks pass.
 - This confirms only that a local log contains metadata attributed to a client-declared initialize and recorded MCP activity. It does not prove a WorkBuddy/Codex account, a trustworthy client identity, or current live connectivity; external-client identity and full acceptance remain **NOT VERIFIED**.
 
 ## Windows setup-guide connection observation — 2026-12-23

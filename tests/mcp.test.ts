@@ -787,6 +787,26 @@ test('opt-in MCP connection log records declared client metadata without prompts
   assert.doesNotMatch(JSON.stringify(entries), new RegExp(localLabelSecret));
   assert.doesNotMatch(JSON.stringify(entries), /sk-ant-version-secret/);
   assert.doesNotMatch(JSON.stringify(entries), /project context|Connection log project/);
+
+  const recordedLog = await readFile(logPath, 'utf8');
+  const inspectedLog = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
+    '--inbox', inboxPath, '--connection-log', logPath], { encoding: 'utf8' });
+  assert.equal(inspectedLog.status, 0, inspectedLog.stderr);
+  const connectionLog = (JSON.parse(inspectedLog.stdout) as { connectionLog: {
+    state: string; bytes: number; observation?: { clientName: string | null; clientVersion: string | null; methods: string[]; toolNames: string[] };
+  } }).connectionLog;
+  assert.equal(connectionLog.state, 'ready');
+  assert.equal(connectionLog.bytes, Buffer.byteLength(recordedLog));
+  assert.deepEqual(connectionLog.observation, {
+    lastObservedAt: entries.at(-1)?.timestamp,
+    clientName: 'unrecognized', clientVersion: null, protocolVersion: '2024-11-05',
+    declaredCapabilities: ['tools'], methods: ['tools/call', 'tools/list'],
+    toolNames: ['threadpack_project_context'],
+  });
+  assert.equal(await readFile(logPath, 'utf8'), recordedLog);
+  assert.doesNotMatch(inspectedLog.stdout, new RegExp(privateMarker));
+  assert.doesNotMatch(inspectedLog.stdout, new RegExp(clientMetadataSecret));
+  assert.doesNotMatch(inspectedLog.stdout, new RegExp(localLabelSecret));
 });
 
 test('MCP connection log cannot alias the project backup or update inbox', async () => {
