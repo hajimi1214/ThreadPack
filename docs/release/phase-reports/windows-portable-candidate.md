@@ -515,3 +515,12 @@ When the selected unfinished task is available but has no bound saved-message an
 - Setup: SHA-256 13F6C3E279B6E8FDBB77E521D36D1844F62926397091FDEC9C2085108DA88ACB; exact isolated install/start/restart/MCP read/uninstall and data-sentinel retention pass. Single-file Portable: SHA-256 7D0029EBF3A0A13C17ACF1FE2334FE1D2CB8E912CDCE808A6BAD1654D0E97CBF; exact UI/project-restart/no-MCP smoke passes.
 - Directory Bundle passes portable-profile restart and MCP/task-context read. Its 169,116,025-byte ZIP SHA-256 is F7DA45D109C0FC071826863791F1A8BA53F58BBDA106227D0B0915D3F5A7E4DA; extracted manifest checks pass **81/81**.
 - Packages remain unsigned same-host artifacts. Real WorkBuddy/Codex identity and receipt consumption, hosted Windows ACL, clean-machine install and authorized release remain NOT VERIFIED.
+
+### Persist task-anchor comparison cursors across reloads — candidate 54c026b — 2026-12-23
+
+The setup guide stores only the validated message/revision/quote fingerprint tuple—or an explicit no-anchor marker—in browser-local storage keyed by project, configured client and selected task. Managed-probe status labels the local cursor as first observation, same as the prior probe, or changed, including across a full page reload. This state is editable local cache data and conveys no identity or trust.
+
+- Setup: 125,862,815 bytes; SHA-256 53A973E6AC6A1CA1D377CF9820FA852FE3717344DF986C2B27B88E9529E27BA3. Exact isolated install/start/restart/MCP read/uninstall and data-sentinel retention pass.
+- Single-file Portable: 113,429,964 bytes; SHA-256 332D107040FCA9578C511225AC08CDE9937381D214E09EBFEA518332760F4F29. Exact UI/project restart smoke passes with the no-MCP boundary.
+- Directory Bundle smoke passes profile restart and packaged MCP/task-context reads. ZIP: 169,116,575 bytes; SHA-256 C2E4BE7C7882886839FF4F07F96DA4D5C9B3ECC132177DFF1ECB6BA307816E9E; extracted verification passes all **81/81** payload hashes.
+- The focused Chromium regression passes **1/1** through first observation, matching tuple, removed anchor, page reload and restored anchor; no full fingerprint or task body appears in UI. Build and TypeScript pass. External client cursor consumption and identity remain NOT VERIFIED.

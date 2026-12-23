@@ -488,3 +488,5 @@ The setup guide now stores the validated message, revision and quote fingerprint
 
 - The focused Chromium managed-task regression passes **1/1** through first observation, matching anchor, lost anchor and anchor restoration after page reload. It asserts that the task remains available in both anchor states and that the complete fingerprint/task body is not rendered.
 - TypeScript/Web build passes. This is a local cursor comparison over synthetic probe receipts, not proof a real WorkBuddy/Codex client persists or consumes the cursor; identity and cross-client task execution remain **NOT VERIFIED**.
+
+The exact candidate 54c026b Setup, single-file Portable and directory Bundle/ZIP were rebuilt after this slice. Setup install/restart/MCP/uninstall and data retention, Portable UI/project restart/no-MCP, and Bundle portable profile/MCP/task-context smokes pass; all 81 extracted Bundle payload hashes match. These package checks validate ThreadPack's local paths only and do not show that WorkBuddy/Codex persists or compares the cursor.
