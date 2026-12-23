@@ -305,3 +305,10 @@ The DST reminder regression no longer hard-codes North American 23/25-hour trans
 
 - The complete memory-lifecycle unit file passes **14/14** on this Windows host; TypeScript passes. This is test portability evidence and does not claim browser DST verification in every timezone.
 - Broader Stage 2/browser acceptance and real external-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.
+
+### Preserve expiry during a delayed lifecycle decision — 2026-12-23
+
+Non-confirmation status transitions now recheck the fact deadline at the atomic mutation boundary. If a pending signed rejection is still being signed when the fact expires, its rejection transaction aborts and the expiration lifecycle is materialized instead; the UI returns to the terminal expired fact rather than recording an inaccurate rejection. Local unsigned status transitions also check the deadline inside their IndexedDB transaction.
+
+- A focused Chromium regression holds the rejection signature across the expiry deadline and verifies exactly one signed `claim.expired` event, no `claim.rejected` event, and the final `expired` state (**1/1**). `npm run check` passes.
+- Other status-transition races and broader lifecycle/browser acceptance were not rerun. Real external-client continuation remains open; Stage 2 remains **CONDITIONAL PASS**.

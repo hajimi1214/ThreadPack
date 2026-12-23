@@ -1622,6 +1622,13 @@ async function factLifecycleTrust(fact: ProjectMemoryFact, trust: ProjectTrustSu
 type TerminalMemoryStatus = Extract<MemoryStatus, 'rejected' | 'revoked' | 'expired'>;
 type TrustedLifecycleTarget = TerminalMemoryStatus | 'needs-review';
 
+class MemoryFactExpiredBeforeStatusTransitionError extends Error {
+  constructor() {
+    super('The project fact expired before its status transition could be committed.');
+    this.name = 'MemoryFactExpiredBeforeStatusTransitionError';
+  }
+}
+
 async function commitTrustedMemoryStatusTransition(
   projectId: string,
   before: ProjectMemoryFact,
@@ -1635,6 +1642,9 @@ async function commitTrustedMemoryStatusTransition(
   if (isTerminalMemoryStatus(before.status) || !proposalMutation && status !== 'expired'
     && !canReviewMemoryStatusTransition(before.status, status)) {
     throw new Error(`The fact cannot transition from ${before.status} to ${status}.`);
+  }
+  if (status !== 'expired' && before.expiresAt !== undefined && before.expiresAt <= observedAt) {
+    throw new MemoryFactExpiredBeforeStatusTransitionError();
   }
   if (status === 'expired' && (before.expiresAt === undefined || before.expiresAt > observedAt)) {
     throw new Error('The project fact is not due to expire.');
@@ -1706,6 +1716,9 @@ async function commitTrustedMemoryStatusTransition(
         || !proposalMutation && status !== 'expired' && !canReviewMemoryStatusTransition(current.status, status)
         || status === 'expired' && (current.expiresAt !== before.expiresAt || current.expiresAt === undefined || current.expiresAt > observedAt)) {
         throw new Error('The project fact changed before its signed lifecycle event could be committed.');
+      }
+      if (status !== 'expired' && current.expiresAt !== undefined && current.expiresAt <= committedAt) {
+        throw new MemoryFactExpiredBeforeStatusTransitionError();
       }
       current.status = status;
       if (status === 'expired') current.expiredAt = current.expiresAt;
@@ -2620,6 +2633,7 @@ async function updateProjectMemoryStatusInternal(
     if (!canReviewMemoryStatusTransition(fact.status, status)) throw new Error(`The fact cannot transition from ${fact.status} to ${status}.`);
     if (status === 'confirmed' && fact.conflictsWith.length) throw new Error('Resolve the listed conflicts before confirming this fact.');
     const now = Date.now();
+    if (fact.expiresAt !== undefined && fact.expiresAt <= now) throw new MemoryFactExpiredBeforeStatusTransitionError();
     if (status === 'rejected' || status === 'revoked') {
       for (const conflictId of fact.conflictsWith) {
         const conflict = await idbRequest<ProjectMemoryFact | undefined>(memory.get(`${projectId}\0${conflictId}`));
@@ -2659,19 +2673,28 @@ export async function updateProjectMemoryStatus(
     throw new Error('Decision notes are only supported for confirmation, review, rejected or revoked memory facts.');
   }
   await expireProjectMemoryFacts(projectId);
-  const before = await withTransaction(['memory'], 'readonly', async transaction =>
-    idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
-  if (!before) throw new Error('This project memory entry is unavailable.');
-  if (status === 'confirmed') return recordFactConfirmation(projectId, before, normalizedDecisionNote);
-  const trust = await getProjectTrustSummary(projectId);
-  const priorConfirmationTrust = await factConfirmationTrust(before, trust);
-  const shouldRevokeSignedConfirmation = !!before.confirmationEventId
-    && before.status === 'confirmed' && priorConfirmationTrust === 'authenticated';
-  if (trust.readyForConfirmations && (status === 'rejected' || status === 'revoked' || shouldRevokeSignedConfirmation)) {
-    return commitTrustedMemoryStatusTransition(projectId, before, status, Date.now(), undefined, normalizedDecisionNote);
+  try {
+    const before = await withTransaction(['memory'], 'readonly', async transaction =>
+      idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
+    if (!before) throw new Error('This project memory entry is unavailable.');
+    if (status === 'confirmed') return await recordFactConfirmation(projectId, before, normalizedDecisionNote);
+    const trust = await getProjectTrustSummary(projectId);
+    const priorConfirmationTrust = await factConfirmationTrust(before, trust);
+    const shouldRevokeSignedConfirmation = !!before.confirmationEventId
+      && before.status === 'confirmed' && priorConfirmationTrust === 'authenticated';
+    if (trust.readyForConfirmations && (status === 'rejected' || status === 'revoked' || shouldRevokeSignedConfirmation)) {
+      return await commitTrustedMemoryStatusTransition(projectId, before, status, Date.now(), undefined, normalizedDecisionNote);
+    }
+    const updated = await updateProjectMemoryStatusInternal(projectId, factId, status, normalizedDecisionNote);
+    return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? updated;
+  } catch (error) {
+    if (!(error instanceof MemoryFactExpiredBeforeStatusTransitionError)) throw error;
+    await expireProjectMemoryFacts(projectId);
+    const expired = await withTransaction(['memory'], 'readonly', async transaction =>
+      idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + factId)));
+    if (!expired || expired.status !== 'expired') throw error;
+    return expired;
   }
-  const updated = await updateProjectMemoryStatusInternal(projectId, factId, status, normalizedDecisionNote);
-  return (await listProjectMemory(projectId)).find(item => item.id === factId) ?? updated;
 }
 
 
@@ -3454,6 +3477,7 @@ export async function revokeAcceptedProjectUpdate(projectId: string, proposalId:
     const fact = await idbRequest<ProjectMemoryFact | undefined>(memory.get(projectId + String.fromCharCode(0) + current.acceptedFactId));
     if (!project || project.restoringSince || !fact || fact.updatedAt !== before.updatedAt
       || isTerminalMemoryStatus(fact.status)) throw new Error('The accepted project fact changed or is unavailable for revocation.');
+    if (fact.expiresAt !== undefined && fact.expiresAt <= now) throw new MemoryFactExpiredBeforeStatusTransitionError();
     current.status = 'reviewing';
     current.reviewingSince = now;
     current.statusHistory.push({ status: 'reviewing', changedAt: now });

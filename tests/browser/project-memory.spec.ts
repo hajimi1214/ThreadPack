@@ -2689,6 +2689,64 @@ test('a confirmation whose signature finishes after expiry aborts its trust even
   expect(afterLifecycleRead.events.at(-1)?.eventType).toBe('claim.expired');
 });
 
+test('a rejection whose signature finishes after expiry records expiration instead', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+
+  const statement = 'A fact that expires during rejection must keep its expiration status.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Rejection deadline race');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-12-23');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const candidate = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(candidate).toBeVisible();
+  const before = await readProjectMemorySnapshot(page, projectId!);
+
+  await page.evaluate(() => {
+    const target = window as Window & {
+      __rejectionSignStarted?: boolean;
+      __releaseRejectionSign?: () => void;
+      __restoreRejectionSign?: () => void;
+    };
+    const subtle = crypto.subtle;
+    const originalSign = subtle.sign.bind(subtle);
+    target.__restoreRejectionSign = () => { subtle.sign = originalSign; };
+    subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
+      target.__rejectionSignStarted = true;
+      target.__releaseRejectionSign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
+    })) as SubtleCrypto['sign'];
+  });
+  await rejectFact(candidate);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __rejectionSignStarted?: boolean }).__rejectionSignStarted))
+    .toBe(true);
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00.000Z'));
+  const persistedDeadline = (before.facts.find(item => item.statement === statement) as { expiresAt?: number } | undefined)?.expiresAt;
+  expect(persistedDeadline).toBeDefined();
+  expect(await page.evaluate(() => Date.now())).toBeGreaterThan(persistedDeadline!);
+  await page.evaluate(() => (window as Window & { __releaseRejectionSign?: () => void }).__releaseRejectionSign?.());
+  await page.evaluate(() => (window as Window & { __restoreRejectionSign?: () => void }).__restoreRejectionSign?.());
+  await expect(dialog.locator('.memory-fact.expired').filter({ hasText: statement })).toBeVisible({ timeout: 30_000 });
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const expired = after.facts.find(item => item.statement === statement) as
+    { status?: string; statusHistory?: { status: string; trustEventId?: string }[] } | undefined;
+  expect(expired?.status).toBe('expired');
+  expect(expired?.statusHistory?.map(item => item.status)).toEqual(['needs-review', 'expired']);
+  expect(expired?.statusHistory?.at(-1)?.trustEventId).toBeTruthy();
+  expect(after.trustSequence).toBe(before.trustSequence + 1);
+  expect(after.events.at(-1)?.eventType).toBe('claim.expired');
+  expect(after.events.some(event => event.eventType === 'claim.rejected')).toBe(false);
+});
+
 test('an aborted rejection transaction leaves the candidate and trust chain unchanged', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
