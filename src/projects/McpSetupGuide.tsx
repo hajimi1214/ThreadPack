@@ -44,6 +44,10 @@ interface DesktopMcpAuthProbeReceipt {
   externalClientIdentityVerified: false;
 }
 
+type TaskFingerprintTuple = { messageFingerprint: string; revisionFingerprint: string; quoteFingerprint: string };
+type TaskFingerprintCursor = TaskFingerprintTuple | null;
+type TaskFingerprintComparison = 'first' | 'same' | 'changed' | null;
+
 type ManagedProbeErrorCode = 'TP-MCP-PROBE-ARGUMENTS' | 'TP-MCP-PROBE-LAUNCHER' | 'TP-MCP-PROBE-PERMISSIONS'
   | 'TP-MCP-PROBE-SNAPSHOT' | 'TP-MCP-PROBE-PROTOCOL' | 'TP-MCP-PROBE-CONTINUATION' | 'TP-MCP-PROBE-REGISTRY';
 
@@ -106,13 +110,37 @@ function isMcpLaunchConfiguration(value: unknown): value is McpLaunchConfigurati
     && !environmentValue.includes(String.fromCharCode(0)));
 }
 
-function isTaskFingerprintReceipt(value: unknown): value is { messageFingerprint: string; revisionFingerprint: string; quoteFingerprint: string } | null {
+function isTaskFingerprintReceipt(value: unknown): value is TaskFingerprintTuple | null {
   if (value === null) return true;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const fingerprints = value as Record<string, unknown>;
   return Object.keys(fingerprints).length === 3
     && ['messageFingerprint', 'revisionFingerprint', 'quoteFingerprint'].every(key => Object.hasOwn(fingerprints, key)
       && typeof fingerprints[key] === 'string' && /^[a-f0-9]{64}$/.test(fingerprints[key] as string));
+}
+
+function managedTaskFingerprintKey(projectId: string, clientId: string, taskId: string): string {
+  return ['threadpack:mcp-task-anchor:v1', projectId, clientId, taskId].map(encodeURIComponent).join(':');
+}
+
+function readManagedTaskFingerprint(projectId: string, clientId: string, taskId: string): TaskFingerprintCursor | undefined {
+  try {
+    const value = localStorage.getItem(managedTaskFingerprintKey(projectId, clientId, taskId));
+    if (value === null) return undefined;
+    if (value === 'none') return null;
+    const parsed: unknown = JSON.parse(value);
+    return isTaskFingerprintReceipt(parsed) && parsed !== null ? parsed : undefined;
+  } catch { return undefined; }
+}
+
+function saveManagedTaskFingerprint(projectId: string, clientId: string, taskId: string, fingerprints: TaskFingerprintCursor): void {
+  try { localStorage.setItem(managedTaskFingerprintKey(projectId, clientId, taskId), fingerprints === null ? 'none' : JSON.stringify(fingerprints)); } catch { }
+}
+
+function taskFingerprintCursorsMatch(previous: TaskFingerprintCursor, current: TaskFingerprintCursor): boolean {
+  if (previous === null || current === null) return previous === current;
+  return previous.messageFingerprint === current.messageFingerprint
+    && previous.revisionFingerprint === current.revisionFingerprint && previous.quoteFingerprint === current.quoteFingerprint;
 }
 
 function managedProbeBaselineKey(projectId: string, clientId: string): string {
@@ -158,6 +186,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const [desktopAuthProbeVersion, setDesktopAuthProbeVersion] = useState('');
   const [desktopAuthProbeChanged, setDesktopAuthProbeChanged] = useState<boolean | null>(null);
   const [desktopAuthTaskFingerprint, setDesktopAuthTaskFingerprint] = useState('');
+  const [desktopAuthTaskFingerprintComparison, setDesktopAuthTaskFingerprintComparison] = useState<TaskFingerprintComparison>(null);
   const [desktopAuthProbeFailureCode, setDesktopAuthProbeFailureCode] = useState<ManagedProbeErrorCode | null>(null);
   const desktopAuthProbeGeneration = useRef(0);
   const desktopAuthProbeVersionScope = useRef('');
@@ -319,6 +348,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeVersion('');
     setDesktopAuthProbeChanged(null);
     setDesktopAuthTaskFingerprint('');
+    setDesktopAuthTaskFingerprintComparison(null);
     setDesktopAuthProbeFailureCode(null);
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
@@ -359,6 +389,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeVersion('');
     setDesktopAuthProbeChanged(null);
     setDesktopAuthTaskFingerprint('');
+    setDesktopAuthTaskFingerprintComparison(null);
     setDesktopAuthProbeFailureCode(null);
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId, resolvedClientId,
@@ -377,6 +408,13 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       setDesktopAuthProbeVersion(receipt.sourceVersion);
       setDesktopAuthProbeChanged(receipt.sourceChanged);
       setDesktopAuthTaskFingerprint(receipt.expectedTaskFingerprints?.messageFingerprint.slice(0, 12) ?? '');
+      if (taskId) {
+        const previousTaskFingerprints = readManagedTaskFingerprint(projectId, resolvedClientId, taskId);
+        const currentTaskFingerprints = receipt.expectedTaskFingerprints;
+        setDesktopAuthTaskFingerprintComparison(previousTaskFingerprints === undefined ? 'first'
+          : taskFingerprintCursorsMatch(previousTaskFingerprints, currentTaskFingerprints) ? 'same' : 'changed');
+        saveManagedTaskFingerprint(projectId, resolvedClientId, taskId, currentTaskFingerprints);
+      } else setDesktopAuthTaskFingerprintComparison(null);
       desktopAuthProbeVersionScope.current = probeScope;
       saveManagedProbeBaseline(projectId, resolvedClientId, receipt.sourceVersion);
       setDesktopAuthProbeState('ready');
@@ -526,6 +564,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
             ? (requireOwnedTaskClaim ? t.mcpSetupTaskClaimOwned : t.mcpSetupTaskPresent)
               + ' · ' + (desktopAuthTaskFingerprint
                 ? t.mcpSetupTaskFingerprint.replace('{fingerprint}', desktopAuthTaskFingerprint) : t.mcpSetupTaskNoAnchor)
+              + (desktopAuthTaskFingerprintComparison === 'first' ? ' · ' + t.mcpSetupTaskFingerprintFirst
+                : desktopAuthTaskFingerprintComparison === 'same' ? ' · ' + t.mcpSetupTaskFingerprintSame
+                  : desktopAuthTaskFingerprintComparison === 'changed' ? ' · ' + t.mcpSetupTaskFingerprintChanged : '')
             : t.mcpSetupTaskNotRequested)}</p>}
         {desktopAuthProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{desktopAuthProbeFailureCode
           ? t.mcpSetupDesktopAuthProbeFailedCode.replace('{code}', desktopAuthProbeFailureCode)

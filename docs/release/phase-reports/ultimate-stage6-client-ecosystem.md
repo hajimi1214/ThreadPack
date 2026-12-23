@@ -481,3 +481,10 @@ The desktop managed-probe status now explicitly reports when a selected unfinish
 - This is a local UI receipt flow, not real WorkBuddy/Codex receipt consumption or identity verification; external task execution and hosted Windows ACL remain **NOT VERIFIED**.
 
 The missing-anchor state is now explicitly localized in the desktop managed-probe status. A selected unfinished task can still pass availability/claim checks when no source-matched message anchor exists, but the UI states that no bound anchor is available instead of implying a fingerprint. The exact 9797f86 Setup, single-file Portable and directory Bundle/ZIP were rebuilt and passed the focused local smokes recorded in the Windows candidate report; external receipt consumption and identity remain unverified.
+
+### Compare task-anchor fingerprints across managed-probe sessions — 2026-12-23
+
+The setup guide now stores the validated message, revision and quote fingerprint tuple—or a distinct no-anchor marker—in browser-local storage, keyed by project, configured client and selected task. Later probes label the cursor as first observed, matching the prior local cursor, or changed; the comparison remains useful for stale-cache detection after a page reload, without treating mutable local storage or untrusted project hashes as authentication. Malformed or unavailable local cursor storage degrades to a first observation. Full hashes and task text remain hidden from the status UI.
+
+- The focused Chromium managed-task regression passes **1/1** through first observation, matching anchor, lost anchor and anchor restoration after page reload. It asserts that the task remains available in both anchor states and that the complete fingerprint/task body is not rendered.
+- TypeScript/Web build passes. This is a local cursor comparison over synthetic probe receipts, not proof a real WorkBuddy/Codex client persists or consumes the cursor; identity and cross-client task execution remain **NOT VERIFIED**.
