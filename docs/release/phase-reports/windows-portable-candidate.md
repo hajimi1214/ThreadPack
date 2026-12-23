@@ -525,6 +525,17 @@ The setup guide stores only the validated message/revision/quote fingerprint tup
 - Directory Bundle smoke passes profile restart and packaged MCP/task-context reads. ZIP: 169,116,575 bytes; SHA-256 C2E4BE7C7882886839FF4F07F96DA4D5C9B3ECC132177DFF1ECB6BA307816E9E; extracted verification passes all **81/81** payload hashes.
 - The focused Chromium regression passes **1/1** through first observation, matching tuple, removed anchor, page reload and restored anchor; no full fingerprint or task body appears in UI. Build and TypeScript pass. External client cursor consumption and identity remain NOT VERIFIED.
 
+### Current-source Windows Setup, Portable and Bundle — candidate 929e361 — 2026-12-23
+
+The exact current source at candidate 929e361 was rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-929e361. The two installer artifacts are unsigned x64 Electron 45.6.1 packages; the directory Bundle and ZIP were prepared from the same unpacked output under the ignored release/candidate-929e361 staging directory.
+
+- Setup: 125,864,139 bytes; SHA-256 613C264146382000C341315EEFF57077723FE008828C1640199A4E93116A0FCD. Isolated D-drive NSIS install, launch, project create, same-project restart, packaged MCP initialize/tools/context/task read, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,448,302 bytes; SHA-256 D9BF24661219DD6761FF26B527A563F65D9004EEB5A6373A04FF3B8C05567894. UI and project create/restart pass with the intentional no-packaged-MCP boundary.
+- Directory Portable Bundle: release/candidate-929e361/ThreadPack-Portable-Bundle. Portable-profile UI/project restart, packaged MCP context/task read and local probe pass. Its SHA256Sums manifest contains 81 payload hashes; all 81 verify.
+- Portable Bundle ZIP: 164,889,307 bytes; SHA-256 C0F9676376EF44508F86E81AFCB380855B47848CD6098371A2A8122196E04C5D. The archive was produced and verified by the bundle archiver after manifest generation.
+
+These are same-host local candidate checks. The packages are unsigned; clean-machine installation, historical-release upgrade, hosted Windows ACL execution, real WorkBuddy/Codex identity/configuration consumption and external task execution remain NOT VERIFIED.
+
 ### Preserved ignored staging directories — local status check
 
 The two explicitly retained release staging directories remain present and were not cleaned. Both contain 78 files and are ignored by .gitignore; they are preserved local staging copies, not evidence for the current 542835e source or the uncommitted cursor changes.
