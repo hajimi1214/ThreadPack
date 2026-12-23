@@ -606,3 +606,13 @@ The exact source candidate `27f8c46c3728523113ab7ae7333977f0971e4919` was rebuil
 - Directory Bundle: `release/candidate-27f8c46/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; the manifest contains **81** payload hashes and smoke-owned `data`/`INCOMPLETE` are absent after success.
 - Portable Bundle ZIP: 164,891,807 bytes; SHA-256 `A7FC214DB96369961185045F9B1AF8894F439A902AF23E7C0121B9DC1F748249`. Archive verification passes against all 81 manifest payloads.
 - Artifacts are unsigned same-host candidates. Real WorkBuddy/Codex identity, configuration consumption, external task execution, clean-machine installation and signing remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate e8f57de — 2026-12-23
+
+The exact source candidate `e8f57de0190b422a348ce0a84b45817bb3720786` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-e8f57de`. It includes the Stage 2 pair-comparison expiry guard; build caches and smoke roots stayed on D:.
+
+- Setup: 125,866,514 bytes; SHA-256 `75A42FDA799C02BDDC4C706A0E7F02FB553979B93083B1F7F752AA76DC89B47A`. Exact isolated install/start/project restart, packaged read-only MCP context/task read, synthetic connection-log observation through sanitized IPC, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,444,912 bytes; SHA-256 `8A66CC4C6381F413FD6F27B289A8C428D3FC0A90AE5B6318D67C75D9EB9BFC9F`. Exact UI/project restart passes with the intentional no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-e8f57de/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; all **81** payload hashes verify, and the smoke-owned data directory/`INCOMPLETE` marker are absent afterward.
+- Portable Bundle ZIP: 164,891,980 bytes; SHA-256 `159F60D064A70FBA6518805C08925C17804BBDD4BFA5809D9EEA90C4DDAEB098`. Archive verification passes against all 81 manifest entries.
+- These remain unsigned same-host candidates. Real WorkBuddy/Codex identity, configuration consumption, external task execution, clean-machine acceptance and signing remain **NOT VERIFIED**.
