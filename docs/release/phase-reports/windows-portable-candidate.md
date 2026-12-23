@@ -506,3 +506,12 @@ The selected task's validated message fingerprint prefix is now labeled in all f
 - Single-file Portable: 113,439,735 bytes; SHA-256 E03991F84571588BFD7F386CF1E4AE762DFB5706648AA430FDC6D8E2139ED1A6. Exact UI/project restart smoke passes with its expected no-MCP boundary.
 - Directory Bundle smoke passes beside-bundle project persistence/restart and packaged MCP/task-context read. Its ZIP is 169,115,979 bytes; SHA-256 F0CCA388539325A19036B2247C2B731C6B9CD01F7F6EC09D7753648AFC11F9E5; extracted verification passes all 81 payload hashes.
 - TypeScript/Web build, desktop auth helper **6/6**, focused CLI continuation tests **4/4** plus one Windows ACL-guarded skip, and Chromium task-guide regression **1/1** pass. This does not verify real external-client identity/config consumption or hosted Windows ACL, signing or clean-machine acceptance.
+
+### Explain a missing task anchor — candidate 9797f86 — 2026-12-23
+
+When the selected unfinished task is available but has no bound saved-message anchor, the managed-probe status now says so in English, Simplified Chinese, Japanese, French and Spanish. The task remains available; no fingerprint is invented. With an anchor, the status keeps showing only its labeled 12-character message-fingerprint prefix.
+
+- The focused Chromium regression passes **1/1** across both states: bound anchor with labeled prefix, then available task with no bound anchor. It confirms task text and the full hash remain hidden. Web/TypeScript build and desktop auth helper tests pass.
+- Setup: SHA-256 13F6C3E279B6E8FDBB77E521D36D1844F62926397091FDEC9C2085108DA88ACB; exact isolated install/start/restart/MCP read/uninstall and data-sentinel retention pass. Single-file Portable: SHA-256 7D0029EBF3A0A13C17ACF1FE2334FE1D2CB8E912CDCE808A6BAD1654D0E97CBF; exact UI/project-restart/no-MCP smoke passes.
+- Directory Bundle passes portable-profile restart and MCP/task-context read. Its 169,116,025-byte ZIP SHA-256 is F7DA45D109C0FC071826863791F1A8BA53F58BBDA106227D0B0915D3F5A7E4DA; extracted manifest checks pass **81/81**.
+- Packages remain unsigned same-host artifacts. Real WorkBuddy/Codex identity and receipt consumption, hosted Windows ACL, clean-machine install and authorized release remain NOT VERIFIED.

@@ -479,3 +479,5 @@ The desktop managed-probe status now explicitly reports when a selected unfinish
 
 - The focused Chromium managed-task regression passes **1/1**, exercising both a fingerprinted anchor and a second successful probe with no bound anchor; it confirms the task remains available and the private task body/full fingerprint stays hidden. The focused desktop auth-probe helper suite passes **6/6** and the Web build/TypeScript check passes.
 - This is a local UI receipt flow, not real WorkBuddy/Codex receipt consumption or identity verification; external task execution and hosted Windows ACL remain **NOT VERIFIED**.
+
+The missing-anchor state is now explicitly localized in the desktop managed-probe status. A selected unfinished task can still pass availability/claim checks when no source-matched message anchor exists, but the UI states that no bound anchor is available instead of implying a fingerprint. The exact 9797f86 Setup, single-file Portable and directory Bundle/ZIP were rebuilt and passed the focused local smokes recorded in the Windows candidate report; external receipt consumption and identity remain unverified.
