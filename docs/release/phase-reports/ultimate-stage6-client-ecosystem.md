@@ -470,3 +470,5 @@ The managed Windows MCP probe now carries only the validated message, revision a
 - Current-source Setup/Portable packaging is in progress; no package result is claimed in this entry until the exact build and smokes finish. Real WorkBuddy/Codex configuration consumption, identity and task execution remain **NOT VERIFIED**.
 
 The matching Setup, single-file Portable and directory Bundle were then rebuilt from candidate 898069f. Exact Setup install/restart/MCP/uninstall, Portable no-MCP UI/restart and Bundle UI/restart/MCP/task-context smokes pass. The Bundle ZIP was extracted and all 81 payload manifest hashes revalidated. These same-host synthetic results do not verify real WorkBuddy/Codex receipt consumption or external identity.
+
+The localized message-fingerprint prefix is included in a new exact candidate rebuild from 403f20f. Setup, single-file Portable and directory Bundle/ZIP are smoke-verified as recorded in the Windows candidate report; this remains local synthetic evidence, not proof that a real external client reads or compares the receipt.

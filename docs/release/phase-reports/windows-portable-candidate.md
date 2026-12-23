@@ -497,3 +497,12 @@ The managed Windows probe now carries a task-anchor fingerprint tuple through th
 - Single-file Portable: 113,431,395 bytes; SHA-256 EB479BFD425BE7164CF4F71A48D0FF602A6003EB1C336727269E26BAC2799F07. Exact UI/project restart smoke passes with the expected no-packaged-MCP boundary.
 - Directory Portable Bundle smoke passes beside-bundle project persistence/restart and packaged MCP/task-context reads. Its ZIP is 169,115,838 bytes; SHA-256 AE7AA4EB2F9F5C20C035DDE64CA261BEB7B2AEDC7848C591FAA2222BA27A257A; extracted manifest verification passes **81/81** payload hashes.
 - These are local same-host synthetic checks. The UI exposes no task body or full fingerprint; external client identity/configuration use, real cross-client execution, hosted Windows ACL, code signing and clean-machine acceptance remain NOT VERIFIED.
+
+### Localized managed task-fingerprint status — candidate 403f20f — 2026-12-23
+
+The selected task's validated message fingerprint prefix is now labeled in all five UI languages. Current-source Windows artifacts were rebuilt into D:/ThreadPack-Windows-Candidate-20261222/release-403f20f.
+
+- Setup: 125,863,392 bytes; SHA-256 F453E2CDA72C436835A0CE006F7B4634F2C793ECC559B40696DFD611D2C92B4B. Exact isolated install/start/restart/MCP read/uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,439,735 bytes; SHA-256 E03991F84571588BFD7F386CF1E4AE762DFB5706648AA430FDC6D8E2139ED1A6. Exact UI/project restart smoke passes with its expected no-MCP boundary.
+- Directory Bundle smoke passes beside-bundle project persistence/restart and packaged MCP/task-context read. Its ZIP is 169,115,979 bytes; SHA-256 F0CCA388539325A19036B2247C2B731C6B9CD01F7F6EC09D7753648AFC11F9E5; extracted verification passes all 81 payload hashes.
+- TypeScript/Web build, desktop auth helper **6/6**, focused CLI continuation tests **4/4** plus one Windows ACL-guarded skip, and Chromium task-guide regression **1/1** pass. This does not verify real external-client identity/config consumption or hosted Windows ACL, signing or clean-machine acceptance.
