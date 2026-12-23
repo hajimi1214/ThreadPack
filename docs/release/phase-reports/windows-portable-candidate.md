@@ -560,7 +560,7 @@ These are unsigned same-host candidate artifacts. Clean-machine installation, hi
 
 ### Preserved ignored staging directories — local status check
 
-The two explicitly retained release staging directories remain present and were not cleaned. Both contain 78 files and are ignored by .gitignore; they are preserved local staging copies, not evidence for the current 542835e source or the uncommitted cursor changes.
+The two explicitly retained release staging directories were rechecked on 2026-12-23 and remain present, ignored by `.gitignore`, and unchanged; no cleanup or rebuild was performed. Their 78-file counts, total byte sizes, `ThreadPack.exe` hashes and `resources/app.asar` hashes below match the prior record. At this check the source HEAD was `74fa5cd`; the preserved staging copies are historical artifacts and do not contain the then-uncommitted desktop smoke or Stage 2 expiry/status changes.
 
 - release/candidate-managed-fingerprint/win-unpacked: 416,192,316 file bytes; ThreadPack.exe 250,807,296 bytes, SHA-256 31580C728DA358DD84C459C165D3A133C2E2161CCB05EB88D6AF44E56274811C; resources/app.asar 40,732,568 bytes, SHA-256 36FDF01DE2C699217044C3FCBE40C1E414AD950962AD90FF76E015C29E6DFA1C.
 - release/candidate-403f20f/win-unpacked: 416,192,662 file bytes; ThreadPack.exe 250,807,296 bytes, SHA-256 7E748574000B43D4C829192E94ACD8EA348FE8FE2789D4DA5BCCD68FFA17B2F6; resources/app.asar 40,732,914 bytes, SHA-256 5E53FEA3BF1086B301687DD41E4E110D69118F7F11DC482994D27ACE65242E35.
