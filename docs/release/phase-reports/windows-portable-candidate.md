@@ -576,3 +576,23 @@ The exact application source candidate `b12c18e` was rebuilt into `D:/ThreadPack
 - Directory Portable Bundle: `release/candidate-b12c18e/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP context/task read pass; the smoke-owned `data` folder and `INCOMPLETE` marker are absent afterward. All **81** payload hashes verify.
 - Portable Bundle ZIP: 164,891,619 bytes; SHA-256 `95530F61F615682CB58746A438BA549BBA8643A4DC600E2FA4CFCF63C2EAE45D`. Archive verification matches all 81 manifest payload hashes.
 - All three artifacts are unsigned same-host candidates. Signing, clean-machine verification and real WorkBuddy/Codex identity and task continuation remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate 733dd70 — 2026-12-23
+
+The exact application source candidate `733dd707be353fdbec4f88fb07321ef1823f3e56` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-733dd70`; build caches, installer smokes and temporary profiles stayed on D:.
+
+- Setup: 125,866,288 bytes; SHA-256 `C138D1C09A7D060BC9404A4A8697AEEB73D88DEC3BDCFA4C41ED9418500B26D0`. Exact isolated install, app startup/project restart, packaged read-only MCP context/task read, synthetic connection-log observation through sanitized IPC, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,441,700 bytes; SHA-256 `A9C48448D20A2926E076104E77546D4444B4C51A0AD574B35C12C5A7A2F40119`. Exact UI/project restart passes with the expected no-packaged-MCP boundary.
+- Directory Portable Bundle: `release/candidate-733dd70/ThreadPack-Portable-Bundle`; exact portable-profile UI/project restart and packaged MCP/task read pass. All **81** payload hashes verify; smoke-owned `data` and `INCOMPLETE` are absent after success.
+- Portable Bundle ZIP: 164,891,748 bytes; SHA-256 `BA2DA39E2CBC39DF79BFD5B3825B45580773B119E4CA23C514A2810710464AF4`; archive verification matches all 81 manifest payload hashes.
+- These are unsigned, same-host candidate artifacts. Clean-machine acceptance, signing, historical upgrade and real WorkBuddy/Codex identity/configuration consumption and task continuation remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate d4c8c67 — 2026-12-23
+
+The exact source candidate `d4c8c67a260a79cb12c699b0bb9691b475e363ee` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-d4c8c67`; npm/Electron caches and all smoke roots were on D:.
+
+- Setup: 125,866,418 bytes; SHA-256 `2B0828D6F49CE83B8CC0313A882819B474DFBE9FB681CC0E3C231C0181ADA290`. Exact D-drive NSIS install/start/project restart, packaged read-only MCP context/task read, synthetic connection-log observation via sanitized IPC, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,416,915 bytes; SHA-256 `86BA73CC17CE4A56F0EFD96E537FA0D020493B0CBE40E9CF3EEF8E3A1F4F0F96`. Exact UI/project restart passes with the intentional no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-d4c8c67/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP context/task read pass. Its manifest contains **81** payload entries; smoke-owned `data` and `INCOMPLETE` are absent after success.
+- Portable Bundle ZIP: 164,891,745 bytes; SHA-256 `36FE443397AFBAB0851D3B9A4A4CC69738B3E10EB293BE285160E55031F9E9FD`. The archive builder's verification passed against all **81** manifest payload hashes.
+- These are unsigned same-host smokes; real external-client acceptance, signing and clean-machine installation remain **NOT VERIFIED**.
