@@ -497,3 +497,10 @@ The authenticated managed-probe guide now offers a task-scoped action to forget 
 
 - Focused Chromium regression passes **1/1**, covering an oversized malformed cursor fallback, explicit cursor removal, absence of the local key after removal, and a subsequent no-anchor probe reported as a first comparison. npm run check and npm run build:web pass.
 - This is a synthetic local UI flow only; real WorkBuddy/Codex storage, identity, receipt consumption and cross-client continuation remain **NOT VERIFIED**.
+
+### Refresh task-claim status when a local lease expires — 2026-12-23
+
+The project library now schedules a foreground refresh at the earliest visible task-claim deadline, and refreshes claims when the page becomes visible again. This closes the local UI stale-state window when no shared inbox polling is active: an active claim changes to Claim expired without requiring a manual inbox check, while the existing MCP lease rules still require a fresh claim before work resumes. The refresh only rereads local claim events; it does not renew or release a lease and does not change external-client identity semantics.
+
+- The focused Chromium coordination regression passes **1/1**. It advances a 60-second claim past its deadline, observes the automatic expired status, records an explicit release, reclaims the task, and continues through renewal, result submission, review and backup restore. npm run check passes.
+- This is local synthetic coordination evidence. Real WorkBuddy/Codex lease execution, external identity, hosted Windows ACL behavior and clean-machine packaging remain **NOT VERIFIED**.

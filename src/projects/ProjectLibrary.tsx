@@ -291,6 +291,33 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     };
   }, [selectedProjectId, sharedStatus.inboxConnected, projectReload, t.projectStorageError]);
 
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    let active = true;
+    const maximumTimeout = 2_147_483_647;
+    const refresh = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      try {
+        const latest = await listProjectTaskClaims(selectedProjectId);
+        if (active) setTaskClaims(latest);
+      } catch (value) {
+        if (active) setError(value instanceof Error ? value.message : t.projectStorageError);
+      }
+    };
+    const nextExpiry = taskClaims.reduce((nearest, claim) => claim.expiresAt !== undefined && claim.expiresAt > Date.now()
+      ? Math.min(nearest, claim.expiresAt) : nearest, Number.POSITIVE_INFINITY);
+    const timer = Number.isFinite(nextExpiry)
+      ? window.setTimeout(() => { void refresh(); }, Math.max(0, Math.min(maximumTimeout, nextExpiry - Date.now() + 1)))
+      : undefined;
+    const handleVisibilityChange = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [selectedProjectId, taskClaims, setError, t.projectStorageError]);
+
   const hasReviewingProposal = proposals.some(proposal => proposal.status === 'reviewing');
   useEffect(() => {
     if (!selectedProjectId || !hasReviewingProposal) return;

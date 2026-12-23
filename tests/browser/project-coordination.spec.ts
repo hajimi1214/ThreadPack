@@ -222,16 +222,34 @@ test('MCP task claims and results flow through shared project review', async ({ 
   expect(tasks).toHaveLength(1);
   expect(tasks[0]!.activeClaim).toBeNull();
   const taskId = tasks[0]!.id;
+  await page.clock.install();
   const lease = await callTool('threadpack_project_claim_task', {
-    idempotencyKey: 'codex-claim-backup', action: 'claim', taskId, leaseSeconds: 300,
+    idempotencyKey: 'codex-claim-backup', action: 'claim', taskId, leaseSeconds: 60,
   });
+  await page.clock.fastForward(2_000);
   expect(lease.status).toBe('recorded');
   expect(lease.clientIdentityVerified).toBe(false);
   const coordination = library.getByLabel('AI task coordination');
   await expect(coordination).toContainText('codex-local', { timeout: 30_000 });
   await expect(coordination).toContainText('Claim active');
+  await page.clock.fastForward(65_000);
+  await expect(coordination).toContainText('Claim expired', { timeout: 10_000 });
+  const expiredRelease = await callTool('threadpack_project_claim_task', {
+    idempotencyKey: 'codex-release-expired-backup', action: 'release', claimId: lease.claimId,
+  });
+  await page.clock.fastForward(2_000);
+  expect(expiredRelease.status).toBe('recorded');
+  const reclaimed = await callTool('threadpack_project_claim_task', {
+    idempotencyKey: 'codex-reclaim-backup', action: 'claim', taskId, leaseSeconds: 300,
+  });
+  await page.clock.fastForward(2_000);
+  expect(reclaimed.status).toBe('recorded');
+  expect(reclaimed.claimId).not.toBe(lease.claimId);
+  await expect(coordination).toContainText('Claim active', { timeout: 30_000 });
+  const activeLease = reclaimed;
+  await page.clock.resume();
   const renewal = await callTool('threadpack_project_claim_task', {
-    idempotencyKey: 'codex-renew-backup', action: 'renew', claimId: lease.claimId,
+    idempotencyKey: 'codex-renew-backup', action: 'renew', claimId: activeLease.claimId,
   });
   expect(renewal.status).toBe('recorded');
   await expect(coordination).toContainText('Earlier claim event superseded');
@@ -247,7 +265,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await callTool('threadpack_project_submit_update', {
     idempotencyKey: 'codex-backup-result', sessionId: session.id, sessionVersion: session.currentVersion,
     messageId: resultMessage.id, evidenceQuote: 'Restore fixture verification completed successfully.', category: 'task',
-    taskId, claimId: lease.claimId, taskState: 'done', topic: 'Backup recovery',
+    taskId, claimId: activeLease.claimId, taskState: 'done', topic: 'Backup recovery',
     statement: 'The backup restore completed successfully.',
   }, false);
   await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
@@ -267,7 +285,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(coordination).toContainText('Task is not currently claimable; lease remains until release or expiry');
   await expect(coordination).not.toContainText('Claim expired');
   const released = await callTool('threadpack_project_claim_task', {
-    idempotencyKey: 'codex-release-backup', action: 'release', claimId: lease.claimId,
+    idempotencyKey: 'codex-release-backup', action: 'release', claimId: activeLease.claimId,
   }, false);
   expect(released.status).toBe('recorded');
   await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
@@ -277,14 +295,14 @@ test('MCP task claims and results flow through shared project review', async ({ 
     const snapshot = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
     return snapshot.split(/\r?\n/).filter(Boolean).some(line => {
       const record = JSON.parse(line) as { type: string; data?: { action?: string; claimId?: string } };
-      return record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === lease.claimId;
+      return record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === activeLease.claimId;
     });
   }, { timeout: 30_000 }).toBe(true);
   await expect(library.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const shared = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
   const sharedRecords = shared.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { type: string; data?: { action?: string; taskId?: string; claimId?: string; status?: string; statement?: string } });
   expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'claimed' && record.data.taskId === taskId)).toBe(true);
-  expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === lease.claimId),
+  expect(sharedRecords.some(record => record.type === 'claim' && record.data?.action === 'released' && record.data.claimId === activeLease.claimId),
     JSON.stringify(sharedRecords.filter(record => record.type === 'claim').map(record => record.data))).toBe(true);
   expect(sharedRecords.some(record => record.type === 'update' && record.data?.status === 'accepted' && record.data.statement === 'The backup restore completed successfully.')).toBe(true);
   await expect(coordination).toContainText('Claim released');
@@ -293,7 +311,8 @@ test('MCP task claims and results flow through shared project review', async ({ 
   const backupPath = await (await backupDownload).path();
   const backupRecords = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
     .map(line => JSON.parse(line) as { type: string; data?: { action?: string; claimId?: string } });
-  expect(backupRecords.filter(record => record.type === 'claim').map(record => record.data?.action)).toEqual(['claimed', 'renewed', 'released']);
+  expect(backupRecords.filter(record => record.type === 'claim').map(record => record.data?.action))
+    .toEqual(['claimed', 'released', 'claimed', 'renewed', 'released']);
   const restoreChooser = page.waitForEvent('filechooser');
   await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
   await (await restoreChooser).setFiles(backupPath!);
