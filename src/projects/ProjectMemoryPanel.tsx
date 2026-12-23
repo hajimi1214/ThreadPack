@@ -715,7 +715,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await refreshMemory();
       await onChanged();
       notify(t.memorySimilaritySaved);
-    } catch (value) { setError(diagnosticMessage(value, t.memorySaveFailed)); }
+    } catch (value) {
+      const message = value instanceof Error ? value.message : '';
+      if (message.startsWith('A project fact expired before this comparison could be saved.')) {
+        setGenerated(null);
+        await refreshMemory();
+        await onChanged();
+      }
+      setError(diagnosticMessage(value, t.memorySaveFailed));
+    }
     finally { setWorking(''); }
   }
 

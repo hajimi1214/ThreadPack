@@ -1963,6 +1963,21 @@ export async function recordProjectMemorySimilarityDecision(
     || !['same-claim', 'distinct'].includes(decision)) {
     throw new Error('Choose a valid pair of memory facts and a comparison decision.');
   }
+  await expireProjectMemoryFacts(projectId);
+  try {
+    return await recordValidatedProjectMemorySimilarityDecision(projectId, factId, otherFactId, expectedFactRevision,
+      expectedOtherFactRevision, decision, normalizedDecisionNote);
+  } catch (error) {
+    if (!(error instanceof MemoryFactExpiredBeforeStatusTransitionError)) throw error;
+    await expireProjectMemoryFacts(projectId);
+    throw new Error('A project fact expired before this comparison could be saved. Its current status was refreshed.');
+  }
+}
+
+async function recordValidatedProjectMemorySimilarityDecision(
+  projectId: string, factId: string, otherFactId: string, expectedFactRevision: number,
+  expectedOtherFactRevision: number, decision: ProjectMemorySimilarityVerdict, normalizedDecisionNote?: string,
+): Promise<ProjectMemorySimilarityDecision> {
   const before = await withTransaction(['projects', 'memory'], 'readonly', async transaction => {
     const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
     const memory = transaction.objectStore('memory');
@@ -1998,6 +2013,9 @@ export async function recordProjectMemorySimilarityDecision(
     }, { factMutations: [
       { factId, expectedUpdatedAt: before.fact.updatedAt, expectedRevision: expectedFactRevision,
         apply: (current, signed, changedAt) => {
+          if (!isTerminalMemoryStatus(current.status) && current.expiresAt !== undefined && current.expiresAt <= changedAt) {
+            throw new MemoryFactExpiredBeforeStatusTransitionError();
+          }
           if (JSON.stringify(current.similarityDecisions ?? []) !== JSON.stringify(before.fact.similarityDecisions ?? [])) {
             throw new Error('A comparison decision changed while this signed review was being prepared. Review the current pair again.');
           }
@@ -2009,6 +2027,9 @@ export async function recordProjectMemorySimilarityDecision(
         } },
       { factId: otherFactId, expectedUpdatedAt: before.other.updatedAt, expectedRevision: expectedOtherFactRevision,
         apply: (current, signed, changedAt) => {
+          if (!isTerminalMemoryStatus(current.status) && current.expiresAt !== undefined && current.expiresAt <= changedAt) {
+            throw new MemoryFactExpiredBeforeStatusTransitionError();
+          }
           if (JSON.stringify(current.similarityDecisions ?? []) !== JSON.stringify(before.other.similarityDecisions ?? [])) {
             throw new Error('A comparison decision changed while this signed review was being prepared. Review the current pair again.');
           }
@@ -2022,10 +2043,7 @@ export async function recordProjectMemorySimilarityDecision(
     if (!saved || saved.trustEventId !== event.id) throw new Error('The signed comparison could not be recorded.');
     return saved;
   }
-  const changedAt = Date.now();
-  const unverified: ProjectMemorySimilarityDecision = { otherFactId, factRevision: expectedFactRevision,
-    otherFactRevision: expectedOtherFactRevision, decision, recordedAt: changedAt, trustStatus: 'unverified',
-    ...(normalizedDecisionNote ? { decisionNote: normalizedDecisionNote } : {}) };
+  let saved: ProjectMemorySimilarityDecision | undefined;
   await withTransaction(['projects', 'memory'], 'readwrite', async transaction => {
     const project = await idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId));
     const memory = transaction.objectStore('memory');
@@ -2041,6 +2059,16 @@ export async function recordProjectMemorySimilarityDecision(
       || JSON.stringify(other.similarityDecisions ?? []) !== JSON.stringify(before.other.similarityDecisions ?? [])) {
       throw new Error('A fact changed after this comparison opened. Review the current versions again.');
     }
+    const changedAt = Date.now();
+    for (const current of [fact, other]) {
+      if (!isTerminalMemoryStatus(current.status) && current.expiresAt !== undefined && current.expiresAt <= changedAt) {
+        throw new MemoryFactExpiredBeforeStatusTransitionError();
+      }
+    }
+    const unverified: ProjectMemorySimilarityDecision = { otherFactId, factRevision: expectedFactRevision,
+      otherFactRevision: expectedOtherFactRevision, decision, recordedAt: changedAt, trustStatus: 'unverified',
+      ...(normalizedDecisionNote ? { decisionNote: normalizedDecisionNote } : {}) };
+    saved = unverified;
     appendToFact(fact, otherFactId, unverified, changedAt);
     appendToFact(other, factId, { ...unverified, otherFactId: factId,
       factRevision: expectedOtherFactRevision, otherFactRevision: expectedFactRevision }, changedAt);
@@ -2048,7 +2076,8 @@ export async function recordProjectMemorySimilarityDecision(
     touchProject(project, changedAt);
     transaction.objectStore('projects').put(project);
   });
-  return unverified;
+  if (!saved) throw new Error('The project comparison could not be recorded.');
+  return saved;
 }
 
 export async function updateProjectMemoryEvidenceRelation(

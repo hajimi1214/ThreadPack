@@ -326,3 +326,10 @@ Evidence-relationship assessment can read source history and wait for a local si
 
 - Focused Chromium passes **1/1** with the signature held across expiry: the fact becomes expired, its relation stays unverified, and the trust history gains only the existing expiration revocation event (`reason=expired`), not a relation-attestation event. TypeScript passes.
 - This covers the evidence-relation transaction only; broader lifecycle races and real external-client continuation remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Abort pair comparisons that cross a fact expiry — 2026-12-23
+
+Trusted similarity decisions mutate both facts in one trust transaction. The signed path now rechecks both current fact deadlines in each mutation callback after the signature is available; the unverified path rechecks both after its IndexedDB reads and before writing either mirror. A deadline crossed during signing aborts the signed event and both mirror changes, then materializes the existing expiration transition and refreshes the panel.
+
+- Serial Chromium comparison regressions pass **2/2**: the existing same-category pair still stores and signs mirrored decisions, and a delayed signature crossing expiry leaves both decisions absent while recording only the fact's signed expiration (**1/1**). TypeScript passes.
+- Other browsers and broader pair-contention/lifecycle cases were not rerun. Semantic equivalence, external-client identity and real cross-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.

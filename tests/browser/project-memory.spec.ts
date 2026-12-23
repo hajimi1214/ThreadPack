@@ -1515,6 +1515,97 @@ test('manual comparison records and signs a same-category pair without a similar
   expect(signedOriginalDecision?.trustEventId).toBe(signedParaphraseDecision?.trustEventId);
 });
 
+test('a signed pair comparison that crosses fact expiry is aborted atomically', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+
+  const expiringStatement = 'A deployment checkpoint expires during comparison signing.';
+  const secondStatement = 'The recovery service uses a separate launch identity.';
+  const expiryDate = await page.evaluate(() => {
+    const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Deployment checkpoint');
+  await form.locator('textarea').nth(0).fill(expiringStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill(expiryDate);
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByText(expiringStatement, { exact: true })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Recovery launch');
+  await form.locator('textarea').nth(0).fill(secondStatement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.getByText(secondStatement, { exact: true })).toBeVisible();
+
+  let before = await readProjectMemorySnapshot(page, projectId!);
+  await expect.poll(async () => {
+    before = await readProjectMemorySnapshot(page, projectId!);
+    return before.facts.some(fact => fact.statement === expiringStatement)
+      && before.facts.some(fact => fact.statement === secondStatement);
+  }).toBe(true);
+  const expiringFact = before.facts.find(item => item.statement === expiringStatement) as
+    { id: string; revision?: number; expiresAt?: number } | undefined;
+  const secondFact = before.facts.find(item => item.statement === secondStatement) as
+    { id: string; revision?: number } | undefined;
+  expect(expiringFact?.expiresAt).toBeDefined();
+  expect(secondFact?.id).toBeTruthy();
+
+  const firstCard = dialog.locator(`.memory-fact.needs-review[data-memory-fact-id="${expiringFact!.id}"]`);
+  const comparison = firstCard.locator('.memory-manual-similarity');
+  await comparison.locator('summary').click();
+  await comparison.getByLabel('Select a fact to compare', { exact: true }).selectOption(secondFact!.id);
+
+  await page.evaluate(() => {
+    const target = window as Window & {
+      __similaritySignStarted?: boolean;
+      __releaseSimilaritySign?: () => void;
+      __restoreSimilaritySign?: () => void;
+    };
+    const subtle = crypto.subtle;
+    const originalSign = subtle.sign.bind(subtle);
+    target.__restoreSimilaritySign = () => { subtle.sign = originalSign; };
+    subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
+      target.__similaritySignStarted = true;
+      target.__releaseSimilaritySign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
+    })) as SubtleCrypto['sign'];
+  });
+  await comparison.getByRole('button', { name: 'Same claim', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __similaritySignStarted?: boolean }).__similaritySignStarted))
+    .toBe(true);
+  await page.clock.setFixedTime(new Date(expiringFact!.expiresAt! + 1));
+  await page.evaluate(() => {
+    const target = window as Window & { __releaseSimilaritySign?: () => void; __restoreSimilaritySign?: () => void };
+    target.__releaseSimilaritySign?.();
+    target.__restoreSimilaritySign?.();
+  });
+  await expect(dialog.locator('.memory-fact.expired').filter({ hasText: expiringStatement })).toBeVisible({ timeout: 30_000 });
+
+  const after = await readProjectMemorySnapshot(page, projectId!);
+  const expired = after.facts.find(item => item.id === expiringFact!.id) as
+    { status?: string; similarityDecisions?: unknown[] } | undefined;
+  const unchanged = after.facts.find(item => item.id === secondFact!.id) as
+    { status?: string; similarityDecisions?: unknown[] } | undefined;
+  expect(expired?.status).toBe('expired');
+  expect(expired?.similarityDecisions ?? []).toHaveLength(0);
+  expect(unchanged?.status).toBe('needs-review');
+  expect(unchanged?.similarityDecisions ?? []).toHaveLength(0);
+  expect(after.trustSequence).toBe(before.trustSequence + 1);
+  expect(after.events.at(-1)?.eventType).toBe('claim.expired');
+  expect(after.events.some(event => event.eventType === 'claim.similarity-reviewed')).toBe(false);
+});
+
 test('AI similarity decisions persist, sign, and downgrade on backup import', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto('/');
