@@ -460,4 +460,4 @@ The read-only task continuation packet now carries the validated SHA-256 fingerp
 
 ### Package continuation-fingerprint rebuild — candidate 5b547c0 — 2026-12-23
 
-The current Windows artifacts were rebuilt with the continuation fingerprint fields. The new unpacked Electron host smoke confirms project persistence, packaged MCP reads and task-context reads; the matching directory Bundle manifest contains 81 verified payload hashes and its ZIP was generated from that same payload. This remains local synthetic package evidence and does not authenticate or execute a real external WorkBuddy/Codex client.
+The current Windows artifacts were rebuilt with the continuation fingerprint fields. Exact Setup install/restart/MCP/uninstall, single-file Portable no-MCP UI/restart, unpacked Electron host, and directory Bundle MCP/task-context smokes pass; the matching directory Bundle manifest contains 81 verified payload hashes and its ZIP was generated from that same payload. This remains local synthetic package evidence and does not authenticate or execute a real external WorkBuddy/Codex client.
