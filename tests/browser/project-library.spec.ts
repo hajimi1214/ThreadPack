@@ -1214,15 +1214,18 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   const taskStatement = 'Resume the protected local task from its saved evidence anchor.';
   await page.addInitScript(() => {
     const calls: unknown[][] = [];
+    let taskProbeCount = 0;
     const hostWindow = window as Window & { threadpackHost?: Record<string, unknown>; __taskProbeCalls?: unknown[][] };
     hostWindow.__taskProbeCalls = calls;
     hostWindow.threadpackHost = {
       getManagedMcpProbeAvailability: async () => ({ status: 'available', managedMcpProbeAvailable: true }),
       probeManagedMcpClient: async (...args: unknown[]) => {
         calls.push(args);
+        taskProbeCount++;
         return { status: 'ready', projectId: args[1], sourceVersion: '9'.repeat(64),
-          sourceChanged: null, expectedConfirmed: null, expectedTaskAvailable: args[9] ? true : null,
-          expectedTaskFingerprints: args[9] ? { messageFingerprint: 'a'.repeat(64), revisionFingerprint: 'b'.repeat(64), quoteFingerprint: 'c'.repeat(64) } : null,
+          sourceChanged: typeof args[7] === 'string' ? false : null, expectedConfirmed: null, expectedTaskAvailable: args[9] ? true : null,
+          expectedTaskFingerprints: args[9] && taskProbeCount === 1
+            ? { messageFingerprint: 'a'.repeat(64), revisionFingerprint: 'b'.repeat(64), quoteFingerprint: 'c'.repeat(64) } : null,
           permissions: { candidateUpdates: args[5], taskCoordination: args[6] },
           localClientPrincipalAuthenticated: true, externalClientIdentityVerified: false,
           taskStatement: 'PRIVATE_TASK_STATEMENT', backupPath: 'PRIVATE_BACKUP_PATH', token: 'PRIVATE_TOKEN' };
@@ -1269,9 +1272,12 @@ test('managed MCP probe asserts one unfinished confirmed task without revealing 
   await expect(status).not.toContainText('a'.repeat(64));
   await expect(status).not.toContainText('PRIVATE_');
   await expect(status).not.toContainText(backupPath);
+  await probe.click();
+  await expect(status).toContainText('selected task has an active claim for this client · no bound message anchor');
   const calls = await page.evaluate(() => (window as Window & { __taskProbeCalls?: unknown[][] }).__taskProbeCalls);
-  expect(calls).toEqual([[backupPath, await dialog.locator('.project-list-item').getAttribute('data-project-id'),
-    'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined, taskId, true]]);
+  const expectedCall = [backupPath, await dialog.locator('.project-list-item').getAttribute('data-project-id'),
+    'workbuddy', registryPath, 'THREADPACK_CLIENT_TOKEN', false, false, undefined, undefined, taskId, true];
+  expect(calls).toEqual([expectedCall, [...expectedCall.slice(0, 7), '9'.repeat(64), ...expectedCall.slice(8)]]);
 });
 
 test('desktop MCP setup guide discards a delayed managed-client probe after settings change', async ({ page }) => {

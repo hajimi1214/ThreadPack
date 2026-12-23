@@ -472,3 +472,10 @@ The managed Windows MCP probe now carries only the validated message, revision a
 The matching Setup, single-file Portable and directory Bundle were then rebuilt from candidate 898069f. Exact Setup install/restart/MCP/uninstall, Portable no-MCP UI/restart and Bundle UI/restart/MCP/task-context smokes pass. The Bundle ZIP was extracted and all 81 payload manifest hashes revalidated. These same-host synthetic results do not verify real WorkBuddy/Codex receipt consumption or external identity.
 
 The localized message-fingerprint prefix is included in a new exact candidate rebuild from 403f20f. Setup, single-file Portable and directory Bundle/ZIP are smoke-verified as recorded in the Windows candidate report; this remains local synthetic evidence, not proof that a real external client reads or compares the receipt.
+
+### Distinguish task availability from a bound continuation anchor — 2026-12-23
+
+The desktop managed-probe status now explicitly reports when a selected unfinished task is present but has no bound message anchor, rather than implying that a fingerprint exists. The no-anchor state does not fail the task-availability assertion or synthesize a hash. The hint is localized in English, Simplified Chinese, Japanese, French and Spanish; when an anchor exists, the status still exposes only its short message-fingerprint prefix.
+
+- The focused Chromium managed-task regression passes **1/1**, exercising both a fingerprinted anchor and a second successful probe with no bound anchor; it confirms the task remains available and the private task body/full fingerprint stays hidden. The focused desktop auth-probe helper suite passes **6/6** and the Web build/TypeScript check passes.
+- This is a local UI receipt flow, not real WorkBuddy/Codex receipt consumption or identity verification; external task execution and hosted Windows ACL remain **NOT VERIFIED**.
