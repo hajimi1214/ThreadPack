@@ -312,3 +312,10 @@ Non-confirmation status transitions now recheck the fact deadline at the atomic 
 
 - A focused Chromium regression holds the rejection signature across the expiry deadline and verifies exactly one signed `claim.expired` event, no `claim.rejected` event, and the final `expired` state (**1/1**). `npm run check` passes.
 - Other status-transition races and broader lifecycle/browser acceptance were not rerun. Real external-client continuation remains open; Stage 2 remains **CONDITIONAL PASS**.
+
+### Preserve expired source history during delayed correction — 2026-12-23
+
+When a signed correction's supersession signature completes after the source fact's deadline, the supersession transaction now aborts atomically. The expired source is materialized as expired, and the unsaved replacement is retried as a separate user review candidate linked with `reconsiders`; a copied deadline that has already passed is not carried forward. The UI reports the saved review state rather than claiming the replacement was confirmed.
+
+- The focused Chromium regression passes **1/1**, checking that the old fact remains expired and unsuperseded, the new item is linked as a review candidate with no stale deadline, and only the expiration transition—not supersession—is recorded. TypeScript passes.
+- Other browsers, broader lifecycle races and real external-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.

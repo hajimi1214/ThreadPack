@@ -2012,6 +2012,83 @@ test.describe('local calendar dates for memory expiry', () => {
     }
   });
 
+  test('a correction that expires during supersession becomes a linked review candidate', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.clock.install({ time: new Date('2026-12-20T12:00:00.000Z') });
+    await page.goto('/');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await setupLocalProjectTrust(page, dialog);
+
+    const expiryDate = await page.evaluate(() => {
+      const date = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    });
+    const originalStatement = 'This deployment constraint expires during its correction transaction.';
+    const replacementStatement = 'This deployment constraint needs renewed review.';
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    let form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Temporary deployment boundary');
+    await form.locator('textarea').nth(0).fill(originalStatement);
+    await form.locator('select').nth(1).selectOption('user');
+    await form.locator('input[type="date"]').fill(expiryDate);
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    const original = dialog.locator('.memory-fact.confirmed').filter({ hasText: originalStatement });
+    await expect(original).toContainText('Signed by this project’s local trusted key');
+    const before = await readProjectMemorySnapshot(page, projectId!);
+    const originalFact = before.facts.find(item => item.statement === originalStatement) as
+      { id: string; expiresAt?: number } | undefined;
+    expect(originalFact?.expiresAt).toBeDefined();
+
+    await original.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+    form = dialog.locator('.memory-form');
+    await form.locator('textarea').nth(0).fill(replacementStatement);
+    await form.getByRole('textbox', { name: 'Decision reason', exact: true }).fill('The old deployment date elapsed while correcting this fact.');
+
+    await page.evaluate(() => {
+      const target = window as Window & {
+        __supersessionSignStarted?: boolean;
+        __releaseSupersessionSign?: () => void;
+        __restoreSupersessionSign?: () => void;
+      };
+      const subtle = crypto.subtle;
+      const originalSign = subtle.sign.bind(subtle);
+      target.__restoreSupersessionSign = () => { subtle.sign = originalSign; };
+      subtle.sign = ((...arguments_: Parameters<SubtleCrypto['sign']>) => new Promise<ArrayBuffer>((resolveSign, rejectSign) => {
+        target.__supersessionSignStarted = true;
+        target.__releaseSupersessionSign = () => { void originalSign(...arguments_).then(resolveSign, rejectSign); };
+      })) as SubtleCrypto['sign'];
+    });
+    await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => (window as Window & { __supersessionSignStarted?: boolean }).__supersessionSignStarted))
+      .toBe(true);
+    await page.clock.setFixedTime(new Date(originalFact!.expiresAt! + 1));
+    await page.evaluate(() => (window as Window & { __releaseSupersessionSign?: () => void }).__releaseSupersessionSign?.());
+    await page.evaluate(() => (window as Window & { __restoreSupersessionSign?: () => void }).__restoreSupersessionSign?.());
+
+    await expect(dialog.locator('.memory-fact.expired').filter({ hasText: originalStatement })).toBeVisible({ timeout: 30_000 });
+    const replacement = dialog.locator('.memory-fact.needs-review').filter({ hasText: replacementStatement });
+    await expect(replacement).toBeVisible();
+
+    const after = await readProjectMemorySnapshot(page, projectId!);
+    const expired = after.facts.find(item => item.id === originalFact!.id) as
+      { status?: string; supersededBy?: string } | undefined;
+    const reviewCandidate = after.facts.find(item => item.statement === replacementStatement) as
+      { status?: string; expiresAt?: number; supersedes?: string; reconsiders?: string } | undefined;
+    expect(expired?.status).toBe('expired');
+    expect(expired?.supersededBy).toBeUndefined();
+    expect(reviewCandidate).toMatchObject({ status: 'needs-review', reconsiders: originalFact!.id });
+    expect(reviewCandidate?.supersedes).toBeUndefined();
+    expect(reviewCandidate?.expiresAt).toBeUndefined();
+    expect(after.trustSequence).toBe(before.trustSequence + 1);
+    expect(after.events.at(-1)?.eventType).toBe('claim.confirmation-revoked');
+    expect(after.events.at(-1)?.details?.reason).toBe('expired');
+    expect(after.events.some(event => event.subjectId === originalFact!.id
+      && event.eventType === 'claim.confirmation-revoked' && event.details?.reason === 'superseded')).toBe(false);
+  });
+
   test('saving an active correction after its copied expiry passes clears the stale date', async ({ page }) => {
     const now = new Date('2026-12-18T20:00:00.000Z');
     await page.clock.install({ time: now });

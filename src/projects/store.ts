@@ -2527,6 +2527,9 @@ async function recordFactSupersession(projectId: string, replacement: ProjectMem
         if (current.status !== 'confirmed' || current.confirmationEventId !== confirmation.id || current.conflictsWith.length) {
           throw new Error('The selected fact changed before its replacement could be committed.');
         }
+        if (current.expiresAt !== undefined && current.expiresAt <= changedAt) {
+          throw new MemoryFactExpiredBeforeStatusTransitionError();
+        }
         current.status = 'superseded';
         appendStatusChange(current, 'superseded', changedAt, undefined, decisionNote);
         current.supersededBy = replacement.id;
@@ -2581,7 +2584,16 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
   }
   if (input.status === 'confirmed') await ensureProjectTrustReady(projectId);
   if (input.status === 'confirmed' && input.supersedes) {
-    const replacement = await createSupersessionReplacement(projectId, input, input.supersedes, normalizedDecisionNote);
+    let replacement: ProjectMemoryFact;
+    try {
+      replacement = await createSupersessionReplacement(projectId, input, input.supersedes, normalizedDecisionNote);
+    } catch (cause) {
+      const latestFacts = await listProjectMemory(projectId);
+      if (latestFacts.find(fact => fact.id === input.supersedes)?.status !== 'expired') throw cause;
+      const reviewInput: ProjectMemoryInput = { ...input, status: 'needs-review', supersedes: undefined,
+        reconsiders: input.supersedes, ...(input.expiresAt !== undefined && input.expiresAt <= Date.now() ? { expiresAt: undefined } : {}) };
+      return createProjectMemoryFactInternal(projectId, reviewInput);
+    }
     try { return await recordFactConfirmation(projectId, replacement, normalizedDecisionNote); }
     catch (cause) { throw new ProjectMemoryReplacementConfirmationError(replacement.id, cause); }
   }

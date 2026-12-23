@@ -619,13 +619,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         setExpiresAtDate('');
       }
       if (expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) throw new Error(t.memoryExpiresAt);
-      await createProjectMemoryFact(project.id, {
+      const savedFact = await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status: finalStatus,
         ...(category === 'task' ? { taskState } : {}), evidence,
         ...(replacesId && finalStatus === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(finalReconsidersId ? { reconsiders: finalReconsidersId } : {}),
       }, replacesId && finalStatus === 'confirmed' ? replacementDecisionNote : undefined);
+      if (savedFact.status === 'confirmed' || savedFact.status === 'needs-review') finalStatus = savedFact.status;
       resetFactForm();
       await refreshMemory();
       await onChanged();
