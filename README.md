@@ -116,6 +116,8 @@ Use the [hosted application](https://hajimi1214.github.io/ThreadPack/), or downl
 
 The hosted application is also an installable PWA. In a supporting browser, use **Install app** or the browser's installation menu. After a successful first visit, the application shell is available offline. Only public application files are cached; conversations, notes, redaction rules, and downloaded exports are excluded. Updates require an explicit action so you can download your in-memory work before reloading.
 
+The packaged Windows setup guide can inspect a configured connection log using its metadata-only path field. It displays only the last client-declared name/version and bounded method/tool names, explicitly labeled unverified; it does not show the log path, call arguments, project context or establish external account identity. A missing log or one without initialize/tool activity is reported as not observed.
+
 ### Windows portable package
 
 To configure a local MCP client, run the packaged setup script from the extracted folder. Add `-VerifyLauncher` to have setup start the generated DPAPI-protected launcher and make a read-only snapshot request before it emits the client configuration:

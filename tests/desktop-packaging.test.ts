@@ -131,7 +131,9 @@ test('desktop MCP client-config check is bounded and returns sanitized status on
   assert.doesNotMatch(checker, /configPath.*resolve|backupPath.*resolve/);
   assert.match(main, /threadpack:mcp:config-check/);
   assert.match(main, /showOpenDialog/);
-  assert.match(main, /args[2]/);
+  assert.match(main, /args\[2\]/);
+  assert.match(main, /connectionLogPath/);
+  assert.match(checker, /sanitizeConnectionLog/);
 });
 
 test('packaged portable desktop exposes only the managed authenticated read-only probe', async () => {

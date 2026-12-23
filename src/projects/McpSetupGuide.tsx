@@ -29,6 +29,19 @@ interface DesktopMcpConfigReceipt {
   commandPresent?: boolean;
   embeddedToken?: boolean;
   readyForCurrentProcess?: boolean;
+  connectionLog?: {
+    state: 'disabled' | 'new' | 'ready';
+    bytes: number;
+    observation: null | {
+      lastObservedAt: string;
+      clientName: string | null;
+      clientVersion: string | null;
+      protocolVersion: string | null;
+      declaredCapabilities: string[];
+      methods: string[];
+      toolNames: string[];
+    };
+  };
 }
 
 interface DesktopMcpAuthProbeReceipt {
@@ -170,7 +183,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
         clientTokenEnvironment: string, allowCandidateUpdates: boolean, allowTaskCoordination: boolean,
         previousSourceVersion?: string, expectedConfirmedFactId?: string, expectedTaskId?: string,
         requireOwnedTaskClaim?: boolean) => Promise<DesktopMcpAuthProbeReceipt>;
-      checkMcpClientConfig?: (backupPath: string, projectId: string, configPath?: string) => Promise<DesktopMcpConfigReceipt>;
+      checkMcpClientConfig?: (backupPath: string, projectId: string, configPath?: string, connectionLogPath?: string) => Promise<DesktopMcpConfigReceipt>;
     };
   }).threadpackHost;
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
@@ -195,6 +208,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const desktopAuthProbeVersionScope = useRef('');
   const [desktopConfigCheckState, setDesktopConfigCheckState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
+  const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [backupPath, setBackupPath] = useState('');
   const [desktopConfigPath, setDesktopConfigPath] = useState('');
@@ -358,7 +372,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setDesktopAuthProbeFailureCode(null);
     setDesktopConfigCheckState('idle');
     setDesktopConfigCheckSummary('');
-  }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath, desktopConfigPath,
+    setDesktopConnectionCheckSummary('');
+  }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath, connectionLogPath, desktopConfigPath,
     clientTokenEnvironment, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim, launchMode, projectId, target]);
 
   async function probeDesktopConnection() {
@@ -439,14 +454,28 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     if (typeof check !== 'function') { setDesktopConfigCheckState('failed'); return; }
     setDesktopConfigCheckState('checking');
     setDesktopConfigCheckSummary('');
+    setDesktopConnectionCheckSummary('');
     try {
-      const receipt = await check.call(launchConfigurationHost, backupPath.trim(), projectId, desktopConfigPath.trim() || undefined);
+      const receipt = await check.call(launchConfigurationHost, backupPath.trim(), projectId,
+        desktopConfigPath.trim() || undefined, connectionLogPath.trim() || undefined);
       if (!mounted.current || copyContextRef.current !== copyContext) return;
       if (receipt.status === 'cancelled') { setDesktopConfigCheckState('idle'); return; }
       if (receipt.status !== 'ready' || !['json', 'toml', 'unknown'].includes(receipt.format ?? '')
         || typeof receipt.state !== 'string' || typeof receipt.entryState !== 'string'
-        || typeof receipt.readyForCurrentProcess !== 'boolean') throw new Error();
+        || typeof receipt.readyForCurrentProcess !== 'boolean' || !receipt.connectionLog
+        || !['disabled', 'new', 'ready'].includes(receipt.connectionLog.state)
+        || !Number.isSafeInteger(receipt.connectionLog.bytes) || receipt.connectionLog.bytes < 0) throw new Error();
       setDesktopConfigCheckSummary(`${receipt.format} · ${receipt.state} · ${receipt.entryState} · ${receipt.readyForCurrentProcess ? 'ready' : 'not ready'}`);
+      const observation = receipt.connectionLog.observation;
+      if (connectionLogPath.trim()) {
+        setDesktopConnectionCheckSummary(observation
+          ? t.mcpSetupConnectionLogObserved
+            .replace('{client}', [observation.clientName, observation.clientVersion].filter(Boolean).join(' ') || t.mcpSetupConnectionUnknown)
+            .replace('{methods}', observation.methods.join(', ') || t.mcpSetupConnectionNone)
+            .replace('{tools}', observation.toolNames.join(', ') || t.mcpSetupConnectionNone)
+            .replace('{lastSeen}', new Date(observation.lastObservedAt).toLocaleString())
+          : t.mcpSetupConnectionLogNotObserved);
+      }
       setDesktopConfigCheckState('ready');
     } catch {
       if (mounted.current && copyContextRef.current === copyContext) setDesktopConfigCheckState('failed');
@@ -557,6 +586,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
         <label><span>{t.mcpSetupDesktopConfigPath}</span><input value={desktopConfigPath} onChange={event => setDesktopConfigPath(event.target.value)} placeholder={t.mcpSetupDesktopConfigPathPlaceholder} autoComplete="off" /></label>
         <button className="button secondary small" data-action="check-mcp-client-config" data-state={desktopConfigCheckState} aria-busy={desktopConfigCheckState === 'checking'} disabled={!ready || authenticated || desktopConfigCheckState === 'checking'} onClick={() => void checkDesktopClientConfiguration()}>{desktopConfigCheckState === 'checking' ? t.mcpSetupDesktopConfigChecking : t.mcpSetupDesktopConfigCheck}</button>
         {desktopConfigCheckState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopConfigReady.replace('{summary}', desktopConfigCheckSummary)}</p>}
+        {desktopConfigCheckState === 'ready' && connectionLogPath.trim() && <p className="mcp-desktop-probe-status mcp-connection-log-status" role="status">{desktopConnectionCheckSummary}</p>}
         {desktopConfigCheckState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopConfigFailed}</p>}
         </>}
       {authenticated && managedMcpProbeAvailable && typeof launchConfigurationHost?.probeManagedMcpClient === 'function' && <>

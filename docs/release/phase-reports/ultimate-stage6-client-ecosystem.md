@@ -523,3 +523,17 @@ When the connected candidate inbox is polled in the background, an imported or r
 When a refreshed project projection removes the selected task because it is now done or blocked, the setup guide now clears both the selected task and the local require-owned-claim checkbox. A later task selection therefore starts from an explicit assertion choice rather than inheriting a stale lease requirement from a completed task. This affects only the local UI assertion state; it does not release, renew or mutate any shared claim event.
 
 - TypeScript check passes. The prior Chromium task-coordination and inbox refresh regressions remain the focused local evidence for this setup-guide path; real external-client identity and task execution remain **NOT VERIFIED**.
+
+### Observe metadata-only client connection activity — 2026-12-23
+
+The desktop setup guide can now inspect a user-configured MCP connection log alongside its local configuration check. It displays the last client-declared name/version, bounded observed methods and tool names, and observation time, with an explicit unverified label. The main process runs the existing read-only MCP check; the desktop helper accepts only a bounded allowlist of log fields and rejects malformed observation data. It never returns the log path, arguments, project context, token or an identity assertion. A missing log or one without initialize/tool activity is reported as not observed.
+
+- Desktop helper/security tests pass **22/22** and the focused Chromium config/log UI regression passes **1/1**. TypeScript check passes.
+- This confirms only that a local log contains metadata attributed to a client-declared initialize and recorded MCP activity. It does not prove a WorkBuddy/Codex account, a trustworthy client identity, or current live connectivity; external-client identity and full acceptance remain **NOT VERIFIED**.
+
+## Windows setup-guide connection observation — 2026-12-23
+
+The packaged desktop local configuration check now accepts an optional connection-log path as well as an optional JSON/TOML configuration path. If only the log path is supplied, no native configuration picker opens. The bundled MCP check reads the log without starting a server or changing it. The helper returns only its bounded allowlist, and the UI labels name/version/method/tool observations as unverified. A new or empty log reports no observation; it never equates a file or declared client name with a live authenticated account.
+
+- TypeScript/Web build and desktop security/config tests pass **22/22**. The focused Chromium guide regression passes **1/1**, checking path forwarding, observed method/tool rendering, and absence of private config-path/token fields. Main/preload/security/helper JavaScript syntax checks pass.
+- This is an inspection path for pre-existing local log records, not continuous monitoring or proof the external client is still connected. Real WorkBuddy/Codex identity and current live connection remain **NOT VERIFIED**.

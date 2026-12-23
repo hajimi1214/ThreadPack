@@ -61,6 +61,8 @@ test('desktop management methods require the exact trusted renderer frame and na
   assert.doesNotThrow(() => assertTrustedMcpProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one']));
   assert.doesNotThrow(() => assertTrustedMcpConfigCheckRequest(event, webContents,
     [path.resolve('Project Data', 'shared.jsonl'), 'project:one', path.resolve('Client Data', 'config.toml')]));
+  assert.doesNotThrow(() => assertTrustedMcpConfigCheckRequest(event, webContents,
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', null, path.resolve('Client Data', 'client-events.jsonl')]));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
     'workbuddy', path.resolve('client-registry.json'), 'THREADPACK_CLIENT_TOKEN', true, false, null, null, null, false]));
   assert.doesNotThrow(() => assertTrustedMcpAuthProbeRequest(event, webContents, [path.resolve('Project Data', 'shared.jsonl'), 'project:one',
@@ -101,6 +103,9 @@ test('desktop management methods require the exact trusted renderer frame and na
     [path.resolve('Project Data', 'shared.jsonl'), 'project:one', path.resolve('Client Data', 'config.toml') + '\0bad'],
     [path.resolve('Project Data', 'shared.jsonl'), 'project:one', 'x'.repeat(32_769)],
     [path.resolve('Project Data', 'shared.jsonl'), 'project:one', undefined],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', null, 'relative.jsonl'],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', null, path.resolve('Client Data', 'client-events.jsonl') + '\0bad'],
+    [path.resolve('Project Data', 'shared.jsonl'), 'project:one', null, path.resolve('Client Data', 'client-events.jsonl'), 'extra'],
   ]) assert.throws(() => assertTrustedMcpConfigCheckRequest(event, webContents, args));
   assert.throws(() => assertTrustedMcpProbeRequest({ sender: {}, senderFrame: frame }, webContents, ['C:\\backup.jsonl', 'project:one']));
 

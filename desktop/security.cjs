@@ -74,10 +74,12 @@ function assertTrustedMcpProbeRequest(event, webContents, args) {
 
 function assertTrustedMcpConfigCheckRequest(event, webContents, args) {
   assertTrustedRequest(event, webContents, args, 'MCP client configuration check');
-  if ((args.length !== 2 && args.length !== 3) || typeof args[0] !== 'string' || !path.isAbsolute(args[0])
+  const validOptionalPath = value => value === null || typeof value === 'string' && path.isAbsolute(value)
+    && value.length <= 32_768 && !value.includes('\0');
+  if ((args.length < 2 || args.length > 4) || typeof args[0] !== 'string' || !path.isAbsolute(args[0])
     || args[0].length > 32_768 || args[0].includes('\0') || !matchesExact(MCP_BACKUP_PATH, args[1])
-    || args.length === 3 && (typeof args[2] !== 'string' || !path.isAbsolute(args[2])
-      || args[2].length > 32_768 || args[2].includes('\0'))) {
+    || args.length >= 3 && !validOptionalPath(args[2])
+    || args.length === 4 && !validOptionalPath(args[3])) {
     throw new Error('Unauthorized MCP client configuration check request');
   }
 }

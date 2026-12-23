@@ -1009,6 +1009,11 @@ test('desktop MCP setup guide checks a local client config without disclosing se
         status: 'ready', format: 'json', state: 'protected', entryState: 'arguments-match',
         commandPresent: true, embeddedToken: true, readyForCurrentProcess: true,
         configPath: 'PRIVATE_CONFIG_PATH', token: 'PRIVATE_TOKEN',
+        connectionLog: { state: 'ready', bytes: 99, observation: {
+          lastObservedAt: '2026-12-23T10:00:00.000Z', clientName: 'WorkBuddy', clientVersion: '5.11.3',
+          protocolVersion: '2024-11-05', declaredCapabilities: ['tools'], methods: ['initialize', 'tools/call'],
+          toolNames: ['threadpack_project_context'],
+        } },
       }; },
     };
   });
@@ -1022,9 +1027,10 @@ test('desktop MCP setup guide checks a local client config without disclosing se
   await guide.getByLabel('Full shared backup path').fill('C:\\\\Project Data\\\\config-check.jsonl');
   const checkButton = guide.locator('button[data-action="check-mcp-client-config"]');
   await guide.getByLabel('Client config path (optional)').fill('C:/Project Data/workbuddy.toml');
+  await guide.getByLabel('Optional metadata-only connection log').fill('C:/Project Data/client-events.jsonl');
   await expect(checkButton).toBeEnabled();
   await checkButton.click();
-  const status = guide.locator('.mcp-desktop-probe-status');
+  const status = guide.locator('.mcp-desktop-probe-status:not(.mcp-connection-log-status)');
   await expect(status).toContainText('Local config check: json · protected · arguments-match · ready');
   await expect(status).not.toContainText('PRIVATE_CONFIG_PATH');
   await expect(status).not.toContainText('PRIVATE_TOKEN');
@@ -1032,6 +1038,11 @@ test('desktop MCP setup guide checks a local client config without disclosing se
     .toHaveLength(1);
   expect((await page.evaluate(() => (window as Window & { __configCheckCalls?: unknown[][] }).__configCheckCalls))?.[0]?.[2])
     .toBe('C:/Project Data/workbuddy.toml');
+  expect((await page.evaluate(() => (window as Window & { __configCheckCalls?: unknown[][] }).__configCheckCalls))?.[0]?.[3])
+    .toBe('C:/Project Data/client-events.jsonl');
+  await expect(guide.locator('.mcp-connection-log-status'))
+    .toContainText('Unverified client-declared metadata: WorkBuddy 5.11.3');
+  await expect(guide.locator('.mcp-connection-log-status')).toContainText('threadpack_project_context');
   await dialog.getByLabel('Authenticate this local MCP client', { exact: true }).check();
   await expect(checkButton).toBeDisabled();
 });

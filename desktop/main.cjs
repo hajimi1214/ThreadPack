@@ -198,8 +198,9 @@ async function createMainWindow() {
   ipcMain.handle('threadpack:mcp:config-check', async (event, ...args) => {
     assertTrustedMcpConfigCheckRequest(event, window.webContents, args);
     if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) throw new Error('The packaged desktop MCP check is unavailable.');
-    let configPath = args[2];
-    if (!configPath) {
+    let configPath = args[2] ?? undefined;
+    const connectionLogPath = args[3] ?? undefined;
+    if (!configPath && !connectionLogPath) {
       const selected = await dialog.showOpenDialog(window, {
         title: 'Check local MCP client configuration',
         properties: ['openFile'],
@@ -210,7 +211,7 @@ async function createMainWindow() {
     }
     return runDesktopMcpConfigCheck({ executablePath: process.execPath,
       serverPath: path.join(process.resourcesPath, 'mcp-server-cli.mjs'), backupPath: args[0], projectId: args[1],
-      configPath, timeoutMs: 30_000 });
+      configPath, connectionLogPath, timeoutMs: 30_000 });
   });
 
   if (smokeMode) {
