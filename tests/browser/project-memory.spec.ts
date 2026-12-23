@@ -2189,6 +2189,73 @@ test.describe('local calendar dates for memory expiry', () => {
       && event.eventType === 'claim.confirmation-revoked' && event.details?.reason === 'superseded')).toBe(false);
   });
 
+  test('a new fact is not committed with an expiry that passes during evidence preparation', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.clock.install({ time: new Date(2026, 11, 23, 23, 59, 58, 0) });
+    await page.goto('/');
+    await importConversation(page, 'expiry-save-race.json', 'A fact deadline must remain valid when saved.');
+    const dialog = await openProjectMemory(page);
+    const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+    expect(projectId).toBeTruthy();
+    await saveCurrentSession(dialog);
+    await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+    const form = dialog.locator('.memory-form');
+    await form.locator('select').nth(0).selectOption('constraint');
+    await form.locator('input').nth(0).fill('Expiry commit boundary');
+    const statement = 'This new fact must not be stored after its selected expiry.';
+    await form.locator('textarea').nth(0).fill(statement);
+    await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+    await form.locator('textarea').nth(1).fill('A fact deadline must remain valid when saved.');
+    const deadline = await page.evaluate(() => {
+      const now = new Date();
+      return {
+        date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+        expiresAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime(),
+      };
+    });
+    await form.locator('input[type="date"]').fill(deadline.date);
+
+    await page.evaluate(() => {
+      const target = window as Window & {
+        __expiryDigestStarted?: boolean;
+        __releaseExpiryDigest?: () => void;
+        __restoreExpiryDigest?: () => void;
+      };
+      const subtle = crypto.subtle;
+      const originalDigest = subtle.digest.bind(subtle);
+      target.__restoreExpiryDigest = () => { subtle.digest = originalDigest; };
+      subtle.digest = ((...arguments_: Parameters<SubtleCrypto['digest']>) => new Promise<ArrayBuffer>((resolveDigest, rejectDigest) => {
+        target.__expiryDigestStarted = true;
+        target.__releaseExpiryDigest = () => { void originalDigest(...arguments_).then(resolveDigest, rejectDigest); };
+      })) as SubtleCrypto['digest'];
+    });
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => (window as Window & { __expiryDigestStarted?: boolean }).__expiryDigestStarted))
+      .toBe(true);
+    await page.clock.setFixedTime(new Date(deadline.expiresAt + 1));
+    await page.evaluate(() => {
+      const target = window as Window & { __releaseExpiryDigest?: () => void; __restoreExpiryDigest?: () => void };
+      target.__releaseExpiryDigest?.();
+      target.__restoreExpiryDigest?.();
+    });
+    await expect(dialog.getByRole('alert')).toContainText('The selected expiry date passed while the fact was being saved.');
+    const failedSave = await readProjectMemorySnapshot(page, projectId!);
+    expect(failedSave.facts.some(fact => fact.statement === statement)).toBe(false);
+
+    const nextDate = await page.evaluate(() => {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    });
+    await form.locator('input[type="date"]').fill(nextDate);
+    await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+    const saved = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+    await expect(saved).toBeVisible();
+    const retried = await readProjectMemorySnapshot(page, projectId!);
+    const savedFact = retried.facts.find(fact => fact.statement === statement) as { expiresAt?: number } | undefined;
+    expect(savedFact?.expiresAt).toBeGreaterThan(await page.evaluate(() => Date.now()));
+  });
+
   test('saving an active correction after its copied expiry passes clears the stale date', async ({ page }) => {
     const now = new Date('2026-12-18T20:00:00.000Z');
     await page.clock.install({ time: now });

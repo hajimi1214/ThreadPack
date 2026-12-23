@@ -2222,6 +2222,9 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     const project = await idbRequest<ProjectRecord | undefined>(projects.get(projectId));
     if (!project || project.restoringSince) throw new Error('This project is unavailable.');
     const now = Date.now();
+    if (input.expiresAt !== undefined && input.expiresAt <= now) {
+      throw new Error('The selected expiry date passed while the fact was being saved. Choose a future date and try again.');
+    }
     const fact: ProjectMemoryFact = {
       key: `${projectId}\0${id}`, id, projectId, category: input.category, topic, normalizedTopic,
       statement: input.statement.trim(), revision: 1, origin: input.origin,

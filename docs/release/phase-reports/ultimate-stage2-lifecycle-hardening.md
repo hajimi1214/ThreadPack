@@ -340,3 +340,10 @@ The comparison UI now refreshes the project projection immediately when the atom
 
 - The existing same-category signed comparison and the delayed-expiry pair regression pass serially in Chromium (**2/2**); TypeScript passes. The DPAPI-protected Windows authenticated launcher fixture also passes **1/1** using the already-protected per-user credential root. That launcher check validates its own synthetic read-only/task receipt path; it does not exercise similarity comparison or a real external AI account.
 - Broader pair contention, other browsers, hosted ACL execution and real WorkBuddy/Codex identity or continuation remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Recheck a new fact's expiry at persistence — 2026-12-23
+
+Creating a fact may asynchronously prepare conversation evidence after the form's initial date validation. The IndexedDB write transaction now rechecks that the selected expiry is still in the future immediately before constructing and storing the fact. If the local end-of-day deadline passed during evidence preparation, no fact is written and the form can be retried with a newly selected future date.
+
+- A focused Chromium regression delays the evidence fingerprint across the chosen deadline, verifies the failed attempt leaves no fact, then selects the next local date and saves the review candidate successfully (**1/1**). TypeScript passes.
+- This guards new fact creation; unrelated storage interruption and broader browser/lifecycle coverage were not rerun. Stage 2 remains **CONDITIONAL PASS**.
