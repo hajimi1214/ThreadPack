@@ -274,6 +274,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             const status = await syncSharedProjectBackup(selectedProjectId);
             setSharedStatus(status);
             setProjects(await listProjects());
+            setProjectReload(value => value + 1);
           }
         }
       } finally {

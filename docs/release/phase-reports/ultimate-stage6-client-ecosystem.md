@@ -504,3 +504,9 @@ The project library now schedules a foreground refresh at the earliest visible t
 
 - The focused Chromium coordination regression passes **1/1**. It advances a 60-second claim past its deadline, observes the automatic expired status, records an explicit release, reclaims the task, and continues through renewal, result submission, review and backup restore. npm run check passes.
 - This is local synthetic coordination evidence. Real WorkBuddy/Codex lease execution, external identity, hosted Windows ACL behavior and clean-machine packaging remain **NOT VERIFIED**.
+
+### Reload task and memory selectors after background inbox import — 2026-12-23
+
+When the connected candidate inbox is polled in the background, an imported or recovered update now increments the project reload signal after the canonical project snapshot is synchronized. The memory panel and authenticated MCP setup guide therefore reread their confirmed facts/tasks instead of leaving a newly accepted task absent from the task selector until a full page reload. The existing proposal/claim lists still update in the same polling pass, and no candidate is auto-accepted.
+
+- This is a local UI synchronization fix layered on the existing inbox polling and review flow; the prior Chromium inbox-to-independent-MCP regression and TypeScript/Web build remain the relevant validation evidence. Real external-client identity and task execution remain **NOT VERIFIED**.

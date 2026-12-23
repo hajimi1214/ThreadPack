@@ -177,6 +177,7 @@ test('accepting an imported inbox fact refreshes the live backup for an independ
   await library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file').setInputFiles({
     name: 'synthetic-workbuddy-candidate.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(inboxLine),
   });
+  await library.getByRole('button', { name: 'Import previewed file', exact: true }).click();
 
   const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
   await expect(candidate).toContainText(proposal.statement);
