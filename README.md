@@ -280,6 +280,8 @@ For a task the client has already claimed, add `--require-owned-task-claim` alon
 
 The packaged desktop setup guide keeps the last validated task-anchor fingerprint tuple (or an explicit no-anchor marker) in browser-local storage, scoped by project, configured client and task. A later managed probe reports whether the local anchor is new, matches or differs from the previous probe, including after a page reload. Users can forget the local comparison for the selected task; the next probe starts a fresh comparison. Cursor reads are capped at 512 characters; malformed, oversized or unavailable local cursor storage degrades to a first observation. This is an editable local cache hint over untrusted project data; it is not authentication, authorization or independent proof of a task update.
 
+In the packaged Windows desktop setup guide, the local client-config check also accepts an optional absolute JSON/TOML path. Entering a known path avoids the native file picker; leaving it blank retains the picker fallback. The check runs read-only and returns only sanitized state, never config contents, tokens, paths from the receipt, or external-client identity.
+
 ## License
 
 [MIT](LICENSE). ThreadPack is an independent project and is not affiliated with or endorsed by OpenAI or Anthropic.
