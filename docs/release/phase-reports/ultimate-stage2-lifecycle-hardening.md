@@ -315,7 +315,7 @@ Non-confirmation status transitions now recheck the fact deadline at the atomic 
 
 ### Preserve expired source history during delayed correction — 2026-12-23
 
-When a signed correction's supersession signature completes after the source fact's deadline, the supersession transaction now aborts atomically. The expired source is materialized as expired, and the unsaved replacement is retried as a separate user review candidate linked with `reconsiders`; a copied deadline that has already passed is not carried forward. The UI reports the saved review state rather than claiming the replacement was confirmed.
+When a signed correction's supersession signature completes after the source fact's deadline, the supersession transaction now aborts atomically. The expired source is materialized as expired, and the unsaved replacement is retried as a separate user review candidate linked with `reconsiders`; a copied deadline that has already passed is not carried forward, but a new future deadline selected in the form is preserved. The UI reports the saved review state rather than claiming the replacement was confirmed.
 
-- The focused Chromium regression passes **1/1**, checking that the old fact remains expired and unsuperseded, the new item is linked as a review candidate with no stale deadline, and only the expiration transition—not supersession—is recorded. TypeScript passes.
+- The focused Chromium regression passes **1/1**, checking that the old fact remains expired and unsuperseded, the new item is linked as a review candidate with a fresh user-selected expiry, and only the expiration transition—not supersession—is recorded. TypeScript passes.
 - Other browsers, broader lifecycle races and real external-client continuation remain open; Stage 2 remains **CONDITIONAL PASS**.

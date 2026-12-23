@@ -2046,6 +2046,11 @@ test.describe('local calendar dates for memory expiry', () => {
     form = dialog.locator('.memory-form');
     await form.locator('textarea').nth(0).fill(replacementStatement);
     await form.getByRole('textbox', { name: 'Decision reason', exact: true }).fill('The old deployment date elapsed while correcting this fact.');
+    const futureExpiryDate = await page.evaluate(() => {
+      const date = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    });
+    await form.locator('input[type="date"]').fill(futureExpiryDate);
 
     await page.evaluate(() => {
       const target = window as Window & {
@@ -2077,11 +2082,15 @@ test.describe('local calendar dates for memory expiry', () => {
       { status?: string; supersededBy?: string } | undefined;
     const reviewCandidate = after.facts.find(item => item.statement === replacementStatement) as
       { status?: string; expiresAt?: number; supersedes?: string; reconsiders?: string } | undefined;
+    const expectedNewExpiry = await page.evaluate(dateString => {
+      const [year, month, day] = dateString.split('-').map(Number);
+      return new Date(year, month - 1, day, 23, 59, 59, 999).getTime();
+    }, futureExpiryDate);
     expect(expired?.status).toBe('expired');
     expect(expired?.supersededBy).toBeUndefined();
     expect(reviewCandidate).toMatchObject({ status: 'needs-review', reconsiders: originalFact!.id });
     expect(reviewCandidate?.supersedes).toBeUndefined();
-    expect(reviewCandidate?.expiresAt).toBeUndefined();
+    expect(reviewCandidate?.expiresAt).toBe(expectedNewExpiry);
     expect(after.trustSequence).toBe(before.trustSequence + 1);
     expect(after.events.at(-1)?.eventType).toBe('claim.confirmation-revoked');
     expect(after.events.at(-1)?.details?.reason).toBe('expired');

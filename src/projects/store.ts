@@ -2590,8 +2590,8 @@ export async function createProjectMemoryFact(projectId: string, input: ProjectM
     } catch (cause) {
       const latestFacts = await listProjectMemory(projectId);
       if (latestFacts.find(fact => fact.id === input.supersedes)?.status !== 'expired') throw cause;
-      const reviewInput: ProjectMemoryInput = { ...input, status: 'needs-review', supersedes: undefined,
-        reconsiders: input.supersedes, ...(input.expiresAt !== undefined && input.expiresAt <= Date.now() ? { expiresAt: undefined } : {}) };
+      const reviewInput: ProjectMemoryInput = { ...input, status: 'needs-review', supersedes: undefined, reconsiders: input.supersedes };
+      if (reviewInput.expiresAt !== undefined && reviewInput.expiresAt <= Date.now()) delete reviewInput.expiresAt;
       return createProjectMemoryFactInternal(projectId, reviewInput);
     }
     try { return await recordFactConfirmation(projectId, replacement, normalizedDecisionNote); }
