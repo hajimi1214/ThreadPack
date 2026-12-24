@@ -1214,10 +1214,12 @@ test('AI extraction skips an unreadable selected session and continues with vali
   await page.reload();
   const reopenedDialog = await openProjectMemory(page);
   const capturedSessionIds: string[] = [];
+  let capturedPrompt = '';
   let validEvidenceSessionId = '';
   await page.route('**/v1/chat/completions', async route => {
     const request = route.request().postDataJSON() as { messages: { content: string }[] };
     const prompt = request.messages.at(-1)!.content;
+    capturedPrompt = prompt;
     const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
       evidenceMessages: { sessionId: string; version: number; messageId: string; content: string }[];
     };
@@ -1243,8 +1245,10 @@ test('AI extraction skips an unreadable selected session and continues with vali
   await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
   await expect(reopenedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Name a rollback owner in the deployment review.' })).toBeVisible();
   await expect(ai.getByRole('alert')).toContainText('1 selected conversation');
+  await expect(ai.getByRole('alert')).toContainText('Runtime decisions');
   expect(capturedSessionIds.length).toBeGreaterThan(0);
   expect(validEvidenceSessionId).not.toBe('');
+  expect(capturedPrompt).not.toContain('Runtime decisions');
   expect(new Set(capturedSessionIds)).toEqual(new Set([validEvidenceSessionId]));
 
   await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Valid extraction source' }).getByRole('checkbox').uncheck();
@@ -1252,6 +1256,7 @@ test('AI extraction skips an unreadable selected session and continues with vali
   await expect(reopenedDialog.locator('.project-memory > .project-error[role="alert"]'))
     .toContainText('The AI request failed.');
   await expect(ai.getByRole('alert')).toContainText('1 selected conversation');
+  await expect(ai.getByRole('alert')).toContainText('Runtime decisions');
   expect(capturedSessionIds).toHaveLength(1);
 });
 

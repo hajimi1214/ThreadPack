@@ -396,7 +396,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryAIRequestFailed: 'Falló la solicitud de IA. Revisa el punto de conexión, el modelo, la clave y la red.',
   memoryAIRequestTimedOut: 'La solicitud de IA agotó el tiempo o se canceló.', memoryAIEmptyEvidence: 'No hay mensajes seleccionados para enviar.',
   memoryAINoSuggestions: 'El modelo no devolvió sugerencias con evidencia.', memoryAISaved: 'Se guardaron {count} sugerencias de IA para revisión.',
-  memoryAIPartialSaved: 'La extracción de IA se detuvo tras un guardado parcial ({count}). Las sugerencias guardadas aparecen abajo para su revisión.', memoryAISkippedSessions: 'No se pudieron verificar {count} conversación(es) seleccionada(s) y se omitieron. Las demás conversaciones válidas se procesaron.',
+  memoryAIPartialSaved: 'La extracción de IA se detuvo tras un guardado parcial ({count}). Las sugerencias guardadas aparecen abajo para su revisión.', memoryAISkippedSessions: 'No se pudieron verificar {count} conversación(es) seleccionada(s) y se omitieron. Las demás conversaciones válidas se procesaron.', memoryAISkippedSessionTitles: 'Títulos de conversaciones omitidas: {titles}.',
   memoryContextTitle: 'Generar contexto del proyecto', memoryContextQuery: 'Qué necesita saber la próxima tarea',
   memoryContextCategoryFilter: 'Categoría', memoryContextStatusFilter: 'Ciclo de vida', memoryContextTrustFilter: 'Confianza',
   memoryContextSourceFilter: 'Conversación fuente', memoryContextVersionFilter: 'Versión fuente', memoryContextUpdatedAfter: 'Actualizado después de',

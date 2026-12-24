@@ -473,3 +473,10 @@ The manual project-context export now marks a conversation citation stale/unavai
 
 - Focused project-context Node regressions pass **2/2**, including missing/future revisions and a current-version citation with `revision_integrity` failure; the latter is explicitly labeled in the generated evidence block. TypeScript check passes.
 - This does not repair the stored revision or authenticate the claim. Full suites and external client/context consumption remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Identify skipped conversations in partial AI extraction feedback — 2026-12-24
+
+When selected conversations fail local integrity/availability checks, the AI-extraction notice now reports the skipped count and up to four normalized local session titles. Titles are displayed only in ThreadPack and are not added to the AI request; valid sessions still produce proposals that remain pending review.
+
+- The focused Chromium regression passes **1/1** for mixed valid/unreadable sources, verifies the skipped title is shown locally but absent from the provider request, and confirms the no-valid-source path still sends no request. TypeScript checking passes; the notice has all five supported locale entries.
+- This improves local diagnosis only. Real providers/clients and broader source-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.

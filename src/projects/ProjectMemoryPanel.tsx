@@ -914,6 +914,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     const timeout = setTimeout(() => controller.abort(), 60_000);
     let savedCount = 0;
     let skippedSessionCount = 0;
+    const skippedSessionTitles: string[] = [];
+    const rememberSkippedSession = (sessionId: string) => {
+      const title = currentProjectSession.get(sessionId)?.title.trim().replace(/\s+/gu, ' ').slice(0, 80);
+      if (title && skippedSessionTitles.length < MAX_AI_SESSIONS) skippedSessionTitles.push(title);
+    };
+    const skippedSessionsNotice = () => {
+      const notice = t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount));
+      return skippedSessionTitles.length
+        ? notice + ' ' + t.memoryAISkippedSessionTitles.replace('{titles}', skippedSessionTitles.join(' · '))
+        : notice;
+    };
     try {
       const sources: AIEvidenceMessage[] = [];
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
@@ -926,10 +937,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         } catch (value) {
           if ((value as Error).name === 'AbortError') throw value;
           skippedSessionCount++;
+          rememberSkippedSession(sessionId);
           continue;
         }
         if (!messages.some(message => message.content.trim())) {
           skippedSessionCount++;
+          rememberSkippedSession(sessionId);
           continue;
         }
         for (const message of messages) {
@@ -977,7 +990,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await refreshMemory();
       await onChanged();
       if (skippedSessionCount) {
-        setAiExtractionNotice(t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount)));
+        setAiExtractionNotice(skippedSessionsNotice());
       }
       notify(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
@@ -988,14 +1001,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         try {
           await onChanged();
           setAiExtractionNotice(skippedSessionCount
-            ? `${partialMessage} ${t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount))}`
+            ? `${partialMessage} ${skippedSessionsNotice()}`
             : partialMessage);
         } catch {
           setAiExtractionNotice(partialMessage + ' ' + t.memorySaveFailed);
         }
       } else {
         if (skippedSessionCount) {
-          setAiExtractionNotice(t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount)));
+          setAiExtractionNotice(skippedSessionsNotice());
         }
         if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
         else setError(t.memoryAIRequestFailed);
