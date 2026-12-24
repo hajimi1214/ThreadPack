@@ -774,6 +774,35 @@ test('trusted memory lifecycle changes refresh another open ThreadPack tab', asy
   }
 });
 
+test('a visible tab reloads memory after missing a cross-tab lifecycle broadcast', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'A tab returning to the foreground must reload trusted memory.';
+  await addConfirmedUserFact(dialog, 'Foreground memory refresh', statement);
+  const secondPage = await page.context().newPage();
+  try {
+    await secondPage.addInitScript(() => {
+      const original = BroadcastChannel.prototype.postMessage;
+      BroadcastChannel.prototype.postMessage = function () { void original; };
+    });
+    await secondPage.goto('/');
+    const secondDialog = await openProjectMemory(secondPage);
+    const secondFact = secondDialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+    await expect(secondFact).toBeVisible();
+    await markFactForReview(secondFact,
+      'Mark this fact for review? Its current confirmation will be revoked; the fact will remain in project history.');
+    await expect(secondDialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+    await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toHaveCount(0);
+  } finally {
+    await secondPage.close();
+  }
+});
+
 test('another open tab refreshes memory evidence freshness after a saved session revision changes', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'cross-tab-evidence.json', 'The service must retain audit logs for 90 days.');

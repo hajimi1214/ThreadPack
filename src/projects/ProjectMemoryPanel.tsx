@@ -494,6 +494,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   useEffect(() => subscribeProjectMemoryChanges(() => { void refreshMemory(false); }), [project.id, refreshMemory]);
 
   useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshMemory(false);
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('focus', refreshWhenVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener('focus', refreshWhenVisible);
+    };
+  }, [project.id, refreshMemory]);
+
+  useEffect(() => {
     let active = true;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const maximumTimeout = 2_147_000_000;

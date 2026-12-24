@@ -446,6 +446,13 @@ The read-only MCP task-continuation packet now includes a conversation quote anc
 - Focused Node MCP regressions pass **2/2**: the newest current anchor is selected over older/invalid entries, and a task with only a version-1 citation against a version-2 session returns `source: null`. `npm run check` passes.
 - This is synthetic local backup evidence and read-only MCP behavior, not real WorkBuddy/Codex identity or continuation acceptance. Other browsers and external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 
+### Refresh trusted memory when a tab returns to the foreground — 2026-12-24
+
+Project-memory panels now reload their local facts, session index and trust projection when the document becomes visible or the window regains focus, in addition to the existing same-origin change broadcast. This recovers from a suspended tab or a missed broadcast without sending fact content over the channel. It also clears generated context through the existing refresh path.
+
+- Focused Chromium regression passes **1/1**: a second tab changes a confirmed fact while its broadcast is intentionally suppressed; the first tab stays stale until a visibility event, then reloads the fact as needs-review and removes its confirmed view. The Playwright web build/typecheck passes.
+- This is local same-origin ThreadPack synchronization only; background/OS suspension behavior beyond the visibility/focus event, other browsers and real WorkBuddy/Codex refresh remain unverified. Stage 2 remains **CONDITIONAL PASS**.
+
 ### Continue AI extraction when one selected session is unreadable — 2026-12-24
 
 AI extraction now isolates saved-session reads: a missing, corrupted or otherwise unreadable selected conversation is skipped, while remaining valid selected sessions can still supply evidence. The UI reports the skipped-session count in all five supported languages. If no valid evidence remains, extraction still fails closed and does not send a request.
