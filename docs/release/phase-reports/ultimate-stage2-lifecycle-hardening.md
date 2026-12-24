@@ -439,6 +439,13 @@ A conversation citation whose binding is not source-matched now appears stale ev
 - Focused Chromium passes **1/1**: alter the cited revision without updating its fingerprint, verify invalid binding and confirmation-authentication warnings, use a separate valid saved conversation to rebind, and verify both old and new citations remain on a needs-review fact. The same flow confirms the invalid fact is not included in AI current memory while a separate proposal can still be extracted.
 - This is synthetic local IndexedDB fault injection on Chromium. Other browser engines, power-loss recovery and real external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 
+### Omit stale conversation anchors from MCP task continuation — 2026-12-24
+
+The read-only MCP task-continuation packet now includes a conversation quote anchor only when its bound saved revision is the session's current version. An unfinished task may still be returned without an anchor when its only valid citation is historical; the packet therefore does not silently present an old instruction or checkpoint as current. A newer verified current citation remains preferred when available.
+
+- Focused Node MCP regressions pass **2/2**: the newest current anchor is selected over older/invalid entries, and a task with only a version-1 citation against a version-2 session returns `source: null`. `npm run check` passes.
+- This is synthetic local backup evidence and read-only MCP behavior, not real WorkBuddy/Codex identity or continuation acceptance. Other browsers and external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
 ### Continue AI extraction when one selected session is unreadable — 2026-12-24
 
 AI extraction now isolates saved-session reads: a missing, corrupted or otherwise unreadable selected conversation is skipped, while remaining valid selected sessions can still supply evidence. The UI reports the skipped-session count in all five supported languages. If no valid evidence remains, extraction still fails closed and does not send a request.

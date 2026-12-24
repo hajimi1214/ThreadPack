@@ -782,7 +782,7 @@ function taskContinuationSource(task: ProjectMemoryFact, sessions: MemorySession
     const revision = revisionEvidence.get(`${evidence.sessionId}\0${evidence.version}`);
     const message = revision?.messages.get(evidence.messageId);
     const session = sessions.find(candidate => candidate.id === evidence.sessionId);
-    if (!revision || !message || !session) return;
+    if (!revision || !message || !session || revision.version !== session.currentVersion) return;
     const anchor = evidence.quote.slice(0, MAX_TASK_CONTEXT_ANCHOR_CHARS);
     const source: TaskContinuationSource = {
       sessionId: session.id.slice(0, 200), sessionTitle: session.title.slice(0, 300), sessionVersion: revision.version,

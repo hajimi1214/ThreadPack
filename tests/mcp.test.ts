@@ -1491,6 +1491,50 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   }, result.stdout);
 });
 
+test('MCP task context omits a historical conversation anchor when no current citation exists', async () => {
+  const backupPath = join(folder, 'task-context-stale-project.jsonl');
+  const inboxPath = join(folder, 'task-context-stale-updates.jsonl');
+  const previousContent = JSON.stringify({ id: 'task-stale-source', role: 'user', content: 'Use the old deployment schedule.' }) + '\n';
+  const previousFingerprint = createHash('sha256').update(previousContent).digest('hex');
+  const previousRevision = await prepareEvidenceRevision({ projectId: 'task-context-stale-project', sessionId: 'task-context-stale-session',
+    version: 1, content: previousContent, fingerprint: previousFingerprint,
+    sourceIdentity: { platform: 'generic', sourceName: 'task-stale.json' } });
+  const evidence = await bindNewConversationEvidence({ id: 'task-context-stale-evidence', kind: 'conversation',
+    reference: 'task-stale.json', quote: 'Use the old deployment schedule.', projectId: 'task-context-stale-project',
+    sourceProjectId: 'task-context-stale-project', sessionId: 'task-context-stale-session', version: 1,
+    messageId: 'task-stale-source', recordedAt: 1, verification: 'source-matched' }, previousRevision);
+  const currentContent = JSON.stringify({ id: 'task-current-source', role: 'user', content: 'The deployment schedule has changed.' }) + '\n';
+  const currentFingerprint = createHash('sha256').update(currentContent).digest('hex');
+  const fact = { id: 'task-context-stale-fact', category: 'task', topic: 'Deployment schedule',
+    statement: 'Coordinate the deployment schedule.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+    evidence: [evidence], conflictsWith: [], createdAt: 1, updatedAt: 2 };
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId: 'task-context-stale-project', createdAt: 1,
+      project: { name: 'Stale task context project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 2 },
+      sessionCount: 1, revisionCount: 2, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'session', data: { id: 'task-context-stale-session', sessionKey: 'source:generic:task-context-stale',
+      title: 'Deployment conversation', sourceName: 'task-stale.json', platform: 'generic', format: 'Messages JSON export',
+      messageCount: 1, fingerprint: currentFingerprint, currentVersion: 2, createdAt: 1, updatedAt: 2 } },
+    { type: 'revision', data: { sessionId: 'task-context-stale-session', version: 1, fingerprint: previousFingerprint,
+      content: previousContent, title: 'Deployment conversation', platform: 'generic', format: 'Messages JSON export',
+      messageCount: 1, sourceName: 'task-stale.json', createdAt: 1 } },
+    { type: 'revision', data: { sessionId: 'task-context-stale-session', version: 2, fingerprint: currentFingerprint,
+      content: currentContent, title: 'Deployment conversation', platform: 'generic', format: 'Messages JSON export',
+      messageCount: 1, sourceName: 'task-stale.json', createdAt: 2 } },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(fact)).digest('hex'), data: fact },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_task_context', arguments: { taskId: 'task-context-stale-fact' },
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request);
+  assert.equal(result.status, 0, result.stderr);
+  const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: { source: unknown } } };
+  assert.equal(response.error, undefined, result.stderr + result.stdout);
+  assert.equal(response.result?.structuredContent?.source, null);
+});
+
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {
   const backupPath = join(folder, 'task-project.jsonl');
   const inboxPath = join(folder, 'task-updates.jsonl');
