@@ -1217,6 +1217,13 @@ test('AI extraction skips an unreadable selected session and continues with vali
   expect(capturedSessionIds.length).toBeGreaterThan(0);
   expect(validEvidenceSessionId).not.toBe('');
   expect(new Set(capturedSessionIds)).toEqual(new Set([validEvidenceSessionId]));
+
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Valid extraction source' }).getByRole('checkbox').uncheck();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  await expect(reopenedDialog.locator('.project-memory > .project-error[role="alert"]'))
+    .toContainText('The AI request failed.');
+  await expect(ai.getByRole('alert')).toContainText('1 selected conversation');
+  expect(capturedSessionIds).toHaveLength(1);
 });
 
 test('refreshing stale user evidence preserves the old signature and saves a pending review version', async ({ page }) => {
