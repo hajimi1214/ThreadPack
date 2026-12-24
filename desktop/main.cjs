@@ -389,7 +389,7 @@ async function createMainWindow() {
               }
               desktopMcpSetup.connectionObservationPassed = true;
             }
-            if (process.env.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD === '1' && probeBackupPath) {
+            if (${JSON.stringify(verifySmokeConfigDownload)} && probeBackupPath) {
               const formatSelect = [...setupGuide.querySelectorAll('select')]
                 .find(select => [...select.options].some(option => option.value === 'codex'));
               if (!(formatSelect instanceof HTMLSelectElement)) throw new Error('Codex configuration format is unavailable');

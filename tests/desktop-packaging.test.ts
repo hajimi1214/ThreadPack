@@ -430,6 +430,7 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(packagedSmoke, /configDownloadRequested/);
   assert.match(packagedSmoke, /configDownloadCompleted/);
   assert.match(packagedSmoke, /configDownloadTokenFree/);
+  assert.match(await readFile(desktopMainPath, 'utf8'), /if \(\$\{JSON\.stringify\(verifySmokeConfigDownload\)\} && probeBackupPath\)/);
   assert.match(packagedSmoke, /legacyCompatibilityMode/);
   assert.match(script, /user-data-sentinel\.json/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
