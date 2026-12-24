@@ -396,3 +396,10 @@ Conversation evidence without a saved session or revision binding now appears st
 
 - Focused Chromium regressions pass **2/2**: an unversioned citation shows the stale marker and refresh action, and a mixed old/current citation set marks only the old revision stale. Rebinding preserves the historical citation and leaves the fact pending review. The Playwright web-server build ran `npm run build:web` successfully.
 - The regression uses synthetic local IndexedDB and one browser. Other browser engines, real external-client behavior, and citations with a missing session ID were not separately exercised; Stage 2 remains **CONDITIONAL PASS**.
+
+### Reject future conversation revisions from current AI memory — 2026-12-24
+
+Conversation evidence is now considered current only when its saved revision exactly equals the session's current revision. A citation pointing to a future or otherwise unavailable revision is stale and is excluded from the next AI extraction context, rather than being accepted by the previous older-than-current comparison. The historical fact remains visible and signed state is not silently rewritten.
+
+- Focused Chromium regression passes **1/1**: a confirmed fact whose citation is moved to a future revision is marked stale, omitted from `currentMemory`, and a separate evidence-backed proposal remains pending review. `npm run check` passes.
+- The fixture is synthetic IndexedDB on one browser and models an inconsistent local record; other browsers, storage repair and real model-provider behavior remain unverified. Stage 2 remains **CONDITIONAL PASS**.

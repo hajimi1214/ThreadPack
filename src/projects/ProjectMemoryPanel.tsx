@@ -918,7 +918,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed' && !fact.evidence.some(evidence => {
           if (evidence.kind !== 'conversation') return false;
           const source = evidence.sessionId ? currentProjectSession.get(evidence.sessionId) : undefined;
-          return !source || evidence.version === undefined || evidence.version < source.currentVersion;
+          return !source || evidence.version === undefined || evidence.version !== source.currentVersion;
         })).slice(0, 20).map(fact => ({
           category: fact.category, topic: fact.topic, statement: fact.statement, status: fact.status,
         })), messages: sources });
@@ -971,7 +971,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (evidence.kind !== 'conversation') return false;
     if (!evidence.sessionId || evidence.version === undefined) return true;
     const current = currentProjectSession.get(evidence.sessionId)?.currentVersion;
-    return current === undefined || evidence.version < current;
+    return current === undefined || evidence.version !== current;
   };
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(isEvidenceStale);
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
