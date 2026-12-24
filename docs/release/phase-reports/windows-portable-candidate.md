@@ -688,3 +688,12 @@ The exact pushed source candidate `08cee57bde40b1b32a5e074e9fb25a9662685229` inc
 - Single-file Portable: 113,439,647 bytes; SHA-256 `4167AEAF0D1CA9ADF590DA4BFBCEB0FB3556EEC832A71F895B6E121DAD8E1174`. Exact UI/project restart passes with the no-packaged-MCP boundary.
 - Directory Bundle: `release/candidate-08cee57/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned `data`/`INCOMPLETE` entries are absent after success. **81/81** payload hashes verify.
 - Portable Bundle ZIP: 164,897,968 bytes; SHA-256 `BF8A9AB8531A1258A417424336041A34548CB81303D62EF81C6FAB046ECBA0DE`. Independent verification matches all **82** entries (81 payloads plus manifest). Packages remain unsigned same-host candidates; clean-machine, signing and real external-client identity/configuration use remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate 388a903 — 2026-12-24
+
+The exact pushed source candidate `388a903c4f91471dd3266434be1109f62b93b8e7` adds the explicit stale-user-evidence refresh-to-review flow and loads the latest saved revision before the user edits the citation.
+
+- Setup: 125,868,273 bytes; SHA-256 `F4C05BB148527BCB30DCFB5973DD2B848B45525D243512926F435DCFFCE62D85`. Exact NSIS install/start/project restart, packaged read-only project/task MCP read, bounded token-free Codex TOML download, app-file uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,436,134 bytes; SHA-256 `7685678006B062F4D0CBCB71D764C31E150252FAC0EF0C110E5A80ED4B20307A`. Exact UI/project restart passes with its intentional no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-388a903/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned data and INCOMPLETE are absent afterward. All **81/81** payload hashes verify.
+- Portable Bundle ZIP: 164,898,149 bytes; SHA-256 `342EC6E3C2921A3BD0F68A637213EF047E6C98BDD151F1530978CDACEF7C6406`; independent verification matches all **82** entries. Packages are unsigned same-host candidates; real external clients, clean-machine and signing remain **NOT VERIFIED**.
