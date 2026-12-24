@@ -453,6 +453,19 @@ test('project context search ranks exact facts, reports stale evidence and omits
   assert.ok(generated.usedCharacters <= generated.budget);
 });
 
+test('project context marks missing and future conversation revisions stale', () => {
+  const future = fact({ id: 'future', topic: 'Retention', statement: 'The retention policy is current.',
+    evidence: [{ ...fact({ id: 'future-source', topic: 'Source', statement: 'Source' }).evidence[0]!, version: 3 }] });
+  const missing = fact({ id: 'missing', topic: 'Retention', statement: 'The missing source needs review.',
+    evidence: [{ ...fact({ id: 'missing-source', topic: 'Source', statement: 'Source' }).evidence[0]!, sessionId: undefined, version: undefined }] });
+  const generated = generateProjectContext({
+    project: { name: 'ThreadPack', summary: '', importantNotes: '' },
+    facts: [future, missing], sessions: [{ id: 'session', title: 'Chat', currentVersion: 2 }], query: '', budget: 6000,
+  });
+  assert.equal(generated.staleEvidenceCount, 2);
+  assert.match(generated.text, /stale or unavailable revision/);
+});
+
 test('project context exports only mirrored current similarity decisions as non-evidence metadata', () => {
   const decision = { otherFactId: 'comparison-other', factRevision: 2, otherFactRevision: 3,
     decision: 'distinct' as const, recordedAt: 12, trustStatus: 'authenticated' as const,
