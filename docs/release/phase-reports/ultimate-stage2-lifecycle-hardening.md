@@ -432,6 +432,13 @@ AI current-memory selection now also requires a current conversation citation to
 - Focused Chromium regression passes **1/1**, covering a still-current version number with a failed source fingerprint, visible invalid-binding/authentication state, and omission from an extraction that uses another valid session.
 - This is local fault-injection evidence; it does not verify external providers or clients. Other browsers and broader Stage 2 acceptance remain open.
 
+### Recover from a corrupt cited revision without selecting it again — 2026-12-24
+
+A conversation citation whose binding is not source-matched now appears stale even when its session's current-version number is unchanged. The evidence-refresh form avoids sessions associated with failed/unverified conversation bindings and starts with another available saved session; if none is available, the user can still choose a non-conversation source. Saving uses the existing pending-review path and retains the invalid historical citation instead of silently replacing history.
+
+- Focused Chromium passes **1/1**: alter the cited revision without updating its fingerprint, verify invalid binding and confirmation-authentication warnings, use a separate valid saved conversation to rebind, and verify both old and new citations remain on a needs-review fact. The same flow confirms the invalid fact is not included in AI current memory while a separate proposal can still be extracted.
+- This is synthetic local IndexedDB fault injection on Chromium. Other browser engines, power-loss recovery and real external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
 ### Mark malformed conversation revisions in generated project context — 2026-12-24
 
 The manually generated project-context export now treats a missing session, missing revision, future revision, or non-current revision as stale/unavailable conversation evidence. It reports that condition in the evidence block and includes it in the stale-evidence count instead of presenting it as a current source. Repository, test and user-recorded evidence keep their existing semantics.

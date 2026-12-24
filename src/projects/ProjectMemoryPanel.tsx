@@ -738,13 +738,16 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setCorrectingFactId(fact.id);
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    const sourceEvidence = fact.evidence.find(item => item.kind === 'conversation');
-    const conversationSessionId = sourceEvidence?.sessionId && sessionChoices.some(session => session.id === sourceEvidence.sessionId)
-      ? sourceEvidence.sessionId : sourceEvidence ? sessionChoices[0]?.id : undefined;
+    const sourceEvidence = fact.evidence.find(item => item.kind === 'conversation' && item.bindingStatus === 'source_matched'
+      && !!item.sessionId && sessionChoices.some(session => session.id === item.sessionId));
+    const unavailableEvidenceSessionIds = new Set(fact.evidence.filter(item => item.kind === 'conversation'
+      && item.bindingStatus !== 'source_matched' && !!item.sessionId).map(item => item.sessionId!));
+    const availableRefreshSession = sessionChoices.find(session => !unavailableEvidenceSessionIds.has(session.id));
+    const conversationSessionId = sourceEvidence?.sessionId ?? availableRefreshSession?.id;
     const conversationEvidence = sourceEvidence && conversationSessionId ? sourceEvidence : undefined;
     const repositoryEvidence = fact.evidence.find(item => item.kind === 'repository' || item.kind === 'test');
     const userEvidence = fact.evidence.find(item => item.kind === 'user');
-    setEvidenceKind(conversationEvidence ? 'conversation' : repositoryEvidence?.kind ?? 'user');
+    setEvidenceKind(conversationSessionId ? 'conversation' : repositoryEvidence?.kind ?? 'user');
     setEvidenceSessionId(conversationSessionId ?? '');
     let evidenceVersion = conversationEvidence?.version ?? 1;
     if (conversationSessionId) {
@@ -972,6 +975,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
   const isEvidenceStale = (evidence: ProjectMemoryFact['evidence'][number]) => {
     if (evidence.kind !== 'conversation') return false;
+    if (evidence.bindingStatus !== 'source_matched') return true;
     if (!evidence.sessionId || evidence.version === undefined) return true;
     const current = currentProjectSession.get(evidence.sessionId)?.currentVersion;
     return current === undefined || evidence.version !== current;
@@ -979,7 +983,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(isEvidenceStale);
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
   const correctingCitationNeedsRepair = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
-    && (!evidence.sessionId || evidence.version === undefined || !currentProjectSession.has(evidence.sessionId)));
+    && (evidence.bindingStatus !== 'source_matched' || !evidence.sessionId || evidence.version === undefined
+      || !currentProjectSession.has(evidence.sessionId)));
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>

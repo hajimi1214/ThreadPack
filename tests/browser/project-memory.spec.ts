@@ -1115,6 +1115,27 @@ test('AI extraction omits a current citation whose saved message binding no long
   await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
   await expect(reopenedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Name the rollback owner in the deployment review.' })).toBeVisible();
   expect(capturedCurrentMemory).not.toContain(statement);
+
+  await expect(invalidEvidenceFact.locator('.memory-stale')).toBeVisible();
+  await invalidEvidenceFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
+  const refreshForm = reopenedDialog.locator('.memory-form');
+  await expect(refreshForm).toContainText('The cited conversation or revision binding is missing or unavailable.');
+  const sessionPicker = refreshForm.locator('select').nth(2);
+  await expect(sessionPicker).toContainText('Fresh extraction source');
+  await sessionPicker.selectOption({ label: 'Fresh extraction source' });
+  const messagePicker = refreshForm.locator('select').nth(4);
+  await expect(messagePicker).toContainText('The deployment review must include a rollback owner.');
+  const messageId = await messagePicker.locator('option').first().getAttribute('value');
+  expect(messageId).toBeTruthy();
+  await messagePicker.selectOption(messageId!);
+  await refreshForm.locator('textarea').nth(1).fill('The deployment review must include a rollback owner.');
+  await refreshForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(refreshForm).toHaveCount(0);
+  const repairedFact = reopenedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(repairedFact).toBeVisible();
+  await expect(repairedFact.locator('.memory-evidence-list > div')).toHaveCount(2);
+  await expect(repairedFact).toContainText('Fresh extraction source · v1');
+  await expect(repairedFact).toContainText('Invalid source binding');
 });
 
 test('refreshing stale user evidence preserves the old signature and saves a pending review version', async ({ page }) => {
