@@ -935,6 +935,13 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   expect(downloadedEmbeddedValue).toContain('A'.repeat(43));
   await dialog.getByLabel('Embed the token in the generated client configuration').uncheck();
   expect(await snippet.inputValue()).not.toContain('A'.repeat(43));
+  const tokenClearedDownloadEvent = page.waitForEvent('download');
+  await setupGuide.locator('[data-action="download-mcp-config"]').click();
+  const tokenClearedDownload = await tokenClearedDownloadEvent;
+  expect(tokenClearedDownload.suggestedFilename()).toBe('threadpack-codex-mcp.toml');
+  const tokenClearedDownloadPath = testInfo.outputPath('threadpack-codex-token-cleared.toml');
+  await tokenClearedDownload.saveAs(tokenClearedDownloadPath);
+  expect(await readFile(tokenClearedDownloadPath, 'utf8')).not.toContain('A'.repeat(43));
 
   await dialog.getByLabel('Allow candidate updates').uncheck();
   await dialog.getByLabel('Allow task coordination').check();
@@ -953,6 +960,15 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   expect(jsonArguments).toContain('THREADPACK_CLIENT_TOKEN');
   expect(JSON.parse(jsonValue).mcpServers.threadpack.env).toBeUndefined();
   expect(jsonValue).not.toContain('A'.repeat(43));
+  const workbuddyDownloadEvent = page.waitForEvent('download');
+  await setupGuide.locator('[data-action="download-mcp-config"]').click();
+  const workbuddyDownload = await workbuddyDownloadEvent;
+  expect(workbuddyDownload.suggestedFilename()).toBe('threadpack-workbuddy-mcp.json');
+  const workbuddyDownloadPath = testInfo.outputPath('threadpack-workbuddy-mcp.json');
+  await workbuddyDownload.saveAs(workbuddyDownloadPath);
+  const downloadedWorkbuddyValue = await readFile(workbuddyDownloadPath, 'utf8');
+  expect(JSON.parse(downloadedWorkbuddyValue)).toEqual(JSON.parse(jsonValue));
+  expect(downloadedWorkbuddyValue).not.toContain('A'.repeat(43));
   for (const clientFormat of ['claude-code', 'generic']) {
     await dialog.getByLabel('Client format').selectOption(clientFormat);
     const clientConfiguration = JSON.parse(await snippet.inputValue()) as { mcpServers: { threadpack: { command: string; args: string[] } } };
@@ -1451,17 +1467,17 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
   const languagePicker = page.getByLabel('Language / 语言', { exact: true });
   const locales = [
-    { label: 'English', dialog: 'Local project library', title: 'MCP client setup guide', heading: 'Apply and check this configuration', install: 'Install the ThreadPack CLI where the MCP client will run', paths: 'Choose a local backup path', apply: 'Copy the snippet into the selected client', check: 'Run threadpack mcp --check with the same options' },
-    { label: '简体中文', dialog: '本地项目库', title: 'MCP 客户端配置引导', heading: '应用并检查此配置', install: '在 MCP 客户端运行的设备上安装 ThreadPack CLI', paths: '选择本地备份路径', apply: '将配置片段复制到所选客户端', check: '使用相同参数运行 threadpack mcp --check' },
-    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'MCP クライアント設定ガイド', heading: '設定の適用と確認', install: 'MCP クライアントを実行する環境に ThreadPack CLI をインストール', paths: 'ローカルバックアップのパスを選びます', apply: '生成した設定を選択したクライアントの MCP 設定にコピー', check: '同じオプションで threadpack mcp --check を実行します' },
-    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Guide de configuration du client MCP', heading: 'Appliquer et vérifier cette configuration', install: 'Installez le CLI ThreadPack dans l’environnement où le client MCP s’exécutera', paths: 'Choisissez un chemin de sauvegarde local', apply: 'Copiez l’extrait dans la configuration MCP du client choisi', check: 'Exécutez threadpack mcp --check avec les mêmes options' },
-    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Guía de configuración del cliente MCP', heading: 'Aplica y comprueba esta configuración', install: 'Instala ThreadPack CLI en el entorno donde se ejecutará el cliente MCP', paths: 'Elige una ruta local para la copia', apply: 'Copia el fragmento en la configuración MCP del cliente elegido', check: 'Ejecuta threadpack mcp --check con las mismas opciones' },
+    { label: 'English', dialog: 'Local project library', title: 'MCP client setup guide', heading: 'Apply and check this configuration', install: 'Install the ThreadPack CLI where the MCP client will run', paths: 'Choose a local backup path', apply: 'Copy the snippet into the selected client', check: 'Run threadpack mcp --check with the same options', download: 'Download config file' },
+    { label: '简体中文', dialog: '本地项目库', title: 'MCP 客户端配置引导', heading: '应用并检查此配置', install: '在 MCP 客户端运行的设备上安装 ThreadPack CLI', paths: '选择本地备份路径', apply: '将配置片段复制到所选客户端', check: '使用相同参数运行 threadpack mcp --check', download: '下载配置文件' },
+    { label: '日本語', dialog: 'ローカルプロジェクトライブラリ', title: 'MCP クライアント設定ガイド', heading: '設定の適用と確認', install: 'MCP クライアントを実行する環境に ThreadPack CLI をインストール', paths: 'ローカルバックアップのパスを選びます', apply: '生成した設定を選択したクライアントの MCP 設定にコピー', check: '同じオプションで threadpack mcp --check を実行します', download: '設定ファイルをダウンロード' },
+    { label: 'Français', dialog: 'Bibliothèque de projets locale', title: 'Guide de configuration du client MCP', heading: 'Appliquer et vérifier cette configuration', install: 'Installez le CLI ThreadPack dans l’environnement où le client MCP s’exécutera', paths: 'Choisissez un chemin de sauvegarde local', apply: 'Copiez l’extrait dans la configuration MCP du client choisi', check: 'Exécutez threadpack mcp --check avec les mêmes options', download: 'Télécharger le fichier de configuration' },
+    { label: 'Español', dialog: 'Biblioteca local de proyectos', title: 'Guía de configuración del cliente MCP', heading: 'Aplica y comprueba esta configuración', install: 'Instala ThreadPack CLI en el entorno donde se ejecutará el cliente MCP', paths: 'Elige una ruta local para la copia', apply: 'Copia el fragmento en la configuración MCP del cliente elegido', check: 'Ejecuta threadpack mcp --check con las mismas opciones', download: 'Descargar archivo de configuración' },
   ];
 
   for (const locale of locales) {
     await languagePicker.selectOption({ label: locale.label });
     dialog = page.getByRole('dialog', { name: locale.dialog, exact: true });
-    const guide = dialog.locator('.mcp-setup-guide');
+    const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
     const summary = guide.locator('summary');
     await expect(summary).toHaveText(locale.title);
     await summary.focus();
@@ -1475,6 +1491,7 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
     await expect(steps.nth(1)).toContainText(locale.paths);
     await expect(steps.nth(2)).toContainText(locale.apply);
     await expect(steps.nth(3)).toContainText(locale.check);
+    await expect(guide.locator('[data-action="download-mcp-config"]')).toHaveText(locale.download);
     await expect(guide.locator('.mcp-setup-note').last()).toContainText('--client-config');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.keyboard.press('Enter');
