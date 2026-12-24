@@ -410,3 +410,10 @@ The stale-evidence correction form now explicitly explains when a cited conversa
 
 - The affected unversioned-citation Chromium regression passes **1/1**, and `npm run check` passes. The message is localized in English, Chinese, Spanish, French and Japanese.
 - This is a local UI disclosure and does not repair evidence automatically or verify external clients; broader browser and real-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Exclude locally unauthenticated confirmed imports from AI context — 2026-12-24
+
+The project-memory AI extraction prompt now includes only confirmed facts whose local confirmation trust is `authenticated`, in addition to the existing exact-current-evidence requirement. A confirmed record imported from another device remains visible and reviewable with its unverified label, but it is not presented to a model as trusted current memory until this device re-trusts the matching project identity. Returned AI suggestions remain pending review.
+
+- Focused Chromium regression passes **1/1**: a locally confirmed fact is downgraded to the untrusted-import state, remains visibly confirmed but unauthenticated, and is omitted from `currentMemory` while a separate proposal is saved. `npm run check` passes.
+- This is a synthetic local trust-state fixture; re-trust UI, other browsers and real model-provider/client behavior remain unverified. Stage 2 remains **CONDITIONAL PASS**.

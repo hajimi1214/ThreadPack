@@ -915,7 +915,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       if (!sources.length) throw new Error(t.memoryAIEmptyEvidence);
       const prompt = buildAIExtractionPrompt({ projectName: project.name, projectStatus: project.summary,
-        selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed' && !fact.evidence.some(evidence => {
+        selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
+          && !fact.evidence.some(evidence => {
           if (evidence.kind !== 'conversation') return false;
           const source = evidence.sessionId ? currentProjectSession.get(evidence.sessionId) : undefined;
           return !source || evidence.version === undefined || evidence.version !== source.currentVersion;
