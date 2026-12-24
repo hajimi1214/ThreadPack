@@ -86,7 +86,7 @@ jobs:
           "Synthetic legacy source: $legacyCommit; package metadata pinned to 1.7.0; this is not a historical release binary." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
-        run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+        run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe --verify-config-download
       - name: Upgrade and retain user data on NSIS candidate
         if: steps.package.outcome == 'success' && steps.legacy.outcome == 'success'
         run: node scripts/smoke-windows-upgrade.cjs "$env:THREADPACK_LEGACY_SETUP" release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe

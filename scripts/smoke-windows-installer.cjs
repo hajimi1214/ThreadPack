@@ -7,6 +7,7 @@ if (process.platform !== 'win32') throw new Error('The NSIS installation smoke t
 
 const installerPath = path.resolve(process.argv[2] || '');
 const verifyConnectionLog = process.argv.includes('--verify-connection-log');
+const verifyConfigDownload = process.argv.includes('--verify-config-download');
 if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile()
   || path.extname(installerPath).toLowerCase() !== '.exe') {
   throw new Error('Pass the packaged Windows NSIS setup executable.');
@@ -40,7 +41,8 @@ try {
     throw new Error('The NSIS installer did not place ThreadPack.exe at its isolated destination.');
   }
   process.stdout.write(`Installed files: ${fs.readdirSync(installPath).join(', ')}\n`);
-  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp', ...(verifyConnectionLog ? ['--verify-connection-log'] : [])],
+  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp', ...(verifyConnectionLog ? ['--verify-connection-log'] : []),
+    ...(verifyConfigDownload ? ['--verify-config-download'] : [])],
     'Installed app startup smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
   if (!fs.existsSync(uninstaller) || !fs.statSync(uninstaller).isFile()) {

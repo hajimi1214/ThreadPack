@@ -234,6 +234,7 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(workflow, /desktop\/smoke-installed\.cjs/);
   assert.match(workflow, /Portable\.exe --expect-no-mcp/);
   assert.match(workflow, /scripts\/smoke-windows-installer\.cjs/);
+  assert.match(workflow, /smoke-windows-installer\.cjs release\/windows-installer\/ThreadPack-1\.7\.1-Windows-x64-Setup\.exe --verify-config-download/);
   assert.match(workflow, /scripts\/archive-portable-bundle\.cjs release\/windows-installer\/ThreadPack-Portable-Bundle --out release\/windows-installer\/ThreadPack-Portable-Bundle\.zip/);
   assert.match(workflow, /ThreadPack-Portable-Bundle\.zip/);
   assert.match(workflow, /actions\/upload-artifact@v4/);
@@ -424,6 +425,11 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(script, /run\(installerPath, \[\s*'\/S'/);
   assert.match(script, /desktop', 'smoke-installed\.cjs/);
   assert.match(script, /--require-mcp/);
+  assert.match(script, /--verify-config-download/);
+  assert.match(packagedSmoke, /--verify-config-download/);
+  assert.match(packagedSmoke, /configDownloadRequested/);
+  assert.match(packagedSmoke, /configDownloadCompleted/);
+  assert.match(packagedSmoke, /configDownloadTokenFree/);
   assert.match(packagedSmoke, /legacyCompatibilityMode/);
   assert.match(script, /user-data-sentinel\.json/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);

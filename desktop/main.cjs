@@ -90,6 +90,27 @@ async function createMainWindow() {
     },
   });
   guardWindow(window);
+  const verifySmokeConfigDownload = smokeMode && process.env.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD === '1';
+  let settleSmokeConfigDownload;
+  const smokeConfigDownload = verifySmokeConfigDownload ? new Promise(resolve => { settleSmokeConfigDownload = resolve; }) : null;
+  const smokeConfigDownloadPath = verifySmokeConfigDownload
+    ? path.join(app.getPath('userData'), 'smoke-generated-mcp-client-config.toml') : '';
+  if (verifySmokeConfigDownload) {
+    if (!path.isAbsolute(smokeConfigDownloadPath) || fsSync.existsSync(smokeConfigDownloadPath)) {
+      throw new Error('The isolated MCP config download smoke path is unavailable.');
+    }
+    window.webContents.session.on('will-download', (event, item, contents) => {
+      if (contents !== window.webContents || item.getFilename() !== 'threadpack-codex-mcp.toml') {
+        event.preventDefault();
+        settleSmokeConfigDownload({ completed: false });
+        return;
+      }
+      item.setSavePath(smokeConfigDownloadPath);
+      item.once('done', (_downloadEvent, state) => {
+        settleSmokeConfigDownload({ completed: state === 'completed' });
+      });
+    });
+  }
 
   const handlers = createManagementHandlers({
     webContents: window.webContents,
@@ -368,11 +389,48 @@ async function createMainWindow() {
               }
               desktopMcpSetup.connectionObservationPassed = true;
             }
+            if (process.env.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD === '1' && probeBackupPath) {
+              const formatSelect = [...setupGuide.querySelectorAll('select')]
+                .find(select => [...select.options].some(option => option.value === 'codex'));
+              if (!(formatSelect instanceof HTMLSelectElement)) throw new Error('Codex configuration format is unavailable');
+              const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+              if (!setter) throw new Error('Configuration format setter is unavailable');
+              setter.call(formatSelect, 'codex');
+              formatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+              const downloadButton = setupGuide.querySelector('button[data-action="download-mcp-config"]');
+              if (!(downloadButton instanceof HTMLButtonElement)) throw new Error('MCP config download action is unavailable');
+              await waitFor(() => !downloadButton.disabled, 'MCP config download action stayed disabled');
+              downloadButton.click();
+              desktopMcpSetup.configDownloadRequested = true;
+            }
           }
           return { projectCreated, projectRestored: !projectCreated, projectPersisted: true, projectId,
             managedMcpProbeAvailability, mcpLaunchConfiguration, desktopMcpSetup };
         })()`);
         result.coreOperation = coreOperation;
+        if (verifySmokeConfigDownload) {
+          let downloadTimeout;
+          const downloadResult = await Promise.race([
+            smokeConfigDownload,
+            new Promise(resolve => { downloadTimeout = setTimeout(() => resolve({ completed: false }), 15_000); }),
+          ]);
+          clearTimeout(downloadTimeout);
+          if (!downloadResult?.completed) throw new Error('The packaged MCP config download did not complete.');
+          const downloadInfo = fsSync.lstatSync(smokeConfigDownloadPath);
+          if (!downloadInfo.isFile() || downloadInfo.isSymbolicLink() || downloadInfo.size > 256 * 1024) {
+            throw new Error('The packaged MCP config download did not produce a bounded regular file.');
+          }
+          const downloadedConfig = await fs.readFile(smokeConfigDownloadPath, 'utf8');
+          const downloadProjectId = result.coreOperation.projectId;
+          const downloadBackupPath = process.env.THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH;
+          if (!downloadedConfig.startsWith('[mcp_servers.threadpack]') || !downloadedConfig.includes(downloadProjectId)
+            || !downloadBackupPath || !downloadedConfig.includes(downloadBackupPath.replace(/\\/g, '\\\\'))
+            || /^\s*THREADPACK_[A-Z0-9_]*TOKEN[A-Z0-9_]*\s*=/m.test(downloadedConfig)) {
+            throw new Error('The downloaded packaged MCP config was not the expected token-free project snippet.');
+          }
+          result.coreOperation.desktopMcpSetup.configDownloadCompleted = true;
+          result.coreOperation.desktopMcpSetup.configDownloadTokenFree = true;
+        }
         const resultJson = JSON.stringify(result);
         const resultPath = process.env.THREADPACK_DESKTOP_SMOKE_RESULT;
         if (resultPath) {

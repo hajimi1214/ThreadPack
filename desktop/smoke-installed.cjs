@@ -17,9 +17,13 @@ const expectNoMcp = process.argv.includes('--expect-no-mcp');
 const legacyCompatibilityMode = process.argv.includes('--legacy-compatibility');
 const portableProfileMode = process.argv.includes('--portable-profile');
 const verifyConnectionLog = process.argv.includes('--verify-connection-log');
+const verifyConfigDownload = process.argv.includes('--verify-config-download');
 if (Number(requireMcp) + Number(expectNoMcp) > 1) throw new Error('Choose either --require-mcp or --expect-no-mcp.');
 if (verifyConnectionLog && (!requireMcp || portableProfileMode || legacyCompatibilityMode)) {
   throw new Error('--verify-connection-log requires a current NSIS Setup smoke with --require-mcp.');
+}
+if (verifyConfigDownload && (!requireMcp || portableProfileMode || legacyCompatibilityMode)) {
+  throw new Error('--verify-config-download requires a current NSIS Setup smoke with --require-mcp.');
 }
 const smokeRoot = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_ROOT || os.tmpdir());
 const smokeRootInfo = fs.lstatSync(smokeRoot, { throwIfNoEntry: false });
@@ -84,17 +88,20 @@ if (portableProfileMode) {
     fs.closeSync(markerHandle);
   }
 }
-function runSmoke(resultPath, label, args = []) {
+function runSmoke(resultPath, label, args = [], { verifyConfigDownload: runConfigDownload = false } = {}) {
   const command = portableProfileMode ? process.env.ComSpec || 'cmd.exe' : applicationEntry;
   const commandArguments = portableProfileMode
     ? ['/d', '/s', '/c', 'call "' + path.join(portableBundlePath, 'Start-ThreadPack.cmd') + '"']
     : args;
+  const smokeEnvironment = { ...process.env, ...(!portableProfileMode ? { THREADPACK_DESKTOP_PROFILE: profilePath } : {}), THREADPACK_DESKTOP_SMOKE: '1',
+    THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
+    ...(requireMcp && desktopMcpProbeBackupPath ? { THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH: desktopMcpProbeBackupPath } : {}),
+    ...(desktopMcpConnectionLogPath ? { THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH: desktopMcpConnectionLogPath } : {}) };
+  delete smokeEnvironment.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD;
+  if (runConfigDownload) smokeEnvironment.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD = '1';
   const result = spawnSync(command, commandArguments, {
     encoding: 'utf8',
-    env: { ...process.env, ...(!portableProfileMode ? { THREADPACK_DESKTOP_PROFILE: profilePath } : {}), THREADPACK_DESKTOP_SMOKE: '1',
-      THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
-      ...(requireMcp && desktopMcpProbeBackupPath ? { THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH: desktopMcpProbeBackupPath } : {}),
-      ...(desktopMcpConnectionLogPath ? { THREADPACK_DESKTOP_SMOKE_CONNECTION_LOG_PATH: desktopMcpConnectionLogPath } : {}) },
+    env: smokeEnvironment,
     timeout: smokeTimeoutMs,
     windowsHide: true,
     windowsVerbatimArguments: portableProfileMode,
@@ -150,7 +157,8 @@ try {
   }
   if (!legacyCompatibilityMode && requireMcp && !mcpLaunchAvailable && !portableProfileMode) throw new Error('The installed NSIS application did not expose its packaged MCP runtime.');
   if (!legacyCompatibilityMode && expectNoMcp && mcpLaunch !== null) throw new Error('The portable application unexpectedly exposed the desktop MCP runtime.');
-  const secondObservation = runSmoke(resultPath('smoke-result-second.json'), 'Restarted installed application smoke', firstArgs);
+  const secondObservation = runSmoke(resultPath('smoke-result-second.json'), 'Restarted installed application smoke', firstArgs,
+    { verifyConfigDownload });
   if (secondObservation.coreOperation?.projectCreated !== false
     || secondObservation.coreOperation?.projectRestored !== true
     || secondObservation.coreOperation?.projectPersisted !== true
@@ -160,6 +168,17 @@ try {
   }
   if (!legacyCompatibilityMode && requireMcp && mcpLaunchAvailable && secondObservation.coreOperation?.desktopMcpSetup?.localProbePassed !== true) {
     throw new Error('The desktop setup guide did not pass the read-only packaged MCP probe.');
+  }
+  if (verifyConfigDownload) {
+    const downloadPath = path.join(profilePath, 'smoke-generated-mcp-client-config.toml');
+    const downloadInfo = fs.lstatSync(downloadPath, { throwIfNoEntry: false });
+    if (secondObservation.coreOperation?.desktopMcpSetup?.configDownloadRequested !== true
+      || secondObservation.coreOperation?.desktopMcpSetup?.configDownloadCompleted !== true
+      || secondObservation.coreOperation?.desktopMcpSetup?.configDownloadTokenFree !== true
+      || !downloadInfo?.isFile() || downloadInfo.isSymbolicLink() || downloadInfo.size > 256 * 1024) {
+      throw new Error('The NSIS setup guide did not create the expected bounded, token-free Codex configuration.');
+    }
+    process.stdout.write('Packaged NSIS setup guide downloaded a bounded, token-free Codex client configuration.\n');
   }
   if (portableProfileMode && (secondObservation.portableProfilePath !== portableDataPath || !fs.statSync(portableDataPath).isDirectory())) {
     throw new Error('The portable profile did not persist under the bundle data directory.');
