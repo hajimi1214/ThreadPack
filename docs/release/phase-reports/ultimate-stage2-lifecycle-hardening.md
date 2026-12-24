@@ -368,3 +368,10 @@ Session/revision transactions now publish their changed store names through the 
 
 - A focused Chromium two-tab regression saves a version-1 source-linked review fact, updates that session to version 2 in a separate tab, and verifies the first tab refreshes both the session version and stale-evidence badge (**1/1**). The Web build passes.
 - This verifies local same-origin ThreadPack tabs only. Other browser engines and real WorkBuddy/Codex source refresh remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Exclude stale confirmed claims from AI extraction context — 2026-12-24
+
+The local AI extraction prompt no longer includes a confirmed memory summary when any conversation citation is missing its session/version binding, references a missing session, or points to an older saved revision than the current session. The historical fact and its signature are preserved in project memory and remain visible with the stale-evidence warning; only its reuse as current context for a new AI extraction is withheld. Explicitly selected current conversation excerpts still follow the existing privacy disclosure and evidence-citation rules, and returned suggestions remain pending review.
+
+- A focused Chromium regression confirms a saved version-1 citation becomes stale after the session advances to version 2, the signed fact remains unchanged, and the next AI request omits that stale statement from current-memory context while saving a separate evidence-backed proposal (**1/1**). Web build and TypeScript pass.
+- The fixture uses a synthetic endpoint and local browser storage. Other browsers and real model-provider behavior remain unverified; Stage 2 remains **CONDITIONAL PASS**.
