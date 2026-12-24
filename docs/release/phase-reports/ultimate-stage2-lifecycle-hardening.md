@@ -389,3 +389,10 @@ Conversation evidence is now marked stale when its referenced saved session is u
 
 - A focused Chromium regression removes the cited session/revision while retaining the fact, verifies the stale-source notice, selects a different saved session and exact message, and confirms the item remains needs-review with the orphaned and new citations both preserved (**1/1**). The Web build and TypeScript check pass.
 - This uses synthetic IndexedDB fixtures and one local browser. Other browser engines, process interruption and real external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Repair conversation citations missing revision binding — 2026-12-24
+
+Conversation evidence without a saved session or revision binding now appears stale instead of being silently omitted from the freshness warning. When saved source sessions are available, user-origin facts can use the existing explicit refresh action to select a current revision and message; the unbound historical citation remains, and the refreshed fact stays pending review.
+
+- Focused Chromium regression passes **1/1**: it removes a citation's revision binding, verifies the stale marker and refresh action, then rebinds the review item to the current saved revision without auto-confirming. The Playwright web-server build ran `npm run build:web` successfully.
+- The regression uses synthetic local IndexedDB and one browser. Other browser engines, real external-client behavior, and citations with a missing session ID were not separately exercised; Stage 2 remains **CONDITIONAL PASS**.

@@ -995,6 +995,75 @@ test('refreshing an orphaned citation can bind the review item to another saved 
   await expect(refreshedFact).toContainText('Needs review');
 });
 
+test('an unversioned conversation citation is marked stale and can be rebound for review', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'unversioned-evidence.json', 'A source without a saved revision must be reviewed.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const statement = 'An unversioned citation can be repaired.';
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Citation binding');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('conversation');
+  await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await page.evaluate(async ({ projectId, statement }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('memory', 'readwrite');
+    const store = transaction.objectStore('memory');
+    const rows = await new Promise<Array<{ projectId: string; statement: string; evidence: { kind: string; version?: number; [key: string]: unknown }[] }>>((resolve, reject) => {
+      const read = store.index('projectId').getAll(IDBKeyRange.only(projectId));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    const record = rows.find(item => item.statement === statement);
+    if (!record) throw new Error('The synthetic fact fixture is missing.');
+    store.put({
+      ...record,
+      evidence: record.evidence.map(item => {
+        if (item.kind !== 'conversation') return item;
+        const { version: removedVersion, ...citation } = item;
+        void removedVersion;
+        return citation;
+      }),
+    });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { projectId: projectId!, statement });
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  const reopenedDialog = await openProjectMemory(page);
+  const unversionedFact = reopenedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(unversionedFact.locator('.memory-stale')).toBeVisible();
+  await unversionedFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
+  const refreshForm = reopenedDialog.locator('.memory-form');
+  await expect(refreshForm.locator('select').nth(3)).toContainText('Version 1 · Current');
+  await expect(refreshForm.locator('select').nth(4)).toContainText('A source without a saved revision must be reviewed.');
+  await refreshForm.locator('textarea').nth(1).fill('A source without a saved revision must be reviewed.');
+  await refreshForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(refreshForm).toHaveCount(0);
+  const refreshedFact = reopenedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(refreshedFact).toContainText('Needs review');
+  await expect(refreshedFact).toContainText('Runtime decisions · v1');
+  const refreshedSnapshot = await readProjectMemorySnapshot(page, projectId!);
+  const refreshedRecord = refreshedSnapshot.facts.find(item => item.statement === statement) as { evidence?: { version?: number }[] } | undefined;
+  expect(refreshedRecord?.evidence?.some(item => item.version === undefined)).toBe(true);
+  expect(refreshedRecord?.evidence?.some(item => item.version === 1)).toBe(true);
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

@@ -968,8 +968,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(evidence => {
-    if (evidence.kind !== 'conversation' || evidence.version === undefined) return false;
-    const current = evidence.sessionId ? currentProjectSession.get(evidence.sessionId)?.currentVersion : undefined;
+    if (evidence.kind !== 'conversation') return false;
+    if (!evidence.sessionId || evidence.version === undefined) return true;
+    const current = currentProjectSession.get(evidence.sessionId)?.currentVersion;
     return current === undefined || evidence.version < current;
   });
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
