@@ -616,3 +616,13 @@ The exact source candidate `e8f57de0190b422a348ce0a84b45817bb3720786` was rebuil
 - Directory Bundle: `release/candidate-e8f57de/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; all **81** payload hashes verify, and the smoke-owned data directory/`INCOMPLETE` marker are absent afterward.
 - Portable Bundle ZIP: 164,891,980 bytes; SHA-256 `159F60D064A70FBA6518805C08925C17804BBDD4BFA5809D9EEA90C4DDAEB098`. Archive verification passes against all 81 manifest entries.
 - These remain unsigned same-host candidates. Real WorkBuddy/Codex identity, configuration consumption, external task execution, clean-machine acceptance and signing remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate 4067ed5 — 2026-12-24
+
+The exact source candidate `4067ed5c85e47d66926c64f0712cc2a9cf525332` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-4067ed5`. It includes the Stage 2 transaction-boundary expiry check for new fact creation; build caches and smoke roots stayed on D:.
+
+- Setup: 125,866,608 bytes; SHA-256 `D1B67EDA3EFCE1671BD4F7977A831CCD4404984441C9F47D2F7DBAD6276AB9AE`. Exact isolated install/start/project restart, packaged read-only MCP context/task read, synthetic connection-log observation through sanitized IPC, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,442,932 bytes; SHA-256 `C5127F9094B283E148E13A05D771C957670B98BA66AC8E29AC38E9BFEB736FCB`. Exact UI/project restart passes with the intentional no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-4067ed5/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; all **81** payload hashes verify; smoke-owned `data` and `INCOMPLETE` are absent after success.
+- Portable Bundle ZIP: 164,892,042 bytes; SHA-256 `3BE223A23E91E467A0F48CB7D4832011A6A730A222768665D0B88E30A6F9E6AE`. Archive verification passes against all 81 manifest entries.
+- These are unsigned same-host candidate checks. Clean-machine installation, Authenticode signing, real external-client identity/configuration consumption and task execution remain **NOT VERIFIED**.
