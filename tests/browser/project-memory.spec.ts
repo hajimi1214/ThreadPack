@@ -1077,6 +1077,36 @@ test('refreshing stale user evidence preserves the old signature and saves a pen
   expect(snapshot.events.find(event => event.id === updated?.confirmationEventId)?.eventType).toBe('claim.confirmed');
   expect(snapshot.events.find(event => event.id === updated?.confirmationRevocationEventId)?.eventType)
     .toBe('claim.confirmation-revoked');
+
+  await pending.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await pending.getByRole('button', { name: 'Confirm', exact: true }).click();
+  const reTrusted = updatedDialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(reTrusted).toContainText('Signed by this project’s local trusted key');
+  const capturedCurrentMemory: string[] = [];
+  await updatedDialog.page().route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      currentMemory: Array<{ statement: string }>;
+      evidenceMessages: { sessionId: string; version: number; messageId: string }[];
+    };
+    capturedCurrentMemory.push(...payload.currentMemory.map(fact => fact.statement));
+    const source = payload.evidenceMessages[0]!;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+      category: 'constraint', topic: 'On-call rotation', statement: 'Review the current on-call rotation.',
+      evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: 'The on-call rotation changes every 10 days.' }],
+    }] }) } }] } });
+  });
+  const ai = updatedDialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-fixture-only');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  await expect(updatedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Review the current on-call rotation.' })).toBeVisible();
+  expect(capturedCurrentMemory).toContain(statement);
 });
 
 test('refreshing an orphaned citation can bind the review item to another saved session', async ({ page }) => {

@@ -915,12 +915,14 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       if (!sources.length) throw new Error(t.memoryAIEmptyEvidence);
       const prompt = buildAIExtractionPrompt({ projectName: project.name, projectStatus: project.summary,
-        selectedFacts: projection.currentFacts.filter(fact => fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
-          && !fact.evidence.some(evidence => {
-          if (evidence.kind !== 'conversation') return false;
-          const source = evidence.sessionId ? currentProjectSession.get(evidence.sessionId) : undefined;
-          return !source || evidence.version === undefined || evidence.version !== source.currentVersion;
-        })).slice(0, 20).map(fact => ({
+        selectedFacts: projection.currentFacts.filter(fact => {
+          if (fact.status !== 'confirmed' || fact.confirmationTrust !== 'authenticated') return false;
+          const citations = fact.evidence.filter(evidence => evidence.kind === 'conversation');
+          return !citations.length || citations.some(evidence => {
+            const source = evidence.sessionId ? currentProjectSession.get(evidence.sessionId) : undefined;
+            return !!source && evidence.version === source.currentVersion;
+          });
+        }).slice(0, 20).map(fact => ({
           category: fact.category, topic: fact.topic, statement: fact.statement, status: fact.status,
         })), messages: sources });
       const request = await fetch(endpoint, {

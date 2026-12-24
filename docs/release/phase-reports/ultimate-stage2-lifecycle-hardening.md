@@ -418,6 +418,13 @@ The project-memory AI extraction prompt now includes only confirmed facts whose 
 - Focused Chromium regression passes **1/1**: a locally confirmed fact is downgraded to the untrusted-import state, remains visibly confirmed but unauthenticated, and is omitted from `currentMemory` while a separate proposal is saved. `npm run check` passes.
 - This is a synthetic local trust-state fixture; re-trust UI, other browsers and real model-provider/client behavior remain unverified. Stage 2 remains **CONDITIONAL PASS**.
 
+### Re-admit a confirmed fact after evidence refresh — 2026-12-24
+
+AI current-memory selection now accepts an authenticated confirmed fact when at least one conversation citation exactly matches the session's current revision, even if the same fact retains older historical citations. A refreshed fact still requires explicit user confirmation after the prior confirmation is revoked; only then does the current citation re-enter AI context. Facts with only stale/unavailable conversation evidence remain excluded.
+
+- Focused Chromium regression passes **1/1** through session v1 → v2, explicit evidence refresh, pending review, second explicit confirmation and AI extraction. It verifies the old and current citations remain visible and the current statement is present in `currentMemory`.
+- This does not infer truth from a current citation or verify real model providers/clients; broader browser and external-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.
+
 ### Mark malformed conversation revisions in generated project context — 2026-12-24
 
 The manually generated project-context export now treats a missing session, missing revision, future revision, or non-current revision as stale/unavailable conversation evidence. It reports that condition in the evidence block and includes it in the stale-evidence count instead of presenting it as a current source. Repository, test and user-recorded evidence keep their existing semantics.
