@@ -738,29 +738,34 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setCorrectingFactId(fact.id);
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
-    const conversationEvidence = fact.evidence.find(item => item.kind === 'conversation'
-      && sessionChoices.some(session => session.id === item.sessionId));
+    const sourceEvidence = fact.evidence.find(item => item.kind === 'conversation');
+    const conversationSessionId = sourceEvidence?.sessionId && sessionChoices.some(session => session.id === sourceEvidence.sessionId)
+      ? sourceEvidence.sessionId : sourceEvidence ? sessionChoices[0]?.id : undefined;
+    const conversationEvidence = sourceEvidence && conversationSessionId ? sourceEvidence : undefined;
     const repositoryEvidence = fact.evidence.find(item => item.kind === 'repository' || item.kind === 'test');
     const userEvidence = fact.evidence.find(item => item.kind === 'user');
     setEvidenceKind(conversationEvidence ? 'conversation' : repositoryEvidence?.kind ?? 'user');
-    setEvidenceSessionId(conversationEvidence?.sessionId ?? '');
+    setEvidenceSessionId(conversationSessionId ?? '');
     let evidenceVersion = conversationEvidence?.version ?? 1;
-    if (conversationEvidence?.sessionId) {
+    if (conversationSessionId) {
       try {
-        const revisions = await listProjectRevisions(project.id, conversationEvidence.sessionId);
+        const revisions = await listProjectRevisions(project.id, conversationSessionId);
         setEvidenceRevisions(revisions.map(revision => ({ version: revision.version, current: revision.current })));
-        evidenceVersion = revisions.find(revision => revision.current)?.version ?? evidenceVersion;
+        evidenceVersion = revisions.find(revision => revision.current)?.version
+          ?? sessionChoices.find(session => session.id === conversationSessionId)?.currentVersion ?? evidenceVersion;
       } catch (value) {
         setError(diagnosticMessage(value, t.memoryEvidenceFailed));
         return;
       }
     }
     setEvidenceVersion(evidenceVersion);
-    setEvidenceMessageId(conversationEvidence?.messageId ?? '');
+    setEvidenceMessageId(conversationSessionId === sourceEvidence?.sessionId ? conversationEvidence?.messageId ?? '' : '');
     setEvidenceReference(repositoryEvidence?.reference ?? '');
     setEvidenceCommit(repositoryEvidence?.commit ?? '');
     setEvidenceCommand(repositoryEvidence?.command ?? '');
-    setEvidenceQuote(conversationEvidence?.quote ?? repositoryEvidence?.quote ?? userEvidence?.quote ?? '');
+    setEvidenceQuote(conversationSessionId === sourceEvidence?.sessionId
+      ? conversationEvidence?.quote ?? repositoryEvidence?.quote ?? userEvidence?.quote ?? ''
+      : '');
     setMessageSearch('');
     setReplacesId(fact.status === 'confirmed' && fact.confirmationTrust === 'authenticated'
       && !!fact.confirmationEventId && !fact.conflictsWith.length ? fact.id : '');
@@ -963,9 +968,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(evidence => {
+    if (evidence.kind !== 'conversation' || evidence.version === undefined) return false;
     const current = evidence.sessionId ? currentProjectSession.get(evidence.sessionId)?.currentVersion : undefined;
-    return current !== undefined && evidence.version !== undefined && evidence.version < current;
+    return current === undefined || evidence.version < current;
   });
+  const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
+  const correctingCitationIsOrphaned = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
+    && !!evidence.sessionId && !currentProjectSession.has(evidence.sessionId));
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
@@ -1019,6 +1028,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
+      {correctingCitationIsOrphaned && <p className="memory-unverified-note memory-wide" role="note">{t.memoryRefreshEvidenceSourceMissing}</p>}
       {evidenceKind === 'conversation' && <>
         <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => setEvidenceSessionId(event.target.value)}>
           <option value="">{t.memoryChooseSession}</option>{sessionStates.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
@@ -1173,7 +1183,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRevokeDecisionNote(''); setConfirmRevokeFactId(fact.id); }}>{t.memoryRevokeFact}</button>)}
         <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
-        {fact.origin === 'user' && staleCount(fact) && <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
+        {fact.origin === 'user' && sessionChoices.length > 0 && staleCount(fact) && <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
         {fact.status !== 'needs-review' && factReviewAction(fact)}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>

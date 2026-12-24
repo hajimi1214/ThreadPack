@@ -382,3 +382,10 @@ User-entered facts with stale conversation citations now expose a dedicated “R
 
 - A focused Chromium regression covers the complete saved session v1 → v2 → stale badge → refresh action → current citation → pending-review flow. It verifies the v1 and v2 citations both remain and the prior claim.confirmed plus claim.confirmation-revoked trust events are retained (**1/1**). Web build and TypeScript pass.
 - This is a synthetic same-device browser workflow, not real cross-client source refresh or external identity acceptance. Other browsers and provider behavior remain open; Stage 2 remains **CONDITIONAL PASS**.
+
+### Recover a stale citation after its saved session is removed — 2026-12-24
+
+Conversation evidence is now marked stale when its referenced saved session is unavailable, not only when a higher revision exists. For a user-entered fact with a stale conversation citation, the explicit refresh action offers the remaining saved sessions and explains that the old source is missing. The user selects an exact message and submits a new review candidate through the existing lifecycle path; the old citation remains in history, and no confirmation is restored automatically.
+
+- A focused Chromium regression removes the cited session/revision while retaining the fact, verifies the stale-source notice, selects a different saved session and exact message, and confirms the item remains needs-review with the orphaned and new citations both preserved (**1/1**). The Web build and TypeScript check pass.
+- This uses synthetic IndexedDB fixtures and one local browser. Other browser engines, process interruption and real external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.

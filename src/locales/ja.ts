@@ -266,7 +266,7 @@ const ja: Record<TranslationKey, string> = {
   memoryLifecycleSigned: 'このプロジェクトのローカル信頼鍵で署名された履歴イベント',
   memoryLifecycleUnverified: '履歴状態は未認証', memoryLifecycleInvalid: '履歴署名が無効',
   memoryOriginAI: 'AI が抽出', memoryOriginUser: 'ユーザーが入力', memoryConfirmFact: '確認', memoryRejectFact: '却下', memoryRejectConfirmPrompt: 'この事実を却下しますか？プロジェクト履歴には残ります。', memoryRejectConfirm: '却下を確定',
-  memoryMarkReview: '確認対象にする', memoryCorrectFact: '修正または置き換え', memoryRefreshEvidence: '証拠を更新して再確認', memoryFactConfirmed: '事実を確認しました。',
+  memoryMarkReview: '確認対象にする', memoryCorrectFact: '修正または置き換え', memoryRefreshEvidence: '証拠を更新して再確認', memoryRefreshEvidenceSourceMissing: '引用した会話は保存されていません。再確認項目を保存する前に、別の保存済み会話と正確なメッセージを選んでください。', memoryFactConfirmed: '事実を確認しました。',
   memoryFactRejected: 'メモリーの提案を却下しました。', memoryFactNeedsReview: '事実を確認待ちにしました。',
   memoryConflictAlert: '同じトピックで内容が異なる事実があります。確認するか、以前の事実を明示的に置き換えてください。',
   memoryPotentialConflict: '競合の可能性', memoryConflictDetails: '関連する事実を比較（{count}）', memoryConflictMissing: '関連する競合記録 {count} 件を読み込めませんでした。', memorySupersedes: '置き換え元', memoryStaleEvidence: '以前の会話バージョンの証拠',

@@ -264,7 +264,7 @@ const en = {
   memoryLifecycleSigned: 'Lifecycle event signed by this project’s local trusted key',
   memoryLifecycleUnverified: 'Lifecycle status not authenticated', memoryLifecycleInvalid: 'Lifecycle signature invalid',
   memoryOriginAI: 'AI suggested', memoryOriginUser: 'User entered', memoryConfirmFact: 'Confirm', memoryRejectFact: 'Reject', memoryRejectConfirmPrompt: 'Reject this fact? It will remain in project history.', memoryRejectConfirm: 'Confirm rejection',
-  memoryMarkReview: 'Mark for review', memoryCorrectFact: 'Correct or replace', memoryRefreshEvidence: 'Refresh evidence and review', memoryFactConfirmed: 'Memory fact confirmed.',
+  memoryMarkReview: 'Mark for review', memoryCorrectFact: 'Correct or replace', memoryRefreshEvidence: 'Refresh evidence and review', memoryRefreshEvidenceSourceMissing: 'The cited session is no longer saved. Choose another saved conversation and exact message before submitting this review item.', memoryFactConfirmed: 'Memory fact confirmed.',
   memoryFactRejected: 'Memory proposal rejected.', memoryFactNeedsReview: 'Memory fact marked for review.',
   memoryConflictAlert: 'Some facts share a topic and differ. Review or explicitly replace the earlier entry.',
   memoryPotentialConflict: 'Potential conflict', memoryConflictDetails: 'Compare linked facts ({count})', memoryConflictMissing: '{count} linked conflict record(s) could not be loaded.', memorySupersedes: 'Supersedes', memoryStaleEvidence: 'Evidence from an older session version',

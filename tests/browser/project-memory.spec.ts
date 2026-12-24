@@ -50,10 +50,11 @@ async function withReopenedPersistentProfile(
   }
 }
 
-async function importConversation(page: Page, name: string, content: string) {
+async function importConversation(page: Page, name: string, content: string,
+  options: { conversationId?: string; title?: string } = {}) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
     name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
-      id: 'memory-session', title: 'Runtime decisions',
+      id: options.conversationId ?? 'memory-session', title: options.title ?? 'Runtime decisions',
       messages: [{ id: 'user-evidence', role: 'user', content }],
     })),
   });
@@ -913,6 +914,85 @@ test('refreshing stale user evidence preserves the old signature and saves a pen
   expect(snapshot.events.find(event => event.id === updated?.confirmationEventId)?.eventType).toBe('claim.confirmed');
   expect(snapshot.events.find(event => event.id === updated?.confirmationRevocationEventId)?.eventType)
     .toBe('claim.confirmation-revoked');
+});
+
+test('refreshing an orphaned citation can bind the review item to another saved session', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'orphaned-source.json', 'The maintenance window is monthly.', { conversationId: 'orphaned-session' });
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await importConversation(page, 'alternate-source.json', 'The team now plans a biweekly maintenance window.',
+    { conversationId: 'alternate-session', title: 'Alternate decisions' });
+  await dialog.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(dialog.locator('.project-session-item')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Maintenance schedule');
+  const statement = 'The maintenance window is monthly.';
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('conversation');
+  await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const fact = dialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(fact).toContainText('Runtime decisions · v1');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['sessions', 'revisions'], 'readwrite');
+    const sessions = transaction.objectStore('sessions');
+    const session = (await new Promise<Array<{ key: IDBValidKey; id: string; title: string }>>((resolve, reject) => {
+      const read = sessions.index('projectId').getAll(IDBKeyRange.only(id));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    })).find(item => item.title === 'Runtime decisions');
+    if (!session) throw new Error('The source session fixture is missing.');
+    const revisionStore = transaction.objectStore('revisions');
+    const revisionKeys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const read = revisionStore.index('projectSession').getAllKeys(IDBKeyRange.only([id, session.id]));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    sessions.delete(session.key);
+    for (const key of revisionKeys) revisionStore.delete(key);
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, projectId!);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  const refreshedDialog = await openProjectMemory(page);
+  const orphanedFact = refreshedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(orphanedFact.locator('.memory-stale')).toBeVisible();
+  await orphanedFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
+  const refreshForm = refreshedDialog.locator('.memory-form');
+  await expect(refreshForm).toContainText('Alternate decisions');
+  await refreshForm.locator('select').nth(2).selectOption({ label: 'Alternate decisions' });
+  const refreshedMessage = refreshForm.locator('select').nth(4);
+  await expect(refreshedMessage).toContainText('The team now plans a biweekly maintenance window.');
+  const refreshedMessageId = await refreshedMessage.locator('option').first().getAttribute('value');
+  expect(refreshedMessageId).toBeTruthy();
+  await refreshedMessage.selectOption(refreshedMessageId!);
+  await refreshForm.locator('textarea').nth(1).fill('The team now plans a biweekly maintenance window.');
+  await refreshForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(refreshForm).toHaveCount(0);
+  const refreshedFact = refreshedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  const refreshedProjectId = await refreshedDialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(refreshedProjectId).toBeTruthy();
+  const refreshedSnapshot = await readProjectMemorySnapshot(page, refreshedProjectId!);
+  const refreshedRecord = refreshedSnapshot.facts.find(item => item.statement === statement) as { evidence?: { sessionId?: string; version?: number }[] } | undefined;
+  expect(refreshedRecord?.evidence?.some(item => item.version === 1)).toBe(true);
+  expect(refreshedRecord?.evidence?.some(item => item.sessionId !== undefined && item.version === 1)).toBe(true);
+  expect(refreshedRecord?.evidence?.length, JSON.stringify(refreshedSnapshot.facts.filter(item => item.statement === statement))).toBeGreaterThan(1);
+  await expect(refreshedFact).toContainText('Alternate decisions · v1');
+  await expect(refreshedFact).toContainText('Needs review');
 });
 
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {

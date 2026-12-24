@@ -374,7 +374,7 @@ const fr: Record<TranslationKey, string> = {
   memoryLifecycleSigned: 'Événement de cycle de vie signé par la clé locale de confiance',
   memoryLifecycleUnverified: 'État du cycle de vie non authentifié', memoryLifecycleInvalid: 'Signature du cycle de vie invalide',
   memoryOriginAI: 'Extrait par IA', memoryOriginUser: 'Saisi par l’utilisateur', memoryConfirmFact: 'Confirmer', memoryRejectFact: 'Rejeter', memoryRejectConfirmPrompt: 'Rejeter ce fait ? Il restera dans l’historique du projet.', memoryRejectConfirm: 'Confirmer le rejet',
-  memoryMarkReview: 'Marquer pour vérification', memoryCorrectFact: 'Corriger ou remplacer', memoryRefreshEvidence: 'Actualiser les preuves et vérifier', memoryFactConfirmed: 'Fait confirmé.',
+  memoryMarkReview: 'Marquer pour vérification', memoryCorrectFact: 'Corriger ou remplacer', memoryRefreshEvidence: 'Actualiser les preuves et vérifier', memoryRefreshEvidenceSourceMissing: 'La session citée n’est plus enregistrée. Choisissez une autre conversation enregistrée et un message exact avant de soumettre cette demande de vérification.', memoryFactConfirmed: 'Fait confirmé.',
   memoryFactRejected: 'Proposition de mémoire rejetée.', memoryFactNeedsReview: 'Fait marqué à vérifier.',
   memoryConflictAlert: 'Des faits ont le même sujet mais diffèrent. Vérifiez-les ou remplacez explicitement l’ancien.',
   memoryPotentialConflict: 'Conflit possible', memoryConflictDetails: 'Comparer les faits associés ({count})', memoryConflictMissing: '{count} entrée(s) de conflit associée(s) n’ont pas pu être chargée(s).', memorySupersedes: 'Remplace', memoryStaleEvidence: 'Preuve issue d’une ancienne version',
