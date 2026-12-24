@@ -626,3 +626,13 @@ The exact source candidate `4067ed5c85e47d66926c64f0712cc2a9cf525332` was rebuil
 - Directory Bundle: `release/candidate-4067ed5/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; all **81** payload hashes verify; smoke-owned `data` and `INCOMPLETE` are absent after success.
 - Portable Bundle ZIP: 164,892,042 bytes; SHA-256 `3BE223A23E91E467A0F48CB7D4832011A6A730A222768665D0B88E30A6F9E6AE`. Archive verification passes against all 81 manifest entries.
 - These are unsigned same-host candidate checks. Clean-machine installation, Authenticode signing, real external-client identity/configuration consumption and task execution remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate d32194b — 2026-12-24
+
+The exact source candidate `d32194b7f67cb0445a36bd8ecfc9a6adac2cc73a` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-d32194b`; this build adds a downloadable JSON/Codex TOML client-config artifact while keeping token inclusion opt-in.
+
+- Setup: 125,866,658 bytes; SHA-256 `96463D5E78708670B54C22A94983874B19B1A0324F354ECCDFCC54C642845F01`. Exact isolated install/start/project restart, packaged read-only MCP context/task read, synthetic connection-log observation through sanitized IPC, silent uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,445,600 bytes; SHA-256 `D925704BEFAA5757F24C1335456FA371434DB8FE1980DF6D53EC339A15BE2F64`. Exact UI/project restart passes with the no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-d32194b/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; **81/81** manifest hashes verify and smoke-owned data/`INCOMPLETE` are absent after success.
+- Portable Bundle ZIP: 164,892,263 bytes; SHA-256 `2F2EDAAA899456503200DD1084D92FA330921BA6194FDBB3BE9609C9CB4D1F0E`. Archive verification passes against all 81 manifest entries.
+- These remain unsigned same-host artifacts; clean-machine installation, signing and real WorkBuddy/Codex identity/configuration consumption/task execution remain **NOT VERIFIED**. The config download feature only produces a local file and does not install it into an external client.
