@@ -898,10 +898,15 @@ test('refreshing stale user evidence preserves the old signature and saves a pen
   await expect(form.locator('select').nth(3)).toContainText('Version 2 · Current');
   await form.locator('textarea').nth(1).fill('The on-call rotation changes every 10 days.');
   await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(form).toHaveCount(0);
 
   const pending = updatedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
   await expect(pending).toContainText('Runtime decisions · v2');
   await expect(pending).toContainText('Confirmation was revoked');
+  const evidenceRows = pending.locator('.memory-evidence-list > div');
+  await expect(evidenceRows).toHaveCount(2);
+  await expect(evidenceRows.nth(0).locator('small').first()).toContainText('Evidence from an older session version');
+  await expect(evidenceRows.nth(1).locator('small').first()).not.toContainText('Evidence from an older session version');
   const projectId = await updatedDialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
   const snapshot = await readProjectMemorySnapshot(page, projectId!);
@@ -1048,6 +1053,8 @@ test('an unversioned conversation citation is marked stale and can be rebound fo
   const reopenedDialog = await openProjectMemory(page);
   const unversionedFact = reopenedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
   await expect(unversionedFact.locator('.memory-stale')).toBeVisible();
+  await expect(unversionedFact.locator('.memory-evidence-list > div').first().locator('small').first())
+    .toContainText('Evidence from an older session version');
   await unversionedFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
   const refreshForm = reopenedDialog.locator('.memory-form');
   await expect(refreshForm.locator('select').nth(3)).toContainText('Version 1 · Current');

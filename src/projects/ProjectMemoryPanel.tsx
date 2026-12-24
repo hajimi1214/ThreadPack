@@ -967,12 +967,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
-  const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(evidence => {
+  const isEvidenceStale = (evidence: ProjectMemoryFact['evidence'][number]) => {
     if (evidence.kind !== 'conversation') return false;
     if (!evidence.sessionId || evidence.version === undefined) return true;
     const current = currentProjectSession.get(evidence.sessionId)?.currentVersion;
     return current === undefined || evidence.version < current;
-  });
+  };
+  const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(isEvidenceStale);
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
   const correctingCitationIsOrphaned = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
     && !!evidence.sessionId && !currentProjectSession.has(evidence.sessionId));
@@ -1153,7 +1154,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </details>}
       {fact.supersedes && <small>{t.memorySupersedes} · {fact.supersedes}</small>}
       <div className="memory-evidence-list">{fact.evidence.map(evidence => <div key={evidence.id}>
-        <small>{evidence.kind === 'conversation' ? `${evidence.reference}${evidence.version && staleCount(fact) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
+        <small>{evidence.kind === 'conversation' ? `${evidence.reference}${isEvidenceStale(evidence) ? ` · ${t.memoryStaleEvidence}` : ''}` : evidence.reference}</small>
         {evidence.quote && <blockquote>{evidence.quote}</blockquote>}
         <small>{evidence.verification === 'source-matched' ? t.memoryEvidenceMatched : evidence.verification === 'user-recorded' ? t.memoryEvidenceUserRecorded : t.memoryEvidenceUnattached}</small>
         <small>{t.memoryEvidenceBinding}: {evidence.bindingStatus === 'source_matched' ? t.memoryBindingMatched : evidence.bindingStatus === 'invalid' ? `${t.memoryBindingInvalid}${evidence.bindingIssue ? ` · ${evidence.bindingIssue}` : ''}` : t.memoryBindingUnverified}</small>
