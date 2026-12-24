@@ -443,7 +443,7 @@ A conversation citation whose binding is not source-matched now appears stale ev
 
 AI extraction now isolates saved-session reads: a missing, corrupted or otherwise unreadable selected conversation is skipped, while remaining valid selected sessions can still supply evidence. The UI reports the skipped-session count in all five supported languages. If no valid evidence remains, extraction still fails closed and does not send a request.
 
-- Focused Chromium regression passes **1/1**: a fingerprint-damaged selected session is omitted from the request, a second valid session is sent, its evidence-backed suggestion remains pending review, and the UI reports one skipped conversation.
+- Focused Chromium regression passes **1/1**: a fingerprint-damaged selected session is omitted from the request, a second valid session is sent, its evidence-backed suggestion remains pending review, and the UI reports one skipped conversation. With only the damaged session selected, the test also confirms the provider route is not called and extraction fails closed with the skip warning.
 - This validates synthetic local storage and one Chromium workflow only. Other browsers, real providers/clients and broader storage-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 
 ### Mark malformed conversation revisions in generated project context — 2026-12-24

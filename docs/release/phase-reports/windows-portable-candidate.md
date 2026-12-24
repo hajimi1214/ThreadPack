@@ -705,3 +705,11 @@ The exact pushed source candidate `6c8c293664aaeac697b3f711d95b3f82b40dd0ab` was
 - Setup: 125,868,695 bytes; SHA-256 `E0F8803233CE1A2EA57D0A5EC28A864590C1A8FC3A9DF104319C7EE4217E0B73`. Isolated NSIS install, app launch/project creation and restart restore pass. The packaged read-only MCP probe passes initialize, tool discovery, project-context read and same-snapshot task-continuation read; the guide downloads a bounded token-free Codex TOML configuration. Uninstall removes `ThreadPack.exe` and retains the user-data sentinel.
 - Single-file Portable: 113,443,747 bytes; SHA-256 `A5450BCCA23353430C8ABA1761328A5DAFC5190EF905DCE8B4157D02E90B4A4D`. Exact UI/project persistence smoke passes with the expected no-packaged-MCP boundary.
 - This candidate does not include a directory Bundle/ZIP. Both executables are unsigned same-host artifacts; clean-machine install, signing, historical-version upgrade and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
+
+### Current-source Windows Setup and single-file Portable — candidate 9e52d6b — 2026-12-24
+
+The exact pushed source candidate `9e52d6b84e0fdc573fa194720b6a7af60bbfb3e2` includes the Stage 2 multi-session extraction recovery. Web/desktop build and package generation pass with all caches and smoke roots on D:.
+
+- Setup: 125,869,044 bytes; SHA-256 `1C0BEFBBA144752C6EFB79C6EB6D65273304054C6789F2178BB5C6AB6F0C2318`. Isolated NSIS install, UI/project create-and-restart, packaged read-only MCP initialize/tool discovery/project-context/task-context read, bounded token-free Codex TOML download, app-file uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,445,628 bytes; SHA-256 `5DF8160F1DE420E8DF37D15343EBBF36ADFCD3D1B4D43D8E1DAC81868B7D5B99`. Exact UI/project persistence smoke passes with the expected no-packaged-MCP boundary.
+- No matching directory Bundle/ZIP was built. Artifacts are unsigned and same-host; clean-machine install, historical-version upgrade, signing and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
