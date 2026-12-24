@@ -361,3 +361,10 @@ AI extraction can return several evidence-backed proposals that are persisted as
 
 - A focused Chromium regression injects a failure on the second proposal write and verifies the first proposal is visible, the second is absent, and the partial-save notice remains after the parent project refresh (**1/1**). The current Web build and TypeScript check pass.
 - This is a synthetic endpoint/storage-failure test, not real model-provider or cross-client acceptance. Other browsers and broader storage-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Refresh stale evidence after a revision changes in another tab — 2026-12-24
+
+Session/revision transactions now publish their changed store names through the same-origin project-memory channel. The project-library host refreshes saved-session summaries for those notifications, and the memory panel prefers a newer current version from its refreshed IndexedDB state over an older session prop. A previously source-matched fact consequently shows stale evidence after another open ThreadPack tab saves the next revision; the fact remains a review candidate and is not rewritten or promoted automatically.
+
+- A focused Chromium two-tab regression saves a version-1 source-linked review fact, updates that session to version 2 in a separate tab, and verifies the first tab refreshes both the session version and stale-evidence badge (**1/1**). The Web build passes.
+- This verifies local same-origin ThreadPack tabs only. Other browser engines and real WorkBuddy/Codex source refresh remain unverified; Stage 2 remains **CONDITIONAL PASS**.

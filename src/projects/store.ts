@@ -23,7 +23,7 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
 const PROJECT_MEMORY_CHANGE_CHANNEL = 'threadpack-project-memory-changes-v1';
-const PROJECT_MEMORY_CHANGE_STORES = new Set(['memory', 'projectTrust', 'trustEvents', 'trustAnchors']);
+const PROJECT_MEMORY_CHANGE_STORES = new Set(['sessions', 'revisions', 'memory', 'projectTrust', 'trustEvents', 'trustAnchors']);
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
 const TRUSTED_EXPIRATION_STALE_RETRY_BASE_DELAY_MS = 25;

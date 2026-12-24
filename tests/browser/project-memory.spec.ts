@@ -773,6 +773,82 @@ test('trusted memory lifecycle changes refresh another open ThreadPack tab', asy
   }
 });
 
+test('another open tab refreshes memory evidence freshness after a saved session revision changes', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'cross-tab-evidence.json', 'The service must retain audit logs for 90 days.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Audit retention');
+  await form.locator('textarea').nth(0).fill('The service retains audit logs for 90 days.');
+  await form.locator('select').nth(1).selectOption('conversation');
+  await expect(form.locator('select').nth(2)).toContainText('Runtime decisions');
+  await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const firstFact = dialog.locator('.memory-fact.needs-review').filter({ hasText: 'The service retains audit logs for 90 days.' });
+  await expect(firstFact).toContainText('Excerpt matched to the saved message');
+  await expect(firstFact.locator('.memory-stale')).toHaveCount(0);
+
+  const secondPage = await page.context().newPage();
+  try {
+    await secondPage.goto('/');
+    const secondDialog = await openProjectMemory(secondPage);
+    const secondFact = secondDialog.locator('.memory-fact.needs-review').filter({ hasText: 'The service retains audit logs for 90 days.' });
+    await expect(secondFact.locator('.memory-stale')).toHaveCount(0);
+    await secondPage.evaluate(() => {
+      const target = window as Window & { __threadpackSessionChanges?: unknown[] };
+      const channel = new BroadcastChannel('threadpack-project-memory-changes-v1');
+      channel.addEventListener('message', event => {
+        const stores = (event.data as { stores?: unknown } | null)?.stores;
+        if (Array.isArray(stores) && stores.includes('sessions')) (target.__threadpackSessionChanges ??= []).push(event.data);
+      });
+    });
+
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await importConversation(page, 'cross-tab-evidence.json', 'The service must retain audit logs for 120 days.');
+    const updatedDialog = await openProjectMemory(page);
+    await secondPage.evaluate(() => { (window as Window & { __threadpackSessionChanges?: unknown[] }).__threadpackSessionChanges = []; });
+    await saveCurrentSession(updatedDialog);
+    await expect(updatedDialog.locator('.project-session-item')).toContainText('Version 2');
+    await expect.poll(() => secondPage.evaluate(() => (window as Window & { __threadpackSessionChanges?: unknown[] }).__threadpackSessionChanges?.length ?? 0)).toBeGreaterThan(0);
+    const persistedSession = await secondPage.evaluate(async () => {
+      const request = indexedDB.open('threadpack-project-library');
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = db.transaction(['sessions', 'memory'], 'readonly');
+      const [sessions, facts] = await Promise.all([
+        new Promise<Array<{ id: string; title: string; currentVersion: number }>>((resolve, reject) => {
+          const read = transaction.objectStore('sessions').getAll();
+          read.onsuccess = () => resolve(read.result);
+          read.onerror = () => reject(read.error);
+        }),
+        new Promise<Array<{ statement: string; evidence: Array<{ sessionId?: string }> }>>((resolve, reject) => {
+          const read = transaction.objectStore('memory').getAll();
+          read.onsuccess = () => resolve(read.result);
+          read.onerror = () => reject(read.error);
+        }),
+      ]);
+      db.close();
+      const session = sessions.find(item => item.title === 'Runtime decisions');
+      const fact = facts.find(item => item.statement === 'The service retains audit logs for 90 days.');
+      return { currentVersion: session?.currentVersion, sessionId: session?.id, evidenceSessionId: fact?.evidence[0]?.sessionId };
+    });
+    expect(persistedSession.currentVersion).toBe(2);
+    expect(persistedSession.evidenceSessionId).toBe(persistedSession.sessionId);
+    await expect(secondDialog.locator('.project-session-item')).toContainText('Version 2');
+    await secondDialog.locator('.memory-ai-panel summary').click();
+    await secondDialog.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+    await expect(secondDialog.locator('.memory-ai-sessions')).toContainText('Runtime decisions · v2');
+    await expect(secondFact.locator('.memory-stale')).toBeVisible();
+  } finally {
+    await secondPage.close();
+  }
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

@@ -260,7 +260,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     const byId = new Map<string, SessionState>(sessions.map(session => [session.id, {
       id: session.id, title: session.title, currentVersion: session.currentVersion,
     }]));
-    for (const session of sessionStates) if (!byId.has(session.id)) byId.set(session.id, session);
+    for (const session of sessionStates) {
+      const current = byId.get(session.id);
+      if (!current || session.currentVersion > current.currentVersion) byId.set(session.id, session);
+    }
     return [...byId.values()];
   }, [sessionStates, sessions]);
   const currentProjectSession = useMemo(() => new Map(sessionChoices.map(session => [session.id, session])), [sessionChoices]);

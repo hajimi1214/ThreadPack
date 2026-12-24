@@ -295,6 +295,29 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     if (!selectedProjectId) return;
     let active = true;
+    let sequence = 0;
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('threadpack-project-memory-changes-v1');
+    channel.addEventListener('message', event => {
+      const message = event.data as { type?: unknown; stores?: unknown } | null;
+      if (message?.type !== 'changed' || !Array.isArray(message.stores)
+        || !message.stores.some(store => store === 'sessions' || store === 'revisions')) return;
+      const currentSequence = ++sequence;
+      void listProjectSessions(selectedProjectId, query).then(result => {
+        if (!active || currentSequence !== sequence) return;
+        setSessions(result.sessions);
+        setSessionTotal(result.total);
+        setProjectReload(value => value + 1);
+      }).catch(value => {
+        if (active && currentSequence === sequence) setError(value instanceof Error ? value.message : t.projectStorageError);
+      });
+    });
+    return () => { active = false; channel.close(); };
+  }, [selectedProjectId, query, t.projectStorageError]);
+
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    let active = true;
     const maximumTimeout = 2_147_483_647;
     const refresh = async () => {
       if (!active || document.visibilityState !== 'visible') return;
