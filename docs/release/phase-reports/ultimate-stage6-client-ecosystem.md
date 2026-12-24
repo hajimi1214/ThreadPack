@@ -537,3 +537,10 @@ The packaged desktop local configuration check now accepts an optional connectio
 
 - TypeScript/Web build and desktop security/config tests pass **22/22**. The focused Chromium guide regression passes **1/1**, checking path forwarding, observed method/tool rendering, and absence of private config-path/token fields. Main/preload/security/helper JavaScript syntax checks pass.
 - This is an inspection path for pre-existing local log records, not continuous monitoring or proof the external client is still connected. Real WorkBuddy/Codex identity and current live connection remain **NOT VERIFIED**.
+
+### Download a project-scoped MCP client config — 2026-12-24
+
+The MCP setup guide can now download the exact current JSON or Codex TOML snippet as a named local file, in addition to copying it. The default generated file remains token-free and references the configured token environment variable. A token is included only when the user explicitly enables token embedding and supplies a valid token; the existing warning now states that this also stores the secret in the downloaded file.
+
+- The focused Chromium regression passes **1/1**, checking the Codex TOML filename and byte-for-byte contents in token-free mode and, after explicit opt-in, the embedded token and matching warning. TypeScript passes.
+- This creates a config artifact only; it does not place the file in an external client's config directory, establish external identity, or prove the client loaded or executed it. Real WorkBuddy/Codex configuration consumption and task continuation remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.

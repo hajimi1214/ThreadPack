@@ -841,7 +841,7 @@ test('archiving a project preserves its identity and history and allows restorat
   await expect(restoredDialog.locator('.project-session-item')).toContainText('Version 1');
 });
 
-test('MCP setup guide generates a project-scoped read-only client snippet by default', async ({ page }) => {
+test('MCP setup guide generates and downloads a project-scoped client config safely', async ({ page }, testInfo) => {
   await page.goto('/');
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('MCP guide project');
@@ -878,6 +878,15 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(readonlyValue).toContain('"--project-id"');
   expect(readonlyValue).toContain(projectId!);
   expect(readonlyValue).toContain('"--read-only"');
+  const readOnlyDownloadEvent = page.waitForEvent('download');
+  await setupGuide.locator('[data-action="download-mcp-config"]').click();
+  const readOnlyDownload = await readOnlyDownloadEvent;
+  expect(readOnlyDownload.suggestedFilename()).toBe('threadpack-codex-mcp.toml');
+  const readOnlyDownloadPath = testInfo.outputPath('threadpack-codex-read-only.toml');
+  await readOnlyDownload.saveAs(readOnlyDownloadPath);
+  const downloadedReadOnlyValue = await readFile(readOnlyDownloadPath, 'utf8');
+  expect(downloadedReadOnlyValue).toBe(readonlyValue);
+  expect(downloadedReadOnlyValue).not.toContain('A'.repeat(43));
   expect(readonlyValue).toContain('C:\\\\Project Data\\\\project-state.jsonl');
 
   await dialog.getByLabel('Optional metadata-only connection log').fill('C:\\Project Data\\threadpack-mcp-log.jsonl');
@@ -909,11 +918,21 @@ test('MCP setup guide generates a project-scoped read-only client snippet by def
   expect(writableValue).not.toContain('"--read-only"');
 
   await dialog.getByLabel('Embed the token in the generated client configuration').check();
+  await expect(setupGuide).toContainText('downloaded file');
   expect(await snippet.inputValue()).toContain('Complete the client ID, registry path');
   await dialog.getByLabel('One-time client token').fill('A'.repeat(43));
   const embeddedValue = await snippet.inputValue();
   expect(embeddedValue).toContain('A'.repeat(43));
   expect(embeddedValue).toContain('[mcp_servers.threadpack.env]');
+  const embeddedDownloadEvent = page.waitForEvent('download');
+  await setupGuide.locator('[data-action="download-mcp-config"]').click();
+  const embeddedDownload = await embeddedDownloadEvent;
+  expect(embeddedDownload.suggestedFilename()).toBe('threadpack-codex-mcp.toml');
+  const embeddedDownloadPath = testInfo.outputPath('threadpack-codex-authenticated.toml');
+  await embeddedDownload.saveAs(embeddedDownloadPath);
+  const downloadedEmbeddedValue = await readFile(embeddedDownloadPath, 'utf8');
+  expect(downloadedEmbeddedValue).toBe(embeddedValue);
+  expect(downloadedEmbeddedValue).toContain('A'.repeat(43));
   await dialog.getByLabel('Embed the token in the generated client configuration').uncheck();
   expect(await snippet.inputValue()).not.toContain('A'.repeat(43));
 

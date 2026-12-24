@@ -185,7 +185,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupClientId: '已登记客户端 ID', mcpSetupRegistry: '客户端注册表路径', mcpSetupRegistryPlaceholder: '例如 C:\\Users\\you\\threadpack-mcp-clients.json',
   mcpSetupTokenEnv: '凭据环境变量名', mcpSetupToken: '一次性客户端令牌',
   mcpSetupEmbedToken: '将令牌嵌入生成的客户端配置',
-  mcpSetupTokenWarning: '默认配置片段只包含变量名。请通过受保护的本地包装器或密钥管理器向客户端进程提供变量值，然后重启客户端。嵌入为可选操作，选择后令牌会保存在客户端配置和剪贴板中。',
+  mcpSetupTokenWarning: '默认配置片段只包含变量名。请通过受保护的本地包装器或密钥管理器向客户端进程提供变量值，然后重启客户端。嵌入为可选操作，选择后令牌会保存在客户端配置、剪贴板和下载文件中。',
   mcpSetupSnippet: '配置片段', mcpSetupFillPaths: '输入 CLI 命令和备份完整路径以生成配置片段。', mcpSetupFillDesktopPaths: '输入备份完整路径以生成桌面 MCP 配置片段。',
   mcpSetupFillAuth: '请填写有效客户端 ID、注册表路径和 THREADPACK_ 开头的环境变量名。若选择嵌入令牌，再填写有效的一次性令牌。',
   mcpSetupCopy: '复制片段', mcpSetupCopied: '已复制', mcpSetupDesktopProbe: '测试打包 MCP（只读）', mcpSetupDesktopProbeChecking: '正在检查打包 MCP…', mcpSetupDesktopProbeReady: '此项目的只读 MCP 握手成功。快照 {version}。这不代表外部 AI 客户端已连接。', mcpSetupDesktopProbeFailed: '打包 MCP 无法读取此项目备份。请检查路径和项目 ID。', mcpSetupUnverified: '此处仅提供示例。请按客户端版本核对格式，再用相同参数运行 threadpack mcp --check。受保护的 JSON 配置可追加 --client-config <file>，对照项目、路径、权限及内嵌令牌是否匹配当前进程，且不输出秘密。本操作不会连接或测试客户端。',
@@ -330,6 +330,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   mcpSetupExpectedConfirmedFact: '预期确认事实（可选）', mcpSetupNoFactAssertion: '不检查特定事实', mcpSetupFactPresent: '所选事实在快照中已确认', mcpSetupFactNotRequested: '未要求事实断言',
   mcpSetupExpectedTask: '预期任务（可选）', mcpSetupNoTaskAssertion: '不检查特定任务', mcpSetupRequireOwnedTaskClaim: '要求活动认领匹配此客户端', mcpSetupTaskPresent: '所选任务存在于快照中', mcpSetupTaskClaimOwned: '所选任务有属于此客户端的活动认领', mcpSetupTaskFingerprint: '消息指纹 {fingerprint}', mcpSetupTaskNoAnchor: '没有已绑定的消息锚点', mcpSetupTaskFingerprintFirst: '首次本地锚点比较', mcpSetupTaskFingerprintSame: '与上次本地锚点一致', mcpSetupTaskFingerprintChanged: '与上次本地锚点不同', mcpSetupTaskFingerprintForget: '忘记本地任务比较', mcpSetupTaskFingerprintForgotten: '已清除本地任务比较；下次探测将重新开始。', mcpSetupTaskFingerprintForgetFailed: '无法在此浏览器中清除本地任务比较。', mcpSetupTaskNotRequested: '未要求任务断言',
   mcpSetupSnapshotInitial: '初始快照', mcpSetupSnapshotAdvanced: '快照较上次探测已更新', mcpSetupSnapshotUnchanged: '快照与上次探测相同',
+  mcpSetupDownload: '下载配置文件',
 
 };
 export default zh;

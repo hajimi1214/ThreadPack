@@ -188,7 +188,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupClientId: '登録済みクライアント ID', mcpSetupRegistry: 'クライアントレジストリのパス', mcpSetupRegistryPlaceholder: '例: C:\\Users\\you\\threadpack-mcp-clients.json',
   mcpSetupTokenEnv: 'トークン環境変数名', mcpSetupToken: '一回限りのクライアントトークン',
   mcpSetupEmbedToken: '生成するクライアント設定にトークンを含める',
-  mcpSetupTokenWarning: '既定の設定片には変数名だけが含まれます。保護されたローカルラッパーまたはシークレット管理機能を使って値をクライアントプロセスに渡し、クライアントを再起動してください。埋め込みは任意ですが、選ぶとトークンがクライアント設定とクリップボードに保存されます。',
+  mcpSetupTokenWarning: '既定の設定片には変数名だけが含まれます。保護されたローカルラッパーまたはシークレット管理機能を使って値をクライアントプロセスに渡し、クライアントを再起動してください。埋め込みは任意ですが、選ぶとトークンがクライアント設定、クリップボード、ダウンロードファイルに保存されます。',
   mcpSetupSnippet: '設定例', mcpSetupFillPaths: 'CLI コマンドとバックアップのフルパスを入力してください。', mcpSetupFillDesktopPaths: 'デスクトップ MCP 設定を生成するにはバックアップのフルパスを入力してください。',
   mcpSetupFillAuth: 'クライアント ID、レジストリのパス、有効なトークン環境変数名を入力してください。埋め込みを選んだ場合は有効な一回限りのトークンも入力してください。',
   mcpSetupCopy: '設定例をコピー', mcpSetupCopied: 'コピーしました', mcpSetupDesktopProbe: '同梱 MCP をテスト（読み取り専用）', mcpSetupDesktopProbeChecking: '同梱 MCP を確認中…', mcpSetupDesktopProbeReady: 'このプロジェクトへの読み取り専用 MCP 接続に成功しました。スナップショット {version}。外部 AI クライアントの接続を確認するものではありません。', mcpSetupDesktopProbeFailed: '同梱 MCP がプロジェクトのバックアップを読み取れません。パスとプロジェクト ID を確認してください。', mcpSetupUnverified: 'これは設定例です。クライアントのバージョンに合う形式を確認し、同じ設定で threadpack mcp --check を実行してください。保護された JSON 設定には --client-config <file> を追加して、秘密を表示せずにプロジェクト、パス、権限、埋め込みトークンの一致を確認できます。クライアントへの接続やテストは行いません。',
@@ -334,6 +334,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   mcpSetupExpectedConfirmedFact: '確認済みの期待値（任意）', mcpSetupNoFactAssertion: '特定の事実を確認しない', mcpSetupFactPresent: '選択した事実がスナップショットで確認済み', mcpSetupFactNotRequested: '事実の確認は指定されていません',
   mcpSetupExpectedTask: '期待するタスク（任意）', mcpSetupNoTaskAssertion: '特定のタスクを確認しない', mcpSetupRequireOwnedTaskClaim: 'この設定済みクライアントの有効な claim を必須にする', mcpSetupTaskPresent: '選択したタスクがスナップショットに存在する', mcpSetupTaskClaimOwned: '選択したタスクにはこのクライアントの有効な claim がある', mcpSetupTaskFingerprint: 'メッセージ指紋 {fingerprint}', mcpSetupTaskNoAnchor: 'バインド済みメッセージアンカーなし', mcpSetupTaskFingerprintFirst: '初回のローカルアンカー比較', mcpSetupTaskFingerprintSame: '前回のローカルアンカーと一致', mcpSetupTaskFingerprintChanged: '前回のローカルアンカーと異なる', mcpSetupTaskFingerprintForget: 'ローカルのタスク比較を削除', mcpSetupTaskFingerprintForgotten: 'ローカルのタスク比較を削除しました。次のプローブは初回として開始します。', mcpSetupTaskFingerprintForgetFailed: 'このブラウザーではローカルのタスク比較を削除できませんでした。', mcpSetupTaskNotRequested: 'タスクの確認は指定されていません',
   mcpSetupSnapshotInitial: '初回スナップショット', mcpSetupSnapshotAdvanced: '前回の確認から更新', mcpSetupSnapshotUnchanged: '前回の確認から変更なし',
+  mcpSetupDownload: '設定ファイルをダウンロード',
 };
 
 export default ja;
