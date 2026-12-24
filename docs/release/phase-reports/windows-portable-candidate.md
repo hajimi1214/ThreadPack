@@ -661,3 +661,12 @@ The exact pushed source candidate `42203d72d6940000e3b7b88f5f33256eb6ad48c8` was
 - Single-file Portable: 113,432,910 bytes; SHA-256 `6708518463695A7CFF2739FF628BA753106879BCA088DDCD66CA88D03B4ADD3B`. Exact UI/project create-and-restart passes with its intentional no-packaged-MCP boundary.
 - The D-drive `SHA256SUMS.txt` contains the matching Setup and Portable hashes. The directory Bundle is `release/candidate-42203d7/ThreadPack-Portable-Bundle`; its exact portable-profile UI/project restart and packaged MCP/task-read smoke passes, and its smoke-owned `data`/`INCOMPLETE` entries are absent afterward. Its 81 payload hashes pass; the matching ZIP is 164,897,462 bytes with SHA-256 `DBEFEB7CD39956B958E8FDCF162B983941A97B740D63AAA9F65AA8D92A3FF89F`. A separate read-only archive verification matches all **82** entries (81 payloads plus manifest).
 - Artifacts are unsigned and same-host; signing, clean-machine, historical upgrade and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate d13e1fc — 2026-12-24
+
+The exact pushed source candidate `d13e1fce8a6876b38fd4a19dbd3f1c7b11cf70e5` includes the Stage 2 partial-AI-extraction recovery and was built with all caches and smoke roots on D:.
+
+- Setup: 125,867,772 bytes; SHA-256 `276D0E03FD7F8B01DF1E2A9A9A9B91C3F81470525487238904091369925CDA78`. Exact NSIS install/start/project restart, packaged read-only project/task MCP read, bounded token-free Codex TOML download, uninstall removal of `ThreadPack.exe` and user-data sentinel retention pass.
+- Single-file Portable: 113,437,592 bytes; SHA-256 `7D02D6F9D8D60CA06CEF01B6E8960D1A352C88E4BEFFEC599A144C4936E60987`. Exact UI/project create-and-restart passes with the expected no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-d13e1fc/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned `data` and `INCOMPLETE` are absent afterward. **81/81** payload hashes pass.
+- Portable Bundle ZIP: 164,897,735 bytes; SHA-256 `B20ED90F8BB4515C66B21F5B3BE69927FD12AB0C275C20B2C4D0B7B9522C5FE9`. Independent read-only verification matches all **82** entries (81 payloads plus manifest). Artifacts are unsigned, same-host candidates; clean-machine, signing and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
