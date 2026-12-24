@@ -652,3 +652,11 @@ Both specifically retained ignored staging directories remain present and unchan
 
 - `release/candidate-managed-fingerprint/win-unpacked`: 416,192,316 total file bytes; `ThreadPack.exe` SHA-256 `31580C728DA358DD84C459C165D3A133C2E2161CCB05EB88D6AF44E56274811C`; `resources/app.asar` SHA-256 `36FDF01DE2C699217044C3FCBE40C1E414AD950962AD90FF76E015C29E6DFA1C`.
 - `release/candidate-403f20f/win-unpacked`: 416,192,662 total file bytes; `ThreadPack.exe` SHA-256 `7E748574000B43D4C829192E94ACD8EA348FE8FE2789D4DA5BCCD68FFA17B2F6`; `resources/app.asar` SHA-256 `5E53FEA3BF1086B301687DD41E4E110D69118F7F11DC482994D27ACE65242E35`.
+
+### Current-source Windows Setup and single-file Portable — candidate 42203d7 — 2026-12-24
+
+The exact pushed source candidate `42203d72d6940000e3b7b88f5f33256eb6ad48c8` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-42203d7`; Web/desktop build outputs, npm/Electron caches and smoke roots stayed on D:.
+
+- Setup: 125,867,575 bytes; SHA-256 `372EE1584D42458EBAEFFC0254ECE416532E2BE0F543F2CC1A7168D17C10BF52`. Exact NSIS install/start/project restart, packaged read-only project/task MCP read, bounded token-free Codex TOML download from the packaged setup guide, uninstall removal of `ThreadPack.exe` and user-data sentinel retention pass.
+- Single-file Portable: 113,432,910 bytes; SHA-256 `6708518463695A7CFF2739FF628BA753106879BCA088DDCD66CA88D03B4ADD3B`. Exact UI/project create-and-restart passes with its intentional no-packaged-MCP boundary.
+- The D-drive `SHA256SUMS.txt` contains the matching Setup and Portable hashes. No directory Bundle/ZIP is claimed for this source. Artifacts are unsigned and same-host; signing, clean-machine, historical upgrade and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
