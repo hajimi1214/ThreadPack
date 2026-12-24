@@ -439,6 +439,13 @@ A conversation citation whose binding is not source-matched now appears stale ev
 - Focused Chromium passes **1/1**: alter the cited revision without updating its fingerprint, verify invalid binding and confirmation-authentication warnings, use a separate valid saved conversation to rebind, and verify both old and new citations remain on a needs-review fact. The same flow confirms the invalid fact is not included in AI current memory while a separate proposal can still be extracted.
 - This is synthetic local IndexedDB fault injection on Chromium. Other browser engines, power-loss recovery and real external clients remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 
+### Continue AI extraction when one selected session is unreadable — 2026-12-24
+
+AI extraction now isolates saved-session reads: a missing, corrupted or otherwise unreadable selected conversation is skipped, while remaining valid selected sessions can still supply evidence. The UI reports the skipped-session count in all five supported languages. If no valid evidence remains, extraction still fails closed and does not send a request.
+
+- Focused Chromium regression passes **1/1**: a fingerprint-damaged selected session is omitted from the request, a second valid session is sent, its evidence-backed suggestion remains pending review, and the UI reports one skipped conversation.
+- This validates synthetic local storage and one Chromium workflow only. Other browsers, real providers/clients and broader storage-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
 ### Mark malformed conversation revisions in generated project context — 2026-12-24
 
 The manually generated project-context export now treats a missing session, missing revision, future revision, or non-current revision as stale/unavailable conversation evidence. It reports that condition in the evidence block and includes it in the stale-evidence count instead of presenting it as a current source. Repository, test and user-recorded evidence keep their existing semantics.

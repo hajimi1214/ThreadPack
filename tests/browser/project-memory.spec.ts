@@ -1138,6 +1138,87 @@ test('AI extraction omits a current citation whose saved message binding no long
   await expect(repairedFact).toContainText('Invalid source binding');
 });
 
+test('AI extraction skips an unreadable selected session and continues with valid evidence', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'unreadable-ai-source.json', 'This selected source cannot be verified.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await importConversation(page, 'valid-ai-source.json', 'The deployment review must name a rollback owner.',
+    { conversationId: 'valid-ai-source', title: 'Valid extraction source' });
+  await dialog.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(dialog.locator('.project-session-item')).toHaveCount(2);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await page.evaluate(async projectId => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['sessions', 'revisions'], 'readwrite');
+    const sessions = await new Promise<Array<{ id: string; title: string; currentVersion: number }>>((resolve, reject) => {
+      const read = transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    const damagedSession = sessions.find(item => item.title === 'Runtime decisions');
+    if (!damagedSession) throw new Error('The unreadable session fixture is missing.');
+    const revisions = transaction.objectStore('revisions');
+    const rows = await new Promise<Array<{ version: number; content: string }>>((resolve, reject) => {
+      const read = revisions.index('projectSession').getAll(IDBKeyRange.only([projectId, damagedSession.id]));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    const revision = rows.find(item => item.version === damagedSession.currentVersion);
+    if (!revision) throw new Error('The unreadable revision fixture is missing.');
+    revisions.put({ ...revision, content: revision.content + 'synthetic corruption' });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, projectId!);
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  const reopenedDialog = await openProjectMemory(page);
+  const capturedSessionIds: string[] = [];
+  let validEvidenceSessionId = '';
+  await page.route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      evidenceMessages: { sessionId: string; version: number; messageId: string; content: string }[];
+    };
+    capturedSessionIds.push(...payload.evidenceMessages.map(message => message.sessionId));
+    const source = payload.evidenceMessages.find(message => message.content.includes('The deployment review must name a rollback owner.'));
+    if (!source) throw new Error('The valid evidence session was not sent.');
+    validEvidenceSessionId = source.sessionId;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+      category: 'task', topic: 'Deployment readiness', taskState: 'in-progress',
+      statement: 'Name a rollback owner in the deployment review.',
+      evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId,
+        quote: 'The deployment review must name a rollback owner.' }],
+    }] }) } }] } });
+  });
+  const ai = reopenedDialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-fixture-only');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Valid extraction source' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  await expect(reopenedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Name a rollback owner in the deployment review.' })).toBeVisible();
+  await expect(ai.getByRole('alert')).toContainText('1 selected conversation');
+  expect(capturedSessionIds.length).toBeGreaterThan(0);
+  expect(validEvidenceSessionId).not.toBe('');
+  expect(new Set(capturedSessionIds)).toEqual(new Set([validEvidenceSessionId]));
+});
+
 test('refreshing stale user evidence preserves the old signature and saves a pending review version', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'refresh-stale-evidence.json', 'The on-call rotation changes every 14 days.');

@@ -285,7 +285,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   memoryAIRequestFailed: 'AI 请求失败，请检查接口、模型、密钥和网络设置。',
   memoryAIRequestTimedOut: 'AI 请求超时或已取消。', memoryAIEmptyEvidence: '没有可发送的所选消息。',
   memoryAINoSuggestions: '模型没有返回带证据的建议。', memoryAISaved: '已保存 {count} 条 AI 建议，等待审查。',
-  memoryAIPartialSaved: 'AI 提取在部分保存后中断（{count} 条）；已保存建议显示在下方，仍需人工审查。',
+  memoryAIPartialSaved: 'AI 提取在部分保存后中断（{count} 条）；已保存建议显示在下方，仍需人工审查。', memoryAISkippedSessions: '有 {count} 段所选会话无法通过校验，已跳过；其他有效会话仍继续处理。',
   memoryContextTitle: '生成项目上下文', memoryContextQuery: '下一项任务需要了解什么？',
   memoryContextCategoryFilter: '类别', memoryContextStatusFilter: '生命周期', memoryContextTrustFilter: '可信状态',
   memoryContextSourceFilter: '来源会话', memoryContextVersionFilter: '来源版本', memoryContextUpdatedAfter: '更新于此时间之后',

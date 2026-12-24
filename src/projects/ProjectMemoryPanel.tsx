@@ -901,12 +901,25 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     aiController.current?.abort(); aiController.current = controller;
     const timeout = setTimeout(() => controller.abort(), 60_000);
     let savedCount = 0;
+    let skippedSessionCount = 0;
     try {
       const sources: AIEvidenceMessage[] = [];
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
       for (const sessionId of selectedAISessions) {
-        const saved = await getProjectSession(project.id, sessionId);
-        const messages = safeEvidenceMessages(saved.content).slice(-MAX_AI_MESSAGES);
+        let saved: Awaited<ReturnType<typeof getProjectSession>>;
+        let messages: Message[];
+        try {
+          saved = await getProjectSession(project.id, sessionId);
+          messages = safeEvidenceMessages(saved.content).slice(-MAX_AI_MESSAGES);
+        } catch (value) {
+          if ((value as Error).name === 'AbortError') throw value;
+          skippedSessionCount++;
+          continue;
+        }
+        if (!messages.some(message => message.content.trim())) {
+          skippedSessionCount++;
+          continue;
+        }
         for (const message of messages) {
           if (remaining <= 0) break;
           const content = message.content.slice(0, Math.min(1600, remaining));
@@ -951,6 +964,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       await refreshMemory();
       await onChanged();
+      if (skippedSessionCount) {
+        setAiExtractionNotice(t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount)));
+      }
       notify(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
       if (aiUserCancelled.current && savedCount === 0) return;
@@ -959,12 +975,19 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         const partialMessage = t.memoryAIPartialSaved.replace('{count}', String(savedCount));
         try {
           await onChanged();
-          setAiExtractionNotice(partialMessage);
+          setAiExtractionNotice(skippedSessionCount
+            ? `${partialMessage} ${t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount))}`
+            : partialMessage);
         } catch {
           setAiExtractionNotice(partialMessage + ' ' + t.memorySaveFailed);
         }
-      } else if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
-      else setError(t.memoryAIRequestFailed);
+      } else {
+        if (skippedSessionCount) {
+          setAiExtractionNotice(t.memoryAISkippedSessions.replace('{count}', String(skippedSessionCount)));
+        }
+        if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
+        else setError(t.memoryAIRequestFailed);
+      }
     } finally {
       clearTimeout(timeout);
       if (aiController.current === controller) aiController.current = null;

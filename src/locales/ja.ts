@@ -288,7 +288,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryAIRequestFailed: 'AI リクエストに失敗しました。エンドポイント、モデル、キー、ネットワークを確認してください。',
   memoryAIRequestTimedOut: 'AI リクエストがタイムアウトまたはキャンセルされました。', memoryAIEmptyEvidence: '送信できるメッセージがありません。',
   memoryAINoSuggestions: '証拠付きの提案は返されませんでした。', memoryAISaved: 'AI の提案 {count} 件を確認待ちで保存しました。',
-  memoryAIPartialSaved: 'AI 抽出は一部保存後に停止しました（{count} 件）。保存済みの提案は下に表示されています。確認してください。',
+  memoryAIPartialSaved: 'AI 抽出は一部保存後に停止しました（{count} 件）。保存済みの提案は下に表示されています。確認してください。', memoryAISkippedSessions: '選択した会話のうち {count} 件は検証できなかったためスキップしました。他の有効な会話は引き続き処理しました。',
   memoryContextTitle: 'プロジェクト文脈を生成', memoryContextQuery: '次のタスクに必要な情報',
   memoryContextCategoryFilter: 'カテゴリ', memoryContextStatusFilter: 'ライフサイクル', memoryContextTrustFilter: '信頼状態',
   memoryContextSourceFilter: 'ソース会話', memoryContextVersionFilter: 'ソース版', memoryContextUpdatedAfter: '更新開始日',
