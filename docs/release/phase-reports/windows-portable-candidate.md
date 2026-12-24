@@ -670,3 +670,12 @@ The exact pushed source candidate `d13e1fce8a6876b38fd4a19dbd3f1c7b11cf70e5` inc
 - Single-file Portable: 113,437,592 bytes; SHA-256 `7D02D6F9D8D60CA06CEF01B6E8960D1A352C88E4BEFFEC599A144C4936E60987`. Exact UI/project create-and-restart passes with the expected no-packaged-MCP boundary.
 - Directory Bundle: `release/candidate-d13e1fc/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned `data` and `INCOMPLETE` are absent afterward. **81/81** payload hashes pass.
 - Portable Bundle ZIP: 164,897,735 bytes; SHA-256 `B20ED90F8BB4515C66B21F5B3BE69927FD12AB0C275C20B2C4D0B7B9522C5FE9`. Independent read-only verification matches all **82** entries (81 payloads plus manifest). Artifacts are unsigned, same-host candidates; clean-machine, signing and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate 02b93bc — 2026-12-24
+
+The exact pushed source candidate `02b93bccf61fa2322a17929287df66a5f8692c0a` includes the Stage 2 cross-tab session-revision evidence-freshness fix. Build outputs, caches and smoke roots stayed on D:.
+
+- Setup: 125,868,091 bytes; SHA-256 `E3C66F1E5C8B32290DC6D7EAAC718692D92818C0EEDC20A6E4CBD9BAE66FE088`. Exact NSIS install/start/project restart, packaged read-only project/task MCP read, bounded token-free Codex TOML download, app-file uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,440,704 bytes; SHA-256 `8554DB5C11B6587548A43C56F5659BD1E999FA74734067DAA386312BC6AE08A9`. Exact UI/project restart passes with its no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-02b93bc/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; the smoke-owned `data` directory and `INCOMPLETE` marker are absent afterward. All **81/81** payload hashes pass.
+- Portable Bundle ZIP: 164,897,932 bytes; SHA-256 `9A297B8BCB69EE4EA171A4DFC442E0F1732DD13BC954A2FAF177002358CE6DF0`. Independent verification matches all **82** ZIP entries (81 payloads plus manifest). All packages are unsigned same-host artifacts; real-client identity/configuration use, clean-machine install and signing remain **NOT VERIFIED**.
