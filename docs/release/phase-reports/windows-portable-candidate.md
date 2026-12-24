@@ -697,3 +697,11 @@ The exact pushed source candidate `388a903c4f91471dd3266434be1109f62b93b8e7` add
 - Single-file Portable: 113,436,134 bytes; SHA-256 `7685678006B062F4D0CBCB71D764C31E150252FAC0EF0C110E5A80ED4B20307A`. Exact UI/project restart passes with its intentional no-packaged-MCP boundary.
 - Directory Bundle: `release/candidate-388a903/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned data and INCOMPLETE are absent afterward. All **81/81** payload hashes verify.
 - Portable Bundle ZIP: 164,898,149 bytes; SHA-256 `342EC6E3C2921A3BD0F68A637213EF047E6C98BDD151F1530978CDACEF7C6406`; independent verification matches all **82** entries. Packages are unsigned same-host candidates; real external clients, clean-machine and signing remain **NOT VERIFIED**.
+
+### Current-source Windows Setup and single-file Portable — candidate 6c8c293 — 2026-12-24
+
+The exact pushed source candidate `6c8c293664aaeac697b3f711d95b3f82b40dd0ab` was built with Web and desktop builds passing. Build outputs, npm/Electron caches and smoke roots stayed on D:.
+
+- Setup: 125,868,695 bytes; SHA-256 `E0F8803233CE1A2EA57D0A5EC28A864590C1A8FC3A9DF104319C7EE4217E0B73`. Isolated NSIS install, app launch/project creation and restart restore pass. The packaged read-only MCP probe passes initialize, tool discovery, project-context read and same-snapshot task-continuation read; the guide downloads a bounded token-free Codex TOML configuration. Uninstall removes `ThreadPack.exe` and retains the user-data sentinel.
+- Single-file Portable: 113,443,747 bytes; SHA-256 `A5450BCCA23353430C8ABA1761328A5DAFC5190EF905DCE8B4157D02E90B4A4D`. Exact UI/project persistence smoke passes with the expected no-packaged-MCP boundary.
+- This candidate does not include a directory Bundle/ZIP. Both executables are unsigned same-host artifacts; clean-machine install, signing, historical-version upgrade and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
