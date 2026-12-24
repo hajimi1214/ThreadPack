@@ -920,7 +920,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           const citations = fact.evidence.filter(evidence => evidence.kind === 'conversation');
           return !citations.length || citations.some(evidence => {
             const source = evidence.sessionId ? currentProjectSession.get(evidence.sessionId) : undefined;
-            return !!source && evidence.version === source.currentVersion;
+            return evidence.bindingStatus === 'source_matched' && !!source && evidence.version === source.currentVersion;
           });
         }).slice(0, 20).map(fact => ({
           category: fact.category, topic: fact.topic, statement: fact.statement, status: fact.status,

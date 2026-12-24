@@ -1024,6 +1024,99 @@ test('AI extraction omits confirmed facts without local trust authentication', a
   expect(capturedCurrentMemory).not.toContain(statement);
 });
 
+test('AI extraction omits a current citation whose saved message binding no longer verifies', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'binding-source.json', 'The retention policy is 30 days.',
+    { conversationId: 'binding-source', title: 'Bound evidence source' });
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const statement = 'The retention policy is 30 days.';
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('Retention policy');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('conversation');
+  await form.locator('select').nth(2).selectOption({ label: 'Bound evidence source' });
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmed).toContainText('Signed by this project’s local trusted key');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await importConversation(page, 'separate-extraction-source.json', 'The deployment review must include a rollback owner.',
+    { conversationId: 'separate-extraction-source', title: 'Fresh extraction source' });
+  const withSecondSession = await openProjectMemory(page);
+  await withSecondSession.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(withSecondSession.locator('.project-session-item')).toHaveCount(2);
+
+  await page.evaluate(async ({ projectId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction(['sessions', 'revisions'], 'readwrite');
+    const sessions = await new Promise<Array<{ id: string; title: string; currentVersion: number }>>((resolve, reject) => {
+      const read = transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    const source = sessions.find(item => item.title === 'Bound evidence source');
+    if (!source) throw new Error('The cited session fixture is missing.');
+    const revisions = transaction.objectStore('revisions');
+    const rows = await new Promise<Array<{ version: number; content: string }>>((resolve, reject) => {
+      const read = revisions.index('projectSession').getAll(IDBKeyRange.only([projectId, source.id]));
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    const revision = rows.find(item => item.version === source.currentVersion);
+    if (!revision) throw new Error('The cited revision fixture is missing.');
+    const changedContent = revision.content.replace('The retention policy is 30 days.', 'The retention policy is 90 days.');
+    if (changedContent === revision.content) throw new Error('The cited message fixture could not be changed.');
+    revisions.put({ ...revision, content: changedContent });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { projectId: projectId! });
+
+  await withSecondSession.getByRole('button', { name: 'Close', exact: true }).click();
+  const reopenedDialog = await openProjectMemory(page);
+  const invalidEvidenceFact = reopenedDialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(invalidEvidenceFact).toContainText('Confirmation signature or fact version does not validate');
+  await expect(invalidEvidenceFact).toContainText('Invalid source binding');
+  const capturedCurrentMemory: string[] = [];
+  await page.route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      currentMemory: Array<{ statement: string }>;
+      evidenceMessages: { sessionId: string; version: number; messageId: string }[];
+    };
+    capturedCurrentMemory.push(...payload.currentMemory.map(fact => fact.statement));
+    const source = payload.evidenceMessages[0]!;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [{
+      category: 'constraint', topic: 'Deployment review', statement: 'Name the rollback owner in the deployment review.',
+      evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: 'The deployment review must include a rollback owner.' }],
+    }] }) } }] } });
+  });
+  const ai = reopenedDialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-fixture-only');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Fresh extraction source' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  await expect(reopenedDialog.locator('.memory-fact.proposed').filter({ hasText: 'Name the rollback owner in the deployment review.' })).toBeVisible();
+  expect(capturedCurrentMemory).not.toContain(statement);
+});
+
 test('refreshing stale user evidence preserves the old signature and saves a pending review version', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'refresh-stale-evidence.json', 'The on-call rotation changes every 14 days.');

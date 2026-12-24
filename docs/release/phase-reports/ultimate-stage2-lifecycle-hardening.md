@@ -425,6 +425,13 @@ AI current-memory selection now accepts an authenticated confirmed fact when at 
 - Focused Chromium regression passes **1/1** through session v1 → v2, explicit evidence refresh, pending review, second explicit confirmation and AI extraction. It verifies the old and current citations remain visible and the current statement is present in `currentMemory`.
 - This does not infer truth from a current citation or verify real model providers/clients; broader browser and external-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.
 
+### Exclude source-integrity failures from AI current memory — 2026-12-24
+
+AI current-memory selection now also requires a current conversation citation to have `source_matched` binding status. In the synthetic fault fixture, the cited revision content changes without a matching fingerprint update: the historical fact remains visible, its citation is labeled `revision_integrity` invalid, and its prior confirmation no longer authenticates. A separate valid saved session can still be selected for extraction, but the invalid source-backed fact is omitted from `currentMemory`.
+
+- Focused Chromium regression passes **1/1**, covering a still-current version number with a failed source fingerprint, visible invalid-binding/authentication state, and omission from an extraction that uses another valid session.
+- This is local fault-injection evidence; it does not verify external providers or clients. Other browsers and broader Stage 2 acceptance remain open.
+
 ### Mark malformed conversation revisions in generated project context — 2026-12-24
 
 The manually generated project-context export now treats a missing session, missing revision, future revision, or non-current revision as stale/unavailable conversation evidence. It reports that condition in the evidence block and includes it in the stale-evidence count instead of presenting it as a current source. Repository, test and user-recorded evidence keep their existing semantics.
