@@ -865,6 +865,56 @@ test('AI extraction omits confirmed facts whose saved conversation evidence is s
   await expect(staleFact.locator('.memory-stale')).toBeVisible();
 });
 
+test('refreshing stale user evidence preserves the old signature and saves a pending review version', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'refresh-stale-evidence.json', 'The on-call rotation changes every 14 days.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('constraint');
+  await form.locator('input').nth(0).fill('On-call rotation');
+  const statement = 'The on-call rotation changes every two weeks.';
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('conversation');
+  await expect(form.locator('select').nth(2)).toContainText('Runtime decisions');
+  await form.locator('select').nth(2).selectOption({ label: 'Runtime decisions' });
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  let confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmed).toContainText('Signed by this project’s local trusted key');
+  await expect(confirmed).toContainText('Runtime decisions · v1');
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await importConversation(page, 'refresh-stale-evidence.json', 'The on-call rotation changes every 10 days.');
+  const updatedDialog = await openProjectMemory(page);
+  await saveCurrentSession(updatedDialog);
+  await expect(updatedDialog.locator('.project-session-item')).toContainText('Version 2');
+  confirmed = updatedDialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmed.locator('.memory-stale')).toBeVisible();
+  await confirmed.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
+  form = updatedDialog.locator('.memory-form');
+  await expect(form.locator('select').nth(3)).toContainText('Version 2 · Current');
+  await form.locator('textarea').nth(1).fill('The on-call rotation changes every 10 days.');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const pending = updatedDialog.locator('.memory-fact.needs-review').filter({ hasText: statement });
+  await expect(pending).toContainText('Runtime decisions · v2');
+  await expect(pending).toContainText('Confirmation was revoked');
+  const projectId = await updatedDialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  const updated = snapshot.facts.find(fact => fact.statement === statement) as {
+    status?: string; evidence?: { version?: number }[]; confirmationEventId?: string; confirmationRevocationEventId?: string;
+  } | undefined;
+  expect(updated?.status).toBe('needs-review');
+  expect(updated?.evidence?.map(evidence => evidence.version)).toContain(1);
+  expect(updated?.evidence?.map(evidence => evidence.version)).toContain(2);
+  expect(snapshot.events.find(event => event.id === updated?.confirmationEventId)?.eventType).toBe('claim.confirmed');
+  expect(snapshot.events.find(event => event.id === updated?.confirmationRevocationEventId)?.eventType)
+    .toBe('claim.confirmation-revoked');
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

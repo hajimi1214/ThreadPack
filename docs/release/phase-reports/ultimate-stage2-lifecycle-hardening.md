@@ -375,3 +375,10 @@ The local AI extraction prompt no longer includes a confirmed memory summary whe
 
 - A focused Chromium regression confirms a saved version-1 citation becomes stale after the session advances to version 2, the signed fact remains unchanged, and the next AI request omits that stale statement from current-memory context while saving a separate evidence-backed proposal (**1/1**). Web build and TypeScript pass.
 - The fixture uses a synthetic endpoint and local browser storage. Other browsers and real model-provider behavior remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Refresh evidence through an explicit stale-fact review action — 2026-12-24
+
+User-entered facts with stale conversation citations now expose a dedicated “Refresh evidence and review” action. Opening it reloads the citation session's revision index and selects the actual current version, rather than inheriting a stale selector list. Saving the refreshed citation uses the existing memory lifecycle transaction: the prior confirmed fact is moved to needs-review, its existing confirmation is revoked through the recorded trust history, and both the historical v1 and new current citation remain attached. The action never auto-confirms the revised evidence.
+
+- A focused Chromium regression covers the complete saved session v1 → v2 → stale badge → refresh action → current citation → pending-review flow. It verifies the v1 and v2 citations both remain and the prior claim.confirmed plus claim.confirmation-revoked trust events are retained (**1/1**). Web build and TypeScript pass.
+- This is a synthetic same-device browser workflow, not real cross-client source refresh or external identity acceptance. Other browsers and provider behavior remain open; Stage 2 remains **CONDITIONAL PASS**.

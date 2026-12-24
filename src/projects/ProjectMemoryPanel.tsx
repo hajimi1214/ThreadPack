@@ -744,7 +744,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     const userEvidence = fact.evidence.find(item => item.kind === 'user');
     setEvidenceKind(conversationEvidence ? 'conversation' : repositoryEvidence?.kind ?? 'user');
     setEvidenceSessionId(conversationEvidence?.sessionId ?? '');
-    setEvidenceVersion(conversationEvidence?.version ?? 1);
+    let evidenceVersion = conversationEvidence?.version ?? 1;
+    if (conversationEvidence?.sessionId) {
+      try {
+        const revisions = await listProjectRevisions(project.id, conversationEvidence.sessionId);
+        setEvidenceRevisions(revisions.map(revision => ({ version: revision.version, current: revision.current })));
+        evidenceVersion = revisions.find(revision => revision.current)?.version ?? evidenceVersion;
+      } catch (value) {
+        setError(diagnosticMessage(value, t.memoryEvidenceFailed));
+        return;
+      }
+    }
+    setEvidenceVersion(evidenceVersion);
     setEvidenceMessageId(conversationEvidence?.messageId ?? '');
     setEvidenceReference(repositoryEvidence?.reference ?? '');
     setEvidenceCommit(repositoryEvidence?.commit ?? '');
@@ -1162,6 +1173,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRevokeDecisionNote(''); setConfirmRevokeFactId(fact.id); }}>{t.memoryRevokeFact}</button>)}
         <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
+        {fact.origin === 'user' && staleCount(fact) && <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
         {fact.status !== 'needs-review' && factReviewAction(fact)}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">
           <p>{t.memoryRejectConfirmPrompt}</p>

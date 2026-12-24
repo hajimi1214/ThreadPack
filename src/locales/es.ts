@@ -374,7 +374,7 @@ const es: Record<TranslationKey, string> = {
   memoryLifecycleSigned: 'Evento de ciclo de vida firmado por la clave local de confianza',
   memoryLifecycleUnverified: 'Estado del ciclo de vida sin autenticar', memoryLifecycleInvalid: 'Firma del ciclo de vida no válida',
   memoryOriginAI: 'Extraído por IA', memoryOriginUser: 'Introducido por el usuario', memoryConfirmFact: 'Confirmar', memoryRejectFact: 'Rechazar', memoryRejectConfirmPrompt: '¿Rechazar este hecho? Permanecerá en el historial del proyecto.', memoryRejectConfirm: 'Confirmar rechazo',
-  memoryMarkReview: 'Marcar para revisión', memoryCorrectFact: 'Corregir o reemplazar', memoryFactConfirmed: 'Hecho confirmado.',
+  memoryMarkReview: 'Marcar para revisión', memoryCorrectFact: 'Corregir o reemplazar', memoryRefreshEvidence: 'Actualizar evidencia y revisar', memoryFactConfirmed: 'Hecho confirmado.',
   memoryFactRejected: 'Propuesta de memoria rechazada.', memoryFactNeedsReview: 'Hecho marcado para revisión.',
   memoryConflictAlert: 'Hay hechos con el mismo tema pero distinto contenido. Revísalos o reemplaza explícitamente el anterior.',
   memoryPotentialConflict: 'Posible conflicto', memoryConflictDetails: 'Comparar hechos relacionados ({count})', memoryConflictMissing: 'No se pudieron cargar {count} registros de conflicto relacionados.', memorySupersedes: 'Reemplaza a', memoryStaleEvidence: 'Evidencia de una versión anterior',
