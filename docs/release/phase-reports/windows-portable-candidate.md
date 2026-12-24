@@ -679,3 +679,12 @@ The exact pushed source candidate `02b93bccf61fa2322a17929287df66a5f8692c0a` inc
 - Single-file Portable: 113,440,704 bytes; SHA-256 `8554DB5C11B6587548A43C56F5659BD1E999FA74734067DAA386312BC6AE08A9`. Exact UI/project restart passes with its no-packaged-MCP boundary.
 - Directory Bundle: `release/candidate-02b93bc/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; the smoke-owned `data` directory and `INCOMPLETE` marker are absent afterward. All **81/81** payload hashes pass.
 - Portable Bundle ZIP: 164,897,932 bytes; SHA-256 `9A297B8BCB69EE4EA171A4DFC442E0F1732DD13BC954A2FAF177002358CE6DF0`. Independent verification matches all **82** ZIP entries (81 payloads plus manifest). All packages are unsigned same-host artifacts; real-client identity/configuration use, clean-machine install and signing remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle — candidate 08cee57 — 2026-12-24
+
+The exact pushed source candidate `08cee57bde40b1b32a5e074e9fb25a9662685229` includes the Stage 2 stale-confirmed-evidence exclusion from AI extraction context. Build outputs, caches and smoke roots stayed on D:.
+
+- Setup: 125,868,087 bytes; SHA-256 `FB5673A4746B6E191FD0658BDCC04B5E94F9BCEC040727346EB75C5443778683`. Exact NSIS install/start/project restart, packaged read-only project/task MCP read, bounded token-free Codex TOML download, app-file uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,439,647 bytes; SHA-256 `4167AEAF0D1CA9ADF590DA4BFBCEB0FB3556EEC832A71F895B6E121DAD8E1174`. Exact UI/project restart passes with the no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-08cee57/ThreadPack-Portable-Bundle`. Exact portable-profile UI/project restart and packaged MCP/task read pass; smoke-owned `data`/`INCOMPLETE` entries are absent after success. **81/81** payload hashes verify.
+- Portable Bundle ZIP: 164,897,968 bytes; SHA-256 `BF8A9AB8531A1258A417424336041A34548CB81303D62EF81C6FAB046ECBA0DE`. Independent verification matches all **82** entries (81 payloads plus manifest). Packages remain unsigned same-host candidates; clean-machine, signing and real external-client identity/configuration use remain **NOT VERIFIED**.
