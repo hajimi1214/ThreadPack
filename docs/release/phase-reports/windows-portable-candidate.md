@@ -713,3 +713,11 @@ The exact pushed source candidate `9e52d6b84e0fdc573fa194720b6a7af60bbfb3e2` inc
 - Setup: 125,869,044 bytes; SHA-256 `1C0BEFBBA144752C6EFB79C6EB6D65273304054C6789F2178BB5C6AB6F0C2318`. Isolated NSIS install, UI/project create-and-restart, packaged read-only MCP initialize/tool discovery/project-context/task-context read, bounded token-free Codex TOML download, app-file uninstall and user-data sentinel retention pass.
 - Single-file Portable: 113,445,628 bytes; SHA-256 `5DF8160F1DE420E8DF37D15343EBBF36ADFCD3D1B4D43D8E1DAC81868B7D5B99`. Exact UI/project persistence smoke passes with the expected no-packaged-MCP boundary.
 - No matching directory Bundle/ZIP was built. Artifacts are unsigned and same-host; clean-machine install, historical-version upgrade, signing and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
+
+### Current-source Windows Setup and single-file Portable — candidate f4c4940 — 2026-12-24
+
+The build started from candidate commit `f4c4940b87151ce0f695b4cae8b828cca811516c` while the Stage 2 invalid-binding context-warning changes in `src/projects/memory-context.ts` were still uncommitted. Therefore these smoke results cover that combined local source tree and are **not** artifacts of the pushed commit alone. Build outputs, caches and isolated smoke roots stayed on D:.
+
+- Setup: 125,869,051 bytes; SHA-256 `0FA4351185B4E114FD8AB655AD04E0F301425051A148D1BD9576B241FAE87EF1`. Isolated NSIS install, UI/project creation and restart, packaged read-only MCP initialize/tool discovery/project-context/task-continuation read, bounded token-free Codex configuration download, app-file uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,438,500 bytes; SHA-256 `C108BF9C4160F64EBE952A9A1EBCA1E8CBC8757840B2DB7DF7186FEE790ED38A`. Exact UI/project persistence smoke passes with the expected no-packaged-MCP boundary.
+- No matching directory Bundle/ZIP was built for this source. These are unsigned same-host artifacts; clean-machine install, historical-version upgrade, signing and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.

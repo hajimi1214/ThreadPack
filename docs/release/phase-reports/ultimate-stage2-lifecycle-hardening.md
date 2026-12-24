@@ -466,3 +466,10 @@ The manually generated project-context export now treats a missing session, miss
 
 - The focused context unit regression passes **1/1** for both a future revision and a missing session/version, and the existing targeted Node test process reports the new case passed.
 - This is a local context-export guard; it does not repair records or establish external client/model behavior. Broader suites and Stage 2 acceptance remain **CONDITIONAL PASS**.
+
+### Count invalid current-version bindings as stale in manual context — 2026-12-24
+
+The manual project-context export now marks a conversation citation stale/unavailable when its binding status is invalid, even if its numeric version equals the session's current version. The stale-evidence count includes this case, while evidence details retain the specific invalid-binding reason. This aligns the generated context summary with the invalid-source omission in AI extraction.
+
+- Focused project-context Node regressions pass **2/2**, including missing/future revisions and a current-version citation with `revision_integrity` failure; the latter is explicitly labeled in the generated evidence block. TypeScript check passes.
+- This does not repair the stored revision or authenticate the claim. Full suites and external client/context consumption remain unverified; Stage 2 remains **CONDITIONAL PASS**.

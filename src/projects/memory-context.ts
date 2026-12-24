@@ -86,7 +86,8 @@ function evidenceText(fact: ProjectMemoryFact, sessions: Map<string, MemorySessi
     const oldVersion = evidence.kind === 'conversation' && !!session && evidence.version !== undefined
       && evidence.version < session.currentVersion;
     const staleOrUnavailable = evidence.kind === 'conversation'
-      && (!session || evidence.version === undefined || evidence.version !== session.currentVersion);
+      && (evidence.bindingStatus !== 'source_matched' || !session || evidence.version === undefined
+        || evidence.version !== session.currentVersion);
     const freshness = oldVersion ? 'historical version' : staleOrUnavailable ? 'stale or unavailable revision' : '';
     const reference = evidence.kind === 'conversation'
       ? `${session?.title ?? 'Saved conversation'} v${evidence.version} / ${evidence.messageId}`
@@ -321,7 +322,8 @@ export function generateProjectContext(input: {
   const staleEvidenceCount = includedFacts.filter(fact => fact.evidence.some(evidence => {
     if (evidence.kind !== 'conversation') return false;
     const current = evidence.sessionId ? sessionMap.get(evidence.sessionId)?.currentVersion : undefined;
-    return current === undefined || evidence.version === undefined || evidence.version !== current;
+    return evidence.bindingStatus !== 'source_matched' || current === undefined
+      || evidence.version === undefined || evidence.version !== current;
   })).length;
   const uncitedCount = includedFacts.filter(fact => fact.evidence.length === 0
     || fact.evidence.every(evidence => evidence.verification === 'unattached')).length;
