@@ -22,6 +22,8 @@ import type { BackupRecordCounts, ProjectBackupMigrationRecord } from './backup-
 
 const DATABASE_NAME = 'threadpack-project-library';
 const DATABASE_VERSION = 7;
+const PROJECT_MEMORY_CHANGE_CHANNEL = 'threadpack-project-memory-changes-v1';
+const PROJECT_MEMORY_CHANGE_STORES = new Set(['memory', 'projectTrust', 'trustEvents', 'trustAnchors']);
 const RESTORE_STALE_AFTER = 24 * 60 * 60 * 1000;
 const TRUSTED_EXPIRATION_STALE_RETRY_LIMIT = 4;
 const TRUSTED_EXPIRATION_STALE_RETRY_BASE_DELAY_MS = 25;
@@ -233,7 +235,36 @@ function hasResumableRestoreCheckpoint(project: ProjectRecord): boolean {
 }
 
 let databasePromise: Promise<IDBDatabase> | undefined;
+let projectMemoryChangeChannel: BroadcastChannel | undefined;
+const projectMemoryChangeSubscribers = new Set<(stores: readonly string[]) => void>();
 const sharedBackupWrites = new Map<string, Promise<SharedProjectBackupStatus>>();
+
+function getProjectMemoryChangeChannel(): BroadcastChannel | undefined {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return undefined;
+  if (!projectMemoryChangeChannel) {
+    projectMemoryChangeChannel = new BroadcastChannel(PROJECT_MEMORY_CHANGE_CHANNEL);
+    projectMemoryChangeChannel.addEventListener('message', event => {
+      const message = event.data as { type?: unknown; stores?: unknown } | null;
+      if (message?.type !== 'changed' || !Array.isArray(message.stores)) return;
+      const stores = message.stores.filter((store): store is string => typeof store === 'string' && PROJECT_MEMORY_CHANGE_STORES.has(store));
+      if (!stores.length) return;
+      for (const subscriber of projectMemoryChangeSubscribers) subscriber(stores);
+    });
+  }
+  return projectMemoryChangeChannel;
+}
+
+export function subscribeProjectMemoryChanges(subscriber: (stores: readonly string[]) => void): () => void {
+  if (!getProjectMemoryChangeChannel()) return () => {};
+  projectMemoryChangeSubscribers.add(subscriber);
+  return () => projectMemoryChangeSubscribers.delete(subscriber);
+}
+
+function notifyProjectMemoryChanges(stores: readonly string[]): void {
+  const changedStores = stores.filter(store => PROJECT_MEMORY_CHANGE_STORES.has(store));
+  if (!changedStores.length) return;
+  getProjectMemoryChangeChannel()?.postMessage({ type: 'changed', stores: changedStores });
+}
 
 function touchProject(project: ProjectRecord, timestamp = Date.now()): void {
   project.updatedAt = Math.max(timestamp, project.updatedAt + 1);
@@ -444,6 +475,7 @@ async function withTransaction<T>(stores: string[], mode: IDBTransactionMode, ru
   try {
     const result = await run(transaction);
     await done;
+    if (mode === 'readwrite') notifyProjectMemoryChanges(stores);
     return result;
   } catch (error) {
     try { transaction.abort(); } catch { /* The transaction may already have completed. */ }

@@ -7,7 +7,8 @@ import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from '
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
   listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
-  recordProjectMemorySimilarityDecision, revokeProjectTrustKey, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus, ProjectMemoryReplacementConfirmationError,
+  recordProjectMemorySimilarityDecision, revokeProjectTrustKey, subscribeProjectMemoryChanges, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
+  ProjectMemoryReplacementConfirmationError,
 } from './store';
 import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
@@ -485,6 +486,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       });
     return () => { active = false; if (readSequence === memoryReadSequence.current) memoryReadSequence.current++; aiUserCancelled.current = true; aiController.current?.abort(); };
   }, [project.id, reloadKey, t.memoryLoadFailed]);
+
+  useEffect(() => subscribeProjectMemoryChanges(() => { void refreshMemory(false); }), [project.id, refreshMemory]);
 
   useEffect(() => {
     let active = true;

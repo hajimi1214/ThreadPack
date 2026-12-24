@@ -347,3 +347,10 @@ Creating a fact may asynchronously prepare conversation evidence after the form'
 
 - A focused Chromium regression delays the evidence fingerprint across the chosen deadline, verifies the failed attempt leaves no fact, then selects the next local date and saves the review candidate successfully (**1/1**). TypeScript passes.
 - This guards new fact creation; unrelated storage interruption and broader browser/lifecycle coverage were not rerun. Stage 2 remains **CONDITIONAL PASS**.
+
+### Refresh trusted memory in other open ThreadPack tabs — 2026-12-24
+
+After a committed IndexedDB transaction changes memory, project-trust, trust-event or trust-anchor records, ThreadPack now broadcasts only the changed store names over a same-origin `BroadcastChannel`. Other open project-memory panels reload the durable facts and trust projection, clearing any generated context based on the prior state. No fact content, project path, credential or token is placed on the channel; browsers without `BroadcastChannel` retain the existing local-tab behavior.
+
+- The Web build and a focused Chromium two-tab lifecycle regression pass. The regression changes a confirmed fact to needs-review in one tab and verifies the second tab removes its stale confirmed view and displays the current review state (**1/1**).
+- This is synchronization between local ThreadPack tabs only. Other browser engines, process-crash behavior and real WorkBuddy/Codex refresh or identity remain unverified; Stage 2 remains **CONDITIONAL PASS**.

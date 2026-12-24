@@ -714,6 +714,27 @@ test('confirming a memory fact signs, round-trips and detects tampering in its d
   await expect(tampered.locator('.memory-status-history')).not.toContainText('Decision reason authenticated by this local project key');
 });
 
+test('trusted memory lifecycle changes refresh another open ThreadPack tab', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'A second ThreadPack tab must not keep an old trusted memory state.';
+  const fact = await addConfirmedUserFact(dialog, 'Cross-tab lifecycle refresh', statement);
+  const secondPage = await page.context().newPage();
+  try {
+    await secondPage.goto('/');
+    const secondDialog = await openProjectMemory(secondPage);
+    await expect(secondDialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toBeVisible();
+    await markFactForReview(fact,
+      'Mark this fact for review? Its current confirmation will be revoked; the fact will remain in project history.');
+    await expect(secondDialog.locator('.memory-fact.needs-review').filter({ hasText: statement })).toBeVisible();
+    await expect(secondDialog.locator('.memory-fact.confirmed').filter({ hasText: statement })).toHaveCount(0);
+  } finally {
+    await secondPage.close();
+  }
+});
+
 test('project facts cite saved messages, expose conflicts, and generate a budgeted handoff', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

@@ -636,3 +636,19 @@ The exact source candidate `d32194b7f67cb0445a36bd8ecfc9a6adac2cc73a` was rebuil
 - Directory Bundle: `release/candidate-d32194b/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; **81/81** manifest hashes verify and smoke-owned data/`INCOMPLETE` are absent after success.
 - Portable Bundle ZIP: 164,892,263 bytes; SHA-256 `2F2EDAAA899456503200DD1084D92FA330921BA6194FDBB3BE9609C9CB4D1F0E`. Archive verification passes against all 81 manifest entries.
 - These remain unsigned same-host artifacts; clean-machine installation, signing and real WorkBuddy/Codex identity/configuration consumption/task execution remain **NOT VERIFIED**. The config download feature only produces a local file and does not install it into an external client.
+
+### Current-source Windows Setup and single-file Portable — candidate 3037e50 — 2026-12-24
+
+The exact pushed source candidate `3037e50d3f03d45f08c5362c464c872de0757225` was rebuilt into `D:/ThreadPack-Windows-Candidate-20261222/release-3037e50`; build caches, installer profiles and smoke roots stayed on D:.
+
+- Setup: 125,867,390 bytes; SHA-256 `0264BBFCCC93C96E96FB576311044A3D0380815FB0CED0045DC2AF5554F8835F`. The exact NSIS package installs and starts, creates and restores the same project across launches, reads the synthetic project/task snapshot through packaged read-only MCP, downloads a bounded regular Codex TOML file from the setup guide with no client-token variable, removes `ThreadPack.exe` on uninstall, and retains the user-data sentinel.
+- Single-file Portable: 113,430,755 bytes; SHA-256 `C1A90E643086B0CB9377AEAA3BA29864E32D8CCAE5046B4CDB2D9E4D239F7F99`. Exact UI/project create-and-restart passes with the expected no-packaged-MCP boundary.
+- An earlier `24c45ea` package's first Setup smoke failed because its renderer-side smoke script referenced Node `process`; that package is excluded from passing evidence and was left untouched. The fix is included in `3037e50` and the exact rebuilt Setup smoke passes.
+- No directory Bundle or ZIP was produced for this exact source yet. These are unsigned same-host results; signing, clean-machine installation, historical upgrade and real WorkBuddy/Codex identity/configuration consumption/task execution remain **NOT VERIFIED**.
+
+### Recheck preserved ignored staging directories — 2026-12-24
+
+Both specifically retained ignored staging directories remain present and unchanged; no cleanup or rebuild touched them. Each contains 78 files.
+
+- `release/candidate-managed-fingerprint/win-unpacked`: 416,192,316 total file bytes; `ThreadPack.exe` SHA-256 `31580C728DA358DD84C459C165D3A133C2E2161CCB05EB88D6AF44E56274811C`; `resources/app.asar` SHA-256 `36FDF01DE2C699217044C3FCBE40C1E414AD950962AD90FF76E015C29E6DFA1C`.
+- `release/candidate-403f20f/win-unpacked`: 416,192,662 total file bytes; `ThreadPack.exe` SHA-256 `7E748574000B43D4C829192E94ACD8EA348FE8FE2789D4DA5BCCD68FFA17B2F6`; `resources/app.asar` SHA-256 `5E53FEA3BF1086B301687DD41E4E110D69118F7F11DC482994D27ACE65242E35`.
