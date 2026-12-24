@@ -609,6 +609,44 @@ test('marking an AI proposal for review keeps its decision reason explicitly unv
   expect(history.at(-1)?.trustEventId).toBeUndefined();
 });
 
+test('partial AI extraction failure refreshes and reports already-saved review proposals', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'partial-ai-extraction.json', 'Check the package, then wait for owner approval before publishing.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await page.route('**/v1/chat/completions', async route => {
+    const request = route.request().postDataJSON() as { messages: { content: string }[] };
+    const prompt = request.messages.at(-1)!.content;
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as {
+      evidenceMessages: { sessionId: string; version: number; messageId: string }[];
+    };
+    const source = payload.evidenceMessages[0]!;
+    await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ facts: [
+      { category: 'decision', topic: 'Candidate check', statement: 'Run the package smoke before sharing.', evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: 'Check the package' }] },
+      { category: 'constraint', topic: 'Publish approval', statement: 'Wait for owner approval before publishing.', evidence: [{ sessionId: source.sessionId, version: source.version, messageId: source.messageId, quote: 'wait for owner approval before publishing' }] },
+    ] }) } }] } });
+  });
+  await page.evaluate(() => {
+    const originalAdd = IDBObjectStore.prototype.add;
+    let memoryAddCount = 0;
+    IDBObjectStore.prototype.add = function (value, key) {
+      if (this.name === 'memory' && ++memoryAddCount === 2) throw new DOMException('Synthetic second proposal write failure.', 'UnknownError');
+      return originalAdd.call(this, value, key);
+    };
+  });
+  const ai = dialog.locator('.memory-ai-panel');
+  await ai.locator('summary').click();
+  await ai.getByLabel('Enable AI suggestions for this session', { exact: true }).check();
+  await ai.getByLabel('Chat Completions endpoint', { exact: true }).fill('https://threadpack-ai.example.invalid/v1/chat/completions');
+  await ai.getByLabel('Model', { exact: true }).fill('offline-test-fixture');
+  await ai.getByLabel('API key · held in memory only', { exact: true }).fill('test-fixture-only');
+  await ai.locator('.memory-ai-sessions label').filter({ hasText: 'Runtime decisions' }).getByRole('checkbox').check();
+  await ai.getByRole('button', { name: 'Extract suggestions', exact: true }).click();
+  await expect(ai.getByRole('alert')).toContainText('AI extraction stopped after a partial save (1)');
+  await expect(dialog.locator('.memory-fact.proposed').filter({ hasText: 'Run the package smoke before sharing.' })).toBeVisible();
+  await expect(dialog.locator('.memory-fact.proposed').filter({ hasText: 'Wait for owner approval before publishing.' })).toHaveCount(0);
+});
+
 test('confirming a memory fact signs, round-trips and detects tampering in its decision reason', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');

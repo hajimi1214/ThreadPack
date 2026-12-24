@@ -248,6 +248,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [aiKey, setAiKey] = useState('');
   const [selectedAISessions, setSelectedAISessions] = useState<string[]>([]);
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiExtractionNotice, setAiExtractionNotice] = useState('');
   const aiController = useRef<AbortController | null>(null);
   const aiUserCancelled = useRef(false);
   const projectionBaselineInput = useRef<HTMLInputElement>(null);
@@ -872,10 +873,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     catch (value) { setError(value instanceof Error ? value.message : t.memoryAIRequestFailed); return; }
     if (!aiModel.trim() || aiModel.length > 200) { setError(t.memoryAIRequestFailed); return; }
     setAiBusy(true); setError('');
+    setAiExtractionNotice('');
     aiUserCancelled.current = false;
     const controller = new AbortController();
     aiController.current?.abort(); aiController.current = controller;
     const timeout = setTimeout(() => controller.abort(), 60_000);
+    let savedCount = 0;
     try {
       const sources: AIEvidenceMessage[] = [];
       let remaining = MAX_AI_EVIDENCE_CHARACTERS;
@@ -910,7 +913,6 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       try { body = JSON.parse(bodyText); } catch { throw new Error('The AI endpoint returned invalid JSON.'); }
       const proposals = parseAISuggestionResponse(body, sources);
       if (!proposals.length) throw new Error(t.memoryAINoSuggestions);
-      let savedCount = 0;
       for (const proposal of proposals) {
         await createProjectMemoryFact(project.id, {
           ...proposal, origin: 'ai', status: 'proposed',
@@ -922,8 +924,17 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await onChanged();
       notify(t.memoryAISaved.replace('{count}', String(savedCount)));
     } catch (value) {
-      if (aiUserCancelled.current) return;
-      if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
+      if (aiUserCancelled.current && savedCount === 0) return;
+      if (savedCount > 0) {
+        await refreshMemory();
+        const partialMessage = t.memoryAIPartialSaved.replace('{count}', String(savedCount));
+        try {
+          await onChanged();
+          setAiExtractionNotice(partialMessage);
+        } catch {
+          setAiExtractionNotice(partialMessage + ' ' + t.memorySaveFailed);
+        }
+      } else if ((value as Error).name === 'AbortError') setError(t.memoryAIRequestTimedOut);
       else setError(t.memoryAIRequestFailed);
     } finally {
       clearTimeout(timeout);
@@ -1199,6 +1210,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         <fieldset className="memory-ai-sessions"><legend>{t.memoryAISelectSessions}</legend>{sessionChoices.slice(0, 30).map(session => <label key={session.id}><input type="checkbox" checked={selectedAISessions.includes(session.id)} onChange={() => toggleAISession(session.id)} disabled={!selectedAISessions.includes(session.id) && selectedAISessions.length >= MAX_AI_SESSIONS} /><span>{session.title} · v{session.currentVersion}</span></label>)}</fieldset>
         <button className="button secondary small" disabled={aiBusy || !aiKey.trim() || !selectedAISessions.length} onClick={() => void analyzeWithAI()}>{aiBusy ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}{aiBusy ? t.memoryAIAnalyzing : t.memoryAIAnalyze}</button>
       </div>}
+      {aiExtractionNotice && <p className="project-error" role="alert">{aiExtractionNotice}</p>}
     </details>
 
     <section className="memory-context-builder" aria-labelledby="memory-context-heading">

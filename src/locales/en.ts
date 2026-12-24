@@ -286,6 +286,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryAIRequestFailed: 'The AI request failed. Check the endpoint, model, key, and network settings.',
   memoryAIRequestTimedOut: 'The AI request timed out or was canceled.', memoryAIEmptyEvidence: 'No selected messages are available to send.',
   memoryAINoSuggestions: 'The model returned no evidence-backed suggestions.', memoryAISaved: '{count} AI suggestions saved for review.',
+  memoryAIPartialSaved: 'AI extraction stopped after a partial save ({count}). The saved suggestions remain below for review.',
   memoryContextTitle: 'Generate project context', memoryContextQuery: 'What does the next task need to know?',
   memoryContextCategoryFilter: 'Category', memoryContextStatusFilter: 'Lifecycle', memoryContextTrustFilter: 'Trust',
   memoryContextSourceFilter: 'Source session', memoryContextVersionFilter: 'Source version', memoryContextUpdatedAfter: 'Updated after',

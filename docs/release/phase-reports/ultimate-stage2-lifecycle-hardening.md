@@ -354,3 +354,10 @@ After a committed IndexedDB transaction changes memory, project-trust, trust-eve
 
 - The Web build and a focused Chromium two-tab lifecycle regression pass. The regression changes a confirmed fact to needs-review in one tab and verifies the second tab removes its stale confirmed view and displays the current review state (**1/1**).
 - This is synchronization between local ThreadPack tabs only. Other browser engines, process-crash behavior and real WorkBuddy/Codex refresh or identity remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Report partial AI memory extraction saves — 2026-12-24
+
+AI extraction can return several evidence-backed proposals that are persisted as separate review facts. If a later IndexedDB write fails after an earlier proposal committed, the panel now reloads the durable proposal state, attempts shared-backup propagation, and displays a localized partial-save notice with the saved count. Already-committed suggestions remain visible as unconfirmed proposals; the UI no longer reports an undifferentiated extraction failure while hiding records that were saved.
+
+- A focused Chromium regression injects a failure on the second proposal write and verifies the first proposal is visible, the second is absent, and the partial-save notice remains after the parent project refresh (**1/1**). The current Web build and TypeScript check pass.
+- This is a synthetic endpoint/storage-failure test, not real model-provider or cross-client acceptance. Other browsers and broader storage-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.
