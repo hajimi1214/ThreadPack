@@ -1142,6 +1142,7 @@ test('an unversioned conversation citation is marked stale and can be rebound fo
     .toContainText('Evidence from an older session version');
   await unversionedFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
   const refreshForm = reopenedDialog.locator('.memory-form');
+  await expect(refreshForm).toContainText('The cited conversation or revision binding is missing or unavailable.');
   await expect(refreshForm.locator('select').nth(3)).toContainText('Version 1 · Current');
   await expect(refreshForm.locator('select').nth(4)).toContainText('A source without a saved revision must be reviewed.');
   await refreshForm.locator('textarea').nth(1).fill('A source without a saved revision must be reviewed.');

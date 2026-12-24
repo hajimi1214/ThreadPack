@@ -263,7 +263,7 @@ const zh: Record<TranslationKey, string> = {
   memoryLifecycleSigned: '由此项目的本地可信密钥签署的生命周期事件',
   memoryLifecycleUnverified: '生命周期状态未经认证', memoryLifecycleInvalid: '生命周期签名无效',
   memoryOriginAI: 'AI 提取', memoryOriginUser: '用户录入', memoryConfirmFact: '确认', memoryRejectFact: '拒绝', memoryRejectConfirmPrompt: '拒绝这条事实？它仍会保留在项目历史中。', memoryRejectConfirm: '确认拒绝',
-  memoryMarkReview: '标记为需复核', memoryCorrectFact: '修正或替代', memoryRefreshEvidence: '更新证据并重新审查', memoryRefreshEvidenceSourceMissing: '原引用会话已不再保存。提交待审项前，请选择另一段已保存会话及精确消息。', memoryFactConfirmed: '记忆事实已确认。',
+  memoryMarkReview: '标记为需复核', memoryCorrectFact: '修正或替代', memoryRefreshEvidence: '更新证据并重新审查', memoryRefreshEvidenceSourceMissing: '原引用会话已不再保存。提交待审项前，请选择另一段已保存会话及精确消息。', memoryRefreshEvidenceBindingMissing: '原引用会话或版本绑定缺失或不可用。提交待审项前，请选择已保存会话及精确消息。', memoryFactConfirmed: '记忆事实已确认。',
   memoryFactRejected: '已拒绝这条记忆建议。', memoryFactNeedsReview: '已将事实标记为待审。',
   memoryConflictAlert: '有些事实主题相同但内容不同，请审查或明确替代旧事实。',
   memoryPotentialConflict: '可能冲突', memoryConflictDetails: '比较关联事实（{count}）', memoryConflictMissing: '有 {count} 条关联冲突记录无法读取。', memorySupersedes: '替代', memoryStaleEvidence: '证据来自较旧会话版本',

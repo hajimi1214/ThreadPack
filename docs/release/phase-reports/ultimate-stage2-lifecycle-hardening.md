@@ -403,3 +403,10 @@ Conversation evidence is now considered current only when its saved revision exa
 
 - Focused Chromium regression passes **1/1**: a confirmed fact whose citation is moved to a future revision is marked stale, omitted from `currentMemory`, and a separate evidence-backed proposal remains pending review. `npm run check` passes.
 - The fixture is synthetic IndexedDB on one browser and models an inconsistent local record; other browsers, storage repair and real model-provider behavior remain unverified. Stage 2 remains **CONDITIONAL PASS**.
+
+### Explain missing conversation bindings during evidence refresh — 2026-12-24
+
+The stale-evidence correction form now explicitly explains when a cited conversation or revision binding is missing or unavailable. This includes citations without a session ID or version, not only sessions deleted from the project. The user is directed to choose a saved conversation and exact message before submitting the replacement review item; the lifecycle remains pending-review.
+
+- The affected unversioned-citation Chromium regression passes **1/1**, and `npm run check` passes. The message is localized in English, Chinese, Spanish, French and Japanese.
+- This is a local UI disclosure and does not repair evidence automatically or verify external clients; broader browser and real-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.

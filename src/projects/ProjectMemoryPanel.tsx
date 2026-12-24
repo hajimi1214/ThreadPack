@@ -975,8 +975,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   };
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(isEvidenceStale);
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
-  const correctingCitationIsOrphaned = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
-    && !!evidence.sessionId && !currentProjectSession.has(evidence.sessionId));
+  const correctingCitationNeedsRepair = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
+    && (!evidence.sessionId || evidence.version === undefined || !currentProjectSession.has(evidence.sessionId)));
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
@@ -1030,7 +1030,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
-      {correctingCitationIsOrphaned && <p className="memory-unverified-note memory-wide" role="note">{t.memoryRefreshEvidenceSourceMissing}</p>}
+      {correctingCitationNeedsRepair && <p className="memory-unverified-note memory-wide" role="note">{t.memoryRefreshEvidenceBindingMissing}</p>}
       {evidenceKind === 'conversation' && <>
         <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => setEvidenceSessionId(event.target.value)}>
           <option value="">{t.memoryChooseSession}</option>{sessionStates.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
