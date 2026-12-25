@@ -761,3 +761,14 @@ Built from clean, pushed source commit `c3f0d63936c2200d0f68939d834c5fbcc4b10c0c
 - Directory Bundle: `release/candidate-c3f0d63/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
 - Portable Bundle ZIP: 164,895,380 bytes; SHA-256 `8ADA9EA39B7BD2F0953B99CC1198C768403621ED9D3C60BFE5862C92BACF249C`. The archive verifier reports success for **82** ZIP entries (81 payloads plus manifest).
 - These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade or real WorkBuddy/Codex identity/configuration consumption.
+- These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL or real WorkBuddy/Codex identity/configuration consumption.
+
+### Current-source Windows Setup, Portable and Bundle/ZIP — candidate 96497de — 2026-12-25
+
+Built from clean, pushed source commit `96497dea8e4860ae7efa42361ad17bff26e74296`, including claim-history and candidate-update task-memory navigation. Web/desktop build and Windows packaging pass; output, caches and smoke roots stayed on D:.
+
+- Setup: 125,869,829 bytes; SHA-256 `5FB015E9BB2D36C95E318D404C90FADA2F1A2C97468F6D7109E983F2DA0F1BA8`. Isolated install, UI/project creation and restart, packaged MCP initialize/tools/list/project-context/task-continuation read, bounded token-free Codex configuration download, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,440,302 bytes; SHA-256 `087A1D808AE8500A3AF96EE04E625DC6AAD232400CC093D2B473543E36DAFE81`. UI/project persistence passes with the expected no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-96497de/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
+- Portable Bundle ZIP: 164,895,569 bytes; SHA-256 `D4E2F2E97B6369F873137124CA24DE11A3519D5605667FB2185A732372F6106E`. The archive verifier reports success for **82** entries (81 payloads plus manifest).
+- These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL or real WorkBuddy/Codex identity/configuration consumption.
