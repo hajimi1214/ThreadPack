@@ -741,3 +741,13 @@ Built from clean, pushed source commit `58bb165fa3277867973576d5a6dd59e1b8ff9c49
 - Directory Bundle: `release/candidate-58bb165/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
 - Portable Bundle ZIP: 164,895,025 bytes; SHA-256 `30415DC5AA262F17D1E3925C27A98BEBB19CC355C56ABFD60EACAF125A8FAA08`. The archive verifier reports success for **82** ZIP entries (81 payloads plus manifest).
 - These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade or real WorkBuddy/Codex identity/configuration consumption.
+
+### Current-source Windows Setup, Portable and Bundle/ZIP — candidate c3f0d63 — 2026-12-24
+
+Built from clean, pushed source commit `c3f0d63936c2200d0f68939d834c5fbcc4b10c0c`, including the Stage 2 invalid-conversation quote withholding. Web/desktop build and Windows packaging pass; output, caches and isolated smoke roots stayed on D:.
+
+- Setup: 125,869,495 bytes; SHA-256 `838CA7C790BDD606A4180F5895B158847875280E04F773B9056B8A5927ECF2C0`. Isolated install, UI/project creation and restart, packaged MCP initialize/tools/list/project-context/task-continuation read, bounded token-free Codex config download, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,444,659 bytes; SHA-256 `9C7B5402D8E604382742DC6AC9D0BDBEA3CE8E64B4C55AE2118A25D1A73E47AE`. UI/project persistence passes with the expected no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-c3f0d63/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
+- Portable Bundle ZIP: 164,895,380 bytes; SHA-256 `8ADA9EA39B7BD2F0953B99CC1198C768403621ED9D3C60BFE5862C92BACF249C`. The archive verifier reports success for **82** ZIP entries (81 payloads plus manifest).
+- These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade or real WorkBuddy/Codex identity/configuration consumption.
