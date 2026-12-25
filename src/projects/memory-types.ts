@@ -401,7 +401,8 @@ export interface ProjectedMemoryFactRecord {
   conflictsWith: string[];
   supersedes?: string;
   supersededBy?: string;
-  evidence: (MemoryEvidence & {
+  evidence: (Omit<MemoryEvidence, 'quote'> & {
+    quote?: string;
     bindingStatus: NonNullable<MemoryEvidence['bindingStatus']>;
     relation: NonNullable<MemoryEvidence['relation']>;
     relationBasis: NonNullable<MemoryEvidence['relationBasis']>;

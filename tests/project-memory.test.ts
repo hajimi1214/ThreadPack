@@ -470,6 +470,12 @@ test('project context marks missing and future conversation revisions stale', ()
   assert.match(generated.text, /binding=invalid · revision_integrity/);
   assert.match(generated.text, /Quote withheld because the conversation binding is invalid/);
   assert.doesNotMatch(generated.text, /UNVERIFIED INVALID QUOTE MUST NOT BE SHARED/);
+  const invalidFact = generated.projectedFacts.find(item => item.id === 'invalid');
+  assert.equal(invalidFact?.evidence[0]?.quote, undefined);
+  const pack = buildProjectContextPackage({ project: { name: 'ThreadPack', summary: '', importantNotes: '' },
+    facts: [future, missing, invalid], sessions: [{ id: 'session', title: 'Chat', currentVersion: 2 }], generated });
+  const packagedMemory = strFromU8(unzipSync(pack.bytes)['threadpack-memory.json']!);
+  assert.doesNotMatch(packagedMemory, /UNVERIFIED INVALID QUOTE MUST NOT BE SHARED/);
 });
 
 test('project context exports only mirrored current similarity decisions as non-evidence metadata', () => {

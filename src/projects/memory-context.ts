@@ -304,7 +304,8 @@ export function generateProjectContext(input: {
     confirmationVersion: fact.confirmationVersion, confirmationRevocationEventId: fact.confirmationRevocationEventId,
     conflictsWith: fact.conflictsWith, supersedes: fact.supersedes, supersededBy: fact.supersededBy,
     evidence: fact.evidence.map(evidence => ({
-      id: evidence.id, kind: evidence.kind, reference: evidence.reference, quote: evidence.quote,
+      id: evidence.id, kind: evidence.kind, reference: evidence.reference,
+      ...(evidence.kind === 'conversation' && evidence.bindingStatus === 'invalid' ? {} : { quote: evidence.quote }),
       ...(evidence.sessionId ? { sessionId: evidence.sessionId } : {}), ...(evidence.version !== undefined ? { version: evidence.version } : {}),
       ...(evidence.messageId ? { messageId: evidence.messageId } : {}), ...(evidence.messageFingerprint ? { messageFingerprint: evidence.messageFingerprint } : {}),
       ...(evidence.messageFingerprintVersion ? { messageFingerprintVersion: evidence.messageFingerprintVersion } : {}),

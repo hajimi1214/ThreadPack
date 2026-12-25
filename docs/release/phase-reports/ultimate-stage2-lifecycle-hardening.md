@@ -494,3 +494,4 @@ Manual project-context generation retains the citation reference, freshness and 
 
 - Focused Context Node regressions pass **2/2** for invalid/current, missing/future and historical evidence; the regression asserts that the invalid quote is absent and the invalid reason remains. TypeScript check passes.
 - This is export-time withholding, not repair of the stored citation or proof about external consumers. Broader suites and external client consumption remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+- The structured Context Pack projection applies the same withholding; canonical exporter validation accepts only that specific omission for invalid conversation bindings. The regression also checks the packaged JSON contains no invalid quote.

@@ -53,7 +53,9 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
     confirmationEventId: fact.confirmationEventId, confirmationProjectId: fact.confirmationProjectId,
     confirmationVersion: fact.confirmationVersion, confirmationRevocationEventId: fact.confirmationRevocationEventId,
     conflictsWith: fact.conflictsWith, supersedes: fact.supersedes, supersededBy: fact.supersededBy,
-    evidence: fact.evidence.map(evidence => ({ ...evidence, trust: 'untrusted-evidence',
+    evidence: fact.evidence.map(evidence => ({ ...evidence,
+      ...(evidence.kind === 'conversation' && evidence.bindingStatus === 'invalid' ? { quote: undefined } : {}),
+      trust: 'untrusted-evidence',
       ...(evidence.sessionId && sessionsById.get(evidence.sessionId) ? { sessionTitle: sessionsById.get(evidence.sessionId)!.title } : {}) })),
   }));
   const terminalFilters = input.generated.filtersApplied.status === undefined
