@@ -553,3 +553,5 @@ The project library now exposes an `Open task memory` action beside every locall
 - This is a local navigation improvement only. External client identity, real task execution and hosted ACL acceptance remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
 
 Candidate update cards carrying a task claim now expose the same `Open task memory` action, so review history and task coordination share one local navigation path. This is a UI-only link and does not accept, reject, renew or release any claim. TypeScript passes; the existing coordination E2E remains blocked before this assertion by its trust-fixture control.
+
+The task-memory focus handoff now waits until the selected project memory read completes and the exact task fact ID exists before scrolling/focusing. This prevents a click immediately after opening/reloading project memory from being lost before asynchronous facts arrive. TypeScript passes; browser confirmation remains unverified because the coordination trust fixture times out on a disabled identity-creation control before reaching the task action.

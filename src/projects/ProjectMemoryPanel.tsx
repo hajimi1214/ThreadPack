@@ -174,6 +174,7 @@ function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: stri
 
 export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged, focusFactId }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
+  const [memoryReady, setMemoryReady] = useState(false);
   const statusHistoryDateFormatter = useMemo(() =>
     new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }), [lang]);
   const [sessionStates, setSessionStates] = useState<SessionState[]>([]);
@@ -296,9 +297,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     fact.focus({ preventScroll: true });
   }, [focusedMemoryFactId, facts]);
   useEffect(() => {
-    if (!focusFactId) return;
+    if (!focusFactId || !memoryReady || !facts.some(fact => fact.id === focusFactId)) return;
     setFocusedMemoryFactId(focusFactId);
-  }, [focusFactId]);
+  }, [focusFactId, facts, memoryReady]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -326,6 +327,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const expiredFactIds = new Set(nextFacts.filter(fact => fact.status === 'expired').map(fact => fact.id));
       const hasNewlyExpiredFacts = facts.some(fact => !isTerminalMemoryStatus(fact.status) && expiredFactIds.has(fact.id));
       setFacts(nextFacts);
+      setMemoryReady(true);
       setSessionStates(nextSessions);
       setTrust(nextTrust);
       const recovery = recoverableReplacement(nextFacts);
