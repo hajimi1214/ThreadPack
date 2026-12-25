@@ -55,7 +55,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
-  const [focusedTaskFactId, setFocusedTaskFactId] = useState('');
+  const [focusedTaskMemory, setFocusedTaskMemory] = useState<{ factId: string; requestId: number } | null>(null);
   const [sessions, setSessions] = useState<ProjectSessionSummary[]>([]);
   const [sessionTotal, setSessionTotal] = useState(0);
   const [query, setQuery] = useState('');
@@ -105,7 +105,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupPreflightController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(false);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
-  useEffect(() => setFocusedTaskFactId(''), [selectedProjectId]);
+  useEffect(() => setFocusedTaskMemory(null), [selectedProjectId]);
+  const openTaskMemory = (factId: string) => setFocusedTaskMemory(current => ({
+    factId, requestId: (current?.requestId ?? 0) + 1,
+  }));
   useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
@@ -1077,7 +1080,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
-              <button type="button" className="text-button" onClick={() => setFocusedTaskFactId(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
+              <button type="button" className="text-button" onClick={() => openTaskMemory(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
             </div>
           </article>)}
         </section>}
@@ -1097,7 +1100,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               </div> : <>
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
-                {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => setFocusedTaskFactId(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
+                {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openTaskMemory(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
                 <small>{proposal.evidenceReference || t.projectUpdateNoEvidence}</small>
                 {proposal.evidenceQuote && <blockquote>{proposal.evidenceQuote}</blockquote>}
@@ -1126,7 +1129,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectUpdateHistory}</h4>
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
-              {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => setFocusedTaskFactId(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}<p>{proposal.statement}</p>
+              {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openTaskMemory(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}<p>{proposal.statement}</p>
               {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {proposalDecisionNoteTrust(proposal)}</small>}
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
@@ -1134,7 +1137,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} focusFactId={focusedTaskFactId} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} focusRequest={focusedTaskMemory} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} <span>{sessionTotal}</span></h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} onChange={event => setQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {!sessions.length && <div className="project-empty-state">

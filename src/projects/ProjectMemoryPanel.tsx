@@ -33,7 +33,7 @@ interface Props {
   lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
   onChanged: () => Promise<void>;
-  focusFactId?: string;
+  focusRequest?: { factId: string; requestId: number } | null;
 }
 
 const MAX_AI_SESSIONS = 4;
@@ -172,7 +172,7 @@ function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: stri
   return fact.similarityDecisions?.some(item => item.otherFactId === otherFactId) ?? false;
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged, focusFactId }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged, focusRequest }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [memoryReady, setMemoryReady] = useState(false);
   const statusHistoryDateFormatter = useMemo(() =>
@@ -297,9 +297,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     fact.focus({ preventScroll: true });
   }, [focusedMemoryFactId, facts]);
   useEffect(() => {
-    if (!focusFactId || !memoryReady || !facts.some(fact => fact.id === focusFactId)) return;
-    setFocusedMemoryFactId(focusFactId);
-  }, [focusFactId, facts, memoryReady]);
+    if (!focusRequest || !memoryReady || !facts.some(fact => fact.id === focusRequest.factId)) return;
+    setFocusedMemoryFactId(focusRequest.factId);
+  }, [focusRequest, facts, memoryReady]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
