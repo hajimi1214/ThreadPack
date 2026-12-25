@@ -1097,7 +1097,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               </div> : <>
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
-                {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}
+                {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => setFocusedTaskFactId(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
                 <small>{proposal.evidenceReference || t.projectUpdateNoEvidence}</small>
                 {proposal.evidenceQuote && <blockquote>{proposal.evidenceQuote}</blockquote>}
@@ -1126,7 +1126,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectUpdateHistory}</h4>
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
-              {proposal.taskId && proposal.claimId && <small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small>}<p>{proposal.statement}</p>
+              {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => setFocusedTaskFactId(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}<p>{proposal.statement}</p>
               {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {proposalDecisionNoteTrust(proposal)}</small>}
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
             </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}

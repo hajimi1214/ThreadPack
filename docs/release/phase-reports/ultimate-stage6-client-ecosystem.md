@@ -551,3 +551,5 @@ The project library now exposes an `Open task memory` action beside every locall
 
 - TypeScript checking passes. The focused coordination Chromium attempt reached an existing trust-fixture boundary before the new action: the helper found a disabled `Create local trust identity` button and timed out; the new claim-action assertion therefore remains **NOT VERIFIED** in that run.
 - This is a local navigation improvement only. External client identity, real task execution and hosted ACL acceptance remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
+
+Candidate update cards carrying a task claim now expose the same `Open task memory` action, so review history and task coordination share one local navigation path. This is a UI-only link and does not accept, reject, renew or release any claim. TypeScript passes; the existing coordination E2E remains blocked before this assertion by its trust-fixture control.
