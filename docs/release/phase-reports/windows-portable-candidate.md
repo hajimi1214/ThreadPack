@@ -742,6 +742,16 @@ Built from clean, pushed source commit `58bb165fa3277867973576d5a6dd59e1b8ff9c49
 - Portable Bundle ZIP: 164,895,025 bytes; SHA-256 `30415DC5AA262F17D1E3925C27A98BEBB19CC355C56ABFD60EACAF125A8FAA08`. The archive verifier reports success for **82** ZIP entries (81 payloads plus manifest).
 - These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade or real WorkBuddy/Codex identity/configuration consumption.
 
+### Current-source Windows Setup, Portable and Bundle/ZIP — candidate 6478973 — 2026-12-24
+
+Built from clean, pushed source commit `64789735513c60e85cd79ab073c0d7504f6dc849`, including invalid conversation-quote withholding in both context text and structured Context Pack output. Web/desktop build and Windows packaging pass; output, caches and isolated smoke roots stayed on D:.
+
+- Setup: 125,869,595 bytes; SHA-256 `F034EE67B6EE7DEC8C4BAB97E378E14F0F19635800321285635441B72D3D5117`. Isolated install, UI/project creation and restart, packaged MCP initialize/tools/list/project-context/task-continuation read, bounded token-free Codex configuration download, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,419,025 bytes; SHA-256 `DD910F1B3D88F0AF6FD854DAD8CE628FC9AC8543ABACC267EFCFC09CF60A2CEC`. UI/project persistence passes with the expected no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-6478973/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
+- Portable Bundle ZIP: 164,895,395 bytes; SHA-256 `59A0A222C1A3EA5B530CE81CB7B48F808783C70FDE4E078996C1010308974795`. The archive verifier reports success for **82** entries (81 payloads plus manifest).
+- These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL or real WorkBuddy/Codex identity/configuration consumption.
+
 ### Current-source Windows Setup, Portable and Bundle/ZIP — candidate c3f0d63 — 2026-12-24
 
 Built from clean, pushed source commit `c3f0d63936c2200d0f68939d834c5fbcc4b10c0c`, including the Stage 2 invalid-conversation quote withholding. Web/desktop build and Windows packaging pass; output, caches and isolated smoke roots stayed on D:.
