@@ -296,7 +296,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (!fact) return;
     fact.scrollIntoView({ behavior: 'smooth', block: 'center' });
     fact.focus({ preventScroll: true });
-  }, [focusedMemoryFactId, facts]);
+  }, [focusedMemoryFactId, projectedFacts]);
   useEffect(() => {
     if (!focusRequest || !memoryReady) return;
     if (!facts.some(fact => fact.id === focusRequest.factId)) {
@@ -304,6 +304,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       notify(t.projectTaskMemoryMissing, 'error');
       return;
     }
+    setFilterCategory('all');
+    setFilterStatus('all');
+    setFilterTrust('all');
+    setFilterFactId('');
+    setFilterSession('');
+    setFilterVersion(undefined);
+    setFilterSourceKind('all');
+    setFilterSourceReference('');
+    setFilterUpdatedAfter('');
     setFocusedMemoryFactId(focusRequest.factId);
   }, [focusRequest, facts, memoryReady, onFocusMissing, notify, t.projectTaskMemoryMissing]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
