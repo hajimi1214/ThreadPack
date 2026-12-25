@@ -731,3 +731,13 @@ These artifacts were produced from worktree code that was subsequently committed
 - Directory Bundle: `release/candidate-5f30169/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass; `SHA256SUMS.txt` verifies **81/81** payloads, and the smoke leaves no `data` directory or `INCOMPLETE` marker.
 - Portable Bundle ZIP: 164,894,859 bytes; SHA-256 `AF7C9B1621C91FA7174EFF1FC9FE08EEDBC1591A241F95F8466793143B216B21`. The archive verifier reports success for the ZIP and its **82** entries (81 payloads plus manifest).
 - Clean-machine installation, Authenticode signing, historical-version upgrade and real WorkBuddy/Codex identity/configuration consumption remain **NOT VERIFIED**.
+
+### Current-source Windows Setup, Portable and Bundle/ZIP — candidate 58bb165 — 2026-12-24
+
+Built from clean, pushed source commit `58bb165fa3277867973576d5a6dd59e1b8ff9c49`. Web and desktop builds plus Windows NSIS/Portable packaging pass; output, caches and isolated smoke roots stayed on D:.
+
+- Setup: 125,869,204 bytes; SHA-256 `AC5E203983967328F2CCE1BA3D239231E715660B79826F7DFE2CCC4A80D7D3B6`. Isolated install, UI/project creation and restart, packaged MCP initialize/tools/list/project-context/task-continuation read, bounded token-free Codex config download, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,429,760 bytes; SHA-256 `5AA0306F616D96A1F7257A99F22C05A19D529670B243AF44C4CA15BBDC8D5EC3`. UI/project persistence passes with its expected no-packaged-MCP boundary.
+- Directory Bundle: `release/candidate-58bb165/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
+- Portable Bundle ZIP: 164,895,025 bytes; SHA-256 `30415DC5AA262F17D1E3925C27A98BEBB19CC355C56ABFD60EACAF125A8FAA08`. The archive verifier reports success for **82** ZIP entries (81 payloads plus manifest).
+- These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade or real WorkBuddy/Codex identity/configuration consumption.
