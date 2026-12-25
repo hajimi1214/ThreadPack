@@ -544,3 +544,10 @@ The MCP setup guide can now download the exact current JSON or Codex TOML snippe
 
 - Focused Chromium passes **2/2**: one regression verifies byte-for-byte Codex TOML downloads in token-free and explicitly embedded-token modes, checks the secret warning, and verifies the token is absent again after opt-out; the second verifies WorkBuddy JSON filename/content and all five localized download-button labels. TypeScript passes.
 - This creates a config artifact only; it does not place the file in an external client's config directory, establish external identity, or prove the client loaded or executed it. Real WorkBuddy/Codex configuration consumption and task continuation remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
+
+### Open a claimed task memory from coordination history — 2026-12-25
+
+The project library now exposes an `Open task memory` action beside every locally displayed task-claim history entry. It passes the claim task ID to the existing project-memory focus path, scrolls to the exact task fact after memory reload, and clears pending focus when the user switches projects. It does not change claim ownership, lease state or confirmation status.
+
+- TypeScript checking passes. The focused coordination Chromium attempt reached an existing trust-fixture boundary before the new action: the helper found a disabled `Create local trust identity` button and timed out; the new claim-action assertion therefore remains **NOT VERIFIED** in that run.
+- This is a local navigation improvement only. External client identity, real task execution and hosted ACL acceptance remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.

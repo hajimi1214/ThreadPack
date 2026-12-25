@@ -55,6 +55,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
+  const [focusedTaskFactId, setFocusedTaskFactId] = useState('');
   const [sessions, setSessions] = useState<ProjectSessionSummary[]>([]);
   const [sessionTotal, setSessionTotal] = useState(0);
   const [query, setQuery] = useState('');
@@ -104,6 +105,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupPreflightController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(false);
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  useEffect(() => setFocusedTaskFactId(''), [selectedProjectId]);
   useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
@@ -1075,6 +1077,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
+              <button type="button" className="text-button" onClick={() => setFocusedTaskFactId(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
             </div>
           </article>)}
         </section>}
@@ -1131,7 +1134,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} focusFactId={focusedTaskFactId} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} <span>{sessionTotal}</span></h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} onChange={event => setQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {!sessions.length && <div className="project-empty-state">
