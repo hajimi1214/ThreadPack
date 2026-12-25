@@ -487,3 +487,10 @@ When exact normalized claim reuse is rejected because a rejected/inactive termin
 
 - The focused Chromium terminal-record flow passes **1/1** through refused duplicate, direct focus of the original record, explicit reconsideration and creation of a separate `needs-review` item. TypeScript check passes.
 - This is a local recovery path; semantic-equivalence detection and external-client acceptance remain outside this exact-text guard. Stage 2 remains **CONDITIONAL PASS**.
+
+### Withhold invalid conversation excerpts from manual context — 2026-12-24
+
+Manual project-context generation retains the citation reference, freshness and invalid-binding reason, but no longer emits the quoted text when a conversation binding is explicitly `invalid`. This keeps an unverifiable excerpt from being copied into a downstream context pack as if its contents were available evidence; other evidence types and unverified user-entered material keep their prior semantics.
+
+- Focused Context Node regressions pass **2/2** for invalid/current, missing/future and historical evidence; the regression asserts that the invalid quote is absent and the invalid reason remains. TypeScript check passes.
+- This is export-time withholding, not repair of the stored citation or proof about external consumers. Broader suites and external client consumption remain unverified; Stage 2 remains **CONDITIONAL PASS**.

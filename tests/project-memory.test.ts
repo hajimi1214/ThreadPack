@@ -459,7 +459,7 @@ test('project context marks missing and future conversation revisions stale', ()
   const missing = fact({ id: 'missing', topic: 'Retention', statement: 'The missing source needs review.',
     evidence: [{ ...fact({ id: 'missing-source', topic: 'Source', statement: 'Source' }).evidence[0]!, sessionId: undefined, version: undefined }] });
   const invalid = fact({ id: 'invalid', topic: 'Retention', statement: 'The invalid source needs review.',
-    evidence: [{ ...fact({ id: 'invalid-source', topic: 'Source', statement: 'Source' }).evidence[0]!, version: 2,
+    evidence: [{ ...fact({ id: 'invalid-source', topic: 'Source', statement: 'Source' }).evidence[0]!, quote: 'UNVERIFIED INVALID QUOTE MUST NOT BE SHARED', version: 2,
       bindingStatus: 'invalid', bindingIssue: 'revision_integrity' }] });
   const generated = generateProjectContext({
     project: { name: 'ThreadPack', summary: '', importantNotes: '' },
@@ -468,6 +468,8 @@ test('project context marks missing and future conversation revisions stale', ()
   assert.equal(generated.staleEvidenceCount, 3);
   assert.match(generated.text, /stale or unavailable revision/);
   assert.match(generated.text, /binding=invalid · revision_integrity/);
+  assert.match(generated.text, /Quote withheld because the conversation binding is invalid/);
+  assert.doesNotMatch(generated.text, /UNVERIFIED INVALID QUOTE MUST NOT BE SHARED/);
 });
 
 test('project context exports only mirrored current similarity decisions as non-evidence metadata', () => {

@@ -97,9 +97,13 @@ function evidenceText(fact: ProjectMemoryFact, sessions: Map<string, MemorySessi
     const relation = evidence.relation ?? 'unverified';
     const verification = evidence.verification === 'source-matched' ? 'source-matched'
       : evidence.verification === 'user-recorded' ? 'user-recorded, not independently verified' : 'unattached';
+    const withholdInvalidConversationQuote = evidence.kind === 'conversation' && evidence.bindingStatus === 'invalid';
+    const quote = evidence.quote && withholdInvalidConversationQuote
+      ? '\nQuote withheld because the conversation binding is invalid.'
+      : evidence.quote ? `\n${evidence.quote.replace(/\s+/g, ' ').slice(0, 240)}` : '';
     const metadata = [evidence.commit ? `commit ${evidence.commit}` : '', evidence.command ? `command ${evidence.command}` : '']
       .filter(Boolean).join('; ');
-    const source = `${reference}${metadata ? ` · ${metadata}` : ''}${freshness ? ` · ${freshness}` : ''}${evidence.quote ? `\n${evidence.quote.replace(/\s+/g, ' ').slice(0, 240)}` : ''}`;
+    const source = `${reference}${metadata ? ` · ${metadata}` : ''}${freshness ? ` · ${freshness}` : ''}${quote}`;
     return `Evidence (${verification}; binding=${binding}; relation=${relation}; relationBasis=${evidence.relationBasis ?? 'none'}) · UNTRUSTED:\n${quotedData(source)}`;
   })].join('\n');
 }
