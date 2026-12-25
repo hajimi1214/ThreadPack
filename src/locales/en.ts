@@ -256,6 +256,7 @@ const en = {
   memoryDecisionNote: 'Decision reason', memoryDecisionNoteSigned: 'Decision reason authenticated by this local project key', memoryDecisionNoteUnverified: 'Decision reason is not authenticated on this device',
   memoryMarkReviewPrompt: 'Mark this fact for review? It will remain in project history.', memoryMarkReviewConfirmedPrompt: 'Mark this fact for review? Its current confirmation will be revoked; the fact will remain in project history.', memoryMarkReviewConfirm: 'Confirm review request',
   memoryReconsiderFact: 'Reconsider as a new review item', memoryExpiresAt: 'Valid through local date (optional)',
+  memoryReviewTerminalDuplicate: 'Open the terminal record to review or reconsider it',
   memoryExpiredDateNotice: 'This date has passed. The saved fact will have no expiry unless you choose a future date.',
   memoryExpiringSoon: 'Facts expiring within the next 7 local calendar days', memoryReviewExpiringFact: 'Review or extend: {topic}',
   memoryReconsideredFrom: 'Reconsiders a terminal historical record', memoryReconsiderationExpiryHint: 'The old expiry is not carried forward; choose a new optional date if needed.',

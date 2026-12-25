@@ -197,6 +197,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [revokeDecisionNote, setRevokeDecisionNote] = useState('');
   const [reviewDecisionNote, setReviewDecisionNote] = useState('');
   const [error, setErrorState] = useState('');
+  const [terminalDuplicateFactId, setTerminalDuplicateFactId] = useState('');
   const setError = useCallback((message: string) => {
     if (message) recordSupportEvent('project_memory.operation_error');
     setErrorState(message);
@@ -611,6 +612,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function saveFact(status: 'confirmed' | 'needs-review') {
     if (working) return;
+    setTerminalDuplicateFactId('');
     setWorking('save'); setError('');
     try {
       let finalStatus = status;
@@ -651,6 +653,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       await onChanged();
       notify(finalStatus === 'confirmed' ? t.memorySavedConfirmed : t.memorySavedReview);
     } catch (value) {
+      const message = value instanceof Error ? value.message : '';
+      if (message.includes('rejected or inactive terminal record')) {
+        setTerminalDuplicateFactId(message.match(/explicitly reconsider it \(([^()]+)\)\.$/)?.[1] ?? '');
+      }
       if (value instanceof ProjectMemoryReplacementConfirmationError) {
         setReplacementRecoveryFactId(value.factId);
         setReplacementRecoveryDecisionNote(replacementDecisionNote);
@@ -1004,7 +1010,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
             ? `${partialMessage} ${skippedSessionsNotice()}`
             : partialMessage);
         } catch {
-          setAiExtractionNotice(partialMessage + ' ' + t.memorySaveFailed);
+          setAiExtractionNotice(partialMessage + (skippedSessionCount ? ' ' + skippedSessionsNotice() : '') + ' ' + t.memorySaveFailed);
         }
       } else {
         if (skippedSessionCount) {
@@ -1035,8 +1041,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       || !currentProjectSession.has(evidence.sessionId)));
 
   return <section className="project-memory" aria-labelledby="project-memory-heading">
-    <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
+    <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); setTerminalDuplicateFactId(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    {terminalDuplicateFactId && <button className="text-button" onClick={() => {
+      const factId = terminalDuplicateFactId;
+      setTerminalDuplicateFactId('');
+      reviewSimilarMemoryFact(factId);
+    }}>{t.memoryReviewTerminalDuplicate}</button>}
     {replacementRecoveryFactId && <div className="memory-replacement-recovery">
       <p role="status">{t.memoryReplacementNeedsConfirmation}</p>
       <button className="button secondary small" disabled={!!working || refreshing} onClick={() => void reloadReplacementState(replacementRecoveryFactId)}>{t.memoryReloadReplacement}</button>

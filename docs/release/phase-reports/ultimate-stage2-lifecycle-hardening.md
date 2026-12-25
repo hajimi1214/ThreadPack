@@ -480,3 +480,10 @@ When selected conversations fail local integrity/availability checks, the AI-ext
 
 - The focused Chromium regression passes **1/1** for mixed valid/unreadable sources, verifies the skipped title is shown locally but absent from the provider request, and confirms the no-valid-source path still sends no request. TypeScript checking passes; the notice has all five supported locale entries.
 - This improves local diagnosis only. Real providers/clients and broader source-failure modes remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Navigate from exact duplicate refusal to terminal history — 2026-12-24
+
+When exact normalized claim reuse is rejected because a rejected/inactive terminal record already exists, the UI now offers a direct action to focus that historical record. The user can then choose the existing explicit reconsideration flow; the refusal itself still creates no duplicate, reopens no terminal fact, and confirms nothing.
+
+- The focused Chromium terminal-record flow passes **1/1** through refused duplicate, direct focus of the original record, explicit reconsideration and creation of a separate `needs-review` item. TypeScript check passes.
+- This is a local recovery path; semantic-equivalence detection and external-client acceptance remain outside this exact-text guard. Stage 2 remains **CONDITIONAL PASS**.

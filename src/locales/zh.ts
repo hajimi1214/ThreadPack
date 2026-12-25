@@ -255,6 +255,7 @@ const zh: Record<TranslationKey, string> = {
   memoryDecisionNote: '决策理由', memoryDecisionNoteSigned: '决策理由已由此项目的本地密钥认证', memoryDecisionNoteUnverified: '此设备未认证该决策理由',
   memoryMarkReviewPrompt: '将这条事实标记为需要复核？它仍会保留在项目历史中。', memoryMarkReviewConfirmedPrompt: '将这条事实标记为需要复核？当前确认会被撤销；事实仍保留在项目历史中。', memoryMarkReviewConfirm: '确认标记复核',
   memoryReconsiderFact: '作为新审查项重新考虑', memoryExpiresAt: '有效至本地日期（可选）',
+  memoryReviewTerminalDuplicate: '打开终态记录以审查或重新考虑',
   memoryExpiredDateNotice: '此有效期已过；除非重新选择未来日期，否则保存后的事实将不设到期日。',
   memoryExpiringSoon: '未来7个本地日历日内到期的事实', memoryReviewExpiringFact: '检查或延长：{topic}',
   memoryReconsideredFrom: '重新考虑一条已终结的历史记录', memoryReconsiderationExpiryHint: '原有效期不会沿用；如有需要，请重新选择新的可选截止日期。',

@@ -2716,6 +2716,8 @@ test('rejected claims stay terminal until the user creates a linked review candi
   await duplicateForm.getByRole('button', { name: 'Save for review', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('rejected or inactive terminal record');
   await expect(dialog.locator('.memory-fact')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Open the terminal record to review or reconsider it', exact: true }).click();
+  await expect(original).toBeFocused();
 
   await original.getByRole('button', { name: 'Reconsider as a new review item', exact: true }).click();
   const reconsiderForm = dialog.locator('.memory-form');
