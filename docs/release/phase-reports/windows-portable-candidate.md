@@ -798,3 +798,11 @@ The desktop browser launcher now verifies the Web entry against the portable man
 - Rebuilt directory package: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-3d2d843`. All **18/18** manifest payloads match their recorded lengths and SHA-256 values.
 - Rebuilt ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-3d2d843.zip` — 34,735,242 bytes; SHA-256 `77EFE34E0C79E3FD1C805C10B51D5609C049CA99D569D308A23E6BE4E3FF4637`.
 - On a copied package, launcher check succeeds for the unmodified web entry (exit 0) and rejects a tampered entry (exit 1) without exposing the fixture path. Browser UI launch remains unverified in this environment.
+
+### Current Web/CLI directory Portable — candidate 259b309 — 2026-12-26
+
+Rebuilt from the latest candidate source after the task-continuation filter echo was added. The directory manifest validates **18/18** payloads, and the included pinned Node runtime runs `threadpack.mjs --help` successfully.
+
+- Directory: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-259b309`.
+- ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-259b309.zip` — 34,735,242 bytes; SHA-256 `837384654EE0420C617CD07C81DF93665371E57DA3124D68675926CFC9E7B33A`.
+- The portable launcher includes the manifest-backed Web-entry integrity check. Browser UI, clean-machine behavior, code signing and real external-client acceptance remain unverified.
