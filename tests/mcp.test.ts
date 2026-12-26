@@ -83,7 +83,9 @@ async function runMcpProcess(backupPath: string, inboxPath: string, input: strin
     environment.THREADPACK_TEST_CLIENT_TOKEN = issued.token;
   }
   return new Promise((resolveResult, rejectResult) => {
-    const child = spawn(process.execPath, [...extraNodeArguments, cli, 'mcp', '--backup', backupPath, '--inbox', inboxPath, ...serverArguments], { stdio: ['pipe', 'pipe', 'pipe'], env: environment });
+    const child = spawn(process.env.THREADPACK_MCP_TEST_NODE ?? process.execPath,
+      [...extraNodeArguments, process.env.THREADPACK_MCP_TEST_CLI ?? cli, 'mcp', '--backup', backupPath, '--inbox', inboxPath, ...serverArguments],
+      { stdio: ['pipe', 'pipe', 'pipe'], env: environment });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });

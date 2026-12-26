@@ -822,3 +822,4 @@ The earlier `portable-bundle-259b309` CLI help check was insufficient: `package:
 - Current directory: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-2a40b87`; manifest verifies **18/18** payloads.
 - Current ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-2a40b87.zip` — 34,735,990 bytes; SHA-256 `864ECA655F982BE39F7184EEA79FCB0D36AB844783DDD791282734376F0E180A`.
 - Packaged MCP task-list read with the strict `no-current-bound-source` filter succeeds and echoes the applied filter. This is a synthetic local project, not external-client identity or real WorkBuddy/Codex task acceptance.
+- With the package’s own `node.exe` and `threadpack.mjs` selected as the MCP test subprocess, both task-context regressions pass **2/2**: current bound source selection and stale-source withholding/list filtering. This validates the packaged continuation path against synthetic local backup data only.
