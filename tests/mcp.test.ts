@@ -1530,9 +1530,10 @@ test('MCP task context omits a historical conversation anchor when no current ci
   } }) + '\n';
   const result = await runMcpProcess(backupPath, inboxPath, request);
   assert.equal(result.status, 0, result.stderr);
-  const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: { source: unknown } } };
+  const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: { source: unknown; sourceState: string } } };
   assert.equal(response.error, undefined, result.stderr + result.stdout);
   assert.equal(response.result?.structuredContent?.source, null);
+  assert.equal(response.result?.structuredContent?.sourceState, 'no-current-bound-source');
 });
 
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {
