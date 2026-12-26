@@ -790,3 +790,11 @@ Built by the repository portable packager from the clean candidate worktree. The
 - The included Node `v24.14.1` matched the pinned SHA-256 and successfully ran `threadpack.mjs --help`. The app-mode browser launcher and clean-machine behavior were not smoke-tested; signing and real WorkBuddy/Codex acceptance remain open.
 - Follow-up launcher check: `Launch-ThreadPack-Desktop.ps1 -Check` reports app mode, browser detected and isolated-profile support. This does not launch the browser or verify UI persistence.
 - A copied isolated bundle install validated all manifest payloads, installed the CLI (`threadpack.cmd --help` passed), and uninstall removed the install directory while preserving a pre-existing external data sentinel. The browser UI itself remains unverified because no PATH-visible Chromium executable is available in this environment.
+
+### Integrity-checked Web/CLI directory Portable and ZIP — candidate 3d2d843 — 2026-12-26
+
+The desktop browser launcher now verifies the Web entry against the portable manifest (regular non-reparse file, exact byte length and SHA-256) before browser launch. A focused Windows PowerShell regression passes **1/1**: a matching fixture succeeds and a changed HTML entry is refused with a generic path-free error.
+
+- Rebuilt directory package: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-3d2d843`. All **18/18** manifest payloads match their recorded lengths and SHA-256 values.
+- Rebuilt ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-3d2d843.zip` — 34,735,242 bytes; SHA-256 `77EFE34E0C79E3FD1C805C10B51D5609C049CA99D569D308A23E6BE4E3FF4637`.
+- On a copied package, launcher check succeeds for the unmodified web entry (exit 0) and rejects a tampered entry (exit 1) without exposing the fixture path. Browser UI launch remains unverified in this environment.
