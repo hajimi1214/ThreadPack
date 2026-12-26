@@ -288,9 +288,11 @@ test('Windows CI uses an ACL-protected per-user MCP test root and removes only i
   assert.match(workflow, /SetAccessRuleProtection\(\$true, \$false\)/);
   assert.match(workflow, /THREADPACK_MCP_TEST_ROOT=/);
   assert.match(workflow, /THREADPACK_MCP_PROBE_TEST_ROOT=/);
-  assert.match(workflow, /THREADPACK_ACL_TEMP_ROOT=/);
+  assert.match(workflow, /THREADPACK_ACL_PROFILE_ROOT=/);
   assert.match(workflow, /always\(\).*runner\.os == 'Windows'/);
-  assert.match(workflow, /Refusing to remove a path outside the runner user temp directory/);
+  assert.match(workflow, /Refusing to remove a path outside the runner user ACL fixture prefix/);
+  assert.match(workflow, /GetDirectoryName($resolvedRoot)/);
+  assert.match(workflow, /Join-Path \$profileBase \("threadpack-mcp-acl-/);
   assert.match(mcpTests, /process\.env\.THREADPACK_MCP_TEST_ROOT/);
 });
 

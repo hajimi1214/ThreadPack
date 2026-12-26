@@ -33,9 +33,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { throw 'LOCALAPPDATA is required.' }
-          $tempBase = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Temp')).TrimEnd('\')
-          $root = Join-Path $tempBase ("threadpack-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          if ([string]::IsNullOrWhiteSpace($env:USERPROFILE)) { throw 'USERPROFILE is required.' }
+          $profileBase = [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
+          $root = Join-Path $profileBase ("threadpack-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
           New-Item -ItemType Directory -Path $root -Force | Out-Null
           $root = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $root).Path)
           $acl = Get-Acl -LiteralPath $root
@@ -53,7 +53,7 @@ jobs:
           $acl = Get-Acl -LiteralPath $root
           $unexpected = @($acl.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin $allowed })
           if (-not $acl.AreAccessRulesProtected -or $unexpected.Count -ne 0) { throw 'Protected ACL fixture validation failed.' }
-          "THREADPACK_ACL_TEMP_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "THREADPACK_ACL_PROFILE_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "THREADPACK_MCP_TEST_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "THREADPACK_MCP_PROBE_TEST_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: npm test
@@ -62,11 +62,13 @@ jobs:
         if: ${{ always() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
-          $root = $env:THREADPACK_ACL_TEMP_ROOT
+          $root = $env:THREADPACK_ACL_PROFILE_ROOT
           if ([string]::IsNullOrWhiteSpace($root)) { exit 0 }
-          $tempBase = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Temp')).TrimEnd('\')
+          $profileBase = [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
           $resolvedRoot = [System.IO.Path]::GetFullPath($root).TrimEnd('\')
-          if (-not $resolvedRoot.StartsWith(($tempBase + '\'), [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to remove a path outside the runner user temp directory: $resolvedRoot" }
+          $rootParent = [System.IO.Path]::GetDirectoryName($resolvedRoot).TrimEnd('\')
+          $rootName = [System.IO.Path]::GetFileName($resolvedRoot)
+          if (-not [string]::Equals($rootParent, $profileBase, [System.StringComparison]::OrdinalIgnoreCase) -or -not $rootName.StartsWith('threadpack-mcp-acl-', [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing to remove a path outside the runner user ACL fixture prefix: $resolvedRoot" }
           if (Test-Path -LiteralPath $resolvedRoot) { Remove-Item -LiteralPath $resolvedRoot -Recurse -Force -ErrorAction Stop }
 
   browser:
