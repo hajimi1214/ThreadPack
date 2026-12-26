@@ -772,3 +772,11 @@ Built from clean, pushed source commit `96497dea8e4860ae7efa42361ad17bff26e74296
 - Directory Bundle: `release/candidate-96497de/ThreadPack-Portable-Bundle`. Portable-profile UI/project restart and packaged MCP/task read pass. `SHA256SUMS.txt` verifies **81/81** payloads; no `data` or `INCOMPLETE` marker remains after smoke.
 - Portable Bundle ZIP: 164,895,569 bytes; SHA-256 `D4E2F2E97B6369F873137124CA24DE11A3519D5605667FB2185A732372F6106E`. The archive verifier reports success for **82** entries (81 payloads plus manifest).
 - These unsigned same-host checks do not verify clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL or real WorkBuddy/Codex identity/configuration consumption.
+
+### Current-source Windows Setup and Single-file Portable — candidate 9feeec4 — 2026-12-26
+
+Built from clean, pushed source commit `9feeec4fd65ce491f4ad88be33dd42d6f42a151b`. The successful build used an isolated D: output directory and D: npm, Electron Builder and temporary directories.
+
+- Setup: 125,870,094 bytes; SHA-256 `CB369FDC69AB75A535944770AFEF9E495F70C1B3D9FC0982B68DB5A6B682155E`. Isolated install, packaged UI, project creation/restart, MCP initialize/tools/list/project-context/task-continuation read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,433,747 bytes; SHA-256 `593473ADB96EA324C4EE4F757F20BF7C75BAEA2CAA4A3F9202E2AFBFC3BCDDB1`. Packaged UI and project persistence pass with the expected no-packaged-MCP boundary.
+- These are unsigned same-host checks. Directory Bundle/ZIP, clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL and real WorkBuddy/Codex identity/configuration consumption remain unverified.
