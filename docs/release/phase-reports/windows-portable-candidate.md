@@ -780,3 +780,11 @@ Built from clean, pushed source commit `9feeec4fd65ce491f4ad88be33dd42d6f42a151b
 - Setup: 125,870,094 bytes; SHA-256 `CB369FDC69AB75A535944770AFEF9E495F70C1B3D9FC0982B68DB5A6B682155E`. Isolated install, packaged UI, project creation/restart, MCP initialize/tools/list/project-context/task-continuation read, uninstall and user-data sentinel retention pass.
 - Single-file Portable: 113,433,747 bytes; SHA-256 `593473ADB96EA324C4EE4F757F20BF7C75BAEA2CAA4A3F9202E2AFBFC3BCDDB1`. Packaged UI and project persistence pass with the expected no-packaged-MCP boundary.
 - These are unsigned same-host checks. Directory Bundle/ZIP, clean-machine install, Authenticode signing, historical-version upgrade, hosted Windows ACL and real WorkBuddy/Codex identity/configuration consumption remain unverified.
+
+### Web/CLI directory Portable and ZIP — candidate c360a05 — 2026-12-26
+
+Built by the repository portable packager from the clean candidate worktree. The bundle is separate from the Electron Setup and single-file Portable outputs and includes the pinned Node runtime, web UI, CLI/MCP bridge and Windows launch/configuration scripts.
+
+- Directory package: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-c360a05` — 20 files, 93,524,030 bytes. The package manifest covers 18 payloads; all listed payload byte counts and SHA-256 hashes matched both the directory and ZIP.
+- ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-c360a05.zip` — 34,734,958 bytes; SHA-256 `5DFB7846FD427FACD0BED3A69450FF219B79841915B1B05B7805AEBA914D42F5`. It contains 20 entries: 18 verified payloads plus `PORTABLE-MANIFEST.json` and `SHA256SUMS.txt`.
+- The included Node `v24.14.1` matched the pinned SHA-256 and successfully ran `threadpack.mjs --help`. The app-mode browser launcher and clean-machine behavior were not smoke-tested; signing and real WorkBuddy/Codex acceptance remain open.
