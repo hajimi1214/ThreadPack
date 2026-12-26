@@ -1491,6 +1491,10 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
     quoteFingerprint: evidence.quoteFingerprint,
     evidence: { id: 'task-context-evidence', bindingStatus: 'source_matched', relation: 'unverified', relationBasis: 'none' },
   }, result.stdout);
+  const taskList = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call',
+    params: { name: 'threadpack_project_tasks', arguments: {} } }) + '\n');
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { tasks: { id: string; sourceState: string }[] } } };
+  assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-fact')?.sourceState, 'current-bound-source');
 });
 
 test('MCP task context omits a historical conversation anchor when no current citation exists', async () => {
@@ -1536,6 +1540,10 @@ test('MCP task context omits a historical conversation anchor when no current ci
   assert.equal(response.error, undefined, result.stderr + result.stdout);
   assert.equal(response.result?.structuredContent?.source, null);
   assert.equal(response.result?.structuredContent?.sourceState, 'no-current-bound-source');
+  const taskList = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call',
+    params: { name: 'threadpack_project_tasks', arguments: {} } }) + '\n');
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { tasks: { id: string; sourceState: string }[] } } };
+  assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-stale-fact')?.sourceState, 'no-current-bound-source');
 });
 
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {
