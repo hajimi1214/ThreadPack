@@ -823,3 +823,12 @@ The earlier `portable-bundle-259b309` CLI help check was insufficient: `package:
 - Current ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-2a40b87.zip` — 34,735,990 bytes; SHA-256 `864ECA655F982BE39F7184EEA79FCB0D36AB844783DDD791282734376F0E180A`.
 - Packaged MCP task-list read with the strict `no-current-bound-source` filter succeeds and echoes the applied filter. This is a synthetic local project, not external-client identity or real WorkBuddy/Codex task acceptance.
 - With the package’s own `node.exe` and `threadpack.mjs` selected as the MCP test subprocess, both task-context regressions pass **2/2**: current bound source selection and stale-source withholding/list filtering. This validates the packaged continuation path against synthetic local backup data only.
+
+### Current-source Windows packages — task-result idempotency candidate 8a80239 — 2026-12-26
+
+Built from pushed commit `8a802399ff2e5607893b09a170534147afdc5852`, which binds task-result retries to the original task and claim IDs.
+
+- Setup: 125,870,103 bytes; SHA-256 `426506543ACB47286FF17B9D12AFA9A1E3FD878F04DB34EFEAB0BADDB3428365`. Isolated install, project create/restart, packaged MCP initialize/tools/list/context/task-context read, uninstall and data sentinel retention pass.
+- Single-file Portable: 113,446,636 bytes; SHA-256 `6ED1A00718C1552CCC3FD2EF8426540D03BC85B4CF37F2016A9010CEEF331A68`. UI/project persistence pass with the expected no-MCP boundary.
+- Web/CLI directory ZIP: 34,735,998 bytes; SHA-256 `6D743F14D42BCFFCE46E6065FA739B56346F8CFE20EBEE86530B8D10B517A75D`. Manifest verifies **18/18** payloads, and the packaged CLI contains the task/claim idempotency comparison.
+- Pure task-result retry identity regression passes **1/1**. The full authenticated Windows lease/result fixture remains unverified locally because the registry ancestor ACL guard rejects the D:-based test root; production ACL policy was not altered. All package smokes are unsigned same-host checks; clean-machine and real external-client acceptance remain open.
