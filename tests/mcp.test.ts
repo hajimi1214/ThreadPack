@@ -15,12 +15,23 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { taskClaimMatchesConfiguredClient } from '../cli/mcp-server';
+import { taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
 let folder: string;
 let cli: string;
+
+test('MCP update idempotency binds task results to their original claim', () => {
+  const proposal = { id: 'proposal-1', projectId: 'project-1', client: 'codex', idempotencyKey: 'result-1',
+    category: 'task', taskState: 'done', taskId: 'task-1', claimId: 'claim-1', topic: 'Recovery',
+    statement: 'Restore completed.', sessionId: 'session-1', sessionVersion: 1, messageId: 'message-1',
+    evidenceReference: 'message-1', evidenceQuote: 'completed' };
+  const existing = { type: 'threadpack_update' as const, version: 1 as const, fingerprint: 'fixture', proposal };
+  assert.equal(updateMatchesRetry(existing, proposal), true);
+  assert.equal(updateMatchesRetry(existing, { ...proposal, taskId: 'task-2' }), false);
+  assert.equal(updateMatchesRetry(existing, { ...proposal, claimId: 'claim-2' }), false);
+});
 
 test('task claim ownership label compares configured client IDs without authenticating identity', () => {
   assert.equal(taskClaimMatchesConfiguredClient('codex-local', 'codex-local'), true);
@@ -1648,6 +1659,14 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(submitted.status, 0);
   assert.equal(proposal?.proposal?.taskId, 'task-1');
   assert.equal(proposal?.proposal?.claimId, claimId);
+  const changedClaimRetry = request('threadpack_project_submit_update', {
+    idempotencyKey: 'task-result-1', sessionId: 'session-task', sessionVersion: 1,
+    messageId: 'task-result', evidenceQuote: 'restore verification command completed', category: 'task',
+    taskId: 'task-1', claimId: 'different-claim', taskState: 'done', topic: 'Backup recovery',
+    statement: 'The backup restore completed successfully.',
+  });
+  const rejectedChangedClaim = await runMcpProcess(backupPath, inboxPath, changedClaimRetry, [...clientPermissions(owner), '--allow-candidate-updates']);
+  assert.equal((JSON.parse(rejectedChangedClaim.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
 
   const release = await runMcpProcess(backupPath, inboxPath, clientRequest('release', `${owner}-release-task`, claimId), clientPermissions(owner));
   assert.equal(release.status, 0);
