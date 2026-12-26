@@ -556,3 +556,7 @@ Candidate update cards carrying a task claim now expose the same `Open task memo
 
 The task-memory focus handoff now waits until the selected project memory read completes and the exact task fact ID exists before scrolling/focusing. This prevents a click immediately after opening/reloading project memory from being lost before asynchronous facts arrive. TypeScript passes; browser confirmation remains unverified because the coordination trust fixture times out on a disabled identity-creation control before reaching the task action.
 Every open request now carries a monotonically increasing request number, so choosing `Open task memory` again for the same task re-runs focus rather than being swallowed by identical React state. Switching projects clears the pending request. TypeScript passes; the focused browser path remains **NOT VERIFIED** at the unrelated trust-identity fixture boundary.
+
+### Filter task continuation by current source availability — 2026-12-26
+
+The MCP task list now labels each task with whether it has a conversation anchor bound to the current saved revision and accepts a strict `sourceState` filter (`current-bound-source` or `no-current-bound-source`). The response echoes that filter in `filtersApplied`, allowing a client to confirm the applied selection before requesting a detailed read-only continuation packet. Source-bound and stale-source MCP regressions pass **2/2**; TypeScript passes. External-client consumption, identity and real task execution remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.

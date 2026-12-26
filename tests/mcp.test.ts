@@ -1493,8 +1493,9 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   }, result.stdout);
   const taskList = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call',
     params: { name: 'threadpack_project_tasks', arguments: { sourceState: 'current-bound-source' } } }) + '\n');
-  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { tasks: { id: string; sourceState: string }[] } } };
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { filtersApplied: { sourceState?: string }; tasks: { id: string; sourceState: string }[] } } };
   assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-fact')?.sourceState, 'current-bound-source');
+  assert.equal(taskListResult.result?.structuredContent?.filtersApplied.sourceState, 'current-bound-source');
 });
 
 test('MCP task context omits a historical conversation anchor when no current citation exists', async () => {
@@ -1542,8 +1543,9 @@ test('MCP task context omits a historical conversation anchor when no current ci
   assert.equal(response.result?.structuredContent?.sourceState, 'no-current-bound-source');
   const taskList = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call',
     params: { name: 'threadpack_project_tasks', arguments: { sourceState: 'no-current-bound-source' } } }) + '\n');
-  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { tasks: { id: string; sourceState: string }[] } } };
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { filtersApplied: { sourceState?: string }; tasks: { id: string; sourceState: string }[] } } };
   assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-stale-fact')?.sourceState, 'no-current-bound-source');
+  assert.equal(taskListResult.result?.structuredContent?.filtersApplied.sourceState, 'no-current-bound-source');
 });
 
 test('MCP task leases prevent duplicate owners and bind result proposals to an active claim', async () => {
