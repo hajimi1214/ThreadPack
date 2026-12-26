@@ -814,3 +814,11 @@ Built from pushed source commit `259b30906d67a230ba013143aaa62260e4c7be8c`, whic
 - Setup: 125,870,102 bytes; SHA-256 `96C78F15EB3892F28AAEED1A5BAE571296D41E68FC87680962024A6EA5407F5B`. Isolated install, packaged UI, project create/restart restore, packaged MCP initialize/tools/list/project-context/task-context read, uninstall and user-data sentinel retention pass.
 - Single-file Portable: 113,426,155 bytes; SHA-256 `DB3C5F260AFBCBBB27B6B192852D243E802D50448097843DB567300D203DE39C`. Packaged UI and project persistence pass with the expected no-packaged-MCP boundary.
 - Both artifacts are unsigned same-host candidates. Clean-machine installation, signing, version-to-version upgrade and real WorkBuddy/Codex identity/configuration/task execution remain unverified.
+
+### Web/CLI portable packaging pipeline correction — candidate 2a40b87 — 2026-12-26
+
+The earlier `portable-bundle-259b309` CLI help check was insufficient: `package:portable` copied a pre-existing `dist-cli` without rebuilding it, and an actual MCP task-list call showed the bundle did not accept the new `sourceState` filter. `package:portable` now runs the Web and CLI builds before staging files. The new build was made from pushed candidate `2a40b87734f07b7479d38820b262eaeaf3d314d0` and the packaged MCP task-list call returns `filtersApplied.sourceState: no-current-bound-source` successfully. The earlier 259b309 directory package is superseded for current CLI feature acceptance.
+
+- Current directory: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-2a40b87`; manifest verifies **18/18** payloads.
+- Current ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-2a40b87.zip` — 34,735,990 bytes; SHA-256 `864ECA655F982BE39F7184EEA79FCB0D36AB844783DDD791282734376F0E180A`.
+- Packaged MCP task-list read with the strict `no-current-bound-source` filter succeeds and echoes the applied filter. This is a synthetic local project, not external-client identity or real WorkBuddy/Codex task acceptance.
