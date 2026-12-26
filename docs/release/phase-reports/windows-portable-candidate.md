@@ -806,3 +806,11 @@ Rebuilt from the latest candidate source after the task-continuation filter echo
 - Directory: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-259b309`.
 - ZIP: `D:/ThreadPack-Windows-Candidate-20261222/portable-bundle-259b309.zip` — 34,735,242 bytes; SHA-256 `837384654EE0420C617CD07C81DF93665371E57DA3124D68675926CFC9E7B33A`.
 - The portable launcher includes the manifest-backed Web-entry integrity check. Browser UI, clean-machine behavior, code signing and real external-client acceptance remain unverified.
+
+### Current-source Windows Setup and single-file Portable — candidate 259b309 — 2026-12-26
+
+Built from pushed source commit `259b30906d67a230ba013143aaa62260e4c7be8c`, which includes task continuation source-state filtering. Build caches, builder temporary files and isolated smoke roots were directed to D:.
+
+- Setup: 125,870,102 bytes; SHA-256 `96C78F15EB3892F28AAEED1A5BAE571296D41E68FC87680962024A6EA5407F5B`. Isolated install, packaged UI, project create/restart restore, packaged MCP initialize/tools/list/project-context/task-context read, uninstall and user-data sentinel retention pass.
+- Single-file Portable: 113,426,155 bytes; SHA-256 `DB3C5F260AFBCBBB27B6B192852D243E802D50448097843DB567300D203DE39C`. Packaged UI and project persistence pass with the expected no-packaged-MCP boundary.
+- Both artifacts are unsigned same-host candidates. Clean-machine installation, signing, version-to-version upgrade and real WorkBuddy/Codex identity/configuration/task execution remain unverified.
