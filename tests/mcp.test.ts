@@ -1236,7 +1236,9 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(await readFile(inboxPath, 'utf8'), '{"type":"threadpack_update"');
   const result = await runMcpProcess(backupPath, inboxPath, input, updatePermissions);
   assert.equal(result.status, 0, result.stderr);
-  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } };
+  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { proposalId: string; status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } };
+  const firstProposalId = response.result?.structuredContent?.proposalId;
+  assert.ok(firstProposalId);
   assert.equal(response.result?.structuredContent?.status, 'pending');
   assert.equal(response.result?.structuredContent?.reviewStatus, 'pending');
   assert.equal(response.result?.structuredContent?.reviewStatusRefreshRequired, false);
@@ -1258,7 +1260,8 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(await readFile(inboxPath, 'utf8'), inbox);
   const retry = await runMcpProcess(backupPath, inboxPath, input, updatePermissions);
   assert.equal(retry.status, 0, retry.stderr);
-  const retryStructured = (JSON.parse(retry.stdout.trim()) as { result?: { structuredContent?: { status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } }).result?.structuredContent;
+  const retryStructured = (JSON.parse(retry.stdout.trim()) as { result?: { structuredContent?: { proposalId: string; status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } }).result?.structuredContent;
+  assert.equal(retryStructured?.proposalId, firstProposalId);
   assert.equal(retryStructured?.status, 'already-submitted');
   assert.equal(retryStructured?.reviewStatus, 'not-rechecked');
   assert.equal(retryStructured?.reviewStatusRefreshRequired, true);
