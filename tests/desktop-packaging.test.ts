@@ -58,6 +58,8 @@ function sha256(bytes: Uint8Array) {
 }
 
 test('Web/CLI portable packaging pins the Windows x64 Node runtime before executing it', async () => {
+  const packageMetadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+  assert.match(packageMetadata.scripts['package:portable'] ?? '', /npm run build:web && npm run build:cli && node scripts\/package-portable\.mjs/);
   const script = await readFile(webCliPortableScriptPath, 'utf8');
   assert.match(script, /const pinnedNodeVersion = 'v24.14.1'/);
   assert.match(script, /const pinnedNodeSha256 = '58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f'/);
