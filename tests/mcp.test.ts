@@ -1478,9 +1478,11 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   assert.equal(result.status, 0, result.stderr);
   const response = JSON.parse(result.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: {
     source: { sessionVersion: number; messageId: string; anchor: string; evidence: { bindingStatus: string } } | null;
+    sourceState: string;
   } } };
   assert.equal(response.error, undefined, result.stderr + result.stdout);
   const packet = response.result?.structuredContent;
+  assert.equal(packet?.sourceState, 'current-bound-source');
   assert.deepEqual(packet?.source, {
     sessionId: 'task-context-session', sessionTitle: 'Task context session', sessionVersion: 2, sessionCurrentVersion: 2,
     messageId: 'task-latest-source', role: 'user', anchor: 'Continue the backup recovery from its current checkpoint.', anchorTruncated: false,
