@@ -564,3 +564,7 @@ The MCP task list now labels each task with whether it has a conversation anchor
 ### Bind task-result retries to their task claim — 2026-12-26
 
 MCP result idempotency now treats `taskId` and `claimId` as part of the original submission identity. Reusing a result idempotency key for a different task or claim is rejected rather than reported as already submitted. A focused pure retry-identity regression passes **1/1**, and TypeScript passes. The full authenticated Windows task-lease fixture remains **NOT VERIFIED** locally because the D:-root ancestor ACL is rejected by the existing registry security guard; no ACL policy was weakened. Stage 6 remains **IN PROGRESS**.
+
+### Distinguish new pending submissions from idempotent replays — 2026-12-26
+
+Candidate-update receipts now say the first successful append is pending review and explicitly report `automaticConfirmation: false`. An idempotent replay reports `reviewStatus: not-rechecked` plus `reviewStatusRefreshRequired: true`, because the client must read the ThreadPack review queue rather than assume the original pending state still applies. Pure receipt and task/claim identity regressions pass **2/2**; TypeScript passes. The authenticated end-to-end submission fixture remains **NOT VERIFIED** locally at the registry ACL ancestor boundary.

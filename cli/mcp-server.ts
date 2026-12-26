@@ -970,6 +970,11 @@ function taskClaimMatchesRetry(existing: InboxEnvelope, event: Record<string, un
     .every(key => existing.event![key] === event[key]);
 }
 
+export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' | 'not-rechecked'; reviewStatusRefreshRequired: boolean; automaticConfirmation: false } {
+  const isNewCandidate = status === 'pending';
+  return { reviewStatus: isNewCandidate ? 'pending' : 'not-rechecked', reviewStatusRefreshRequired: !isNewCandidate, automaticConfirmation: false };
+}
+
 function response(id: unknown, result: unknown): string {
   return JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n';
 }
@@ -1392,7 +1397,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           }
           const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath, args, policy.clientId);
           process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent submission was already appended. Check the ThreadPack project review queue for its current state.' }],
-            structuredContent: { ...result, localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
+            structuredContent: { ...result, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
+              localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
               localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
           return;
         }

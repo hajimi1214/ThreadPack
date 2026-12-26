@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { projectUpdateReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -31,6 +31,15 @@ test('MCP update idempotency binds task results to their original claim', () => 
   assert.equal(updateMatchesRetry(existing, proposal), true);
   assert.equal(updateMatchesRetry(existing, { ...proposal, taskId: 'task-2' }), false);
   assert.equal(updateMatchesRetry(existing, { ...proposal, claimId: 'claim-2' }), false);
+});
+
+test('MCP update receipt distinguishes new review from replay without confirmation', () => {
+  assert.deepEqual(projectUpdateReceipt('pending'), {
+    reviewStatus: 'pending', reviewStatusRefreshRequired: false, automaticConfirmation: false,
+  });
+  assert.deepEqual(projectUpdateReceipt('already-submitted'), {
+    reviewStatus: 'not-rechecked', reviewStatusRefreshRequired: true, automaticConfirmation: false,
+  });
 });
 
 test('task claim ownership label compares configured client IDs without authenticating identity', () => {
@@ -1227,8 +1236,11 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(await readFile(inboxPath, 'utf8'), '{"type":"threadpack_update"');
   const result = await runMcpProcess(backupPath, inboxPath, input, updatePermissions);
   assert.equal(result.status, 0, result.stderr);
-  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status: string } } };
+  const response = JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } };
   assert.equal(response.result?.structuredContent?.status, 'pending');
+  assert.equal(response.result?.structuredContent?.reviewStatus, 'pending');
+  assert.equal(response.result?.structuredContent?.reviewStatusRefreshRequired, false);
+  assert.equal(response.result?.structuredContent?.automaticConfirmation, false);
   const inbox = await readFile(inboxPath, 'utf8');
   assert.match(inbox, /threadpack_update/);
   assert.match(inbox, /Keep the runtime local/);
@@ -1246,6 +1258,11 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(await readFile(inboxPath, 'utf8'), inbox);
   const retry = await runMcpProcess(backupPath, inboxPath, input, updatePermissions);
   assert.equal(retry.status, 0, retry.stderr);
+  const retryStructured = (JSON.parse(retry.stdout.trim()) as { result?: { structuredContent?: { status: string; reviewStatus: string; reviewStatusRefreshRequired: boolean; automaticConfirmation: boolean } } }).result?.structuredContent;
+  assert.equal(retryStructured?.status, 'already-submitted');
+  assert.equal(retryStructured?.reviewStatus, 'not-rechecked');
+  assert.equal(retryStructured?.reviewStatusRefreshRequired, true);
+  assert.equal(retryStructured?.automaticConfirmation, false);
   const retriedInbox = await readFile(inboxPath, 'utf8');
   assert.equal(retriedInbox.trim().split('\n').length, 1);
   assert.equal(JSON.parse(retriedInbox.trim()).proposal.id, firstId);
