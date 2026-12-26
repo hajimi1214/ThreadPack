@@ -166,6 +166,42 @@ test('portable desktop launcher uses PowerShell ACL cmdlets and verifies profile
   assert.match(launcher, /if \(\(\(\[int\]\$verifiedRights\[\$sidValue\]\) -band \$fullControl\) -ne \$fullControl\)/);
 });
 
+test('portable desktop launcher verifies the packaged web entry before browser launch', async () => {
+  const launcher = await readFile(desktopLauncherPath, 'utf8');
+  assert.match(launcher, /Get-ThreadPackFileHash -Path \$htmlPath/);
+  assert.match(launcher, /\$manifest\.files\.PSObject\.Properties\[\$webEntry\]/);
+  assert.match(launcher, /\$webEntryRecord\.Value\.bytes -ne \$htmlInfo\.Length/);
+  assert.match(launcher, /portable Web entry failed its package integrity check/);
+});
+
+test('portable desktop launcher rejects a tampered Web entry before browser launch', async context => {
+  if (process.platform !== 'win32') {
+    context.skip('The packaged browser launcher check requires Windows PowerShell.');
+    return;
+  }
+  await mkdir(portableBundleTestRoot, { recursive: true });
+  const fixture = await mkdtemp(join(portableBundleTestRoot, 'threadpack-portable-bundle-launcher-'));
+  portableBundleFixtures.push(fixture);
+  const webEntry = 'ThreadPack-1.7.1.html';
+  const html = Buffer.from('<!doctype html><title>ThreadPack</title>', 'utf8');
+  const launcherPath = join(fixture, 'Launch-ThreadPack-Desktop.ps1');
+  const htmlPath = join(fixture, webEntry);
+  await writeFile(htmlPath, html);
+  await writeFile(join(fixture, 'PORTABLE-MANIFEST.json'), JSON.stringify({
+    format: 'threadpack_windows_portable', webEntry, files: { [webEntry]: { bytes: html.byteLength, sha256: sha256(html) } },
+  }));
+  await writeFile(launcherPath, await readFile(desktopLauncherPath));
+  const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const runCheck = () => spawnSync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+    '-File', launcherPath, '-Check'], { encoding: 'utf8', timeout: 15_000, windowsHide: true });
+  const valid = runCheck();
+  assert.equal(valid.status, 0, valid.stdout + '\n' + valid.stderr);
+  await writeFile(htmlPath, Buffer.concat([html, Buffer.from('<!-- changed -->', 'utf8')]));
+  const tampered = runCheck();
+  assert.notEqual(tampered.status, 0, tampered.stdout + '\n' + tampered.stderr);
+  assert.doesNotMatch(tampered.stdout + tampered.stderr, new RegExp(fixture.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+});
+
 test('Windows installer is per-user and configured to retain local data on uninstall', async () => {
   const config = JSON.parse(await readFile(configPath, 'utf8')) as {
     nsis?: {

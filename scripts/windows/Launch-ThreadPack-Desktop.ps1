@@ -8,6 +8,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Get-ThreadPackFileHash {
+  param([Parameter(Mandatory = $true)][string]$Path)
+  $sha256 = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [System.IO.File]::OpenRead($Path)
+    try { return ([System.BitConverter]::ToString($sha256.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose() }
+  }
+  finally { $sha256.Dispose() }
+}
+
 function Assert-NoReparseAncestors {
   param([Parameter(Mandatory = $true)][string]$Path)
   $current = [System.IO.Path]::GetFullPath($Path)
@@ -115,6 +126,15 @@ try {
   }
   $htmlPath = Join-Path $packageRoot $webEntry
   if (-not (Test-Path -LiteralPath $htmlPath -PathType Leaf)) { throw 'The portable Web entry is missing.' }
+  $htmlInfo = Get-Item -LiteralPath $htmlPath -Force
+  $webEntryRecord = $manifest.files.PSObject.Properties[$webEntry]
+  if (($htmlInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or -not $webEntryRecord -or $webEntryRecord.Value.bytes -ne $htmlInfo.Length -or $webEntryRecord.Value.sha256 -notmatch '^[a-fA-F0-9]{64}$') {
+    throw 'The portable Web entry failed its package integrity check.'
+  }
+  $actualWebEntryHash = Get-ThreadPackFileHash -Path $htmlPath
+  if ($actualWebEntryHash -ne $webEntryRecord.Value.sha256.ToLowerInvariant()) {
+    throw 'The portable Web entry failed its package integrity check.'
+  }
   $appUrl = [Uri]::new([System.IO.Path]::GetFullPath($htmlPath)).AbsoluteUri
   $profilePath = $DataDirectory
   $markerPath = Join-Path $packageRoot '.threadpack-install.json'
