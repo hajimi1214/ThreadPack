@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.7.2-rc.1 — unpublished candidate
 
-Candidate changes since published v1.7.1; no new version has been published.
+Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; no new public release has been published.
 
 - Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.
 - Add MCP stdout backpressure waits and a shutdown flush fence, with local stream tests for drain, close, errors and stalls; packaged/real-client output behavior remains unverified.
