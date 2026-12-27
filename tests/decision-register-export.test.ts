@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildDecisionRegisterExport } from '../src/projects/decision-register-export';
+import type { ProjectMemoryFact } from '../src/projects/memory-types';
+
+function fact(overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
+  return {
+    key: 'project\0decision', id: 'decision', projectId: 'project', normalizedTopic: 'release',
+    category: 'decision', topic: 'Release policy', statement: 'Keep signed manifests.', origin: 'user',
+    status: 'superseded', statusHistory: [
+      { status: 'needs-review', changedAt: 10 }, { status: 'confirmed', changedAt: 20 }, { status: 'superseded', changedAt: 30 },
+    ], confirmationTrust: 'authenticated', lifecycleTrust: 'authenticated',
+    evidence: [{ id: 'evidence', kind: 'repository', reference: 'src/private-release.ts', quote: 'PRIVATE QUOTE',
+      verification: 'user-recorded', bindingStatus: 'unverified', relation: 'supports', relationBasis: 'user_attestation',
+      sessionId: 'PRIVATE SESSION', recordedAt: 20 }],
+    conflictsWith: [], supersededBy: 'new-decision', createdAt: 10, updatedAt: 30,
+    ...overrides,
+  };
+}
+
+test('decision register export includes only the selected project decisions without source content', () => {
+  const facts = [fact(), fact({ id: 'task', category: 'task' }), fact({ id: 'other', projectId: 'other' })];
+  const before = JSON.stringify(facts);
+  const contents = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts, exportedAt: 99 });
+  const exported = JSON.parse(contents);
+
+  assert.equal(exported.format, 'threadpack-decision-register');
+  assert.equal(exported.version, 1);
+  assert.equal(exported.exportedAt, 99);
+  assert.deepEqual(exported.scope, { view: 'all', filtered: false });
+  assert.equal(exported.decisions.length, 1);
+  assert.equal(exported.decisions[0].lifecycle, 'history');
+  assert.equal(exported.decisions[0].status, 'superseded');
+  assert.deepEqual(exported.decisions[0].statusHistory, [
+    { status: 'needs-review', changedAt: 10 }, { status: 'confirmed', changedAt: 20 }, { status: 'superseded', changedAt: 30 },
+  ]);
+  assert.equal(exported.decisions[0].lifecycleTrust, 'authenticated');
+  assert.doesNotMatch(contents, /PRIVATE QUOTE|PRIVATE SESSION|src\/private-release\.ts/);
+  assert.match(exported.trustBoundary, /not independently verified/);
+  assert.equal(JSON.stringify(facts), before);
+});
+
+test('decision register export preserves lineage, ordering and optional expiry without reopening history', () => {
+  const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, exportedAt: 99, facts: [
+    fact({ id: 'prior', supersededBy: 'replacement' }),
+    fact({ id: 'replacement', status: 'needs-review', supersedes: 'prior', reconsiders: 'prior', updatedAt: 40, expiresAt: 12345 }),
+    fact({ id: 'unlinked', status: 'needs-review', supersededBy: undefined, updatedAt: 50 }),
+  ] }));
+  assert.deepEqual(exported.decisions.map((decision: { id: string }) => decision.id), ['unlinked', 'replacement', 'prior']);
+  const [unlinked, replacement, prior] = exported.decisions;
+  assert.equal(prior.supersededBy, 'replacement');
+  assert.equal(prior.lifecycle, 'history');
+  assert.equal(replacement.reconsiders, 'prior');
+  assert.equal(replacement.supersedes, 'prior');
+  assert.equal(replacement.lifecycle, 'current');
+  assert.equal(replacement.status, 'needs-review');
+  assert.equal(replacement.expiresAt, 12345);
+  assert.equal('reconsiders' in unlinked, false);
+  assert.equal('expiresAt' in unlinked, false);
+});
+
+test('decision register uses current projection expiry and does not promote legacy AI confirmations', () => {
+  const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, exportedAt: 100, facts: [
+    fact({ id: 'due', status: 'confirmed', expiresAt: 100 }),
+    fact({ id: 'ai', origin: 'ai', status: 'confirmed', confirmationTrust: 'legacy-unverified' }),
+  ] }));
+  const due = exported.decisions.find((decision: { id: string }) => decision.id === 'due');
+  const ai = exported.decisions.find((decision: { id: string }) => decision.id === 'ai');
+  assert.equal(due.status, 'expired');
+  assert.equal(due.lifecycle, 'history');
+  assert.equal(ai.status, 'needs-review');
+  assert.equal(ai.storedStatus, 'confirmed');
+  assert.deepEqual(ai.projectionWarnings, ['ai-origin-claimed-confirmed']);
+});
+
+test('decision register with no decisions exports an explicit empty register', () => {
+  const exported = JSON.parse(buildDecisionRegisterExport({
+    project: { id: 'project', name: 'Demo' }, facts: [fact({ category: 'task' })], exportedAt: 99,
+  }));
+  assert.deepEqual(exported.decisions, []);
+  assert.deepEqual(exported.project, { id: 'project', name: 'Demo' });
+});

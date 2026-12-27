@@ -4,6 +4,7 @@ import { lstat, open, readFile, realpath, stat, unlink } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
+import { frameMcpInput } from './mcp-input-framer';
 import { generateProjectContext } from '../src/projects/memory-context';
 import type { GeneratedProjectContext, MemoryEvidence, MemoryProjectionFilters, MemorySessionState, ProjectMemoryFact, ProjectMemoryProjectionIndex, ProjectMemorySimilarityDecision, ProjectMemorySimilarityVerdict, ProjectTaskClaimEvent, ProjectTrustState } from '../src/projects/memory-types';
 import { assessEvidenceBinding, bindNewConversationEvidence, prepareEvidenceRevision, validateEvidenceRelation } from '../src/projects/evidence-binding';
@@ -1239,15 +1240,17 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     candidateUpdates: policy.allowCandidateUpdates, taskCoordination: policy.allowTaskCoordination,
   });
 
-  let pending = '';
-  process.stdin.setEncoding('utf8');
   const handle = async (line: string): Promise<void> => {
-    if (line.length > 1_048_576) { process.stdout.write(failure(null, -32600, 'Request is too large.')); return; }
     let request: JsonRpcRequest;
     try { request = JSON.parse(line) as JsonRpcRequest; }
     catch { process.stdout.write(failure(null, -32700, 'Invalid JSON.')); return; }
-    if (request.jsonrpc !== '2.0' || typeof request.method !== 'string') {
-      process.stdout.write(failure(request.id ?? null, -32600, 'Invalid JSON-RPC request.')); return;
+    if (!isRecord(request)) { process.stdout.write(failure(null, -32600, 'Invalid JSON-RPC request.')); return; }
+    const requestId = typeof request.id === 'string' || typeof request.id === 'number' && Number.isFinite(request.id)
+      ? request.id : null;
+    if (request.jsonrpc !== '2.0' || typeof request.method !== 'string'
+      || request.id !== undefined && request.id !== requestId
+      || request.params !== undefined && !isRecord(request.params) && !Array.isArray(request.params)) {
+      process.stdout.write(failure(requestId, -32600, 'Invalid JSON-RPC request.')); return;
     }
     if (request.method === 'notifications/initialized') {
       await connectionLogger?.record({ event: 'client_initialized', timestamp: new Date().toISOString() });
@@ -1458,17 +1461,14 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     }
   };
   try {
-    for await (const chunk of process.stdin) {
-      pending += chunk;
-      let newline = pending.indexOf('\n');
-      while (newline >= 0) {
-        const line = pending.slice(0, newline).trim();
-        pending = pending.slice(newline + 1);
+    for await (const frame of frameMcpInput(process.stdin)) {
+      if (frame.type === 'oversized') {
+        process.stdout.write(failure(null, -32600, 'Request is too large.'));
+      } else {
+        const line = frame.line.trim();
         if (line) await handle(line);
-        newline = pending.indexOf('\n');
       }
     }
-    if (pending.trim()) await handle(pending.trim());
   } finally {
     await connectionLogger?.record({ event: 'server_stopped', timestamp: new Date().toISOString() });
     await connectionLogger?.close();

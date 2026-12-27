@@ -39,6 +39,21 @@
     <ol><li><strong>Codex / Claude Code：</strong>打开 <code>.jsonl</code> 会话日志，保留原始文件。</li><li><strong>ChatGPT：</strong>可以直接导入下载的 ZIP，也可以导入其中常见的 <code>conversations.json</code>。</li><li><strong>Claude：</strong>打开包含 <code>chat_messages</code> 的 JSON 导出。多会话文件可在导入后切换。</li><li><strong>文本和 Markdown：</strong>导入 <code>.txt</code>、<code>.md</code>，或使用“粘贴文本”。通用 JSON/JSONL 支持 <code>role</code> 和 <code>content</code> 消息字段。</li></ol>
     <p>文件上限为 100 MiB。导入后选择清理预设，检查原文和清理结果。可搜索、筛选、固定消息，或在“代码片段”里搜索代码、筛选语言、把所有匹配代码打包为 ZIP，也可复制或单独下载完整代码。需要交接时，补充笔记后导出交接包。</p>
     <p class="note">关闭或刷新前请下载需要的内容。脱敏可能漏检，分享前检查导出文件。标准化导出不能直接恢复原生代理会话。</p>
+    <h2 id="mcp-zh">让 Codex / WorkBuddy 读取项目状态</h2>
+    <p>这与导入一份对话文件不同：MCP 客户端读取的是你明确共享的本地项目文件。</p>
+    <h3>Windows 安装版（Setup，优先使用）</h3>
+    <p>已取得候选 Setup 并完成安装的用户，可以使用安装版自带的运行时和 MCP 服务，无需单独安装 Node.js 或 ThreadPack CLI。此处不提供未发布安装器的下载链接。</p>
+    <ol>
+      <li>从已安装的 ThreadPack 桌面应用打开“项目”，创建或打开项目，选择“连接实时本地状态文件”，并指定一个由你控制位置的新空 <code>.jsonl</code> 文件。它包含未脱敏历史，请按敏感文件保管。</li>
+      <li>展开“MCP 客户端配置引导”，在“MCP 启动方式”中选择“已安装的 ThreadPack 桌面应用”（即使初始显示 CLI，也请切换）。保留自动填入的“已安装桌面程序路径”，并在“共享备份完整路径”中手动填写上一步同一文件的完整路径。</li>
+      <li>在“客户端格式”中选择 <code>Codex · config.toml</code> 或 <code>WorkBuddy · mcp.json</code>。首次使用先保持默认只读，不开启“认证此本地 MCP 客户端”“允许提交候选更新”或“允许任务协调”。</li>
+      <li>点击“测试打包 MCP（只读）”。成功提示会显示本地快照版本；失败时先核对共享文件路径与所选项目，不要将失败理解为必须另装 Node.js。</li>
+      <li>使用“复制片段”或“下载配置文件”，按客户端当前版本的要求，将 ThreadPack 条目合入其 MCP 配置，不要覆盖已有的其他配置。完整保留生成的 <code>command</code>、<code>args</code> 和 <code>env</code>，保存后重启客户端。向导不会替你修改客户端设置。</li>
+    </ol>
+    <p>若看不到“已安装的 ThreadPack 桌面应用”，请先确认正在运行 Setup 安装后的应用。浏览器版和单文件 Portable 不提供这条桌面 MCP 启动方式。</p>
+    <h3>已安装 CLI / 高级用户路线（可选）</h3>
+    <p>仅当你已安装 ThreadPack CLI 或自行准备运行环境时，才选择 <code>CLI · threadpack mcp</code>。确认运行 MCP 客户端的环境能执行同一 CLI 命令，再填写备份完整路径、生成配置。对于未启用认证或写权限的只读配置，可在终端运行 <code>threadpack mcp --check --backup &quot;&lt;共享文件完整路径&gt;&quot; --project-id &quot;&lt;项目 ID&gt;&quot;</code>，将占位内容换成向导使用的实际值；使用自定义 CLI 命令时也需相应替换命令。安装版用户不必为了做本地检查而改走这条路线。</p>
+    <p class="note">“测试打包 MCP（只读）”只验证本机安装包能否读取所选项目；<code>--check</code> 只检查本地备份和服务配置。两者都不能证明 Codex、WorkBuddy 或其账号已连接，真实客户端接续仍待完整验收。WorkBuddy 内置文件/工作区工具不受 ThreadPack MCP 权限约束；连接前请限制其访问范围并关闭宽泛或整盘访问。</p>
     <a class="button" href="./">打开 ThreadPack</a>
   </section>
   <footer>ThreadPack is an independent MIT-licensed project. <a href="https://github.com/hajimi1214/ThreadPack">Source and CLI instructions</a>.</footer>

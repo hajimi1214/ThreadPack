@@ -495,3 +495,9 @@ Manual project-context generation retains the citation reference, freshness and 
 - Focused Context Node regressions pass **2/2** for invalid/current, missing/future and historical evidence; the regression asserts that the invalid quote is absent and the invalid reason remains. TypeScript check passes.
 - This is export-time withholding, not repair of the stored citation or proof about external consumers. Broader suites and external client consumption remain unverified; Stage 2 remains **CONDITIONAL PASS**.
 - The structured Context Pack projection applies the same withholding; canonical exporter validation accepts only that specific omission for invalid conversation bindings. The regression also checks the packaged JSON contains no invalid quote.
+### Decision register export for human handoff — 2026-12-27
+
+Project memory now exposes a JSON decision-register download containing current, historical and pending-review decisions, lifecycle/status history, trust states and lineage links without copying evidence quotes, source paths or session identifiers. The export is explicitly unredacted decision text, not a restorable backup, independent verification or authorization. It derives from the current projection, so expired facts and legacy AI confirmations retain their safe projected status.
+
+- The focused Node regression passes **4/4**, covering project isolation, lineage, expiry, legacy AI confirmation withholding and empty registers.
+- The browser smoke downloaded an empty register from a newly created project and verified the explicit threadpack-decision-register JSON envelope. This is a local export usability check; broader browser suites and external client consumption remain unverified. Stage 2 remains **CONDITIONAL PASS**.

@@ -568,3 +568,9 @@ MCP result idempotency now treats `taskId` and `claimId` as part of the original
 ### Distinguish new pending submissions from idempotent replays — 2026-12-26
 
 Candidate-update receipts now say the first successful append is pending review and explicitly report `automaticConfirmation: false`. An idempotent replay reports `reviewStatus: not-rechecked` plus `reviewStatusRefreshRequired: true`, because the client must read the ThreadPack review queue rather than assume the original pending state still applies. Pure receipt and task/claim identity regressions pass **2/2**; TypeScript passes. The authenticated end-to-end submission fixture remains **NOT VERIFIED** locally at the registry ACL ancestor boundary.
+### Bound MCP stdio framing and malformed-request recovery — 2026-12-27
+
+The MCP server now frames stdin as bounded UTF-8 bytes (1 MiB per line), discards an oversized frame only through its newline, and resumes processing subsequent requests. JSON-RPC scalars, null envelopes, invalid IDs and invalid parameter containers are rejected without touching the backup or candidate inbox. This closes an input-memory and process-stability gap without changing client permissions or registry ACL policy.
+
+- Focused framing and real bundled-CLI regressions pass **17/17**, including split UTF-8, CRLF, EOF frames, repeated oversized lines, malformed envelopes, read-only tool visibility and unchanged backup/inbox files.
+- This is a local stdio safety and recovery result. It does not prove hosted Windows ACL execution or real WorkBuddy/Codex identity, configuration consumption or cross-client continuation. Stage 6 remains **IN PROGRESS**.

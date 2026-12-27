@@ -19,6 +19,7 @@ import { generateProjectContext, memoryProjectStateKey } from './memory-context'
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
+import { buildDecisionRegisterExport } from './decision-register-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
@@ -879,6 +880,23 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setTimeout(() => URL.revokeObjectURL(anchor.href), 1500);
   }
 
+  async function downloadDecisionRegister() {
+    if (working || refreshing) return;
+    setWorking('decision-export'); setError('');
+    try {
+      const currentFacts = await listProjectMemory(project.id);
+      const contents = buildDecisionRegisterExport({ project, facts: currentFacts });
+      const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'threadpack-decision-register.json';
+        document.body.append(anchor);
+        try { anchor.click(); } finally { anchor.remove(); }
+      } finally { setTimeout(() => URL.revokeObjectURL(url), 1500); }
+    } catch { setError(t.memoryDecisionRegisterFailed); }
+    finally { setWorking(''); }
+  }
+
   async function copyContext() {
     if (!generated?.text) return;
     if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
@@ -1066,6 +1084,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   return <section className="project-memory" aria-labelledby="project-memory-heading">
     <div className="project-memory-heading"><div><h3 id="project-memory-heading"><Sparkles size={15} />{t.projectMemoryTitle}<span>{facts.length}</span></h3><p>{t.projectMemoryHint}</p></div><button className="button secondary small" disabled={!!working || refreshing} onClick={() => { setCreateOpen(value => !value); setError(''); setTerminalDuplicateFactId(''); }}><Plus size={14} />{t.projectMemoryAdd}</button></div>
     {error && <p className="project-error" role="alert"><AlertCircle size={14} />{error}</p>}
+    <div className="memory-context-actions">
+      <button type="button" className="button secondary small" disabled={!!working || refreshing} onClick={() => void downloadDecisionRegister()}>
+        <Download size={13} />{t.memoryDecisionRegisterDownload}
+      </button>
+      <small>{t.memoryDecisionRegisterHint}</small>
+    </div>
     {terminalDuplicateFactId && <button className="text-button" onClick={() => {
       const factId = terminalDuplicateFactId;
       setTerminalDuplicateFactId('');
