@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
+import { resolveWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
@@ -121,6 +122,40 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.portable?.artifactName, 'ThreadPack-${version}-Windows-${arch}-Portable.${ext}');
   assert.equal(config.portable?.requestExecutionLevel, 'user');
   assert.equal(config.portable?.unpackDirName, false);
+});
+
+test('Windows desktop package wrapper rejects missing, empty and stale installer artifacts', async () => {
+  const fixture = await createPortableBundleFixture();
+  const packageMetadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { version: string };
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as {
+    directories?: { output?: string };
+    nsis?: { artifactName?: string };
+    portable?: { artifactName?: string };
+  };
+  const artifacts = resolveWindowsArtifactPaths(fixture.root, packageMetadata.version, config);
+  assert.deepEqual(artifacts.map(path => basename(path)), [
+    `ThreadPack-${packageMetadata.version}-Windows-x64-Setup.exe`,
+    `ThreadPack-${packageMetadata.version}-Windows-x64-Portable.exe`,
+  ]);
+  const buildStartedAt = Date.now();
+  assert.throws(() => validateWindowsArtifacts(artifacts, buildStartedAt), /missing or is not a regular file/);
+
+  await mkdir(dirname(artifacts[0]), { recursive: true });
+  await writeFile(artifacts[0], 'old setup');
+  await writeFile(artifacts[1], 'old portable');
+  const staleTime = new Date(buildStartedAt - 10_000);
+  await Promise.all(artifacts.map(path => utimes(path, staleTime, staleTime)));
+  assert.throws(() => validateWindowsArtifacts(artifacts, buildStartedAt), /was not produced by this build/);
+
+  await writeFile(artifacts[0], 'new setup');
+  await writeFile(artifacts[1], '');
+  const freshTime = new Date(buildStartedAt + 2_000);
+  await Promise.all(artifacts.map(path => utimes(path, freshTime, freshTime)));
+  assert.throws(() => validateWindowsArtifacts(artifacts, buildStartedAt), /is empty/);
+
+  await writeFile(artifacts[1], 'new portable');
+  await utimes(artifacts[1], freshTime, freshTime);
+  assert.doesNotThrow(() => validateWindowsArtifacts(artifacts, buildStartedAt));
 });
 
 test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {

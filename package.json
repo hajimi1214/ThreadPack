@@ -52,7 +52,7 @@
     "build:desktop": "node scripts/build-desktop.mjs",
     "desktop": "npm run build:web && npm run build:desktop && electron desktop/main.cjs",
     "desktop:smoke": "npm run build:web && npm run build:desktop && node desktop/smoke.cjs",
-    "package:windows": "npm run build:web && npm run build:desktop && electron-builder --config desktop/electron-builder.json --win nsis portable --x64 --publish never",
+    "package:windows": "npm run build:web && npm run build:desktop && node scripts/package-windows-desktop.mjs",
     "package:portable": "npm run build:web && npm run build:cli && node scripts/package-portable.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
