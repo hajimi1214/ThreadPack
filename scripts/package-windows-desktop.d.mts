@@ -1,3 +1,9 @@
+export declare function resolveWindowsOutputDirectory(
+  projectRoot: string,
+  config: { directories?: { output?: string } },
+  args?: string[],
+): string;
+
 export declare function resolveWindowsArtifactPaths(
   projectRoot: string,
   version: string,

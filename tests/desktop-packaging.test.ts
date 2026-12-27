@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { resolveWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+import { resolveWindowsArtifactPaths, resolveWindowsOutputDirectory, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
@@ -126,7 +126,8 @@ test('Windows installer packages only built UI and the desktop host', async () =
 
 test('Windows desktop package wrapper rejects missing, empty and stale installer artifacts', async () => {
   const fixture = await createPortableBundleFixture();
-  const packageMetadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { version: string };
+  const packageMetadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { version: string; scripts: Record<string, string> };
+  assert.ok(packageMetadata.scripts['package:windows']?.includes('npm run build:web && npm run build:desktop && node scripts/package-windows-desktop.mjs'));
   const config = JSON.parse(await readFile(configPath, 'utf8')) as {
     directories?: { output?: string };
     nsis?: { artifactName?: string };
@@ -156,6 +157,31 @@ test('Windows desktop package wrapper rejects missing, empty and stale installer
   await writeFile(artifacts[1], 'new portable');
   await utimes(artifacts[1], freshTime, freshTime);
   assert.doesNotThrow(() => validateWindowsArtifacts(artifacts, buildStartedAt));
+});
+
+test('Windows desktop package wrapper uses only an empty external output directory override', async () => {
+  await mkdir(portableBundleTestRoot, { recursive: true });
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as { directories?: { output?: string } };
+  const externalOutput = join(portableBundleTestRoot, `threadpack-package-output-${process.pid}-${Date.now()}`);
+  const projectJunction = join(portableBundleTestRoot, `threadpack-project-junction-${process.pid}-${Date.now()}`);
+  assert.equal(resolveWindowsOutputDirectory(process.cwd(), config), resolve(process.cwd(), 'release/windows-installer'));
+  assert.equal(resolveWindowsOutputDirectory(process.cwd(), config, ['--out', externalOutput]), externalOutput);
+  assert.throws(() => resolveWindowsOutputDirectory(process.cwd(), config, ['--out', 'relative/output']), /absolute output directory/);
+  assert.throws(() => resolveWindowsOutputDirectory(process.cwd(), config, ['--out', join(process.cwd(), 'release', 'isolated')]), /outside the project checkout/);
+  try {
+    await symlink(resolve(process.cwd()), projectJunction, 'junction');
+    assert.throws(() => resolveWindowsOutputDirectory(process.cwd(), config, ['--out', join(projectJunction, 'release', 'redirected')]), /resolve outside the project checkout/);
+    await mkdir(externalOutput);
+    await writeFile(join(externalOutput, 'keep.txt'), 'existing package data');
+    assert.throws(() => resolveWindowsOutputDirectory(process.cwd(), config, ['--out', externalOutput]), /must be empty/);
+  } finally {
+    if (await readdir(externalOutput).then(() => true, () => false)) {
+      assert.equal(dirname(resolve(externalOutput)), portableBundleTestRoot, 'Fixture cleanup must remain directly under the configured test directory.');
+      assert.ok(basename(externalOutput).startsWith('threadpack-package-output-'));
+      await rm(externalOutput, { recursive: true, force: true });
+    }
+    await rm(projectJunction, { force: true });
+  }
 });
 
 test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {
