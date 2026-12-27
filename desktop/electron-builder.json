@@ -26,6 +26,7 @@
     "main": "desktop/main.cjs"
   },
   "win": {
+    "icon": "public/icons/icon-512.png",
     "target": ["nsis", "portable"]
   },
   "nsis": {

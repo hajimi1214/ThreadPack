@@ -92,7 +92,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
     files?: string[];
     extraResources?: { from: string; to: string }[];
     extraMetadata?: { main?: string };
-    win?: { target?: string[] };
+    win?: { icon?: string; target?: string[] };
     portable?: { artifactName?: string; requestExecutionLevel?: string; unpackDirName?: string | false };
   };
 
@@ -102,6 +102,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
   assert.equal(config.electronDist, 'node_modules/electron/dist');
   assert.equal(config.directories?.output, 'release/windows-installer');
   assert.equal(config.extraMetadata?.main, 'desktop/main.cjs');
+  assert.equal(config.win?.icon, 'public/icons/icon-512.png');
   assert.deepEqual(config.win?.target, ['nsis', 'portable']);
   assert.deepEqual(config.files, [
     'dist/**/*',
