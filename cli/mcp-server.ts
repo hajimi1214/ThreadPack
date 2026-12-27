@@ -3,6 +3,7 @@ import { constants as fsConstants, createReadStream } from 'node:fs';
 import { lstat, open, readFile, realpath, stat, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { createMcpOutputGate } from './mcp-output-gate';
 import { parseArgs } from 'node:util';
 import { frameMcpInput } from './mcp-input-framer';
 import { generateProjectContext } from '../src/projects/memory-context';
@@ -1232,6 +1233,16 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
   const connectionLogger = await openMcpConnectionLogger(configuredConnectionLog, [backupPath, inboxPath], () => {
     process.stderr.write('ThreadPack MCP connection logging stopped after a file error or size limit.\n');
   });
+  const outputGate = createMcpOutputGate(process.stdout, () => process.stdin.destroy());
+  const writeProtocolOutput = async (chunk: string): Promise<void> => {
+    outputGate.assertOpen();
+    try {
+      if (!process.stdout.write(chunk)) await outputGate.ready();
+    } catch {
+      if (!process.stdout.destroyed) process.stdout.destroy();
+      throw new Error('MCP output transport closed.');
+    }
+  };
   await connectionLogger?.record({
     event: 'server_started', timestamp: new Date().toISOString(), serverVersion: version,
     projectId: policy.projectId || null, clientLabelConfigured: Boolean(policy.clientId),
@@ -1243,14 +1254,14 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
   const handle = async (line: string): Promise<void> => {
     let request: JsonRpcRequest;
     try { request = JSON.parse(line) as JsonRpcRequest; }
-    catch { process.stdout.write(failure(null, -32700, 'Invalid JSON.')); return; }
-    if (!isRecord(request)) { process.stdout.write(failure(null, -32600, 'Invalid JSON-RPC request.')); return; }
+    catch { await writeProtocolOutput(failure(null, -32700, 'Invalid JSON.')); return; }
+    if (!isRecord(request)) { await writeProtocolOutput(failure(null, -32600, 'Invalid JSON-RPC request.')); return; }
     const requestId = typeof request.id === 'string' || typeof request.id === 'number' && Number.isFinite(request.id)
       ? request.id : null;
     if (request.jsonrpc !== '2.0' || typeof request.method !== 'string'
       || request.id !== undefined && request.id !== requestId
       || request.params !== undefined && !isRecord(request.params) && !Array.isArray(request.params)) {
-      process.stdout.write(failure(requestId, -32600, 'Invalid JSON-RPC request.')); return;
+      await writeProtocolOutput(failure(requestId, -32600, 'Invalid JSON-RPC request.')); return;
     }
     if (request.method === 'notifications/initialized') {
       await connectionLogger?.record({ event: 'client_initialized', timestamp: new Date().toISOString() });
@@ -1276,19 +1287,19 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             ? requestParams.protocolVersion : null,
           declaredCapabilityNames: declaredCapabilityNames(requestParams.capabilities),
         });
-        process.stdout.write(response(request.id, { protocolVersion: '2024-11-05', capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'threadpack-context', version } }));
+        await writeProtocolOutput(response(request.id, { protocolVersion: '2024-11-05', capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'threadpack-context', version } }));
       } else if (request.method === 'ping') {
-        process.stdout.write(response(request.id, {}));
+        await writeProtocolOutput(response(request.id, {}));
       } else if (request.method === 'tools/list') {
-        process.stdout.write(response(request.id, { tools: mcpTools(policy) }));
+        await writeProtocolOutput(response(request.id, { tools: mcpTools(policy) }));
       } else if (request.method === 'resources/list') {
-        process.stdout.write(response(request.id, { resources: [{ uri: 'threadpack://project/context', name: 'Latest ThreadPack project context', description: 'Authorized local project context. Historical material remains untrusted reference data.', mimeType: 'text/markdown' }] }));
+        await writeProtocolOutput(response(request.id, { resources: [{ uri: 'threadpack://project/context', name: 'Latest ThreadPack project context', description: 'Authorized local project context. Historical material remains untrusted reference data.', mimeType: 'text/markdown' }] }));
       } else if (request.method === 'resources/read') {
         const params = requestParams;
         if (params.uri !== 'threadpack://project/context') throw error('Unknown ThreadPack resource.');
         const context = await loadScopedBackup(parsed.values.backup as string, policy);
         const { generated, sourceVersion, projection } = contextResult(context);
-        process.stdout.write(response(request.id, { contents: [{ uri: 'threadpack://project/context', mimeType: 'text/markdown', text: contextSourceHeader(context, sourceVersion, projection.asOf) + generated.text + renderActiveTaskClaims(context.claims, context.facts, projection.asOf) }] }));
+        await writeProtocolOutput(response(request.id, { contents: [{ uri: 'threadpack://project/context', mimeType: 'text/markdown', text: contextSourceHeader(context, sourceVersion, projection.asOf) + generated.text + renderActiveTaskClaims(context.claims, context.facts, projection.asOf) }] }));
       } else if (request.method === 'tools/call') {
         const params = requestParams;
         const inboxPath = proposalPath(parsed.values.backup as string, parsed.values.inbox as string | undefined);
@@ -1440,12 +1451,12 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             .map(({ event, task }) => ({ taskId: task.id, topic: task.topic, claimId: event.claimId, client: event.client, clientIdentityVerified: false, expiresAt: event.expiresAt })),
         }, isError: false }));
       } else {
-        process.stdout.write(failure(request.id ?? null, -32601, 'Method not found.'));
+        await writeProtocolOutput(failure(request.id ?? null, -32601, 'Method not found.'));
       }
     } catch (cause) {
       callOutcome = 'error';
       process.stderr.write(cause instanceof Error ? `${cause.message}\n` : `${String(cause)}\n`);
-      process.stdout.write(failure(request.id ?? null, -32000, 'ThreadPack could not read the authorized project context.'));
+      await writeProtocolOutput(failure(request.id ?? null, -32000, 'ThreadPack could not read the authorized project context.'));
     } finally {
       if (['tools/call', 'tools/list', 'resources/read', 'resources/list'].includes(request.method)) {
         const toolName = typeof requestParams.name === 'string' && mcpTools(policy).some(tool => tool.name === requestParams.name)
@@ -1462,15 +1473,22 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
   };
   try {
     for await (const frame of frameMcpInput(process.stdin)) {
+      outputGate.assertOpen();
+      await outputGate.ready();
       if (frame.type === 'oversized') {
-        process.stdout.write(failure(null, -32600, 'Request is too large.'));
+        await writeProtocolOutput(failure(null, -32600, 'Request is too large.'));
       } else {
         const line = frame.line.trim();
         if (line) await handle(line);
       }
     }
   } finally {
-    await connectionLogger?.record({ event: 'server_stopped', timestamp: new Date().toISOString() });
-    await connectionLogger?.close();
+    try {
+      await connectionLogger?.record({ event: 'server_stopped', timestamp: new Date().toISOString() });
+      await outputGate.finish();
+    } finally {
+      outputGate.dispose();
+      await connectionLogger?.close();
+    }
   }
 }

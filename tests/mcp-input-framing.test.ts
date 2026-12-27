@@ -23,7 +23,6 @@ before(async () => {
   await build({ entryPoints: ['cli/index.ts'], outfile: cli, bundle: true, platform: 'node', format: 'esm', target: 'node20',
     define: { __THREADPACK_VERSION__: JSON.stringify('input-framing-test') }, legalComments: 'none' });
 });
-
 after(async () => {
   if (!folder) return;
   const target = resolve(folder);
@@ -88,6 +87,8 @@ function startMcp(paths: { backupPath: string; inboxPath: string }) {
   return {
     responses,
     output: () => ({ stdout, stderr, pending }),
+    pauseOutput: () => child.stdout.pause(),
+    resumeOutput: () => child.stdout.resume(),
     write: (value: string | Buffer) => deadline(new Promise<void>((resolveWrite, rejectWrite) => {
       child.stdin.write(value, cause => { if (cause) rejectWrite(cause); else resolveWrite(); });
     }), 'writing synthetic MCP input'),
@@ -152,7 +153,6 @@ test('real MCP stdio rejects oversized unfinished UTF-8 frames once and resumes 
     await assertUnchanged(paths);
   } finally { await server.stop(); }
 });
-
 test('real MCP stdio preserves split UTF-8, CRLF, notifications and final unterminated requests', { timeout: 20_000 }, async () => {
   const paths = await fixture('normal');
   const server = startMcp(paths);
@@ -185,7 +185,6 @@ test('real MCP stdio preserves split UTF-8, CRLF, notifications and final unterm
     await assertUnchanged(paths);
   } finally { await server.stop(); }
 });
-
 test('real MCP stdio rejects invalid envelopes and JSON without crashing or granting writes', { timeout: 20_000 }, async () => {
   const paths = await fixture('invalid');
   const server = startMcp(paths);
@@ -222,6 +221,24 @@ test('real MCP stdio rejects invalid envelopes and JSON without crashing or gran
     ]);
     assert.match(server.output().stderr, /no candidate update permission/);
     assert.equal(server.output().pending, '');
+    await assertUnchanged(paths);
+  } finally { await server.stop(); }
+});
+
+test('real MCP stdio resumes ordered replies after a paused client creates output backpressure', { timeout: 25_000 }, async () => {
+  const paths = await fixture('backpressure');
+  const server = startMcp(paths);
+  const count = 4_000;
+  try {
+    server.pauseOutput();
+    await server.write(Array.from({ length: count }, (_, id) => ping(id) + '\n').join(''));
+    await new Promise<void>(resolveWait => setTimeout(resolveWait, 200));
+    server.resumeOutput();
+    await server.untilCount(count);
+    assert.equal(await server.end(), 0);
+    assert.deepEqual(server.responses.map(response => response.id), Array.from({ length: count }, (_, id) => id));
+    assert.equal(server.output().pending, '');
+    assert.equal(server.output().stderr, '');
     await assertUnchanged(paths);
   } finally { await server.stop(); }
 });

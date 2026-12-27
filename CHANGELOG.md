@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Candidate changes since published v1.7.1; no new version has been published.
+
+- Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.
+- Add MCP stdout backpressure waits and a shutdown flush fence, with local stream tests for drain, close, errors and stalls; packaged/real-client output behavior remains unverified.
+- Export a project decision register as JSON with current, historical and pending-review decisions; statements remain unredacted, evidence text and paths are omitted, and the export is not a restorable backup or independent verification.
+- Move Windows MCP ACL CI fixtures to a per-run, ACL-protected directory under the runner user profile; GitHub-hosted Windows CI remains unconfirmed.
 - Preserve ChatGPT branch graphs, active-branch selection, source references, raw timestamps, and linked tool-call/result events.
 - Retain unknown provider records as timeline events and report content-free integrity issue codes in browser, CLI, and context-bundle reports.
 - Add a versioned ThreadPack JSONL envelope for branch graphs and timeline events while keeping ordinary conversations in message-per-line JSONL.

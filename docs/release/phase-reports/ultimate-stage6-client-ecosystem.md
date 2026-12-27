@@ -574,3 +574,9 @@ The MCP server now frames stdin as bounded UTF-8 bytes (1 MiB per line), discard
 
 - Focused framing and real bundled-CLI regressions pass **17/17**, including split UTF-8, CRLF, EOF frames, repeated oversized lines, malformed envelopes, read-only tool visibility and unchanged backup/inbox files.
 - This is a local stdio safety and recovery result. It does not prove hosted Windows ACL execution or real WorkBuddy/Codex identity, configuration consumption or cross-client continuation. Stage 6 remains **IN PROGRESS**.
+### Bound MCP output under client backpressure — 2026-12-27
+
+MCP stdio dispatch now waits for stdout drain before processing the next framed request, rejects a terminal output stream with a sanitized transport error, and fences queued output before shutdown. Stream error, close and stall timeout handling destroys the input side once the transport is known to be unusable. Existing protocol messages and authorization checks are unchanged.
+
+- Focused output-gate, real-stdio framing and decision-export tests pass **25/25**; the stdio integration sends 4,000 requests while output is paused, then verifies every response is recovered in order and project files remain unchanged. TypeScript and CLI build pass.
+- This is local stream-pressure evidence, not evidence of behavior in real WorkBuddy/Codex processes. Hosted Windows ACL execution and real-client continuation remain unverified; Stage 6 remains **IN PROGRESS**.
