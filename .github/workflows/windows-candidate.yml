@@ -28,6 +28,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Read candidate package version
+        shell: pwsh
+        run: |
+          $package = Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json
+          if ([string]::IsNullOrWhiteSpace([string]$package.version) -or $package.version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$') {
+            throw 'package.json contains an invalid candidate version.'
+          }
+          "THREADPACK_WINDOWS_VERSION=$($package.version)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8NoBOM -Append
       - run: npm run check
       - run: npm run test:desktop
       - name: Package Windows candidate
@@ -44,7 +52,7 @@ jobs:
           }
       - name: Smoke-test portable executable
         if: steps.package.outcome == 'success'
-        run: node desktop/smoke-installed.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe --expect-no-mcp
+        run: node desktop/smoke-portable-executable.cjs "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Portable.exe"
       - name: Prepare portable bundle
         if: steps.package.outcome == 'success'
         run: node scripts/prepare-portable-bundle.cjs release/windows-installer/win-unpacked
@@ -86,17 +94,17 @@ jobs:
           "Synthetic legacy source: $legacyCommit; package metadata pinned to 1.7.0; this is not a historical release binary." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Install, launch, and uninstall NSIS candidate
         if: steps.package.outcome == 'success'
-        run: node scripts/smoke-windows-installer.cjs release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe --verify-config-download
+        run: node scripts/smoke-windows-installer.cjs "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe" --verify-config-download
       - name: Upgrade and retain user data on NSIS candidate
         if: steps.package.outcome == 'success' && steps.legacy.outcome == 'success'
-        run: node scripts/smoke-windows-upgrade.cjs "$env:THREADPACK_LEGACY_SETUP" release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe
+        run: node scripts/smoke-windows-upgrade.cjs "$env:THREADPACK_LEGACY_SETUP" "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe"
       - name: Hash candidate executables
         if: steps.package.outcome == 'success'
         shell: pwsh
         run: |
           $files = @(
-            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Setup.exe',
-            'release/windows-installer/ThreadPack-1.7.1-Windows-x64-Portable.exe',
+            "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe",
+            "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Portable.exe",
             'release/windows-installer/ThreadPack-Portable-Bundle.zip'
           )
           $lines = foreach ($file in $files) {

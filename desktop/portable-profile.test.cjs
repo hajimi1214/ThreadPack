@@ -10,6 +10,7 @@ function withPortableProfileFixture(run) {
   const fixtureRoot = path.resolve(process.env.THREADPACK_PORTABLE_PROFILE_TEST_ROOT || os.tmpdir());
   fs.mkdirSync(fixtureRoot, { recursive: true });
   const fixtureDirectory = fs.mkdtempSync(path.join(fixtureRoot, 'threadpack-portable-profile-acl-'));
+  if (process.platform === 'win32') protectFixtureDirectory(fixtureDirectory);
   try { run(fixtureDirectory); }
   finally {
     assert.equal(path.dirname(path.resolve(fixtureDirectory)), fixtureRoot, 'Portable profile fixture cleanup must stay under its configured test root.');
@@ -18,32 +19,72 @@ function withPortableProfileFixture(run) {
   }
 }
 
-function addEveryoneReadGrant(directoryPath) {
+function runWindowsPowerShell(command, environment) {
+  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+  const powershellPath = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text',
+    '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], {
+    encoding: 'utf8', timeout: 20_000, windowsHide: true,
+    env: { SystemRoot: systemRoot, PATH: process.env.PATH || '', ...environment },
+  });
+}
+
+function assertWindowsPowerShellSucceeded(result) {
+  assert.equal(result.error, undefined, result.stderr || result.error?.message);
+  assert.equal(result.status, 0, result.stderr);
+}
+
+function protectFixtureDirectory(directoryPath) {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    '$acl = Get-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH',
+    '$acl.SetAccessRuleProtection($true, $false)',
+    'foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }',
+    '$currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User',
+    "$identities = @($currentSid, [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'), [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))",
+    '$inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit',
+    'foreach ($identity in $identities) { $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, $inheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow); [void]$acl.AddAccessRule($rule) }',
+    'Set-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH -AclObject $acl',
+  ].join('; ');
+  assertWindowsPowerShellSucceeded(runWindowsPowerShell(command, { THREADPACK_ACL_TEST_PATH: directoryPath }));
+}
+
+function addEveryoneReadGrant(targetPath, { inheritToChildren = true } = {}) {
+  const inheritanceFlags = inheritToChildren
+    ? '[System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit'
+    : '[System.Security.AccessControl.InheritanceFlags]::None';
   const command = [
     "$ErrorActionPreference='Stop'",
     '$acl = Get-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH',
     "$sid = [System.Security.Principal.SecurityIdentifier]::new('S-1-1-0')",
-    '$rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)',
+    `$rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, ${inheritanceFlags}, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)`,
     '[void]$acl.AddAccessRule($rule)',
     'Set-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH -AclObject $acl',
   ].join('; ');
-  const systemRoot = process.env.SystemRoot || 'C:\Windows';
-  const powershellPath = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text',
-    '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], {
-    encoding: 'utf8', timeout: 20_000, windowsHide: true,
-    env: { SystemRoot: systemRoot, PATH: process.env.PATH || '', THREADPACK_ACL_TEST_PATH: directoryPath },
-  });
-  assert.equal(result.error, undefined, result.stderr);
-  assert.equal(result.status, 0, result.stderr);
+  assertWindowsPowerShellSucceeded(runWindowsPowerShell(command, { THREADPACK_ACL_TEST_PATH: targetPath }));
 }
 
-test('single-file portable profile follows the packaged executable directory', () => {
-  const executableDirectory = path.resolve(process.cwd(), 'portable-smoke');
-  const portableExecutableFile = path.join(executableDirectory, 'ThreadPack.exe');
-  assert.equal(resolvePortableProfilePath({
-    isPackaged: true, env: { PORTABLE_EXECUTABLE_FILE: portableExecutableFile, PORTABLE_EXECUTABLE_DIR: executableDirectory }, args: [],
-  }), path.join(executableDirectory, 'data'));
+function createDirectoryJunction(junctionPath, targetPath) {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    'New-Item -ItemType Junction -Path $env:THREADPACK_JUNCTION_PATH -Target $env:THREADPACK_JUNCTION_TARGET | Out-Null',
+  ].join('; ');
+  assertWindowsPowerShellSucceeded(runWindowsPowerShell(command, {
+    THREADPACK_JUNCTION_PATH: junctionPath,
+    THREADPACK_JUNCTION_TARGET: targetPath,
+  }));
+}
+
+test('single-file portable profile follows the packaged executable directory', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const executableDirectory = path.join(fixtureDirectory, 'portable-smoke');
+    fs.mkdirSync(executableDirectory);
+    protectFixtureDirectory(executableDirectory);
+    const portableExecutableFile = path.join(executableDirectory, 'ThreadPack.exe');
+    assert.equal(resolvePortableProfilePath({
+      isPackaged: true, env: { PORTABLE_EXECUTABLE_FILE: portableExecutableFile, PORTABLE_EXECUTABLE_DIR: executableDirectory }, args: [],
+    }), path.join(executableDirectory, 'data'));
+  });
 });
 
 test('portable profile environment must be absolute and match the executable directory', () => {
@@ -70,7 +111,9 @@ test('directory portable launcher profile and standard app profile remain unchan
 
 test('new single-file portable data directories are protected and an insecure existing data directory is preserved', { skip: process.platform !== 'win32' }, () => {
   withPortableProfileFixture(fixtureDirectory => {
-    const freshData = path.join(fixtureDirectory, 'fresh', 'data');
+    const freshDirectory = path.join(fixtureDirectory, 'fresh');
+    fs.mkdirSync(freshDirectory);
+    const freshData = path.join(freshDirectory, 'data');
     assert.equal(protectPortableProfileDirectory(freshData), freshData);
     assert.equal(fs.lstatSync(freshData).isDirectory(), true);
     fs.writeFileSync(path.join(freshData, 'project.jsonl'), '{"type":"project"}\n', { flag: 'wx' });
@@ -83,5 +126,54 @@ test('new single-file portable data directories are protected and an insecure ex
     addEveryoneReadGrant(existingData);
     assert.throws(() => protectPortableProfileDirectory(existingData), /permissions could not be secured/);
     assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"type":"project","marker":"retain"}\n');
+  });
+});
+
+test('secure portable data root rejects an explicit Everyone grant on a nested directory and preserves the sentinel', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const dataDirectory = path.join(fixtureDirectory, 'data');
+    protectPortableProfileDirectory(dataDirectory);
+    const sentinelPath = path.join(dataDirectory, 'sentinel.json');
+    fs.writeFileSync(sentinelPath, '{"marker":"nested-directory"}\n', { flag: 'wx' });
+    const nestedDirectory = path.join(dataDirectory, 'nested');
+    fs.mkdirSync(nestedDirectory);
+    addEveryoneReadGrant(nestedDirectory);
+
+    assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/);
+    assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"marker":"nested-directory"}\n');
+  });
+});
+
+test('secure portable data root rejects an explicit Everyone grant on a nested file and preserves the sentinel', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const dataDirectory = path.join(fixtureDirectory, 'data');
+    protectPortableProfileDirectory(dataDirectory);
+    const sentinelPath = path.join(dataDirectory, 'sentinel.json');
+    fs.writeFileSync(sentinelPath, '{"marker":"nested-file"}\n', { flag: 'wx' });
+    const nestedDirectory = path.join(dataDirectory, 'nested');
+    fs.mkdirSync(nestedDirectory);
+    const nestedFile = path.join(nestedDirectory, 'explicit-everyone.txt');
+    fs.writeFileSync(nestedFile, 'explicit grant\n', { flag: 'wx' });
+    addEveryoneReadGrant(nestedFile, { inheritToChildren: false });
+
+    assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/);
+    assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"marker":"nested-file"}\n');
+  });
+});
+
+test('portable data containing a directory junction is rejected and preserves the sentinel', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const dataDirectory = path.join(fixtureDirectory, 'data');
+    protectPortableProfileDirectory(dataDirectory);
+    const sentinelPath = path.join(dataDirectory, 'sentinel.json');
+    fs.writeFileSync(sentinelPath, '{"marker":"junction"}\n', { flag: 'wx' });
+    const junctionTarget = path.join(fixtureDirectory, 'junction-target');
+    fs.mkdirSync(junctionTarget);
+    fs.writeFileSync(path.join(junctionTarget, 'outside-data.txt'), 'target\n', { flag: 'wx' });
+    const junctionPath = path.join(dataDirectory, 'linked-target');
+    createDirectoryJunction(junctionPath, junctionTarget);
+
+    assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/);
+    assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"marker":"junction"}\n');
   });
 });
