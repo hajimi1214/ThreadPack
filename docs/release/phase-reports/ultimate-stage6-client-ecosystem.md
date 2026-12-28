@@ -587,3 +587,11 @@ The MCP task list now accepts a bounded page size and returns a cursor when more
 
 - The focused Windows CLI regression passes **1/1**: it reads all three tasks across two pages, rejects a cursor reused with different filters, and rejects a cursor after an inbox claim changes the projected task list. TypeScript checking passes.
 - This improves bounded local task continuation only. Real WorkBuddy/Codex pagination consumption, external identity and cross-client execution remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
+
+### Open accepted candidate facts from audit history — 2026-12-27
+
+Accepted and later revoked MCP candidate history now exposes the exact `acceptedFactId` as an `Open accepted fact` action. It reuses the existing request-sequenced memory focus flow, clears stale filters and waits for the matching fact to load; it does not accept, revoke or re-authenticate the fact. The missing-target notice is now generic to any memory fact and the new history labels are localized in all five UI languages.
+
+- TypeScript checking and the current-source Web production build pass.
+- The focused inbox-recovery Chromium test was extended through explicit acceptance and exact-fact navigation, but it stopped before the new assertions while registering its MCP test client: Windows registry ancestor inspection rejected the D-drive fixture (`ancestorWriteRules=7`). The navigation regression is **NOT VERIFIED** on this host; no ACL policy was weakened or retried through a different root.
+- This is local audit navigation only. Real WorkBuddy/Codex identity, review and cross-client continuation remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.

@@ -302,7 +302,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (!focusRequest || !memoryReady) return;
     if (!facts.some(fact => fact.id === focusRequest.factId)) {
       onFocusHandled?.();
-      notify(t.projectTaskMemoryMissing, 'error');
+      notify(t.projectMemoryFactMissing, 'error');
       return;
     }
     setFilterCategory('all');
@@ -316,7 +316,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setFilterUpdatedAfter('');
     setFocusedMemoryFactId(focusRequest.factId);
     onFocusHandled?.();
-  }, [focusRequest, facts, memoryReady, onFocusHandled, notify, t.projectTaskMemoryMissing]);
+  }, [focusRequest, facts, memoryReady, onFocusHandled, notify, t.projectMemoryFactMissing]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
