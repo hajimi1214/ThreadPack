@@ -277,7 +277,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(writableDiagnostic.access.candidateUpdates, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalAuthenticated, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalId, 'codex');
-  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_submit_update']);
+  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const configSecret = credential.token;
   const clientConfig = { mcpServers: { threadpack: { command: 'threadpack', args: [
@@ -403,7 +403,7 @@ test('registered MCP client credentials are project-scoped, revocable, and store
     { THREADPACK_REGISTERED_TEST_TOKEN: issued.token });
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(((JSON.parse(valid.stdout.trim()) as { result: { tools: { name: string }[] } }).result.tools).map(tool => tool.name),
-    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_submit_update']);
+    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
 
   const wrongToken = await runMcpProcess(backupPath, inboxPath,
     `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, authArguments,
@@ -1295,6 +1295,73 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
 });
 
+test('MCP candidate update status returns only the configured client review receipt from a shared snapshot', async () => {
+  const backupPath = join(folder, 'candidate-status-project.jsonl');
+  const inboxPath = join(folder, 'candidate-status-inbox.jsonl');
+  const projectId = 'candidate-status-project';
+  const statusRecord = (id: string, client: string, status: 'accepted' | 'rejected', acceptedFactId?: string) => {
+    const snapshot = { sessionId: 'session-status', sessionVersion: 1, messageId: 'message-status', statement: 'Review receipt fixture.' };
+    const auditHistory = [
+      { action: 'submitted', actor: 'mcp-client', clientClaim: client, status: 'pending', changedAt: 1000, snapshot },
+      { action: 'review-started', actor: 'user', status: 'reviewing', changedAt: 2000, snapshot },
+      { action: status, actor: 'user', status, changedAt: 3000, snapshot },
+    ];
+    const data = { id, projectId, client, idempotencyKey: 'receipt-' + id,
+      category: 'decision', topic: 'Receipt', statement: 'Review receipt fixture.', evidenceReference: 'message-status',
+      evidenceQuote: 'Review receipt fixture.', status, statusHistory: [
+        { status: 'pending', changedAt: 1000 }, { status: 'reviewing', changedAt: 2000 }, { status, changedAt: 3000 },
+      ], auditHistory, ...(acceptedFactId ? { acceptedFactId } : {}), createdAt: 1000, reviewedAt: 3000 };
+    return { type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(data)).digest('hex'), data };
+  };
+  const records = [
+    { type: 'threadpack_project', version: 6, projectId, createdAt: 4000,
+      project: { name: 'Candidate status receipt', summary: '', importantNotes: '', createdAt: 1, updatedAt: 4000 },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 2 },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify({
+      id: 'accepted-fact-local', category: 'decision', topic: 'Receipt', statement: 'Review receipt fixture.',
+      origin: 'user', status: 'confirmed', conflictsWith: [], createdAt: 3000, updatedAt: 3000, evidence: [],
+    })).digest('hex'), data: { id: 'accepted-fact-local', category: 'decision', topic: 'Receipt',
+      statement: 'Review receipt fixture.', origin: 'user', status: 'confirmed', conflictsWith: [],
+      createdAt: 3000, updatedAt: 3000, evidence: [] } },
+    statusRecord('own-accepted-proposal', 'receipt-client', 'accepted', 'accepted-fact-local'),
+    statusRecord('other-client-proposal', 'other-client', 'rejected'),
+  ];
+  await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const permissions = ['--client-id', 'receipt-client', '--project-id', projectId, '--allow-candidate-updates'];
+  const call = (proposalId: string) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_update_status', arguments: { proposalId },
+  } }) + '\n';
+
+  const accepted = await runMcpProcess(backupPath, inboxPath, call('own-accepted-proposal'), permissions);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const acceptedResult = (JSON.parse(accepted.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
+  assert.ok(acceptedResult, accepted.stdout + accepted.stderr);
+  assert.deepEqual(acceptedResult && {
+    proposalId: acceptedResult.proposalId, status: acceptedResult.status, statusChangedAt: acceptedResult.statusChangedAt,
+    final: acceptedResult.final, acceptedFactId: acceptedResult.acceptedFactId,
+    snapshotContainsResult: acceptedResult.snapshotContainsResult, externalClientIdentityVerified: acceptedResult.externalClientIdentityVerified,
+  }, { proposalId: 'own-accepted-proposal', status: 'accepted', statusChangedAt: 3000, final: true,
+    acceptedFactId: 'accepted-fact-local', snapshotContainsResult: true, externalClientIdentityVerified: false });
+
+  const hidden = await runMcpProcess(backupPath, inboxPath, call('other-client-proposal'), permissions);
+  assert.equal(hidden.status, 0, hidden.stderr);
+  const hiddenResult = (JSON.parse(hidden.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
+  assert.equal(hiddenResult?.status, 'not-in-snapshot');
+  assert.equal(hiddenResult?.snapshotContainsResult, false);
+  assert.equal(hiddenResult?.acceptedFactId, undefined);
+
+  const notYetShared = await runMcpProcess(backupPath, inboxPath, call('not-yet-refreshed-proposal'), permissions);
+  assert.equal(notYetShared.status, 0, notYetShared.stderr);
+  const missingResult = (JSON.parse(notYetShared.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown>; content?: { text?: string }[] } }).result;
+  assert.equal(missingResult?.structuredContent?.status, 'not-in-snapshot');
+  assert.equal(missingResult?.structuredContent?.final, false);
+  assert.match(missingResult?.content?.[0]?.text ?? '', /Refresh the project backup/);
+  const readOnly = await runMcpProcess(backupPath, inboxPath, call('own-accepted-proposal'));
+  assert.equal(readOnly.status, 0, readOnly.stderr);
+  assert.equal((JSON.parse(readOnly.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
+  assert.equal(await readFile(backupPath, 'utf8'), records.map(record => JSON.stringify(record)).join('\n') + '\n');
+});
+
 test('MCP recovers a partial inbox append after ENOSPC and retries once with the same idempotency key', async () => {
   const fixture = await prepareInboxWriteFailureFixture('partial-write');
   const hookPath = await writeInboxFailurePreload('partial-write');
@@ -1830,7 +1897,7 @@ test('MCP candidate update schema includes the user preference category', async 
   assert.equal(result.status, 0, result.stderr);
   const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: { category?: { enum?: string[] } } } }[] } };
   const toolNames = response.result?.tools?.map(tool => tool.name) ?? [];
-  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_submit_update']);
+  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
   const submitTool = response.result?.tools?.find(tool => tool.name === 'threadpack_project_submit_update');
   assert.ok(submitTool);
   assert.ok(submitTool.inputSchema?.properties?.category?.enum?.includes('preference'));

@@ -43,7 +43,7 @@ interface BackupContext {
   snapshotCreatedAt: number;
   facts: ProjectMemoryFact[];
   sessions: MemorySessionState[];
-  updateAudit: { id: string; status: string; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; createdAt: number }[];
+  updateAudit: { id: string; status: string; statusChangedAt: number; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; createdAt: number }[];
   claims: ProjectTaskClaimEvent[];
   revisionEvidence: Map<string, IndexedEvidenceRevision>;
 }
@@ -541,7 +541,12 @@ async function loadBackup(path: string): Promise<BackupContext> {
         || (auditHistory[0] as Record<string, unknown>).clientClaim !== parsed.data.client
         || (auditHistory.at(-1) as Record<string, unknown>)?.status !== parsed.data.status) throw error('The MCP backup update provenance is inconsistent.');
       updateIds.add(parsed.data.id);
-      updateAudit.push({ id: parsed.data.id, status: parsed.data.status as string, client: parsed.data.client,
+      const lastStatusChange = stateHistory.at(-1);
+      if (!isRecord(lastStatusChange) || !Number.isSafeInteger(lastStatusChange.changedAt)) {
+        throw error('The MCP backup update status history is inconsistent.');
+      }
+      updateAudit.push({ id: parsed.data.id, status: parsed.data.status as string,
+        statusChangedAt: lastStatusChange.changedAt as number, client: parsed.data.client,
         idempotencyKey: parsed.data.idempotencyKey, auditFingerprint: fingerprint(parsed.data.auditHistory),
         ...(typeof parsed.data.acceptedFactId === 'string' ? { acceptedFactId: parsed.data.acceptedFactId } : {}),
         ...(typeof parsed.data.taskId === 'string' ? { taskId: parsed.data.taskId } : {}),
@@ -1042,6 +1047,7 @@ function mcpTools(policy: McpAccessPolicy) {
     tools.push({ name: 'threadpack_project_claim_task', description: 'Claim, renew, or release a task using the local MCP instance identity. Claims are temporary leases, not proof of progress.', inputSchema: { type: 'object', required: ['idempotencyKey', 'action'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, action: { type: 'string', enum: ['claim', 'renew', 'release'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, leaseSeconds: { type: 'integer', minimum: 60, maximum: 900 } }, additionalProperties: false } });
   }
   if (policy.allowCandidateUpdates) {
+    tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
   }
   return tools;
@@ -1452,6 +1458,36 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             structuredContent: { ...result, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
               localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
               localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
+          return;
+        }
+        if (params.name === 'threadpack_project_update_status') {
+          if (!policy.allowCandidateUpdates || !policy.clientId || !policy.projectId) {
+            throw error('This MCP client has no candidate update permission for the configured project.');
+          }
+          const args = isRecord(params.arguments) ? params.arguments : {};
+          const proposalId = typeof args.proposalId === 'string' ? args.proposalId.trim() : '';
+          if (Object.keys(args).some(key => key !== 'proposalId') || !proposalId || proposalId.length > 200) {
+            throw error('The candidate update status request is invalid.');
+          }
+          const context = await loadScopedBackup(parsed.values.backup as string, policy);
+          const state = contextResult(context);
+          const update = context.updateAudit.find(candidate => candidate.id === proposalId && candidate.client === policy.clientId);
+          const receipt = update ? {
+            proposalId, status: update.status, statusChangedAt: update.statusChangedAt,
+            final: update.status === 'accepted' || update.status === 'rejected' || update.status === 'revoked',
+            ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
+            snapshotContainsResult: true,
+          } : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
+          const receiptText = update
+            ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
+              + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
+            : 'Candidate update ' + proposalId + ' is not present for this configured client in shared snapshot '
+              + state.sourceVersion.slice(0, 16) + '. Refresh the project backup after ThreadPack review before treating the outcome as final.';
+          process.stdout.write(response(request.id, { content: [{ type: 'text', text: receiptText }],
+            structuredContent: { ...receipt, sourceVersion: state.sourceVersion,
+              localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
+              localClientPrincipalId: policy.authenticatedClient?.id ?? null,
+              externalClientIdentityVerified: false }, isError: false }));
           return;
         }
         if (params.name !== 'threadpack_project_context') throw error('Unknown ThreadPack tool.');
