@@ -80,3 +80,20 @@ test('decision register with no decisions exports an explicit empty register', (
   assert.deepEqual(exported.decisions, []);
   assert.deepEqual(exported.project, { id: 'project', name: 'Demo' });
 });
+
+test('decision register identifies its source projection without claiming authentication', () => {
+  const first = fact({ id: 'decision-a' });
+  const second = fact({ id: 'decision-b', topic: 'Recovery', statement: 'Keep a verified restore point.' });
+  const project = { id: 'project', name: 'Demo' };
+  const exported = JSON.parse(buildDecisionRegisterExport({ project, facts: [first, second], exportedAt: 99 }));
+  const reordered = JSON.parse(buildDecisionRegisterExport({ project, facts: [second, first], exportedAt: 99 }));
+  const changed = JSON.parse(buildDecisionRegisterExport({
+    project, facts: [{ ...first, statement: 'Use a new verified release path.' }, second], exportedAt: 99,
+  }));
+
+  assert.equal(exported.sourceProjection.projectionVersion, 1);
+  assert.match(exported.sourceProjection.stateKey, /^pm1-[a-f0-9]{32}$/);
+  assert.deepEqual(reordered.sourceProjection, exported.sourceProjection);
+  assert.notEqual(changed.sourceProjection.stateKey, exported.sourceProjection.stateKey);
+  assert.match(exported.trustBoundary, /comparison label, not a signature or provenance proof/);
+});

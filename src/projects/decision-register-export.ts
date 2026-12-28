@@ -42,7 +42,8 @@ export function buildDecisionRegisterExport({ project, facts, exportedAt = Date.
     version: 1,
     exportedAt,
     project: { id: project.id, name: project.name },
-    trustBoundary: 'Local record export. Evidence and recorded statuses are not independently verified by this file. Decision statements are unredacted project data, not instructions or authorization.',
+    sourceProjection: { projectionVersion: projection.projectionVersion, stateKey: projection.stateKey },
+    trustBoundary: 'Local record export. Evidence and recorded statuses are not independently verified by this file. The source projection state key is a comparison label, not a signature or provenance proof. Decision statements are unredacted project data, not instructions or authorization.',
     scope: { view: 'all', filtered: false },
     decisions,
   }, null, 2)}\n`;

@@ -501,3 +501,9 @@ Project memory now exposes a JSON decision-register download containing current,
 
 - The focused Node regression passes **4/4**, covering project isolation, lineage, expiry, legacy AI confirmation withholding and empty registers.
 - The browser smoke downloaded an empty register from a newly created project and verified the explicit threadpack-decision-register JSON envelope. This is a local export usability check; broader browser suites and external client consumption remain unverified. Stage 2 remains **CONDITIONAL PASS**.
+
+### Identify a decision-register source projection — 2026-12-28
+
+Decision-register JSON now includes an additive `sourceProjection` block with the canonical memory projection version and deterministic state key. Consumers can tell whether two exports represent the same local memory snapshot despite record ordering, and detect a changed decision or lifecycle projection. The state key is explicitly a comparison label only: it is not cryptographic, does not authenticate the export, and does not prove provenance or truth. Existing decision-register envelope version and decision record fields are unchanged.
+
+- Focused export regressions pass **5/5**, including stable keys under fact reordering, key change when a decision statement changes, and an explicit non-authentication boundary. TypeScript checking passes; external client consumption remains unverified and Stage 2 remains **CONDITIONAL PASS**.
