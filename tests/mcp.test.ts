@@ -1552,7 +1552,7 @@ test('MCP task list paginates with a snapshot-bound cursor', async () => {
   type Page = { error?: { code: number }; result?: { structuredContent?: {
     tasks: { id: string }[]; omittedCount: number;
     pagination: { limit: number; cursor: string | null; nextCursor: string | null; hasMore: boolean };
-  } } };
+  }; content?: { text: string }[] } };
   const first = await runMcpProcess(backupPath, inboxPath, call(1, { limit: 2 }));
   assert.equal(first.status, 0, first.stderr);
   const firstPage = JSON.parse(first.stdout.trim()) as Page;
@@ -1564,6 +1564,7 @@ test('MCP task list paginates with a snapshot-bound cursor', async () => {
   assert.equal(firstPage.result?.structuredContent?.omittedCount, 1);
   const cursor = firstPage.result?.structuredContent?.pagination.nextCursor;
   assert.ok(cursor);
+  assert.ok(firstPage.result?.content?.[0]?.text.includes(cursor));
 
   const second = await runMcpProcess(backupPath, inboxPath, call(2, { limit: 2, cursor }));
   assert.equal(second.status, 0, second.stderr);
