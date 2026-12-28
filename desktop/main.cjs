@@ -8,6 +8,7 @@ const { getManagementDialogCopy } = require('./management-dialogs.cjs');
 const { runDesktopMcpProbe } = require('./mcp-probe.cjs');
 const { runDesktopMcpConfigCheck } = require('./mcp-config-check.cjs');
 const { runDesktopMcpAuthProbe } = require('./mcp-auth-probe.cjs');
+const { resolvePortableProfilePath } = require('./portable-profile.cjs');
 const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpAuthProbeRequest, assertTrustedMcpConfigCheckRequest, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
 
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
@@ -15,13 +16,10 @@ const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desk
 let smokeTimeout;
 let registryModule;
 
-const portableProfileRequested = process.env.THREADPACK_PORTABLE_PROFILE === '1'
-  || process.argv.includes('--threadpack-portable-profile');
-const portableProfilePath = portableProfileRequested ? path.join(path.dirname(process.execPath), 'data') : null;
-if (portableProfileRequested) {
-  if (!app.isPackaged) throw new Error('The portable data profile is available only in packaged builds.');
-  app.setPath('userData', portableProfilePath);
-}
+const portableProfilePath = resolvePortableProfilePath({
+  isPackaged: app.isPackaged, env: process.env, args: process.argv, executablePath: process.execPath,
+});
+if (portableProfilePath) app.setPath('userData', portableProfilePath);
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'threadpack',

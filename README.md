@@ -116,6 +116,12 @@ Use the [hosted application](https://hajimi1214.github.io/ThreadPack/), or downl
 
 The hosted application is also an installable PWA. In a supporting browser, use **Install app** or the browser's installation menu. After a successful first visit, the application shell is available offline. Only public application files are cached; conversations, notes, redaction rules, and downloaded exports are excluded. Updates require an explicit action so you can download your in-memory work before reloading.
 
+### Windows desktop Setup and single-file Portable
+
+The Windows desktop candidate provides a per-user Setup and a single-file Portable build. Setup uninstall removes application files but retains user project data. The single-file Portable stores its isolated profile and project database in a `data` directory beside the executable. Place the executable in a writable directory before first launch, and move or back up the executable together with its complete `data` directory.
+
+Version `1.7.2-rc.1` is still an unpublished, unsigned candidate with no public download link. Current install, upgrade, and MCP smokes are same-host synthetic checks; they do not establish real WorkBuddy/Codex account identity or client configuration consumption. A public release remains subject to project-owner approval.
+
 The packaged Windows setup guide can inspect a configured connection log using its metadata-only path field. It displays only the last client-declared name/version and bounded method/tool names, explicitly labeled unverified; it does not show the log path, call arguments, project context or establish external account identity. A missing log or one without initialize/tool activity is reported as not observed.
 
 ### Windows portable package

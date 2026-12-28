@@ -108,6 +108,7 @@ test('Windows installer packages only built UI and the desktop host', async () =
     'dist/**/*',
     'dist-desktop/management-registry.mjs',
     'desktop/main.cjs',
+    'desktop/portable-profile.cjs',
     'desktop/management-adapter.cjs',
     'desktop/management-dialogs.cjs',
     'desktop/mcp-probe.cjs',

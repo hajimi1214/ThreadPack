@@ -2,12 +2,15 @@
 
 ## 1.7.2-rc.1 — unpublished candidate
 
-Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; no new public release has been published.
+Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; the Windows candidate artifacts are unsigned and no new public release has been published.
 
 - Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.
 - Add MCP stdout backpressure waits and a shutdown flush fence, with local stream tests for drain, close, errors and stalls; packaged/real-client output behavior remains unverified.
 - Export a project decision register as JSON with current, historical and pending-review decisions; statements remain unredacted, evidence text and paths are omitted, and the export is not a restorable backup or independent verification.
 - Move Windows MCP ACL CI fixtures to a per-run, ACL-protected directory under the runner user profile; GitHub-hosted Windows CI remains unconfirmed.
+- Make the Windows package command reject missing, empty, stale, or checkout-redirected Setup/Portable outputs; `--out` accepts a new empty directory outside the source checkout.
+- Use the existing ThreadPack 512px application icon for the Windows desktop executables.
+- Store single-file Portable app data in a `data` directory beside the Portable executable, so moving the app means moving that directory with it.
 - Preserve ChatGPT branch graphs, active-branch selection, source references, raw timestamps, and linked tool-call/result events.
 - Retain unknown provider records as timeline events and report content-free integrity issue codes in browser, CLI, and context-bundle reports.
 - Add a versioned ThreadPack JSONL envelope for branch graphs and timeline events while keeping ordinary conversations in message-per-line JSONL.
