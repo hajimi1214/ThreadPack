@@ -118,7 +118,7 @@ The hosted application is also an installable PWA. In a supporting browser, use 
 
 ### Windows desktop Setup and single-file Portable
 
-The Windows desktop candidate provides a per-user Setup and a single-file Portable build. Setup uninstall removes application files but retains user project data. The single-file Portable stores its isolated profile and project database in a `data` directory beside the executable. Place the executable in a writable directory before first launch, and move or back up the executable together with its complete `data` directory.
+The Windows desktop candidate provides a per-user Setup and a single-file Portable build. Setup uninstall removes application files but retains user project data. The single-file Portable stores its isolated profile and project database in a `data` directory beside the executable, protected by a non-inherited ACL for the current user, SYSTEM, and Administrators. Place the executable in a writable directory before first launch. If an existing non-empty data directory has an unsafe ACL, startup fails closed without changing its files; repair the permissions securely before retrying. Move or back up the executable together with its complete `data` directory.
 
 Version `1.7.2-rc.1` is still an unpublished, unsigned candidate with no public download link. Current install, upgrade, and MCP smokes are same-host synthetic checks; they do not establish real WorkBuddy/Codex account identity or client configuration consumption. A public release remains subject to project-owner approval.
 

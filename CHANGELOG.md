@@ -11,6 +11,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Make the Windows package command reject missing, empty, stale, or checkout-redirected Setup/Portable outputs; `--out` accepts a new empty directory outside the source checkout.
 - Use the existing ThreadPack 512px application icon for the Windows desktop executables.
 - Store single-file Portable app data in a `data` directory beside the Portable executable, so moving the app means moving that directory with it.
+- Protect the single-file Portable data directory with a non-inherited Windows ACL limited to the current user, SYSTEM, and Administrators; refuse to open an existing non-empty profile with an insecure ACL and preserve its files.
 - Preserve ChatGPT branch graphs, active-branch selection, source references, raw timestamps, and linked tool-call/result events.
 - Retain unknown provider records as timeline events and report content-free integrity issue codes in browser, CLI, and context-bundle reports.
 - Add a versioned ThreadPack JSONL envelope for branch graphs and timeline events while keeping ordinary conversations in message-per-line JSONL.

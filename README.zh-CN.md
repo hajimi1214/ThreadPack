@@ -130,7 +130,7 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 ### Windows 桌面 Setup 与单文件 Portable
 
-Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录；首次运行前请把 exe 放到可写目录。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
+Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录，并为该目录设置仅限当前用户、SYSTEM 与 Administrators 的保护 ACL；首次运行前请把 exe 放到可写目录。若已有数据目录的 ACL 不安全，应用会拒绝打开并保留数据，请先安全修复权限。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
 
 当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接。已有安装、升级和 MCP smoke 均为同机合成验证，不代表真实 WorkBuddy/Codex 账号身份或客户端配置已验收。正式发布包待项目所有者批准。
 

@@ -42,6 +42,36 @@ function runPortableSmoke(resultName) {
   return JSON.parse(fs.readFileSync(resultPath, 'utf8'));
 }
 
+function assertPortableDataAcl() {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    '$target = [System.IO.Path]::GetFullPath($env:THREADPACK_PORTABLE_DATA_PATH)',
+    '$acl = Get-Acl -LiteralPath $target',
+    '$currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value',
+    "$allowedSids = @($currentSid, 'S-1-5-18', 'S-1-5-32-544')",
+    "if (-not $acl.AreAccessRulesProtected -or $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $currentSid) { throw 'acl-boundary' }",
+    '$rightsBySid = @{}',
+    'foreach ($rule in $acl.Access) {',
+    '  $sidValue = $rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value',
+    "  if ($rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Deny -or $rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $sidValue -notin $allowedSids) { throw 'acl-grant' }",
+    '  if ($rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow) { $rightsBySid[$sidValue] = [int]$rightsBySid[$sidValue] -bor [int]$rule.FileSystemRights }',
+    '}',
+    '$fullControl = [int][System.Security.AccessControl.FileSystemRights]::FullControl',
+    "foreach ($sidValue in $allowedSids) { if ((([int]$rightsBySid[$sidValue]) -band $fullControl) -ne $fullControl) { throw 'acl-missing' } }",
+    "[Console]::Out.WriteLine('SECURED')",
+  ].join('; ');
+  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+  const powershellPath = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const result = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-OutputFormat', 'Text',
+    '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], {
+    encoding: 'utf8', timeout: 20_000, windowsHide: true,
+    env: { SystemRoot: systemRoot, PATH: process.env.PATH || '', THREADPACK_PORTABLE_DATA_PATH: portableDataDirectory },
+  });
+  if (result.error || result.status !== 0 || result.stdout?.trim() !== 'SECURED') {
+    throw new Error('The packaged single-file Portable data directory ACL is not protected.');
+  }
+}
+
 try {
   fs.copyFileSync(sourceExecutable, portableExecutable, fs.constants.COPYFILE_EXCL);
   const copiedHash = createHash('sha256').update(fs.readFileSync(portableExecutable)).digest('hex');
@@ -62,7 +92,8 @@ try {
   }
   const dataInfo = fs.lstatSync(portableDataDirectory, { throwIfNoEntry: false });
   if (!dataInfo?.isDirectory() || dataInfo.isSymbolicLink()) throw new Error('The single-file Portable data path is not a regular adjacent directory.');
-  process.stdout.write('Single-file Portable stored and restored its project under the adjacent data directory without exposing desktop MCP.\n');
+  assertPortableDataAcl();
+  process.stdout.write('Single-file Portable stored and restored its project under the adjacent data directory, verified its protected ACL, and exposed no desktop MCP.\n');
 } finally {
   const resolvedDirectory = path.resolve(portableDirectory);
   const directoryInfo = fs.lstatSync(resolvedDirectory, { throwIfNoEntry: false });
