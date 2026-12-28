@@ -595,3 +595,11 @@ Accepted and later revoked MCP candidate history now exposes the exact `accepted
 - TypeScript checking and the current-source Web production build pass.
 - The focused inbox-recovery Chromium test was extended through explicit acceptance and exact-fact navigation, but it stopped before the new assertions while registering its MCP test client: Windows registry ancestor inspection rejected the D-drive fixture (`ancestorWriteRules=7`). The navigation regression is **NOT VERIFIED** on this host; no ACL policy was weakened or retried through a different root.
 - This is local audit navigation only. Real WorkBuddy/Codex identity, review and cross-client continuation remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
+
+### Preserve migrated source provenance on accepted facts — 2026-12-28
+
+When an imported MCP/WorkBuddy candidate is accepted in a migrated project, the resulting fact now retains the candidate's `sourceProjectId` alongside the current local `projectId` and exact saved-message `sourceIdentity`. The store only accepts a non-local source project present in the project's migration history. Backup preflight and restore reject candidate-update provenance that is neither the backup's project nor a recorded migration source. Editing a proposal keeps the same provenance boundary.
+
+- `npm run check` passes. The complete `tests/project-memory.test.ts` file passes **29/29**; the focused backup-preflight regression specifically covers migration-bound provenance and rejection of an unrelated source (**1/1**). Restore uses the same source-project allow-list guard, but a separate restore-round-trip regression was not run in this slice.
+- The focused Chromium flow passes **1/1** with tracing disabled: it imports a synthetic migrated-source candidate, explicitly accepts it, checks both project identifiers and saved-message identity on the confirmed fact, then rejects a forged unrelated source without creating a fact. The first trace-enabled attempt hit a Playwright trace-close `ENOENT`; it is not counted as product evidence.
+- This uses synthetic local migration metadata, not a real WorkBuddy/Codex identity or cross-client session. Hosted Windows ACL execution and full external-client acceptance remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.

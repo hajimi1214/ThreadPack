@@ -237,6 +237,7 @@ export interface MemoryEvidenceInput {
   sessionId?: string;
   version?: number;
   messageId?: string;
+  sourceProjectId?: string;
   proposalId?: string;
   commit?: string;
   command?: string;

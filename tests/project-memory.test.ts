@@ -7,7 +7,7 @@ import { generateProjectContext } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
-import { digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
+import { createProjectBackupMigration, digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
@@ -198,6 +198,41 @@ test('backup preflight verifies v9 manifests and rejects count or chain mismatch
   const invalidCountsManifest = { ...manifest, recordChainHash: invalidCountsChain };
   const invalidCountsFile = new Blob([`${JSON.stringify(invalidCounts)}\n${JSON.stringify(invalidCountsManifest)}\n`]);
   await assert.rejects(preflightProjectBackup(invalidCountsFile), /manifest does not match|incomplete/);
+});
+
+test('backup preflight accepts migration-bound candidate sources and rejects forged sources', async () => {
+  const hash = async (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const projectId = 'candidate-source-backup-project';
+  const migratedSourceProjectId = 'candidate-source-origin-project';
+  const migration = await createProjectBackupMigration(projectId, migratedSourceProjectId, 9, 'a'.repeat(64),
+    'manifest-verified', emptyBackupRecordCounts(), 1, hash);
+
+  const backupWithSource = async (sourceProjectId: string) => {
+    const header = {
+      type: 'threadpack_project', version: 9, projectId, createdAt: 1,
+      project: { name: 'Candidate source validation', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 0, revisionCount: 0, factCount: 0, updateCount: 1, claimCount: 0,
+      trustStateCount: 0, trustEventCount: 0, migrationCount: 1,
+    };
+    const updateData = { id: 'candidate-update', projectId, sourceProjectId };
+    const update = { type: 'update', fingerprint: await hash(JSON.stringify(updateData)), data: updateData };
+    const migrationRecord = { type: 'migration', fingerprint: await hash(JSON.stringify(migration)), data: migration };
+    const records = [header, update, migrationRecord];
+    let recordChainHash = PROJECT_BACKUP_CHAIN_SEED;
+    const recordCounts = emptyBackupRecordCounts();
+    for (const record of records) {
+      recordChainHash = await extendProjectBackupRecordChain(recordChainHash, await digestProjectBackupRecord(record, hash), hash);
+      if (record.type !== 'threadpack_project') incrementBackupRecordCount(recordCounts, record.type);
+    }
+    const manifest = { type: 'manifest', version: 1, recordCount: records.length, recordChainHash, recordCounts };
+    const newline = String.fromCharCode(10);
+    return new Blob([records.map(record => JSON.stringify(record)).join(newline) + newline + JSON.stringify(manifest) + newline]);
+  };
+
+  const valid = await preflightProjectBackup(await backupWithSource(migratedSourceProjectId));
+  assert.equal(valid.manifestVerified, true);
+  await assert.rejects(preflightProjectBackup(await backupWithSource('forged-unrelated-project')),
+    /unknown source project/);
 });
 
 test('backup preflight cancellation stops the stream without accepting a partial scan', async () => {

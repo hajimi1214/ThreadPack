@@ -1517,6 +1517,7 @@ function evidenceReader(scope: EvidenceScope, allowLocalAttestation = true): (ev
 async function prepareMemoryEvidence(projectId: string, input: MemoryEvidenceInput): Promise<MemoryEvidence> {
   if (!input || !EVIDENCE_KINDS.includes(input.kind) || typeof input.reference !== 'string' || input.reference.length > 1000
     || typeof input.quote !== 'undefined' && (typeof input.quote !== 'string' || input.quote.length > 1000)
+    || input.sourceProjectId !== undefined && (typeof input.sourceProjectId !== 'string' || !input.sourceProjectId || input.sourceProjectId.length > 200)
     || input.proposalId !== undefined && (input.kind !== 'conversation' || typeof input.proposalId !== 'string' || !input.proposalId || input.proposalId.length > 200)) {
     throw new Error('A memory evidence entry is invalid.');
   }
@@ -1529,13 +1530,21 @@ async function prepareMemoryEvidence(projectId: string, input: MemoryEvidenceInp
     const session = await withTransaction(['sessions'], 'readonly', transaction =>
       idbRequest<ProjectSessionRecord | undefined>(transaction.objectStore('sessions').get(`${projectId}\0${input.sessionId}`)));
     if (!session) throw new Error('This saved conversation is unavailable.');
+    const sourceProjectId = input.sourceProjectId ?? projectId;
+    if (sourceProjectId !== projectId) {
+      const project = await withTransaction(['projects'], 'readonly', transaction =>
+        idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)));
+      if (!project?.migrationHistory?.some(migration => migration.sourceProjectId === sourceProjectId)) {
+        throw new Error('The evidence source project is not available for this project.');
+      }
+    }
     return bindNewConversationEvidence({
       id: makeId(), kind: input.kind,
       reference: `${session.title} · v${input.version} · ${input.messageId}`,
-      quote: input.quote?.trim() ?? '', projectId, sourceProjectId: projectId, sessionId: input.sessionId, version: input.version, messageId: input.messageId,
+      quote: input.quote?.trim() ?? '', projectId, sourceProjectId, sessionId: input.sessionId, version: input.version, messageId: input.messageId,
       ...(input.proposalId ? { proposalId: input.proposalId } : {}),
       recordedAt, verification: 'source-matched',
-    }, revision);
+    }, revision, sourceProjectId);
   }
   if (input.kind === 'user') return {
     id: makeId(), kind: input.kind, reference: input.reference || 'No source attached', quote: '', recordedAt,
@@ -3395,7 +3404,7 @@ export async function reviewProjectUpdateProposal(
         origin: 'user', status: 'confirmed',
         evidence: [{ kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
           sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
-          proposalId: proposal.id, quote: proposal.evidenceQuote }],
+          sourceProjectId: proposal.sourceProjectId ?? projectId, proposalId: proposal.id, quote: proposal.evidenceQuote }],
       }, normalizedDecisionNote);
       acceptedFactStatus = acceptedFact.status;
       acceptedFactId = acceptedFact.id;
@@ -3502,7 +3511,8 @@ export async function editProjectUpdateProposal(projectId: string, proposalId: s
     idbRequest<ProjectUpdateProposal | undefined>(transaction.objectStore('updates').get(`${projectId}\0${proposalId}`)));
   if (!beforeEdit || beforeEdit.status !== 'pending') throw new Error('Only a pending project update can be edited.');
   const evidenceBinding = await prepareMemoryEvidence(projectId, { kind: 'conversation', reference: input.evidenceReference,
-    sessionId: beforeEdit.sessionId, version: beforeEdit.sessionVersion, messageId: beforeEdit.messageId, quote: input.evidenceQuote });
+    sessionId: beforeEdit.sessionId, version: beforeEdit.sessionVersion, messageId: beforeEdit.messageId,
+    sourceProjectId: beforeEdit.sourceProjectId ?? projectId, quote: input.evidenceQuote });
   await withTransaction(['updates', 'projects'], 'readwrite', async transaction => {
     const updates = transaction.objectStore('updates');
     const projects = transaction.objectStore('projects');
@@ -3838,6 +3848,20 @@ function declaredBackupRecordCounts(header: ProjectBackupHeader): BackupRecordCo
   };
 }
 
+function validateBackupUpdateSourceProjects(
+  sourceProjectIds: Iterable<string | undefined>, headerProjectId: string | undefined,
+  migrationSourceProjectIds: Iterable<string | undefined>,
+): void {
+  if (!headerProjectId) return;
+  const allowedProjectIds = new Set([headerProjectId]);
+  for (const sourceProjectId of migrationSourceProjectIds) if (sourceProjectId) allowedProjectIds.add(sourceProjectId);
+  for (const sourceProjectId of sourceProjectIds) {
+    if (sourceProjectId && !allowedProjectIds.has(sourceProjectId)) {
+      throw new Error('The project backup contains a candidate update with an unknown source project.');
+    }
+  }
+}
+
 function expectedBackupRecordTotal(header: ProjectBackupHeader): number {
   return 1 + Object.values(declaredBackupRecordCounts(header)).reduce((total, count) => total + count, 0)
     + (header.version === PROJECT_BACKUP_VERSION ? 1 : 0);
@@ -3860,6 +3884,8 @@ export async function preflightProjectBackup(
   let aiConfirmedFactCount = 0;
   const recordCounts = emptyBackupRecordCounts();
   const migrationIds = new Set<string>();
+  const updateSourceProjectIds = new Set<string>();
+  const migrationSourceProjectIds = new Set<string>();
 
   try {
     const first = await iterator.next();
@@ -3897,6 +3923,13 @@ export async function preflightProjectBackup(
         || (record.type === 'trust_state' || record.type === 'trust_event') && header.version < 8
         || record.type === 'migration' && (header.version !== PROJECT_BACKUP_VERSION || !header.projectId)) {
         throw new Error('The project backup contains a record that is not supported by its version.');
+      }
+
+      if (record.type === 'update' && isRecord(record.data) && record.data.sourceProjectId !== undefined) {
+        if (typeof record.data.sourceProjectId !== 'string' || !record.data.sourceProjectId || record.data.sourceProjectId.length > 200) {
+          throw new Error('The project backup contains an invalid candidate update source project.');
+        }
+        updateSourceProjectIds.add(record.data.sourceProjectId);
       }
 
       incrementBackupRecordCount(recordCounts, typeof record.type === 'string' ? record.type : '');
@@ -3938,6 +3971,7 @@ export async function preflightProjectBackup(
         const migration = await validateProjectBackupMigration(record.data, header.projectId!);
         if (migrationIds.has(migration.id)) throw new Error('The project backup contains duplicate migration records.');
         migrationIds.add(migration.id);
+        if (migration.sourceProjectId) migrationSourceProjectIds.add(migration.sourceProjectId);
         seenMigration = true;
       }
 
@@ -3953,6 +3987,8 @@ export async function preflightProjectBackup(
       || header.version !== PROJECT_BACKUP_VERSION && seenManifest) {
       throw new Error('The project backup is incomplete.');
     }
+    validateBackupUpdateSourceProjects(updateSourceProjectIds, header.projectId,
+      migrationSourceProjectIds);
 
     return {
       projectName: header.project.name,
@@ -4741,6 +4777,8 @@ export async function restoreProjectBackup(
     if (activeClaims.some((claim, index) => activeClaims.slice(index + 1).some(other => other.taskId === claim.taskId))) {
       throw new Error('The project backup contains multiple active claims for one task.');
     }
+    validateBackupUpdateSourceProjects(updates.map(update => update.sourceProjectId), header.projectId,
+      migrationEvents.map(migration => migration.sourceProjectId));
     const migration = await createProjectBackupMigration(project.id, header.projectId, header.version,
       sourceChain, header.version === PROJECT_BACKUP_VERSION ? 'manifest-verified' : 'record-validated',
       sourceRecordCounts, Date.now());

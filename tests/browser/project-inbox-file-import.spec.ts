@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { createProjectBackupMigration, emptyBackupRecordCounts } from '../../src/projects/backup-format';
 import { setupLocalProjectTrust } from './helpers/project-trust';
 import { acceptProjectUpdate } from './helpers/project-update-review';
 
@@ -123,6 +124,121 @@ test('explicit candidate inbox import streams the file without calling File.text
       delete testWindow.__fileTextCalls;
     });
   }
+});
+
+test('accepted candidate facts retain migrated source provenance and reject forged sources', async ({ page }) => {
+  const marker = 'CROSS_PROJECT_CANDIDATE_SOURCE_MARKER';
+  await page.goto('/');
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'cross-project-source.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'cross-project-source', title: 'Cross-project candidate source',
+      messages: [{ id: 'cross-project-source-message', role: 'user', content: 'The accepted source must retain ' + marker + '.' }],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Cross-project evidence project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await setupLocalProjectTrust(page, library);
+
+  const backupDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  const sourceRecords = (await readFile(backupPath!, 'utf8')).split(String.fromCharCode(10)).filter(Boolean)
+    .map(line => JSON.parse(line) as { type: string; projectId?: string; data?: { id?: string; currentVersion?: number; sessionId?: string;
+      version?: number; content?: string; platform?: string; sourceName?: string; sourceId?: string } });
+  const projectId = sourceRecords.find(record => record.type === 'threadpack_project')?.projectId;
+  const session = sourceRecords.find(record => record.type === 'session')?.data;
+  const revision = sourceRecords.find(record => record.type === 'revision' && record.data?.sessionId === session?.id
+    && record.data?.version === session?.currentVersion)?.data;
+  const sourceMessage = revision?.content?.split(String.fromCharCode(10)).filter(Boolean)
+    .map(line => JSON.parse(line) as { id?: string; content?: string }).find(message => message.content?.includes(marker));
+  expect(projectId).toBeTruthy();
+  expect(sourceMessage?.id).toBeTruthy();
+
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const sourceProjectId = 'synthetic-workbuddy-origin-project';
+  const migration = await createProjectBackupMigration(projectId!, sourceProjectId, 9, digest('synthetic source migration'),
+    'manifest-verified', emptyBackupRecordCounts(), Date.now());
+  await page.evaluate(async ({ targetProjectId, migration }) => {
+    const openRequest = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      openRequest.onsuccess = () => resolve(openRequest.result);
+      openRequest.onerror = () => reject(openRequest.error);
+    });
+    const transaction = db.transaction('projects', 'readwrite');
+    const store = transaction.objectStore('projects');
+    const projectRequest = store.get(targetProjectId);
+    await new Promise<void>((resolve, reject) => {
+      projectRequest.onsuccess = () => {
+        const project = projectRequest.result as { migrationHistory?: unknown[] } | undefined;
+        if (!project) { reject(new Error('The test project was not found.')); transaction.abort(); return; }
+        project.migrationHistory = [migration];
+        store.put(project);
+      };
+      projectRequest.onerror = () => reject(projectRequest.error);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  }, { targetProjectId: projectId!, migration: { ...migration, key: [projectId!, migration.id] } });
+
+  const client = 'workbuddy-cross-project-fixture';
+  const idempotencyKey = 'cross-project-source:release-owner';
+  const proposal = {
+    id: 'mcp-' + digest(JSON.stringify([sourceProjectId, client, idempotencyKey])).slice(0, 40),
+    projectId: sourceProjectId,
+    sourceProjectId,
+    client,
+    idempotencyKey,
+    sessionId: session!.id,
+    sessionVersion: session!.currentVersion,
+    messageId: sourceMessage!.id,
+    category: 'decision',
+    topic: 'Source provenance',
+    statement: 'Accepted evidence keeps its migrated source project.',
+    evidenceReference: 'WorkBuddy conversation export',
+    evidenceQuote: marker,
+    createdAt: Date.now(),
+  };
+  const inboxInput = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
+  const inboxLine = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
+  await inboxInput.setInputFiles({ name: 'cross-project-candidate.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(inboxLine) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
+  const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
+  await expect(candidate).toContainText(proposal.statement);
+  await acceptProjectUpdate(candidate);
+
+  const confirmedDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const confirmedPath = await (await confirmedDownload).path();
+  const confirmedRecords = (await readFile(confirmedPath!, 'utf8')).split(String.fromCharCode(10)).filter(Boolean)
+    .map(line => JSON.parse(line) as { type: string; data?: { statement?: string; evidence?: {
+      projectId?: string; sourceProjectId?: string; sourceIdentity?: { platform?: string; sourceName?: string; sourceId?: string };
+    }[] } });
+  const confirmedFact = confirmedRecords.find(record => record.type === 'memory' && record.data?.statement === proposal.statement)?.data;
+  expect(confirmedFact?.evidence?.[0]).toMatchObject({
+    projectId: projectId!,
+    sourceProjectId,
+    sourceIdentity: {
+      platform: session?.platform,
+      sourceName: session?.sourceName,
+      ...(session?.sourceId ? { sourceId: session.sourceId } : {}),
+    },
+  });
+
+  const forgedProposal = { ...proposal, idempotencyKey: 'cross-project-source:forged',
+    sourceProjectId: 'unrelated-forged-project', statement: 'A forged source must be rejected.' };
+  forgedProposal.id = 'mcp-' + digest(JSON.stringify([forgedProposal.projectId, client, forgedProposal.idempotencyKey])).slice(0, 40);
+  const forgedLine = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(forgedProposal)), proposal: forgedProposal });
+  await inboxInput.setInputFiles({ name: 'forged-source-candidate.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(forgedLine) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
+  await expect(library.getByRole('alert')).toContainText('candidate failed validation');
+  await expect(library.locator('.project-update-item').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
+  await expect(library.locator('.memory-fact.confirmed').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
 });
 
 test('a WorkBuddy inbox snapshot enters review before a user confirms its fact', async ({ page, browser }) => {
