@@ -1531,6 +1531,62 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   assert.equal(taskListResult.result?.structuredContent?.filtersApplied.sourceState, 'current-bound-source');
 });
 
+test('MCP task list paginates with a snapshot-bound cursor', async () => {
+  const backupPath = join(folder, 'task-pagination-project.jsonl');
+  const inboxPath = join(folder, 'task-pagination-updates.jsonl');
+  const now = 1_700_000_000_000;
+  const projectId = 'task-pagination-project';
+  const project = { type: 'threadpack_project', version: 7, projectId, createdAt: now,
+    project: { name: 'Task pagination', summary: '', importantNotes: '', createdAt: now, updatedAt: now },
+    sessionCount: 0, revisionCount: 0, factCount: 3, updateCount: 0, claimCount: 0 };
+  const memories = ['one', 'two', 'three'].map((name, index) => {
+    const data = { id: 'page-task-' + name, category: 'task', topic: 'Pagination', statement: 'Continue task ' + name,
+      origin: 'user', status: 'confirmed', taskState: 'in-progress', evidence: [], conflictsWith: [],
+      createdAt: now + index, updatedAt: now + index, statusHistory: [{ status: 'confirmed', changedAt: now + index }] };
+    return { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(data), 'utf8').digest('hex'), data };
+  });
+  await writeFile(backupPath, [project, ...memories].map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  await writeFile(inboxPath, '', 'utf8');
+  const call = (id: number, argumentsValue: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id,
+    method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: argumentsValue } }) + '\n';
+  type Page = { error?: { code: number }; result?: { structuredContent?: {
+    tasks: { id: string }[]; omittedCount: number;
+    pagination: { limit: number; cursor: string | null; nextCursor: string | null; hasMore: boolean };
+  } } };
+  const first = await runMcpProcess(backupPath, inboxPath, call(1, { limit: 2 }));
+  assert.equal(first.status, 0, first.stderr);
+  const firstPage = JSON.parse(first.stdout.trim()) as Page;
+  assert.equal(firstPage.error, undefined, first.stderr + first.stdout);
+  assert.deepEqual(firstPage.result?.structuredContent?.tasks.map(task => task.id), ['page-task-one', 'page-task-two']);
+  assert.deepEqual(firstPage.result?.structuredContent?.pagination, {
+    limit: 2, cursor: null, nextCursor: firstPage.result?.structuredContent?.pagination.nextCursor, hasMore: true,
+  });
+  assert.equal(firstPage.result?.structuredContent?.omittedCount, 1);
+  const cursor = firstPage.result?.structuredContent?.pagination.nextCursor;
+  assert.ok(cursor);
+
+  const second = await runMcpProcess(backupPath, inboxPath, call(2, { limit: 2, cursor }));
+  assert.equal(second.status, 0, second.stderr);
+  const secondPage = JSON.parse(second.stdout.trim()) as Page;
+  assert.deepEqual(secondPage.result?.structuredContent?.tasks.map(task => task.id), ['page-task-three']);
+  assert.deepEqual(secondPage.result?.structuredContent?.pagination, { limit: 2, cursor, nextCursor: null, hasMore: false });
+  assert.equal(secondPage.result?.structuredContent?.omittedCount, 0);
+
+  const mismatched = await runMcpProcess(backupPath, inboxPath, call(3, { limit: 2, cursor, query: 'different filter' }));
+  assert.equal(mismatched.status, 0, mismatched.stderr);
+  assert.equal((JSON.parse(mismatched.stdout.trim()) as Page).error?.code, -32000);
+
+  const claimCreatedAt = Date.now();
+  const claim = { id: 'pagination-claim-event', projectId, claimId: 'pagination-claim', taskId: 'page-task-three',
+    client: 'codex-local', idempotencyKey: 'pagination-claim-key', action: 'claimed', createdAt: claimCreatedAt,
+    leaseSeconds: 300, expiresAt: claimCreatedAt + 300_000 };
+  await writeFile(inboxPath, JSON.stringify({ type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(claim), 'utf8').digest('hex'), event: claim }) + '\n', 'utf8');
+  const changedSnapshot = await runMcpProcess(backupPath, inboxPath, call(4, { limit: 2, cursor }));
+  assert.equal(changedSnapshot.status, 0, changedSnapshot.stderr);
+  assert.equal((JSON.parse(changedSnapshot.stdout.trim()) as Page).error?.code, -32000);
+});
+
 test('MCP task context omits a historical conversation anchor when no current citation exists', async () => {
   const backupPath = join(folder, 'task-context-stale-project.jsonl');
   const inboxPath = join(folder, 'task-context-stale-updates.jsonl');

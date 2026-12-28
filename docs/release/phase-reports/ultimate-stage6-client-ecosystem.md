@@ -580,3 +580,10 @@ MCP stdio dispatch now waits for stdout drain before processing the next framed 
 
 - Focused output-gate, real-stdio framing and decision-export tests pass **25/25**; the stdio integration sends 4,000 requests while output is paused, then verifies every response is recovered in order and project files remain unchanged. TypeScript and CLI build pass.
 - This is local stream-pressure evidence, not evidence of behavior in real WorkBuddy/Codex processes. Hosted Windows ACL execution and real-client continuation remain unverified; Stage 6 remains **IN PROGRESS**.
+
+### Continue through large task lists — 2026-12-27
+
+The MCP task list now accepts a bounded page size and returns a cursor when more unfinished confirmed tasks remain. The opaque cursor is bound to the current project source version, normalized query/projection filters, and the complete projected task-list fingerprint (including active claim metadata); stale cursors fail closed rather than mixing pages across changed task state. The default page limit remains 200.
+
+- The focused Windows CLI regression passes **1/1**: it reads all three tasks across two pages, rejects a cursor reused with different filters, and rejects a cursor after an inbox claim changes the projected task list. TypeScript checking passes.
+- This improves bounded local task continuation only. Real WorkBuddy/Codex pagination consumption, external identity and cross-client execution remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
