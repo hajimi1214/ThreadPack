@@ -116,6 +116,27 @@ async function runMcpProcess(backupPath: string, inboxPath: string, input: strin
   });
 }
 
+function protectMcpTestFile(filePath: string): void {
+  const powershellPath = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = [
+    "$ProgressPreference='SilentlyContinue'",
+    "$ErrorActionPreference='Stop'",
+    '$path = $env:THREADPACK_TEST_FILE_PATH',
+    '$acl = Get-Acl -LiteralPath $path',
+    '$acl.SetAccessRuleProtection($true, $false)',
+    'foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }',
+    '$identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")), (New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")))',
+    'foreach ($identity in $identities) { $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow); [void]$acl.AddAccessRule($rule) }',
+    'Set-Acl -LiteralPath $path -AclObject $acl',
+  ].join('; ');
+  const result = spawnSync(powershellPath, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
+    Buffer.from(script, 'utf16le').toString('base64')], {
+    encoding: 'utf8', windowsHide: true,
+    env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, THREADPACK_TEST_FILE_PATH: filePath },
+  });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+}
+
 async function prepareInboxWriteFailureFixture(name: string) {
   const projectId = `inbox-fault-${name}`;
   const backupPath = join(folder, `${name}-project.jsonl`);
@@ -285,7 +306,8 @@ test('MCP diagnostics validate local files and effective permissions without wri
     '--client-registry', registryPath, '--client-token-env', 'THREADPACK_DIAGNOSTIC_TOKEN', '--allow-candidate-updates',
   ], env: { THREADPACK_DIAGNOSTIC_TOKEN: configSecret } } } };
   await writeFile(clientConfigPath, JSON.stringify(clientConfig), { encoding: 'utf8', mode: 0o600 });
-  if (process.platform !== 'win32') await chmod(clientConfigPath, 0o600);
+  if (process.platform === 'win32') protectMcpTestFile(clientConfigPath);
+  else await chmod(clientConfigPath, 0o600);
   const protectedConfig = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath,
     ...clientAuthArguments, '--client-config', clientConfigPath], { encoding: 'utf8', env: clientEnvironment });
   assert.equal(protectedConfig.status, 0, protectedConfig.stderr);
