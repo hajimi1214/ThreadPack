@@ -1100,6 +1100,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               </div> : <>
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
+                {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
                 <small>{proposal.evidenceReference || t.projectUpdateNoEvidence}</small>
@@ -1129,6 +1130,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <h4>{t.projectUpdateHistory}</h4>
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
+              {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
               {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
               {proposal.acceptedFactId && (proposal.status === 'accepted' || proposal.status === 'revoked') && <><small>{t.projectUpdateAcceptedFactLink} · {proposal.acceptedFactId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.acceptedFactId!)}>{t.projectUpdateOpenAcceptedFact}</button></>}
               <p>{proposal.statement}</p>

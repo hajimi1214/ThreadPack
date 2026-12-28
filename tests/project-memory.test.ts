@@ -200,7 +200,7 @@ test('backup preflight verifies v9 manifests and rejects count or chain mismatch
   await assert.rejects(preflightProjectBackup(invalidCountsFile), /manifest does not match|incomplete/);
 });
 
-test('backup preflight accepts migration-bound candidate sources and rejects forged sources', async () => {
+test('backup preflight checks candidate source claims against its migration records', async () => {
   const hash = async (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
   const projectId = 'candidate-source-backup-project';
   const migratedSourceProjectId = 'candidate-source-origin-project';
@@ -233,6 +233,19 @@ test('backup preflight accepts migration-bound candidate sources and rejects for
   assert.equal(valid.manifestVerified, true);
   await assert.rejects(preflightProjectBackup(await backupWithSource('forged-unrelated-project')),
     /unknown source project/);
+
+  const legacyHeader = {
+    type: 'threadpack_project', version: 8, createdAt: 1,
+    project: { name: 'Legacy source validation', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 0, updateCount: 1, claimCount: 0,
+    trustStateCount: 0, trustEventCount: 0,
+  };
+  const legacyUpdateData = { id: 'legacy-candidate-update', sourceProjectId: migratedSourceProjectId };
+  const legacyUpdate = {
+    type: 'update', fingerprint: await hash(JSON.stringify(legacyUpdateData)), data: legacyUpdateData,
+  };
+  const legacyBackup = new Blob([JSON.stringify(legacyHeader) + '\n' + JSON.stringify(legacyUpdate) + '\n']);
+  await assert.rejects(preflightProjectBackup(legacyBackup), /cannot validate a candidate source project without a project ID/);
 });
 
 test('backup preflight cancellation stops the stream without accepting a partial scan', async () => {

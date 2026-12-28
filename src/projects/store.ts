@@ -3852,10 +3852,16 @@ function validateBackupUpdateSourceProjects(
   sourceProjectIds: Iterable<string | undefined>, headerProjectId: string | undefined,
   migrationSourceProjectIds: Iterable<string | undefined>,
 ): void {
-  if (!headerProjectId) return;
+  const claimedSourceProjectIds = [...sourceProjectIds];
+  if (!headerProjectId) {
+    if (claimedSourceProjectIds.some(Boolean)) {
+      throw new Error('The project backup cannot validate a candidate source project without a project ID.');
+    }
+    return;
+  }
   const allowedProjectIds = new Set([headerProjectId]);
   for (const sourceProjectId of migrationSourceProjectIds) if (sourceProjectId) allowedProjectIds.add(sourceProjectId);
-  for (const sourceProjectId of sourceProjectIds) {
+  for (const sourceProjectId of claimedSourceProjectIds) {
     if (sourceProjectId && !allowedProjectIds.has(sourceProjectId)) {
       throw new Error('The project backup contains a candidate update with an unknown source project.');
     }

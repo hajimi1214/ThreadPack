@@ -126,7 +126,7 @@ test('explicit candidate inbox import streams the file without calling File.text
   }
 });
 
-test('accepted candidate facts retain migrated source provenance and reject forged sources', async ({ page }) => {
+test('accepted candidate facts retain unverified source claims and reject unrecognized sources', async ({ page }) => {
   const marker = 'CROSS_PROJECT_CANDIDATE_SOURCE_MARKER';
   await page.goto('/');
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -210,6 +210,8 @@ test('accepted candidate facts retain migrated source provenance and reject forg
   await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
   const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
   await expect(candidate).toContainText(proposal.statement);
+  await expect(candidate).toContainText('Reported source project (unverified)');
+  await expect(candidate).toContainText(sourceProjectId);
   await acceptProjectUpdate(candidate);
 
   const confirmedDownload = page.waitForEvent('download');
@@ -228,6 +230,41 @@ test('accepted candidate facts retain migrated source provenance and reject forg
       sourceName: session?.sourceName,
       ...(session?.sourceId ? { sourceId: session.sourceId } : {}),
     },
+  });
+
+  const restoreChooser = page.waitForEvent('filechooser');
+  await library.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await restoreChooser).setFiles(confirmedPath!);
+  const restorePreview = library.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await restorePreview.getByRole('button', { name: 'Restore as a separate project', exact: true }).click();
+  await expect(library.locator('.project-list-item')).toHaveCount(2);
+  const projectIds = await library.locator('.project-list-item').evaluateAll(elements => elements
+    .map(element => element.getAttribute('data-project-id')).filter((id): id is string => !!id));
+  const restoredProjectId = projectIds.find(id => id !== projectId);
+  expect(restoredProjectId).toBeTruthy();
+  await library.locator('.project-list-item[data-project-id="' + restoredProjectId + '"]').click();
+  const restoredFact = await page.evaluate(async ({ targetProjectId, expectedStatement }) => {
+    const openRequest = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      openRequest.onsuccess = () => resolve(openRequest.result);
+      openRequest.onerror = () => reject(openRequest.error);
+    });
+    const transaction = db.transaction('memory', 'readonly');
+    const request = transaction.objectStore('memory').getAll();
+    const records = await new Promise<{ projectId: string; statement: string; evidence?: {
+      projectId?: string; sourceProjectId?: string; sourceIdentity?: { platform?: string; sourceName?: string; sourceId?: string };
+    }[] }[]>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return records.find(fact => fact.projectId === targetProjectId && fact.statement === expectedStatement) ?? null;
+  }, { targetProjectId: restoredProjectId!, expectedStatement: proposal.statement });
+  expect(restoredFact).toMatchObject({
+    projectId: restoredProjectId,
+    evidence: [{ projectId: restoredProjectId, sourceProjectId,
+      sourceIdentity: { platform: session?.platform, sourceName: session?.sourceName,
+        ...(session?.sourceId ? { sourceId: session.sourceId } : {}) } }],
   });
 
   const forgedProposal = { ...proposal, idempotencyKey: 'cross-project-source:forged',
