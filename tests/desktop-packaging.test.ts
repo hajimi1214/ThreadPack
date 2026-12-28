@@ -365,7 +365,8 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   const script = await readFile(portableBundleScriptPath, 'utf8');
   const workflow = await readFile(candidateWorkflowPath, 'utf8');
   const installedSmoke = await readFile(packagedSmokePath, 'utf8');
-  const desktopMain = await readFile(desktopMainPath, 'utf8');
+  const portableProfile = await readFile(join(process.cwd(), 'desktop', 'portable-profile.cjs'), 'utf8');
+  const portableExecutableSmoke = await readFile(join(process.cwd(), 'desktop', 'smoke-portable-executable.cjs'), 'utf8');
   assert.match(script, /release/);
   assert.match(script, /win-unpacked/);
   assert.match(script, /ThreadPack\.exe/);
@@ -395,7 +396,11 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(installedSmoke, /markerInfo\?\.isFile\(\) && !markerInfo\.isSymbolicLink\(\)/);
   assert.match(installedSmoke, /!bundleInfo\.isDirectory\(\)[\s\S]*?!dataInfo\?\.isDirectory\(\)/);
   assert.match(installedSmoke, /targetInfo\.isSymbolicLink\(\)/);
-  assert.match(desktopMain, /path\.join\(path\.dirname\(process\.execPath\), 'data'\)/);
+  assert.match(portableProfile, /path\.join\(path\.dirname\(executablePath\), 'data'\)/);
+  assert.match(portableExecutableSmoke, /spawn\(portableExecutable/);
+  assert.match(portableExecutableSmoke, /taskkill\.exe/);
+  assert.match(portableExecutableSmoke, /if \(smokePassed\)/);
+  assert.match(portableExecutableSmoke, /isolated diagnostics could not be removed/);
   assert.match(workflow, /prepare-portable-bundle\.cjs release\/windows-installer\/win-unpacked/);
   assert.match(workflow, /ThreadPack-Portable-Bundle\/ThreadPack\.exe --require-mcp --portable-profile/);
   assert.match(workflow, /- uses: actions\/upload-artifact@v4\s+if: steps\.package\.outcome == 'success'[\s\S]+?path: release\/windows-installer/);

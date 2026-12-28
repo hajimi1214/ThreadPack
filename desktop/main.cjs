@@ -12,9 +12,16 @@ const { resolvePortableProfilePath } = require('./portable-profile.cjs');
 const { APP_URL, MANAGEMENT_CHANNELS, assertTrustedMcpAuthProbeRequest, assertTrustedMcpConfigCheckRequest, assertTrustedMcpProbeRequest, contentSecurityPolicy, isAllowedAppUrl } = require('./security.cjs');
 
 const smokeMode = process.env.THREADPACK_DESKTOP_SMOKE === '1';
+const smokeStartedAt = Date.now();
 const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desktop', 'management-registry.mjs')).href;
 let smokeTimeout;
 let registryModule;
+
+function reportDesktopSmokePhase(phase) {
+  if (smokeMode) process.stderr.write('Desktop smoke phase: ' + phase + ' after ' + (Date.now() - smokeStartedAt) + 'ms\n');
+}
+
+reportDesktopSmokePhase('main-enter');
 
 const portableProfilePath = resolvePortableProfilePath({
   isPackaged: app.isPackaged, env: process.env, args: process.argv, executablePath: process.execPath,
@@ -53,6 +60,7 @@ function guardWindow(window) {
 }
 
 async function createMainWindow() {
+  reportDesktopSmokePhase('create-main-window');
   const uiPath = path.resolve(__dirname, '..', 'dist', 'index.html');
   protocol.handle('threadpack', async request => {
     if (request.method !== 'GET' || !isAllowedAppUrl(request.url)) return new Response('Not found', { status: 404 });
@@ -87,6 +95,7 @@ async function createMainWindow() {
       webviewTag: false,
     },
   });
+  reportDesktopSmokePhase('browser-window-created');
   guardWindow(window);
   const verifySmokeConfigDownload = smokeMode && process.env.THREADPACK_DESKTOP_SMOKE_CONFIG_DOWNLOAD === '1';
   let settleSmokeConfigDownload;
@@ -244,6 +253,7 @@ async function createMainWindow() {
       app.exit(1);
     });
     window.webContents.once('did-finish-load', async () => {
+      reportDesktopSmokePhase('renderer-finished-load');
       try {
         const result = await window.webContents.executeJavaScript(`(async () => {
           const deadline = performance.now() + 10000;
@@ -430,6 +440,7 @@ async function createMainWindow() {
           result.coreOperation.desktopMcpSetup.configDownloadTokenFree = true;
         }
         const resultJson = JSON.stringify(result);
+        reportDesktopSmokePhase('core-operation-complete');
         const resultPath = process.env.THREADPACK_DESKTOP_SMOKE_RESULT;
         if (resultPath) {
           if (!path.isAbsolute(resultPath)) throw new Error('THREADPACK_DESKTOP_SMOKE_RESULT must be absolute');
@@ -446,6 +457,7 @@ async function createMainWindow() {
     });
   }
 
+  reportDesktopSmokePhase('load-url-start');
   await window.loadURL(APP_URL);
 }
 
