@@ -64,6 +64,35 @@ function addEveryoneReadGrant(targetPath, { inheritToChildren = true } = {}) {
   assertWindowsPowerShellSucceeded(runWindowsPowerShell(command, { THREADPACK_ACL_TEST_PATH: targetPath }));
 }
 
+function addPortableCapabilityGrant(targetPath, capabilitySid = 'S-1-15-3-1024-395641907-2340533657-1796656376-1949871151-3167452726-3934347287-2361051074-3061173417', rights = 'Modify') {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    '$acl = Get-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH',
+    '$sid = [System.Security.Principal.SecurityIdentifier]::new($env:THREADPACK_ACL_CAPABILITY_SID)',
+    '$inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit',
+    '$fileSystemRights = [System.Enum]::Parse([System.Security.AccessControl.FileSystemRights], $env:THREADPACK_ACL_CAPABILITY_RIGHTS)',
+    '$rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, $fileSystemRights, $inheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)',
+    '[void]$acl.AddAccessRule($rule)',
+    'Set-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH -AclObject $acl',
+  ].join('; ');
+  assertWindowsPowerShellSucceeded(runWindowsPowerShell(command, {
+    THREADPACK_ACL_TEST_PATH: targetPath,
+    THREADPACK_ACL_CAPABILITY_SID: capabilitySid,
+    THREADPACK_ACL_CAPABILITY_RIGHTS: rights,
+  }));
+}
+
+function readWindowsAclSddl(targetPath) {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    '$acl = Get-Acl -LiteralPath $env:THREADPACK_ACL_TEST_PATH',
+    '[Console]::Out.WriteLine($acl.Sddl)',
+  ].join('; ');
+  const result = runWindowsPowerShell(command, { THREADPACK_ACL_TEST_PATH: targetPath });
+  assertWindowsPowerShellSucceeded(result);
+  return result.stdout.trim();
+}
+
 function createDirectoryJunction(junctionPath, targetPath) {
   const command = [
     "$ErrorActionPreference='Stop'",
@@ -142,6 +171,71 @@ test('secure portable data root rejects an explicit Everyone grant on a nested d
     assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/);
     assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"marker":"nested-directory"}\n');
   });
+});
+
+test('portable profile preserves scoped Chromium capability grants and inherited descendants', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const dataDirectory = path.join(fixtureDirectory, 'data');
+    protectPortableProfileDirectory(dataDirectory);
+    const allowedDirectories = ['Cache', 'Network', 'Shared Dictionary'];
+    const sentinels = [];
+    const descriptors = new Map();
+
+    for (const name of allowedDirectories) {
+      const chromiumDirectory = path.join(dataDirectory, name);
+      fs.mkdirSync(chromiumDirectory);
+      addPortableCapabilityGrant(chromiumDirectory);
+      const inheritedDirectory = path.join(chromiumDirectory, 'nested');
+      fs.mkdirSync(inheritedDirectory);
+      const sentinelPath = path.join(inheritedDirectory, 'sentinel.txt');
+      fs.writeFileSync(sentinelPath, name, { flag: 'wx' });
+      sentinels.push([sentinelPath, name]);
+      descriptors.set(chromiumDirectory, readWindowsAclSddl(chromiumDirectory));
+      descriptors.set(inheritedDirectory, readWindowsAclSddl(inheritedDirectory));
+    }
+
+    assert.equal(protectPortableProfileDirectory(dataDirectory), dataDirectory);
+    for (const [directoryPath, descriptor] of descriptors) assert.equal(readWindowsAclSddl(directoryPath), descriptor);
+    for (const [sentinelPath, content] of sentinels) assert.equal(fs.readFileSync(sentinelPath, 'utf8'), content);
+  });
+});
+
+test('portable profile rejects capability grants outside exact Chromium directories and explicit nested grants', { skip: process.platform !== 'win32' }, () => {
+  withPortableProfileFixture(fixtureDirectory => {
+    const dataDirectory = path.join(fixtureDirectory, 'data');
+    protectPortableProfileDirectory(dataDirectory);
+    const cacheDirectory = path.join(dataDirectory, 'Cache');
+    fs.mkdirSync(cacheDirectory);
+    addPortableCapabilityGrant(cacheDirectory);
+    const cacheNestedDirectory = path.join(cacheDirectory, 'nested');
+    fs.mkdirSync(cacheNestedDirectory);
+    addPortableCapabilityGrant(cacheNestedDirectory, 'S-1-15-3-1024-222222222-333333333');
+    const protectedDirectory = path.join(dataDirectory, 'private');
+    fs.mkdirSync(protectedDirectory);
+    addPortableCapabilityGrant(protectedDirectory);
+    const sentinelPath = path.join(dataDirectory, 'sentinel.json');
+    fs.writeFileSync(sentinelPath, '{"marker":"keep"}\n', { flag: 'wx' });
+
+    assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/);
+    assert.equal(fs.readFileSync(sentinelPath, 'utf8'), '{"marker":"keep"}\n');
+  });
+});
+
+test('portable profile rejects broad or unrecognized capability grants inside Chromium directories', { skip: process.platform !== 'win32' }, () => {
+  for (const [name, sid, rights] of [
+    ['broad-rights', 'S-1-15-3-1024-395641907-2340533657-1796656376-1949871151-3167452726-3934347287-2361051074-3061173417', 'FullControl'],
+    ['unrecognized-sid', 'S-1-15-3-1024-123456789-987654321', 'Modify'],
+  ]) {
+    withPortableProfileFixture(fixtureDirectory => {
+      const dataDirectory = path.join(fixtureDirectory, 'data');
+      protectPortableProfileDirectory(dataDirectory);
+      const cacheDirectory = path.join(dataDirectory, 'Cache');
+      fs.mkdirSync(cacheDirectory);
+      addPortableCapabilityGrant(cacheDirectory, sid, rights);
+
+      assert.throws(() => protectPortableProfileDirectory(dataDirectory), /permissions could not be secured/, name);
+    });
+  }
 });
 
 test('secure portable data root rejects an explicit Everyone grant on a nested file and preserves the sentinel', { skip: process.platform !== 'win32' }, () => {
