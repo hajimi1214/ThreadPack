@@ -641,7 +641,6 @@ Accepted task-scoped MCP candidates now update the existing linked task record i
 - Current-source Setup/Portable binaries from `e10aca9` include this implementation; fresh-artifact validation passed, but exact runtime smoke was **NOT RUN**. Real WorkBuddy/Codex identity and continuation remain open.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
-- Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 
 ### Show current task state in review history — 2026-12-30
 
@@ -650,4 +649,5 @@ Pending and historical candidate cards now show the current linked task state be
 - `npm run check` passes and the focused Chromium inbox regression remains **1/1**. Coordination browser acceptance remains blocked before task assertions by the Windows registry ancestor ACL fixture; real external-client identity and continuation remain open.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
-- Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed, but exact runtime smoke remains **NOT VERIFIED**.
+- Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.
+- Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.

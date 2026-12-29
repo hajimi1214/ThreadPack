@@ -1034,4 +1034,6 @@ Exact source commit `cd9f23b` adds current-vs-submitted task progress to pending
 - Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-cd9f23b/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,126,042 bytes**, SHA-256 `7193B71A969374439FD9D103635C07EEB06AF209400CD34FE13BCE263776DFBA`.
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-cd9f23b/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,609,916 bytes**, SHA-256 `2BA69BB1ACB8CC3BD9DC9F8172256DBB8FBFFC62D8334865FB74715082AD847A`.
 
+Exact Setup smoke passed isolated install, project creation/restart restoration, packaged MCP initialize/tools/context/task reads, token-free config download, sanitized MCP connection-log read, silent uninstall and user-data sentinel retention. Exact single-file Portable smoke passed adjacent-data persistence, protected ACL validation and the intended no-packaged-MCP boundary. These are same-host unsigned smokes; clean-machine, signing and real external-client consumption remain open.
+
 Unsigned same-host candidates; exact runtime smoke, clean-machine acceptance, signing and real-client review-history consumption remain **NOT VERIFIED**.
