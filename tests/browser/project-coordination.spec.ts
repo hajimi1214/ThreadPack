@@ -254,6 +254,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   const coordination = library.getByLabel('AI task coordination');
   await expect(coordination).toContainText('codex-local', { timeout: 30_000 });
   await expect(coordination).toContainText('Claim active');
+  await expect(coordination).toContainText('Waiting for a task result from this client');
   await page.clock.fastForward(65_000);
   await expect(coordination).toContainText('Claim expired', { timeout: 10_000 });
   const expiredRelease = await callTool('threadpack_project_claim_task', {

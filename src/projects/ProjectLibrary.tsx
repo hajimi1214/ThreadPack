@@ -68,7 +68,7 @@ function projectTaskResultSummary(proposals: readonly ProjectUpdateProposal[], c
   const result = proposals.filter(proposal => proposal.category === 'task' && proposal.taskId === claim.taskId
     && proposal.claimId === claim.claimId && proposal.client === claim.client)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
-  if (!result) return undefined;
+  if (!result) return claim.state === 'active' ? t.projectTaskClaimAwaitingResult : undefined;
   const progress = result.taskState
     ? projectUpdateTaskStateComparison(result, [claim], t) ?? t.memoryTaskProgress + ' · ' + projectUpdateTaskStateLabel(result.taskState, t)
     : undefined;

@@ -706,3 +706,10 @@ The project-library task-coordination panel now shows the latest task-result rev
 The local coordination panel now expands each matching latest-task-result summary with the submitted task progress (or current-versus-submitted comparison) and the bounded reviewer note when present. It remains read-only and continues to match task ID, claim ID and configured client before rendering.
 
 - npm run check and git diff --check pass. The existing coordination browser flow remains NOT VERIFIED because its trust-identity fixture stops before task assertions; real external-client identity and continuation remain open.
+
+### Show waiting state for active claims without results — 2026-12-30
+
+An active task claim with no matching task-result proposal now displays a localized waiting state instead of leaving the user to infer whether the client has responded. The message is shown only for the same task, claim and client scope already used by the result summary; released, expired and superseded claims do not claim that a result is pending.
+
+- TypeScript and git diff --check pass. The existing coordination browser flow was not rerun because its trust-identity fixture stops before task assertions; the new assertion is recorded in that flow for the next fixture-enabled run.
+- This is a local UI signal, not evidence of external client identity or task completion. Real WorkBuddy/Codex continuation remains NOT VERIFIED.
