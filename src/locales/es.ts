@@ -295,6 +295,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupWorkBuddySecurityGuideLink: 'Guía del Security Center de WorkBuddy',
   mcpSetupWorkBuddyConfigLocation: 'En Windows, WorkBuddy Code recomienda %USERPROFILE%\\.codebuddy\\.mcp.json para la configuración de usuario o <project_root>\\.mcp.json para el proyecto. Lee el primer archivo existente según la prioridad; comprueba las rutas antiguas antes de elegir dónde colocar este fragmento.',
   mcpSetupWorkBuddyMcpDocsLink: 'Guía de configuración MCP de WorkBuddy',
+  mcpSetupWorkBuddyMergeNotice: 'Si el archivo ya contiene servidores MCP, combina la entrada threadpack en mcpServers sin reemplazar todo el archivo.',
   mcpSetupCommand: 'Comando CLI de ThreadPack', mcpSetupDesktopCommand: 'Ejecutable de escritorio instalado', mcpSetupBackup: 'Ruta completa de la copia compartida',
   mcpSetupBackupPlaceholder: 'Por ejemplo, C:\\Users\\tu\\threadpack-project.jsonl', mcpSetupInbox: 'Ruta opcional de la bandeja de actualizaciones',
   mcpSetupInboxPlaceholder: 'Déjalo vacío para usar la ruta predeterminada junto a la copia', mcpSetupPathNote: 'El navegador no revela rutas locales. Esta configuración se limita al ID del proyecto',
