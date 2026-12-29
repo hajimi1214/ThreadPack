@@ -227,7 +227,7 @@ const en = {
   memoryDecisionRegisterDownload: 'Export decision register (JSON)',
   memoryDecisionRegisterCompare: 'Compare prior export (JSON)',
   memoryDecisionRegisterSame: 'This export has the same local project-memory snapshot key. The comparison does not authenticate the file.',
-  memoryDecisionRegisterChanged: 'The current local project-memory snapshot differs from this export. The comparison does not authenticate the file.',
+  memoryDecisionRegisterChanged: 'The current local project-memory snapshot differs from this export. Decision topic, statement, lifecycle, and status entries: {added} added, {changed} changed, {removed} removed. The comparison does not authenticate the file.',
   memoryDecisionRegisterCompareFailed: 'Could not compare this file. Select a supported decision register for this project.',
   memoryDecisionRegisterTooLarge: 'The decision register exceeds the 256 KiB comparison limit.',
   memoryDecisionRegisterHint: 'All current and historical decisions in this project, including pending review. Statements are unredacted; evidence text and paths are omitted. This is not a restorable backup or independent verification.',

@@ -53,5 +53,5 @@ test('decision register comparison detects an unchanged and then changed local s
   const currentRegister = JSON.parse(await readFile(currentPath, 'utf8'));
   expect(currentRegister.sourceProjection.stateKey).not.toBe(previousRegister.sourceProjection.stateKey);
   await compareInput.setInputFiles(registerFile);
-  await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export/i);
+  await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*1 added, 0 changed, 0 removed/i);
 });

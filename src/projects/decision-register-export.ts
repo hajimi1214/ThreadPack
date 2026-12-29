@@ -8,12 +8,29 @@ export interface DecisionRegisterSnapshotComparisonInput {
   projectId: string;
   currentProjectionVersion: number;
   currentStateKey: string;
+  currentDecisions: readonly DecisionRegisterComparisonDecision[];
   exportedText: string;
 }
 
+export interface DecisionRegisterComparisonDecision {
+  id: string;
+  topic: string;
+  statement: string;
+  lifecycle: 'current' | 'history';
+  status: ProjectMemoryFact['status'];
+}
+
+export interface DecisionRegisterSnapshotComparison {
+  status: 'same' | 'changed';
+  stateKey: string;
+  addedDecisionCount: number;
+  changedDecisionCount: number;
+  removedDecisionCount: number;
+}
+
 export function compareDecisionRegisterSnapshot({
-  projectId, currentProjectionVersion, currentStateKey, exportedText,
-}: DecisionRegisterSnapshotComparisonInput): 'same' | 'changed' {
+  projectId, currentProjectionVersion, currentStateKey, currentDecisions, exportedText,
+}: DecisionRegisterSnapshotComparisonInput): DecisionRegisterSnapshotComparison {
   if (exportedText.length > MAX_DECISION_REGISTER_BYTES
     || new TextEncoder().encode(exportedText).byteLength > MAX_DECISION_REGISTER_BYTES) {
     throw new Error('The decision register is too large to compare.');
@@ -38,7 +55,47 @@ export function compareDecisionRegisterSnapshot({
     || !/^pm1-[a-f0-9]{32}$/.test(source.stateKey)) {
     throw new Error('The selected decision register uses an unsupported snapshot.');
   }
-  return source.stateKey === currentStateKey ? 'same' : 'changed';
+  const currentRows = decisionRows(currentDecisions, 'The current decision snapshot is invalid.');
+  const previousRows = decisionRows(register.decisions, 'The selected decision register contains an invalid decision.');
+  let addedDecisionCount = 0;
+  let changedDecisionCount = 0;
+  let removedDecisionCount = 0;
+  for (const [id, current] of currentRows) {
+    const previous = previousRows.get(id);
+    if (!previous) addedDecisionCount++;
+    else if (decisionComparisonKey(previous) !== decisionComparisonKey(current)) changedDecisionCount++;
+  }
+  for (const id of previousRows.keys()) if (!currentRows.has(id)) removedDecisionCount++;
+  const status = source.stateKey === currentStateKey && !addedDecisionCount && !changedDecisionCount && !removedDecisionCount
+    ? 'same' : 'changed';
+  return { status, stateKey: currentStateKey, addedDecisionCount, changedDecisionCount, removedDecisionCount };
+}
+
+const decisionStatuses = new Set<ProjectMemoryFact['status']>([
+  'proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked',
+]);
+
+function decisionRows(value: unknown, message: string): Map<string, DecisionRegisterComparisonDecision> {
+  if (!Array.isArray(value) || value.length > 10_000) throw new Error(message);
+  const rows = new Map<string, DecisionRegisterComparisonDecision>();
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(message);
+    const row = item as Record<string, unknown>;
+    if (typeof row.id !== 'string' || !row.id || row.id.length > 200 || rows.has(row.id)
+      || typeof row.topic !== 'string' || row.topic.length > 160
+      || typeof row.statement !== 'string' || !row.statement || row.statement.length > 4000
+      || row.lifecycle !== 'current' && row.lifecycle !== 'history'
+      || typeof row.status !== 'string' || !decisionStatuses.has(row.status as ProjectMemoryFact['status'])) {
+      throw new Error(message.includes('selected') ? 'The selected decision register contains an invalid or duplicate decision.' : message);
+    }
+    rows.set(row.id, { id: row.id, topic: row.topic, statement: row.statement,
+      lifecycle: row.lifecycle, status: row.status as ProjectMemoryFact['status'] });
+  }
+  return rows;
+}
+
+function decisionComparisonKey(decision: DecisionRegisterComparisonDecision): string {
+  return JSON.stringify([decision.topic, decision.statement, decision.lifecycle, decision.status]);
 }
 
 export interface DecisionRegisterExportInput {

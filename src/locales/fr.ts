@@ -337,7 +337,7 @@ const fr: Record<TranslationKey, string> = {
   memoryDecisionRegisterDownload: 'Exporter le registre des décisions (JSON)',
   memoryDecisionRegisterCompare: 'Comparer un export antérieur (JSON)',
   memoryDecisionRegisterSame: 'Cet export a la même clé d’instantané de mémoire du projet. Cette comparaison n’authentifie pas le fichier.',
-  memoryDecisionRegisterChanged: 'L’instantané actuel de mémoire du projet diffère de cet export. Cette comparaison n’authentifie pas le fichier.',
+  memoryDecisionRegisterChanged: 'L’instantané actuel de mémoire du projet diffère de cet export. Décisions (sujet, énoncé, cycle de vie, statut) : {added} ajoutée(s), {changed} modifiée(s), {removed} supprimée(s). Cette comparaison n’authentifie pas le fichier.',
   memoryDecisionRegisterCompareFailed: 'Comparaison impossible. Choisissez un registre compatible pour ce projet.',
   memoryDecisionRegisterTooLarge: 'Le registre dépasse la limite de comparaison de 256 Kio.',
   memoryDecisionRegisterHint: 'Toutes les décisions actuelles, historiques et en attente du projet. Les énoncés ne sont pas expurgés ; textes et chemins des preuves sont omis. Ni sauvegarde restaurable, ni vérification indépendante.',

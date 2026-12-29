@@ -64,20 +64,54 @@ test('decision register export preserves lineage, ordering and optional expiry w
 test('decision register comparison matches a same-project snapshot and detects projected changes', () => {
   const previousExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [fact()], exportedAt: 99 });
   const previous = JSON.parse(previousExport);
-  assert.equal(compareDecisionRegisterSnapshot({
+  const currentDecisions = previous.decisions;
+  assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: previous.sourceProjection.projectionVersion,
-    currentStateKey: previous.sourceProjection.stateKey, exportedText: previousExport,
-  }), 'same');
+    currentStateKey: previous.sourceProjection.stateKey, currentDecisions, exportedText: previousExport,
+  }), { status: 'same', stateKey: previous.sourceProjection.stateKey,
+    addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0 });
 
   const currentExport = buildDecisionRegisterExport({
     project: { id: 'project', name: 'Demo' }, facts: [fact({ statement: 'Require a signed release manifest.' })], exportedAt: 100,
   });
   const current = JSON.parse(currentExport);
   assert.notEqual(current.sourceProjection.stateKey, previous.sourceProjection.stateKey);
-  assert.equal(compareDecisionRegisterSnapshot({
+  const changedDecision = current.decisions;
+  assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
-    currentStateKey: current.sourceProjection.stateKey, exportedText: previousExport,
-  }), 'changed');
+    currentStateKey: current.sourceProjection.stateKey, currentDecisions: changedDecision, exportedText: previousExport,
+  }), { status: 'changed', stateKey: current.sourceProjection.stateKey,
+    addedDecisionCount: 0, changedDecisionCount: 1, removedDecisionCount: 0 });
+
+  const withNonDecisionChange = buildDecisionRegisterExport({
+    project: { id: 'project', name: 'Demo' }, facts: [fact(), fact({ id: 'task-record', category: 'task' })], exportedAt: 100,
+  });
+  const nonDecisionChanged = JSON.parse(withNonDecisionChange);
+  assert.deepEqual(compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: nonDecisionChanged.sourceProjection.projectionVersion,
+    currentStateKey: nonDecisionChanged.sourceProjection.stateKey, currentDecisions: previous.decisions, exportedText: previousExport,
+  }), { status: 'changed', stateKey: nonDecisionChanged.sourceProjection.stateKey,
+    addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0 });
+
+  const withAdditionalDecision = buildDecisionRegisterExport({
+    project: { id: 'project', name: 'Demo' }, facts: [fact(), fact({ id: 'new-decision', topic: 'Rollback owner' })], exportedAt: 101,
+  });
+  const additional = JSON.parse(withAdditionalDecision);
+  assert.deepEqual(compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: additional.sourceProjection.projectionVersion,
+    currentStateKey: additional.sourceProjection.stateKey,
+    currentDecisions: additional.decisions,
+    exportedText: previousExport,
+  }), { status: 'changed', stateKey: additional.sourceProjection.stateKey,
+    addedDecisionCount: 1, changedDecisionCount: 0, removedDecisionCount: 0 });
+
+  const withoutDecision = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [], exportedAt: 102 });
+  const removed = JSON.parse(withoutDecision);
+  assert.deepEqual(compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: removed.sourceProjection.projectionVersion,
+    currentStateKey: removed.sourceProjection.stateKey, currentDecisions: removed.decisions, exportedText: previousExport,
+  }), { status: 'changed', stateKey: removed.sourceProjection.stateKey,
+    addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 1 });
 });
 
 test('decision register comparison rejects another project and unsupported or malformed inputs', () => {
@@ -86,6 +120,7 @@ test('decision register comparison rejects another project and unsupported or ma
   const input = {
     projectId: 'project', currentProjectionVersion: exported.sourceProjection.projectionVersion,
     currentStateKey: exported.sourceProjection.stateKey,
+    currentDecisions: exported.decisions,
   };
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, projectId: 'other', exportedText }), /different project/);
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: '{' }), /valid decision register/);
@@ -94,6 +129,10 @@ test('decision register comparison rejects another project and unsupported or ma
     ...input, exportedText: JSON.stringify({ ...exported, sourceProjection: { projectionVersion: 9, stateKey: 'pm1-' + 'a'.repeat(32) } }),
   }), /unsupported snapshot/);
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: ' '.repeat(MAX_DECISION_REGISTER_BYTES + 1) }), /too large/);
+  assert.throws(() => compareDecisionRegisterSnapshot({
+    ...input,
+    exportedText: JSON.stringify({ ...exported, decisions: [exported.decisions[0], exported.decisions[0]] }),
+  }), /duplicate decision/);
 });
 
 test('decision register uses current projection expiry and does not promote legacy AI confirmations', () => {

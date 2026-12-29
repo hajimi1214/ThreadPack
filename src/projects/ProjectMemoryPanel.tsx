@@ -203,6 +203,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [error, setErrorState] = useState('');
   const [decisionRegisterComparison, setDecisionRegisterComparison] = useState<{
     status: 'same' | 'changed' | 'invalid' | 'too-large'; stateKey: string;
+    addedDecisionCount: number; changedDecisionCount: number; removedDecisionCount: number;
   } | null>(null);
   const [terminalDuplicateFactId, setTerminalDuplicateFactId] = useState('');
   const setError = useCallback((message: string) => {
@@ -910,13 +911,15 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setDecisionRegisterComparison(null);
     try {
       if (file.size > MAX_DECISION_REGISTER_BYTES) {
-        setDecisionRegisterComparison({ status: 'too-large', stateKey: projection.stateKey });
+        setDecisionRegisterComparison({ status: 'too-large', stateKey: projection.stateKey,
+          addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0 });
         return;
       }
       let exportedText: string;
       try { exportedText = await file.text(); }
       catch {
-        setDecisionRegisterComparison({ status: 'invalid', stateKey: projection.stateKey });
+        setDecisionRegisterComparison({ status: 'invalid', stateKey: projection.stateKey,
+          addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0 });
         return;
       }
       let currentFacts: ProjectMemoryFact[];
@@ -932,19 +935,25 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         return;
       }
       setFacts(currentFacts);
-      let comparison: 'same' | 'changed';
+      const currentDecisions = [...currentProjection.currentFacts, ...currentProjection.terminalHistory]
+        .filter(fact => fact.category === 'decision')
+        .map(fact => ({ id: fact.id, topic: fact.topic, statement: fact.statement,
+          lifecycle: isTerminalMemoryStatus(fact.status) ? 'history' as const : 'current' as const, status: fact.status }));
+      let comparison: ReturnType<typeof compareDecisionRegisterSnapshot>;
       try {
         comparison = compareDecisionRegisterSnapshot({
           projectId: project.id,
           currentProjectionVersion: currentProjection.projectionVersion,
           currentStateKey: currentProjection.stateKey,
+          currentDecisions,
           exportedText,
         });
       } catch {
-        setDecisionRegisterComparison({ status: 'invalid', stateKey: currentProjection.stateKey });
+        setDecisionRegisterComparison({ status: 'invalid', stateKey: currentProjection.stateKey,
+          addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0 });
         return;
       }
-      setDecisionRegisterComparison({ status: comparison, stateKey: currentProjection.stateKey });
+      setDecisionRegisterComparison(comparison);
     } finally {
       setWorking('');
       if (decisionRegisterInput.current) decisionRegisterInput.current.value = '';
@@ -1152,6 +1161,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     {currentDecisionRegisterComparison && <p className="memory-unverified-note" role="status">
       {currentDecisionRegisterComparison === 'same' ? t.memoryDecisionRegisterSame
         : currentDecisionRegisterComparison === 'changed' ? t.memoryDecisionRegisterChanged
+          .replace('{added}', String(decisionRegisterComparison?.addedDecisionCount ?? 0))
+          .replace('{changed}', String(decisionRegisterComparison?.changedDecisionCount ?? 0))
+          .replace('{removed}', String(decisionRegisterComparison?.removedDecisionCount ?? 0))
           : currentDecisionRegisterComparison === 'too-large' ? t.memoryDecisionRegisterTooLarge : t.memoryDecisionRegisterCompareFailed}
     </p>}
     {terminalDuplicateFactId && <button className="text-button" onClick={() => {

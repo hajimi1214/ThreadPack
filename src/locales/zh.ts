@@ -226,7 +226,7 @@ const zh: Record<TranslationKey, string> = {
   memoryDecisionRegisterDownload: '导出决策台账（JSON）',
   memoryDecisionRegisterCompare: '比较先前导出（JSON）',
   memoryDecisionRegisterSame: '该导出与当前项目记忆快照的比较键相同；此比较不会验证文件真实性。',
-  memoryDecisionRegisterChanged: '当前项目记忆快照与该导出不同；此比较不会验证文件真实性。',
+  memoryDecisionRegisterChanged: '当前项目记忆快照与该导出不同。决策条目（主题、正文、生命周期、状态）：新增 {added} 条，变更 {changed} 条，移除 {removed} 条。此比较不会验证文件真实性。',
   memoryDecisionRegisterCompareFailed: '无法比较此文件。请选择属于当前项目的受支持决策台账。',
   memoryDecisionRegisterTooLarge: '决策台账超过 256 KiB 比较上限。',
   memoryDecisionRegisterHint: '包含本项目所有当前、历史及待审决策。决策正文未脱敏；不包含证据原文或路径。此文件不是可恢复的备份，也不代表独立验证。',
