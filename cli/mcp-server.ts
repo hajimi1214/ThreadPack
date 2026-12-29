@@ -1007,6 +1007,16 @@ export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' 
   return { reviewStatus: isNewCandidate ? 'pending' : 'not-rechecked', reviewStatusRefreshRequired: !isNewCandidate, automaticConfirmation: false };
 }
 
+export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string }) {
+  return {
+    proposalId: update.id, status: update.status, statusChangedAt: update.statusChangedAt,
+    final: update.status === 'accepted' || update.status === 'rejected' || update.status === 'revoked',
+    ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
+    ...(update.taskId && update.claimId ? { taskId: update.taskId, claimId: update.claimId } : {}),
+    snapshotContainsResult: true as const,
+  };
+}
+
 function response(id: unknown, result: unknown): string {
   return JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n';
 }
@@ -1472,12 +1482,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const context = await loadScopedBackup(parsed.values.backup as string, policy);
           const state = contextResult(context);
           const update = context.updateAudit.find(candidate => candidate.id === proposalId && candidate.client === policy.clientId);
-          const receipt = update ? {
-            proposalId, status: update.status, statusChangedAt: update.statusChangedAt,
-            final: update.status === 'accepted' || update.status === 'rejected' || update.status === 'revoked',
-            ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
-            snapshotContainsResult: true,
-          } : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
+          const receipt = update ? projectUpdateStatusReceipt(update)
+            : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
               + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'

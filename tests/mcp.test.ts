@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { projectUpdateReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { projectUpdateReceipt, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -39,6 +39,17 @@ test('MCP update receipt distinguishes new review from replay without confirmati
   });
   assert.deepEqual(projectUpdateReceipt('already-submitted'), {
     reviewStatus: 'not-rechecked', reviewStatusRefreshRequired: true, automaticConfirmation: false,
+  });
+});
+
+test('MCP client receipt preserves task and claim association for its own result', () => {
+  assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-task', status: 'accepted', statusChangedAt: 3000,
+    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1' }), {
+    proposalId: 'proposal-task', status: 'accepted', statusChangedAt: 3000, final: true,
+    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', snapshotContainsResult: true,
+  });
+  assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-plain', status: 'rejected', statusChangedAt: 4000 }), {
+    proposalId: 'proposal-plain', status: 'rejected', statusChangedAt: 4000, final: true, snapshotContainsResult: true,
   });
 });
 
