@@ -934,3 +934,19 @@ Rebuilt source `2a277cf76e830af2e5c37c3fe7d30fa3aadd0778` after the decision-reg
 The same source candidate also produces a directory Portable Bundle and verified ZIP from the exact D-drive win-unpacked tree. Bundle smoke through Start-ThreadPack.cmd creates and restores the same project across launches; Start-ThreadPack-MCP.cmd passes initialize, tools/list, project-context and task-continuation reads. The independent archive verifier confirms **81 payload hashes** and **82 ZIP entries**.
 
 - Verified ZIP: 164,974,429 bytes; SHA-256 `3C83DCE9DD81B8C83664D4DE4959869287168BB03A883162671D2FC416BBF0F3` at `D:/ThreadPack-Windows-Candidate-20261222/bundle-caac4b0/release/windows-installer/ThreadPack-Portable-Bundle-verified.zip`. This ZIP was archived and hash-verified before the separate directory smoke. All three Windows package forms are unsigned same-host candidates; signing, clean-machine, hosted CI, real external-client and authorized-release acceptance remain open.
+
+### Current-source Windows Setup, single-file Portable and directory Bundle — decision-register comparison — 2026-12-28
+
+Source candidate: `92ebda85f6cefdc917a05b3608db3e20df40a0be`. The package command completed the Web, desktop, NSIS and Portable pipeline and fresh-artifact checks:
+
+```powershell
+npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261228/package-decision-register-compare
+```
+
+TEMP, TMP, caches and package output were on D:. Exact artifacts and same-host smoke results:
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261228/package-decision-register-compare/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,123,057 bytes**, SHA-256 `5AC70EFD3A4E417815DCEBB372C1B8F6D2C3EF5D8E5DA174EC766FFB45AB8919`. Exact-artifact smoke passed install, UI project creation and restart with the same project ID, packaged MCP reads, bounded token-free configuration download, uninstall, and retention of a user-data sentinel.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261228/package-decision-register-compare/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,629,114 bytes**, SHA-256 `7C95A995F7629A403055A3A4610E9301C4FD5FADA8B536744F0F687714FAE3C2`. Exact-artifact smoke passed project creation and restart with the same project ID, protected adjacent-data ACL, and the no-packaged-MCP boundary.
+- Directory Portable Bundle: `D:/ThreadPack-Windows-Candidate-20261228/portable-bundle-decision-register-compare`, with pinned Node.js `v24.14.1` and **18 manifest payloads**. ZIP: `D:/ThreadPack-Windows-Candidate-20261228/ThreadPack-Portable-Decision-Register-Compare.zip`; **34,743,289 bytes**, SHA-256 `3597E0D160EF59BFD4A848B42C2EE9FEDC9CF9A2D0D6EA4DBC864D3B1A494B0A`. Independent extraction validation passed: **20 entries**, all **19** `SHA256SUMS.txt` entries and all **18** manifest payloads verified. The manifest, runtime and decision-register comparison UI label are present; packaged `threadpack.cmd --help` passed.
+
+The Setup and single-file Portable exact-artifact smokes used synthetic local data. The directory Bundle evidence above verifies archive contents and packaged CLI help only; it is **not** a Bundle UI/project-restart smoke, which remains **NOT VERIFIED**. These are unsigned, same-host candidates and do not verify WorkBuddy/Codex identity, configuration consumption, tool calls or continuation. Clean-machine acceptance, signing, hosted Windows ACL validation and formal release remain open.
