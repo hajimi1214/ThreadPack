@@ -34,6 +34,14 @@ function run(executable, args, label, timeout, env = process.env) {
   if (result.status !== 0) throw new Error(label + ' exited with ' + (result.status ?? 'no status') + '.');
 }
 
+function waitForInstallDirectoryCleanup(directoryPath, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (fs.existsSync(directoryPath) && fs.readdirSync(directoryPath).length > 0) {
+    if (Date.now() >= deadline) throw new Error('The NSIS uninstaller did not finish removing the isolated install directory.');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+}
+
 try {
   fs.writeFileSync(userDataSentinelPath, userDataSentinel, { encoding: 'utf8', flag: 'wx' });
   run(installerPath, ['/S', '/D=' + installPath], 'NSIS installer', 180_000);
@@ -48,7 +56,8 @@ try {
   if (!fs.existsSync(uninstaller) || !fs.statSync(uninstaller).isFile()) {
     throw new Error('The NSIS installer did not create its expected uninstaller.');
   }
-  run(uninstaller, ['/S', '_?=' + installPath], 'NSIS uninstaller', 180_000);
+  run(uninstaller, ['/S', '/currentuser'], 'NSIS uninstaller', 180_000);
+  waitForInstallDirectoryCleanup(installPath);
   const remaining = fs.existsSync(installPath) ? fs.readdirSync(installPath) : [];
   process.stdout.write(`Files remaining after uninstall: ${remaining.join(', ') || '(none)'}\n`);
   if (remaining.includes('ThreadPack.exe')) throw new Error('ThreadPack.exe remains after NSIS uninstall.');

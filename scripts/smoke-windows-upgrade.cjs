@@ -53,6 +53,14 @@ function run(executable, args, label, timeout, env = process.env) {
   if (result.status !== 0) throw new Error(label + ' exited with ' + (result.status ?? 'no status') + '.');
 }
 
+function waitForInstallDirectoryCleanup(directoryPath, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (fs.existsSync(directoryPath) && fs.readdirSync(directoryPath).length > 0) {
+    if (Date.now() >= deadline) throw new Error('The NSIS uninstaller did not finish removing the isolated install directory.');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+}
+
 try {
   run(legacyInstallerPath, ['/S', '/D=' + installPath], 'Legacy NSIS installer', 180_000);
   if (!fs.existsSync(installedExecutable)) throw new Error('The initial installer did not place ThreadPack.exe.');
@@ -87,7 +95,8 @@ try {
     throw new Error('The upgraded current application did not expose a packaged desktop MCP setup.');
   }
   if (!fs.existsSync(uninstaller)) throw new Error('The upgraded install did not preserve its uninstaller.');
-  run(uninstaller, ['/S', '_?=' + installPath], 'NSIS upgrade smoke uninstaller', 180_000);
+  run(uninstaller, ['/S', '/currentuser'], 'NSIS upgrade smoke uninstaller', 180_000);
+  waitForInstallDirectoryCleanup(installPath);
   if (fs.existsSync(installedExecutable)) throw new Error('ThreadPack.exe remains after upgrade smoke uninstall.');
   const sentinelInfo = fs.lstatSync(sentinelPath, { throwIfNoEntry: false });
   if (!sentinelInfo?.isFile() || sentinelInfo.isSymbolicLink() || fs.readFileSync(sentinelPath, 'utf8') !== sentinel) {

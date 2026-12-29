@@ -547,7 +547,8 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(packagedSmoke, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
   assert.match(packagedSmoke, /ownsProfilePath/);
   assert.match(script, /Uninstall ThreadPack\.exe/);
-  assert.match(script, /run\(uninstaller, \[\s*'\/S', '_\?='/);
+  assert.match(script, /run\(uninstaller, \[\s*'\/S', '\/currentuser'\s*\]/);
+  assert.match(script, /waitForInstallDirectoryCleanup\(installPath\)/);
   assert.ok(script.includes('fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 })'));
 });
 

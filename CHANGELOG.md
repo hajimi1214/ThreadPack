@@ -15,6 +15,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Return a bounded, task- and client-scoped task-result review history in MCP task context, and expose each listed task's latest receipt without disclosing another client's review note.
 - Show the latest matching task-result review state in the local project coordination panel across all five UI languages.
 - Accept the optional mcp command prefix in the packaged desktop MCP entry for launcher compatibility.
+- Make the Windows NSIS smoke follow the registered /currentuser uninstall command and wait for asynchronous cleanup before asserting the install directory is empty.
 - Preserve ChatGPT branch graphs, active-branch selection, source references, raw timestamps, and linked tool-call/result events.
 - Retain unknown provider records as timeline events and report content-free integrity issue codes in browser, CLI, and context-bundle reports.
 - Add a versioned ThreadPack JSONL envelope for branch graphs and timeline events while keeping ordinary conversations in message-per-line JSONL.
