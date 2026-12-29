@@ -100,6 +100,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 ### 通过 MCP 实时共享本地项目状态
 
+连接 WorkBuddy 前，请先在 WorkBuddy 自身设置中把内置文件/工作区访问限制到目标项目，并关闭宽泛或整盘访问。ThreadPack 的配置向导会要求你确认此设置后才显示、复制或下载 WorkBuddy 配置；这只是用户自我确认，不会创建或验证 WorkBuddy 沙箱，也不会验证 WorkBuddy 账号身份。无法确认访问范围时，不要导出该配置，并保持 ThreadPack MCP 只读。
+
 在“项目”面板选择“连接实时本地状态”，并指定一个位于你控制位置的新空 `.jsonl` 文件。项目详情、会话或记忆事实变更后，ThreadPack 会自动将该项目的版本化状态写入该文件。该文件包含未脱敏历史。文件句柄保存在当前浏览器配置文件中。浏览器撤销文件权限时，可在项目面板重新授权。同步状态会显示共享文件是否与项目最新状态一致。无法使用实时共享时，普通 IndexedDB 项目仍可继续使用。
 
 在同一台电脑上，将每个本地 stdio MCP 实例配置为启动 `threadpack mcp --backup /path/to/threadpack-shared-project.jsonl --inbox /path/to/threadpack-project-updates.jsonl`。默认只开放上下文和任务列表工具。只读实例可以不配置客户端身份，但仅能访问显式指定的本地备份。需要认证的客户端先运行 `threadpack mcp-client issue --registry /path/to/threadpack-mcp-clients.json --id codex --project-id <精确项目ID>`。命令只显示一次 256 位 bearer token，注册表只保存其 SHA-256 哈希。将令牌提供给 MCP 子进程环境变量 `THREADPACK_CLIENT_TOKEN`，再配置 `--client-id codex --client-registry /path/to/threadpack-mcp-clients.json --project-id <精确项目ID>`。如需开放候选提交或任务协调，签发令牌时授予对应能力，并在 MCP 服务命令中启用 `--allow-candidate-updates` 或 `--allow-task-coordination`。服务权限不能超过注册表授权，并会在每次资源或工具请求前检查凭据状态。可用 `threadpack mcp-client list`、`rotate` 和 `revoke` 查看、轮换或撤销凭据。Windows 上注册表操作会检查注册表文件及父目录 ACL，存在授权给其他身份的允许规则时将拒绝访问。POSIX 系统要求注册表文件和直接父目录的组/其他用户权限位均为零，ACL mask 扩大这些权限时也会拒绝。请把注册表放在受保护的用户目录。CLI 不检查可能保存 bearer token 的独立客户端配置 ACL。本地凭据只认证 ThreadPack 本地客户端主体的持有者，不能证明 WorkBuddy、Codex、Claude 等外部平台账号或操作者身份，也不能隔离同一操作系统用户下的恶意进程。
