@@ -642,7 +642,7 @@ Accepted task-scoped MCP candidates now update the existing linked task record i
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 
-### Task review state and stale revision warnings — 2026-12-31
+### Task review state and stale revision warnings — 2026-12-29
 
 
 Task claim history now carries the currently linked task revision into the project review UI. Pending and historical task-update cards display an explicit submitted-vs-current revision warning only when the proposal has a valid captured revision and the exact task/claim/client association is present. This helps reviewers spot a stale result before accepting it; the existing transaction remains authoritative and fail-closed, and no claim or task state is changed by the warning.

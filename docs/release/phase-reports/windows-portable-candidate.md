@@ -1037,3 +1037,12 @@ Exact source commit `cd9f23b` adds current-vs-submitted task progress to pending
 Exact Setup smoke passed isolated install, project creation/restart restoration, packaged MCP initialize/tools/context/task reads, token-free config download, sanitized MCP connection-log read, silent uninstall and user-data sentinel retention. Exact single-file Portable smoke passed adjacent-data persistence, protected ACL validation and the intended no-packaged-MCP boundary. These are same-host unsigned smokes; clean-machine, signing and real external-client consumption remain open.
 
 Unsigned same-host candidates; exact runtime smoke, clean-machine acceptance, signing and real-client review-history consumption remain **NOT VERIFIED**.
+
+### Current-source task-revision warning build — 2026-12-29
+
+Source commit `852e01d6d5d505b4ac4606a094df1285e7006176` was built on this Windows x64 host. Web and desktop builds completed; `node scripts/package-windows-desktop.mjs --out D:/threadpack-win-852e01d` generated both NSIS Setup and single-file Portable and verified them as fresh, non-empty outputs. Npm, Electron, builder caches and temp were directed to D:. No signing certificate was configured.
+
+- Setup: `D:/threadpack-win-852e01d/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,126,586 bytes**, SHA-256 `8E2086F6A1E8F6DB1C6D01E2E157A1C5056F305C66A64C9240AEDBCE1A2D89E6`. Package generation passed; current-revision install/runtime smoke was **NOT RUN** because this host has very little C: space.
+- Single-file Portable: `D:/threadpack-win-852e01d/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,634,621 bytes**, SHA-256 `A21F4C59292F7EDFF5C36C42ECB9A5889052E8D64021F815531A40F2193B94F2`.
+- The packaged ASAR contains both English and Chinese stale-revision warning strings. `desktop/smoke-portable-executable.cjs` passed for the exact Portable artifact: project state persisted across restart, the adjacent data directory ACL was protected, and the expected no-packaged-MCP boundary held.
+- These are unsigned, same-host artifacts. Setup install, clean-machine operation, upgrade from an older version, external-client configuration consumption and real WorkBuddy/Codex continuation remain **NOT VERIFIED**.
