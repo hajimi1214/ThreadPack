@@ -23,6 +23,7 @@ export interface DecisionRegisterComparisonDecision {
 export interface DecisionRegisterSnapshotComparison {
   status: 'same' | 'changed';
   stateKey: string;
+  previousExportedAt?: number;
   addedDecisionCount: number;
   changedDecisionCount: number;
   removedDecisionCount: number;
@@ -73,6 +74,11 @@ export function compareDecisionRegisterSnapshot({
   }
   const sourceProjectId = (project as Record<string, unknown>).id;
   if (sourceProjectId !== projectId) throw new Error('The selected decision register belongs to a different project.');
+  const exportedAt = register.exportedAt;
+  if (exportedAt !== undefined && (!Number.isSafeInteger(exportedAt)
+    || !Number.isFinite(new Date(exportedAt as number).getTime()))) {
+    throw new Error('The selected decision register uses an unsupported export time.');
+  }
   const source = sourceProjection as Record<string, unknown>;
   if (source.projectionVersion !== currentProjectionVersion || typeof source.stateKey !== 'string'
     || !/^pm1-[a-f0-9]{32}$/.test(source.stateKey)) {
@@ -108,7 +114,8 @@ export function compareDecisionRegisterSnapshot({
   }
   const status = source.stateKey === currentStateKey && !addedDecisionCount && !changedDecisionCount && !removedDecisionCount
     ? 'same' : 'changed';
-  return { status, stateKey: currentStateKey, addedDecisionCount, changedDecisionCount, removedDecisionCount, details };
+  return { status, stateKey: currentStateKey, ...(typeof exportedAt === 'number' ? { previousExportedAt: exportedAt } : {}),
+    addedDecisionCount, changedDecisionCount, removedDecisionCount, details };
 }
 
 const decisionStatuses = new Set<ProjectMemoryFact['status']>([

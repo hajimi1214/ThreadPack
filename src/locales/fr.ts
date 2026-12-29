@@ -350,6 +350,7 @@ const fr: Record<TranslationKey, string> = {
   memoryDecisionRegisterCompareFailed: 'Comparaison impossible. Choisissez un registre compatible pour ce projet.',
   memoryDecisionRegisterTooLarge: 'Le registre dépasse la limite de comparaison de 256 Kio.',
   memoryDecisionRegisterHint: 'Toutes les décisions actuelles, historiques et en attente du projet. Les énoncés ne sont pas expurgés ; textes et chemins des preuves sont omis. Ni sauvegarde restaurable, ni vérification indépendante.',
+  memoryDecisionRegisterExportTime: 'Le fichier sélectionné indique une exportation le {date} ; cette date n’est pas vérifiée.',
   memoryDecisionRegisterFailed: 'Lecture ou export du registre impossible. Actualisez le projet puis réessayez.',
   projectMemoryAdd: 'Ajouter un fait', projectMemoryEmpty: 'Aucun fait de projet enregistré.',
   memoryLoadFailed: 'Impossible de charger la mémoire du projet.', memoryEvidenceFailed: 'Impossible de charger la preuve choisie.',

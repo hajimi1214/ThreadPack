@@ -86,6 +86,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     projectId: 'project', currentProjectionVersion: previous.sourceProjection.projectionVersion,
     currentStateKey: previous.sourceProjection.stateKey, currentDecisions, exportedText: previousExport,
   }), { status: 'same', stateKey: previous.sourceProjection.stateKey,
+    previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [], changed: [], removed: [] } });
 
@@ -99,6 +100,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
     currentStateKey: current.sourceProjection.stateKey, currentDecisions: changedDecision, exportedText: previousExport,
   }), { status: 'changed', stateKey: current.sourceProjection.stateKey,
+    previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 1, removedDecisionCount: 0,
     details: { added: [], changed: [{ id: 'decision', topic: 'Release policy', previousStatement: 'Keep signed manifests.',
       statement: 'Require a signed release manifest.', previousStatus: 'superseded', status: 'superseded',
@@ -112,6 +114,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     projectId: 'project', currentProjectionVersion: nonDecisionChanged.sourceProjection.projectionVersion,
     currentStateKey: nonDecisionChanged.sourceProjection.stateKey, currentDecisions: previous.decisions, exportedText: previousExport,
   }), { status: 'changed', stateKey: nonDecisionChanged.sourceProjection.stateKey,
+    previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [], changed: [], removed: [] } });
 
@@ -125,6 +128,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     currentDecisions: additional.decisions,
     exportedText: previousExport,
   }), { status: 'changed', stateKey: additional.sourceProjection.stateKey,
+    previousExportedAt: 99,
     addedDecisionCount: 1, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [{ id: 'new-decision', topic: 'Rollback owner' }], changed: [], removed: [] } });
 
@@ -134,6 +138,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     projectId: 'project', currentProjectionVersion: removed.sourceProjection.projectionVersion,
     currentStateKey: removed.sourceProjection.stateKey, currentDecisions: removed.decisions, exportedText: previousExport,
   }), { status: 'changed', stateKey: removed.sourceProjection.stateKey,
+    previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 1,
     details: { added: [], changed: [], removed: [{ id: 'decision', topic: 'Release policy' }] } });
 });
@@ -149,6 +154,12 @@ test('decision register comparison rejects another project and unsupported or ma
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, projectId: 'other', exportedText }), /different project/);
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: '{' }), /valid decision register/);
   assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: JSON.stringify({ ...exported, version: 2 }) }), /supported decision register/);
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: JSON.stringify({ ...exported, exportedAt: 'yesterday' }) }), /unsupported export time/);
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: JSON.stringify({ ...exported, exportedAt: Number.MAX_SAFE_INTEGER }) }), /unsupported export time/);
+  const legacyRegister = { ...exported };
+  delete legacyRegister.exportedAt;
+  const legacyComparison = compareDecisionRegisterSnapshot({ ...input, exportedText: JSON.stringify(legacyRegister) });
+  assert.equal('previousExportedAt' in legacyComparison, false);
   assert.throws(() => compareDecisionRegisterSnapshot({
     ...input, exportedText: JSON.stringify({ ...exported, sourceProjection: { projectionVersion: 9, stateKey: 'pm1-' + 'a'.repeat(32) } }),
   }), /unsupported snapshot/);

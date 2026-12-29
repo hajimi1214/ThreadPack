@@ -239,6 +239,7 @@ const zh: Record<TranslationKey, string> = {
   memoryDecisionRegisterCompareFailed: '无法比较此文件。请选择属于当前项目的受支持决策台账。',
   memoryDecisionRegisterTooLarge: '决策台账超过 256 KiB 比较上限。',
   memoryDecisionRegisterHint: '包含本项目所有当前、历史及待审决策。决策正文未脱敏；不包含证据原文或路径。此文件不是可恢复的备份，也不代表独立验证。',
+  memoryDecisionRegisterExportTime: '所选文件声明的导出时间：{date}（未验证）。',
   memoryDecisionRegisterFailed: '无法读取或导出决策台账，未完成导出。请刷新项目后重试。',
   projectMemoryAdd: '添加事实', projectMemoryEmpty: '还没有记录项目事实。',
   memoryLoadFailed: '无法读取项目记忆。', memoryEvidenceFailed: '无法读取所选证据。',

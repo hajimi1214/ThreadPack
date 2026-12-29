@@ -215,6 +215,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [error, setErrorState] = useState('');
   const [decisionRegisterComparison, setDecisionRegisterComparison] = useState<{
     status: 'same' | 'changed' | 'invalid' | 'too-large'; stateKey: string;
+    previousExportedAt?: number;
     addedDecisionCount: number; changedDecisionCount: number; removedDecisionCount: number;
     details?: ReturnType<typeof compareDecisionRegisterSnapshot>['details'];
   } | null>(null);
@@ -1185,6 +1186,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           .replace('{removed}', String(decisionRegisterComparison?.removedDecisionCount ?? 0))
           : currentDecisionRegisterComparison === 'too-large' ? t.memoryDecisionRegisterTooLarge : t.memoryDecisionRegisterCompareFailed}
     </p>}
+    {currentDecisionRegisterComparison && decisionRegisterComparison?.previousExportedAt !== undefined && <small className="memory-decision-register-exported-at">
+      {t.memoryDecisionRegisterExportTime.replace('{date}', statusHistoryDateFormatter.format(new Date(decisionRegisterComparison.previousExportedAt)))}
+    </small>}
     {currentDecisionRegisterComparison === 'changed' && decisionRegisterDetails && <ul className="memory-decision-register-details">
       {decisionRegisterDetails.added.map(change => <li key={`added:${change.id}`}>
         {t.memoryDecisionRegisterAddedDetail.replace('{topic}', change.topic)}

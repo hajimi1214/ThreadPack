@@ -40,6 +40,7 @@ test('decision register comparison detects an unchanged and then changed local s
 
   await compareInput.setInputFiles(registerFile);
   await expect(dialog.getByRole('status')).toHaveText(/same local project-memory snapshot key/i);
+  await expect(dialog.locator('.memory-decision-register-exported-at')).toContainText('selected file states it was exported');
   await expect(compareInput).toHaveValue('');
 
   await addDecision(dialog, 'Rollback owner', 'Name a rollback owner before release.');

@@ -242,6 +242,7 @@ const ja: Record<TranslationKey, string> = {
   memoryDecisionRegisterCompareFailed: '比較できません。このプロジェクトの対応する決定台帳を選択してください。',
   memoryDecisionRegisterTooLarge: '決定台帳が比較上限の256 KiBを超えています。',
   memoryDecisionRegisterHint: 'このプロジェクトの現在・過去・確認待ちの決定を含みます。本文は未編集です。証拠の本文とパスは含まれません。復元用バックアップや独立した検証ではありません。',
+  memoryDecisionRegisterExportTime: '選択したファイルに記載されたエクスポート日時：{date}（未検証）。',
   memoryDecisionRegisterFailed: '決定台帳の読み込みまたは書き出しに失敗しました。プロジェクトを更新して再試行してください。',
   projectMemoryAdd: '事実を追加', projectMemoryEmpty: 'プロジェクトの事実はまだありません。',
   memoryLoadFailed: 'プロジェクトメモリーを読み込めませんでした。', memoryEvidenceFailed: '選択した証拠を読み込めませんでした。',

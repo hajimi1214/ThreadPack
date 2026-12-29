@@ -240,6 +240,7 @@ const en = {
   memoryDecisionRegisterCompareFailed: 'Could not compare this file. Select a supported decision register for this project.',
   memoryDecisionRegisterTooLarge: 'The decision register exceeds the 256 KiB comparison limit.',
   memoryDecisionRegisterHint: 'All current and historical decisions in this project, including pending review. Statements are unredacted; evidence text and paths are omitted. This is not a restorable backup or independent verification.',
+  memoryDecisionRegisterExportTime: 'The selected file states it was exported {date}; this time is unverified.',
   memoryDecisionRegisterFailed: 'The decision register could not be read or exported. No export was completed; retry after refreshing the project.',
   projectMemoryAdd: 'Add fact', projectMemoryEmpty: 'No project facts have been recorded.',
   memoryLoadFailed: 'Could not load project memory.', memoryEvidenceFailed: 'Could not load the selected evidence.',

@@ -564,3 +564,10 @@ Decision-register rows offer `Open related decision memory` only when the refere
 
 - `npm run check` and `npm run build:web` pass; focused decision-register Chromium E2E passes **1/1**. It verifies added detail/focus, a rejected decision changing to one changed row with exact-fact focus, and a synthetic missing snapshot row that shows the no-current-fact message without a dead link. Real external-client consumption remains open.
 - Current source `bdcba54` includes the action in all five UI languages; the latest Setup/Portable artifacts and their exact smoke evidence are recorded in [the Windows candidate report](windows-portable-candidate.md). This local UI does not authenticate external clients.
+
+### Decision-register comparison export-time context — 2026-12-30
+
+When a previously exported decision register is compared, the UI now displays the export time declared by that file using the current locale and explicitly labels it unverified. Comparison rejects malformed or out-of-range timestamps, but remains backward-compatible with version-1 registers that omit the field. The displayed date is context only: it is not a signature, provenance check or proof of when the file was created.
+
+- Decision-register helper tests pass **9/9**, including malformed/out-of-range and missing-time cases; TypeScript passes; the focused Chromium comparison flow passes **1/1** and checks the localized-time cue.
+- The cue is local comparison context only. Real external-client consumption, broader browser coverage and overall Stage 2 acceptance remain open.
