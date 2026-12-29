@@ -990,3 +990,12 @@ Exact source commit `2f75937be3595d43e31f0cdd2264dca628dc10ef` contains the task
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-2f75937/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,623,543 bytes**, SHA-256 `42B87E84A808D598A0FA2D1840F3528C7C840CCA0E09EAC9E998C5199E2BDE89`. The sequential exact-artifact smoke passed adjacent-data persistence across restart, protected ACL and the no-packaged-MCP boundary.
 
 One initial concurrent Setup/Portable smoke invocation returned Portable exit code 1; the same Portable artifact passed when run sequentially after Setup completed. The cause of that first exit was **NOT ISOLATED**. These package smokes do not exercise the task-state review card itself, and the earlier decision-register detail UI remains separately **NOT VERIFIED**. Artifacts are unsigned same-host candidates; real external-client acceptance, clean-machine, hosted ACL and authorized release remain open.
+
+### Current-source decision-detail UI build — 2026-12-30
+
+Exact source commit `f9bc94c7eae11cc6fc53e74f509f7068f3bd1e90` builds the changed-decision before/after statement and status detail into the Windows Setup and single-file Portable candidates. `npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261230/package-f9bc94c` completed; Web/desktop build and fresh-artifact validation passed.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-f9bc94c/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,124,399 bytes**, SHA-256 `7C7B691464D55AEA9EAF29C86CF47DF03AEAC708B342C963B5968088072EEC33`.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-f9bc94c/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,612,856 bytes**, SHA-256 `09485E27DFBA3C5C10A347B4D96EB407630B7D53E9DE159460E3FDD38AE9832E`.
+
+These are fresh unsigned candidate binaries; exact-artifact install/restart/portable runtime smokes were **NOT RUN** for this UI-only change. The decision-detail browser flow is also **NOT VERIFIED** because the documented local trust-identity fixture blocks setup before its assertions. No real WorkBuddy/Codex acceptance is implied.
