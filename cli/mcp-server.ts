@@ -1409,7 +1409,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             .map(fact => {
               const source = taskContinuationSource(fact, sessionsById, context.revisionEvidence);
               return { id: fact.id, category: fact.category, topic: fact.topic, statement: fact.statement,
-              origin: fact.origin, status: fact.status, taskState: fact.taskState ?? 'unclear', revision: fact.revision ?? 1, trust: fact.trust,
+              origin: fact.origin, status: fact.status, taskState: fact.taskState ?? 'unclear', revision: fact.revision ?? 1,
+              taskRevision: fact.revision ?? 1, trust: fact.trust,
               confirmationTrust: fact.confirmationTrust, lifecycleTrust: fact.lifecycleTrust,
               confirmationAuthenticated: fact.confirmationTrust === 'authenticated',
               projectionVersion: projection.projectionVersion,
@@ -1461,7 +1462,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const packet = {
             sourceVersion: state.sourceVersion, projectionVersion: state.projection.projectionVersion,
             projectionStateKey: state.projection.stateKey, task: { id: displayTaskId, category: task.category,
-              statement: task.statement.slice(0, 4000), statementTruncated: task.statement.length > 4000, revision: task.revision ?? 1,
+              statement: task.statement.slice(0, 4000), statementTruncated: task.statement.length > 4000,
+              revision: task.revision ?? 1, taskRevision: task.revision ?? 1,
               topic: task.topic.slice(0, 160), topicTruncated: task.topic.length > 160,
               taskState: task.taskState ?? 'unclear', status: task.status, trust: task.trust,
               confirmationTrust: task.confirmationTrust, lifecycleTrust: task.lifecycleTrust,

@@ -657,6 +657,10 @@ Pending and historical candidate cards now show the current linked task state be
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.
 
+### Task revision field alignment — 2026-12-30
+
+The MCP task list and task-context packet now expose `taskRevision` with the same field name required by `threadpack_project_submit_task_result`; the existing `revision` field remains as an additive compatibility alias. Narrow integration assertions were added for both read surfaces. The focused task-result contract suite remains **2/2**, and `npm run check` passes. The integration assertions were not run because the existing Windows MCP test bootstrap rejects the D-drive registry ancestor ACL before reaching any test. D: had under 100 MB free after the preceding package build, so no further package refresh was attempted; the `1d0e6b3` artifacts do not contain this additive alias. Real external-client consumption remains **NOT VERIFIED**.
+
 ### Explicit task-result MCP submission and revision binding — 2026-12-30
 
 Writable clients now have a dedicated `threadpack_project_submit_task_result` tool. It is a thin adapter over the existing evidence-bound, claim-owned candidate submission path; task context/list results expose the current task revision, which is required at submission and rejected if stale. The result still enters the user-review inbox and cannot automatically confirm or mutate project memory.

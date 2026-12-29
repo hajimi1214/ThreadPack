@@ -1643,8 +1643,9 @@ test('MCP task context revalidates the newest saved conversation anchor', async 
   }, result.stdout);
   const taskList = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call',
     params: { name: 'threadpack_project_tasks', arguments: { sourceState: 'current-bound-source' } } }) + '\n');
-  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { filtersApplied: { sourceState?: string }; tasks: { id: string; sourceState: string }[] } } };
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { filtersApplied: { sourceState?: string }; tasks: { id: string; sourceState: string; taskRevision: number }[] } } };
   assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-fact')?.sourceState, 'current-bound-source');
+  assert.equal(taskListResult.result?.structuredContent?.tasks.find(task => task.id === 'task-context-fact')?.taskRevision, 1);
   assert.equal(taskListResult.result?.structuredContent?.filtersApplied.sourceState, 'current-bound-source');
 });
 
@@ -1816,7 +1817,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const taskContext = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_task_context', { taskId: 'task-1' }));
   assert.equal(taskContext.status, 0, taskContext.stderr + taskContext.stdout);
   const taskContextResult = JSON.parse(taskContext.stdout.trim()) as { result?: { content?: { text?: string }[]; structuredContent?: {
-    task: { id: string; statement: string; revision: number }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
+    task: { id: string; statement: string; revision: number; taskRevision: number }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
     activeClaim: { claimId: string; client: string; matchesConfiguredClientId: boolean } | null; continuation: { readOnly: boolean; claimRequiredForResult: boolean; claimable: boolean };
     trustBoundary: string;
   } }; error?: { message: string } };
@@ -1824,6 +1825,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskContextResult.result?.structuredContent?.task.id, 'task-1');
   assert.equal(taskContextResult.result?.structuredContent?.task.statement, injectedTaskStatement);
   assert.equal(taskContextResult.result?.structuredContent?.task.revision, 1);
+  assert.equal(taskContextResult.result?.structuredContent?.task.taskRevision, 1);
   assert.equal(taskContextResult.result?.structuredContent?.source, null);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.claimId, claimId);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.client, owner);
