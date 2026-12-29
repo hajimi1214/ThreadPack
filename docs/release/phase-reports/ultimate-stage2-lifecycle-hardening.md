@@ -521,3 +521,22 @@ The Decision Register UI can compare a previously exported JSON file with the cu
 
 - Local Node helper tests: **7/7 passed**. Chromium closed-loop browser regression: **1/1 passed**. The Playwright run including Web build and TypeScript check passed.
 - The exact source candidate `92ebda85f6cefdc917a05b3608db3e20df40a0be` is now included in the Windows Setup, single-file Portable and directory Bundle. Setup/Portable smoke and Bundle archive/CLI-help evidence are recorded in [the Windows candidate package report](windows-portable-candidate.md); the Bundle UI/project-restart smoke remains **NOT VERIFIED**. These results do not represent real WorkBuddy/Codex acceptance. The artifacts are unsigned; signing, clean-machine, hosted ACL and external-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register change counts by ID — 2026-12-28
+
+The prior-export comparison still compares the complete canonical project-memory `stateKey`; the new decision summary is additional detail, not a replacement for that comparison. It matches decision records by decision ID and reports counts for added, changed and removed decisions. A record counts as changed when any of its `topic`, `statement`, `lifecycle` or `status` values differs. These are decision counts, not per-field totals. A change elsewhere in project memory can still make the full `stateKey` differ while all three decision counts are zero. The result is `same` only when the full key matches and all three counts are zero.
+
+The local JSON file remains capped at **256 KiB** and must pass ThreadPack envelope/version, project ID, projection version and state-key format checks. Decision rows are validated, including duplicate-ID rejection, before comparison. The operation does not write project/file data or upload it. A failed read or projection of current project memory is surfaced as a distinct memory-load error, not as `same`, `changed` or an invalid prior export. A displayed comparison is cleared when the project-memory projection changes. Neither the key nor the counts authenticate the export, identify its author, establish provenance or prove factual truth. UI labels are localized in English, Spanish, French, Japanese and Chinese.
+
+- Local Node helper tests: **7/7 passed**. Chromium E2E: **1/1 passed**, including the added-decision result **1 added / 0 changed / 0 removed**. The Playwright run's Web build and TypeScript check passed; the full test suite was **NOT RUN**.
+- Exact source commit: `7144573ee936f95f4700a7a5d26f114938ef22a2`. Exact Windows package hashes and smoke boundaries are recorded in [the Windows candidate package report](windows-portable-candidate.md).
+- These results use local synthetic project data. Real WorkBuddy/Codex identity, configuration consumption, tool calls and continuation, clean-machine behavior, hosted ACL validation and authorized release remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register change details — 2026-12-29
+
+The comparison now returns a bounded local sample of decision topics in each added, changed and removed category (at most **20 per category**), while retaining full counts. Changed records include the old topic when the topic itself was renamed. The details are keyed by decision ID, remain bound to the current projection `stateKey`, and are rendered as plain local UI text; no decision statement, source quote or path is sent anywhere. The full canonical state-key comparison and its non-authentication boundary are unchanged.
+
+- Local Node helper tests: **8/8 passed**. `npm run check` passed. The full suite was **NOT RUN**.
+- A follow-on Chromium attempt that added a second pending decision did not observe a visible comparison result after file selection. The test extension was removed; this does **not** verify the new detail-list UI. The earlier export/comparison evidence above applies only to its stated flow and must not be extended to this detail presentation.
+- Source implementation: `a79610e3be056f67618a667706a460a60e0deb5e` (pushed to the candidate branch). The documented Windows artifacts below were built from `7144573ee936f95f4700a7a5d26f114938ef22a2` and do **not** contain this later UI detail change.
+- Real WorkBuddy/Codex identity, configuration consumption, tool calls and continuation, clean-machine behavior, hosted ACL validation and owner-authorized release remain open. Stage 2 remains **CONDITIONAL PASS**.
