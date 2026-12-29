@@ -641,7 +641,9 @@ test('Windows packaging keeps electron-builder cache beside the selected output'
   assert.equal(resolveWindowsBuilderCacheDirectory(output), resolve('D:', 'ThreadPack-Windows-Candidate', '.electron-builder-cache'));
   assert.equal(resolveWindowsBuilderCacheDirectory(resolve('D:', 'ThreadPack-Windows-Candidate', 'nested', 'release')),
     resolve('D:', 'ThreadPack-Windows-Candidate', 'nested', '.electron-builder-cache'));
-  assert.deepEqual(createWindowsBuilderEnvironment({ PATH: 'inherited', ELECTRON_BUILDER_CACHE: 'old-cache' }, output), {
+  const temp = resolve('D:', 'ThreadPack-Windows-Candidate', 'release', '.threadpack-builder-temp-test');
+  assert.deepEqual(createWindowsBuilderEnvironment({ PATH: 'inherited', ELECTRON_BUILDER_CACHE: 'old-cache', TEMP: 'old-temp', TMP: 'old-tmp' }, output, temp), {
     PATH: 'inherited', ELECTRON_BUILDER_CACHE: resolve('D:', 'ThreadPack-Windows-Candidate', '.electron-builder-cache'),
+    TEMP: temp, TMP: temp,
   });
 });

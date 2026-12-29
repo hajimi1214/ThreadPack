@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,8 +92,16 @@ export function resolveWindowsBuilderCacheDirectory(outputDirectory) {
   return join(dirname(resolve(outputDirectory)), '.electron-builder-cache');
 }
 
-export function createWindowsBuilderEnvironment(environment, outputDirectory) {
-  return { ...environment, ELECTRON_BUILDER_CACHE: resolveWindowsBuilderCacheDirectory(outputDirectory) };
+export function createWindowsBuilderEnvironment(environment, outputDirectory, tempDirectory) {
+  if (typeof tempDirectory !== 'string' || !isAbsolute(tempDirectory)) {
+    throw new Error('Windows package temporary directory must be absolute.');
+  }
+  return {
+    ...environment,
+    ELECTRON_BUILDER_CACHE: resolveWindowsBuilderCacheDirectory(outputDirectory),
+    TEMP: tempDirectory,
+    TMP: tempDirectory,
+  };
 }
 
 export function validateWindowsArtifacts(paths, buildStartedAt) {
@@ -131,16 +139,23 @@ async function runBuilder() {
   const buildTargets = target === 'all' ? ['nsis', 'portable'] : [target === 'setup' ? 'nsis' : 'portable'];
   const builderArguments = [builderPath, '--config', configPath, '--win', ...buildTargets, '--x64', '--publish', 'never'];
   if (process.argv.length > 2) builderArguments.push(`--config.directories.output=${outputDirectory}`);
-  const child = spawn(process.execPath, builderArguments, {
-    cwd: root,
-    stdio: 'inherit',
-    windowsHide: true,
-    env: createWindowsBuilderEnvironment(process.env, outputDirectory),
-  });
-  const exitCode = await new Promise((resolveExit, reject) => {
-    child.once('error', reject);
-    child.once('exit', code => resolveExit(code ?? 1));
-  });
+  mkdirSync(outputDirectory, { recursive: true });
+  const tempDirectory = mkdtempSync(join(outputDirectory, '.threadpack-builder-temp-'));
+  let exitCode;
+  try {
+    const child = spawn(process.execPath, builderArguments, {
+      cwd: root,
+      stdio: 'inherit',
+      windowsHide: true,
+      env: createWindowsBuilderEnvironment(process.env, outputDirectory, tempDirectory),
+    });
+    exitCode = await new Promise((resolveExit, reject) => {
+      child.once('error', reject);
+      child.once('exit', code => resolveExit(code ?? 1));
+    });
+  } finally {
+    rmSync(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
   if (exitCode !== 0) {
     process.exitCode = exitCode;
     return;

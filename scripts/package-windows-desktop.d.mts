@@ -26,7 +26,8 @@ export declare function resolveWindowsBuilderCacheDirectory(outputDirectory: str
 export declare function createWindowsBuilderEnvironment<T extends Record<string, string | undefined>>(
   environment: T,
   outputDirectory: string,
-): T & { ELECTRON_BUILDER_CACHE: string };
+  tempDirectory: string,
+): T & { ELECTRON_BUILDER_CACHE: string; TEMP: string; TMP: string };
 
 export declare function validateWindowsArtifacts(paths: string[], buildStartedAt: number): string[];
 
