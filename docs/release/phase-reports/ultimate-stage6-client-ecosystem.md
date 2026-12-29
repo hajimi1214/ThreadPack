@@ -732,3 +732,9 @@ The read-only task list keeps its existing unfinished-only default and now accep
 
 - TypeScript passes. The focused task-result RPC contract suite passes 4/4, covering default omission, explicit done/blocked inclusion, continuation eligibility and rejection of a non-boolean option. The current 255,562-byte desktop MCP bundle (SHA-256 633B3EE88C37922B315C9A9B342BE96122C6F2B6F3A04CE058A0852A9EDB2CB3) passes a compiled-entrypoint smoke for default terminal refusal and explicit read-only done/blocked task packets. This is not a fresh Windows Setup/Portable package or real WorkBuddy/Codex continuation.
 - The current desktop MCP bundle builds successfully; its 254,741-byte dist-desktop/mcp-server-cli.mjs has SHA-256 8B74D4A41C7F0E9D7BCDBB88B1C8218585222DAC37A781B5431C06D93E49AF2A. The compiled entrypoint passes a synthetic read-only RPC smoke for default filtering and explicit done/blocked history. This bundle is not a fresh Windows Setup/Portable package or real-client evidence.
+
+### Make bounded task-result history truncation explicit — 2026-12-30
+
+The 20-entry per-task/per-client result history now includes taskResultHistoryOmittedCount, so a resumed client can tell when older receipts exist outside the returned window. The count is filtered by the same task and configured client scope as the history; zero is returned when no entries were omitted.
+
+- TypeScript passes. The task-history helper regression verifies 23 matching receipts return 20 with omittedCount 3 while excluding another client; the focused task-result RPC contract suite passes 4/4 and verifies zero omitted count in the synthetic context path. Full browser and external-client continuation remain NOT VERIFIED.

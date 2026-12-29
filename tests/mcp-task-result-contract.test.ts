@@ -84,6 +84,7 @@ test('MCP task list optionally includes terminal history without making it claim
       result?: { content?: { text: string }[]; structuredContent?: { filtersApplied?: Record<string, unknown>; tasks?: { id: string; revision?: number; taskRevision?: number;
         taskState?: string; continuationEligible?: boolean }[];
         task?: { id: string; revision?: number; taskRevision?: number; taskState?: string };
+        taskResultHistoryOmittedCount?: number;
         continuation?: { readOnly?: boolean; terminal?: boolean; claimRequiredForResult?: boolean; claimable?: boolean; resultSubmissionAllowed?: boolean } } };
     });
     assert.equal(responses.length, 7, result.stdout + result.stderr);
@@ -112,17 +113,20 @@ test('MCP task list optionally includes terminal history without making it claim
     assert.equal(listedTask?.taskRevision, 7);
     assert.equal(contextTask?.revision, 7);
     assert.equal(contextTask?.taskRevision, 7);
+    assert.equal(responses[3]?.result?.structuredContent?.taskResultHistoryOmittedCount, 0);
     const doneHistory = responses[5]?.result?.structuredContent;
     assert.equal(doneHistory?.task?.id, terminalTask.id);
     assert.equal(doneHistory?.task?.taskState, 'done');
     assert.deepEqual(doneHistory?.continuation, { readOnly: true, terminal: true, claimRequiredForResult: false,
       claimable: false, resultSubmissionAllowed: false, externalClientIdentityVerified: false });
+    assert.equal(doneHistory?.taskResultHistoryOmittedCount, 0);
     assert.match(responses[5]?.result?.content?.[0]?.text ?? '', /cannot be claimed or receive another result/);
     const blockedHistory = responses[6]?.result?.structuredContent;
     assert.equal(blockedHistory?.task?.id, blockedTask.id);
     assert.equal(blockedHistory?.task?.taskState, 'blocked');
     assert.equal(blockedHistory?.continuation?.claimable, false);
     assert.equal(blockedHistory?.continuation?.resultSubmissionAllowed, false);
+    assert.equal(blockedHistory?.taskResultHistoryOmittedCount, 0);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
