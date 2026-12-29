@@ -291,6 +291,8 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupClient: 'Format du client', mcpSetupWorkBuddySafetyWarning: 'Les autorisations ThreadPack ne s’appliquent qu’à ses propres outils MCP. Elles ne limitent pas les outils de fichiers ou d’espace de travail intégrés à WorkBuddy et ne vérifient pas son compte. Avant la connexion, limitez l’accès fichiers/espace de travail de WorkBuddy au projet voulu et désactivez l’accès large ou à tout le disque. Gardez ThreadPack en lecture seule jusqu’à ce que les propositions soient nécessaires et examinez chaque proposition dans ThreadPack avant de l’accepter.',
   mcpSetupWorkBuddySafetyConfirm: 'J’ai limité l’accès fichiers/espace de travail de WorkBuddy à ce projet et désactivé l’accès large ou à tout le disque.',
   mcpSetupWorkBuddyConfirmRequired: 'Confirmez que l’accès fichiers/espace de travail de WorkBuddy est limité à ce projet avant d’exporter cette configuration.',
+  mcpSetupWorkBuddySecurityGuide: 'Dans WorkBuddy Code IDE 5.0+, gardez le bac à sable Security Center activé, utilisez les autorisations par défaut et limitez les règles de fichiers à ce projet.',
+  mcpSetupWorkBuddySecurityGuideLink: 'Guide Security Center de WorkBuddy',
   mcpSetupCommand: 'Commande CLI ThreadPack', mcpSetupDesktopCommand: 'Exécutable de bureau installé', mcpSetupBackup: 'Chemin complet de la sauvegarde partagée',
   mcpSetupBackupPlaceholder: 'Par exemple C:\\Users\\vous\\threadpack-project.jsonl', mcpSetupInbox: 'Chemin facultatif de la boîte de réception',
   mcpSetupInboxPlaceholder: 'Laisser vide pour utiliser le chemin par défaut près de la sauvegarde', mcpSetupPathNote: 'Le navigateur ne révèle pas les chemins locaux. Cette configuration est limitée à l’identifiant de projet',

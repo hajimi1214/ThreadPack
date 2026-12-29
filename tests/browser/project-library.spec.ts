@@ -921,21 +921,26 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   const projectLibrary = page.locator('.project-library');
   const setupGuide = projectLibrary.locator('.mcp-setup-guide:not(.mcp-client-manager)');
   const workbuddySafetyWarning = setupGuide.locator('.mcp-setup-security-warning');
+  const workbuddySecurityGuide = setupGuide.locator('.mcp-setup-workbuddy-security-guide');
+  const workbuddySecurityGuideLink = workbuddySecurityGuide.locator('a');
   const workbuddySafetyConfirmationPrompt = setupGuide.locator('.mcp-setup-workbuddy-confirmation');
   await expect(workbuddySafetyWarning).toHaveCount(0);
   await setupGuide.locator('select').nth(1).selectOption('workbuddy');
   await expect(workbuddySafetyWarning).toContainText('do not restrict WorkBuddy');
   await expect(workbuddySafetyWarning).toContainText('disable broad or full-drive access');
+  await expect(workbuddySecurityGuide).toContainText('keep Sandbox Security enabled');
+  await expect(workbuddySecurityGuideLink).toHaveAttribute('href', 'https://www.workbuddy.ai/docs/ide/User-guide/Security-Center');
   await expect(workbuddySafetyConfirmationPrompt).toContainText('I have limited WorkBuddy file/workspace access');
   for (const language of [
-    { label: '简体中文', warning: '不能限制 WorkBuddy', confirmation: '已将 WorkBuddy 文件/工作区访问限制' },
-    { label: '日本語', warning: 'WorkBuddy 内蔵のファイル', confirmation: 'ファイル/ワークスペース権限をこのプロジェクトに限定' },
-    { label: 'Français', warning: 'ne limitent pas les outils', confirmation: 'J’ai limité l’accès fichiers/espace de travail de WorkBuddy' },
-    { label: 'Español', warning: 'No restringen las herramientas', confirmation: 'He limitado el acceso de archivos/espacio de trabajo' },
+    { label: '简体中文', warning: '不能限制 WorkBuddy', guide: '安全中心沙箱开启', confirmation: '已将 WorkBuddy 文件/工作区访问限制' },
+    { label: '日本語', warning: 'WorkBuddy 内蔵のファイル', guide: 'Security Center のサンドボックスを有効', confirmation: 'ファイル/ワークスペース権限をこのプロジェクトに限定' },
+    { label: 'Français', warning: 'ne limitent pas les outils', guide: 'gardez le bac à sable Security Center activé', confirmation: 'J’ai limité l’accès fichiers/espace de travail de WorkBuddy' },
+    { label: 'Español', warning: 'No restringen las herramientas', guide: 'mantén activado el sandbox de Security Center', confirmation: 'He limitado el acceso de archivos/espacio de trabajo' },
   ]) {
     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: language.label });
     if (!await setupGuide.evaluate(element => (element as HTMLDetailsElement).open)) await setupGuide.locator('summary').click();
     await expect(workbuddySafetyWarning).toContainText(language.warning);
+    await expect(workbuddySecurityGuide).toContainText(language.guide);
     await expect(workbuddySafetyConfirmationPrompt).toContainText(language.confirmation);
   }
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });

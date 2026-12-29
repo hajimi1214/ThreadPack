@@ -291,6 +291,8 @@ const es: Record<TranslationKey, string> = {
   mcpSetupClient: 'Formato del cliente', mcpSetupWorkBuddySafetyWarning: 'Los permisos de ThreadPack solo se aplican a sus propias herramientas MCP. No restringen las herramientas de archivos o espacio de trabajo integradas en WorkBuddy ni verifican su cuenta. Antes de conectar, limita el acceso de WorkBuddy al proyecto previsto y desactiva el acceso amplio o a todo el disco. Mantén ThreadPack en solo lectura hasta necesitar propuestas y revisa cada una en ThreadPack antes de aceptarla.',
   mcpSetupWorkBuddySafetyConfirm: 'He limitado el acceso de archivos/espacio de trabajo de WorkBuddy a este proyecto y desactivado el acceso amplio o a todo el disco.',
   mcpSetupWorkBuddyConfirmRequired: 'Confirma que el acceso de archivos/espacio de trabajo de WorkBuddy se limita a este proyecto antes de exportar esta configuración.',
+  mcpSetupWorkBuddySecurityGuide: 'En WorkBuddy Code IDE 5.0+, mantén activado el sandbox de Security Center, usa los permisos predeterminados y limita las reglas de archivos a este proyecto.',
+  mcpSetupWorkBuddySecurityGuideLink: 'Guía del Security Center de WorkBuddy',
   mcpSetupCommand: 'Comando CLI de ThreadPack', mcpSetupDesktopCommand: 'Ejecutable de escritorio instalado', mcpSetupBackup: 'Ruta completa de la copia compartida',
   mcpSetupBackupPlaceholder: 'Por ejemplo, C:\\Users\\tu\\threadpack-project.jsonl', mcpSetupInbox: 'Ruta opcional de la bandeja de actualizaciones',
   mcpSetupInboxPlaceholder: 'Déjalo vacío para usar la ruta predeterminada junto a la copia', mcpSetupPathNote: 'El navegador no revela rutas locales. Esta configuración se limita al ID del proyecto',

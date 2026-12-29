@@ -181,6 +181,8 @@ const en = {
   mcpSetupClient: 'Client format', mcpSetupWorkBuddySafetyWarning: 'ThreadPack permissions apply only to its own MCP tools. They do not restrict WorkBuddy’s built-in file or workspace tools or verify its account identity. Before connecting, limit WorkBuddy filesystem/workspace access to the intended project and disable broad or full-drive access. Keep ThreadPack read-only until candidate submissions are needed; review every candidate in ThreadPack before accepting it.',
   mcpSetupWorkBuddySafetyConfirm: 'I have limited WorkBuddy file/workspace access to this project and disabled broad or full-drive access.',
   mcpSetupWorkBuddyConfirmRequired: 'Confirm WorkBuddy’s file/workspace access is limited to this project before exporting this configuration.',
+  mcpSetupWorkBuddySecurityGuide: 'For WorkBuddy Code IDE 5.0+, keep Sandbox Security enabled, use Default Permissions, and scope file rules to this project.',
+  mcpSetupWorkBuddySecurityGuideLink: 'WorkBuddy Security Center guide',
   mcpSetupCommand: 'ThreadPack CLI command', mcpSetupDesktopCommand: 'Installed desktop executable', mcpSetupBackup: 'Full shared backup path',
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
   mcpSetupInboxPlaceholder: 'Leave blank to use the default next to the backup', mcpSetupPathNote: 'The browser does not reveal local file paths. This configuration is scoped to project ID',

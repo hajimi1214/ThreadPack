@@ -548,6 +548,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       <p>{t.mcpSetupIntro}</p>
       {target === 'workbuddy' && <>
         <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpSetupWorkBuddySafetyWarning}</p>
+        <p className="mcp-setup-note mcp-setup-workbuddy-security-guide">{t.mcpSetupWorkBuddySecurityGuide} <a href="https://www.workbuddy.ai/docs/ide/User-guide/Security-Center" target="_blank" rel="noreferrer">{t.mcpSetupWorkBuddySecurityGuideLink}</a></p>
         <label className="mcp-setup-workbuddy-confirmation"><input type="checkbox" checked={workbuddySafetyConfirmed}
           onChange={event => setWorkbuddySafetyConfirmedProjectId(event.target.checked ? projectId : '')} />{t.mcpSetupWorkBuddySafetyConfirm}</label>
       </>}
