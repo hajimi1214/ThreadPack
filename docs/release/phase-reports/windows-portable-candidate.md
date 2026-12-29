@@ -1008,3 +1008,12 @@ Exact source commit `395da860ea12f2e7b1d1a9f9ef4d594612ecfbed` builds grapheme-s
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-395da86/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,611,144 bytes**, SHA-256 `90CE92E80D9290A16975B4FAE925C7F18924182B2B419F6197917AF2066C07ED`.
 
 These are unsigned same-host candidate binaries. Exact-artifact install, restart, and Portable runtime smokes were **NOT RUN** for these changes. The decision-detail UI Chromium flow remains blocked before assertions by the documented trust-identity fixture; the separate inbox-drop regression passes **1/1**. No real WorkBuddy/Codex acceptance is implied.
+
+### Current-source linked-task acceptance build — 2026-12-30
+
+Exact source commit `e10aca9f5c7506cd65e8e4d7f014e1abf63d73ef` contains task-scoped result acceptance on the linked memory task, revision/claim fail-closed checks, and the current-vs-submitted progress review hint. `npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261230/package-e10aca9` completed with fresh-artifact validation.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-e10aca9/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,125,884 bytes**, SHA-256 `05C49E297F49F2C9A54619C0464AF152D95B1A8B06CDF4C1E89233E799E50DB9`.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-e10aca9/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,601,831 bytes**, SHA-256 `26C45BA507E349A247CB5C61E09F791215E6750D6E3355884E29F644E1BAEFA4`.
+
+These are unsigned same-host candidate binaries. Exact install/restart, Portable runtime and real external-client task-continuation smokes were **NOT RUN** for this source refresh. The Chromium coordination flow remains **NOT VERIFIED** because the registry ancestor ACL fixture fails before task assertions (`ancestorWriteRules=7`).
