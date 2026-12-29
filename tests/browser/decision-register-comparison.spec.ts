@@ -52,7 +52,12 @@ test('decision register comparison detects an unchanged and then changed local s
   const previousRegister = JSON.parse(registerBytes.toString('utf8'));
   const currentRegister = JSON.parse(await readFile(currentPath, 'utf8'));
   expect(currentRegister.sourceProjection.stateKey).not.toBe(previousRegister.sourceProjection.stateKey);
+  const addedDecisionId = currentRegister.decisions.find((decision: { topic: string }) => decision.topic === 'Rollback owner')?.id;
+  expect(addedDecisionId).toBeTruthy();
   await compareInput.setInputFiles(registerFile);
   await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*1 added, 0 changed, 0 removed/i);
-  await expect(dialog.locator('.memory-decision-register-details')).toContainText('Added decision: Rollback owner');
+  const addedDetail = dialog.locator('.memory-decision-register-details li').filter({ hasText: 'Added decision: Rollback owner' });
+  await expect(addedDetail).toContainText('Added decision: Rollback owner');
+  await addedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
+  await expect(dialog.locator(`[data-memory-fact-id="${addedDecisionId}"]`)).toBeFocused();
 });

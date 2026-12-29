@@ -1188,6 +1188,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     {currentDecisionRegisterComparison === 'changed' && decisionRegisterDetails && <ul className="memory-decision-register-details">
       {decisionRegisterDetails.added.map(change => <li key={`added:${change.id}`}>
         {t.memoryDecisionRegisterAddedDetail.replace('{topic}', change.topic)}
+        {projectedFactsById.has(change.id) && <button type="button" className="text-button" onClick={() => focusMemoryFact(change.id)}>{t.memoryDecisionRegisterOpenFact}</button>}
       </li>)}
       {decisionRegisterDetails.changed.map(change => <li key={`changed:${change.id}`}>
         {t.memoryDecisionRegisterChangedDetail.replace('{topic}', change.previousTopic ? `${change.previousTopic} → ${change.topic}` : change.topic)}
@@ -1196,9 +1197,11 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           previousLifecycle: change.previousLifecycle === 'history' ? t.memoryFilterTerminal : t.memoryFilterActive,
           currentLifecycle: change.lifecycle === 'history' ? t.memoryFilterTerminal : t.memoryFilterActive,
           previous: change.previousStatement, current: change.statement })}</small>
+        {projectedFactsById.has(change.id) && <button type="button" className="text-button" onClick={() => focusMemoryFact(change.id)}>{t.memoryDecisionRegisterOpenFact}</button>}
       </li>)}
       {decisionRegisterDetails.removed.map(change => <li key={`removed:${change.id}`}>
         {t.memoryDecisionRegisterRemovedDetail.replace('{topic}', change.topic)}
+        {projectedFactsById.has(change.id) && <button type="button" className="text-button" onClick={() => focusMemoryFact(change.id)}>{t.memoryDecisionRegisterOpenFact}</button>}
       </li>)}
       {decisionRegisterUnlistedCount > 0 && <li>{t.memoryDecisionRegisterMoreDetails.replace('{count}', String(decisionRegisterUnlistedCount))}</li>}
     </ul>}

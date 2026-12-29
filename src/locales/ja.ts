@@ -228,6 +228,7 @@ const ja: Record<TranslationKey, string> = {
   projectMemoryTitle: 'プロジェクトメモリー', projectMemoryHint: '出典付きの事実、確認状態、競合、タスクの進行状況。',
   memoryDecisionRegisterDownload: '決定台帳を書き出す（JSON）',
   memoryDecisionRegisterCompare: '以前の書き出しと比較（JSON）',
+  memoryDecisionRegisterOpenFact: '関連する決定メモリーを開く',
   memoryDecisionRegisterSame: 'この書き出しは現在のプロジェクトメモリースナップショットと同じ比較キーです。この比較はファイルを認証しません。',
   memoryDecisionRegisterChanged: '現在のプロジェクトメモリースナップショットはこの書き出しと異なります。決定項目（トピック、本文、ライフサイクル、状態）：追加 {added} 件、変更 {changed} 件、削除 {removed} 件。この比較はファイルを認証しません。',
   memoryDecisionRegisterAddedDetail: '追加された決定：{topic}',

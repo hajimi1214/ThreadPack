@@ -557,3 +557,9 @@ Changed-decision details now expose lifecycle as well as status, so a lifecycle-
 ### Decision-register added-row browser follow-up
 
 The focused comparison spec now asserts that comparing a previously exported register after adding a decision visibly renders the `Added decision: Rollback owner` detail. `npm run test:e2e -- tests/browser/decision-register-comparison.spec.ts --workers=1` passes **1/1**. This verifies the added-row detail presentation only; changed-decision before/after statement and status details remain covered by Node helper tests but are not separately asserted in browser. Real WorkBuddy/Codex consumption remains open.
+
+### Navigate from decision-register details to memory
+
+Added, changed and removed decision rows now offer `Open related decision memory` when the referenced fact remains in the current projection. The action reuses the existing local focus/scroll path and does not accept, reject or edit the decision. The focused Chromium flow now clicks the added-row action and asserts focus on the exact exported fact ID.
+
+- `npm run check` and `npm run build:web` pass; focused decision-register Chromium E2E passes **1/1**, including visible added detail and exact-fact focus. Changed/removed navigation still needs dedicated row-specific browser cases. Real external-client consumption remains open.

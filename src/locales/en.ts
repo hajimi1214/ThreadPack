@@ -226,6 +226,7 @@ const en = {
   projectMemoryTitle: 'Project memory', projectMemoryHint: 'Source-linked facts, review states, conflicts, and task progress.',
   memoryDecisionRegisterDownload: 'Export decision register (JSON)',
   memoryDecisionRegisterCompare: 'Compare prior export (JSON)',
+  memoryDecisionRegisterOpenFact: 'Open related decision memory',
   memoryDecisionRegisterSame: 'This export has the same local project-memory snapshot key. The comparison does not authenticate the file.',
   memoryDecisionRegisterChanged: 'The current local project-memory snapshot differs from this export. Decision topic, statement, lifecycle, and status entries: {added} added, {changed} changed, {removed} removed. The comparison does not authenticate the file.',
   memoryDecisionRegisterAddedDetail: 'Added decision: {topic}',
