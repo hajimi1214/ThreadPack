@@ -120,9 +120,13 @@ The hosted application is also an installable PWA. In a supporting browser, use 
 
 The Windows desktop candidate provides a per-user Setup and a single-file Portable build. Setup uninstall removes application files but retains user project data. The single-file Portable stores its isolated profile and project database in a `data` directory beside the executable, protected by a non-inherited ACL for the current user, SYSTEM, and Administrators. Place the executable in a writable directory before first launch. If an existing non-empty data directory has an unsafe ACL, startup fails closed without changing its files; repair the permissions securely before retrying. Move or back up the executable together with its complete `data` directory.
 
-Version `1.7.2-rc.1` is still an unpublished, unsigned candidate with no public download link. Current install, upgrade, and MCP smokes are same-host synthetic checks; they do not establish real WorkBuddy/Codex account identity or client configuration consumption. A public release remains subject to project-owner approval.
+Version `1.7.2-rc.1` is still an unpublished, unsigned candidate with no public download link. The current D-drive candidate is built from source `1e7efb6`: Setup is 126,127,611 bytes (SHA-256 `198264BAFE7EE04D83DA2EE4D9E6B63A4C0B434797241637838EB3C21D969464`) and single-file Portable is 113,627,712 bytes (SHA-256 `C55A62DC84F37A424DDF06762AF22FA10981062FF7C6916E1D7414A1100B2D9F`). Setup install/restart/MCP/config-download/connection-log/uninstall-retention and Portable project/ACL/no-desktop-MCP smokes pass on this host; the Setup uninstaller file remains after uninstall. Clean-machine, signing, real WorkBuddy/Codex identity/configuration consumption and cross-client continuation remain unverified. A public release remains subject to project-owner approval.
 
 The packaged Windows setup guide can inspect a configured connection log using its metadata-only path field. It displays only the last client-declared name/version and bounded method/tool names, explicitly labeled unverified; it does not show the log path, call arguments, project context or establish external account identity. A missing log or one without initialize/tool activity is reported as not observed.
+
+### Task review continuation
+
+The current task context packet returns a bounded 20-entry review history for the configured client, while the paginated task list exposes each task’s latest receipt. Task, claim and client scoping prevents another client’s review note from being disclosed. The project coordination panel shows the same latest result beside each claim. These are local snapshot and user-review signals, not external identity or proof of work completion.
 
 ### Windows portable package
 
@@ -290,7 +294,7 @@ The packaged desktop setup guide keeps the last validated task-anchor fingerprin
 
 In the packaged Windows desktop setup guide, the local client-config check also accepts an optional absolute JSON/TOML path. Entering a known path avoids the native file picker; leaving it blank retains the picker fallback. The check runs read-only and returns only sanitized state, never config contents, tokens, paths from the receipt, or external-client identity.
 
-For task execution, writable MCP clients can use `threadpack_project_submit_task_result` to submit a claimed task's progress through the same evidence-bound review inbox. The task list and read-only task context expose the observed revision as `taskRevision` (and retain `revision` as an alias); task-result clients must return `taskRevision` so stale work is rejected before it reaches review. The immediate receipt echoes the task, claim, revision and submitted task state; it remains pending until the user explicitly reviews it, and the submitted client label is not proof of an external account identity.
+For task execution, writable MCP clients can use `threadpack_project_submit_task_result` to submit a claimed task's progress through the same evidence-bound review inbox. The task list and read-only task context expose the observed revision as `taskRevision` (and retain `revision` as an alias); task-result clients must return `taskRevision` so stale work is rejected before it reaches review. The immediate receipt echoes the task, claim, revision and submitted task state; it remains pending until the user explicitly reviews it, and the submitted client label is not proof of an external account identity. Refreshed task-list and task-context reads now return a bounded task-result review history for the configured client; the latest review note and accepted linked-task revision are available without exposing another client's result.
 
 ## License
 

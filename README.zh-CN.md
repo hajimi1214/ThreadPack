@@ -122,6 +122,12 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>` 检查共享快照中是否存在指定的未完成已确认任务。若客户端已先通过 MCP 认领该任务，可再加 `--require-owned-task-claim`，要求活动认领标签与配置的客户端 ID 匹配。探针只读，不会创建或续期认领；标签匹配也不代表已验证外部客户端身份。
 
+### 当前候选任务接续
+
+当前候选的 threadpack_project_task_context 返回最多 20 条、按任务和配置客户端隔离的任务结果审核历史；threadpack_project_tasks 同时返回每个任务的最新审核回执。拒绝结果可带用户审核备注，已接受结果可带链接任务版本；其他客户端的回执不会返回。项目协调面板也显示匹配 claim 的最新任务结果。这些信息是 ThreadPack 本地快照和用户审核状态，不是外部账号身份或工作完成证明。
+
+写入结果前仍需持有匹配 claim 并提供当前 taskRevision；结果先进入待审收件箱，只有用户明确接受后才更新原任务。任务列表和任务上下文刷新时会返回有界的客户端专属审核历史；最新审核备注及已接受任务的新版本可见，但其他客户端结果不会泄露。
+
 ### 浏览器应用
 
 直接使用[在线应用](https://hajimi1214.github.io/ThreadPack/)，或从[最新发布版本](https://github.com/hajimi1214/ThreadPack/releases/latest)下载离线 HTML 后用浏览器打开。下载版无需联网或启动本地服务器即可处理文件。
@@ -132,7 +138,7 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录，并为该目录设置仅限当前用户、SYSTEM 与 Administrators 的保护 ACL；首次运行前请把 exe 放到可写目录。若已有数据目录的 ACL 不安全，应用会拒绝打开并保留数据，请先安全修复权限。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
 
-当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接；正式发布包待项目所有者批准。当前源码 `bdcba54` 的 Setup 与单文件 Portable 均在本机 D 盘隔离路径运行 smoke；Setup 验证安装/启动、项目重启恢复、打包 MCP 只读读取、无令牌配置下载、脱敏连接日志与卸载后用户数据保留；Portable 验证相邻数据目录重启恢复、受保护 ACL 和预期不包含打包 MCP。决策登记明细可打开关联事实，新增项定位用例通过。以上是同机候选验证，不代表清洁机器或真实外部客户端验收。
+当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接；正式发布包待项目所有者批准。本轮 D 盘候选包基于源码 `1e7efb6`：Setup 为 126,127,611 字节（SHA-256 `198264BAFE7EE04D83DA2EE4D9E6B63A4C0B434797241637838EB3C21D969464`），单文件 Portable 为 113,627,712 字节（SHA-256 `C55A62DC84F37A424DDF06762AF22FA10981062FF7C6916E1D7414A1100B2D9F`）。Setup 隔离安装、启动/重启恢复、打包 MCP 只读读取、无令牌配置下载、脱敏连接日志、卸载和用户数据哨兵保留均通过；Portable 的相邻数据目录恢复、保护 ACL 和无桌面 MCP 边界也通过。Setup 卸载后仍留下 `Uninstall ThreadPack.exe`，完整目录清理未验收；两包未签名，清洁机器和真实外部客户端仍未验收。
 
 阶段 6 的关联任务流程会把 MCP 任务结果绑定到原任务及提交时版本，并先放入待审。用户明确接受后，ThreadPack 更新原任务、保留其 ID/主题/说明、追加证据并推进版本与状态，不另建平行任务；若提交版本过期、认领不匹配/过期，或原任务已不可接受，结果不会覆盖当前任务，而会留在待审供重新检查。任务协调 Chromium E2E 目前仍为 **NOT VERIFIED**：Windows 注册表祖先 ACL 测试夹具在任务断言前失败。真实 WorkBuddy/Codex 账号身份、配置实际加载、真实工具调用及跨客户端续接、代码签名、干净机器验收和托管 Windows ACL 验证仍未完成。
 
