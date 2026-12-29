@@ -4,9 +4,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
 import { resolveWindowsArtifactPaths, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+
+const { comparePackageVersions } = createRequire(import.meta.url)('../scripts/compare-package-version.cjs') as {
+  comparePackageVersions: (leftVersion: string, rightVersion: string) => number;
+};
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
@@ -609,6 +614,7 @@ test('NSIS upgrade smoke restores the project and retains user data', async () =
   assert.match(script, /currentPackageVersion/);
   assert.match(script, /THREADPACK_UPGRADE_EXECUTABLE/);
   assert.match(script, /VersionInfo.FileVersion/);
+  assert.match(script, /comparePackageVersions\(currentPackageVersion, legacyVersion\) <= 0/);
   assert.match(script, /expected newer application version/);
   assert.match(script, /must be different files for a version-to-version upgrade/);
   assert.match(script, /legacy-compatibility/);
@@ -618,4 +624,14 @@ test('NSIS upgrade smoke restores the project and retains user data', async () =
   assert.match(script, /projectRestored/);
   assert.match(script, /user-data-sentinel|upgrade-retention-smoke/);
   assert.match(script, /Uninstall ThreadPack\.exe/);
+});
+
+test('NSIS upgrade version ordering requires a strictly newer semantic version', () => {
+  assert.equal(comparePackageVersions('1.7.2-rc.1', '1.7.0'), 1);
+  assert.equal(comparePackageVersions('1.7.2', '1.7.2-rc.1'), 1);
+  assert.equal(comparePackageVersions('1.7.2-rc.2', '1.7.2-rc.1'), 1);
+  assert.equal(comparePackageVersions('1.7.2-rc.1', '1.7.2-rc.2'), -1);
+  assert.equal(comparePackageVersions('1.7.2-rc.1', '1.7.2'), -1);
+  assert.equal(comparePackageVersions('1.7.2', '1.7.2'), 0);
+  assert.throws(() => comparePackageVersions('1.07.2', '1.7.0'), /Invalid package version/);
 });

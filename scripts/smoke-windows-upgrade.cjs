@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { comparePackageVersions } = require('./compare-package-version.cjs');
 const currentPackageVersion = require('../package.json').version;
 
 if (process.platform !== 'win32') throw new Error('The Windows upgrade smoke test requires Windows.');
@@ -67,6 +68,9 @@ try {
   const legacyVersion = installedPackageVersion();
   if (process.argv[3] ? legacyVersion === currentPackageVersion : legacyVersion !== currentPackageVersion) {
     throw new Error('The initial installer package version does not match the requested upgrade mode.');
+  }
+  if (process.argv[3] && comparePackageVersions(currentPackageVersion, legacyVersion) <= 0) {
+    throw new Error('The current NSIS package version must be newer than the legacy package version.');
   }
   run(process.execPath, [smokeScript, installedExecutable, ...(process.argv[3] ? ['--legacy-compatibility'] : ['--require-mcp'])], 'Initial installed application smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
