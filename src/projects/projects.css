@@ -264,6 +264,8 @@
 .memory-context-summary{display:flex;gap:6px 12px;flex-wrap:wrap;margin:8px 0;font-size:9px;line-height:1.5;color:#5a6d86;}
 .memory-context-output{display:block;width:100%;min-height:180px;max-height:340px;padding:10px;border:1px solid #dfe6f0;border-radius:5px;background:#fbfcfe;font:9px/1.6 var(--mono);color:#40536d;white-space:pre-wrap;}
 .memory-context-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:7px;}
+.memory-decision-register-compare{display:flex;align-items:center;gap:5px;min-width:0;}
+.memory-decision-register-compare input{max-width:170px;font:inherit;}
 .memory-omission-list{margin:8px 0 0;padding-left:17px;font-size:8px;line-height:1.6;color:#85724e;}
 @media(max-width:740px){
   .dialog.project-dialog{padding:30px 18px 20px;}

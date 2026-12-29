@@ -514,3 +514,10 @@ The Decision Register UI can export a non-empty pending decision from the curren
 
 - Focused Chromium browser regression: **1/1 passed** with synthetic local data.
 - This records local UI/export behavior only; it does not verify real WorkBuddy/Codex use. Broader browser suites and external-client acceptance remain unverified; Stage 2 remains **CONDITIONAL PASS**.
+
+### Compare a prior decision-register export locally
+
+The Decision Register UI can compare a previously exported JSON file with the current local project snapshot. It reads the file locally with a **256 KiB** size limit, checks the ThreadPack decision-register envelope, requires the project ID to match the current project, and checks the source projection version and state-key format. It then compares only the state key and reports `same` or `changed`. The operation is read-only: it does not write the file or project, upload data, or validate a signature, source provenance or factual truth. The UI is localized in all five supported locales.
+
+- Local Node helper tests: **7/7 passed**. Chromium closed-loop browser regression: **1/1 passed**. The Playwright run including Web build and TypeScript check passed.
+- These results use synthetic local data only and do not represent real WorkBuddy/Codex acceptance. The new source has not been packaged; signing, clean-machine, hosted ACL and external-client acceptance remain open. Stage 2 remains **CONDITIONAL PASS**.

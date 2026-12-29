@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildDecisionRegisterExport } from '../src/projects/decision-register-export';
+import {
+  buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES,
+} from '../src/projects/decision-register-export';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> = {}): ProjectMemoryFact {
@@ -57,6 +59,41 @@ test('decision register export preserves lineage, ordering and optional expiry w
   assert.equal(replacement.expiresAt, 12345);
   assert.equal('reconsiders' in unlinked, false);
   assert.equal('expiresAt' in unlinked, false);
+});
+
+test('decision register comparison matches a same-project snapshot and detects projected changes', () => {
+  const previousExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [fact()], exportedAt: 99 });
+  const previous = JSON.parse(previousExport);
+  assert.equal(compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: previous.sourceProjection.projectionVersion,
+    currentStateKey: previous.sourceProjection.stateKey, exportedText: previousExport,
+  }), 'same');
+
+  const currentExport = buildDecisionRegisterExport({
+    project: { id: 'project', name: 'Demo' }, facts: [fact({ statement: 'Require a signed release manifest.' })], exportedAt: 100,
+  });
+  const current = JSON.parse(currentExport);
+  assert.notEqual(current.sourceProjection.stateKey, previous.sourceProjection.stateKey);
+  assert.equal(compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
+    currentStateKey: current.sourceProjection.stateKey, exportedText: previousExport,
+  }), 'changed');
+});
+
+test('decision register comparison rejects another project and unsupported or malformed inputs', () => {
+  const exportedText = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [fact()], exportedAt: 99 });
+  const exported = JSON.parse(exportedText);
+  const input = {
+    projectId: 'project', currentProjectionVersion: exported.sourceProjection.projectionVersion,
+    currentStateKey: exported.sourceProjection.stateKey,
+  };
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, projectId: 'other', exportedText }), /different project/);
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: '{' }), /valid decision register/);
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: JSON.stringify({ ...exported, version: 2 }) }), /supported decision register/);
+  assert.throws(() => compareDecisionRegisterSnapshot({
+    ...input, exportedText: JSON.stringify({ ...exported, sourceProjection: { projectionVersion: 9, stateKey: 'pm1-' + 'a'.repeat(32) } }),
+  }), /unsupported snapshot/);
+  assert.throws(() => compareDecisionRegisterSnapshot({ ...input, exportedText: ' '.repeat(MAX_DECISION_REGISTER_BYTES + 1) }), /too large/);
 });
 
 test('decision register uses current projection expiry and does not promote legacy AI confirmations', () => {

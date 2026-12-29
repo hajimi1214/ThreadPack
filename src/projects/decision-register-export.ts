@@ -2,6 +2,45 @@ import type { ProjectMemoryFact } from './memory-types';
 import { createProjectMemoryProjection } from './memory-projection';
 import { isTerminalMemoryStatus } from './memory-lifecycle';
 
+export const MAX_DECISION_REGISTER_BYTES = 256 * 1024;
+
+export interface DecisionRegisterSnapshotComparisonInput {
+  projectId: string;
+  currentProjectionVersion: number;
+  currentStateKey: string;
+  exportedText: string;
+}
+
+export function compareDecisionRegisterSnapshot({
+  projectId, currentProjectionVersion, currentStateKey, exportedText,
+}: DecisionRegisterSnapshotComparisonInput): 'same' | 'changed' {
+  if (exportedText.length > MAX_DECISION_REGISTER_BYTES
+    || new TextEncoder().encode(exportedText).byteLength > MAX_DECISION_REGISTER_BYTES) {
+    throw new Error('The decision register is too large to compare.');
+  }
+  if (!/^pm1-[a-f0-9]{32}$/.test(currentStateKey)) throw new Error('The current decision snapshot is invalid.');
+  let parsed: unknown;
+  try { parsed = JSON.parse(exportedText); }
+  catch { throw new Error('The selected file is not a valid decision register.'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The selected file is not a valid decision register.');
+  const register = parsed as Record<string, unknown>;
+  const project = register.project;
+  const sourceProjection = register.sourceProjection;
+  if (register.format !== 'threadpack-decision-register' || register.version !== 1 || !Array.isArray(register.decisions)
+    || !project || typeof project !== 'object' || Array.isArray(project)
+    || !sourceProjection || typeof sourceProjection !== 'object' || Array.isArray(sourceProjection)) {
+    throw new Error('The selected file is not a supported decision register.');
+  }
+  const sourceProjectId = (project as Record<string, unknown>).id;
+  if (sourceProjectId !== projectId) throw new Error('The selected decision register belongs to a different project.');
+  const source = sourceProjection as Record<string, unknown>;
+  if (source.projectionVersion !== currentProjectionVersion || typeof source.stateKey !== 'string'
+    || !/^pm1-[a-f0-9]{32}$/.test(source.stateKey)) {
+    throw new Error('The selected decision register uses an unsupported snapshot.');
+  }
+  return source.stateKey === currentStateKey ? 'same' : 'changed';
+}
+
 export interface DecisionRegisterExportInput {
   project: { id: string; name: string };
   facts: readonly ProjectMemoryFact[];
