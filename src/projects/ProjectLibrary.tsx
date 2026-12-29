@@ -9,7 +9,7 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import { projectTaskRevisionChanged } from './task-update-review';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -1243,7 +1243,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <p>{proposal.statement}</p>
               {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {proposalDecisionNoteTrust(proposal)}</small>}
               <ol className="project-update-audit">{proposal.auditHistory.map((entry, index) => <li key={`${proposal.id}-${index}`}><small>{entry.action === 'submitted' ? t.projectUpdateSubmitted : entry.action === 'review-started' ? t.projectUpdateReviewStarted : entry.action === 'edited' ? t.projectUpdateEdited : entry.action === 'accepted' ? t.projectUpdateAccept : entry.action === 'rejected' ? t.projectUpdateReject : entry.action === 'revoked' ? t.projectUpdateRevocation : t.projectUpdateReopened} · {entry.actor === 'user' ? t.projectUpdateActorUser : `${t.projectUpdateActorClient}: ${entry.clientClaim ?? proposal.client}`} · {formatDate(entry.changedAt)}</small><p>{entry.snapshot.topic}: {entry.snapshot.statement}</p></li>)}</ol>
-            </div>{proposal.status === 'accepted' && <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>}
+            </div>{proposal.status === 'accepted' && (projectUpdateCanRevoke(proposal)
+              ? <button className="text-button danger-text" disabled={!!busy} onClick={() => revokeProposal(proposal)}>{t.projectUpdateRevoke}</button>
+              : projectUpdateIsLinkedTaskResult(proposal) && <small role="note">{t.projectUpdateTaskRevokeGuard}</small>)}
           </article>)}
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}

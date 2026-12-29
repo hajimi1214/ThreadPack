@@ -9,6 +9,7 @@ import {
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
 import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, isTerminalMemoryStatus, memoryFactExpiresAtCommit, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
+import { projectUpdateIsLinkedTaskResult } from './task-update-review';
 import { assertTrustChainContainsHead, createRecoveryBundle, generateSigningIdentity, isPublicSigningKeyJwk, keyIdForPublicKey, publicKeyFingerprint, signTrustEvent, unlockRecoveryBundle, verifyTrustEventChain, TRUST_CHAIN_ORIGIN, TRUST_EVENT_SCHEMA } from './trust-crypto';
 import type { LocalSigningIdentity, RecoveryBundle, SignedTrustEvent, TrustEventPayload, TrustChainVerification } from './trust-crypto';
 import { MAX_PROJECT_SESSION_BYTES, MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -3680,6 +3681,9 @@ export async function revokeAcceptedProjectUpdate(projectId: string, proposalId:
   const before = await withTransaction(['updates', 'memory'], 'readonly', async transaction => {
     const proposal = await idbRequest<ProjectUpdateProposal | undefined>(transaction.objectStore('updates').get(projectId + String.fromCharCode(0) + proposalId));
     if (!proposal || proposal.status !== 'accepted' || !proposal.acceptedFactId) throw new Error('This accepted project update cannot be revoked.');
+    if (projectUpdateIsLinkedTaskResult(proposal)) {
+      throw new Error('This result updated an existing task in place. Edit the task directly; revoking the result would remove the task from current memory.');
+    }
     const fact = await idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(projectId + String.fromCharCode(0) + proposal.acceptedFactId));
     if (!fact || isTerminalMemoryStatus(fact.status)) throw new Error('The accepted project fact is unavailable for revocation.');
     return fact;

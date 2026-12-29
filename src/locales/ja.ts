@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const ja: Record<TranslationKey, string> = {
+  projectUpdateTaskRevokeGuard: 'この結果は既存のタスクを直接更新しました。修正するにはタスクを直接編集してください。ここで撤回すると、現在のメモリーからタスクが削除されます。',
   projectTaskClaimLatestResult: '最新のタスク結果',
   mcpManagerTitle: 'MCP 資格情報の管理', mcpManagerIntro: 'プロジェクトの読み取り権限は常に有効です。トークンはデスクトップのネイティブダイアログでのみ渡され、このパネルには表示されません。',
   mcpManagerChecking: 'デスクトップの資格情報管理機能を確認しています…', mcpManagerUnavailable: '資格情報の管理は ThreadPack デスクトップアプリでのみ利用できます。ブラウザーと PWA では利用できません。',

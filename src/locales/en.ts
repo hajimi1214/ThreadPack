@@ -1,4 +1,5 @@
 const en = {
+  projectUpdateTaskRevokeGuard: 'This result updated the existing task in place. Edit the task directly to correct it; revoking here would remove the task from current memory.',
   projectTaskClaimLatestResult: 'Latest task result',
   mcpManagerTitle: 'Manage MCP credentials', mcpManagerIntro: 'Project read access is always enabled. Tokens are delivered only in native desktop dialogs and are never shown in this panel.',
   mcpManagerChecking: 'Checking desktop credential-management support…', mcpManagerUnavailable: 'Credential management is available only in the ThreadPack desktop app, not in a browser or PWA.',

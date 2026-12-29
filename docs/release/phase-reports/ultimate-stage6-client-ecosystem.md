@@ -713,3 +713,9 @@ An active task claim with no matching task-result proposal now displays a locali
 
 - TypeScript and git diff --check pass. The existing coordination browser flow was not rerun because its trust-identity fixture stops before task assertions; the new assertion is recorded in that flow for the next fixture-enabled run.
 - This is a local UI signal, not evidence of external client identity or task completion. Real WorkBuddy/Codex continuation remains NOT VERIFIED.
+
+### Protect linked tasks from generic result revocation — 2026-12-30
+
+An accepted task-result proposal updates its existing task fact in place. The generic accepted-update revoke path would instead mark that linked task fact terminal, hiding the task from current memory. ThreadPack now blocks that destructive action in both the storage API and the UI, with a localized explanation to edit the task directly when a correction is needed. Generic revocation remains available for accepted updates that created a separate fact.
+
+- Focused task-update review tests pass 2/2 and npm run check passes. The coordination browser flow remains NOT VERIFIED because its trust-identity fixture stops before task assertions; no real external-client identity or continuation is implied.

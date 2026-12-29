@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  projectUpdateTaskRevokeGuard: '此结果已原位更新现有任务。请直接编辑任务进行更正；在此撤销会让任务退出当前记忆。',
   projectTaskClaimLatestResult: '最新任务结果',
   mcpManagerTitle: '管理 MCP 凭据', mcpManagerIntro: '项目读取权限始终开启。令牌只通过桌面原生对话框交付，本面板不会显示令牌。',
   mcpManagerChecking: '正在检查桌面凭据管理支持…', mcpManagerUnavailable: '凭据管理仅在 ThreadPack 桌面应用中可用，普通浏览器和 PWA 不可用。',

@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const es: Record<TranslationKey, string> = {
+  projectUpdateTaskRevokeGuard: 'Este resultado actualizó la tarea existente. Edite la tarea directamente para corregirla; revocarlo aquí la quitaría de la memoria actual.',
   projectTaskClaimLatestResult: 'Último resultado de la tarea',
   mcpManagerTitle: 'Administrar credenciales MCP', mcpManagerIntro: 'El acceso de lectura al proyecto siempre está habilitado. Los tokens solo se entregan en diálogos nativos y nunca se muestran en este panel.',
   mcpManagerChecking: 'Comprobando la compatibilidad de la administración de credenciales…', mcpManagerUnavailable: 'La administración de credenciales solo está disponible en la aplicación de escritorio ThreadPack, no en el navegador ni en la PWA.',
