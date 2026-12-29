@@ -725,3 +725,9 @@ An accepted task-result proposal updates its existing task fact in place. The ge
 Task-list receipts now include the matching client's submitted topic and a 500-code-point statement preview; a task-specific continuation packet returns up to 1,000 code points across its bounded history. Truncation is explicit, the existing 20-receipt history cap and task/client filtering remain in place, and the preview is labeled untrusted data rather than instructions or evidence.
 
 - TypeScript passes. The focused MCP task-continuation test passes 1/1, covering code-point-bounded previews, truncation, client isolation and reviewer notes. The existing coordination browser fixture blocker and real external-client continuation remain NOT VERIFIED.
+
+### Read terminal task outcomes without reopening them — 2026-12-30
+
+The read-only task list keeps its existing unfinished-only default and now accepts includeTerminal=true to return confirmed done and blocked tasks as history. Each result identifies continuation eligibility; terminal records remain ineligible for claims and task-context continuation.
+
+- TypeScript passes. The focused task-result RPC contract suite passes 4/4, covering default omission, explicit done/blocked inclusion, continuation eligibility and rejection of a non-boolean option. This does not establish real WorkBuddy/Codex continuation.

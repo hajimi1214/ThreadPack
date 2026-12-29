@@ -39,7 +39,7 @@ test('task-result coordination rejects terminal tasks but keeps legacy and activ
   assert.equal(isProjectTaskOpenForCoordination('invalid'), false);
 });
 
-test('read-only MCP task list and context expose the same taskRevision required by submission', async () => {
+test('MCP task list optionally includes terminal history without making it claimable', async () => {
   const testRoot = process.env.THREADPACK_TASK_REVISION_TEST_ROOT || tmpdir();
   const folder = await mkdtemp(join(testRoot, 'threadpack-task-revision-rpc-'));
   const backupPath = join(folder, 'project.jsonl');
@@ -47,18 +47,26 @@ test('read-only MCP task list and context expose the same taskRevision required 
     statement: 'Use the exact revision returned by task context.', taskState: 'in-progress', revision: 7,
     origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
   const fingerprint = createHash('sha256').update(JSON.stringify(task), 'utf8').digest('hex');
+  const terminalTask = { ...task, id: 'task-terminal-rpc', topic: 'Completed contract', taskState: 'done', revision: 3 };
+  const terminalFingerprint = createHash('sha256').update(JSON.stringify(terminalTask), 'utf8').digest('hex');
+  const blockedTask = { ...task, id: 'task-blocked-rpc', topic: 'Blocked contract', taskState: 'blocked', revision: 5 };
+  const blockedFingerprint = createHash('sha256').update(JSON.stringify(blockedTask), 'utf8').digest('hex');
   const separator = String.fromCharCode(10);
   const backup = [
     { type: 'threadpack_project', version: 7, projectId: 'task-revision-rpc-project', createdAt: 1,
       project: { name: 'Task revision RPC', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
-      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0 },
+      sessionCount: 0, revisionCount: 0, factCount: 3, updateCount: 0, claimCount: 0 },
     { type: 'memory', fingerprint, data: task },
+    { type: 'memory', fingerprint: terminalFingerprint, data: terminalTask },
+    { type: 'memory', fingerprint: blockedFingerprint, data: blockedTask },
   ].map(record => JSON.stringify(record)).join(separator) + separator;
   try {
     await writeFile(backupPath, backup, 'utf8');
     const requests = [
       { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: {} } },
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: task.id } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: { includeTerminal: true } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: { includeTerminal: 'yes' } } },
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: task.id } } },
     ].map(request => JSON.stringify(request)).join(separator) + separator;
     const moduleUrl = pathToFileURL(resolve('cli/mcp-server.ts')).href;
     const script = 'import { runMcpServer } from ' + JSON.stringify(moduleUrl)
@@ -70,14 +78,29 @@ test('read-only MCP task list and context expose the same taskRevision required 
     assert.equal(result.status, 0, result.stderr);
     const responses = result.stdout.trim().split(separator).map(line => JSON.parse(line) as {
       error?: { message: string };
-      result?: { structuredContent?: { tasks?: { id: string; revision?: number; taskRevision?: number }[];
+      result?: { structuredContent?: { filtersApplied?: Record<string, unknown>; tasks?: { id: string; revision?: number; taskRevision?: number;
+        taskState?: string; continuationEligible?: boolean }[];
         task?: { id: string; revision?: number; taskRevision?: number } } };
     });
-    assert.equal(responses.length, 2, result.stdout + result.stderr);
+    assert.equal(responses.length, 4, result.stdout + result.stderr);
     assert.equal(responses[0]?.error, undefined, result.stdout + result.stderr);
     assert.equal(responses[1]?.error, undefined, result.stdout + result.stderr);
+    assert.ok(responses[2]?.error);
     const listedTask = responses[0]?.result?.structuredContent?.tasks?.find(candidate => candidate.id === task.id);
-    const contextTask = responses[1]?.result?.structuredContent?.task;
+    const defaultTasks = responses[0]?.result?.structuredContent?.tasks ?? [];
+    const terminalTasksResponse = responses[1]?.result?.structuredContent;
+    const terminalTasks = terminalTasksResponse?.tasks ?? [];
+    const completed = terminalTasks.find(candidate => candidate.id === terminalTask.id);
+    const blocked = terminalTasks.find(candidate => candidate.id === blockedTask.id);
+    const contextTask = responses[3]?.result?.structuredContent?.task;
+    assert.deepEqual(defaultTasks.map(candidate => candidate.id), [task.id]);
+    assert.equal(listedTask?.continuationEligible, true);
+    assert.equal(terminalTasksResponse?.filtersApplied?.includeTerminal, true);
+    assert.deepEqual(terminalTasks.map(candidate => candidate.id).sort(), [task.id, terminalTask.id, blockedTask.id].sort());
+    assert.equal(completed?.taskState, 'done');
+    assert.equal(completed?.continuationEligible, false);
+    assert.equal(blocked?.taskState, 'blocked');
+    assert.equal(blocked?.continuationEligible, false);
     assert.equal(listedTask?.revision, 7);
     assert.equal(listedTask?.taskRevision, 7);
     assert.equal(contextTask?.revision, 7);
