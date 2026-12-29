@@ -204,6 +204,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [decisionRegisterComparison, setDecisionRegisterComparison] = useState<{
     status: 'same' | 'changed' | 'invalid' | 'too-large'; stateKey: string;
     addedDecisionCount: number; changedDecisionCount: number; removedDecisionCount: number;
+    details?: ReturnType<typeof compareDecisionRegisterSnapshot>['details'];
   } | null>(null);
   const [terminalDuplicateFactId, setTerminalDuplicateFactId] = useState('');
   const setError = useCallback((message: string) => {
@@ -1131,6 +1132,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   }
 
   const categoryChoices = categoryOptions.map(value => <option key={value} value={value}>{memoryCategoryLabel(value, t)}</option>);
+  const decisionRegisterDetails = decisionRegisterComparison?.details;
+  const decisionRegisterUnlistedCount = decisionRegisterDetails && decisionRegisterComparison
+    ? Math.max(0, decisionRegisterComparison.addedDecisionCount - decisionRegisterDetails.added.length)
+      + Math.max(0, decisionRegisterComparison.changedDecisionCount - decisionRegisterDetails.changed.length)
+      + Math.max(0, decisionRegisterComparison.removedDecisionCount - decisionRegisterDetails.removed.length)
+    : 0;
   const isEvidenceStale = (evidence: ProjectMemoryFact['evidence'][number]) => {
     if (evidence.kind !== 'conversation') return false;
     if (evidence.bindingStatus !== 'source_matched') return true;
@@ -1166,6 +1173,18 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           .replace('{removed}', String(decisionRegisterComparison?.removedDecisionCount ?? 0))
           : currentDecisionRegisterComparison === 'too-large' ? t.memoryDecisionRegisterTooLarge : t.memoryDecisionRegisterCompareFailed}
     </p>}
+    {currentDecisionRegisterComparison === 'changed' && decisionRegisterDetails && <ul className="memory-decision-register-details">
+      {decisionRegisterDetails.added.map(change => <li key={`added:${change.id}`}>
+        {t.memoryDecisionRegisterAddedDetail.replace('{topic}', change.topic)}
+      </li>)}
+      {decisionRegisterDetails.changed.map(change => <li key={`changed:${change.id}`}>
+        {t.memoryDecisionRegisterChangedDetail.replace('{topic}', change.previousTopic ? `${change.previousTopic} → ${change.topic}` : change.topic)}
+      </li>)}
+      {decisionRegisterDetails.removed.map(change => <li key={`removed:${change.id}`}>
+        {t.memoryDecisionRegisterRemovedDetail.replace('{topic}', change.topic)}
+      </li>)}
+      {decisionRegisterUnlistedCount > 0 && <li>{t.memoryDecisionRegisterMoreDetails.replace('{count}', String(decisionRegisterUnlistedCount))}</li>}
+    </ul>}
     {terminalDuplicateFactId && <button className="text-button" onClick={() => {
       const factId = terminalDuplicateFactId;
       setTerminalDuplicateFactId('');

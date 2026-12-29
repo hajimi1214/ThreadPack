@@ -26,7 +26,20 @@ export interface DecisionRegisterSnapshotComparison {
   addedDecisionCount: number;
   changedDecisionCount: number;
   removedDecisionCount: number;
+  details: {
+    added: DecisionRegisterChangeDetail[];
+    changed: DecisionRegisterChangeDetail[];
+    removed: DecisionRegisterChangeDetail[];
+  };
 }
+
+export interface DecisionRegisterChangeDetail {
+  id: string;
+  topic: string;
+  previousTopic?: string;
+}
+
+const DECISION_REGISTER_DETAIL_LIMIT = 20;
 
 export function compareDecisionRegisterSnapshot({
   projectId, currentProjectionVersion, currentStateKey, currentDecisions, exportedText,
@@ -60,15 +73,28 @@ export function compareDecisionRegisterSnapshot({
   let addedDecisionCount = 0;
   let changedDecisionCount = 0;
   let removedDecisionCount = 0;
+  const details: DecisionRegisterSnapshotComparison['details'] = { added: [], changed: [], removed: [] };
   for (const [id, current] of currentRows) {
     const previous = previousRows.get(id);
-    if (!previous) addedDecisionCount++;
-    else if (decisionComparisonKey(previous) !== decisionComparisonKey(current)) changedDecisionCount++;
+    if (!previous) {
+      addedDecisionCount++;
+      if (details.added.length < DECISION_REGISTER_DETAIL_LIMIT) details.added.push({ id, topic: current.topic });
+    } else if (decisionComparisonKey(previous) !== decisionComparisonKey(current)) {
+      changedDecisionCount++;
+      if (details.changed.length < DECISION_REGISTER_DETAIL_LIMIT) {
+        details.changed.push({ id, topic: current.topic, ...(previous.topic !== current.topic ? { previousTopic: previous.topic } : {}) });
+      }
+    }
   }
-  for (const id of previousRows.keys()) if (!currentRows.has(id)) removedDecisionCount++;
+  for (const [id, previous] of previousRows) {
+    if (!currentRows.has(id)) {
+      removedDecisionCount++;
+      if (details.removed.length < DECISION_REGISTER_DETAIL_LIMIT) details.removed.push({ id, topic: previous.topic });
+    }
+  }
   const status = source.stateKey === currentStateKey && !addedDecisionCount && !changedDecisionCount && !removedDecisionCount
     ? 'same' : 'changed';
-  return { status, stateKey: currentStateKey, addedDecisionCount, changedDecisionCount, removedDecisionCount };
+  return { status, stateKey: currentStateKey, addedDecisionCount, changedDecisionCount, removedDecisionCount, details };
 }
 
 const decisionStatuses = new Set<ProjectMemoryFact['status']>([
