@@ -275,6 +275,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   copyContextRef.current = copyContext;
 
   useEffect(() => {
+    setWorkbuddySafetyConfirmedProjectId('');
+  }, [projectId]);
+
+  useEffect(() => {
     if (!managedMcpProbeAvailable || !authenticated) {
       setConfirmedMemoryFacts([]);
       setConfirmedMemoryTasks([]);
