@@ -186,6 +186,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP 配置官方指南',
   mcpSetupJsonMergeNotice: '已有 JSON MCP 配置时，请将 threadpack 条目合并到 mcpServers，不要覆盖整个文件。',
   mcpSetupJsonCopyMergeEntry: '复制 threadpack 合并项',
+  mcpSetupTomlMergeNotice: '已有 Codex config.toml 时，如存在 [mcp_servers.threadpack] 及其 env 子表，只替换这部分；否则追加此片段并保留其他服务。',
   mcpSetupCommand: 'ThreadPack CLI 命令', mcpSetupDesktopCommand: '已安装桌面程序路径', mcpSetupBackup: '共享备份完整路径',
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',

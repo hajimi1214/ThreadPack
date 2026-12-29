@@ -297,6 +297,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyMcpDocsLink: 'Guide de configuration MCP WorkBuddy',
   mcpSetupJsonMergeNotice: 'Pour un fichier de configuration JSON MCP existant, fusionnez l’entrée threadpack dans mcpServers sans remplacer tout le fichier.',
   mcpSetupJsonCopyMergeEntry: 'Copier l’entrée threadpack à fusionner',
+  mcpSetupTomlMergeNotice: 'Dans un config.toml Codex existant, remplacez uniquement la section [mcp_servers.threadpack] et son bloc env imbriqué s’il existe ; sinon ajoutez cet extrait en conservant les autres serveurs.',
   mcpSetupCommand: 'Commande CLI ThreadPack', mcpSetupDesktopCommand: 'Exécutable de bureau installé', mcpSetupBackup: 'Chemin complet de la sauvegarde partagée',
   mcpSetupBackupPlaceholder: 'Par exemple C:\\Users\\vous\\threadpack-project.jsonl', mcpSetupInbox: 'Chemin facultatif de la boîte de réception',
   mcpSetupInboxPlaceholder: 'Laisser vide pour utiliser le chemin par défaut près de la sauvegarde', mcpSetupPathNote: 'Le navigateur ne révèle pas les chemins locaux. Cette configuration est limitée à l’identifiant de projet',

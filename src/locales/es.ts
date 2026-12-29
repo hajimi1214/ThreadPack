@@ -297,6 +297,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyMcpDocsLink: 'Guía de configuración MCP de WorkBuddy',
   mcpSetupJsonMergeNotice: 'En configuraciones JSON MCP existentes, combina la entrada threadpack en mcpServers sin reemplazar todo el archivo.',
   mcpSetupJsonCopyMergeEntry: 'Copiar la entrada threadpack para combinar',
+  mcpSetupTomlMergeNotice: 'En un config.toml de Codex existente, reemplaza solo la sección [mcp_servers.threadpack] y su bloque env anidado si existe; de lo contrario, añade este fragmento y conserva los demás servidores.',
   mcpSetupCommand: 'Comando CLI de ThreadPack', mcpSetupDesktopCommand: 'Ejecutable de escritorio instalado', mcpSetupBackup: 'Ruta completa de la copia compartida',
   mcpSetupBackupPlaceholder: 'Por ejemplo, C:\\Users\\tu\\threadpack-project.jsonl', mcpSetupInbox: 'Ruta opcional de la bandeja de actualizaciones',
   mcpSetupInboxPlaceholder: 'Déjalo vacío para usar la ruta predeterminada junto a la copia', mcpSetupPathNote: 'El navegador no revela rutas locales. Esta configuración se limita al ID del proyecto',

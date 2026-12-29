@@ -189,6 +189,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP 設定ガイド',
   mcpSetupJsonMergeNotice: '既存の JSON MCP 設定では、ファイル全体を置き換えず、mcpServers に threadpack の項目を追加してください。',
   mcpSetupJsonCopyMergeEntry: 'threadpack のマージ用項目をコピー',
+  mcpSetupTomlMergeNotice: '既存の Codex config.toml では、[mcp_servers.threadpack] セクションとその env 子セクションだけを置き換え、なければこの部分を追加して他のサーバー設定を残してください。',
   mcpSetupCommand: 'ThreadPack CLI コマンド', mcpSetupDesktopCommand: 'インストール済みデスクトップ実行ファイル', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',

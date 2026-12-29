@@ -933,6 +933,7 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   const workbuddyConfigLocation = setupGuide.locator('.mcp-setup-workbuddy-config-location');
   const workbuddyMcpDocsLink = workbuddyConfigLocation.locator('a');
   const jsonMergeNotice = setupGuide.locator('.mcp-setup-json-merge-notice');
+  const codexMergeNotice = setupGuide.locator('.mcp-setup-toml-merge-notice');
   const workbuddySafetyConfirmationPrompt = setupGuide.locator('.mcp-setup-workbuddy-confirmation');
   const jsonMergeEntryCopy = setupGuide.locator('[data-action="copy-json-merge-entry"]');
   await expect(workbuddySafetyWarning).toHaveCount(0);
@@ -961,6 +962,18 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   }
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
   await setupGuide.locator('select').nth(1).selectOption('codex');
+  await expect(codexMergeNotice).toContainText('replace only the [mcp_servers.threadpack] section');
+  for (const language of [
+    { label: '简体中文', text: '已有 Codex config.toml 时' },
+    { label: '日本語', text: '既存の Codex config.toml では' },
+    { label: 'Français', text: 'Dans un config.toml Codex existant' },
+    { label: 'Español', text: 'En un config.toml de Codex existente' },
+  ]) {
+    await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: language.label });
+    if (!await setupGuide.evaluate(element => (element as HTMLDetailsElement).open)) await setupGuide.locator('summary').click();
+    await expect(codexMergeNotice).toContainText(language.text);
+  }
+  await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
   await expect(workbuddySafetyWarning).toHaveCount(0);
   await dialog.getByLabel('ThreadPack CLI command').fill('C:\\Tools\\ThreadPack\\threadpack.cmd');
   await dialog.getByLabel('Full shared backup path').fill('C:\\Project Data\\project-state.jsonl');

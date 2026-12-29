@@ -564,6 +564,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           onChange={event => setWorkbuddySafetyConfirmedProjectId(event.target.checked ? projectId : '')} />{t.mcpSetupWorkBuddySafetyConfirm}</label>
       </>}
       {target !== 'codex' && <p className="mcp-setup-note mcp-setup-json-merge-notice">{t.mcpSetupJsonMergeNotice}</p>}
+      {target === 'codex' && <p className="mcp-setup-note mcp-setup-toml-merge-notice">{t.mcpSetupTomlMergeNotice}</p>}
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
         <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
         <ol>

@@ -92,6 +92,8 @@ Use **Export AI context pack** to create a portable snapshot with the selected c
 
 ### Live local project state over MCP
 
+For an existing Codex TOML config, replace only the [mcp_servers.threadpack] table and its nested env table, or append the generated snippet if the server is not present. Keep all unrelated server tables unchanged.
+
 For WorkBuddy Code on Windows, the recommended user MCP config is `%USERPROFILE%\.codebuddy\.mcp.json`; the recommended project config is `<project_root>\.mcp.json`. WorkBuddy reads the first existing file in its priority order, so check for older files before placing the snippet. The setup guide can copy only the `threadpack` merge entry for an existing `mcpServers` object; do not replace other server entries. For WorkBuddy Code IDE 5.0+, keep Security Center's sandbox enabled and use Default Permissions. See the [WorkBuddy MCP configuration guide](https://www.workbuddy.ai/docs/enterprise/222639541654876160) and [Security Center guide](https://www.workbuddy.ai/docs/ide/User-guide/Security-Center).
 
 In Projects, choose **Connect live local state** and select a new empty `.jsonl` file in a location you control. ThreadPack writes the selected project's versioned state to that file after project details, sessions, or memory facts change. The file contains unredacted history. The connection handle is stored in this browser profile. If the browser revokes file permission, reconnect from the project panel. A sync indicator shows whether the file matches the latest saved project state. Ordinary IndexedDB projects continue to work when live sharing is unavailable.

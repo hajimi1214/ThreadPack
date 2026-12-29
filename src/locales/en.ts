@@ -187,6 +187,7 @@ const en = {
   mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP configuration guide',
   mcpSetupJsonMergeNotice: 'For existing JSON MCP configs, merge the threadpack entry into mcpServers instead of replacing the whole file.',
   mcpSetupJsonCopyMergeEntry: 'Copy threadpack merge entry',
+  mcpSetupTomlMergeNotice: 'For an existing Codex config.toml, replace only the [mcp_servers.threadpack] section and its nested env block if present; otherwise append this snippet and preserve every other server.',
   mcpSetupCommand: 'ThreadPack CLI command', mcpSetupDesktopCommand: 'Installed desktop executable', mcpSetupBackup: 'Full shared backup path',
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
   mcpSetupInboxPlaceholder: 'Leave blank to use the default next to the backup', mcpSetupPathNote: 'The browser does not reveal local file paths. This configuration is scoped to project ID',
