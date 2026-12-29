@@ -28,6 +28,30 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Prepare protected Windows MCP test root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:USERPROFILE)) { throw 'USERPROFILE is required.' }
+          $profileBase = [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
+          $root = Join-Path $profileBase ("threadpack-candidate-mcp-acl-{0}-{1}" -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $root = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $root).Path)
+          $acl = Get-Acl -LiteralPath $root
+          $acl.SetAccessRuleProtection($true, $false)
+          foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }
+          $identities = @([System.Security.Principal.WindowsIdentity]::GetCurrent().User, [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'), [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))
+          $inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+          foreach ($identity in $identities) {
+            $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($identity, [System.Security.AccessControl.FileSystemRights]::FullControl, $inheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)
+            [void]$acl.AddAccessRule($rule)
+          }
+          Set-Acl -LiteralPath $root -AclObject $acl
+          $check = Get-Acl -LiteralPath $root
+          $unexpected = @($check.Access | Where-Object { $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -notin @([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544') })
+          if (-not $check.AreAccessRulesProtected -or $unexpected.Count -ne 0) { throw 'Protected Windows MCP test root validation failed.' }
+          "THREADPACK_ACL_PROFILE_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "THREADPACK_MCP_TEST_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Read candidate package version
         shell: pwsh
         run: |
@@ -38,6 +62,12 @@ jobs:
           "THREADPACK_WINDOWS_VERSION=$($package.version)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8NoBOM -Append
       - run: npm run check
       - run: npm run test:desktop
+      - name: Install Chromium for Windows coordination regression
+        run: npx playwright install chromium
+      - name: Run Windows MCP task-coordination browser regression
+        run: npm run test:e2e -- tests/browser/project-coordination.spec.ts --workers=1
+        env:
+          THREADPACK_BROWSER: chromium
       - name: Package Windows candidate
         id: package
         continue-on-error: true
@@ -154,3 +184,15 @@ jobs:
       - name: Fail candidate workflow after uploading diagnostics
         if: steps.package.outcome == 'failure'
         run: exit 1
+      - name: Remove protected Windows MCP test root
+        if: always()
+        shell: pwsh
+        run: |
+          $root = $env:THREADPACK_ACL_PROFILE_ROOT
+          if ([string]::IsNullOrWhiteSpace($root)) { exit 0 }
+          $profileBase = [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
+          $resolvedRoot = [System.IO.Path]::GetFullPath($root).TrimEnd('\')
+          $rootParent = [System.IO.Path]::GetDirectoryName($resolvedRoot).TrimEnd('\')
+          $rootName = [System.IO.Path]::GetFileName($resolvedRoot)
+          if (-not [string]::Equals($rootParent, $profileBase, [System.StringComparison]::OrdinalIgnoreCase) -or -not $rootName.StartsWith('threadpack-candidate-mcp-acl-', [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Refusing to remove a path outside the candidate ACL fixture prefix.' }
+          if (Test-Path -LiteralPath $resolvedRoot) { Remove-Item -LiteralPath $resolvedRoot -Recurse -Force -ErrorAction Stop }

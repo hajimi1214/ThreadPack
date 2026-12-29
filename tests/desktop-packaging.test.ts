@@ -604,6 +604,15 @@ test('Windows candidate workflow runs the NSIS same-version data-retention smoke
   assert.doesNotMatch(workflow, /Remove-Item -LiteralPath \$legacyRoot/);
 });
 
+test('Windows candidate workflow runs task coordination with a protected MCP registry root', async () => {
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  assert.match(workflow, /Prepare protected Windows MCP test root/);
+  assert.match(workflow, /THREADPACK_MCP_TEST_ROOT=\$root/);
+  assert.match(workflow, /Install Chromium for Windows coordination regression/);
+  assert.match(workflow, /project-coordination\.spec\.ts --workers=1/);
+  assert.match(workflow, /Remove protected Windows MCP test root/);
+});
+
 test('NSIS upgrade smoke restores the project and retains user data', async () => {
   const script = await readFile(upgradeSmokePath, 'utf8');
   assert.match(script, /threadpack-installer-smoke-upgrade-/);

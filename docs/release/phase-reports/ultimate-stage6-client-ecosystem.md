@@ -741,3 +741,9 @@ The 20-entry per-task/per-client result history now includes taskResultHistoryOm
 
 - TypeScript passes. The task-history helper regression verifies 23 matching receipts return 20 with omittedCount 3 while excluding another client; the focused task-result RPC contract suite passes 4/4 and verifies zero omitted count in the synthetic context path. Full browser and external-client continuation remain NOT VERIFIED.
 - The current 256,027-byte desktop MCP bundle (SHA-256 8A541555E9B071C917310AA9D24A7ACBAF7C1030BE1FD71C7ECA17EB87D5C8AB) passes a compiled-entrypoint smoke for default terminal refusal and opt-in done/blocked context with omitted-count fields. This is bundle-only evidence, not a fresh Setup/Portable package.
+
+### Windows task-coordination browser fixture — 2026-12-30
+
+The coordination browser fixture now creates its MCP registry beneath the ACL-protected `THREADPACK_MCP_TEST_ROOT` prepared by CI instead of beneath Playwright's ordinary `test-results` tree. The Windows candidate workflow prepares and validates this dedicated root, installs Chromium, runs `project-coordination.spec.ts` before packaging, and removes only the run-scoped fixture root in an `always()` step. The shared trust helper now asserts its recovery fields are present and the identity-creation action is enabled before clicking, so setup failures report the exact unmet precondition.
+
+- TypeScript and the focused Windows-workflow contract regression pass. The hosted Windows Chromium run has not yet executed from this source revision, so task-coordination E2E remains **NOT VERIFIED** until the candidate workflow reports it; this does not establish real WorkBuddy/Codex identity or continuation.

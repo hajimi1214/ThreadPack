@@ -1,11 +1,23 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { lstat, mkdir } from 'node:fs/promises';
+import { dirname, isAbsolute, join } from 'node:path';
 import type { TestInfo } from '@playwright/test';
 
 export async function createTestMcpRegistryPath(testInfo: TestInfo, fileName: string): Promise<string> {
   const registryPath = testInfo.outputPath(fileName);
-  const registryDirectory = join(dirname(registryPath), `${fileName}.private`);
+  let registryDirectory = join(dirname(registryPath), `${fileName}.private`);
+  if (process.platform === 'win32') {
+    const protectedRoot = process.env.THREADPACK_MCP_TEST_ROOT;
+    if (!protectedRoot || !isAbsolute(protectedRoot)) {
+      throw new Error('THREADPACK_MCP_TEST_ROOT must point to an ACL-protected Windows test root before creating a registry fixture.');
+    }
+    const rootInfo = await lstat(protectedRoot);
+    if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) {
+      throw new Error('THREADPACK_MCP_TEST_ROOT must be a regular protected directory.');
+    }
+    const testSegment = testInfo.parallelIndex + '-' + testInfo.retry + '-' + fileName;
+    registryDirectory = join(protectedRoot, testSegment + '.private');
+  }
   await mkdir(registryDirectory, { recursive: true });
 
   if (process.platform === 'win32') {
