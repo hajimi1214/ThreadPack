@@ -1172,6 +1172,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />
         {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
+          <p className="mcp-setup-note">{t.projectTaskClaimTrustNotice}</p>
           {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
             <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
               <small>{claim.state === 'active' ? t.projectTaskClaimActive

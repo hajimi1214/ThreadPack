@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n';
 const es: Record<TranslationKey, string> = {
   projectUpdateTaskRevokeGuard: 'Este resultado actualizó la tarea existente. Edite la tarea directamente para corregirla; revocarlo aquí la quitaría de la memoria actual.',
   projectTaskClaimLatestResult: 'Último resultado de la tarea',
+  projectTaskClaimTrustNotice: 'Las reservas de tareas y los nombres de cliente son metadatos locales de coordinación, no prueban la identidad de una cuenta externa ni que el trabajo se haya completado.',
   mcpManagerTitle: 'Administrar credenciales MCP', mcpManagerIntro: 'El acceso de lectura al proyecto siempre está habilitado. Los tokens solo se entregan en diálogos nativos y nunca se muestran en este panel.',
   mcpManagerChecking: 'Comprobando la compatibilidad de la administración de credenciales…', mcpManagerUnavailable: 'La administración de credenciales solo está disponible en la aplicación de escritorio ThreadPack, no en el navegador ni en la PWA.',
   mcpManagerCapabilityUnavailable: 'El host de escritorio no habilitó la administración de credenciales.', mcpManagerClientId: 'Nuevo ID de cliente',
