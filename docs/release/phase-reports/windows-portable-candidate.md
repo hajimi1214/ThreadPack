@@ -963,4 +963,13 @@ The Setup and single-file Portable smoke flows did not directly invoke the decis
 
 ### Post-package decision-register detail UI — 2026-12-29
 
-Source commit `a79610e3be056f67618a667706a460a60e0deb5e` adds a locally rendered, bounded decision-topic detail sample to the prior-export comparison. The three artifacts in the preceding section were built from `7144573ee936f95f4700a7a5d26f114938ef22a2`; they do **not** include this UI change. The helper tests pass **8/8** and TypeScript check passes, but a follow-on Chromium attempt did not observe a comparison status after adding a second pending decision. The detail UI therefore remains **NOT VERIFIED**, and no refreshed Windows package/smoke evidence is claimed for `a79610e`.
+Source commit `a79610e3be056f67618a667706a460a60e0deb5e` adds a locally rendered, bounded decision-topic detail sample to the prior-export comparison. Its helper tests pass **8/8** and TypeScript check passes, but a follow-on Chromium attempt did not observe a comparison status after adding a second pending decision. The detail UI therefore remains **NOT VERIFIED**. The exact refreshed Setup/Portable binaries are recorded below, but their smoke flows do not exercise this detail view.
+
+### Current-source Windows candidates — task-state receipts — 2026-12-29
+
+Exact source commit: `de81d860caef65d3cc264f9ba45a57ea868425f1`. Web and desktop builds and the package script's fresh-artifact validation completed. Output, npm cache, Electron builder cache and TEMP/TMP were on D:.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-de81d86/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,123,930 bytes**, SHA-256 `1F7A1AEB40A9630FCFFEFA83CC068A986EB35AED281B1AF347297FD65E532FFF`. Exact-artifact smoke passed isolated install, app/project restart, packaged MCP initialize/tools/context/task read, bounded token-free config download, silent uninstall and user-data sentinel retention.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-de81d86/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,624,457 bytes**, SHA-256 `A4AEDE79272CDC421A87314AACCDA3720229A9098BBBA84025CB37BE830AE595`. Exact-artifact smoke passed project save/restart, protected adjacent-data ACL and the intended no-packaged-MCP boundary.
+
+These unsigned same-host smoke flows do **not** exercise the decision-register detail UI or the task-state review receipt. They do not establish real WorkBuddy/Codex identity, configuration consumption, tool-call or continuation acceptance, clean-machine behavior, signing, hosted Windows ACL success or owner-authorized release.
