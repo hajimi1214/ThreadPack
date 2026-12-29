@@ -932,6 +932,8 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
   const statement = typeof args.statement === 'string' ? args.statement.trim() : '';
   const taskId = typeof args.taskId === 'string' ? args.taskId.trim() : '';
   const claimId = typeof args.claimId === 'string' ? args.claimId.trim() : '';
+  const requestedTaskRevision = typeof args.taskRevision === 'number' ? args.taskRevision : undefined;
+  const currentTask = taskId ? context.facts.find(fact => fact.id === taskId && fact.category === 'task') : undefined;
   const requiresTaskClaim = category === 'task' && ['in-progress', 'done', 'blocked'].includes(args.taskState as string);
   const quote = typeof args.evidenceQuote === 'string' ? args.evidenceQuote.trim() : '';
   if (!client || client.length > 200 || !idempotencyKey || idempotencyKey.length > 200
@@ -942,8 +944,12 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     || args.taskState !== undefined && (category !== 'task' || !['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(args.taskState as string))
     || requiresTaskClaim && (!taskId || !claimId)
     || (taskId || claimId) && (!taskId || !claimId || category !== 'task' || args.taskState === undefined)
+    || args.taskRevision !== undefined && (!isValidProjectTaskRevision(requestedTaskRevision) || !taskId || category !== 'task')
     || args.evidenceReference !== undefined && (typeof args.evidenceReference !== 'string' || args.evidenceReference.length > 1000)) {
     throw error('The proposed update is invalid.');
+  }
+  if (requestedTaskRevision !== undefined && !isCurrentProjectTaskRevision(requestedTaskRevision, currentTask?.revision)) {
+    throw error('The task context revision is stale. Refresh the project context and retry with the current task revision.');
   }
   const revision = context.revisionEvidence.get(`${sessionId}\0${sessionVersion}`);
   if (!revision) throw error('The candidate evidence revision is unavailable.');
@@ -962,7 +968,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     revisionFingerprint: binding.revisionFingerprint!, quoteFingerprint: binding.quoteFingerprint!,
     quoteByteRange: binding.quoteByteRange!, sourceIdentity: binding.sourceIdentity!,
     category, ...(taskId ? { taskId, claimId } : {}),
-    ...(taskId ? { taskRevision: context.facts.find(fact => fact.id === taskId && fact.category === 'task')?.revision ?? 1 } : {}),
+    ...(taskId ? { taskRevision: requestedTaskRevision ?? currentTask?.revision ?? 1 } : {}),
     ...(typeof args.taskState === 'string' ? { taskState: args.taskState } : {}), topic, statement,
     evidenceReference: typeof args.evidenceReference === 'string' ? args.evidenceReference : '', evidenceQuote: quote, createdAt: Date.now() };
   const envelope: InboxEnvelope = { type: 'threadpack_update', version: 1, fingerprint: fingerprint(proposal), proposal };
@@ -1013,6 +1019,23 @@ export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' 
 export function isValidProjectUpdateTaskState(category: unknown, taskState: unknown): boolean {
   return taskState === undefined || category === 'task'
     && ['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(taskState as string);
+}
+
+export function isCurrentProjectTaskRevision(requested: unknown, current: number | undefined): boolean {
+  return isValidProjectTaskRevision(requested)
+    && requested === (current ?? 1);
+}
+
+export function isValidProjectTaskRevision(requested: unknown): requested is number {
+  return typeof requested === 'number' && Number.isSafeInteger(requested) && requested > 0;
+}
+
+export function projectTaskResultArguments(args: Record<string, unknown>): Record<string, unknown> | undefined {
+  if (Object.keys(args).some(key => !['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote',
+    'evidenceReference', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement'].includes(key))
+    || !['in-progress', 'done', 'blocked'].includes(args.taskState as string)
+    || typeof args.taskId !== 'string' || typeof args.claimId !== 'string') return undefined;
+  return { ...args, category: 'task' };
 }
 
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision'>) {
@@ -1070,7 +1093,8 @@ function mcpTools(policy: McpAccessPolicy) {
   }
   if (policy.allowCandidateUpdates) {
     tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
-    tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client and may declare the task revision they worked from.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_submit_task_result', description: 'Submit a task result through the same review-only inbox. The task and claim must belong to this configured client, and an optional task revision prevents stale-context submissions.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'taskState', 'taskId', 'claimId', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, evidenceQuote: { type: 'string', maxLength: 1000 }, evidenceReference: { type: 'string', maxLength: 1000 }, taskState: { type: 'string', enum: ['in-progress', 'done', 'blocked'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 } }, additionalProperties: false } });
   }
   return tools;
 }
@@ -1384,7 +1408,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             .map(fact => {
               const source = taskContinuationSource(fact, sessionsById, context.revisionEvidence);
               return { id: fact.id, category: fact.category, topic: fact.topic, statement: fact.statement,
-              origin: fact.origin, status: fact.status, taskState: fact.taskState ?? 'unclear', trust: fact.trust,
+              origin: fact.origin, status: fact.status, taskState: fact.taskState ?? 'unclear', revision: fact.revision ?? 1, trust: fact.trust,
               confirmationTrust: fact.confirmationTrust, lifecycleTrust: fact.lifecycleTrust,
               confirmationAuthenticated: fact.confirmationTrust === 'authenticated',
               projectionVersion: projection.projectionVersion,
@@ -1436,7 +1460,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const packet = {
             sourceVersion: state.sourceVersion, projectionVersion: state.projection.projectionVersion,
             projectionStateKey: state.projection.stateKey, task: { id: displayTaskId, category: task.category,
-              statement: task.statement.slice(0, 4000), statementTruncated: task.statement.length > 4000,
+              statement: task.statement.slice(0, 4000), statementTruncated: task.statement.length > 4000, revision: task.revision ?? 1,
               topic: task.topic.slice(0, 160), topicTruncated: task.topic.length > 160,
               taskState: task.taskState ?? 'unclear', status: task.status, trust: task.trust,
               confirmationTrust: task.confirmationTrust, lifecycleTrust: task.lifecycleTrust,
@@ -1468,11 +1492,26 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
               localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
           return;
         }
+        if (params.name === 'threadpack_project_submit_task_result') {
+          if (!policy.allowCandidateUpdates || !policy.clientId || !policy.projectId) throw error('This MCP client has no candidate update permission for the configured project.');
+          const args = isRecord(params.arguments) ? params.arguments : {};
+          const taskResultArgs = projectTaskResultArguments(args);
+          if (!taskResultArgs) {
+            throw error('The task result contains unsupported or incomplete fields.');
+          }
+          const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath,
+            taskResultArgs, policy.clientId);
+          process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Task result appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent task result was already appended. Check the ThreadPack project review queue for its current state.' }],
+            structuredContent: { ...result, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
+              localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
+              localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
+          return;
+        }
         if (params.name === 'threadpack_project_submit_update') {
           if (!policy.allowCandidateUpdates || !policy.clientId || !policy.projectId) throw error('This MCP client has no candidate update permission for the configured project.');
           const args = isRecord(params.arguments) ? params.arguments : {};
           if (Object.keys(args).some(key => !['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote',
-            'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement', 'evidenceReference'].includes(key))) {
+            'category', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement', 'evidenceReference'].includes(key))) {
             throw error('The candidate update contains unsupported fields.');
           }
           const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath, args, policy.clientId);

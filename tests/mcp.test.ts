@@ -326,7 +326,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(writableDiagnostic.access.candidateUpdates, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalAuthenticated, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalId, 'codex');
-  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
 
   const configSecret = credential.token;
   const clientConfig = { mcpServers: { threadpack: { command: 'threadpack', args: [
@@ -453,7 +453,7 @@ test('registered MCP client credentials are project-scoped, revocable, and store
     { THREADPACK_REGISTERED_TEST_TOKEN: issued.token });
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(((JSON.parse(valid.stdout.trim()) as { result: { tools: { name: string }[] } }).result.tools).map(tool => tool.name),
-    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
 
   const wrongToken = await runMcpProcess(backupPath, inboxPath,
     `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, authArguments,
@@ -1816,13 +1816,14 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const taskContext = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_task_context', { taskId: 'task-1' }));
   assert.equal(taskContext.status, 0, taskContext.stderr + taskContext.stdout);
   const taskContextResult = JSON.parse(taskContext.stdout.trim()) as { result?: { content?: { text?: string }[]; structuredContent?: {
-    task: { id: string; statement: string }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
+    task: { id: string; statement: string; revision: number }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
     activeClaim: { claimId: string; client: string; matchesConfiguredClientId: boolean } | null; continuation: { readOnly: boolean; claimRequiredForResult: boolean; claimable: boolean };
     trustBoundary: string;
   } }; error?: { message: string } };
   assert.equal(taskContextResult.error, undefined, taskContext.stdout + taskContext.stderr);
   assert.equal(taskContextResult.result?.structuredContent?.task.id, 'task-1');
   assert.equal(taskContextResult.result?.structuredContent?.task.statement, injectedTaskStatement);
+  assert.equal(taskContextResult.result?.structuredContent?.task.revision, 1);
   assert.equal(taskContextResult.result?.structuredContent?.source, null);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.claimId, claimId);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.client, owner);
@@ -1853,6 +1854,29 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(submitted.status, 0);
   assert.equal(proposal?.proposal?.taskId, 'task-1');
   assert.equal(proposal?.proposal?.claimId, claimId);
+  const taskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', {
+    idempotencyKey: 'task-result-v2', sessionId: 'session-task', sessionVersion: 1,
+    messageId: 'task-result', evidenceQuote: 'restore verification command completed',
+    taskId: 'task-1', claimId, taskState: 'in-progress', taskRevision: taskContextResult.result?.structuredContent?.task.revision,
+    topic: 'Backup recovery', statement: 'The backup recovery is still in progress.',
+  }), [...clientPermissions(owner), '--allow-candidate-updates']);
+  assert.equal(taskResult.status, 0, taskResult.stderr);
+  const taskResultReceipt = (JSON.parse(taskResult.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
+  assert.equal(taskResultReceipt?.status, 'pending');
+  assert.equal(taskResultReceipt?.automaticConfirmation, false);
+  const taskResultProposal = (await readFile(inboxPath, 'utf8')).trim().split(String.fromCharCode(10))
+    .map(line => JSON.parse(line) as { type: string; proposal?: { id?: string; taskId?: string; claimId?: string; taskRevision?: number } })
+    .find(line => line.type === 'threadpack_update' && line.proposal?.id === taskResultReceipt?.proposalId)?.proposal;
+  assert.deepEqual({ taskId: taskResultProposal?.taskId, claimId: taskResultProposal?.claimId, taskRevision: taskResultProposal?.taskRevision },
+    { taskId: 'task-1', claimId, taskRevision: 1 });
+  const staleTaskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', {
+    idempotencyKey: 'task-result-stale', sessionId: 'session-task', sessionVersion: 1,
+    messageId: 'task-result', evidenceQuote: 'restore verification command completed',
+    taskId: 'task-1', claimId, taskState: 'done', taskRevision: 2,
+    topic: 'Backup recovery', statement: 'A stale task result must not be submitted.',
+  }), [...clientPermissions(owner), '--allow-candidate-updates']);
+  assert.equal((JSON.parse(staleTaskResult.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
+  assert.equal((await readFile(inboxPath, 'utf8')).trim().split(String.fromCharCode(10)).length, 3);
   const changedClaimRetry = request('threadpack_project_submit_update', {
     idempotencyKey: 'task-result-1', sessionId: 'session-task', sessionVersion: 1,
     messageId: 'task-result', evidenceQuote: 'restore verification command completed', category: 'task',

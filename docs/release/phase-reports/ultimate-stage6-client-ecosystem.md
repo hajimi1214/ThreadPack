@@ -656,4 +656,11 @@ Pending and historical candidate cards now show the current linked task state be
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.
+
+### Explicit task-result MCP submission and revision binding — 2026-12-30
+
+Writable clients now have a dedicated `threadpack_project_submit_task_result` tool. It is a thin adapter over the existing evidence-bound, claim-owned candidate submission path; task context/list results expose the current task revision, and a client that supplies its observed revision is rejected if that context is stale. The result still enters the user-review inbox and cannot automatically confirm or mutate project memory.
+
+- The focused contract regression passes **2/2** and `npm run check` passes. The broader task-lease MCP integration test was attempted but stopped in test setup before the new route: the Windows registry ACL checker rejected its D-drive ancestor chain (`ancestorWriteRules=4`). This is **NOT VERIFIED** as an end-to-end pass; no ACL was relaxed.
+- The current Windows Setup/Portable artifacts predate this source change, so earlier package evidence does not validate this tool. A fresh candidate build and exact-artifact smoke remain open. Real WorkBuddy/Codex account identity, client tool discovery and cross-client task continuation remain **NOT VERIFIED**.
 - Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.
