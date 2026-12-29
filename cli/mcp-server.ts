@@ -1050,6 +1050,11 @@ export function projectTaskResultArguments(args: Record<string, unknown>): Recor
   return { ...args, category: 'task' };
 }
 
+export function projectUpdateReviewNoteText(status: string, reviewNote?: string): string {
+  return status === 'rejected' && reviewNote
+    ? '. Reviewer note from ThreadPack: ' + reviewNote.replace(/\s+/g, ' ').trim() : '';
+}
+
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision'>) {
   const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
     && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
@@ -1554,8 +1559,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             ? context.facts.find(fact => fact.id === update.taskId && fact.category === 'task') : undefined;
           const receipt = update ? projectUpdateStatusReceipt(update, linkedTask)
             : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
-          const reviewNoteText = update?.status === 'rejected' && update.reviewNote
-            ? '. Reviewer note from ThreadPack: ' + update.reviewNote.replace(/s+/g, ' ').trim() : '';
+          const reviewNoteText = update ? projectUpdateReviewNoteText(update.status, update.reviewNote) : '';
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
               + reviewNoteText + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'

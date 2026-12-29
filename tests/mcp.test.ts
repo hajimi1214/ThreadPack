@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { isValidProjectUpdateTaskState, projectUpdateReceipt, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { isValidProjectUpdateTaskState, projectUpdateReceipt, projectUpdateReviewNoteText, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -64,6 +64,9 @@ test('MCP client receipt preserves task and claim association for its own result
     reviewNote: 'Please cite the saved decision message.' }).reviewNote, 'Please cite the saved decision message.');
   assert.equal(projectUpdateStatusReceipt({ id: 'proposal-accepted', status: 'accepted', statusChangedAt: 5000,
     reviewNote: 'This must not be returned for accepted proposals.' }).reviewNote, undefined);
+  assert.equal(projectUpdateReviewNoteText('rejected', 'Please cite\nthe saved decision message.'),
+    '. Reviewer note from ThreadPack: Please cite the saved decision message.');
+  assert.equal(projectUpdateReviewNoteText('accepted', 'This should not be returned.'), '');
 });
 
 test('MCP update snapshots accept task states only on task proposals', () => {
@@ -1378,7 +1381,7 @@ test('MCP candidate update status returns only the configured client review rece
       statement: 'Review receipt fixture.', origin: 'user', status: 'confirmed', conflictsWith: [],
       createdAt: 3000, updatedAt: 3000, evidence: [] } },
     statusRecord('own-accepted-proposal', 'receipt-client', 'accepted', 'accepted-fact-local'),
-    statusRecord('own-rejected-proposal', 'receipt-client', 'rejected', undefined, 'Please cite the saved decision message.'),
+    statusRecord('own-rejected-proposal', 'receipt-client', 'rejected', undefined, 'Please cite\nthe saved decision message.'),
     statusRecord('other-client-proposal', 'other-client', 'rejected', undefined, 'Do not disclose this note to receipt-client.'),
   ];
   await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
@@ -1401,8 +1404,8 @@ test('MCP candidate update status returns only the configured client review rece
   const rejected = await runMcpProcess(backupPath, inboxPath, call('own-rejected-proposal'), permissions);
   assert.equal(rejected.status, 0, rejected.stderr);
   const rejectedResult = (JSON.parse(rejected.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown>; content?: { text?: string }[] } }).result;
-  assert.equal(rejectedResult?.structuredContent?.reviewNote, 'Please cite the saved decision message.');
-  assert.match(rejectedResult?.content?.[0]?.text ?? '', /Reviewer note from ThreadPack: Please cite the saved decision message./);
+  assert.equal(rejectedResult?.structuredContent?.reviewNote, 'Please cite\nthe saved decision message.');
+  assert.ok((rejectedResult?.content?.[0]?.text ?? '').includes('Reviewer note from ThreadPack: Please cite the saved decision message.'));
 
   const hidden = await runMcpProcess(backupPath, inboxPath, call('other-client-proposal'), permissions);
   assert.equal(hidden.status, 0, hidden.stderr);
