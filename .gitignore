@@ -4,6 +4,7 @@ dist-cli/
 dist-desktop/
 release/
 artifacts/
+.electron-builder-cache/
 .thumbs/
 **/.thumbs/
 playwright-report/

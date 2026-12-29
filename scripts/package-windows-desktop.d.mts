@@ -21,6 +21,13 @@ export declare function resolveWindowsArtifactPaths(
   outputDirectory?: string,
 ): string[];
 
+export declare function resolveWindowsBuilderCacheDirectory(outputDirectory: string): string;
+
+export declare function createWindowsBuilderEnvironment<T extends Record<string, string | undefined>>(
+  environment: T,
+  outputDirectory: string,
+): T & { ELECTRON_BUILDER_CACHE: string };
+
 export declare function validateWindowsArtifacts(paths: string[], buildStartedAt: number): string[];
 
 export declare function selectWindowsArtifactPaths(paths: string[], target: 'all' | 'setup' | 'portable'): string[];

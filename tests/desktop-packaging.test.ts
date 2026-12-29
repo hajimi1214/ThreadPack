@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { resolveWindowsArtifactPaths, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+import { createWindowsBuilderEnvironment, resolveWindowsArtifactPaths, resolveWindowsBuilderCacheDirectory, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
 
 const { comparePackageVersions } = createRequire(import.meta.url)('../scripts/compare-package-version.cjs') as {
   comparePackageVersions: (leftVersion: string, rightVersion: string) => number;
@@ -634,4 +634,14 @@ test('NSIS upgrade version ordering requires a strictly newer semantic version',
   assert.equal(comparePackageVersions('1.7.2-rc.1', '1.7.2'), -1);
   assert.equal(comparePackageVersions('1.7.2', '1.7.2'), 0);
   assert.throws(() => comparePackageVersions('1.07.2', '1.7.0'), /Invalid package version/);
+});
+
+test('Windows packaging keeps electron-builder cache beside the selected output', () => {
+  const output = resolve('D:', 'ThreadPack-Windows-Candidate', 'release');
+  assert.equal(resolveWindowsBuilderCacheDirectory(output), resolve('D:', 'ThreadPack-Windows-Candidate', '.electron-builder-cache'));
+  assert.equal(resolveWindowsBuilderCacheDirectory(resolve('D:', 'ThreadPack-Windows-Candidate', 'nested', 'release')),
+    resolve('D:', 'ThreadPack-Windows-Candidate', 'nested', '.electron-builder-cache'));
+  assert.deepEqual(createWindowsBuilderEnvironment({ PATH: 'inherited', ELECTRON_BUILDER_CACHE: 'old-cache' }, output), {
+    PATH: 'inherited', ELECTRON_BUILDER_CACHE: resolve('D:', 'ThreadPack-Windows-Candidate', '.electron-builder-cache'),
+  });
 });

@@ -85,6 +85,17 @@ export function resolveWindowsArtifactPaths(projectRoot, version, config, output
   ];
 }
 
+export function resolveWindowsBuilderCacheDirectory(outputDirectory) {
+  if (typeof outputDirectory !== 'string' || !isAbsolute(outputDirectory)) {
+    throw new Error('Windows package output directory must be absolute before resolving the builder cache.');
+  }
+  return join(dirname(resolve(outputDirectory)), '.electron-builder-cache');
+}
+
+export function createWindowsBuilderEnvironment(environment, outputDirectory) {
+  return { ...environment, ELECTRON_BUILDER_CACHE: resolveWindowsBuilderCacheDirectory(outputDirectory) };
+}
+
 export function validateWindowsArtifacts(paths, buildStartedAt) {
   const failures = [];
   for (const path of paths) {
@@ -124,6 +135,7 @@ async function runBuilder() {
     cwd: root,
     stdio: 'inherit',
     windowsHide: true,
+    env: createWindowsBuilderEnvironment(process.env, outputDirectory),
   });
   const exitCode = await new Promise((resolveExit, reject) => {
     child.once('error', reject);
