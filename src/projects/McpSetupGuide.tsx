@@ -259,8 +259,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     ? codexConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment)
     : jsonConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment),
   [command, launchArgs, launchEnvironment, target]);
-  const workbuddyMergeEntry = useMemo(() => {
-    if (target !== 'workbuddy') return '';
+  const jsonMcpMergeEntry = useMemo(() => {
+    if (target === 'codex') return '';
     try {
       const parsed = JSON.parse(configuration) as { mcpServers?: Record<string, unknown> };
       const entry = parsed.mcpServers?.threadpack;
@@ -560,10 +560,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
         <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpSetupWorkBuddySafetyWarning}</p>
         <p className="mcp-setup-note mcp-setup-workbuddy-security-guide">{t.mcpSetupWorkBuddySecurityGuide} <a href="https://www.workbuddy.ai/docs/ide/User-guide/Security-Center" target="_blank" rel="noreferrer">{t.mcpSetupWorkBuddySecurityGuideLink}</a></p>
         <p className="mcp-setup-note mcp-setup-workbuddy-config-location">{t.mcpSetupWorkBuddyConfigLocation} <a href="https://www.workbuddy.ai/docs/enterprise/222639541654876160" target="_blank" rel="noreferrer">{t.mcpSetupWorkBuddyMcpDocsLink}</a></p>
-        <p className="mcp-setup-note mcp-setup-workbuddy-merge-notice">{t.mcpSetupWorkBuddyMergeNotice}</p>
         <label className="mcp-setup-workbuddy-confirmation"><input type="checkbox" checked={workbuddySafetyConfirmed}
           onChange={event => setWorkbuddySafetyConfirmedProjectId(event.target.checked ? projectId : '')} />{t.mcpSetupWorkBuddySafetyConfirm}</label>
       </>}
+      {target !== 'codex' && <p className="mcp-setup-note mcp-setup-json-merge-notice">{t.mcpSetupJsonMergeNotice}</p>}
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
         <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
         <ol>
@@ -622,10 +622,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       {launchMode === 'desktop' && desktopLaunchState === 'unavailable' && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : exportReady ? configuration : target === 'workbuddy' && ready ? t.mcpSetupWorkBuddyConfirmRequired : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!exportReady || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
-      {target === 'workbuddy' && <button className="button secondary small" data-action="copy-workbuddy-merge-entry" data-state={copyState}
-        aria-busy={copyState === 'pending'} disabled={!exportReady || !workbuddyMergeEntry || copyState === 'pending'}
-        onClick={() => void copyConfiguration(workbuddyMergeEntry)}><Copy size={13} />{copyState === 'pending' ? t.copying
-          : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupWorkBuddyCopyMergeEntry}</button>}
+      {target !== 'codex' && <button className="button secondary small" data-action="copy-json-merge-entry" data-state={copyState}
+        aria-busy={copyState === 'pending'} disabled={!exportReady || !jsonMcpMergeEntry || copyState === 'pending'}
+        onClick={() => void copyConfiguration(jsonMcpMergeEntry)}><Copy size={13} />{copyState === 'pending' ? t.copying
+          : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupJsonCopyMergeEntry}</button>}
       <button className="button secondary small" data-action="download-mcp-config" disabled={!exportReady} onClick={downloadConfiguration}><Download size={13} />{t.mcpSetupDownload}</button>
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}

@@ -932,9 +932,9 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   const workbuddySecurityGuideLink = workbuddySecurityGuide.locator('a');
   const workbuddyConfigLocation = setupGuide.locator('.mcp-setup-workbuddy-config-location');
   const workbuddyMcpDocsLink = workbuddyConfigLocation.locator('a');
-  const workbuddyMergeNotice = setupGuide.locator('.mcp-setup-workbuddy-merge-notice');
+  const jsonMergeNotice = setupGuide.locator('.mcp-setup-json-merge-notice');
   const workbuddySafetyConfirmationPrompt = setupGuide.locator('.mcp-setup-workbuddy-confirmation');
-  const workbuddyMergeEntryCopy = setupGuide.locator('[data-action="copy-workbuddy-merge-entry"]');
+  const jsonMergeEntryCopy = setupGuide.locator('[data-action="copy-json-merge-entry"]');
   await expect(workbuddySafetyWarning).toHaveCount(0);
   await setupGuide.locator('select').nth(1).selectOption('workbuddy');
   await expect(workbuddySafetyWarning).toContainText('do not restrict WorkBuddy');
@@ -943,20 +943,20 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   await expect(workbuddySecurityGuideLink).toHaveAttribute('href', 'https://www.workbuddy.ai/docs/ide/User-guide/Security-Center');
   await expect(workbuddyConfigLocation).toContainText('%USERPROFILE%\\.codebuddy\\.mcp.json');
   await expect(workbuddyMcpDocsLink).toHaveAttribute('href', 'https://www.workbuddy.ai/docs/enterprise/222639541654876160');
-  await expect(workbuddyMergeNotice).toContainText('merge the threadpack entry into mcpServers');
+  await expect(jsonMergeNotice).toContainText('merge the threadpack entry into mcpServers');
   await expect(workbuddySafetyConfirmationPrompt).toContainText('I have limited WorkBuddy file/workspace access');
   for (const language of [
-    { label: '简体中文', warning: '不能限制 WorkBuddy', guide: '安全中心沙箱开启', location: '推荐用户级配置', merge: '不要覆盖整个文件', confirmation: '已将 WorkBuddy 文件/工作区访问限制' },
-    { label: '日本語', warning: 'WorkBuddy 内蔵のファイル', guide: 'Security Center のサンドボックスを有効', location: 'ユーザー設定は', merge: 'ファイル全体を置き換えず', confirmation: 'ファイル/ワークスペース権限をこのプロジェクトに限定' },
-    { label: 'Français', warning: 'ne limitent pas les outils', guide: 'gardez le bac à sable Security Center activé', location: 'configuration utilisateur', merge: 'sans remplacer le fichier entier', confirmation: 'J’ai limité l’accès fichiers/espace de travail de WorkBuddy' },
-    { label: 'Español', warning: 'No restringen las herramientas', guide: 'mantén activado el sandbox de Security Center', location: 'configuración de usuario', merge: 'sin reemplazar todo el archivo', confirmation: 'He limitado el acceso de archivos/espacio de trabajo' },
+    { label: '简体中文', warning: '不能限制 WorkBuddy', guide: '安全中心沙箱开启', location: '推荐用户级配置', merge: '已有 JSON MCP 配置时', confirmation: '已将 WorkBuddy 文件/工作区访问限制' },
+    { label: '日本語', warning: 'WorkBuddy 内蔵のファイル', guide: 'Security Center のサンドボックスを有効', location: 'ユーザー設定は', merge: '既存の JSON MCP 設定では', confirmation: 'ファイル/ワークスペース権限をこのプロジェクトに限定' },
+    { label: 'Français', warning: 'ne limitent pas les outils', guide: 'gardez le bac à sable Security Center activé', location: 'configuration utilisateur', merge: 'Pour un fichier de configuration JSON MCP existant', confirmation: 'J’ai limité l’accès fichiers/espace de travail de WorkBuddy' },
+    { label: 'Español', warning: 'No restringen las herramientas', guide: 'mantén activado el sandbox de Security Center', location: 'configuración de usuario', merge: 'En configuraciones JSON MCP existentes', confirmation: 'He limitado el acceso de archivos/espacio de trabajo' },
   ]) {
     await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: language.label });
     if (!await setupGuide.evaluate(element => (element as HTMLDetailsElement).open)) await setupGuide.locator('summary').click();
     await expect(workbuddySafetyWarning).toContainText(language.warning);
     await expect(workbuddySecurityGuide).toContainText(language.guide);
     await expect(workbuddyConfigLocation).toContainText(language.location);
-    await expect(workbuddyMergeNotice).toContainText(language.merge);
+    await expect(jsonMergeNotice).toContainText(language.merge);
     await expect(workbuddySafetyConfirmationPrompt).toContainText(language.confirmation);
   }
   await page.getByLabel('Language / 语言', { exact: true }).selectOption({ label: 'English' });
@@ -1051,9 +1051,9 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   await workbuddySafetyConfirmation.check();
   await expect(workbuddyExport).toBeEnabled();
   await expect(workbuddyCopy).toBeEnabled();
-  await expect(workbuddyMergeEntryCopy).toBeEnabled();
+  await expect(jsonMergeEntryCopy).toBeEnabled();
   const jsonValue = await snippet.inputValue();
-  await workbuddyMergeEntryCopy.click();
+  await jsonMergeEntryCopy.click();
   const copiedMergeEntry = await page.evaluate(() => (window as Window & { __threadpackClipboardText?: string }).__threadpackClipboardText ?? '');
   expect(JSON.parse(copiedMergeEntry)).toEqual({ threadpack: JSON.parse(jsonValue).mcpServers.threadpack });
   expect(JSON.parse(jsonValue).mcpServers.threadpack.command).toBe('C:\\Tools\\ThreadPack\\threadpack.cmd');
@@ -1080,12 +1080,17 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
     expect(clientConfiguration.mcpServers.threadpack.command).toBe('C:\\Tools\\ThreadPack\\threadpack.cmd');
     expect(clientConfiguration.mcpServers.threadpack.args).toContain('--project-id');
     expect(clientConfiguration.mcpServers.threadpack.args).toContain(projectId!);
+    await expect(jsonMergeNotice).toBeVisible();
+    await expect(jsonMergeEntryCopy).toBeEnabled();
+    await jsonMergeEntryCopy.click();
+    const copiedClientMergeEntry = await page.evaluate(() => (window as Window & { __threadpackClipboardText?: string }).__threadpackClipboardText ?? '');
+    expect(JSON.parse(copiedClientMergeEntry)).toEqual({ threadpack: clientConfiguration.mcpServers.threadpack });
   }
   await dialog.getByLabel('Client format').selectOption('workbuddy');
   await expect(workbuddySafetyConfirmation).not.toBeChecked();
   await expect(workbuddyExport).toBeDisabled();
   await expect(workbuddyCopy).toBeDisabled();
-  await expect(workbuddyMergeEntryCopy).toBeDisabled();
+  await expect(jsonMergeEntryCopy).toBeDisabled();
 });
 
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
