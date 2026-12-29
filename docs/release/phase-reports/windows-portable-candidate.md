@@ -1059,3 +1059,11 @@ Source commit `bdcba546fe5454abe069a8477c20cdeec69a4f82` was built on this Windo
 - The packaged ASAR contains `Open related decision memory` and its Chinese, Spanish, French and Japanese translations. The source Chromium regression opens the added decision detail and focuses the exact fact; it passes **1/1**.
 - Reproduction used D-drive `THREADPACK_DESKTOP_SMOKE_ROOT`, `TEMP` and `TMP`: `node scripts/smoke-windows-installer.cjs <Setup.exe> --verify-connection-log --verify-config-download`, `node desktop/smoke-portable-executable.cjs <Portable.exe>`, and `node scripts/smoke-windows-upgrade.cjs <1.7.1-Setup.exe> <current-Setup.exe>`.
 - These are unsigned same-host artifacts. Clean-machine operation, signing, real WorkBuddy/Codex identity, external configuration consumption, tool calls and continuation remain **NOT VERIFIED**.
+
+### Current-source task-result handoff build — 2026-12-30
+
+Source commit `07f7c1c4bec332e449b8ea67ad0daa99e17faed5` was built on this Windows x64 host. `npm run package:windows -- --out D:/threadpack-win-07f7c1c` completed the Web/desktop builds and fresh-artifact validation. Npm, Electron and builder caches plus temporary paths were directed to D:; no code-signing certificate was configured.
+
+- Setup: `D:/threadpack-win-07f7c1c/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,127,225 bytes**, SHA-256 `9C0AFAA828B07DDF93130ACFE8182973E7AA97291D9542E662FB503FE1797F61`. Exact artifact passed isolated NSIS install/start, packaged MCP startup, token-free config download, sanitized connection-log checks, silent uninstall, and user-data sentinel retention.
+- Single-file Portable: `D:/threadpack-win-07f7c1c/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,613,684 bytes**, SHA-256 `DB451084309A2E6BC35D465780E3ADBF5191DFA61501E55E4A45804D58029827`. Exact artifact smoke passed project persistence across restart, protected adjacent-data ACL, and the expected no-packaged-MCP boundary.
+- The smoke commands used D-drive `THREADPACK_DESKTOP_SMOKE_ROOT`, `TEMP` and `TMP`. These unsigned same-host results establish package/install and Portable storage behavior only; the new task-result route was not submitted through an installed MCP client. Clean-machine operation, signing and real WorkBuddy/Codex identity, configuration use and cross-client task continuation remain **NOT VERIFIED**.

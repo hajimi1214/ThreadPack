@@ -1034,6 +1034,7 @@ export function projectTaskResultArguments(args: Record<string, unknown>): Recor
   if (Object.keys(args).some(key => !['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote',
     'evidenceReference', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement'].includes(key))
     || !['in-progress', 'done', 'blocked'].includes(args.taskState as string)
+    || !isValidProjectTaskRevision(args.taskRevision)
     || typeof args.taskId !== 'string' || typeof args.claimId !== 'string') return undefined;
   return { ...args, category: 'task' };
 }
@@ -1094,7 +1095,7 @@ function mcpTools(policy: McpAccessPolicy) {
   if (policy.allowCandidateUpdates) {
     tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client and may declare the task revision they worked from.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
-    tools.push({ name: 'threadpack_project_submit_task_result', description: 'Submit a task result through the same review-only inbox. The task and claim must belong to this configured client, and an optional task revision prevents stale-context submissions.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'taskState', 'taskId', 'claimId', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, evidenceQuote: { type: 'string', maxLength: 1000 }, evidenceReference: { type: 'string', maxLength: 1000 }, taskState: { type: 'string', enum: ['in-progress', 'done', 'blocked'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_submit_task_result', description: 'Submit a task result through the same review-only inbox. The task and claim must belong to this configured client. Supply the revision from the current task context so stale-context submissions are rejected.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, evidenceQuote: { type: 'string', maxLength: 1000 }, evidenceReference: { type: 'string', maxLength: 1000 }, taskState: { type: 'string', enum: ['in-progress', 'done', 'blocked'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 } }, additionalProperties: false } });
   }
   return tools;
 }
@@ -1499,10 +1500,11 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           if (!taskResultArgs) {
             throw error('The task result contains unsupported or incomplete fields.');
           }
-          const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath,
-            taskResultArgs, policy.clientId);
+          const context = await loadScopedBackup(parsed.values.backup as string, policy);
+          const result = await submitProjectUpdate(context, inboxPath, taskResultArgs, policy.clientId);
           process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Task result appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent task result was already appended. Check the ThreadPack project review queue for its current state.' }],
-            structuredContent: { ...result, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
+            structuredContent: { ...result, taskId: taskResultArgs.taskId, claimId: taskResultArgs.claimId,
+              taskRevision: taskResultArgs.taskRevision, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
               localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
               localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
           return;

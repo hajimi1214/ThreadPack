@@ -10,6 +10,7 @@ test('task-result submissions use the review-only task category and reject unsup
   };
   assert.deepEqual(projectTaskResultArguments(input), { ...input, category: 'task' });
   assert.equal(projectTaskResultArguments({ ...input, taskState: 'unclear' }), undefined);
+  assert.equal(projectTaskResultArguments({ ...input, taskRevision: undefined }), undefined);
   assert.equal(projectTaskResultArguments({ ...input, client: 'spoofed-client' }), undefined);
   assert.equal(projectTaskResultArguments({ ...input, claimId: undefined }), undefined);
 });
