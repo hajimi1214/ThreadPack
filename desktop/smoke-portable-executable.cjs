@@ -74,18 +74,20 @@ function protectPortableSmokeDirectory(directoryPath) {
 function runPortableSmoke(resultName) {
   const resultPath = path.join(portableDirectory, resultName);
   const electronLogPath = path.join(portableDirectory, resultName.replace(/\.json$/i, '.electron.log'));
+  const appTracePath = path.join(portableDirectory, 'smoke-app-trace.jsonl');
   const smokeEnvironment = {
     ...process.env,
     TEMP: portableDirectory,
     TMP: portableDirectory,
     THREADPACK_DESKTOP_SMOKE: '1',
     THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
+    THREADPACK_DESKTOP_SMOKE_TRACE: appTracePath,
   };
   delete smokeEnvironment.PORTABLE_EXECUTABLE_FILE;
   delete smokeEnvironment.PORTABLE_EXECUTABLE_DIR;
   return new Promise((resolve, reject) => {
     const run = { name: resultName, exitCode: null, signal: null, timedOut: false,
-      spawnErrorCode: null, stdout: '', stderr: '', electronLog: '' };
+      spawnErrorCode: null, stdout: '', stderr: '', electronLog: '', appTrace: '' };
     smokeRuns.push(run);
     const child = spawn(portableExecutable, ['--enable-logging=file', '--log-file=' + electronLogPath], { windowsHide: true, env: smokeEnvironment,
       stdio: ['ignore', 'pipe', 'pipe'] });
@@ -125,6 +127,8 @@ function runPortableSmoke(resultName) {
       run.stderr = stderr;
       const electronLog = readPortableSmokeLog(electronLogPath);
       run.electronLog = electronLog.text;
+      const appTrace = readPortableSmokeLog(appTracePath);
+      run.appTrace = appTrace.text;
       if (electronLog.code) run.spawnErrorCode = electronLog.code;
       persistSmokeDiagnostics({ status: 'failed', code: timedOut ? 'ETIMEDOUT' : 'PROCESS_CLOSED' });
       if (stdout) process.stdout.write(stdout);

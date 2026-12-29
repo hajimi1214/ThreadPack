@@ -49,6 +49,7 @@ function writePortableSmokeDiagnostics(directoryPath, { stage, executableSha256,
       stdout: typeof run.stdout === 'string' ? run.stdout.slice(-MAX_OUTPUT_CHARS) : '',
       stderr: typeof run.stderr === 'string' ? run.stderr.slice(-MAX_OUTPUT_CHARS) : '',
       electronLog: typeof run.electronLog === 'string' ? run.electronLog.slice(-MAX_OUTPUT_CHARS) : '',
+      appTrace: typeof run.appTrace === 'string' ? run.appTrace.slice(-MAX_OUTPUT_CHARS) : '',
     })),
     outcome: {
       status: outcome?.status === 'passed' ? 'passed' : 'failed',

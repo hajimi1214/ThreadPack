@@ -386,6 +386,7 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   const installedSmoke = await readFile(packagedSmokePath, 'utf8');
   const portableProfile = await readFile(join(process.cwd(), 'desktop', 'portable-profile.cjs'), 'utf8');
   const portableExecutableSmoke = await readFile(join(process.cwd(), 'desktop', 'smoke-portable-executable.cjs'), 'utf8');
+  const desktopMain = await readFile(desktopMainPath, 'utf8');
   const packageWindowsDesktop = await readFile(join(process.cwd(), 'scripts', 'package-windows-desktop.mjs'), 'utf8');
   assert.match(script, /release/);
   assert.match(script, /win-unpacked/);
@@ -420,6 +421,11 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(portableExecutableSmoke, /spawn\(portableExecutable/);
   assert.match(portableExecutableSmoke, /--enable-logging=file/);
   assert.match(portableExecutableSmoke, /readPortableSmokeLog\(electronLogPath\)/);
+  assert.match(portableExecutableSmoke, /THREADPACK_DESKTOP_SMOKE_TRACE/);
+  assert.match(desktopMain, /smoke-app-trace\.jsonl/);
+  assert.match(desktopMain, /portable-profile-check-failed/);
+  assert.match(desktopMain, /THREADPACK_DESKTOP_SMOKE_TRACE/);
+  assert.match(desktopMain, /appendFileSync\(resolvedTracePath/);
   assert.match(portableExecutableSmoke, /taskkill\.exe/);
   assert.match(portableExecutableSmoke, /if \(smokePassed\)/);
   assert.match(portableExecutableSmoke, /isolated diagnostics could not be removed/);

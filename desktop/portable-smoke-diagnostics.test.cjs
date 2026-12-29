@@ -26,7 +26,7 @@ test('portable smoke diagnostics persist bounded process output and stage metada
       stage: 'second-launch',
       executableSha256: 'a'.repeat(64),
       runs: [{ name: 'single-file-portable-first.json', exitCode: 1, signal: null, timedOut: false,
-        spawnErrorCode: null, stdout: longOutput, stderr: 'profile-init-failed', electronLog: longOutput }],
+        spawnErrorCode: null, stdout: longOutput, stderr: 'profile-init-failed', electronLog: longOutput, appTrace: longOutput }],
       outcome: { status: 'failed', code: 'ERR_ASSERTION' },
     });
     assert.equal(result.written, true);
@@ -38,6 +38,7 @@ test('portable smoke diagnostics persist bounded process output and stage metada
     assert.equal(report.runs[0].stdout.length, MAX_OUTPUT_CHARS);
     assert.equal(report.runs[0].stderr, 'profile-init-failed');
     assert.equal(report.runs[0].electronLog.length, MAX_OUTPUT_CHARS);
+    assert.equal(report.runs[0].appTrace.length, MAX_OUTPUT_CHARS);
     assert.deepEqual(report.outcome, { status: 'failed', code: 'ERR_ASSERTION' });
     const logPath = path.join(directory, 'electron.log');
     fs.writeFileSync(logPath, 'prefix' + 'x'.repeat(MAX_OUTPUT_CHARS));

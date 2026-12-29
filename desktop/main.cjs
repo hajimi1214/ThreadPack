@@ -17,15 +17,37 @@ const registryModuleUrl = pathToFileURL(path.resolve(__dirname, '..', 'dist-desk
 let smokeTimeout;
 let registryModule;
 
-function reportDesktopSmokePhase(phase) {
-  if (smokeMode) process.stderr.write('Desktop smoke phase: ' + phase + ' after ' + (Date.now() - smokeStartedAt) + 'ms\n');
+function reportDesktopSmokePhase(phase, code) {
+  if (!smokeMode) return;
+  const elapsedMs = Date.now() - smokeStartedAt;
+  process.stderr.write('Desktop smoke phase: ' + phase + ' after ' + elapsedMs + 'ms\n');
+  const resultPath = process.env.THREADPACK_DESKTOP_SMOKE_RESULT;
+  const tracePath = process.env.THREADPACK_DESKTOP_SMOKE_TRACE;
+  if (!resultPath || !tracePath || !path.isAbsolute(resultPath) || !path.isAbsolute(tracePath)) return;
+  const resolvedResultPath = path.resolve(resultPath);
+  const resolvedTracePath = path.resolve(tracePath);
+  if (path.dirname(resolvedResultPath) !== path.dirname(resolvedTracePath)
+    || path.basename(resolvedTracePath) !== 'smoke-app-trace.jsonl') return;
+  try {
+    const directory = fsSync.lstatSync(path.dirname(resolvedResultPath));
+    if (!directory.isDirectory() || directory.isSymbolicLink()) return;
+    const record = { phase, elapsedMs, ...(Number.isSafeInteger(code) ? { code } : {}) };
+    fsSync.appendFileSync(resolvedTracePath, JSON.stringify(record) + '\n', { encoding: 'utf8', mode: 0o600 });
+  } catch {}
 }
 
 reportDesktopSmokePhase('main-enter');
-
-const portableProfilePath = resolvePortableProfilePath({
-  isPackaged: app.isPackaged, env: process.env, args: process.argv, executablePath: process.execPath,
-});
+reportDesktopSmokePhase('portable-profile-check-start');
+let portableProfilePath;
+try {
+  portableProfilePath = resolvePortableProfilePath({
+    isPackaged: app.isPackaged, env: process.env, args: process.argv, executablePath: process.execPath,
+  });
+} catch (error) {
+  reportDesktopSmokePhase('portable-profile-check-failed', error?.code);
+  throw error;
+}
+reportDesktopSmokePhase(portableProfilePath ? 'portable-profile-configured' : 'portable-profile-not-requested');
 if (portableProfilePath) app.setPath('userData', portableProfilePath);
 
 protocol.registerSchemesAsPrivileged([{
@@ -244,11 +266,13 @@ async function createMainWindow() {
 
   if (smokeMode) {
     smokeTimeout = setTimeout(() => {
+      reportDesktopSmokePhase('smoke-timeout');
       process.stderr.write('Desktop startup smoke timed out\n');
       app.exit(1);
     }, process.env.THREADPACK_DESKTOP_SMOKE_MCP_BACKUP_PATH ? 45_000 : 15_000);
     window.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
       clearTimeout(smokeTimeout);
+      reportDesktopSmokePhase('renderer-load-failed', errorCode);
       process.stderr.write(`Desktop startup smoke failed to load (${errorCode}): ${errorDescription}\n`);
       app.exit(1);
     });
@@ -451,6 +475,7 @@ async function createMainWindow() {
         app.quit();
       } catch (error) {
         clearTimeout(smokeTimeout);
+        reportDesktopSmokePhase('smoke-operation-failed', error?.code);
         process.stderr.write(`Desktop startup smoke failed: ${error.message}\n`);
         app.exit(1);
       }
@@ -461,7 +486,9 @@ async function createMainWindow() {
   await window.loadURL(APP_URL);
 }
 
+reportDesktopSmokePhase('waiting-for-app-ready');
 app.whenReady().then(createMainWindow).catch(error => {
+  reportDesktopSmokePhase('app-ready-or-window-failed', error?.code);
   process.stderr.write(`Unable to start ThreadPack desktop: ${error.message}\n`);
   app.exit(1);
 });
