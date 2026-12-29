@@ -67,6 +67,9 @@ test('MCP task list optionally includes terminal history without making it claim
       { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: { includeTerminal: true } } },
       { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: { includeTerminal: 'yes' } } },
       { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: task.id } } },
+      { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: terminalTask.id } } },
+      { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: terminalTask.id, includeTerminal: true } } },
+      { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: blockedTask.id, includeTerminal: true } } },
     ].map(request => JSON.stringify(request)).join(separator) + separator;
     const moduleUrl = pathToFileURL(resolve('cli/mcp-server.ts')).href;
     const script = 'import { runMcpServer } from ' + JSON.stringify(moduleUrl)
@@ -78,14 +81,18 @@ test('MCP task list optionally includes terminal history without making it claim
     assert.equal(result.status, 0, result.stderr);
     const responses = result.stdout.trim().split(separator).map(line => JSON.parse(line) as {
       error?: { message: string };
-      result?: { structuredContent?: { filtersApplied?: Record<string, unknown>; tasks?: { id: string; revision?: number; taskRevision?: number;
+      result?: { content?: { text: string }[]; structuredContent?: { filtersApplied?: Record<string, unknown>; tasks?: { id: string; revision?: number; taskRevision?: number;
         taskState?: string; continuationEligible?: boolean }[];
-        task?: { id: string; revision?: number; taskRevision?: number } } };
+        task?: { id: string; revision?: number; taskRevision?: number; taskState?: string };
+        continuation?: { readOnly?: boolean; terminal?: boolean; claimRequiredForResult?: boolean; claimable?: boolean; resultSubmissionAllowed?: boolean } } };
     });
-    assert.equal(responses.length, 4, result.stdout + result.stderr);
+    assert.equal(responses.length, 7, result.stdout + result.stderr);
     assert.equal(responses[0]?.error, undefined, result.stdout + result.stderr);
     assert.equal(responses[1]?.error, undefined, result.stdout + result.stderr);
     assert.ok(responses[2]?.error);
+    assert.ok(responses[4]?.error);
+    assert.equal(responses[5]?.error, undefined, result.stdout + result.stderr);
+    assert.equal(responses[6]?.error, undefined, result.stdout + result.stderr);
     const listedTask = responses[0]?.result?.structuredContent?.tasks?.find(candidate => candidate.id === task.id);
     const defaultTasks = responses[0]?.result?.structuredContent?.tasks ?? [];
     const terminalTasksResponse = responses[1]?.result?.structuredContent;
@@ -105,6 +112,17 @@ test('MCP task list optionally includes terminal history without making it claim
     assert.equal(listedTask?.taskRevision, 7);
     assert.equal(contextTask?.revision, 7);
     assert.equal(contextTask?.taskRevision, 7);
+    const doneHistory = responses[5]?.result?.structuredContent;
+    assert.equal(doneHistory?.task?.id, terminalTask.id);
+    assert.equal(doneHistory?.task?.taskState, 'done');
+    assert.deepEqual(doneHistory?.continuation, { readOnly: true, terminal: true, claimRequiredForResult: false,
+      claimable: false, resultSubmissionAllowed: false, externalClientIdentityVerified: false });
+    assert.match(responses[5]?.result?.content?.[0]?.text ?? '', /cannot be claimed or receive another result/);
+    const blockedHistory = responses[6]?.result?.structuredContent;
+    assert.equal(blockedHistory?.task?.id, blockedTask.id);
+    assert.equal(blockedHistory?.task?.taskState, 'blocked');
+    assert.equal(blockedHistory?.continuation?.claimable, false);
+    assert.equal(blockedHistory?.continuation?.resultSubmissionAllowed, false);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
