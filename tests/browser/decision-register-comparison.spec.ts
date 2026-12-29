@@ -69,6 +69,10 @@ test('decision register comparison detects an unchanged and then changed local s
   await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*0 added, 1 changed, 0 removed/i);
   const changedDetail = dialog.locator('.memory-decision-register-details li').filter({ hasText: 'Changed decision: Rollback owner' });
   await expect(changedDetail).toContainText('Changed decision: Rollback owner');
+  const beforeAfterText = await changedDetail.locator('small').innerText();
+  expect(beforeAfterText).toContain('Before: Needs review /');
+  expect(beforeAfterText).toContain('Now: Rejected /');
+  expect(beforeAfterText.split('Name a rollback owner before release.')).toHaveLength(3);
   await changedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
   await expect(addedFact).toBeFocused();
   const registerWithMissingDecision = { ...currentRegister, decisions: [...currentRegister.decisions, {

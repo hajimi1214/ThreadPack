@@ -556,7 +556,7 @@ Changed-decision details now expose lifecycle as well as status, so a lifecycle-
 
 ### Decision-register added-row browser follow-up
 
-The focused comparison spec now asserts that comparing a previously exported register after adding a decision visibly renders the `Added decision: Rollback owner` detail. `npm run test:e2e -- tests/browser/decision-register-comparison.spec.ts --workers=1` passes **1/1**. This verifies the added-row detail presentation only; changed-decision before/after statement and status details remain covered by Node helper tests but are not separately asserted in browser. Real WorkBuddy/Codex consumption remains open.
+The focused comparison spec asserts that comparing a previously exported register after adding a decision visibly renders the `Added decision: Rollback owner` detail. It also verifies that rejecting that decision renders both the previous/current status and the decision statement in the changed-row before/after detail, before navigating back to the exact fact. `npm run test:e2e -- tests/browser/decision-register-comparison.spec.ts --workers=1` passes **1/1** on Chromium. Real WorkBuddy/Codex consumption remains open.
 
 ### Navigate from decision-register details to memory
 
