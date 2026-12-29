@@ -69,7 +69,12 @@ function projectTaskResultSummary(proposals: readonly ProjectUpdateProposal[], c
     && proposal.claimId === claim.claimId && proposal.client === claim.client)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
   if (!result) return undefined;
-  return [t.projectTaskClaimLatestResult, projectTaskResultStatusLabel(result.status, t), result.reviewNote].filter(Boolean).join(' · ');
+  const progress = result.taskState
+    ? projectUpdateTaskStateComparison(result, [claim], t) ?? t.memoryTaskProgress + ' · ' + projectUpdateTaskStateLabel(result.taskState, t)
+    : undefined;
+  const reviewNote = result.reviewNote ? t.memoryDecisionNote + ': ' + result.reviewNote : undefined;
+  return [t.projectTaskClaimLatestResult, projectTaskResultStatusLabel(result.status, t), progress, reviewNote]
+    .filter(Boolean).join(' · ');
 }
 
 function projectUpdateTaskStateComparison(proposal: ProjectUpdateProposal, claims: readonly ProjectTaskClaim[],
