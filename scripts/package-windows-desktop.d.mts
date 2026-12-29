@@ -4,6 +4,12 @@ export declare function resolveWindowsOutputDirectory(
   args?: string[],
 ): string;
 
+export declare function resolveWindowsPackageOptions(
+  projectRoot: string,
+  config: { directories?: { output?: string } },
+  args?: string[],
+): { outputDirectory: string; target: 'all' | 'setup' | 'portable' };
+
 export declare function resolveWindowsArtifactPaths(
   projectRoot: string,
   version: string,
@@ -12,6 +18,9 @@ export declare function resolveWindowsArtifactPaths(
     nsis?: { artifactName?: string };
     portable?: { artifactName?: string };
   },
+  outputDirectory?: string,
 ): string[];
 
 export declare function validateWindowsArtifacts(paths: string[], buildStartedAt: number): string[];
+
+export declare function selectWindowsArtifactPaths(paths: string[], target: 'all' | 'setup' | 'portable'): string[];

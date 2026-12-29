@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
+const { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
 
 function withDiagnosticsDirectory(run) {
   const root = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_TEST_ROOT || os.tmpdir());
@@ -26,7 +26,7 @@ test('portable smoke diagnostics persist bounded process output and stage metada
       stage: 'second-launch',
       executableSha256: 'a'.repeat(64),
       runs: [{ name: 'single-file-portable-first.json', exitCode: 1, signal: null, timedOut: false,
-        spawnErrorCode: null, stdout: longOutput, stderr: 'profile-init-failed' }],
+        spawnErrorCode: null, stdout: longOutput, stderr: 'profile-init-failed', electronLog: longOutput }],
       outcome: { status: 'failed', code: 'ERR_ASSERTION' },
     });
     assert.equal(result.written, true);
@@ -37,7 +37,14 @@ test('portable smoke diagnostics persist bounded process output and stage metada
     assert.equal(report.runs[0].exitCode, 1);
     assert.equal(report.runs[0].stdout.length, MAX_OUTPUT_CHARS);
     assert.equal(report.runs[0].stderr, 'profile-init-failed');
+    assert.equal(report.runs[0].electronLog.length, MAX_OUTPUT_CHARS);
     assert.deepEqual(report.outcome, { status: 'failed', code: 'ERR_ASSERTION' });
+    const logPath = path.join(directory, 'electron.log');
+    fs.writeFileSync(logPath, 'prefix' + 'x'.repeat(MAX_OUTPUT_CHARS));
+    const log = readPortableSmokeLog(logPath);
+    assert.equal(log.code, null);
+    assert.equal(log.text.length, MAX_OUTPUT_CHARS);
+    assert.ok(!log.text.startsWith('prefix'));
   });
 });
 

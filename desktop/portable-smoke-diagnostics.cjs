@@ -12,6 +12,23 @@ function appendPortableSmokeOutput(current, chunk) {
   return combined.length > MAX_OUTPUT_CHARS ? combined.slice(-MAX_OUTPUT_CHARS) : combined;
 }
 
+function readPortableSmokeLog(logPath) {
+  try {
+    const info = fs.lstatSync(logPath);
+    if (!info.isFile() || info.isSymbolicLink()) return { text: '', code: 'unsafe-log-file' };
+    const handle = fs.openSync(logPath, 'r');
+    try {
+      const size = fs.fstatSync(handle).size;
+      const length = Math.min(size, MAX_OUTPUT_CHARS);
+      const buffer = Buffer.alloc(length);
+      fs.readSync(handle, buffer, 0, length, Math.max(0, size - length));
+      return { text: buffer.toString('utf8'), code: null };
+    } finally { fs.closeSync(handle); }
+  } catch (error) {
+    return { text: '', code: error?.code === 'ENOENT' ? null : safeCode(error?.code || error?.name) };
+  }
+}
+
 function writePortableSmokeDiagnostics(directoryPath, { stage, executableSha256, runs, outcome }) {
   const directory = path.resolve(directoryPath);
   let directoryInfo;
@@ -31,6 +48,7 @@ function writePortableSmokeDiagnostics(directoryPath, { stage, executableSha256,
       spawnErrorCode: run.spawnErrorCode === null ? null : safeCode(run.spawnErrorCode),
       stdout: typeof run.stdout === 'string' ? run.stdout.slice(-MAX_OUTPUT_CHARS) : '',
       stderr: typeof run.stderr === 'string' ? run.stderr.slice(-MAX_OUTPUT_CHARS) : '',
+      electronLog: typeof run.electronLog === 'string' ? run.electronLog.slice(-MAX_OUTPUT_CHARS) : '',
     })),
     outcome: {
       status: outcome?.status === 'passed' ? 'passed' : 'failed',
@@ -48,4 +66,4 @@ function writePortableSmokeDiagnostics(directoryPath, { stage, executableSha256,
   }
 }
 
-module.exports = { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, writePortableSmokeDiagnostics };
+module.exports = { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics };

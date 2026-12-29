@@ -138,7 +138,7 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录，并为该目录设置仅限当前用户、SYSTEM 与 Administrators 的保护 ACL；首次运行前请把 exe 放到可写目录。若已有数据目录的 ACL 不安全，应用会拒绝打开并保留数据，请先安全修复权限。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
 
-当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接；正式发布包待项目所有者批准。本轮 D 盘候选包基于源码 `ec45541`：Setup 为 126,127,830 字节（SHA-256 `5A5A3C6019F4EB42EBDAB05EFE5649C957E0E0D8122F59F2715382EEC463B8F3`），单文件 Portable 为 113,625,396 字节（SHA-256 `0BE5187E3C55855D20AB99C112CA33227E97DC98EBF802EB0A8A562FEC52E571`）。Setup 隔离安装、启动/重启恢复、打包 MCP 只读读取、无令牌配置下载、脱敏连接日志和完整卸载目录清理均通过；此精确 Portable 的运行 smoke 在创建 data 目录和 smoke 回执前以退出码 1 结束，原因未查明，故不沿用旧版 Portable 通过结果。两包未签名，清洁机器和真实外部客户端仍未验收。
+当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接；正式发布待项目所有者批准。最近保留的 Setup 仍基于源码 `ec45541`：126,127,830 字节（SHA-256 `5A5A3C6019F4EB42EBDAB05EFE5649C957E0E0D8122F59F2715382EEC463B8F3`），同机隔离安装、重启恢复、MCP/配置/脱敏日志和卸载保留 smoke 已通过。更新的单文件 Portable 基于应用源码 `b0d9ee2`：113,614,586 字节（SHA-256 `8046e8f0c0399ba5f284a01a254efc9a44cae37a199f8b74a54e7638ff247385`）。精确包首次启动 smoke 退出码 1；启用 Electron logging 的重试退出码 2；两次都在创建相邻 `data` 目录或 smoke 回执前结束，且没有捕获到子进程输出或匹配的近期 Windows Application Error/WER 事件，根因尚未查明，该 Portable 未验证。增强日志的下一次试跑尚未启动应用：D 盘仅余约 167 MB，隔离复制时报 `ENOSPC`。包与诊断记录仍保留在 D 盘。Setup/Portable 均未签名；清洁机器和真实外部客户端仍未验收。
 
 阶段 6 的关联任务流程会把 MCP 任务结果绑定到原任务及提交时版本，并先放入待审。用户明确接受后，ThreadPack 更新原任务、保留其 ID/主题/说明、追加证据并推进版本与状态，不另建平行任务；若提交版本过期、认领不匹配/过期，或原任务已不可接受，结果不会覆盖当前任务，而会留在待审供重新检查。任务协调 Chromium E2E 目前仍为 **NOT VERIFIED**：Windows 注册表祖先 ACL 测试夹具在任务断言前失败。真实 WorkBuddy/Codex 账号身份、配置实际加载、真实工具调用及跨客户端续接、代码签名、干净机器验收和托管 Windows ACL 验证仍未完成。
 

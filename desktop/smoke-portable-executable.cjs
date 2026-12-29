@@ -3,7 +3,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { appendPortableSmokeOutput, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
+const { appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
 
 if (process.platform !== 'win32') throw new Error('The single-file Windows portable smoke requires Windows.');
 const sourceExecutable = path.resolve(process.argv[2] || '');
@@ -73,6 +73,7 @@ function protectPortableSmokeDirectory(directoryPath) {
 
 function runPortableSmoke(resultName) {
   const resultPath = path.join(portableDirectory, resultName);
+  const electronLogPath = path.join(portableDirectory, resultName.replace(/\.json$/i, '.electron.log'));
   const smokeEnvironment = {
     ...process.env,
     TEMP: portableDirectory,
@@ -84,9 +85,9 @@ function runPortableSmoke(resultName) {
   delete smokeEnvironment.PORTABLE_EXECUTABLE_DIR;
   return new Promise((resolve, reject) => {
     const run = { name: resultName, exitCode: null, signal: null, timedOut: false,
-      spawnErrorCode: null, stdout: '', stderr: '' };
+      spawnErrorCode: null, stdout: '', stderr: '', electronLog: '' };
     smokeRuns.push(run);
-    const child = spawn(portableExecutable, [], { windowsHide: true, env: smokeEnvironment,
+    const child = spawn(portableExecutable, ['--enable-logging=file', '--log-file=' + electronLogPath], { windowsHide: true, env: smokeEnvironment,
       stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
@@ -122,6 +123,9 @@ function runPortableSmoke(resultName) {
       run.signal = signal;
       run.stdout = stdout;
       run.stderr = stderr;
+      const electronLog = readPortableSmokeLog(electronLogPath);
+      run.electronLog = electronLog.text;
+      if (electronLog.code) run.spawnErrorCode = electronLog.code;
       persistSmokeDiagnostics({ status: 'failed', code: timedOut ? 'ETIMEDOUT' : 'PROCESS_CLOSED' });
       if (stdout) process.stdout.write(stdout);
       if (stderr) process.stderr.write(stderr);
@@ -205,6 +209,7 @@ try {
   const dataInfo = fs.lstatSync(portableDataDirectory, { throwIfNoEntry: false });
   if (!dataInfo?.isDirectory() || dataInfo.isSymbolicLink()) throw new Error('The single-file Portable data path is not a regular adjacent directory.');
   assertPortableDataAcl();
+  persistSmokeDiagnostics({ status: 'passed', code: null });
   process.stdout.write('Single-file Portable stored and restored its project under the adjacent data directory, verified its protected ACL, and exposed no desktop MCP.\n');
   smokePassed = true;
 } catch (error) {

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { resolveWindowsArtifactPaths, resolveWindowsOutputDirectory, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+import { resolveWindowsArtifactPaths, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
 
 const configPath = join(process.cwd(), 'desktop', 'electron-builder.json');
 const ciWorkflowPath = join(process.cwd(), '.github', 'workflows', 'ci.yml');
@@ -184,6 +184,25 @@ test('Windows desktop package wrapper uses only an empty external output directo
     }
     await rm(projectJunction, { force: true });
   }
+});
+
+test('Windows desktop package wrapper selects a single artifact target without changing the default', async () => {
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as {
+    directories?: { output?: string };
+    nsis?: { artifactName?: string };
+    portable?: { artifactName?: string };
+  };
+  const version = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')).version as string;
+  const output = join(portableBundleTestRoot, 'threadpack-targeted-package-' + process.pid + '-' + Date.now());
+  const allArtifacts = resolveWindowsArtifactPaths(process.cwd(), version, config, output);
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output]), { outputDirectory: output, target: 'all' });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable', '--out', output]), { outputDirectory: output, target: 'portable' });
+  assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'portable'), [allArtifacts[1]]);
+  assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'setup'), [allArtifacts[0]]);
+  assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'all'), allArtifacts);
+  assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable']), /Use --out/);
+  assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'zip']), /target all, setup, or portable/);
+  assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'portable', '--target', 'setup']), /Use --out/);
 });
 
 test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {
@@ -367,6 +386,7 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   const installedSmoke = await readFile(packagedSmokePath, 'utf8');
   const portableProfile = await readFile(join(process.cwd(), 'desktop', 'portable-profile.cjs'), 'utf8');
   const portableExecutableSmoke = await readFile(join(process.cwd(), 'desktop', 'smoke-portable-executable.cjs'), 'utf8');
+  const packageWindowsDesktop = await readFile(join(process.cwd(), 'scripts', 'package-windows-desktop.mjs'), 'utf8');
   assert.match(script, /release/);
   assert.match(script, /win-unpacked/);
   assert.match(script, /ThreadPack\.exe/);
@@ -398,9 +418,13 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(installedSmoke, /targetInfo\.isSymbolicLink\(\)/);
   assert.match(portableProfile, /path\.join\(path\.dirname\(executablePath\), 'data'\)/);
   assert.match(portableExecutableSmoke, /spawn\(portableExecutable/);
+  assert.match(portableExecutableSmoke, /--enable-logging=file/);
+  assert.match(portableExecutableSmoke, /readPortableSmokeLog\(electronLogPath\)/);
   assert.match(portableExecutableSmoke, /taskkill\.exe/);
   assert.match(portableExecutableSmoke, /if \(smokePassed\)/);
   assert.match(portableExecutableSmoke, /isolated diagnostics could not be removed/);
+  assert.match(packageWindowsDesktop, /selectWindowsArtifactPaths\(allArtifacts, target\)/);
+  assert.match(packageWindowsDesktop, /target === 'setup' \? 'nsis' : 'portable'/);
   assert.match(workflow, /prepare-portable-bundle\.cjs release\/windows-installer\/win-unpacked/);
   assert.match(workflow, /ThreadPack-Portable-Bundle\/ThreadPack\.exe --require-mcp --portable-profile/);
   assert.match(workflow, /- uses: actions\/upload-artifact@v4\s+if: steps\.package\.outcome == 'success'[\s\S]+?path: release\/windows-installer/);

@@ -52,6 +52,29 @@ export function resolveWindowsOutputDirectory(projectRoot, config, args = []) {
   return outputDirectory;
 }
 
+export function resolveWindowsPackageOptions(projectRoot, config, args = []) {
+  if (args.length === 0) return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config), target: 'all' };
+  let outputArguments;
+  let target = 'all';
+  let targetArgumentSeen = false;
+  for (let index = 0; index < args.length; index++) {
+    if (args[index] === '--out' && outputArguments === undefined && args[index + 1]) {
+      outputArguments = args.slice(index, index + 2);
+      index++;
+    } else if (args[index] === '--target' && args[index + 1] && !targetArgumentSeen) {
+      target = args[index + 1];
+      targetArgumentSeen = true;
+      index++;
+    } else {
+      throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable.');
+    }
+  }
+  if (!outputArguments || !['all', 'setup', 'portable'].includes(target)) {
+    throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable.');
+  }
+  return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config, outputArguments), target };
+}
+
 export function resolveWindowsArtifactPaths(projectRoot, version, config, outputDirectory = resolveWindowsOutputDirectory(projectRoot, config)) {
   if (typeof version !== 'string' || !version || typeof config?.directories?.output !== 'string') {
     throw new Error('Windows package version or output directory is not configured.');
@@ -78,14 +101,24 @@ export function validateWindowsArtifacts(paths, buildStartedAt) {
   return paths;
 }
 
+export function selectWindowsArtifactPaths(paths, target) {
+  if (!Array.isArray(paths) || paths.length !== 2) throw new Error('Both Windows artifact paths are required.');
+  if (target === 'all') return paths;
+  if (target === 'setup') return [paths[0]];
+  if (target === 'portable') return [paths[1]];
+  throw new Error('Windows package target must be all, setup, or portable.');
+}
+
 async function runBuilder() {
   if (process.platform !== 'win32') throw new Error('Windows desktop packaging must run on Windows.');
   const packageMetadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  const outputDirectory = resolveWindowsOutputDirectory(root, config, process.argv.slice(2));
-  const artifacts = resolveWindowsArtifactPaths(root, packageMetadata.version, config, outputDirectory);
+  const { outputDirectory, target } = resolveWindowsPackageOptions(root, config, process.argv.slice(2));
+  const allArtifacts = resolveWindowsArtifactPaths(root, packageMetadata.version, config, outputDirectory);
+  const artifacts = selectWindowsArtifactPaths(allArtifacts, target);
   const buildStartedAt = Date.now();
-  const builderArguments = [builderPath, '--config', configPath, '--win', 'nsis', 'portable', '--x64', '--publish', 'never'];
+  const buildTargets = target === 'all' ? ['nsis', 'portable'] : [target === 'setup' ? 'nsis' : 'portable'];
+  const builderArguments = [builderPath, '--config', configPath, '--win', ...buildTargets, '--x64', '--publish', 'never'];
   if (process.argv.length > 2) builderArguments.push(`--config.directories.output=${outputDirectory}`);
   const child = spawn(process.execPath, builderArguments, {
     cwd: root,
