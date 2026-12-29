@@ -13,6 +13,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Store single-file Portable app data in a `data` directory beside the Portable executable, so moving the app means moving that directory with it.
 - Protect the single-file Portable data directory with a non-inherited Windows ACL limited to the current user, SYSTEM, and Administrators; refuse to open an existing non-empty profile with an insecure ACL and preserve its files.
 - Return a bounded, task- and client-scoped task-result review history in MCP task context, and expose each listed task's latest receipt without disclosing another client's review note.
+- Add an additive latestTaskResult receipt to MCP task context so a configured client can resume from its newest matching review without scanning the bounded history.
 - Show the latest matching task-result review state in the local project coordination panel across all five UI languages.
 - Accept the optional mcp command prefix in the packaged desktop MCP entry for launcher compatibility.
 - Make the Windows NSIS smoke follow the registered /currentuser uninstall command and wait for asynchronous cleanup before asserting the install directory is empty.

@@ -1858,6 +1858,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const taskContextResult = JSON.parse(taskContext.stdout.trim()) as { result?: { content?: { text?: string }[]; structuredContent?: {
     task: { id: string; statement: string; revision: number; taskRevision: number }; source: { sessionId: string; sessionVersion: number; messageId: string; content: string; contentTruncated: boolean } | null;
     activeClaim: { claimId: string; client: string; matchesConfiguredClientId: boolean } | null; continuation: { readOnly: boolean; claimRequiredForResult: boolean; claimable: boolean };
+    latestTaskResult: Record<string, unknown> | null;
     trustBoundary: string;
   } }; error?: { message: string } };
   assert.equal(taskContextResult.error, undefined, taskContext.stdout + taskContext.stderr);
@@ -1869,6 +1870,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.claimId, claimId);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.client, owner);
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.matchesConfiguredClientId, false);
+  assert.equal(taskContextResult.result?.structuredContent?.latestTaskResult, null);
   assert.deepEqual(taskContextResult.result?.structuredContent?.continuation, {
     readOnly: true, claimRequiredForResult: true, claimable: false, externalClientIdentityVerified: false,
   });
@@ -2010,6 +2012,8 @@ test('MCP task context returns review history only for the configured client', a
     proposalId: 'result-history-proposal', status: 'rejected', statusChangedAt: 4000, final: true,
     taskId, claimId, taskState: 'in-progress', reviewNote: 'Include the saved verification output.', snapshotContainsResult: true,
   }]);
+  assert.deepEqual((ownerResult.result?.structuredContent as { latestTaskResult?: Record<string, unknown> | null })?.latestTaskResult,
+    ownerResult.result?.structuredContent?.taskResultHistory?.at(-1));
   const taskListRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
     name: 'threadpack_project_tasks', arguments: {},
   } }) + '\n';
@@ -2024,8 +2028,9 @@ test('MCP task context returns review history only for the configured client', a
   });
   const other = await run('workbuddy-local');
   assert.equal(other.status, 0, other.stderr);
-  const otherResult = JSON.parse(other.stdout.trim()) as { result?: { structuredContent?: { taskResultHistory?: unknown[] } } };
+  const otherResult = JSON.parse(other.stdout.trim()) as { result?: { structuredContent?: { taskResultHistory?: unknown[]; latestTaskResult?: unknown } } };
   assert.deepEqual(otherResult.result?.structuredContent?.taskResultHistory, []);
+  assert.equal(otherResult.result?.structuredContent?.latestTaskResult, null);
 });
 
 test('MCP can be configured as a per-client read-only instance', async () => {

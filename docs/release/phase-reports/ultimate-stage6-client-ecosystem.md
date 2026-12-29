@@ -688,6 +688,13 @@ The read-only threadpack_project_task_context packet now includes a bounded task
 - A D-drive fixture still fails the existing strict registry ancestor policy; no ACL was relaxed. This source-only slice was not rebuilt into Setup/Portable artifacts. Real WorkBuddy/Codex configuration consumption, identity, model calls and cross-client continuation remain NOT VERIFIED.
 - The current desktop MCP bundle was rebuilt with the optional mcp prefix compatibility and has SHA-256 CAF67163484D50388D759F02865A682A2AE154FF2288B36FC45545FEF15F1D31. The registered-client regression passes 1/1 against that exact bundle; this is bundle evidence only, not a fresh Setup/Portable or signed-release acceptance.
 
+### Direct latest task-result receipt — 2026-12-30
+
+The read-only threadpack_project_task_context packet now includes an additive latestTaskResult field alongside the bounded taskResultHistory array. It is the last matching task/client-scoped receipt, or null when that client has no reviewed result, so a client can resume from the newest review without relying on array ordering. Existing history and task-list fields are unchanged; the receipt remains local snapshot data and does not authenticate an external client.
+
+- The focused Windows Node regression passes **1/1**, checking both the latest rejected receipt and the null result for another configured client. npm run check passes.
+- This is a source-only MCP contract slice. No Setup/Portable artifact was rebuilt; real WorkBuddy/Codex configuration consumption, identity, model calls, cross-client continuation and hosted Windows ACL execution remain **NOT VERIFIED**.
+
 ### Show latest task result in local coordination — 2026-12-30
 
 The project-library task-coordination panel now shows the latest task-result review status next to each matching claim, including the bounded reviewer note when present. It matches task ID, claim ID and client label, remains read-only, and does not renew, release, accept or reject a claim. Labels are localized in English, Spanish, French, Japanese and Chinese.
