@@ -43,7 +43,7 @@ interface BackupContext {
   snapshotCreatedAt: number;
   facts: ProjectMemoryFact[];
   sessions: MemorySessionState[];
-  updateAudit: { id: string; status: string; statusChangedAt: number; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; createdAt: number }[];
+  updateAudit: { id: string; status: string; statusChangedAt: number; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState']; createdAt: number }[];
   claims: ProjectTaskClaimEvent[];
   revisionEvidence: Map<string, IndexedEvidenceRevision>;
 }
@@ -515,6 +515,8 @@ async function loadBackup(path: string): Promise<BackupContext> {
         || typeof parsed.data.client !== 'string' || typeof parsed.data.idempotencyKey !== 'string'
         || !Array.isArray(parsed.data.statusHistory) || !Array.isArray(parsed.data.auditHistory)
         || !Number.isSafeInteger(parsed.data.createdAt)
+        || parsed.data.taskState !== undefined && (parsed.data.category !== 'task'
+          || !['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(parsed.data.taskState as string))
         || parsed.data.taskId !== undefined && (typeof parsed.data.taskId !== 'string' || !parsed.data.taskId || typeof parsed.data.claimId !== 'string' || !parsed.data.claimId || parsed.data.category !== 'task')
         || parsed.data.claimId !== undefined && (typeof parsed.data.claimId !== 'string' || !parsed.data.claimId || typeof parsed.data.taskId !== 'string')
         || typeof parsed.data.acceptedFactId !== 'string' && ['accepted', 'revoked'].includes(parsed.data.status as string)
@@ -551,6 +553,7 @@ async function loadBackup(path: string): Promise<BackupContext> {
         ...(typeof parsed.data.acceptedFactId === 'string' ? { acceptedFactId: parsed.data.acceptedFactId } : {}),
         ...(typeof parsed.data.taskId === 'string' ? { taskId: parsed.data.taskId } : {}),
         ...(typeof parsed.data.claimId === 'string' ? { claimId: parsed.data.claimId } : {}),
+        ...(typeof parsed.data.taskState === 'string' ? { taskState: parsed.data.taskState as ProjectMemoryFact['taskState'] } : {}),
         createdAt: parsed.data.createdAt as number });
       expectedUpdates--;
     } else if (parsed.type === 'claim') {
@@ -1007,12 +1010,13 @@ export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' 
   return { reviewStatus: isNewCandidate ? 'pending' : 'not-rechecked', reviewStatusRefreshRequired: !isNewCandidate, automaticConfirmation: false };
 }
 
-export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string }) {
+export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }) {
   return {
     proposalId: update.id, status: update.status, statusChangedAt: update.statusChangedAt,
     final: update.status === 'accepted' || update.status === 'rejected' || update.status === 'revoked',
     ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
     ...(update.taskId && update.claimId ? { taskId: update.taskId, claimId: update.claimId } : {}),
+    ...(update.taskState ? { taskState: update.taskState } : {}),
     snapshotContainsResult: true as const,
   };
 }

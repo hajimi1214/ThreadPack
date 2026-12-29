@@ -44,9 +44,9 @@ test('MCP update receipt distinguishes new review from replay without confirmati
 
 test('MCP client receipt preserves task and claim association for its own result', () => {
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-task', status: 'accepted', statusChangedAt: 3000,
-    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1' }), {
+    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', taskState: 'done' }), {
     proposalId: 'proposal-task', status: 'accepted', statusChangedAt: 3000, final: true,
-    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', snapshotContainsResult: true,
+    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', taskState: 'done', snapshotContainsResult: true,
   });
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-plain', status: 'rejected', statusChangedAt: 4000 }), {
     proposalId: 'proposal-plain', status: 'rejected', statusChangedAt: 4000, final: true, snapshotContainsResult: true,
