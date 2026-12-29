@@ -659,7 +659,7 @@ Pending and historical candidate cards now show the current linked task state be
 
 ### Task revision field alignment — 2026-12-30
 
-The MCP task list and task-context packet now expose `taskRevision` with the same field name required by `threadpack_project_submit_task_result`; the existing `revision` field remains as an additive compatibility alias. Narrow integration assertions were added for both read surfaces. The focused task-result contract suite remains **2/2**, and `npm run check` passes. The integration assertions were not run because the existing Windows MCP test bootstrap rejects the D-drive registry ancestor ACL before reaching any test. D: had under 100 MB free after the preceding package build, so no further package refresh was attempted; the `1d0e6b3` artifacts do not contain this additive alias. Real external-client consumption remains **NOT VERIFIED**.
+The MCP task list and task-context packet now expose `taskRevision` with the same field name required by `threadpack_project_submit_task_result`; the existing `revision` field remains as an additive compatibility alias. A source-level read-only MCP RPC regression passes and confirms that both tools return the submitted task's revision; the full standalone contract suite passes **3/3**, and `npm run check` passes. Credentialed task-lease MCP integration remains **NOT VERIFIED** because its Windows test bootstrap rejects the D-drive registry ancestor ACL before reaching the test. The `1d0e6b3` Setup/Portable artifacts do not include this additive alias; D: remains too low for another package refresh. Real external-client consumption remains **NOT VERIFIED**.
 
 ### Explicit task-result MCP submission and revision binding — 2026-12-30
 

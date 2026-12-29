@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { isCurrentProjectTaskRevision, projectTaskResultArguments } from '../cli/mcp-server.ts';
 
@@ -21,4 +27,52 @@ test('task-result submissions can bind to the current revision and detect stale 
   assert.equal(isCurrentProjectTaskRevision(3, 4), false);
   assert.equal(isCurrentProjectTaskRevision(4.5, 4), false);
   assert.equal(isCurrentProjectTaskRevision(0, 4), false);
+});
+
+test('read-only MCP task list and context expose the same taskRevision required by submission', async () => {
+  const testRoot = process.env.THREADPACK_TASK_REVISION_TEST_ROOT || tmpdir();
+  const folder = await mkdtemp(join(testRoot, 'threadpack-task-revision-rpc-'));
+  const backupPath = join(folder, 'project.jsonl');
+  const task = { id: 'task-revision-rpc', category: 'task', topic: 'Revision contract',
+    statement: 'Use the exact revision returned by task context.', taskState: 'in-progress', revision: 7,
+    origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
+  const fingerprint = createHash('sha256').update(JSON.stringify(task), 'utf8').digest('hex');
+  const separator = String.fromCharCode(10);
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId: 'task-revision-rpc-project', createdAt: 1,
+      project: { name: 'Task revision RPC', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'memory', fingerprint, data: task },
+  ].map(record => JSON.stringify(record)).join(separator) + separator;
+  try {
+    await writeFile(backupPath, backup, 'utf8');
+    const requests = [
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: {} } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: task.id } } },
+    ].map(request => JSON.stringify(request)).join(separator) + separator;
+    const moduleUrl = pathToFileURL(resolve('cli/mcp-server.ts')).href;
+    const script = 'import { runMcpServer } from ' + JSON.stringify(moduleUrl)
+      + '; await runMcpServer(["--backup", ' + JSON.stringify(backupPath) + ', "--read-only"], "test");';
+    const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+      cwd: process.cwd(), encoding: 'utf8', input: requests, timeout: 20_000, env: process.env,
+    });
+    assert.equal(result.error, undefined, result.error?.message);
+    assert.equal(result.status, 0, result.stderr);
+    const responses = result.stdout.trim().split(separator).map(line => JSON.parse(line) as {
+      error?: { message: string };
+      result?: { structuredContent?: { tasks?: { id: string; revision?: number; taskRevision?: number }[];
+        task?: { id: string; revision?: number; taskRevision?: number } } };
+    });
+    assert.equal(responses.length, 2, result.stdout + result.stderr);
+    assert.equal(responses[0]?.error, undefined, result.stdout + result.stderr);
+    assert.equal(responses[1]?.error, undefined, result.stdout + result.stderr);
+    const listedTask = responses[0]?.result?.structuredContent?.tasks?.find(candidate => candidate.id === task.id);
+    const contextTask = responses[1]?.result?.structuredContent?.task;
+    assert.equal(listedTask?.revision, 7);
+    assert.equal(listedTask?.taskRevision, 7);
+    assert.equal(contextTask?.revision, 7);
+    assert.equal(contextTask?.taskRevision, 7);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
