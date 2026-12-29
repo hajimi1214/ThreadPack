@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { isCurrentProjectTaskRevision, projectTaskResultArguments } from '../cli/mcp-server.ts';
+import { isCurrentProjectTaskRevision, isProjectTaskOpenForCoordination, projectTaskResultArguments } from '../cli/mcp-server.ts';
 
 test('task-result submissions use the review-only task category and reject unsupported fields', () => {
   const input = {
@@ -27,6 +27,16 @@ test('task-result submissions can bind to the current revision and detect stale 
   assert.equal(isCurrentProjectTaskRevision(3, 4), false);
   assert.equal(isCurrentProjectTaskRevision(4.5, 4), false);
   assert.equal(isCurrentProjectTaskRevision(0, 4), false);
+});
+
+test('task-result coordination rejects terminal tasks but keeps legacy and active states available', () => {
+  assert.equal(isProjectTaskOpenForCoordination(undefined), true);
+  assert.equal(isProjectTaskOpenForCoordination('not-started'), true);
+  assert.equal(isProjectTaskOpenForCoordination('in-progress'), true);
+  assert.equal(isProjectTaskOpenForCoordination('unclear'), true);
+  assert.equal(isProjectTaskOpenForCoordination('done'), false);
+  assert.equal(isProjectTaskOpenForCoordination('blocked'), false);
+  assert.equal(isProjectTaskOpenForCoordination('invalid'), false);
 });
 
 test('read-only MCP task list and context expose the same taskRevision required by submission', async () => {

@@ -656,7 +656,14 @@ Pending and historical candidate cards now show the current linked task state be
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `b742f10` receipt binaries add linked task state/revision/status to accepted task receipts; exact runtime and external-client consumption remain **NOT VERIFIED**.
 - Current-source `cd9f23b` binaries include current-vs-submitted progress on pending and historical review cards; fresh-artifact validation passed. Exact Setup and single-file Portable runtime smoke results are recorded in the Windows candidate report.
+
 - Source `8cfb943` packages now include the current task-revision aliases and submitted-state receipt echo. Exact Setup/Portable runtime smokes and a `1.7.1`-to-`1.7.2-rc.1` project-restoring upgrade smoke passed; artifact hashes are recorded in the Windows candidate report. The installed MCP smoke does not call the new result tool, and real WorkBuddy/Codex consumption remains **NOT VERIFIED**.
+
+### Reject task results for terminal tasks — 2026-12-30
+
+The MCP task-result submission path now rejects a new result when its linked confirmed task is already done or blocked, even if the submitting client still holds an unexpired claim. The shared open-task predicate also keeps new claims and renewals aligned with this rule; legacy task facts without an explicit state remain compatible. The check runs before appending an inbox record, so a stale client cannot create another pending candidate for a terminal task.
+
+- The focused terminal-task contract regression passes **1/1**. The full MCP write/lease integration and browser coordination flow were not rerun; the known Windows ACL fixture bootstrap boundary remains open. No Setup/Portable artifact was rebuilt from this source, and real WorkBuddy/Codex continuation remains **NOT VERIFIED**.
 
 ### Task revision field alignment — 2026-12-30
 

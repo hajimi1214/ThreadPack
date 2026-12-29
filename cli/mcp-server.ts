@@ -889,7 +889,7 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
   const task = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
   if (!client || client.length > 200 || !idempotencyKey || idempotencyKey.length > 200
     || !['claim', 'renew', 'release'].includes(action as string) || !task
-    || action !== 'release' && (task.status !== 'confirmed' || task.conflictsWith.length || task.taskState === 'done' || task.taskState === 'blocked')
+    || action !== 'release' && (task.status !== 'confirmed' || task.conflictsWith.length || !isProjectTaskOpenForCoordination(task.taskState))
     || action !== 'release' && (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 60 || leaseSeconds > 900)
     || action === 'claim' && (!taskId || requestedClaimId)
     || action !== 'claim' && (!requestedClaimId || !currentClaim || currentClaim.client !== client || currentClaim.action === 'released')) {
@@ -977,7 +977,13 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     const claims = [...context.claims, ...parseInboxClaims(records, context.projectId)];
     const claim = latestTaskClaims(claims).get(claimId);
     const task = context.facts.find(fact => fact.id === taskId && fact.category === 'task');
-    if (!task || task.status !== 'confirmed' || task.conflictsWith.length || !claim || claim.taskId !== taskId
+    if (!task || task.status !== 'confirmed' || task.conflictsWith.length) {
+      throw error('The task result requires a current confirmed task without memory conflicts.');
+    }
+    if (!isProjectTaskOpenForCoordination(task.taskState)) {
+      throw error('This task is already complete or blocked. Refresh task context and choose an unfinished task.');
+    }
+    if (!claim || claim.taskId !== taskId
       || claim.client !== client || claim.action === 'released' || (claim.expiresAt ?? 0) <= Date.now()) {
       throw error('A task result must cite an active claim held by this client.');
     }
@@ -1019,6 +1025,10 @@ export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' 
 export function isValidProjectUpdateTaskState(category: unknown, taskState: unknown): boolean {
   return taskState === undefined || category === 'task'
     && ['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(taskState as string);
+}
+
+export function isProjectTaskOpenForCoordination(taskState: unknown): boolean {
+  return taskState === undefined || ['not-started', 'in-progress', 'unclear'].includes(taskState as string);
 }
 
 export function isCurrentProjectTaskRevision(requested: unknown, current: number | undefined): boolean {
