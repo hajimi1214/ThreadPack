@@ -70,6 +70,16 @@ function memoryStatusLabel(status: MemoryStatus, t: Record<TranslationKey, strin
   return t[labels[status]];
 }
 
+function formatDecisionRegisterBeforeAfter(template: string, values: {
+  previousStatus: string;
+  currentStatus: string;
+  previous: string;
+  current: string;
+}): string {
+  return template.replace(/\{(previousStatus|currentStatus|previous|current)\}/g, (placeholder, key: string) =>
+    values[key as keyof typeof values] ?? placeholder);
+}
+
 function taskStateLabel(state: TaskState, t: Record<TranslationKey, string>): string {
   const labels: Record<TaskState, TranslationKey> = {
     'not-started': 'memoryTaskNotStarted', 'in-progress': 'memoryTaskInProgress',
@@ -1179,6 +1189,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </li>)}
       {decisionRegisterDetails.changed.map(change => <li key={`changed:${change.id}`}>
         {t.memoryDecisionRegisterChangedDetail.replace('{topic}', change.previousTopic ? `${change.previousTopic} → ${change.topic}` : change.topic)}
+        <small>{formatDecisionRegisterBeforeAfter(t.memoryDecisionRegisterBeforeAfter, {
+          previousStatus: memoryStatusLabel(change.previousStatus, t), currentStatus: memoryStatusLabel(change.status, t),
+          previous: change.previousStatement, current: change.statement })}</small>
       </li>)}
       {decisionRegisterDetails.removed.map(change => <li key={`removed:${change.id}`}>
         {t.memoryDecisionRegisterRemovedDetail.replace('{topic}', change.topic)}

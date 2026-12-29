@@ -229,6 +229,7 @@ const zh: Record<TranslationKey, string> = {
   memoryDecisionRegisterChanged: '当前项目记忆快照与该导出不同。决策条目（主题、正文、生命周期、状态）：新增 {added} 条，变更 {changed} 条，移除 {removed} 条。此比较不会验证文件真实性。',
   memoryDecisionRegisterAddedDetail: '新增决策：{topic}',
   memoryDecisionRegisterChangedDetail: '变更决策：{topic}',
+  memoryDecisionRegisterBeforeAfter: '之前：{previousStatus} — {previous}｜现在：{currentStatus} — {current}',
   memoryDecisionRegisterRemovedDetail: '移除决策：{topic}',
   memoryDecisionRegisterMoreDetails: '另有 {count} 项变更未列出。',
   memoryDecisionRegisterCompareFailed: '无法比较此文件。请选择属于当前项目的受支持决策台账。',

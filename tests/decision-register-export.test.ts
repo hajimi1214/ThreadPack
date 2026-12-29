@@ -83,7 +83,8 @@ test('decision register comparison matches a same-project snapshot and detects p
     currentStateKey: current.sourceProjection.stateKey, currentDecisions: changedDecision, exportedText: previousExport,
   }), { status: 'changed', stateKey: current.sourceProjection.stateKey,
     addedDecisionCount: 0, changedDecisionCount: 1, removedDecisionCount: 0,
-    details: { added: [], changed: [{ id: 'decision', topic: 'Release policy' }], removed: [] } });
+    details: { added: [], changed: [{ id: 'decision', topic: 'Release policy', previousStatement: 'Keep signed manifests.',
+      statement: 'Require a signed release manifest.', previousStatus: 'superseded', status: 'superseded' }], removed: [] } });
 
   const withNonDecisionChange = buildDecisionRegisterExport({
     project: { id: 'project', name: 'Demo' }, facts: [fact(), fact({ id: 'task-record', category: 'task' })], exportedAt: 100,
@@ -141,6 +142,22 @@ test('decision register comparison rejects another project and unsupported or ma
 });
 
 test('decision register comparison limits local detail samples while preserving full counts', () => {
+  const longPreviousText = '🚀'.repeat(300);
+  const longCurrentText = '🧭'.repeat(300);
+  const longPreviousExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' },
+    facts: [fact({ statement: longPreviousText })], exportedAt: 99 });
+  const longCurrentExport = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' },
+    facts: [fact({ statement: longCurrentText, status: 'needs-review' })], exportedAt: 100 }));
+  const longDetail = compareDecisionRegisterSnapshot({ projectId: 'project',
+    currentProjectionVersion: longCurrentExport.sourceProjection.projectionVersion,
+    currentStateKey: longCurrentExport.sourceProjection.stateKey, currentDecisions: longCurrentExport.decisions,
+    exportedText: longPreviousExport }).details.changed[0];
+  assert.equal(Array.from(longDetail.previousStatement).length, 240);
+  assert.equal(Array.from(longDetail.statement).length, 240);
+  assert.ok(longDetail.previousStatement.endsWith('…'));
+  assert.equal(longDetail.previousStatus, 'superseded');
+  assert.equal(longDetail.status, 'needs-review');
+
   const previousExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, facts: [], exportedAt: 99 });
   const currentExport = buildDecisionRegisterExport({
     project: { id: 'project', name: 'Demo' },

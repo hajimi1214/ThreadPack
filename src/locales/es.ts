@@ -340,6 +340,7 @@ const es: Record<TranslationKey, string> = {
   memoryDecisionRegisterChanged: 'La instantánea actual de memoria del proyecto difiere de esta exportación. Decisiones (tema, declaración, ciclo de vida, estado): {added} añadidas, {changed} modificadas, {removed} eliminadas. La comparación no autentica el archivo.',
   memoryDecisionRegisterAddedDetail: 'Decisión añadida: {topic}',
   memoryDecisionRegisterChangedDetail: 'Decisión modificada: {topic}',
+  memoryDecisionRegisterBeforeAfter: 'Antes: {previousStatus} — {previous} | Ahora: {currentStatus} — {current}',
   memoryDecisionRegisterRemovedDetail: 'Decisión eliminada: {topic}',
   memoryDecisionRegisterMoreDetails: 'No se muestran {count} cambios adicionales.',
   memoryDecisionRegisterCompareFailed: 'No se pudo comparar. Selecciona un registro compatible de este proyecto.',

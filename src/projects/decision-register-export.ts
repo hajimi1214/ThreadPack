@@ -28,7 +28,7 @@ export interface DecisionRegisterSnapshotComparison {
   removedDecisionCount: number;
   details: {
     added: DecisionRegisterChangeDetail[];
-    changed: DecisionRegisterChangeDetail[];
+    changed: DecisionRegisterChangedDetail[];
     removed: DecisionRegisterChangeDetail[];
   };
 }
@@ -39,7 +39,15 @@ export interface DecisionRegisterChangeDetail {
   previousTopic?: string;
 }
 
+export interface DecisionRegisterChangedDetail extends DecisionRegisterChangeDetail {
+  previousStatement: string;
+  statement: string;
+  previousStatus: ProjectMemoryFact['status'];
+  status: ProjectMemoryFact['status'];
+}
+
 const DECISION_REGISTER_DETAIL_LIMIT = 20;
+const DECISION_REGISTER_DETAIL_TEXT_LIMIT = 240;
 
 export function compareDecisionRegisterSnapshot({
   projectId, currentProjectionVersion, currentStateKey, currentDecisions, exportedText,
@@ -82,7 +90,10 @@ export function compareDecisionRegisterSnapshot({
     } else if (decisionComparisonKey(previous) !== decisionComparisonKey(current)) {
       changedDecisionCount++;
       if (details.changed.length < DECISION_REGISTER_DETAIL_LIMIT) {
-        details.changed.push({ id, topic: current.topic, ...(previous.topic !== current.topic ? { previousTopic: previous.topic } : {}) });
+        details.changed.push({ id, topic: current.topic,
+          ...(previous.topic !== current.topic ? { previousTopic: previous.topic } : {}),
+          previousStatement: decisionDetailText(previous.statement), statement: decisionDetailText(current.statement),
+          previousStatus: previous.status, status: current.status });
       }
     }
   }
@@ -122,6 +133,12 @@ function decisionRows(value: unknown, message: string): Map<string, DecisionRegi
 
 function decisionComparisonKey(decision: DecisionRegisterComparisonDecision): string {
   return JSON.stringify([decision.topic, decision.statement, decision.lifecycle, decision.status]);
+}
+
+function decisionDetailText(value: string): string {
+  const characters = Array.from(value);
+  return characters.length > DECISION_REGISTER_DETAIL_TEXT_LIMIT
+    ? characters.slice(0, DECISION_REGISTER_DETAIL_TEXT_LIMIT - 1).join('') + '…' : value;
 }
 
 export interface DecisionRegisterExportInput {

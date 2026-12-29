@@ -540,3 +540,10 @@ The comparison now returns a bounded local sample of decision topics in each add
 - A follow-on Chromium attempt that added a second pending decision did not observe a visible comparison result after file selection. The test extension was removed; this does **not** verify the new detail-list UI. The earlier export/comparison evidence above applies only to its stated flow and must not be extended to this detail presentation.
 - Source implementation: `a79610e3be056f67618a667706a460a60e0deb5e` (pushed to the candidate branch). The documented Windows artifacts below were built from `7144573ee936f95f4700a7a5d26f114938ef22a2` and do **not** contain this later UI detail change.
 - Real WorkBuddy/Codex identity, configuration consumption, tool calls and continuation, clean-machine behavior, hosted ACL validation and owner-authorized release remain open. Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register before/after comparison detail — 2026-12-30
+
+Changed-decision comparison samples now carry the prior and current statement plus prior/current status for each listed decision. Statement previews are capped at 240 Unicode code points and remain local to the comparison UI; the existing 20-items-per-category bound and full change counts are unchanged. Added and removed rows retain their topic-only summaries.
+
+- Focused decision-register Node tests pass **8/8**, including prior/current statement and status values plus the preview cap. `npm run check` passes.
+- The Chromium UI-detail flow was **NOT RUN** because the previously documented trust-identity setup blocker remains; this does not establish browser rendering acceptance. No Windows package refresh is claimed for this change. Real client behavior remains unverified and Stage 2 remains **CONDITIONAL PASS**.

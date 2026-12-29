@@ -230,6 +230,7 @@ const en = {
   memoryDecisionRegisterChanged: 'The current local project-memory snapshot differs from this export. Decision topic, statement, lifecycle, and status entries: {added} added, {changed} changed, {removed} removed. The comparison does not authenticate the file.',
   memoryDecisionRegisterAddedDetail: 'Added decision: {topic}',
   memoryDecisionRegisterChangedDetail: 'Changed decision: {topic}',
+  memoryDecisionRegisterBeforeAfter: 'Before: {previousStatus} — {previous} | Now: {currentStatus} — {current}',
   memoryDecisionRegisterRemovedDetail: 'Removed decision: {topic}',
   memoryDecisionRegisterMoreDetails: '{count} additional changes are not listed.',
   memoryDecisionRegisterCompareFailed: 'Could not compare this file. Select a supported decision register for this project.',
