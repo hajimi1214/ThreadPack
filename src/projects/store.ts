@@ -4579,8 +4579,9 @@ export async function restoreProjectBackup(
   file: Blob,
   onProgress?: (progress: ProjectBackupRestoreProgress) => void,
   expectedSourceChainHash?: string,
+  signal?: AbortSignal,
 ): Promise<ProjectBackupRestoreResult> {
-  const iterator = readBackupLines(file);
+  const iterator = readBackupLines(file, undefined, signal);
   let project: ProjectRecord | undefined;
   let header: ReturnType<typeof validateBackupHeader> | undefined;
   let restoreLeaseToken: string | undefined;
@@ -4680,7 +4681,9 @@ export async function restoreProjectBackup(
     }, RESTORE_LEASE_RENEW_INTERVAL);
     onProgress?.({ recordsProcessed, totalRecords });
     for (;;) {
+      throwIfBackupReadAborted(signal);
       const next = await iterator.next();
+      throwIfBackupReadAborted(signal);
       if (next.done) break;
       const record = parseBackupLine(next.value);
       if (seenManifest) throw new Error('The project backup contains records after its manifest.');
@@ -4846,6 +4849,7 @@ export async function restoreProjectBackup(
           const nextCheckpoint: RestoreCheckpoint = {
             recordCount: sourceRecordCount, chainHash: sourceChain, recordCounts: { ...sourceRecordCounts },
           };
+          throwIfBackupReadAborted(signal);
           project = await writeRestoreRecord(project.id, restoreLeaseToken!, nextCheckpoint, stageStores,
             (transaction, stageProject) => stageWrite!(transaction, stageProject));
           checkpoint = nextCheckpoint;
@@ -4917,6 +4921,7 @@ export async function restoreProjectBackup(
     }
     validateBackupUpdateSourceProjects(updates.map(update => update.sourceProjectId), header.projectId,
       migrationEvents.map(migration => migration.sourceProjectId));
+    throwIfBackupReadAborted(signal);
     const migration = await createProjectBackupMigration(project.id, header.projectId, header.version,
       sourceChain, header.version === PROJECT_BACKUP_VERSION ? 'manifest-verified' : 'record-validated',
       sourceRecordCounts, Date.now());
@@ -4926,6 +4931,7 @@ export async function restoreProjectBackup(
     let existingImport: ProjectRecord | undefined;
     await withTransaction(['projects', 'sessions', 'revisions', 'memory', 'shared', 'updates', 'claims', 'projectTrust', 'deviceKeys', 'trustEvents', 'trustAnchors'],
       'readwrite', async transaction => {
+        throwIfBackupReadAborted(signal);
         const projects = transaction.objectStore('projects');
         project = await renewRestoreLeaseInTransaction(transaction, project!.id, restoreLeaseToken!);
         if (project.restoreSourceChainHash !== expectedSourceChainHash

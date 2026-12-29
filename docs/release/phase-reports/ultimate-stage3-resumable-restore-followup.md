@@ -67,3 +67,7 @@ An earlier draft run failed the concurrent-import and active-lease regressions b
 ## Evidence
 
 Current-source logs and their SHA-256 values are listed in `docs/release/evidence/ultimate-stage3/restore-resume-20261203/SHA256SUMS.txt`.
+
+## User-controlled restore pause — current candidate source
+
+The restore dialog now has a Pause restore action. It aborts the current file stream through the restore API, retains only the already verified hidden checkpoint, and keeps the selected file available for an in-place Resume restore action. Resuming still replays and validates the saved prefix and publishes only after the complete source and staging rows pass their existing checks; partial staging remains absent from the project list. The focused Chromium regression pauses a synthetic v1 backup after the header checkpoint, verifies that no staging project is visible, then resumes the same selected file and observes one completed import. The focused test passes **1/1**; its Playwright web-server startup runs npm run build:web successfully. This verifies a user-requested pause, not forced process termination, power loss, disk exhaustion, large-backup memory behavior, or real historical backups. Stage 3 remains **CONDITIONAL PASS**.
