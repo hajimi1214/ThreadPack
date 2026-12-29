@@ -999,3 +999,12 @@ Exact source commit `f9bc94c7eae11cc6fc53e74f509f7068f3bd1e90` builds the change
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-f9bc94c/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,612,856 bytes**, SHA-256 `09485E27DFBA3C5C10A347B4D96EB407630B7D53E9DE159460E3FDD38AE9832E`.
 
 These are fresh unsigned candidate binaries; exact-artifact install/restart/portable runtime smokes were **NOT RUN** for this UI-only change. The decision-detail browser flow is also **NOT VERIFIED** because the documented local trust-identity fixture blocks setup before its assertions. No real WorkBuddy/Codex acceptance is implied.
+
+### Current-source memory-detail and inbox-drop build — 2026-12-30
+
+Exact source commit `395da860ea12f2e7b1d1a9f9ef4d594612ecfbed` builds grapheme-safe before/after decision details and one-file JSONL drag-and-drop preflight. `npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261230/package-395da86` completed with fresh-artifact validation.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-395da86/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,124,869 bytes**, SHA-256 `19122004FA1FA65CDBF2600C4073A3694DEB0D01F1A4231F4D8370B809BD1859`.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-395da86/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,611,144 bytes**, SHA-256 `90CE92E80D9290A16975B4FAE925C7F18924182B2B419F6197917AF2066C07ED`.
+
+These are unsigned same-host candidate binaries. Exact-artifact install, restart, and Portable runtime smokes were **NOT RUN** for these changes. The decision-detail UI Chromium flow remains blocked before assertions by the documented trust-identity fixture; the separate inbox-drop regression passes **1/1**. No real WorkBuddy/Codex acceptance is implied.

@@ -552,4 +552,4 @@ Changed-decision comparison samples now carry the prior and current statement pl
 Changed-decision details now expose lifecycle as well as status, so a lifecycle-only difference does not appear as an unexplained identical before/after pair. Statement previews now cap at **240 grapheme clusters**, preserving combining sequences and ZWJ emoji.
 
 - Focused decision-register tests pass **9/9**, including lifecycle-only changes and grapheme-safe truncation; `npm run build:web` passes.
-- The decision-detail Chromium flow remains **NOT VERIFIED** due to the existing trust-identity setup blocker. The earlier `f9bc94c` package artifacts predate this correction; the latest build must be tracked separately. Stage 2 remains **CONDITIONAL PASS**.
+- The decision-detail Chromium flow remains **NOT VERIFIED** due to the existing trust-identity setup blocker. The `395da86` Setup/Portable binaries include this correction and passed package validation, but exact runtime smoke was **NOT RUN**. Their hashes are in the Windows candidate report. Stage 2 remains **CONDITIONAL PASS**.

@@ -628,4 +628,4 @@ Pending task-update cards and candidate history now show the submitted `taskStat
 The project inbox accepts exactly one dropped JSONL file and routes it through the same count-only streaming preview as the existing file input. Multiple-file drops are rejected with a localized message; dropping a file never imports it or changes candidate review state. The existing separate explicit import action and strict import-time validation are unchanged.
 
 - Focused Chromium regression passes **1/1** using a synthetic in-page `File`/`DataTransfer`; it verifies preview counts, the separate import button, no automatic candidate creation, and rejection of a multi-file drop. No native file picker was opened.
-- This is ThreadPack-local intake usability only; real WorkBuddy/Codex file drops, identity and task continuation remain **NOT VERIFIED**. Stage 6 remains **IN PROGRESS**.
+- This is ThreadPack-local intake usability only; real WorkBuddy/Codex file drops, identity and task continuation remain **NOT VERIFIED**. The exact `395da86` package build includes the UI, but no installed/Portable runtime smoke was repeated. Stage 6 remains **IN PROGRESS**.
