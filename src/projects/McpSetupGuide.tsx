@@ -189,6 +189,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
   const [launchMode, setLaunchMode] = useState<LaunchMode>('cli');
   const [target, setTarget] = useState<ClientTarget>('codex');
+  const [workbuddySafetyConfirmedProjectId, setWorkbuddySafetyConfirmedProjectId] = useState('');
   const [cliCommand, setCliCommand] = useState('threadpack');
   const [desktopCommand, setDesktopCommand] = useState('');
   const [desktopArgsPrefix, setDesktopArgsPrefix] = useState<string[]>([]);
@@ -263,11 +264,13 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
   const ready = (launchMode === 'cli' || desktopLaunchState === 'ready')
     && !!command.trim() && !!backupPath.trim() && authReady;
+  const workbuddySafetyConfirmed = workbuddySafetyConfirmedProjectId === projectId;
+  const exportReady = ready && (target !== 'workbuddy' || workbuddySafetyConfirmed);
   const desktopAuthProbeContext = JSON.stringify([projectId, launchMode, backupPath, authenticated, resolvedClientId,
     clientRegistryPath, clientTokenEnvironment, allowCandidates, allowTaskCoordination, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim]);
   const desktopAuthProbeContextRef = useRef(desktopAuthProbeContext);
   desktopAuthProbeContextRef.current = desktopAuthProbeContext;
-  const copyContext = JSON.stringify([projectId, launchMode, ready, configuration]);
+  const copyContext = JSON.stringify([projectId, launchMode, exportReady, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
 
@@ -495,7 +498,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   }
 
   async function copyConfiguration() {
-    if (!ready || copyPending.current) return;
+    if (!exportReady || copyPending.current) return;
     if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
     resetCopyTimer.current = null;
     const operation = ++copyGeneration.current;
@@ -521,7 +524,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
   }
 
   function downloadConfiguration() {
-    if (!ready) return;
+    if (!exportReady) return;
     const codex = target === 'codex';
     const blob = new Blob([configuration], { type: codex ? 'application/toml;charset=utf-8' : 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -539,7 +542,11 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     <summary>{t.mcpSetupTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpSetupIntro}</p>
-      {target === 'workbuddy' && <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpSetupWorkBuddySafetyWarning}</p>}
+      {target === 'workbuddy' && <>
+        <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpSetupWorkBuddySafetyWarning}</p>
+        <label className="mcp-setup-workbuddy-confirmation"><input type="checkbox" checked={workbuddySafetyConfirmed}
+          onChange={event => setWorkbuddySafetyConfirmedProjectId(event.target.checked ? projectId : '')} />{t.mcpSetupWorkBuddySafetyConfirm}</label>
+      </>}
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
         <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
         <ol>
@@ -557,7 +564,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           <option value="cli">{t.mcpSetupLaunchCli}</option>
           {desktopLaunchAvailable && <option value="desktop">{t.mcpSetupLaunchDesktop}</option>}
         </select></label>
-        <label><span>{t.mcpSetupClient}</span><select value={target} onChange={event => setTarget(event.target.value as ClientTarget)}>
+        <label><span>{t.mcpSetupClient}</span><select value={target} onChange={event => {
+          setTarget(event.target.value as ClientTarget);
+          setWorkbuddySafetyConfirmedProjectId('');
+        }}>
           <option value="codex">Codex · config.toml</option>
           <option value="claude-code">Claude Code · .mcp.json</option>
           <option value="workbuddy">WorkBuddy · mcp.json</option>
@@ -593,9 +603,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
       {launchMode === 'desktop' && desktopLaunchState === 'unavailable' && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
-      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : ready ? configuration : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
-      <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!ready || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
-      <button className="button secondary small" data-action="download-mcp-config" disabled={!ready} onClick={downloadConfiguration}><Download size={13} />{t.mcpSetupDownload}</button>
+      <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : exportReady ? configuration : target === 'workbuddy' && ready ? t.mcpSetupWorkBuddyConfirmRequired : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
+      <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!exportReady || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
+      <button className="button secondary small" data-action="download-mcp-config" disabled={!exportReady} onClick={downloadConfiguration}><Download size={13} />{t.mcpSetupDownload}</button>
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}
         {desktopProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeFailed}</p>}

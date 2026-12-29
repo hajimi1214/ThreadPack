@@ -180,6 +180,8 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupLaunchMode: 'MCP の起動方法', mcpSetupLaunchCli: 'CLI · threadpack mcp', mcpSetupLaunchDesktop: 'インストール済み ThreadPack デスクトップアプリ', mcpSetupLaunchUnavailable: 'デスクトップ MCP の起動設定を利用できません。CLI モードを使用してください。',
   memoryAISimilarClaimsHint: 'この AI 提案は保存済みのプロジェクト記憶と似た表現です。判断する前に記録を比較してください。この表現ヒントは同じ意味かどうかを判定しません。',
   mcpSetupClient: 'クライアント形式', mcpSetupWorkBuddySafetyWarning: 'ThreadPack の権限は自身の MCP ツールにのみ適用されます。WorkBuddy 内蔵のファイル/ワークスペース機能を制限したり、外部アカウントを確認したりはできません。接続前に WorkBuddy のファイル/ワークスペース権限を対象プロジェクトに限定し、広範囲またはドライブ全体へのアクセスを無効にしてください。候補提出が必要になるまでは ThreadPack を読み取り専用にし、候補は ThreadPack 内で個別に確認してから承認してください。',
+  mcpSetupWorkBuddySafetyConfirm: 'WorkBuddy のファイル/ワークスペース権限をこのプロジェクトに限定し、広範囲またはドライブ全体へのアクセスを無効にしました。',
+  mcpSetupWorkBuddyConfirmRequired: '設定を出力する前に、WorkBuddy のファイル/ワークスペース権限がこのプロジェクトに限定されていることを確認してください。',
   mcpSetupCommand: 'ThreadPack CLI コマンド', mcpSetupDesktopCommand: 'インストール済みデスクトップ実行ファイル', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',

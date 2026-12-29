@@ -1018,6 +1018,15 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   expect(taskValue).not.toContain('"--allow-candidate-updates"');
 
   await dialog.getByLabel('Client format').selectOption('workbuddy');
+  const workbuddyExport = setupGuide.locator('[data-action="download-mcp-config"]');
+  const workbuddyCopy = setupGuide.getByRole('button', { name: 'Copy snippet', exact: true });
+  await expect(workbuddyExport).toBeDisabled();
+  await expect(workbuddyCopy).toBeDisabled();
+  await expect(snippet).toHaveValue(/Confirm WorkBuddy’s file\/workspace access is limited to this project/);
+  const workbuddySafetyConfirmation = dialog.getByLabel('I have limited WorkBuddy file/workspace access to this project and disabled broad or full-drive access.');
+  await workbuddySafetyConfirmation.check();
+  await expect(workbuddyExport).toBeEnabled();
+  await expect(workbuddyCopy).toBeEnabled();
   const jsonValue = await snippet.inputValue();
   expect(JSON.parse(jsonValue).mcpServers.threadpack.command).toBe('C:\\Tools\\ThreadPack\\threadpack.cmd');
   const jsonArguments = JSON.parse(jsonValue).mcpServers.threadpack.args as string[];
@@ -1044,6 +1053,10 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
     expect(clientConfiguration.mcpServers.threadpack.args).toContain('--project-id');
     expect(clientConfiguration.mcpServers.threadpack.args).toContain(projectId!);
   }
+  await dialog.getByLabel('Client format').selectOption('workbuddy');
+  await expect(workbuddySafetyConfirmation).not.toBeChecked();
+  await expect(workbuddyExport).toBeDisabled();
+  await expect(workbuddyCopy).toBeDisabled();
 });
 
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {

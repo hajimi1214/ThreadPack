@@ -177,6 +177,8 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupLaunchMode: 'MCP 启动方式', mcpSetupLaunchCli: 'CLI · threadpack mcp', mcpSetupLaunchDesktop: '已安装的 ThreadPack 桌面应用', mcpSetupLaunchUnavailable: '桌面 MCP 启动配置不可用，请改用 CLI 模式。',
   memoryAISimilarClaimsHint: '此 AI 提议与已保存的项目记忆措辞相似。请先比对记录再决定；此提示不判断两者是否表达同一含义。',
   mcpSetupClient: '客户端格式', mcpSetupWorkBuddySafetyWarning: 'ThreadPack 权限只约束自身 MCP 工具，不能限制 WorkBuddy 内置文件/工作区工具，也不能验证其账号身份。连接前请将 WorkBuddy 文件与工作区访问范围限制到目标项目，并关闭宽泛或整盘访问。先保持 ThreadPack 只读；确需提交候选时，也应在 ThreadPack 中逐项审查后再接受。',
+  mcpSetupWorkBuddySafetyConfirm: '我已将 WorkBuddy 文件/工作区访问限制在此项目，并关闭宽泛或整盘访问。',
+  mcpSetupWorkBuddyConfirmRequired: '导出此配置前，请确认 WorkBuddy 的文件/工作区访问已限制在此项目。',
   mcpSetupCommand: 'ThreadPack CLI 命令', mcpSetupDesktopCommand: '已安装桌面程序路径', mcpSetupBackup: '共享备份完整路径',
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',
