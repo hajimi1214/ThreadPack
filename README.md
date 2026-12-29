@@ -290,7 +290,7 @@ The packaged desktop setup guide keeps the last validated task-anchor fingerprin
 
 In the packaged Windows desktop setup guide, the local client-config check also accepts an optional absolute JSON/TOML path. Entering a known path avoids the native file picker; leaving it blank retains the picker fallback. The check runs read-only and returns only sanitized state, never config contents, tokens, paths from the receipt, or external-client identity.
 
-For task execution, writable MCP clients can use `threadpack_project_submit_task_result` to submit a claimed task's progress through the same evidence-bound review inbox. The task list and read-only task context expose the observed revision as `taskRevision` (and retain `revision` as an alias); task-result clients must return `taskRevision` so stale work is rejected before it reaches review. The result remains pending until the user explicitly reviews it, and the submitted client label is not proof of an external account identity.
+For task execution, writable MCP clients can use `threadpack_project_submit_task_result` to submit a claimed task's progress through the same evidence-bound review inbox. The task list and read-only task context expose the observed revision as `taskRevision` (and retain `revision` as an alias); task-result clients must return `taskRevision` so stale work is rejected before it reaches review. The immediate receipt echoes the task, claim, revision and submitted task state; it remains pending until the user explicitly reviews it, and the submitted client label is not proof of an external account identity.
 
 ## License
 

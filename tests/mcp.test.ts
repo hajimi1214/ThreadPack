@@ -1869,6 +1869,7 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskResultReceipt?.taskId, 'task-1');
   assert.equal(taskResultReceipt?.claimId, claimId);
   assert.equal(taskResultReceipt?.taskRevision, 1);
+  assert.equal(taskResultReceipt?.taskState, 'in-progress');
   const taskResultProposal = (await readFile(inboxPath, 'utf8')).trim().split(String.fromCharCode(10))
     .map(line => JSON.parse(line) as { type: string; proposal?: { id?: string; taskId?: string; claimId?: string; taskRevision?: number } })
     .find(line => line.type === 'threadpack_update' && line.proposal?.id === taskResultReceipt?.proposalId)?.proposal;
