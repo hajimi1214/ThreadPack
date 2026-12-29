@@ -88,6 +88,7 @@ export interface ProjectTaskClaim {
   taskTopic?: string;
   taskStatement?: string;
   taskState?: TaskState;
+  taskRevision?: number;
 }
 
 export interface ProjectUpdateStatusChange {

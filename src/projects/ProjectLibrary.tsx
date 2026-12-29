@@ -9,6 +9,7 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
+import { projectTaskRevisionChanged } from './task-update-review';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -58,6 +59,15 @@ function projectUpdateTaskStateComparison(proposal: ProjectUpdateProposal, claim
   const current = projectUpdateTaskStateLabel(claim?.taskState, t);
   const submitted = projectUpdateTaskStateLabel(proposal.taskState, t);
   return current && submitted ? t.projectUpdateTaskStateComparison.replace('{current}', current).replace('{submitted}', submitted) : undefined;
+}
+
+function projectUpdateTaskRevisionNotice(proposal: ProjectUpdateProposal, claims: readonly ProjectTaskClaim[],
+  t: Record<TranslationKey, string>): string | undefined {
+  if (!proposal.taskId || !proposal.claimId || proposal.category !== 'task') return undefined;
+  const claim = claims.find(item => item.claimId === proposal.claimId && item.taskId === proposal.taskId && item.client === proposal.client);
+  if (!projectTaskRevisionChanged(proposal.taskRevision, claim?.taskRevision)) return undefined;
+  return t.projectUpdateTaskRevisionChanged.replace('{submitted}', String(proposal.taskRevision))
+    .replace('{current}', String(claim!.taskRevision));
 }
 
 interface Props {
@@ -1136,6 +1146,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
                 {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
                 {projectUpdateTaskStateComparison(proposal, taskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, taskClaims, t)}</small>}
+                {projectUpdateTaskRevisionNotice(proposal, taskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, taskClaims, t)}</small>}
                 {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
@@ -1168,6 +1179,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
               {projectUpdateTaskStateComparison(proposal, taskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, taskClaims, t)}</small>}
+              {projectUpdateTaskRevisionNotice(proposal, taskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, taskClaims, t)}</small>}
               {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
               {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
               {proposal.acceptedFactId && (proposal.status === 'accepted' || proposal.status === 'revoked') && <><small>{t.projectUpdateAcceptedFactLink} · {proposal.acceptedFactId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.acceptedFactId!)}>{t.projectUpdateOpenAcceptedFact}</button></>}

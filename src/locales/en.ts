@@ -340,6 +340,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   projectUpdatePreviewSummary: "{records} records · {updates} candidate updates · {claims} task events · {unsupported} unsupported",
   projectUpdatePreviewNote: "Preview shows counts only. Import rechecks project scope, fingerprints and evidence; candidate updates remain pending review.",
   projectUpdateTaskStateComparison: "Current linked task: {current} · submitted update: {submitted}",
+  projectUpdateTaskRevisionChanged: "Task changed after this update was submitted (v{submitted} → v{current}). Review fresh progress before accepting.",
   projectUpdateDropHint: "Drop one JSONL file here to preview it; import still needs a separate action.", projectUpdateDropSingleFile: "Drop exactly one candidate file at a time.",
   projectUpdateImportPreview: "Import previewed file",
   projectUpdateInboxFileTooLarge: "The candidate inbox exceeds the 256 MiB limit.", projectUpdateInboxInvalidEncoding: "The candidate inbox is not valid UTF-8 JSONL.",

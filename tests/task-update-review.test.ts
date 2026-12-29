@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { projectTaskRevisionChanged } from '../src/projects/task-update-review.js';
+
+test('task update review warns only when a valid submitted revision is stale', () => {
+  assert.equal(projectTaskRevisionChanged(4, 4), false);
+  assert.equal(projectTaskRevisionChanged(4, 5), true);
+  assert.equal(projectTaskRevisionChanged(undefined, 5), false);
+  assert.equal(projectTaskRevisionChanged(4, undefined), false);
+  assert.equal(projectTaskRevisionChanged(0, 5), false);
+  assert.equal(projectTaskRevisionChanged(4, Number.NaN), false);
+});

@@ -3061,6 +3061,7 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
         ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
         ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement,
           ...(tasks.get(event.taskId)!.taskState ? { taskState: tasks.get(event.taskId)!.taskState } : {}) } : {}),
+        ...(tasks.get(event.taskId) ? { taskRevision: tasks.get(event.taskId)!.revision ?? 1 } : {}),
       };
     });
 }
