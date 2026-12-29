@@ -507,3 +507,10 @@ Project memory now exposes a JSON decision-register download containing current,
 Decision-register JSON now includes an additive `sourceProjection` block with the canonical memory projection version and deterministic state key. Consumers can tell whether two exports represent the same local memory snapshot despite record ordering, and detect a changed decision or lifecycle projection. The state key is explicitly a comparison label only: it is not cryptographic, does not authenticate the export, and does not prove provenance or truth. Existing decision-register envelope version and decision record fields are unchanged.
 
 - Focused export regressions pass **5/5**, including stable keys under fact reordering, key change when a decision statement changes, and an explicit non-authentication boundary. TypeScript checking passes; external client consumption remains unverified and Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register UI export of a pending review item
+
+The Decision Register UI can export a non-empty pending decision from the current local projection. Its JSON includes the project ID and `sourceProjection.projectionVersion` / `sourceProjection.stateKey`. The Chromium browser regression verifies that the exported decision is still pending review, includes conversation evidence, and does not expose the source message text or source filename.
+
+- Focused Chromium browser regression: **1/1 passed** with synthetic local data.
+- This records local UI/export behavior only; it does not verify real WorkBuddy/Codex use. Broader browser suites and external-client acceptance remain unverified; Stage 2 remains **CONDITIONAL PASS**.

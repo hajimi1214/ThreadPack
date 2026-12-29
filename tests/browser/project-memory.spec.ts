@@ -92,6 +92,55 @@ async function addConfirmedUserFact(dialog: Locator, topic: string, statement: s
   return fact;
 }
 
+test('decision register UI exports a non-empty review item with a comparable source snapshot', async ({ page }, testInfo) => {
+  const privateQuote = 'DECISION_REGISTER_PRIVATE_EVIDENCE_QUOTE_SENTINEL';
+  const decisionStatement = 'Keep release evidence in the project-local register.';
+  await page.goto('/');
+  await importConversation(page, 'decision-register-private-source.json', privateQuote,
+    { conversationId: 'decision-register-session', title: 'Decision register source' });
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Release evidence');
+  await form.locator('textarea').nth(0).fill(decisionStatement);
+  await form.locator('select').nth(1).selectOption('conversation');
+  await form.locator('select').nth(2).selectOption({ label: 'Decision register source' });
+  const messagePicker = form.locator('select').nth(4);
+  await expect(messagePicker).toContainText(privateQuote);
+  const messageId = await messagePicker.locator('option').first().getAttribute('value');
+  expect(messageId).toBeTruthy();
+  await messagePicker.selectOption(messageId!);
+  await form.locator('textarea').nth(1).fill(privateQuote);
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const pendingDecision = dialog.locator('.memory-fact.needs-review').filter({ hasText: decisionStatement });
+  await expect(pendingDecision).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Export decision register (JSON)', exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('threadpack-decision-register.json');
+  const path = testInfo.outputPath('threadpack-decision-register.json');
+  await download.saveAs(path);
+  const contents = await readFile(path, 'utf8');
+  const exported = JSON.parse(contents) as {
+    version: number; project: { id: string }; sourceProjection: { projectionVersion: number; stateKey: string };
+    decisions: { id: string; statement: string; lifecycle: string; status: string; evidence: Record<string, unknown>[] }[];
+  };
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  expect(exported.version).toBe(1);
+  expect(exported.project.id).toBe(projectId);
+  expect(exported.sourceProjection.projectionVersion).toBe(1);
+  expect(exported.sourceProjection.stateKey).toMatch(/^pm1-[a-f0-9]{32}$/);
+  expect(exported.decisions).toHaveLength(1);
+  expect(exported.decisions[0]).toMatchObject({ statement: decisionStatement, lifecycle: 'current', status: 'needs-review' });
+  expect(exported.decisions[0].evidence).toEqual([expect.objectContaining({ kind: 'conversation' })]);
+  expect(contents).not.toContain(privateQuote);
+  expect(contents).not.toContain('decision-register-private-source.json');
+});
+
 async function rejectFact(fact: Locator, decisionNote?: string) {
   await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(fact).toContainText('Reject this fact? It will remain in project history.');
