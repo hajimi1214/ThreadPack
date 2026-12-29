@@ -1026,3 +1026,12 @@ Exact source commit `b742f10` adds current linked-task state, revision and statu
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-b742f10/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,630,949 bytes**, SHA-256 `97C3B9EA0B1212FE6CC33788CC63F51B549F8B2DA0F885FCEB4E03A5317B8FBF`.
 
 Unsigned same-host candidates; exact runtime smoke, clean-machine acceptance, signing and real external-client receipt consumption remain **NOT VERIFIED**.
+
+### Current-source review-history progress build — 2026-12-30
+
+Exact source commit `cd9f23b` adds current-vs-submitted task progress to pending and historical candidate review cards. `npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261230/package-cd9f23b` completed with fresh-artifact validation.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-cd9f23b/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,126,042 bytes**, SHA-256 `7193B71A969374439FD9D103635C07EEB06AF209400CD34FE13BCE263776DFBA`.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-cd9f23b/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,609,916 bytes**, SHA-256 `2BA69BB1ACB8CC3BD9DC9F8172256DBB8FBFFC62D8334865FB74715082AD847A`.
+
+Unsigned same-host candidates; exact runtime smoke, clean-machine acceptance, signing and real-client review-history consumption remain **NOT VERIFIED**.
