@@ -1244,6 +1244,13 @@ export async function getProjectLibraryCounts(): Promise<{ active: number; archi
   };
 }
 
+export async function hasResumableProjectBackupRestore(): Promise<boolean> {
+  const now = Date.now();
+  return withTransaction(['projects'], 'readonly', async transaction =>
+    (await idbRequest<ProjectRecord[]>(transaction.objectStore('projects').getAll())).some(project =>
+      project.restoringSince !== undefined && hasResumableRestoreCheckpoint(project) && project.restoreResumeUntil! > now));
+}
+
 export async function listArchivedProjects(): Promise<ProjectRecord[]> {
   await cleanAbandonedRestores();
   return withTransaction(['projects'], 'readonly', async transaction =>

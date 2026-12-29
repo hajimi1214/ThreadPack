@@ -4,7 +4,7 @@ import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
-  getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
+  getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, hasResumableProjectBackupRestore, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
@@ -109,6 +109,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [archivedProjects, setArchivedProjects] = useState<ProjectRecord[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
+  const [resumableBackupRestoreAvailable, setResumableBackupRestoreAvailable] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
   const [focusedProjectMemory, setFocusedProjectMemory] = useState<{ factId: string; requestId: number } | null>(null);
@@ -300,6 +301,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       .finally(() => { if (active) setProjectsLoading(false); });
     return () => { active = false; };
   }, [t.projectStorageError]);
+
+  useEffect(() => {
+    if (projectsLoading) return;
+    let active = true;
+    void hasResumableProjectBackupRestore().then(available => {
+      if (active) setResumableBackupRestoreAvailable(available);
+    }).catch(value => {
+      if (active) setError(value instanceof Error ? value.message : t.projectStorageError);
+    });
+    return () => { active = false; };
+  }, [projectsLoading, projectReload, setError, t.projectStorageError]);
 
   useEffect(() => {
     if (!selectedProjectId) { setSharedStatus({ connected: false, state: 'disconnected' }); return; }
@@ -821,6 +833,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         setBackupRestoreProgress(null);
         if (controller.signal.aborted && value instanceof Error && value.name === 'AbortError') {
           setBackupRestorePaused(true);
+          setResumableBackupRestoreAvailable(true);
           setError('');
           return;
         }
@@ -986,6 +999,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className="dialog-eyebrow"><Archive size={17} />{t.projects}</div>
     <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+    {resumableBackupRestoreAvailable && !backupFile && <p className="project-backup-restore-paused" role="status">{t.projectBackupResumeAvailable}</p>}
     {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>

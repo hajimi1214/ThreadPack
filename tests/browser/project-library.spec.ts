@@ -87,7 +87,7 @@ test('backup recovery waits for confirmation and cancel leaves the project list 
   await expect(dialog.locator('.project-list-item').last()).toContainText('Recovery source');
 });
 
-test('backup restore can pause at a verified checkpoint and resume without exposing staging', async ({ page }) => {
+test('backup restore pause survives reload and offers validated continuation', async ({ page }) => {
   await page.addInitScript(() => {
     const testWindow = window as Window & { __restorePauseReached?: boolean };
     const originalStream = Blob.prototype.stream;
@@ -95,7 +95,7 @@ test('backup restore can pause at a verified checkpoint and resume without expos
     Blob.prototype.stream = function () {
       if (!(this instanceof File) || this.name !== 'pausable-source.jsonl') return originalStream.call(this);
       matchingStreams++;
-      if (matchingStreams !== 2) return originalStream.call(this);
+      if (matchingStreams !== 2 || sessionStorage.getItem('threadpack-restore-paused') === 'true') return originalStream.call(this);
       const header = new TextEncoder().encode(JSON.stringify({
         type: 'threadpack_project', version: 1, createdAt: 1,
         project: { name: 'Paused source', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
@@ -110,6 +110,7 @@ test('backup restore can pause at a verified checkpoint and resume without expos
             return;
           }
           testWindow.__restorePauseReached = true;
+          sessionStorage.setItem('threadpack-restore-paused', 'true');
           await new Promise<void>(() => {});
         },
       });
@@ -140,10 +141,17 @@ test('backup restore can pause at a verified checkpoint and resume without expos
   await expect(preview.locator('.project-backup-restore-paused')).toContainText('Restore paused. Verified progress is saved');
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
 
-  const resumeButton = preview.getByRole('button', { name: 'Resume restore', exact: true });
+  await page.reload();
+  const resumedDialog = await openProjects(page);
+  await expect(resumedDialog.locator('.project-backup-restore-paused')).toContainText('A saved restore checkpoint is available');
+  const resumedChooser = page.waitForEvent('filechooser');
+  await resumedDialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await (await resumedChooser).setFiles({ name: 'pausable-source.jsonl', mimeType: 'application/x-ndjson', buffer: contents });
+  const resumedPreview = resumedDialog.getByRole('region', { name: 'Review backup before restoring' });
+  const resumeButton = resumedPreview.getByRole('button', { name: 'Restore as a separate project', exact: true });
   await expect(resumeButton).toBeEnabled();
   await resumeButton.click();
-  await expect(dialog.locator('.project-list-item')).toHaveCount(2);
+  await expect(resumedDialog.locator('.project-list-item')).toHaveCount(2);
   await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
 });
 
