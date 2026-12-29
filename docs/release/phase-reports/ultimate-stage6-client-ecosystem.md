@@ -687,3 +687,9 @@ The read-only threadpack_project_task_context packet now includes a bounded task
 - The helper regression passes 1/1, and a credentialed Windows MCP process regression passes 1/1 under the existing USERPROFILE ACL-safe fixture. It verifies the rejected note is returned consistently by task list and task context to the matching client, while the other configured client receives an empty history; npm run check and git diff --check pass.
 - A D-drive fixture still fails the existing strict registry ancestor policy; no ACL was relaxed. This source-only slice was not rebuilt into Setup/Portable artifacts. Real WorkBuddy/Codex configuration consumption, identity, model calls and cross-client continuation remain NOT VERIFIED.
 - The current desktop MCP bundle was rebuilt with the optional mcp prefix compatibility and has SHA-256 CAF67163484D50388D759F02865A682A2AE154FF2288B36FC45545FEF15F1D31. The registered-client regression passes 1/1 against that exact bundle; this is bundle evidence only, not a fresh Setup/Portable or signed-release acceptance.
+
+### Show latest task result in local coordination — 2026-12-30
+
+The project-library task-coordination panel now shows the latest task-result review status next to each matching claim, including the bounded reviewer note when present. It matches task ID, claim ID and client label, remains read-only, and does not renew, release, accept or reject a claim. Labels are localized in English, Spanish, French, Japanese and Chinese.
+
+- npm run check and git diff --check pass. The focused coordination browser flow was not rerun because its existing Windows trust-identity fixture stops before task assertions; real external-client identity and continuation remain NOT VERIFIED.

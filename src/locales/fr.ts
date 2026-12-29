@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const fr: Record<TranslationKey, string> = {
+  projectTaskClaimLatestResult: 'Dernier résultat de la tâche',
   mcpManagerTitle: 'Gérer les identifiants MCP', mcpManagerIntro: 'La lecture du projet est toujours autorisée. Les jetons sont remis uniquement dans les boîtes de dialogue natives et ne s’affichent jamais dans ce panneau.',
   mcpManagerChecking: 'Vérification de la prise en charge de la gestion des identifiants…', mcpManagerUnavailable: 'La gestion des identifiants est réservée à l’application ThreadPack pour ordinateur, pas au navigateur ni à la PWA.',
   mcpManagerCapabilityUnavailable: 'L’hôte de bureau n’a pas activé la gestion des identifiants.', mcpManagerClientId: 'Nouvel ID client',

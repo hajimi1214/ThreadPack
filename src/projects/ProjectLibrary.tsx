@@ -52,6 +52,26 @@ function projectUpdateTaskStateLabel(taskState: ProjectUpdateProposal['taskState
   }
 }
 
+function projectTaskResultStatusLabel(status: ProjectUpdateProposal['status'], t: Record<TranslationKey, string>): string {
+  switch (status) {
+    case 'pending': return t.projectUpdatePending;
+    case 'reviewing': return t.projectUpdateReviewStarted;
+    case 'accepted': return t.projectUpdateAccepted;
+    case 'rejected': return t.projectUpdateRejected;
+    case 'revoked': return t.projectUpdateRevoked;
+    default: return status;
+  }
+}
+
+function projectTaskResultSummary(proposals: readonly ProjectUpdateProposal[], claim: ProjectTaskClaim,
+  t: Record<TranslationKey, string>): string | undefined {
+  const result = proposals.filter(proposal => proposal.category === 'task' && proposal.taskId === claim.taskId
+    && proposal.claimId === claim.claimId && proposal.client === claim.client)
+    .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
+  if (!result) return undefined;
+  return [t.projectTaskClaimLatestResult, projectTaskResultStatusLabel(result.status, t), result.reviewNote].filter(Boolean).join(' · ');
+}
+
 function projectUpdateTaskStateComparison(proposal: ProjectUpdateProposal, claims: readonly ProjectTaskClaim[],
   t: Record<TranslationKey, string>): string | undefined {
   if (!proposal.taskId || !proposal.claimId || proposal.category !== 'task' || !proposal.taskState) return undefined;
@@ -1124,6 +1144,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
+              {projectTaskResultSummary(proposals, claim, t) && <small>{projectTaskResultSummary(proposals, claim, t)}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
             </div>
           </article>)}
