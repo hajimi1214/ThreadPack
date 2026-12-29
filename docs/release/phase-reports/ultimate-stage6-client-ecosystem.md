@@ -610,6 +610,7 @@ Candidate-update clients now have a read-only `threadpack_project_update_status`
 
 - A focused Windows CLI E2E passes **1/1** for an accepted result, accepted-fact link, hiding another client's rejected result, an absent/not-yet-refreshed candidate, and permission denial without candidate-update rights. The backup file remains unchanged. TypeScript passes, and the adjacent MCP config-diagnostic, registered-client and tool-schema regressions pass **3/3** after the Windows fixture explicitly protects the config file ACL (Windows mode 0600 alone does not set a DACL). External WorkBuddy/Codex consumption and real cross-client task continuation remain **NOT VERIFIED**; Stage 6 remains **IN PROGRESS**.
 - The focused receipt-helper regression now covers rejected-note inclusion and exclusion from accepted receipts. The expanded registered-client JSON-RPC test was attempted locally but stopped before the receipt route because the D-drive registry ancestor ACL was rejected (`ancestorWriteRules=2`); no ACL was relaxed. The full suite and hosted Windows execution remain **NOT VERIFIED**.
+- No Windows Setup/Portable artifact was rebuilt from this receipt change; the latest recorded package source predates commit `0057413`.
 
 ### Preserve task association in client-scoped review receipts — 2026-12-29
 
