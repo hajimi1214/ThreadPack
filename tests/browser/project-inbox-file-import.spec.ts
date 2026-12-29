@@ -35,6 +35,37 @@ test('candidate inbox preview streams counts and blocks empty, malformed, and ov
   await expect(library.locator('.project-update-inbox-preview')).toHaveCount(0);
 });
 
+test('candidate inbox previews one dropped JSONL file and refuses multiple files', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Dropped inbox project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  const inbox = library.locator('.project-update-inbox');
+  await expect(inbox.locator('.project-update-drop-hint')).toContainText('Drop one JSONL file here');
+  await inbox.evaluate(element => {
+    const file = new File([JSON.stringify({ type: 'threadpack_update', version: 1, proposal: {} })],
+      'workbuddy-drop.jsonl', { type: 'application/x-ndjson' });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(file);
+    element.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }));
+    element.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+  });
+  const preview = library.locator('.project-update-inbox-preview');
+  await expect(preview).toContainText('workbuddy-drop.jsonl');
+  await expect(preview).toContainText('1 records');
+  await expect(preview.getByRole('button', { name: 'Import previewed file', exact: true })).toBeEnabled();
+  await expect(library.locator('.project-update-item')).toHaveCount(0);
+  await inbox.evaluate(element => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['{}'], 'one.jsonl', { type: 'application/x-ndjson' }));
+    dataTransfer.items.add(new File(['{}'], 'two.jsonl', { type: 'application/x-ndjson' }));
+    element.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+  });
+  await expect(library.getByRole('alert')).toContainText('Drop exactly one candidate file at a time.');
+  await expect(library.locator('.project-update-inbox-preview')).toHaveCount(0);
+});
+
 test('explicit candidate inbox import streams the file without calling File.text', async ({ page }) => {
   const marker = 'STREAMING_INBOX_IMPORT_SOURCE_MARKER';
   await page.addInitScript(() => {

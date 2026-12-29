@@ -546,4 +546,10 @@ The comparison now returns a bounded local sample of decision topics in each add
 Changed-decision comparison samples now carry the prior and current statement plus prior/current status for each listed decision. Statement previews are capped at 240 Unicode code points and remain local to the comparison UI; the existing 20-items-per-category bound and full change counts are unchanged. Added and removed rows retain their topic-only summaries.
 
 - Focused decision-register Node tests pass **8/8**, including prior/current statement and status values plus the preview cap. `npm run check` passes.
-- The Chromium UI-detail flow was **NOT RUN** because the previously documented trust-identity setup blocker remains; this does not establish browser rendering acceptance. A current-source Setup/Portable build now includes this code, but no package smoke was rerun for the UI change. Real client behavior remains unverified and Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register lifecycle and grapheme-boundary review correction — 2026-12-30
+
+Changed-decision details now expose lifecycle as well as status, so a lifecycle-only difference does not appear as an unexplained identical before/after pair. Statement previews now cap at **240 grapheme clusters**, preserving combining sequences and ZWJ emoji.
+
+- Focused decision-register tests pass **9/9**, including lifecycle-only changes and grapheme-safe truncation; `npm run build:web` passes.
+- The decision-detail Chromium flow remains **NOT VERIFIED** due to the existing trust-identity setup blocker. The earlier `f9bc94c` package artifacts predate this correction; the latest build must be tracked separately. Stage 2 remains **CONDITIONAL PASS**.

@@ -232,7 +232,7 @@ const ja: Record<TranslationKey, string> = {
   memoryDecisionRegisterChanged: '現在のプロジェクトメモリースナップショットはこの書き出しと異なります。決定項目（トピック、本文、ライフサイクル、状態）：追加 {added} 件、変更 {changed} 件、削除 {removed} 件。この比較はファイルを認証しません。',
   memoryDecisionRegisterAddedDetail: '追加された決定：{topic}',
   memoryDecisionRegisterChangedDetail: '変更された決定：{topic}',
-  memoryDecisionRegisterBeforeAfter: '変更前：{previousStatus} — {previous}｜変更後：{currentStatus} — {current}',
+  memoryDecisionRegisterBeforeAfter: '変更前：{previousStatus}/{previousLifecycle} — {previous}｜変更後：{currentStatus}/{currentLifecycle} — {current}',
   memoryDecisionRegisterRemovedDetail: '削除された決定：{topic}',
   memoryDecisionRegisterMoreDetails: 'ほか {count} 件の変更は表示されません。',
   memoryDecisionRegisterCompareFailed: '比較できません。このプロジェクトの対応する決定台帳を選択してください。',
@@ -341,6 +341,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   projectUpdatePreviewTitle: "候補ファイルのプレビュー",
   projectUpdatePreviewSummary: "{records} 件 · 候補更新 {updates} 件 · タスクイベント {claims} 件 · 未対応 {unsupported} 件",
   projectUpdatePreviewNote: "プレビューには件数のみ表示されます。インポート時にプロジェクト範囲、指紋、証拠を再検証し、候補は確認待ちのまま保持します。",
+  projectUpdateDropHint: "JSONL ファイルをここにドロップしてプレビューします。インポートには別途操作が必要です。", projectUpdateDropSingleFile: "候補ファイルは一度に 1 つだけドロップしてください。",
   projectUpdateImportPreview: "プレビューしたファイルをインポート",
   projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。", projectUpdateInboxInvalidEncoding: "候補受信箱は有効な UTF-8 JSONL ではありません。",
 

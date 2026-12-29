@@ -44,6 +44,8 @@ export interface DecisionRegisterChangedDetail extends DecisionRegisterChangeDet
   statement: string;
   previousStatus: ProjectMemoryFact['status'];
   status: ProjectMemoryFact['status'];
+  previousLifecycle: DecisionRegisterComparisonDecision['lifecycle'];
+  lifecycle: DecisionRegisterComparisonDecision['lifecycle'];
 }
 
 const DECISION_REGISTER_DETAIL_LIMIT = 20;
@@ -93,7 +95,8 @@ export function compareDecisionRegisterSnapshot({
         details.changed.push({ id, topic: current.topic,
           ...(previous.topic !== current.topic ? { previousTopic: previous.topic } : {}),
           previousStatement: decisionDetailText(previous.statement), statement: decisionDetailText(current.statement),
-          previousStatus: previous.status, status: current.status });
+          previousStatus: previous.status, status: current.status,
+          previousLifecycle: previous.lifecycle, lifecycle: current.lifecycle });
       }
     }
   }
@@ -136,9 +139,9 @@ function decisionComparisonKey(decision: DecisionRegisterComparisonDecision): st
 }
 
 function decisionDetailText(value: string): string {
-  const characters = Array.from(value);
-  return characters.length > DECISION_REGISTER_DETAIL_TEXT_LIMIT
-    ? characters.slice(0, DECISION_REGISTER_DETAIL_TEXT_LIMIT - 1).join('') + '…' : value;
+  const segments = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value), item => item.segment);
+  return segments.length > DECISION_REGISTER_DETAIL_TEXT_LIMIT
+    ? segments.slice(0, DECISION_REGISTER_DETAIL_TEXT_LIMIT - 1).join('') + '…' : value;
 }
 
 export interface DecisionRegisterExportInput {

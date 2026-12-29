@@ -42,6 +42,23 @@ test('decision register export includes only the selected project decisions with
   assert.equal(JSON.stringify(facts), before);
 });
 
+test('decision register comparison identifies lifecycle-only changes', () => {
+  const currentExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' },
+    facts: [fact({ status: 'needs-review' })], exportedAt: 100 });
+  const current = JSON.parse(currentExport);
+  const previous = { ...current, decisions: current.decisions.map((decision: { lifecycle: string }) =>
+    ({ ...decision, lifecycle: 'history' })) };
+  const comparison = compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
+    currentStateKey: current.sourceProjection.stateKey, currentDecisions: current.decisions,
+    exportedText: JSON.stringify(previous),
+  });
+  assert.equal(comparison.changedDecisionCount, 1);
+  assert.equal(comparison.details.changed[0].previousLifecycle, 'history');
+  assert.equal(comparison.details.changed[0].lifecycle, 'current');
+  assert.equal(comparison.details.changed[0].previousStatus, comparison.details.changed[0].status);
+});
+
 test('decision register export preserves lineage, ordering and optional expiry without reopening history', () => {
   const exported = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, exportedAt: 99, facts: [
     fact({ id: 'prior', supersededBy: 'replacement' }),
@@ -84,7 +101,8 @@ test('decision register comparison matches a same-project snapshot and detects p
   }), { status: 'changed', stateKey: current.sourceProjection.stateKey,
     addedDecisionCount: 0, changedDecisionCount: 1, removedDecisionCount: 0,
     details: { added: [], changed: [{ id: 'decision', topic: 'Release policy', previousStatement: 'Keep signed manifests.',
-      statement: 'Require a signed release manifest.', previousStatus: 'superseded', status: 'superseded' }], removed: [] } });
+      statement: 'Require a signed release manifest.', previousStatus: 'superseded', status: 'superseded',
+      previousLifecycle: 'history', lifecycle: 'history' }], removed: [] } });
 
   const withNonDecisionChange = buildDecisionRegisterExport({
     project: { id: 'project', name: 'Demo' }, facts: [fact(), fact({ id: 'task-record', category: 'task' })], exportedAt: 100,
@@ -142,8 +160,8 @@ test('decision register comparison rejects another project and unsupported or ma
 });
 
 test('decision register comparison limits local detail samples while preserving full counts', () => {
-  const longPreviousText = '🚀'.repeat(300);
-  const longCurrentText = '🧭'.repeat(300);
+  const longPreviousText = '👨‍👩‍👧‍👦'.repeat(300);
+  const longCurrentText = '👩‍💻'.repeat(300);
   const longPreviousExport = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' },
     facts: [fact({ statement: longPreviousText })], exportedAt: 99 });
   const longCurrentExport = JSON.parse(buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' },
@@ -152,9 +170,10 @@ test('decision register comparison limits local detail samples while preserving 
     currentProjectionVersion: longCurrentExport.sourceProjection.projectionVersion,
     currentStateKey: longCurrentExport.sourceProjection.stateKey, currentDecisions: longCurrentExport.decisions,
     exportedText: longPreviousExport }).details.changed[0];
-  assert.equal(Array.from(longDetail.previousStatement).length, 240);
-  assert.equal(Array.from(longDetail.statement).length, 240);
-  assert.ok(longDetail.previousStatement.endsWith('…'));
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  assert.equal(Array.from(segmenter.segment(longDetail.previousStatement)).length, 240);
+  assert.equal(Array.from(segmenter.segment(longDetail.statement)).length, 240);
+  assert.ok(longDetail.previousStatement.endsWith('👨‍👩‍👧‍👦…'));
   assert.equal(longDetail.previousStatus, 'superseded');
   assert.equal(longDetail.status, 'needs-review');
 

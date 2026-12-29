@@ -622,4 +622,10 @@ The read-only `threadpack_project_update_status` receipt now returns the submitt
 Pending task-update cards and candidate history now show the submitted `taskState` using the existing localized task-state labels. The display is read-only and does not alter the candidate, claim lease or task memory.
 
 - Focused Chromium E2E passes **1/1**: a synthetic WorkBuddy JSONL candidate with `taskState: not-started` is previewed, explicitly imported into pending review, and the visible review card shows the localized task progress. The path does not require a local trust identity. `npm run check` passes.
-- This verifies the pending-review display only; the history rendering is implemented through the same state-label mapping but is not separately asserted. Real WorkBuddy/Codex identity, task result consumption and cross-client continuation remain **NOT VERIFIED**. Exact current-source Setup/Portable artifacts from `2f75937` include this UI; exact artifact evidence is in the Windows candidate report. Stage 6 remains **IN PROGRESS**.
+
+### Drag-and-drop candidate inbox preflight — 2026-12-30
+
+The project inbox accepts exactly one dropped JSONL file and routes it through the same count-only streaming preview as the existing file input. Multiple-file drops are rejected with a localized message; dropping a file never imports it or changes candidate review state. The existing separate explicit import action and strict import-time validation are unchanged.
+
+- Focused Chromium regression passes **1/1** using a synthetic in-page `File`/`DataTransfer`; it verifies preview counts, the separate import button, no automatic candidate creation, and rejection of a multi-file drop. No native file picker was opened.
+- This is ThreadPack-local intake usability only; real WorkBuddy/Codex file drops, identity and task continuation remain **NOT VERIFIED**. Stage 6 remains **IN PROGRESS**.

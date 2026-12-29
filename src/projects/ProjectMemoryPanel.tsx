@@ -73,10 +73,12 @@ function memoryStatusLabel(status: MemoryStatus, t: Record<TranslationKey, strin
 function formatDecisionRegisterBeforeAfter(template: string, values: {
   previousStatus: string;
   currentStatus: string;
+  previousLifecycle: string;
+  currentLifecycle: string;
   previous: string;
   current: string;
 }): string {
-  return template.replace(/\{(previousStatus|currentStatus|previous|current)\}/g, (placeholder, key: string) =>
+  return template.replace(/\{(previousStatus|currentStatus|previousLifecycle|currentLifecycle|previous|current)\}/g, (placeholder, key: string) =>
     values[key as keyof typeof values] ?? placeholder);
 }
 
@@ -1191,6 +1193,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {t.memoryDecisionRegisterChangedDetail.replace('{topic}', change.previousTopic ? `${change.previousTopic} → ${change.topic}` : change.topic)}
         <small>{formatDecisionRegisterBeforeAfter(t.memoryDecisionRegisterBeforeAfter, {
           previousStatus: memoryStatusLabel(change.previousStatus, t), currentStatus: memoryStatusLabel(change.status, t),
+          previousLifecycle: change.previousLifecycle === 'history' ? t.memoryFilterTerminal : t.memoryFilterActive,
+          currentLifecycle: change.lifecycle === 'history' ? t.memoryFilterTerminal : t.memoryFilterActive,
           previous: change.previousStatement, current: change.statement })}</small>
       </li>)}
       {decisionRegisterDetails.removed.map(change => <li key={`removed:${change.id}`}>

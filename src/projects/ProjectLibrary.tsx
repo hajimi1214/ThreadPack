@@ -1056,7 +1056,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             ? <><button className="button secondary small" disabled={!!busy || sharedStatus.state === 'current'} onClick={reconnectSharedFile}><RefreshCw size={13} />{t.projectSharedReconnect}</button><button className="icon-button muted" aria-label={t.projectSharedDisconnect} title={t.projectSharedDisconnect} disabled={!!busy} onClick={disconnectSharedFile}><Unlink size={14} /></button></>
             : <button className="button secondary small" disabled={!!busy || !sharedFileAvailable} onClick={connectSharedFile}><Link2 size={13} />{t.projectSharedConnect}</button>}
         </div>
-        <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox} aria-busy={busy === 'inbox-file-import'}>
+        <div className="project-shared-state project-update-inbox" aria-label={t.projectUpdateInbox} aria-busy={busy === 'inbox-file-import' || busy === 'inbox-file-preview'}
+          onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
+          onDrop={event => {
+            if (!event.dataTransfer.types.includes('Files')) return;
+            event.preventDefault();
+            if (busy) return;
+            if (event.dataTransfer.files.length !== 1) {
+              setCandidateInboxPreview(null);
+              setError(t.projectUpdateDropSingleFile);
+              return;
+            }
+            previewCandidateInboxFile(event.dataTransfer.files.item(0));
+          }}>
           <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected
             ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${proposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
             : t.projectUpdateInboxHint}</small></div>
@@ -1066,6 +1078,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
           <input ref={candidateInboxInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson" aria-label={t.projectUpdateImportFileInput} disabled={!!busy} onChange={event => { previewCandidateInboxFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
           <button className="button secondary small" disabled={!!busy || !selectedProject} onClick={() => candidateInboxInput.current?.click()}><Upload size={13} />{t.projectUpdateImportFile}</button>
+          <small className="project-update-drop-hint">{t.projectUpdateDropHint}</small>
           {candidateInboxPreview?.projectId === selectedProject.id && <div className="project-update-list project-update-inbox-preview">
             <h4>{t.projectUpdatePreviewTitle}</h4>
             <small>{candidateInboxPreview.fileName}</small>
