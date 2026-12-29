@@ -60,6 +60,10 @@ test('MCP client receipt preserves task and claim association for its own result
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-plain', status: 'rejected', statusChangedAt: 4000 }), {
     proposalId: 'proposal-plain', status: 'rejected', statusChangedAt: 4000, final: true, snapshotContainsResult: true,
   });
+  assert.equal(projectUpdateStatusReceipt({ id: 'proposal-rejected', status: 'rejected', statusChangedAt: 5000,
+    reviewNote: 'Please cite the saved decision message.' }).reviewNote, 'Please cite the saved decision message.');
+  assert.equal(projectUpdateStatusReceipt({ id: 'proposal-accepted', status: 'accepted', statusChangedAt: 5000,
+    reviewNote: 'This must not be returned for accepted proposals.' }).reviewNote, undefined);
 });
 
 test('MCP update snapshots accept task states only on task proposals', () => {
@@ -1349,7 +1353,7 @@ test('MCP candidate update status returns only the configured client review rece
   const backupPath = join(folder, 'candidate-status-project.jsonl');
   const inboxPath = join(folder, 'candidate-status-inbox.jsonl');
   const projectId = 'candidate-status-project';
-  const statusRecord = (id: string, client: string, status: 'accepted' | 'rejected', acceptedFactId?: string) => {
+  const statusRecord = (id: string, client: string, status: 'accepted' | 'rejected', acceptedFactId?: string, reviewNote?: string) => {
     const snapshot = { sessionId: 'session-status', sessionVersion: 1, messageId: 'message-status', statement: 'Review receipt fixture.' };
     const auditHistory = [
       { action: 'submitted', actor: 'mcp-client', clientClaim: client, status: 'pending', changedAt: 1000, snapshot },
@@ -1360,13 +1364,13 @@ test('MCP candidate update status returns only the configured client review rece
       category: 'decision', topic: 'Receipt', statement: 'Review receipt fixture.', evidenceReference: 'message-status',
       evidenceQuote: 'Review receipt fixture.', status, statusHistory: [
         { status: 'pending', changedAt: 1000 }, { status: 'reviewing', changedAt: 2000 }, { status, changedAt: 3000 },
-      ], auditHistory, ...(acceptedFactId ? { acceptedFactId } : {}), createdAt: 1000, reviewedAt: 3000 };
+      ], auditHistory, ...(acceptedFactId ? { acceptedFactId } : {}), ...(reviewNote ? { reviewNote } : {}), createdAt: 1000, reviewedAt: 3000 };
     return { type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(data)).digest('hex'), data };
   };
   const records = [
     { type: 'threadpack_project', version: 6, projectId, createdAt: 4000,
       project: { name: 'Candidate status receipt', summary: '', importantNotes: '', createdAt: 1, updatedAt: 4000 },
-      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 2 },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 3 },
     { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify({
       id: 'accepted-fact-local', category: 'decision', topic: 'Receipt', statement: 'Review receipt fixture.',
       origin: 'user', status: 'confirmed', conflictsWith: [], createdAt: 3000, updatedAt: 3000, evidence: [],
@@ -1374,7 +1378,8 @@ test('MCP candidate update status returns only the configured client review rece
       statement: 'Review receipt fixture.', origin: 'user', status: 'confirmed', conflictsWith: [],
       createdAt: 3000, updatedAt: 3000, evidence: [] } },
     statusRecord('own-accepted-proposal', 'receipt-client', 'accepted', 'accepted-fact-local'),
-    statusRecord('other-client-proposal', 'other-client', 'rejected'),
+    statusRecord('own-rejected-proposal', 'receipt-client', 'rejected', undefined, 'Please cite the saved decision message.'),
+    statusRecord('other-client-proposal', 'other-client', 'rejected', undefined, 'Do not disclose this note to receipt-client.'),
   ];
   await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
   const permissions = ['--client-id', 'receipt-client', '--project-id', projectId, '--allow-candidate-updates'];
@@ -1393,12 +1398,19 @@ test('MCP candidate update status returns only the configured client review rece
   }, { proposalId: 'own-accepted-proposal', status: 'accepted', statusChangedAt: 3000, final: true,
     acceptedFactId: 'accepted-fact-local', snapshotContainsResult: true, externalClientIdentityVerified: false });
 
+  const rejected = await runMcpProcess(backupPath, inboxPath, call('own-rejected-proposal'), permissions);
+  assert.equal(rejected.status, 0, rejected.stderr);
+  const rejectedResult = (JSON.parse(rejected.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown>; content?: { text?: string }[] } }).result;
+  assert.equal(rejectedResult?.structuredContent?.reviewNote, 'Please cite the saved decision message.');
+  assert.match(rejectedResult?.content?.[0]?.text ?? '', /Reviewer note from ThreadPack: Please cite the saved decision message./);
+
   const hidden = await runMcpProcess(backupPath, inboxPath, call('other-client-proposal'), permissions);
   assert.equal(hidden.status, 0, hidden.stderr);
   const hiddenResult = (JSON.parse(hidden.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
   assert.equal(hiddenResult?.status, 'not-in-snapshot');
   assert.equal(hiddenResult?.snapshotContainsResult, false);
   assert.equal(hiddenResult?.acceptedFactId, undefined);
+  assert.equal(hiddenResult?.reviewNote, undefined);
 
   const notYetShared = await runMcpProcess(backupPath, inboxPath, call('not-yet-refreshed-proposal'), permissions);
   assert.equal(notYetShared.status, 0, notYetShared.stderr);

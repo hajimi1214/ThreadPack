@@ -43,7 +43,7 @@ interface BackupContext {
   snapshotCreatedAt: number;
   facts: ProjectMemoryFact[];
   sessions: MemorySessionState[];
-  updateAudit: { id: string; status: string; statusChangedAt: number; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState']; createdAt: number }[];
+  updateAudit: { id: string; status: string; statusChangedAt: number; client: string; idempotencyKey: string; auditFingerprint: string; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string; createdAt: number }[];
   claims: ProjectTaskClaimEvent[];
   revisionEvidence: Map<string, IndexedEvidenceRevision>;
 }
@@ -553,6 +553,7 @@ async function loadBackup(path: string): Promise<BackupContext> {
         ...(typeof parsed.data.taskId === 'string' ? { taskId: parsed.data.taskId } : {}),
         ...(typeof parsed.data.claimId === 'string' ? { claimId: parsed.data.claimId } : {}),
         ...(typeof parsed.data.taskState === 'string' ? { taskState: parsed.data.taskState as ProjectMemoryFact['taskState'] } : {}),
+        ...(typeof parsed.data.reviewNote === 'string' ? { reviewNote: parsed.data.reviewNote } : {}),
         createdAt: parsed.data.createdAt as number });
       expectedUpdates--;
     } else if (parsed.type === 'claim') {
@@ -1049,7 +1050,7 @@ export function projectTaskResultArguments(args: Record<string, unknown>): Recor
   return { ...args, category: 'task' };
 }
 
-export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision'>) {
+export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision'>) {
   const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
     && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
   return {
@@ -1058,6 +1059,7 @@ export function projectUpdateStatusReceipt(update: { id: string; status: string;
     ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
     ...(update.taskId && update.claimId ? { taskId: update.taskId, claimId: update.claimId } : {}),
     ...(update.taskState ? { taskState: update.taskState } : {}),
+    ...(update.status === 'rejected' && update.reviewNote ? { reviewNote: update.reviewNote } : {}),
     ...(currentLinkedTask ? { linkedTaskState: currentLinkedTask.taskState, linkedTaskRevision: currentLinkedTask.revision ?? 1, linkedTaskStatus: currentLinkedTask.status } : {}),
     snapshotContainsResult: true as const,
   };
@@ -1103,7 +1105,7 @@ function mcpTools(policy: McpAccessPolicy) {
     tools.push({ name: 'threadpack_project_claim_task', description: 'Claim, renew, or release a task using the local MCP instance identity. Claims are temporary leases, not proof of progress.', inputSchema: { type: 'object', required: ['idempotencyKey', 'action'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, action: { type: 'string', enum: ['claim', 'renew', 'release'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, leaseSeconds: { type: 'integer', minimum: 60, maximum: 900 } }, additionalProperties: false } });
   }
   if (policy.allowCandidateUpdates) {
-    tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, including any reviewer note for a rejection, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client and may declare the task revision they worked from.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_submit_task_result', description: 'Submit a task result through the same review-only inbox. The task and claim must belong to this configured client. Supply the revision from the current task context so stale-context submissions are rejected.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, evidenceQuote: { type: 'string', maxLength: 1000 }, evidenceReference: { type: 'string', maxLength: 1000 }, taskState: { type: 'string', enum: ['in-progress', 'done', 'blocked'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 } }, additionalProperties: false } });
   }
@@ -1552,9 +1554,11 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             ? context.facts.find(fact => fact.id === update.taskId && fact.category === 'task') : undefined;
           const receipt = update ? projectUpdateStatusReceipt(update, linkedTask)
             : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
+          const reviewNoteText = update?.status === 'rejected' && update.reviewNote
+            ? '. Reviewer note from ThreadPack: ' + update.reviewNote.replace(/s+/g, ' ').trim() : '';
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
-              + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
+              + reviewNoteText + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
             : 'Candidate update ' + proposalId + ' is not present for this configured client in shared snapshot '
               + state.sourceVersion.slice(0, 16) + '. Refresh the project backup after ThreadPack review before treating the outcome as final.';
           process.stdout.write(response(request.id, { content: [{ type: 'text', text: receiptText }],
