@@ -182,6 +182,8 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyConfirmRequired: '导出此配置前，请确认 WorkBuddy 的文件/工作区访问已限制在此项目。',
   mcpSetupWorkBuddySecurityGuide: 'WorkBuddy Code IDE 5.0 及以上版本：保持安全中心沙箱开启、使用默认权限，并将文件规则限定到此项目。',
   mcpSetupWorkBuddySecurityGuideLink: 'WorkBuddy 安全中心官方指南',
+  mcpSetupWorkBuddyConfigLocation: 'Windows 上，WorkBuddy Code 推荐用户级配置 %USERPROFILE%\\.codebuddy\\.mcp.json，或项目级配置 <project_root>\\.mcp.json。它按优先级读取首个存在的文件；放置片段前先检查旧配置路径。',
+  mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP 配置官方指南',
   mcpSetupCommand: 'ThreadPack CLI 命令', mcpSetupDesktopCommand: '已安装桌面程序路径', mcpSetupBackup: '共享备份完整路径',
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',

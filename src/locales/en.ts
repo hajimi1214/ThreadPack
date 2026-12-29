@@ -183,6 +183,8 @@ const en = {
   mcpSetupWorkBuddyConfirmRequired: 'Confirm WorkBuddy’s file/workspace access is limited to this project before exporting this configuration.',
   mcpSetupWorkBuddySecurityGuide: 'For WorkBuddy Code IDE 5.0+, keep Sandbox Security enabled, use Default Permissions, and scope file rules to this project.',
   mcpSetupWorkBuddySecurityGuideLink: 'WorkBuddy Security Center guide',
+  mcpSetupWorkBuddyConfigLocation: 'On Windows, WorkBuddy Code recommends %USERPROFILE%\\.codebuddy\\.mcp.json for user scope or <project_root>\\.mcp.json for project scope. It reads the first existing file by priority, so check for legacy files before choosing where to place this snippet.',
+  mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP configuration guide',
   mcpSetupCommand: 'ThreadPack CLI command', mcpSetupDesktopCommand: 'Installed desktop executable', mcpSetupBackup: 'Full shared backup path',
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
   mcpSetupInboxPlaceholder: 'Leave blank to use the default next to the backup', mcpSetupPathNote: 'The browser does not reveal local file paths. This configuration is scoped to project ID',
