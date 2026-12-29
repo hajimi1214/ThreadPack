@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { isValidProjectUpdateTaskState, projectUpdateReceipt, projectUpdateReviewNoteText, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { isValidProjectUpdateTaskState, projectTaskResultHistory, projectUpdateReceipt, projectUpdateReviewNoteText, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -67,6 +67,30 @@ test('MCP client receipt preserves task and claim association for its own result
   assert.equal(projectUpdateReviewNoteText('rejected', 'Please cite\nthe saved decision message.'),
     '. Reviewer note from ThreadPack: Please cite the saved decision message.');
   assert.equal(projectUpdateReviewNoteText('accepted', 'This should not be returned.'), '');
+});
+
+test('MCP task continuation exposes bounded review history only for the configured client', () => {
+  const updates = [
+    ...Array.from({ length: 21 }, (_, index) => ({
+      id: 'result-' + index, status: 'pending', statusChangedAt: index + 1, client: 'codex-local',
+      taskId: 'task-1', claimId: 'claim-1', taskState: 'in-progress' as const, createdAt: index + 1,
+    })),
+    { id: 'result-rejected', status: 'rejected', statusChangedAt: 22, client: 'codex-local',
+      taskId: 'task-1', claimId: 'claim-1', taskState: 'done' as const, reviewNote: 'Add the saved command output.', createdAt: 22 },
+    { id: 'result-accepted', status: 'accepted', statusChangedAt: 23, client: 'codex-local',
+      acceptedFactId: 'task-1', taskId: 'task-1', claimId: 'claim-1', taskState: 'done' as const, createdAt: 23 },
+    { id: 'other-client-result', status: 'rejected', statusChangedAt: 24, client: 'workbuddy-local',
+      taskId: 'task-1', claimId: 'other-claim', taskState: 'blocked' as const, reviewNote: 'Do not leak this note.', createdAt: 24 },
+  ];
+
+  const history = projectTaskResultHistory(updates, 'task-1', 'codex-local',
+    { id: 'task-1', status: 'confirmed', taskState: 'done', revision: 8 });
+  assert.equal(history.length, 20);
+  assert.equal(history[0]?.proposalId, 'result-3');
+  assert.equal(history.at(-1)?.proposalId, 'result-accepted');
+  assert.equal(history.find(item => item.proposalId === 'result-rejected')?.reviewNote, 'Add the saved command output.');
+  assert.equal(history.at(-1)?.linkedTaskRevision, 8);
+  assert.equal(history.some(item => item.proposalId === 'other-client-result'), false);
 });
 
 test('MCP update snapshots accept task states only on task proposals', () => {
@@ -1937,6 +1961,59 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(inboxEvents.length, 34);
   assert.equal(new Set(inboxEvents.map(record => record.event!.id)).size, inboxEvents.length);
   assert.equal(repeatedClaimIds.size, 10);
+});
+
+test('MCP task context returns review history only for the configured client', async () => {
+  const backupPath = join(folder, 'task-result-history-project.jsonl');
+  const inboxPath = join(folder, 'task-result-history-inbox.jsonl');
+  const projectId = 'task-result-history-project';
+  const taskId = 'task-result-history';
+  const claimId = 'claim-result-history';
+  const clientId = 'codex-local';
+  const task = { id: taskId, category: 'task', topic: 'Result history',
+    statement: 'Resume from the latest reviewed task result.', taskState: 'in-progress', revision: 4,
+    origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1 };
+  const claim = { id: 'claim-event-result-history', projectId, claimId, taskId, client: clientId,
+    idempotencyKey: 'claim-result-history', action: 'claimed', leaseSeconds: 300, createdAt: 1000, expiresAt: 301000 };
+  const snapshot = { sessionId: 'session-result-history', sessionVersion: 1, messageId: 'message-result-history',
+    statement: 'Resume from the latest reviewed task result.' };
+  const auditHistory = [
+    { action: 'submitted', actor: 'mcp-client', clientClaim: clientId, status: 'pending', changedAt: 2000, snapshot },
+    { action: 'review-started', actor: 'user', status: 'reviewing', changedAt: 3000, snapshot },
+    { action: 'rejected', actor: 'user', status: 'rejected', changedAt: 4000, snapshot },
+  ];
+  const update = { id: 'result-history-proposal', projectId, client: clientId, idempotencyKey: 'result-history-proposal',
+    category: 'task', taskId, claimId, taskRevision: 4, taskState: 'in-progress', topic: 'Result history',
+    statement: 'Resume from the latest reviewed task result.', evidenceReference: 'message-result-history',
+    evidenceQuote: 'Resume from the latest reviewed task result.', status: 'rejected',
+    statusHistory: [{ status: 'pending', changedAt: 2000 }, { status: 'reviewing', changedAt: 3000 }, { status: 'rejected', changedAt: 4000 }],
+    auditHistory, reviewNote: 'Include the saved verification output.', createdAt: 2000, reviewedAt: 4000 };
+  const records = [
+    { type: 'threadpack_project', version: 7, projectId, createdAt: 5000,
+      project: { name: 'Task result history', summary: '', importantNotes: '', createdAt: 1, updatedAt: 5000 },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 1, claimCount: 1 },
+    { type: 'memory', fingerprint: createHash('sha256').update(JSON.stringify(task)).digest('hex'), data: task },
+    { type: 'update', fingerprint: createHash('sha256').update(JSON.stringify(update)).digest('hex'), data: update },
+    { type: 'claim', fingerprint: createHash('sha256').update(JSON.stringify(claim)).digest('hex'), data: claim },
+  ];
+  await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_task_context', arguments: { taskId },
+  } }) + '\n';
+  const run = (configuredClient: string) => runMcpProcess(backupPath, inboxPath, request, [
+    '--client-id', configuredClient, '--project-id', projectId, '--allow-candidate-updates',
+  ]);
+  const owner = await run(clientId);
+  assert.equal(owner.status, 0, owner.stderr);
+  const ownerResult = JSON.parse(owner.stdout.trim()) as { result?: { structuredContent?: { taskResultHistory?: Record<string, unknown>[] } } };
+  assert.deepEqual(ownerResult.result?.structuredContent?.taskResultHistory, [{
+    proposalId: 'result-history-proposal', status: 'rejected', statusChangedAt: 4000, final: true,
+    taskId, claimId, taskState: 'in-progress', reviewNote: 'Include the saved verification output.', snapshotContainsResult: true,
+  }]);
+  const other = await run('workbuddy-local');
+  assert.equal(other.status, 0, other.stderr);
+  const otherResult = JSON.parse(other.stdout.trim()) as { result?: { structuredContent?: { taskResultHistory?: unknown[] } } };
+  assert.deepEqual(otherResult.result?.structuredContent?.taskResultHistory, []);
 });
 
 test('MCP can be configured as a per-client read-only instance', async () => {
