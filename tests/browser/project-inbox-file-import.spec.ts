@@ -552,3 +552,57 @@ test('a WorkBuddy inbox snapshot enters review before a user confirms its fact',
   await expect(library.locator('.project-update-item').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
   await expect(library.locator('.memory-fact.confirmed').filter({ hasText: forgedProposal.statement })).toHaveCount(0);
 });
+
+test('pending task updates show the client-submitted progress state', async ({ page }) => {
+  const marker = 'WORKBUDDY_TASK_PROGRESS_SOURCE_MARKER';
+  await page.goto('/');
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'workbuddy-task-source.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'workbuddy-task-source', title: 'WorkBuddy task progress source',
+      messages: [{ id: 'workbuddy-task-message', role: 'user', content: 'The owner has not started the release review. ' + marker }],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('WorkBuddy task progress project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(library.locator('.project-session-item')).toContainText('WorkBuddy task progress source');
+
+  const backupDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  expect(backupPath).toBeTruthy();
+  const records = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean)
+    .map(line => JSON.parse(line) as { type: string; projectId?: string; data?: { id?: string; currentVersion?: number; sessionId?: string; version?: number; content?: string } });
+  const projectId = records.find(record => record.type === 'threadpack_project')?.projectId;
+  const session = records.find(record => record.type === 'session')?.data;
+  const revision = records.find(record => record.type === 'revision' && record.data?.sessionId === session?.id
+    && record.data?.version === session?.currentVersion)?.data;
+  expect(projectId).toBeTruthy();
+  expect(session?.id).toBeTruthy();
+  const message = revision?.content?.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { id?: string; content?: string })
+    .find(item => item.content?.includes(marker));
+  expect(message?.id).toBeTruthy();
+
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const client = 'workbuddy-task-progress-fixture';
+  const idempotencyKey = 'workbuddy-task-progress:release-review';
+  const proposal = {
+    id: 'mcp-' + digest(JSON.stringify([projectId, client, idempotencyKey])).slice(0, 40),
+    projectId, client, idempotencyKey, sessionId: session!.id, sessionVersion: session!.currentVersion,
+    messageId: message!.id, category: 'task', taskState: 'not-started', topic: 'Release review',
+    statement: 'The release owner has not started the final review.', evidenceReference: 'WorkBuddy conversation export',
+    evidenceQuote: marker, createdAt: Date.now(),
+  };
+  const input = library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true });
+  const line = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
+  await input.setInputFiles({ name: 'workbuddy-task-progress.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(line) });
+  await library.locator('.project-update-inbox-preview').getByRole('button', { name: 'Import previewed file', exact: true }).click();
+
+  const candidate = library.locator('.project-update-item').filter({ hasText: proposal.statement });
+  await expect(candidate).toContainText(proposal.statement);
+  await expect(candidate).toContainText('Task progress');
+  await expect(candidate).toContainText('Not started');
+});

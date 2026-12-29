@@ -616,3 +616,10 @@ The read-only `threadpack_project_update_status` receipt now returns the submitt
 
 - Focused Node regressions: **2/2 passed**, covering the task-scoped receipt and valid/invalid task-state/category combinations. `npm run check` passed. The registered-client JSON-RPC receipt flow was not verified on this D-drive workspace because the MCP registry fixture is rejected by the existing ancestor-ACL policy; no ACLs were relaxed. The full MCP suite was **not run**; an earlier incorrectly ordered command ran the whole file and reproduced known D-drive ancestor-ACL failures plus an unrelated existing claim-field expectation mismatch.
 - This source-only change is not included in the previously recorded `7144573` Windows artifacts; no refreshed package or external WorkBuddy/Codex acceptance is claimed. Stage 6 remains **IN PROGRESS**.
+
+### Show submitted task progress in candidate review — 2026-12-29
+
+Pending task-update cards and candidate history now show the submitted `taskState` using the existing localized task-state labels. The display is read-only and does not alter the candidate, claim lease or task memory.
+
+- Focused Chromium E2E passes **1/1**: a synthetic WorkBuddy JSONL candidate with `taskState: not-started` is previewed, explicitly imported into pending review, and the visible review card shows the localized task progress. The path does not require a local trust identity. `npm run check` passes.
+- This verifies the pending-review display only; the history rendering is implemented through the same state-label mapping but is not separately asserted. Real WorkBuddy/Codex identity, task result consumption and cross-client continuation remain **NOT VERIFIED**. The prior `de81d86` Setup/Portable artifacts predate this UI change and require refresh; Stage 6 remains **IN PROGRESS**.
