@@ -1017,3 +1017,12 @@ Exact source commit `e10aca9f5c7506cd65e8e4d7f014e1abf63d73ef` contains task-sco
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-e10aca9/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,601,831 bytes**, SHA-256 `26C45BA507E349A247CB5C61E09F791215E6750D6E3355884E29F644E1BAEFA4`.
 
 These are unsigned same-host candidate binaries. Exact install/restart, Portable runtime and real external-client task-continuation smokes were **NOT RUN** for this source refresh. The Chromium coordination flow remains **NOT VERIFIED** because the registry ancestor ACL fixture fails before task assertions (`ancestorWriteRules=7`).
+
+### Current-source linked-task receipt build — 2026-12-30
+
+Exact source commit `b742f10` adds current linked-task state, revision and status to the client-scoped read-only update receipt when the accepted fact is the linked task. `npm run package:windows -- --out D:/ThreadPack-Windows-Candidate-20261230/package-b742f10` completed with fresh-artifact validation.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-b742f10/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,125,978 bytes**, SHA-256 `C3BE58A21E37E77003BDC39AB8385DF9EBFE1CA0FC48D6CC0EA03BA0956FEF26`.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-b742f10/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,630,949 bytes**, SHA-256 `97C3B9EA0B1212FE6CC33788CC63F51B549F8B2DA0F885FCEB4E03A5317B8FBF`.
+
+Unsigned same-host candidates; exact runtime smoke, clean-machine acceptance, signing and real external-client receipt consumption remain **NOT VERIFIED**.
