@@ -973,3 +973,11 @@ Exact source commit: `de81d860caef65d3cc264f9ba45a57ea868425f1`. Web and desktop
 - Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-de81d86/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,624,457 bytes**, SHA-256 `A4AEDE79272CDC421A87314AACCDA3720229A9098BBBA84025CB37BE830AE595`. Exact-artifact smoke passed project save/restart, protected adjacent-data ACL and the intended no-packaged-MCP boundary.
 
 These unsigned same-host smoke flows do **not** exercise the decision-register detail UI or the task-state review receipt. They do not establish real WorkBuddy/Codex identity, configuration consumption, tool-call or continuation acceptance, clean-machine behavior, signing, hosted Windows ACL success or owner-authorized release.
+
+### Version-to-version NSIS upgrade to current candidate — 2026-12-29
+
+- Legacy Setup `D:/ThreadPack-Windows-Candidate-20261222/windows-dd69809/ThreadPack-1.7.1-Windows-x64-Setup.exe`: **125,872,529 bytes**, SHA-256 `06D5842C84A5197882FCC2D8936BD21D91BF1C4E0B9DD0F974D8B08A50C8B56B`.
+- Current Setup from source `de81d860caef65d3cc264f9ba45a57ea868425f1`: `D:/ThreadPack-Windows-Candidate-20261230/package-de81d86/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,123,930 bytes**, SHA-256 `1F7A1AEB40A9630FCFFEFA83CC068A986EB35AED281B1AF347297FD65E532FFF`.
+- `scripts/smoke-windows-upgrade.cjs` passed with isolated D-drive profile/temp paths: installed and launched 1.7.1, created a project, upgraded to 1.7.2-rc.1, restored the same project ID, verified the upgraded desktop MCP setup surface, silently uninstalled, and retained a byte-checked user-data sentinel.
+
+This is same-host synthetic version-upgrade evidence only; it does not verify a clean machine, signing, real client identity/configuration or external-client task continuation.
