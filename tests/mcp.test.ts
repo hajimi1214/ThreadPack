@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { projectUpdateReceipt, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { isValidProjectUpdateTaskState, projectUpdateReceipt, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -51,6 +51,14 @@ test('MCP client receipt preserves task and claim association for its own result
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-plain', status: 'rejected', statusChangedAt: 4000 }), {
     proposalId: 'proposal-plain', status: 'rejected', statusChangedAt: 4000, final: true, snapshotContainsResult: true,
   });
+});
+
+test('MCP update snapshots accept task states only on task proposals', () => {
+  assert.equal(isValidProjectUpdateTaskState('task', 'done'), true);
+  assert.equal(isValidProjectUpdateTaskState('task', 'blocked'), true);
+  assert.equal(isValidProjectUpdateTaskState('decision', undefined), true);
+  assert.equal(isValidProjectUpdateTaskState('decision', 'done'), false);
+  assert.equal(isValidProjectUpdateTaskState('task', 'unknown'), false);
 });
 
 test('task claim ownership label compares configured client IDs without authenticating identity', () => {

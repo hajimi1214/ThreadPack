@@ -515,8 +515,7 @@ async function loadBackup(path: string): Promise<BackupContext> {
         || typeof parsed.data.client !== 'string' || typeof parsed.data.idempotencyKey !== 'string'
         || !Array.isArray(parsed.data.statusHistory) || !Array.isArray(parsed.data.auditHistory)
         || !Number.isSafeInteger(parsed.data.createdAt)
-        || parsed.data.taskState !== undefined && (parsed.data.category !== 'task'
-          || !['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(parsed.data.taskState as string))
+        || !isValidProjectUpdateTaskState(parsed.data.category, parsed.data.taskState)
         || parsed.data.taskId !== undefined && (typeof parsed.data.taskId !== 'string' || !parsed.data.taskId || typeof parsed.data.claimId !== 'string' || !parsed.data.claimId || parsed.data.category !== 'task')
         || parsed.data.claimId !== undefined && (typeof parsed.data.claimId !== 'string' || !parsed.data.claimId || typeof parsed.data.taskId !== 'string')
         || typeof parsed.data.acceptedFactId !== 'string' && ['accepted', 'revoked'].includes(parsed.data.status as string)
@@ -1008,6 +1007,11 @@ function taskClaimMatchesRetry(existing: InboxEnvelope, event: Record<string, un
 export function projectUpdateReceipt(status: string): { reviewStatus: 'pending' | 'not-rechecked'; reviewStatusRefreshRequired: boolean; automaticConfirmation: false } {
   const isNewCandidate = status === 'pending';
   return { reviewStatus: isNewCandidate ? 'pending' : 'not-rechecked', reviewStatusRefreshRequired: !isNewCandidate, automaticConfirmation: false };
+}
+
+export function isValidProjectUpdateTaskState(category: unknown, taskState: unknown): boolean {
+  return taskState === undefined || category === 'task'
+    && ['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(taskState as string);
 }
 
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }) {
