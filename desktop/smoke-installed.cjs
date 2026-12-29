@@ -221,6 +221,7 @@ try {
       || taskPacket?.sourceVersion !== mcpResponses[2]?.result?.structuredContent?.sourceVersion
       || taskPacket?.task?.id !== 'desktop-smoke-task' || taskPacket?.task?.status !== 'confirmed'
       || taskPacket?.task?.taskState !== 'in-progress' || taskPacket?.activeClaim !== null
+      || taskPacket?.latestTaskResult !== null
       || taskPacket?.continuation?.readOnly !== true || taskPacket?.continuation?.claimRequiredForResult !== true
       || taskPacket?.continuation?.externalClientIdentityVerified !== false) {
       throw new Error('Packaged desktop MCP did not complete the read-only context and task-continuation flow.');
