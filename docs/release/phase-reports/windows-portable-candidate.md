@@ -1089,3 +1089,11 @@ Source commit `8cfb943721f61d0977be9f2a4a88a71492ed3422` includes the task-revis
 - Single-file Portable: `D:/threadpack-win-8cfb943/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,633,048 bytes**, SHA-256 `64ED0429BDB66E4B7E76A75D97C05A6880916C1AF1FA72AFCAC0E3686F03B62D`. Exact smoke passed project persistence across restart, protected adjacent-data ACL and the expected no-packaged-MCP boundary.
 - Version upgrade smoke passed from the existing `1.7.1` Setup (**125,872,529 bytes**, SHA-256 `06D5842C84A5197882FCC2D8936BD21D91BF1C4E0B9DD0F974D8B08A50C8B56B`) to this Setup: the same project ID restored after upgrade, followed by uninstall and user-data sentinel retention.
 - The unpacked Setup payload contains the task-result tool, required `taskRevision` input, both task revision output fields and the task-state receipt echo. The installed MCP startup smoke did not submit a task result. These are unsigned, same-host artifacts; real WorkBuddy/Codex identity, config consumption and cross-client task continuation remain **NOT VERIFIED**.
+
+### Terminal-task guard candidate — 2026-12-30
+
+Source commit `7ed1f472d646f0213f34793e7c3d88430dfcd4bf` was built to a fresh D-drive output directory with `npm run package:windows -- --out D:/ThreadPack-Candidate-7ed1f47-20261230`. The Web TypeScript build, Vite build and fresh-artifact validation completed successfully. Npm, Electron, builder caches and temporary paths were directed to D:. No signing certificate was configured.
+
+- Setup: `D:/ThreadPack-Candidate-7ed1f47-20261230/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,127,333 bytes**, SHA-256 `5BB5188DA66E8BB9210E580EB57E9599B339240150F25C01293F4EE8DA60BFE8`.
+- Single-file Portable: `D:/ThreadPack-Candidate-7ed1f47-20261230/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,626,206 bytes**, SHA-256 `693D161105823B9ED6D36ECD5D79A87F3DB0455CB36283A2452FF492F4B8A7EF`.
+- These unsigned artifacts passed fresh-build file validation only; install/launch/runtime smoke was **NOT RUN** for this source. Real WorkBuddy/Codex identity, configuration consumption and cross-client continuation remain **NOT VERIFIED**.
