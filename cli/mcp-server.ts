@@ -1015,13 +1015,16 @@ export function isValidProjectUpdateTaskState(category: unknown, taskState: unkn
     && ['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(taskState as string);
 }
 
-export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }) {
+export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskState?: ProjectMemoryFact['taskState'] }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision'>) {
+  const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
+    && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
   return {
     proposalId: update.id, status: update.status, statusChangedAt: update.statusChangedAt,
     final: update.status === 'accepted' || update.status === 'rejected' || update.status === 'revoked',
     ...(update.acceptedFactId ? { acceptedFactId: update.acceptedFactId } : {}),
     ...(update.taskId && update.claimId ? { taskId: update.taskId, claimId: update.claimId } : {}),
     ...(update.taskState ? { taskState: update.taskState } : {}),
+    ...(currentLinkedTask ? { linkedTaskState: currentLinkedTask.taskState, linkedTaskRevision: currentLinkedTask.revision ?? 1, linkedTaskStatus: currentLinkedTask.status } : {}),
     snapshotContainsResult: true as const,
   };
 }
@@ -1491,7 +1494,9 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const context = await loadScopedBackup(parsed.values.backup as string, policy);
           const state = contextResult(context);
           const update = context.updateAudit.find(candidate => candidate.id === proposalId && candidate.client === policy.clientId);
-          const receipt = update ? projectUpdateStatusReceipt(update)
+          const linkedTask = update?.acceptedFactId && update.taskId && update.acceptedFactId === update.taskId
+            ? context.facts.find(fact => fact.id === update.taskId && fact.category === 'task') : undefined;
+          const receipt = update ? projectUpdateStatusReceipt(update, linkedTask)
             : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)

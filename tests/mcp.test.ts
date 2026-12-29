@@ -45,10 +45,18 @@ test('MCP update receipt distinguishes new review from replay without confirmati
 
 test('MCP client receipt preserves task and claim association for its own result', () => {
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-task', status: 'accepted', statusChangedAt: 3000,
-    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', taskState: 'done' }), {
+    acceptedFactId: 'task-1', taskId: 'task-1', claimId: 'claim-1', taskState: 'done' },
+    { id: 'task-1', status: 'confirmed', taskState: 'done', revision: 8 }), {
     proposalId: 'proposal-task', status: 'accepted', statusChangedAt: 3000, final: true,
-    acceptedFactId: 'fact-task', taskId: 'task-1', claimId: 'claim-1', taskState: 'done', snapshotContainsResult: true,
+    acceptedFactId: 'task-1', taskId: 'task-1', claimId: 'claim-1', taskState: 'done',
+    linkedTaskState: 'done', linkedTaskRevision: 8, linkedTaskStatus: 'confirmed', snapshotContainsResult: true,
   });
+  const mismatched = projectUpdateStatusReceipt({ id: 'proposal-mismatch', status: 'accepted', statusChangedAt: 3000,
+    acceptedFactId: 'other-fact', taskId: 'task-1', claimId: 'claim-1', taskState: 'done' },
+    { id: 'task-1', status: 'confirmed', taskState: 'done', revision: 9 });
+  assert.equal('linkedTaskState' in mismatched, false);
+  assert.equal('linkedTaskRevision' in mismatched, false);
+  assert.equal('linkedTaskStatus' in mismatched, false);
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-plain', status: 'rejected', statusChangedAt: 4000 }), {
     proposalId: 'proposal-plain', status: 'rejected', statusChangedAt: 4000, final: true, snapshotContainsResult: true,
   });
