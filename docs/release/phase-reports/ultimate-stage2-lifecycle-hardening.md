@@ -560,7 +560,7 @@ The focused comparison spec now asserts that comparing a previously exported reg
 
 ### Navigate from decision-register details to memory
 
-Added, changed and removed decision rows now offer `Open related decision memory` when the referenced fact remains in the current projection. The action reuses the existing local focus/scroll path and does not accept, reject or edit the decision. The focused Chromium flow now clicks the added-row action and asserts focus on the exact exported fact ID.
+Decision-register added/changed rows offer `Open related decision memory` only when the referenced fact remains in the current projection. The action reuses the existing local focus/scroll path and does not accept, reject or edit the decision.
 
-- `npm run check` and `npm run build:web` pass; focused decision-register Chromium E2E passes **1/1**, including visible added detail and exact-fact focus. Changed/removed navigation still needs dedicated row-specific browser cases. Real external-client consumption remains open.
+- `npm run check` and `npm run build:web` pass; focused decision-register Chromium E2E passes **1/1**. It verifies visible added detail/focus and then a rejected decision changing to one changed row whose action focuses the same exact fact ID. Removed-row navigation is not separately covered; real external-client consumption remains open.
 - Current source `bdcba54` includes the action in all five UI languages; the latest Setup/Portable artifacts and their exact smoke evidence are recorded in [the Windows candidate report](windows-portable-candidate.md). This local UI does not authenticate external clients.

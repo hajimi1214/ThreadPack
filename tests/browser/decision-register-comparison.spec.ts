@@ -59,5 +59,16 @@ test('decision register comparison detects an unchanged and then changed local s
   const addedDetail = dialog.locator('.memory-decision-register-details li').filter({ hasText: 'Added decision: Rollback owner' });
   await expect(addedDetail).toContainText('Added decision: Rollback owner');
   await addedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
-  await expect(dialog.locator(`[data-memory-fact-id="${addedDecisionId}"]`)).toBeFocused();
+  const addedFact = dialog.locator(`[data-memory-fact-id="${addedDecisionId}"]`);
+  await expect(addedFact).toBeFocused();
+  await addedFact.getByRole('button', { name: 'Reject', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Confirm rejection', exact: true }).click();
+  await expect(addedFact).toContainText('Rejected');
+  await compareInput.setInputFiles({ name: 'decision-register-before-rejection.json', mimeType: 'application/json',
+    buffer: await readFile(currentPath) });
+  await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*0 added, 1 changed, 0 removed/i);
+  const changedDetail = dialog.locator('.memory-decision-register-details li').filter({ hasText: 'Changed decision: Rollback owner' });
+  await expect(changedDetail).toContainText('Changed decision: Rollback owner');
+  await changedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
+  await expect(addedFact).toBeFocused();
 });
