@@ -2010,6 +2010,18 @@ test('MCP task context returns review history only for the configured client', a
     proposalId: 'result-history-proposal', status: 'rejected', statusChangedAt: 4000, final: true,
     taskId, claimId, taskState: 'in-progress', reviewNote: 'Include the saved verification output.', snapshotContainsResult: true,
   }]);
+  const taskListRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+    name: 'threadpack_project_tasks', arguments: {},
+  } }) + '\n';
+  const taskList = await runMcpProcess(backupPath, inboxPath, taskListRequest, [
+    '--client-id', clientId, '--project-id', projectId, '--allow-candidate-updates',
+  ]);
+  assert.equal(taskList.status, 0, taskList.stderr);
+  const taskListResult = JSON.parse(taskList.stdout.trim()) as { result?: { structuredContent?: { tasks?: { id: string; latestTaskResult?: Record<string, unknown> | null }[] } } };
+  assert.deepEqual(taskListResult.result?.structuredContent?.tasks?.find(item => item.id === taskId)?.latestTaskResult, {
+    proposalId: 'result-history-proposal', status: 'rejected', statusChangedAt: 4000, final: true,
+    taskId, claimId, taskState: 'in-progress', reviewNote: 'Include the saved verification output.', snapshotContainsResult: true,
+  });
   const other = await run('workbuddy-local');
   assert.equal(other.status, 0, other.stderr);
   const otherResult = JSON.parse(other.stdout.trim()) as { result?: { structuredContent?: { taskResultHistory?: unknown[] } } };
