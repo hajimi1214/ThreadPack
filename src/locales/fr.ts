@@ -296,6 +296,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyConfigLocation: 'Sous Windows, WorkBuddy Code recommande %USERPROFILE%\\.codebuddy\\.mcp.json pour la configuration utilisateur ou <project_root>\\.mcp.json pour le projet. Il lit le premier fichier existant selon la priorité ; vérifiez les anciens chemins avant de choisir où placer cet extrait.',
   mcpSetupWorkBuddyMcpDocsLink: 'Guide de configuration MCP WorkBuddy',
   mcpSetupWorkBuddyMergeNotice: 'Si ce fichier contient déjà des serveurs MCP, fusionnez l’entrée threadpack dans mcpServers sans remplacer le fichier entier.',
+  mcpSetupWorkBuddyCopyMergeEntry: 'Copier l’entrée threadpack à fusionner',
   mcpSetupCommand: 'Commande CLI ThreadPack', mcpSetupDesktopCommand: 'Exécutable de bureau installé', mcpSetupBackup: 'Chemin complet de la sauvegarde partagée',
   mcpSetupBackupPlaceholder: 'Par exemple C:\\Users\\vous\\threadpack-project.jsonl', mcpSetupInbox: 'Chemin facultatif de la boîte de réception',
   mcpSetupInboxPlaceholder: 'Laisser vide pour utiliser le chemin par défaut près de la sauvegarde', mcpSetupPathNote: 'Le navigateur ne révèle pas les chemins locaux. Cette configuration est limitée à l’identifiant de projet',

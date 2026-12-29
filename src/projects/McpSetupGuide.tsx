@@ -259,6 +259,16 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     ? codexConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment)
     : jsonConfiguration(command.trim() || 'threadpack', launchArgs, launchEnvironment),
   [command, launchArgs, launchEnvironment, target]);
+  const workbuddyMergeEntry = useMemo(() => {
+    if (target !== 'workbuddy') return '';
+    try {
+      const parsed = JSON.parse(configuration) as { mcpServers?: Record<string, unknown> };
+      const entry = parsed.mcpServers?.threadpack;
+      return entry === undefined ? '' : JSON.stringify({ threadpack: entry }, null, 2);
+    } catch {
+      return '';
+    }
+  }, [configuration, target]);
   const authReady = !authenticated || (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(resolvedClientId)
       && !!clientRegistryPath.trim() && /^THREADPACK_[A-Z0-9_]{1,54}$/.test(clientTokenEnvironment.trim())
       && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
@@ -501,8 +511,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     }
   }
 
-  async function copyConfiguration() {
-    if (!exportReady || copyPending.current) return;
+  async function copyConfiguration(text = configuration) {
+    if (!exportReady || !text || copyPending.current) return;
     if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
     resetCopyTimer.current = null;
     const operation = ++copyGeneration.current;
@@ -512,7 +522,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
     setCopyState('pending');
     try {
       if (!navigator.clipboard) throw new Error();
-      await navigator.clipboard.writeText(configuration);
+      await navigator.clipboard.writeText(text);
       if (!isCurrent()) return;
       setCopyState('success');
       resetCopyTimer.current = setTimeout(() => {
@@ -612,6 +622,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
       {launchMode === 'desktop' && desktopLaunchState === 'unavailable' && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : exportReady ? configuration : target === 'workbuddy' && ready ? t.mcpSetupWorkBuddyConfirmRequired : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!exportReady || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
+      {target === 'workbuddy' && <button className="button secondary small" data-action="copy-workbuddy-merge-entry" data-state={copyState}
+        aria-busy={copyState === 'pending'} disabled={!exportReady || !workbuddyMergeEntry || copyState === 'pending'}
+        onClick={() => void copyConfiguration(workbuddyMergeEntry)}><Copy size={13} />{copyState === 'pending' ? t.copying
+          : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupWorkBuddyCopyMergeEntry}</button>}
       <button className="button secondary small" data-action="download-mcp-config" disabled={!exportReady} onClick={downloadConfiguration}><Download size={13} />{t.mcpSetupDownload}</button>
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}

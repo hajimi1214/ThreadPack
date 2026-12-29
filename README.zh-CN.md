@@ -102,6 +102,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 WorkBuddy Code on Windows 推荐用户级 MCP 配置 %USERPROFILE%\.codebuddy\.mcp.json，项目级配置为 <project_root>\.mcp.json；它按优先级读取首个存在的文件，因此先检查已有配置，避免把片段写入未生效的旧路径。如果已有其他 MCP 服务，请只合并 threadpack 条目，不要覆盖整个配置文件。完整优先级见 [WorkBuddy 官方 MCP 配置指南](https://www.workbuddy.ai/docs/enterprise/222639541654876160)。
 
+配置向导提供“复制 threadpack 合并项”按钮，只复制单个服务项供并入已有的 mcpServers；完整 JSON 下载适用于新建空配置文件，不应替换已有服务列表。
+
 连接 WorkBuddy 前，请先在 WorkBuddy 自身设置中把内置文件/工作区访问限制到目标项目，并关闭宽泛或整盘访问。WorkBuddy Code IDE 5.0 及以上版本可在“设置 → 安全中心”保持沙箱开启、使用默认权限，并按项目配置文件读取、修改和删除规则；参阅[WorkBuddy 安全中心官方指南](https://www.workbuddy.ai/docs/ide/User-guide/Security-Center)。ThreadPack 的配置向导会要求你确认此设置后才显示、复制或下载 WorkBuddy 配置；这只是用户自我确认，不会创建或验证 WorkBuddy 沙箱，也不会验证 WorkBuddy 账号身份。无法确认访问范围时，不要导出该配置，并保持 ThreadPack MCP 只读。
 
 在“项目”面板选择“连接实时本地状态”，并指定一个位于你控制位置的新空 `.jsonl` 文件。项目详情、会话或记忆事实变更后，ThreadPack 会自动将该项目的版本化状态写入该文件。该文件包含未脱敏历史。文件句柄保存在当前浏览器配置文件中。浏览器撤销文件权限时，可在项目面板重新授权。同步状态会显示共享文件是否与项目最新状态一致。无法使用实时共享时，普通 IndexedDB 项目仍可继续使用。

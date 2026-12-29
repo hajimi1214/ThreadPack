@@ -188,6 +188,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupWorkBuddyConfigLocation: 'Windows では、WorkBuddy Code のユーザー設定は %USERPROFILE%\\.codebuddy\\.mcp.json、プロジェクト設定は <project_root>\\.mcp.json が推奨です。優先順位で最初に存在するファイルを読むため、配置前に旧設定ファイルを確認してください。',
   mcpSetupWorkBuddyMcpDocsLink: 'WorkBuddy MCP 設定ガイド',
   mcpSetupWorkBuddyMergeNotice: '既存の MCP サーバーがある場合は、ファイル全体を置き換えず、mcpServers に threadpack の項目を追加してください。',
+  mcpSetupWorkBuddyCopyMergeEntry: 'threadpack のマージ用項目をコピー',
   mcpSetupCommand: 'ThreadPack CLI コマンド', mcpSetupDesktopCommand: 'インストール済みデスクトップ実行ファイル', mcpSetupBackup: '共有バックアップのフルパス',
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',

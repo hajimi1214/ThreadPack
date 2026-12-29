@@ -910,6 +910,13 @@ test('archiving a project preserves its identity and history and allows restorat
 });
 
 test('MCP setup guide generates and downloads a project-scoped client config safely', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const pageWindow = window as Window & { __threadpackClipboardText?: string };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => { pageWindow.__threadpackClipboardText = text; } },
+    });
+  });
   await page.goto('/');
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('MCP guide project');
@@ -927,6 +934,7 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   const workbuddyMcpDocsLink = workbuddyConfigLocation.locator('a');
   const workbuddyMergeNotice = setupGuide.locator('.mcp-setup-workbuddy-merge-notice');
   const workbuddySafetyConfirmationPrompt = setupGuide.locator('.mcp-setup-workbuddy-confirmation');
+  const workbuddyMergeEntryCopy = setupGuide.locator('[data-action="copy-workbuddy-merge-entry"]');
   await expect(workbuddySafetyWarning).toHaveCount(0);
   await setupGuide.locator('select').nth(1).selectOption('workbuddy');
   await expect(workbuddySafetyWarning).toContainText('do not restrict WorkBuddy');
@@ -1043,7 +1051,11 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   await workbuddySafetyConfirmation.check();
   await expect(workbuddyExport).toBeEnabled();
   await expect(workbuddyCopy).toBeEnabled();
+  await expect(workbuddyMergeEntryCopy).toBeEnabled();
   const jsonValue = await snippet.inputValue();
+  await workbuddyMergeEntryCopy.click();
+  const copiedMergeEntry = await page.evaluate(() => (window as Window & { __threadpackClipboardText?: string }).__threadpackClipboardText ?? '');
+  expect(JSON.parse(copiedMergeEntry)).toEqual({ threadpack: JSON.parse(jsonValue).mcpServers.threadpack });
   expect(JSON.parse(jsonValue).mcpServers.threadpack.command).toBe('C:\\Tools\\ThreadPack\\threadpack.cmd');
   const jsonArguments = JSON.parse(jsonValue).mcpServers.threadpack.args as string[];
   expect(jsonArguments).toContain('--project-id');
@@ -1073,6 +1085,7 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   await expect(workbuddySafetyConfirmation).not.toBeChecked();
   await expect(workbuddyExport).toBeDisabled();
   await expect(workbuddyCopy).toBeDisabled();
+  await expect(workbuddyMergeEntryCopy).toBeDisabled();
 });
 
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
