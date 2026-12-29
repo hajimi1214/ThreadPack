@@ -1070,4 +1070,12 @@ Source commit `07f7c1c4bec332e449b8ea67ad0daa99e17faed5` was built on this Windo
 
 ### Required-revision package refresh attempt — 2026-12-30
 
-Source commit `1d0e6b354e6a3b093e4afa4ddd489b0b49cd7c68` passed the Web and desktop build steps. NSIS archive creation then failed in 7-Zip with exit code 2 and a disk-space error. D: had 101,208,064 bytes free at the follow-up inspection. No fresh artifact was validated for this commit; the prior `07f7c1c` hashes above do not include this source change's mandatory task-revision contract. The partial output under `D:/threadpack-win-1d0e6b3` was left untouched; no earlier staging or candidate package was deleted.
+Source commit `1d0e6b354e6a3b093e4afa4ddd489b0b49cd7c68` passed the Web and desktop build steps. The first NSIS archive attempt failed in 7-Zip with exit code 2 because the disk was full; this attempt did not produce validated artifacts. Its partial output under `D:/threadpack-win-1d0e6b3` was left untouched; no earlier staging or candidate package was deleted. The later successful retry and its exact artifact evidence are recorded below.
+
+### Required-revision package retry — 2026-12-30
+
+The same source commit `1d0e6b354e6a3b093e4afa4ddd489b0b49cd7c68` was rebuilt into a new output directory. Fresh-artifact validation succeeded. No signing certificate was configured; Npm, Electron and builder caches plus temporary paths remained on D:.
+
+- Setup: `D:/threadpack-win-1d0e6b3-retry/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,127,252 bytes**, SHA-256 `586A4B083A95121FF00D4341ECCB022F646615441E583E8C19A7FF8BF6BA8DBC`. Exact artifact passed isolated install/launch, packaged MCP startup, token-free config download, sanitized connection-log checks, silent uninstall and user-data sentinel retention.
+- Single-file Portable: `D:/threadpack-win-1d0e6b3-retry/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,638,580 bytes**, SHA-256 `BD4E69666BABAAB612115D9C4105E38472C0F78B8B3A49910E75E6D4DC1C6227`. Exact artifact smoke passed project persistence across restart, protected adjacent-data ACL and the expected no-packaged-MCP boundary.
+- These unsigned same-host smokes do not execute `threadpack_project_submit_task_result` through an installed external client. Clean-machine install, Authenticode signing, real WorkBuddy/Codex account identity/configuration consumption and cross-client task continuation remain **NOT VERIFIED**.
