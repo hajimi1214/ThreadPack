@@ -537,8 +537,8 @@ The local JSON file remains capped at **256 KiB** and must pass ThreadPack envel
 The comparison now returns a bounded local sample of decision topics in each added, changed and removed category (at most **20 per category**), while retaining full counts. Changed records include the old topic when the topic itself was renamed. The details are keyed by decision ID, remain bound to the current projection `stateKey`, and are rendered as plain local UI text; no decision statement, source quote or path is sent anywhere. The full canonical state-key comparison and its non-authentication boundary are unchanged.
 
 - Local Node helper tests: **8/8 passed**. `npm run check` passed. The full suite was **NOT RUN**.
-- A follow-on Chromium attempt that added a second pending decision did not observe a visible comparison result after file selection. The test extension was removed; this does **not** verify the new detail-list UI. The earlier export/comparison evidence above applies only to its stated flow and must not be extended to this detail presentation.
-- Source implementation: `a79610e3be056f67618a667706a460a60e0deb5e` (pushed to the candidate branch). The documented Windows artifacts below were built from `7144573ee936f95f4700a7a5d26f114938ef22a2` and do **not** contain this later UI detail change.
+- The initial follow-on Chromium attempt did not observe the added-decision detail after file selection; its unresolved status is superseded only for the specific visible added-row flow by the focused follow-up recorded below.
+- Source implementation: `a79610e3be056f67618a667706a460a60e0deb5e` (pushed to the candidate branch). The historical `7144573ee936f95f4700a7a5d26f114938ef22a2` artifacts below do **not** contain this later UI detail change; the current-source `852e01d` package evidence is recorded in [the Windows candidate report](windows-portable-candidate.md).
 - Real WorkBuddy/Codex identity, configuration consumption, tool calls and continuation, clean-machine behavior, hosted ACL validation and owner-authorized release remain open. Stage 2 remains **CONDITIONAL PASS**.
 
 ### Decision-register before/after comparison detail — 2026-12-30
@@ -552,4 +552,8 @@ Changed-decision comparison samples now carry the prior and current statement pl
 Changed-decision details now expose lifecycle as well as status, so a lifecycle-only difference does not appear as an unexplained identical before/after pair. Statement previews now cap at **240 grapheme clusters**, preserving combining sequences and ZWJ emoji.
 
 - Focused decision-register tests pass **9/9**, including lifecycle-only changes and grapheme-safe truncation; `npm run build:web` passes.
-- The decision-detail Chromium flow remains **NOT VERIFIED** due to the existing trust-identity setup blocker. The `395da86` Setup/Portable binaries include this correction and passed package validation, but exact runtime smoke was **NOT RUN**. Their hashes are in the Windows candidate report. Stage 2 remains **CONDITIONAL PASS**.
+- At the time of this `395da86` entry, decision-detail Chromium and exact runtime smoke were not verified; the focused browser follow-up below updates the added-row UI evidence. Stage 2 remains **CONDITIONAL PASS**.
+
+### Decision-register added-row browser follow-up
+
+The focused comparison spec now asserts that comparing a previously exported register after adding a decision visibly renders the `Added decision: Rollback owner` detail. `npm run test:e2e -- tests/browser/decision-register-comparison.spec.ts --workers=1` passes **1/1**. This verifies the added-row detail presentation only; changed-decision before/after statement and status details remain covered by Node helper tests but are not separately asserted in browser. Real WorkBuddy/Codex consumption remains open.

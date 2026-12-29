@@ -54,4 +54,5 @@ test('decision register comparison detects an unchanged and then changed local s
   expect(currentRegister.sourceProjection.stateKey).not.toBe(previousRegister.sourceProjection.stateKey);
   await compareInput.setInputFiles(registerFile);
   await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*1 added, 0 changed, 0 removed/i);
+  await expect(dialog.locator('.memory-decision-register-details')).toContainText('Added decision: Rollback owner');
 });
