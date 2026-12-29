@@ -981,3 +981,12 @@ These unsigned same-host smoke flows do **not** exercise the decision-register d
 - `scripts/smoke-windows-upgrade.cjs` passed with isolated D-drive profile/temp paths: installed and launched 1.7.1, created a project, upgraded to 1.7.2-rc.1, restored the same project ID, verified the upgraded desktop MCP setup surface, silently uninstalled, and retained a byte-checked user-data sentinel.
 
 This is same-host synthetic version-upgrade evidence only; it does not verify a clean machine, signing, real client identity/configuration or external-client task continuation.
+
+### Current-source task-progress UI refresh — 2026-12-30
+
+Exact source commit `2f75937be3595d43e31f0cdd2264dca628dc10ef` contains the task-progress display in pending and history candidate cards. Web/desktop build and the package script fresh-artifact validation passed.
+
+- Setup: `D:/ThreadPack-Windows-Candidate-20261230/package-2f75937/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,124,103 bytes**, SHA-256 `B607E79A6FC0D1677B3847A49A60C0686E0CA10E155215B9552240982D4FB1A0`. Exact isolated install, project restart, packaged MCP/context/task read, bounded token-free config download, silent uninstall and sentinel retention passed.
+- Single-file Portable: `D:/ThreadPack-Windows-Candidate-20261230/package-2f75937/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,623,543 bytes**, SHA-256 `42B87E84A808D598A0FA2D1840F3528C7C840CCA0E09EAC9E998C5199E2BDE89`. The sequential exact-artifact smoke passed adjacent-data persistence across restart, protected ACL and the no-packaged-MCP boundary.
+
+One initial concurrent Setup/Portable smoke invocation returned Portable exit code 1; the same Portable artifact passed when run sequentially after Setup completed. The cause of that first exit was **NOT ISOLATED**. These package smokes do not exercise the task-state review card itself, and the earlier decision-register detail UI remains separately **NOT VERIFIED**. Artifacts are unsigned same-host candidates; real external-client acceptance, clean-machine, hosted ACL and authorized release remain open.
