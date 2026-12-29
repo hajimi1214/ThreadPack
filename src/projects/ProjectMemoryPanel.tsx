@@ -1202,6 +1202,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {decisionRegisterDetails.removed.map(change => <li key={`removed:${change.id}`}>
         {t.memoryDecisionRegisterRemovedDetail.replace('{topic}', change.topic)}
         {projectedFactsById.has(change.id) && <button type="button" className="text-button" onClick={() => focusMemoryFact(change.id)}>{t.memoryDecisionRegisterOpenFact}</button>}
+        {!projectedFactsById.has(change.id) && <small>{t.memoryDecisionRegisterNoCurrentFact}</small>}
       </li>)}
       {decisionRegisterUnlistedCount > 0 && <li>{t.memoryDecisionRegisterMoreDetails.replace('{count}', String(decisionRegisterUnlistedCount))}</li>}
     </ul>}

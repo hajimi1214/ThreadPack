@@ -337,6 +337,7 @@ const es: Record<TranslationKey, string> = {
   memoryDecisionRegisterDownload: 'Exportar registro de decisiones (JSON)',
   memoryDecisionRegisterCompare: 'Comparar exportación anterior (JSON)',
   memoryDecisionRegisterOpenFact: 'Abrir la memoria de decisión relacionada',
+  memoryDecisionRegisterNoCurrentFact: 'Esta decisión ya no está en el proyecto actual.',
   memoryDecisionRegisterSame: 'Esta exportación tiene la misma clave de instantánea de memoria del proyecto. La comparación no autentica el archivo.',
   memoryDecisionRegisterChanged: 'La instantánea actual de memoria del proyecto difiere de esta exportación. Decisiones (tema, declaración, ciclo de vida, estado): {added} añadidas, {changed} modificadas, {removed} eliminadas. La comparación no autentica el archivo.',
   memoryDecisionRegisterAddedDetail: 'Decisión añadida: {topic}',

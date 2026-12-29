@@ -71,4 +71,13 @@ test('decision register comparison detects an unchanged and then changed local s
   await expect(changedDetail).toContainText('Changed decision: Rollback owner');
   await changedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
   await expect(addedFact).toBeFocused();
+  const registerWithMissingDecision = { ...currentRegister, decisions: [...currentRegister.decisions, {
+    ...currentRegister.decisions[0], id: '00000000-0000-4000-8000-000000000001', topic: 'Removed from current project',
+  }] };
+  await compareInput.setInputFiles({ name: 'decision-register-with-removed-row.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(registerWithMissingDecision)) });
+  await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*0 added, 1 changed, 1 removed/i);
+  const removedDetail = dialog.locator('.memory-decision-register-details li').filter({ hasText: 'Removed decision: Removed from current project' });
+  await expect(removedDetail).toContainText('This decision is no longer present in the current project.');
+  await expect(removedDetail.getByRole('button', { name: 'Open related decision memory', exact: true })).toHaveCount(0);
 });
