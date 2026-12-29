@@ -422,6 +422,8 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(portableExecutableSmoke, /--enable-logging=file/);
   assert.match(portableExecutableSmoke, /readPortableSmokeLog\(electronLogPath\)/);
   assert.match(portableExecutableSmoke, /THREADPACK_DESKTOP_SMOKE_TRACE/);
+  assert.match(portableExecutableSmoke, /TEMP: portableTempDirectory/);
+  assert.match(portableExecutableSmoke, /threadpack-single-file-portable-temp-/);
   assert.match(desktopMain, /smoke-app-trace\.jsonl/);
   assert.match(desktopMain, /portable-profile-check-failed/);
   assert.match(desktopMain, /THREADPACK_DESKTOP_SMOKE_TRACE/);

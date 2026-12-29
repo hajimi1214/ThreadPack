@@ -15,6 +15,7 @@ if (!fs.existsSync(sourceExecutable) || !fs.lstatSync(sourceExecutable).isFile()
 }
 
 const portableDirectory = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-single-file-portable-smoke-'));
+const portableTempDirectory = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-single-file-portable-temp-'));
 const portableExecutable = path.join(portableDirectory, 'ThreadPack.exe');
 const portableDataDirectory = path.join(portableDirectory, 'data');
 const sourceHash = createHash('sha256').update(fs.readFileSync(sourceExecutable)).digest('hex');
@@ -77,8 +78,8 @@ function runPortableSmoke(resultName) {
   const appTracePath = path.join(portableDirectory, 'smoke-app-trace.jsonl');
   const smokeEnvironment = {
     ...process.env,
-    TEMP: portableDirectory,
-    TMP: portableDirectory,
+    TEMP: portableTempDirectory,
+    TMP: portableTempDirectory,
     THREADPACK_DESKTOP_SMOKE: '1',
     THREADPACK_DESKTOP_SMOKE_RESULT: resultPath,
     THREADPACK_DESKTOP_SMOKE_TRACE: appTracePath,
@@ -227,13 +228,19 @@ try {
 } finally {
   if (smokePassed) {
     const resolvedDirectory = path.resolve(portableDirectory);
+    const resolvedTempDirectory = path.resolve(portableTempDirectory);
     const directoryInfo = fs.lstatSync(resolvedDirectory, { throwIfNoEntry: false });
     if (path.dirname(resolvedDirectory) !== smokeRoot || !path.basename(resolvedDirectory).startsWith('threadpack-single-file-portable-smoke-')
       || !directoryInfo?.isDirectory() || directoryInfo.isSymbolicLink()) {
       throw new Error('Refusing to clean an unexpected single-file Portable smoke directory.');
     }
+    if (path.dirname(resolvedTempDirectory) !== smokeRoot || !path.basename(resolvedTempDirectory).startsWith('threadpack-single-file-portable-temp-')
+      || !fs.lstatSync(resolvedTempDirectory, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error('Refusing to clean an unexpected single-file Portable temp directory.');
+    }
     try {
       fs.rmSync(resolvedDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
+      fs.rmSync(resolvedTempDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
     } catch (error) {
       process.stderr.write('Portable smoke passed, but isolated diagnostics could not be removed: '
         + (error instanceof Error ? error.message : String(error)) + '\n');
