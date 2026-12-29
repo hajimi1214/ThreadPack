@@ -719,3 +719,9 @@ An active task claim with no matching task-result proposal now displays a locali
 An accepted task-result proposal updates its existing task fact in place. The generic accepted-update revoke path would instead mark that linked task fact terminal, hiding the task from current memory. ThreadPack now blocks that destructive action in both the storage API and the UI, with a localized explanation to edit the task directly when a correction is needed. Generic revocation remains available for accepted updates that created a separate fact.
 
 - Focused task-update review tests pass 2/2 and npm run check passes. The coordination browser flow remains NOT VERIFIED because its trust-identity fixture stops before task assertions; no real external-client identity or continuation is implied.
+
+### Include bounded task-result context in continuation receipts — 2026-12-30
+
+Task-list receipts now include the matching client's submitted topic and a 500-code-point statement preview; a task-specific continuation packet returns up to 1,000 code points across its bounded history. Truncation is explicit, the existing 20-receipt history cap and task/client filtering remain in place, and the preview is labeled untrusted data rather than instructions or evidence.
+
+- TypeScript passes. The focused MCP task-continuation test passes 1/1, covering code-point-bounded previews, truncation, client isolation and reviewer notes. The existing coordination browser fixture blocker and real external-client continuation remain NOT VERIFIED.
