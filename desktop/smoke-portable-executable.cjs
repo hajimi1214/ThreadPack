@@ -3,6 +3,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
+const { appendPortableSmokeOutput, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
 
 if (process.platform !== 'win32') throw new Error('The single-file Windows portable smoke requires Windows.');
 const sourceExecutable = path.resolve(process.argv[2] || '');
@@ -17,6 +18,23 @@ const portableDirectory = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-single
 const portableExecutable = path.join(portableDirectory, 'ThreadPack.exe');
 const portableDataDirectory = path.join(portableDirectory, 'data');
 const sourceHash = createHash('sha256').update(fs.readFileSync(sourceExecutable)).digest('hex');
+let portableDirectoryProtected = false;
+let smokeStage = 'initializing';
+let smokeDiagnosticsWriteCode = null;
+const smokeRuns = [];
+
+function setSmokeStage(stage) {
+  smokeStage = stage;
+  if (portableDirectoryProtected) persistSmokeDiagnostics();
+}
+
+function persistSmokeDiagnostics(outcome = { status: 'failed', code: 'IN_PROGRESS' }) {
+  const result = writePortableSmokeDiagnostics(portableDirectory, {
+    stage: smokeStage, executableSha256: sourceHash, runs: smokeRuns, outcome,
+  });
+  if (!result.written) smokeDiagnosticsWriteCode = result.code;
+  return result;
+}
 
 function protectPortableSmokeDirectory(directoryPath) {
   const command = [
@@ -65,6 +83,9 @@ function runPortableSmoke(resultName) {
   delete smokeEnvironment.PORTABLE_EXECUTABLE_FILE;
   delete smokeEnvironment.PORTABLE_EXECUTABLE_DIR;
   return new Promise((resolve, reject) => {
+    const run = { name: resultName, exitCode: null, signal: null, timedOut: false,
+      spawnErrorCode: null, stdout: '', stderr: '' };
+    smokeRuns.push(run);
     const child = spawn(portableExecutable, [], { windowsHide: true, env: smokeEnvironment,
       stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
@@ -74,24 +95,34 @@ function runPortableSmoke(resultName) {
     const appendOutput = (current, chunk) => (current + chunk.toString('utf8')).slice(-256 * 1024);
     const timer = setTimeout(() => {
       timedOut = true;
+      run.timedOut = true;
       const killer = spawnSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'),
         ['/PID', String(child.pid), '/T', '/F'], { encoding: 'utf8', timeout: 10_000, windowsHide: true });
       if (killer.stdout) stderr += '\n' + killer.stdout;
       if (killer.stderr) stderr += '\n' + killer.stderr;
+      run.stderr = appendPortableSmokeOutput('', stderr);
+      persistSmokeDiagnostics({ status: 'failed', code: 'ETIMEDOUT' });
       if (!settled) {
         settled = true;
         reject(Object.assign(new Error('Single-file portable app smoke timed out after 120000ms; isolated diagnostics remain at ' + portableDirectory),
           { code: 'ETIMEDOUT' }));
       }
     }, 120_000);
-    child.stdout.on('data', chunk => { stdout = appendOutput(stdout, chunk); });
-    child.stderr.on('data', chunk => { stderr = appendOutput(stderr, chunk); });
+    child.stdout.on('data', chunk => { stdout = appendPortableSmokeOutput(stdout, chunk); run.stdout = stdout; });
+    child.stderr.on('data', chunk => { stderr = appendPortableSmokeOutput(stderr, chunk); run.stderr = stderr; });
     child.once('error', error => {
       clearTimeout(timer);
+      run.spawnErrorCode = typeof error.code === 'string' ? error.code : error.name;
+      persistSmokeDiagnostics({ status: 'failed', code: run.spawnErrorCode });
       if (!settled) { settled = true; reject(error); }
     });
     child.once('close', (status, signal) => {
       clearTimeout(timer);
+      run.exitCode = Number.isSafeInteger(status) ? status : null;
+      run.signal = signal;
+      run.stdout = stdout;
+      run.stderr = stderr;
+      persistSmokeDiagnostics({ status: 'failed', code: timedOut ? 'ETIMEDOUT' : 'PROCESS_CLOSED' });
       if (stdout) process.stdout.write(stdout);
       if (stderr) process.stderr.write(stderr);
       if (timedOut || settled) return;
@@ -145,31 +176,44 @@ function assertPortableDataAcl() {
 async function main() {
 let smokePassed = false;
 try {
+  setSmokeStage('protecting-directory');
   protectPortableSmokeDirectory(portableDirectory);
+  portableDirectoryProtected = true;
+  setSmokeStage('copying-executable');
   fs.copyFileSync(sourceExecutable, portableExecutable, fs.constants.COPYFILE_EXCL);
   const copiedHash = createHash('sha256').update(fs.readFileSync(portableExecutable)).digest('hex');
   if (copiedHash !== sourceHash) throw new Error('The isolated portable executable copy failed hash verification.');
 
+  setSmokeStage('first-launch');
   const first = await runPortableSmoke('single-file-portable-first.json');
+  setSmokeStage('first-result-validation');
   if (first.portableProfilePath !== portableDataDirectory
     || first.coreOperation?.projectCreated !== true || first.coreOperation?.projectPersisted !== true
     || first.coreOperation?.mcpLaunchConfiguration !== null) {
     throw new Error('The single-file Portable did not create its project under the adjacent data directory or preserve its no-MCP boundary.');
   }
+  setSmokeStage('second-launch');
   const second = await runPortableSmoke('single-file-portable-second.json');
+  setSmokeStage('second-result-validation');
   if (second.portableProfilePath !== portableDataDirectory
     || second.coreOperation?.projectCreated !== false || second.coreOperation?.projectRestored !== true
     || second.coreOperation?.projectPersisted !== true
     || second.coreOperation?.projectId !== first.coreOperation.projectId) {
     throw new Error('The single-file Portable did not restore the same project from its adjacent data directory.');
   }
+  setSmokeStage('data-acl-validation');
   const dataInfo = fs.lstatSync(portableDataDirectory, { throwIfNoEntry: false });
   if (!dataInfo?.isDirectory() || dataInfo.isSymbolicLink()) throw new Error('The single-file Portable data path is not a regular adjacent directory.');
   assertPortableDataAcl();
   process.stdout.write('Single-file Portable stored and restored its project under the adjacent data directory, verified its protected ACL, and exposed no desktop MCP.\n');
   smokePassed = true;
 } catch (error) {
-  process.stderr.write('Single-file Portable smoke failed; isolated diagnostics retained at ' + portableDirectory + '\n');
+  const code = typeof error?.code === 'string' ? error.code : error?.name || 'Error';
+  const diagnostics = portableDirectoryProtected
+    ? persistSmokeDiagnostics({ status: 'failed', code }) : { written: false, code: 'directory-not-secured' };
+  process.stderr.write('Single-file Portable smoke failed; ' + (diagnostics.written
+    ? 'protected diagnostics saved at ' + diagnostics.path
+    : 'protected diagnostics unavailable (' + (smokeDiagnosticsWriteCode || diagnostics.code) + ')') + '\n');
   throw error;
 } finally {
   if (smokePassed) {
