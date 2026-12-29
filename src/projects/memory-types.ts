@@ -87,6 +87,7 @@ export interface ProjectTaskClaim {
   releasedAt?: number;
   taskTopic?: string;
   taskStatement?: string;
+  taskState?: TaskState;
 }
 
 export interface ProjectUpdateStatusChange {
@@ -107,6 +108,7 @@ export interface ProjectUpdateAuditEntry {
     topic: string;
     statement: string;
     taskState?: TaskState;
+    taskRevision?: number;
     evidenceReference: string;
     evidenceQuote: string;
     sessionId?: string;
@@ -274,6 +276,7 @@ export interface ProjectUpdateProposal {
   sourceIdentity?: { platform?: string; sourceName?: string; sourceId?: string };
   taskId?: string;
   claimId?: string;
+  taskRevision?: number;
   category: MemoryCategory;
   taskState?: TaskState;
   topic: string;

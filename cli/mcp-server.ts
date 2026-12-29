@@ -941,7 +941,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     || !quote || quote.length > 1000
     || args.taskState !== undefined && (category !== 'task' || !['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(args.taskState as string))
     || requiresTaskClaim && (!taskId || !claimId)
-    || (taskId || claimId) && (!taskId || !claimId || category !== 'task')
+    || (taskId || claimId) && (!taskId || !claimId || category !== 'task' || args.taskState === undefined)
     || args.evidenceReference !== undefined && (typeof args.evidenceReference !== 'string' || args.evidenceReference.length > 1000)) {
     throw error('The proposed update is invalid.');
   }
@@ -962,6 +962,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     revisionFingerprint: binding.revisionFingerprint!, quoteFingerprint: binding.quoteFingerprint!,
     quoteByteRange: binding.quoteByteRange!, sourceIdentity: binding.sourceIdentity!,
     category, ...(taskId ? { taskId, claimId } : {}),
+    ...(taskId ? { taskRevision: context.facts.find(fact => fact.id === taskId && fact.category === 'task')?.revision ?? 1 } : {}),
     ...(typeof args.taskState === 'string' ? { taskState: args.taskState } : {}), topic, statement,
     evidenceReference: typeof args.evidenceReference === 'string' ? args.evidenceReference : '', evidenceQuote: quote, createdAt: Date.now() };
   const envelope: InboxEnvelope = { type: 'threadpack_update', version: 1, fingerprint: fingerprint(proposal), proposal };
@@ -994,7 +995,7 @@ async function appendInboxRecord(path: string, projectId: string, envelope: Inbo
 
 export function updateMatchesRetry(existing: InboxEnvelope, proposal: Record<string, unknown>): boolean {
   if (!isRecord(existing.proposal)) return false;
-  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'taskId', 'claimId', 'topic', 'statement', 'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote']
+  return ['id', 'projectId', 'idempotencyKey', 'client', 'category', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement', 'sessionId', 'sessionVersion', 'messageId', 'evidenceReference', 'evidenceQuote']
     .every(key => existing.proposal![key] === proposal[key]);
 }
 

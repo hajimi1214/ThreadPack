@@ -51,6 +51,15 @@ function projectUpdateTaskStateLabel(taskState: ProjectUpdateProposal['taskState
   }
 }
 
+function projectUpdateTaskStateComparison(proposal: ProjectUpdateProposal, claims: readonly ProjectTaskClaim[],
+  t: Record<TranslationKey, string>): string | undefined {
+  if (!proposal.taskId || !proposal.claimId || proposal.category !== 'task' || !proposal.taskState) return undefined;
+  const claim = claims.find(item => item.claimId === proposal.claimId && item.taskId === proposal.taskId && item.client === proposal.client);
+  const current = projectUpdateTaskStateLabel(claim?.taskState, t);
+  const submitted = projectUpdateTaskStateLabel(proposal.taskState, t);
+  return current && submitted ? t.projectUpdateTaskStateComparison.replace('{current}', current).replace('{submitted}', submitted) : undefined;
+}
+
 interface Props {
   activeSession: ActiveSession | null;
   t: Record<TranslationKey, string>;
@@ -1126,6 +1135,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
                 {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
+                {projectUpdateTaskStateComparison(proposal, taskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, taskClaims, t)}</small>}
                 {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>

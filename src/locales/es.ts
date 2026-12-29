@@ -449,6 +449,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   projectUpdatePreviewTitle: "Vista previa del archivo de candidatos",
   projectUpdatePreviewSummary: "{records} registros · {updates} actualizaciones candidatas · {claims} eventos de tarea · {unsupported} no compatibles",
   projectUpdatePreviewNote: "La vista previa solo muestra recuentos. La importación vuelve a comprobar el proyecto, las huellas y las pruebas; las actualizaciones siguen pendientes de revisión.",
+  projectUpdateTaskStateComparison: "Tarea vinculada actual: {current} · enviado: {submitted}",
   projectUpdateDropHint: "Suelta aquí un archivo JSONL para previsualizarlo; la importación requiere una acción aparte.", projectUpdateDropSingleFile: "Suelta exactamente un archivo candidato cada vez.",
   projectUpdateImportPreview: "Importar archivo previsualizado",
   projectUpdateInboxFileTooLarge: "La bandeja supera el límite de 256 MiB.", projectUpdateInboxInvalidEncoding: "La bandeja no contiene JSONL UTF-8 válido.",

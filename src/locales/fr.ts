@@ -449,6 +449,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   projectUpdatePreviewTitle: "Aperçu du fichier candidat",
   projectUpdatePreviewSummary: "{records} enregistrements · {updates} mises à jour candidates · {claims} événements de tâche · {unsupported} non pris en charge",
   projectUpdatePreviewNote: "L’aperçu affiche uniquement des nombres. L’importation revérifie le projet, les empreintes et les preuves ; les propositions restent à examiner.",
+  projectUpdateTaskStateComparison: "Tâche liée actuelle : {current} · état soumis : {submitted}",
   projectUpdateDropHint: "Déposez un fichier JSONL ici pour l’aperçu ; l’importation nécessite une action distincte.", projectUpdateDropSingleFile: "Déposez un seul fichier candidat à la fois.",
   projectUpdateImportPreview: "Importer le fichier prévisualisé",
   projectUpdateInboxFileTooLarge: "La boîte de réception dépasse la limite de 256 Mio.", projectUpdateInboxInvalidEncoding: "La boîte ne contient pas de JSONL UTF-8 valide.",

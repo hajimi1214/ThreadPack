@@ -24,13 +24,14 @@ let cli: string;
 
 test('MCP update idempotency binds task results to their original claim', () => {
   const proposal = { id: 'proposal-1', projectId: 'project-1', client: 'codex', idempotencyKey: 'result-1',
-    category: 'task', taskState: 'done', taskId: 'task-1', claimId: 'claim-1', topic: 'Recovery',
+    category: 'task', taskState: 'done', taskId: 'task-1', claimId: 'claim-1', taskRevision: 4, topic: 'Recovery',
     statement: 'Restore completed.', sessionId: 'session-1', sessionVersion: 1, messageId: 'message-1',
     evidenceReference: 'message-1', evidenceQuote: 'completed' };
   const existing = { type: 'threadpack_update' as const, version: 1 as const, fingerprint: 'fixture', proposal };
   assert.equal(updateMatchesRetry(existing, proposal), true);
   assert.equal(updateMatchesRetry(existing, { ...proposal, taskId: 'task-2' }), false);
   assert.equal(updateMatchesRetry(existing, { ...proposal, claimId: 'claim-2' }), false);
+  assert.equal(updateMatchesRetry(existing, { ...proposal, taskRevision: 3 }), false);
 });
 
 test('MCP update receipt distinguishes new review from replay without confirmation', () => {

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +11,7 @@ import {
 } from '../../src/projects/backup-format';
 import { createTestMcpRegistryPath } from './helpers/mcp-client-registry';
 import { setupLocalProjectTrust } from './helpers/project-trust';
-import { acceptProjectUpdate } from './helpers/project-update-review';
+import { acceptProjectUpdate, rejectProjectUpdate } from './helpers/project-update-review';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -108,6 +109,27 @@ async function readProjectRowCounts(page: Page, projectId: string) {
         migrations: project?.migrationHistory?.length ?? 0 };
     } finally { db.close(); }
   }, projectId);
+}
+
+async function readUpdateStatus(page: Page, projectId: string, proposalId: string): Promise<string | undefined> {
+  return page.evaluate(async ({ projectId, proposalId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = database.transaction(['updates'], 'readonly');
+      const update = await new Promise<{ status?: string } | undefined>((resolve, reject) => {
+        const get = transaction.objectStore('updates').get(`${projectId}\0${proposalId}`);
+        get.onsuccess = () => resolve(get.result);
+        get.onerror = () => reject(get.error);
+      });
+      return update?.status;
+    } finally {
+      database.close();
+    }
+  }, { projectId, proposalId });
 }
 
 test('MCP task claims and results flow through shared project review', async ({ page }, testInfo) => {
@@ -268,9 +290,50 @@ test('MCP task claims and results flow through shared project review', async ({ 
     taskId, claimId: activeLease.claimId, taskState: 'done', topic: 'Backup recovery',
     statement: 'The backup restore completed successfully.',
   }, false);
+  const originalInbox = await readFile(inboxPath, 'utf8');
+  const submitted = originalInbox.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+    type: string; proposal?: Record<string, unknown>;
+  }).find(record => record.type === 'threadpack_update')?.proposal;
+  expect(submitted?.taskRevision).toEqual(expect.any(Number));
+  const staleIdempotencyKey = 'codex-backup-stale-result';
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const staleProposal = { ...submitted!, idempotencyKey: staleIdempotencyKey,
+    id: 'mcp-' + digest(JSON.stringify([submitted!.projectId, submitted!.client, staleIdempotencyKey])).slice(0, 40),
+    taskRevision: (submitted!.taskRevision as number) - 1, taskState: 'in-progress',
+    statement: 'A result submitted for an older task revision.', createdAt: Date.now() };
+  const rejectedIdempotencyKey = 'codex-backup-rejected-result';
+  const rejectedProposal = { ...submitted!, idempotencyKey: rejectedIdempotencyKey,
+    id: 'mcp-' + digest(JSON.stringify([submitted!.projectId, submitted!.client, rejectedIdempotencyKey])).slice(0, 40),
+    taskState: 'done', statement: 'A result explicitly rejected by the reviewer.', createdAt: Date.now() };
+  expect(staleProposal.taskRevision).toBeGreaterThan(0);
+  expect(staleProposal.taskRevision).not.toBe(submitted!.taskRevision);
+  const staleLine = JSON.stringify({ type: 'threadpack_update', version: 1,
+    fingerprint: digest(JSON.stringify(staleProposal)), proposal: staleProposal });
+  const rejectedLine = JSON.stringify({ type: 'threadpack_update', version: 1,
+    fingerprint: digest(JSON.stringify(rejectedProposal)), proposal: rejectedProposal });
+  await writeFile(inboxPath, `${originalInbox.trimEnd()}\n${staleLine}\n${rejectedLine}\n`, 'utf8');
   await page.evaluate(async text => await (window as unknown as { setInboxFile: (value: string) => Promise<void> }).setInboxFile(text), await readFile(inboxPath, 'utf8'));
   const candidate = library.locator('.project-update-item').filter({ hasText: 'The backup restore completed successfully.' });
   await expect(candidate).toContainText('The backup restore completed successfully.', { timeout: 30_000 });
+  await expect(candidate).toContainText('Current linked task: In progress · submitted update: Done');
+  const staleCandidate = library.locator('.project-update-item').filter({ hasText: 'A result submitted for an older task revision.' });
+  await expect(staleCandidate).toBeVisible({ timeout: 30_000 });
+  const rejectedCandidate = library.locator('.project-update-item').filter({ hasText: 'A result explicitly rejected by the reviewer.' });
+  await expect(rejectedCandidate).toBeVisible({ timeout: 30_000 });
+  await staleCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const staleConfirmation = staleCandidate.locator('.project-update-accept-confirmation');
+  await staleConfirmation.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();
+  const staleProposalId = staleProposal.id;
+  const rejectedProposalId = rejectedProposal.id;
+  const projectId = submitted!.projectId as string;
+  await expect.poll(() => readUpdateStatus(page, projectId, staleProposalId)).toBe('pending');
+  await rejectProjectUpdate(rejectedCandidate);
+  await expect.poll(() => readUpdateStatus(page, projectId, rejectedProposalId)).toBe('rejected');
+  const taskBeforeAcceptanceSnapshot = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
+  const taskBeforeAcceptance = taskBeforeAcceptanceSnapshot.split(/\r?\n/).filter(Boolean)
+    .map(line => JSON.parse(line) as { type: string; data?: Record<string, unknown> })
+    .find(record => record.type === 'memory' && record.data?.id === taskId)?.data;
+  expect(taskBeforeAcceptance?.taskState).toBe('in-progress');
   await candidate.getByRole('button', { name: 'Edit candidate', exact: true }).click();
   const candidateEdit = candidate.locator('.project-update-edit');
   const evidenceReference = candidateEdit.getByRole('textbox', { name: 'File path or result reference', exact: true });
@@ -279,9 +342,34 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(evidenceQuote).toHaveCount(1);
   await candidateEdit.getByRole('button', { name: 'Save edit', exact: true }).click();
   await acceptProjectUpdate(candidate);
-  await expect(library.locator('.memory-conflict-banner')).toBeVisible();
   const originalFact = library.locator('.memory-fact:has(> p:text-is("Verify project backup restoration."))');
-  await expect(originalFact).toContainText('Needs review');
+  await expect(originalFact).toContainText('Signed by this project’s local trusted key');
+  const acceptedSnapshotText = await page.evaluate(async () => await (window as unknown as { readProjectFile: () => Promise<string> }).readProjectFile());
+  const acceptedSnapshot = acceptedSnapshotText.split(/\r?\n/).filter(Boolean)
+    .map(line => JSON.parse(line) as { type: string; data?: Record<string, unknown> });
+  const acceptedTask = acceptedSnapshot.find(record => record.type === 'memory' && record.data?.id === taskId)?.data;
+  expect(acceptedTask?.id).toBe(taskId);
+  expect(acceptedTask?.topic).toBe(taskBeforeAcceptance?.topic);
+  expect(acceptedTask?.statement).toBe(taskBeforeAcceptance?.statement);
+  expect(acceptedTask?.taskState).toBe('done');
+  expect(acceptedTask?.revision).toBe((taskBeforeAcceptance?.revision as number) + 1);
+  expect((acceptedTask?.evidence as Record<string, unknown>[]).length).toBe((taskBeforeAcceptance?.evidence as unknown[]).length + 1);
+  expect((acceptedTask?.evidence as Record<string, unknown>[]).some(item => item.proposalId === submitted?.id)).toBe(true);
+  const acceptedUpdate = acceptedSnapshot.find(record => record.type === 'update' && record.data?.id === submitted?.id)?.data;
+  expect(acceptedUpdate?.status).toBe('accepted');
+  expect(acceptedUpdate?.acceptedFactId).toBe(taskId);
+  expect(acceptedSnapshot.filter(record => record.type === 'memory' && record.data?.category === 'task'
+    && record.data?.topic === taskBeforeAcceptance?.topic)).toHaveLength(1);
+  expect(acceptedSnapshot.find(record => record.type === 'update' && record.data?.id === submitted?.id)?.data?.acceptedFactId).toBe(taskId);
+  expect(acceptedSnapshot.some(record => record.type === 'memory' && record.data?.statement === submitted?.statement)).toBe(false);
+  const acceptedTaskEvent = acceptedSnapshot.find(record => record.type === 'trust_event'
+    && (record.data?.event as { details?: Record<string, unknown> } | undefined)?.details?.taskResultProposalId === submitted?.id)?.data?.event as {
+      subjectId?: string; subjectVersion?: number; details?: Record<string, unknown>;
+    } | undefined;
+  expect(acceptedTaskEvent?.subjectId).toBe(taskId);
+  expect(acceptedTaskEvent?.subjectVersion).toBe(acceptedTask?.revision);
+  expect(acceptedTaskEvent?.details?.taskState).toBe('done');
+  expect(acceptedTaskEvent?.details?.submittedTaskRevision).toBe(taskBeforeAcceptance?.revision);
   await expect(coordination).toContainText('Task is not currently claimable; lease remains until release or expiry');
   await expect(coordination).not.toContainText('Claim expired');
   const released = await callTool('threadpack_project_claim_task', {

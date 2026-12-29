@@ -629,3 +629,10 @@ The project inbox accepts exactly one dropped JSONL file and routes it through t
 
 - Focused Chromium regression passes **1/1** using a synthetic in-page `File`/`DataTransfer`; it verifies preview counts, the separate import button, no automatic candidate creation, and rejection of a multi-file drop. No native file picker was opened.
 - This is ThreadPack-local intake usability only; real WorkBuddy/Codex file drops, identity and task continuation remain **NOT VERIFIED**. The exact `395da86` package build includes the UI, but no installed/Portable runtime smoke was repeated. Stage 6 remains **IN PROGRESS**.
+
+### Accept task-scoped results on the linked task — 2026-12-30
+
+Accepted task-scoped MCP candidates now update the existing linked task record in place instead of creating a parallel task fact. The original task ID, topic and description remain stable; result evidence is appended, `taskState` and revision advance, and one signed `claim.confirmed` event atomically records the task result and candidate `acceptedFactId`. A pending review card shows current linked-task progress beside submitted progress without auto-accepting anything.
+
+- Fail-closed checks cover missing/unauthenticated/conflicted/terminal tasks, task revision or content changes after submission, claim ownership/expiry at submission, duplicate evidence and the 20-entry evidence cap. Stale results return to pending review; explicit rejection leaves the original task unchanged.
+- Focused MCP idempotency regression passes **1/1** and `npm run check` passes. The Chromium coordination flow used the real project configuration but stopped before task assertions because the Windows registry fixture rejected its ancestor chain (`ancestorWriteRules=7`); this is **NOT VERIFIED** as browser acceptance, not a task-logic failure. Real WorkBuddy/Codex identity and continuation remain open.

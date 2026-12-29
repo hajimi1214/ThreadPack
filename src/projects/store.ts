@@ -297,9 +297,10 @@ export function readProjectBackupMemoryPreviewEntry(
   return { ordinal: index + 1, category, origin, sourceStatus, projectedStatus, trustDisposition };
 }
 
-function proposalSnapshot(proposal: Pick<ProjectUpdateProposal, 'category' | 'topic' | 'statement' | 'taskState' | 'sessionId' | 'sessionVersion' | 'messageId' | 'taskId' | 'claimId' | 'evidenceReference' | 'evidenceQuote'>): ProjectUpdateAuditEntry['snapshot'] {
+function proposalSnapshot(proposal: Pick<ProjectUpdateProposal, 'category' | 'topic' | 'statement' | 'taskState' | 'sessionId' | 'sessionVersion' | 'messageId' | 'taskId' | 'claimId' | 'taskRevision' | 'evidenceReference' | 'evidenceQuote'>): ProjectUpdateAuditEntry['snapshot'] {
   return { category: proposal.category, topic: proposal.topic, statement: proposal.statement,
     ...(proposal.taskState ? { taskState: proposal.taskState } : {}),
+    ...(proposal.taskRevision !== undefined ? { taskRevision: proposal.taskRevision } : {}),
     evidenceReference: proposal.evidenceReference, evidenceQuote: proposal.evidenceQuote,
     ...(proposal.sessionId ? { sessionId: proposal.sessionId } : {}),
     ...(proposal.sessionVersion !== undefined ? { sessionVersion: proposal.sessionVersion } : {}),
@@ -2935,8 +2936,10 @@ function validUpdateProposal(value: unknown, acceptedProjectIds: ReadonlySet<str
     || value.quoteByteRange !== undefined && (!isRecord(value.quoteByteRange) || !Number.isSafeInteger(value.quoteByteRange.start)
       || !Number.isSafeInteger(value.quoteByteRange.end) || (value.quoteByteRange.start as number) < 0
       || (value.quoteByteRange.end as number) <= (value.quoteByteRange.start as number))
-    || value.taskId !== undefined && (typeof value.taskId !== 'string' || !value.taskId || value.taskId.length > 200 || typeof value.claimId !== 'string' || !value.claimId || value.category !== 'task')
+    || value.taskId !== undefined && (typeof value.taskId !== 'string' || !value.taskId || value.taskId.length > 200 || typeof value.claimId !== 'string' || !value.claimId || value.category !== 'task' || typeof value.taskState !== 'string')
     || value.claimId !== undefined && (typeof value.claimId !== 'string' || !value.claimId || value.claimId.length > 200 || typeof value.taskId !== 'string')
+    || value.taskRevision !== undefined && (!Number.isSafeInteger(value.taskRevision) || (value.taskRevision as number) < 1
+      || typeof value.taskId !== 'string' || typeof value.claimId !== 'string')
     || !Number.isSafeInteger(value.createdAt)) return null;
   const proposal: ProjectUpdateProposal = {
     key: `${value.projectId}\0${value.id}`, id: value.id, projectId: value.projectId, client: value.client.trim(),
@@ -2955,6 +2958,7 @@ function validUpdateProposal(value: unknown, acceptedProjectIds: ReadonlySet<str
     } } : {}),
     ...(typeof value.taskId === 'string' ? { taskId: value.taskId } : {}),
     ...(typeof value.claimId === 'string' ? { claimId: value.claimId } : {}),
+    ...(typeof value.taskRevision === 'number' ? { taskRevision: value.taskRevision } : {}),
     category: value.category as MemoryCategory, topic: value.topic.trim(), statement: value.statement.trim(),
     ...(typeof value.taskState === 'string' ? { taskState: value.taskState as TaskState } : {}),
     evidenceReference: value.evidenceReference, evidenceQuote: value.evidenceQuote,
@@ -3055,7 +3059,8 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
         claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
         ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
         ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
-        ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement } : {}),
+        ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement,
+          ...(tasks.get(event.taskId)!.taskState ? { taskState: tasks.get(event.taskId)!.taskState } : {}) } : {}),
       };
     });
 }
@@ -3090,6 +3095,7 @@ function sameUpdateSubmission(existing: ProjectUpdateProposal, candidate: Projec
     && JSON.stringify(existing.sourceIdentity) === JSON.stringify(candidate.sourceIdentity)
     && !!submitted && submitted.category === candidate.category && submitted.topic === candidate.topic
     && submitted.statement === candidate.statement && submitted.taskState === candidate.taskState
+    && submitted.taskRevision === candidate.taskRevision
     && submitted.evidenceReference === candidate.evidenceReference && submitted.evidenceQuote === candidate.evidenceQuote
     && submitted.sessionId === candidate.sessionId && submitted.sessionVersion === candidate.sessionVersion
     && submitted.messageId === candidate.messageId && submitted.taskId === candidate.taskId && submitted.claimId === candidate.claimId;
@@ -3398,23 +3404,31 @@ export async function reviewProjectUpdateProposal(
   try {
     let acceptedFactStatus: MemoryStatus | undefined;
     let acceptedFactId: string | undefined;
+    let signedTaskAcceptance = false;
     if (decision === 'accepted') {
-      const acceptedFact = await createProjectMemoryFact(projectId, {
-        category: proposal.category, topic: proposal.topic, statement: proposal.statement, taskState: proposal.taskState,
-        origin: 'user', status: 'confirmed',
-        evidence: [{ kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
-          sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
-          sourceProjectId: proposal.sourceProjectId ?? projectId, proposalId: proposal.id, quote: proposal.evidenceQuote }],
-      }, normalizedDecisionNote);
-      acceptedFactStatus = acceptedFact.status;
-      acceptedFactId = acceptedFact.id;
-      await withTransaction(['updates'], 'readwrite', async transaction => {
-        const updates = transaction.objectStore('updates');
-        const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(proposal.key));
-        if (!current || current.status !== 'reviewing' || current.reviewingSince !== now) throw new Error('This project update changed during review.');
-        current.acceptedFactId = acceptedFact.id;
-        updates.put(current);
-      });
+      if (proposal.taskId !== undefined || proposal.claimId !== undefined) {
+        const acceptedTask = await acceptTaskScopedProjectUpdate(projectId, proposal, normalizedDecisionNote, now);
+        acceptedFactStatus = acceptedTask.status;
+        acceptedFactId = acceptedTask.id;
+        signedTaskAcceptance = true;
+      } else {
+        const acceptedFact = await createProjectMemoryFact(projectId, {
+          category: proposal.category, topic: proposal.topic, statement: proposal.statement, taskState: proposal.taskState,
+          origin: 'user', status: 'confirmed',
+          evidence: [{ kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
+            sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
+            sourceProjectId: proposal.sourceProjectId ?? projectId, proposalId: proposal.id, quote: proposal.evidenceQuote }],
+        }, normalizedDecisionNote);
+        acceptedFactStatus = acceptedFact.status;
+        acceptedFactId = acceptedFact.id;
+        await withTransaction(['updates'], 'readwrite', async transaction => {
+          const updates = transaction.objectStore('updates');
+          const current = await idbRequest<ProjectUpdateProposal | undefined>(updates.get(proposal.key));
+          if (!current || current.status !== 'reviewing' || current.reviewingSince !== now) throw new Error('This project update changed during review.');
+          current.acceptedFactId = acceptedFact.id;
+          updates.put(current);
+        });
+      }
     }
     let signedRejection = false;
     if (decision === 'rejected' && (await getProjectTrustSummary(projectId)).readyForConfirmations) {
@@ -3452,7 +3466,7 @@ export async function reviewProjectUpdateProposal(
       } });
       signedRejection = true;
     }
-    if (!signedRejection) {
+    if (!signedRejection && !signedTaskAcceptance) {
       await withTransaction(['updates', 'projects'], 'readwrite', async transaction => {
         const updates = transaction.objectStore('updates');
         const projects = transaction.objectStore('projects');
@@ -3499,6 +3513,123 @@ export async function reviewProjectUpdateProposal(
     }
     throw error;
   }
+}
+
+async function acceptTaskScopedProjectUpdate(
+  projectId: string, proposal: ProjectUpdateProposal, decisionNote: string | undefined, reviewingSince: number,
+): Promise<ProjectMemoryFact> {
+  if (proposal.category !== 'task' || !proposal.taskId || !proposal.claimId || !proposal.taskState
+    || !Number.isSafeInteger(proposal.taskRevision) || (proposal.taskRevision ?? 0) < 1) {
+    throw new Error('A task-scoped result must include its task, claim, progress state, and submitted task revision.');
+  }
+  const trust = await getProjectTrustSummary(projectId);
+  if (!trust.readyForConfirmations || !trust.state) {
+    throw new Error('The linked task needs authenticated local confirmation before its result can be accepted.');
+  }
+  const snapshot = await withTransaction(['memory', 'claims'], 'readonly', async transaction => {
+    const [task, claims] = await Promise.all([
+      idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${proposal.taskId}`)),
+      idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    return { task, claims };
+  });
+  const task = snapshot.task;
+  if (!task || task.category !== 'task') throw new Error('The linked task is unavailable. Reopen the task and review the result again.');
+  if (task.status !== 'confirmed' || task.conflictsWith.length || task.taskState === 'done' || task.taskState === 'blocked') {
+    throw new Error('The linked task is no longer eligible for result acceptance. Reopen the current task before reviewing this result.');
+  }
+  if (task.evidence.length >= 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
+  if ((task.revision ?? 1) !== proposal.taskRevision) {
+    throw new Error('The linked task changed after this result was submitted. Review the current task and submit a new result.');
+  }
+  if (await factConfirmationTrust(task, trust) !== 'authenticated') {
+    throw new Error('The linked task confirmation is not authenticated on this device. Restore project trust before accepting this result.');
+  }
+  const claim = snapshot.claims.filter(event => event.claimId === proposal.claimId && event.createdAt <= proposal.createdAt)
+    .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
+  if (!claim || claim.taskId !== task.id || claim.client !== proposal.client || claim.action === 'released'
+    || (claim.expiresAt ?? 0) <= proposal.createdAt) {
+    throw new Error('The task result does not match a claim held by the submitting client when it was submitted.');
+  }
+  const evidence = await prepareMemoryEvidence(projectId, {
+    kind: 'conversation', reference: `MCP candidate · ${proposal.client} · ${proposal.id}`,
+    sourceProjectId: proposal.sourceProjectId ?? projectId, sessionId: proposal.sessionId,
+    version: proposal.sessionVersion, messageId: proposal.messageId, proposalId: proposal.id, quote: proposal.evidenceQuote,
+  });
+  if (task.evidence.some(item => item.proposalId === proposal.id)) {
+    throw new Error('This task result is already attached to the linked task. Refresh the project review state.');
+  }
+  const revision = (task.revision ?? 1) + 1;
+  const confirmationVersion = (task.confirmationVersion ?? 0) + 1;
+  const confirmationProjectId = trust.state.sourceProjectId ?? projectId;
+  const candidate: ProjectMemoryFact = { ...task, taskState: proposal.taskState, evidence: [...task.evidence, evidence],
+    revision, status: 'confirmed', confirmationProjectId, confirmationVersion };
+  const material = await factConfirmationMaterial(candidate);
+  const event = await appendProjectTrustEvent(projectId, {
+    eventType: 'claim.confirmed', subjectId: task.id, subjectFingerprint: material.subjectFingerprint,
+    subjectVersion: revision, evidenceFingerprints: material.evidenceFingerprints, changedAt: Date.now(),
+    details: {
+      confirmationVersion, expiresAt: candidate.expiresAt ?? null, toStatus: 'confirmed',
+      lifecycleRevision: revision, lifecycleProjectId: confirmationProjectId,
+      taskResultProposalId: proposal.id, taskId: task.id, claimId: proposal.claimId,
+      submittedTaskRevision: proposal.taskRevision, taskState: proposal.taskState,
+      ...(decisionNote ? { decisionNote } : {}),
+    },
+  }, {
+    factMutation: {
+      factId: task.id, expectedUpdatedAt: task.updatedAt, expectedRevision: task.revision ?? 1,
+      apply(current, signedEvent, changedAt) {
+        if (current.category !== 'task' || current.status !== 'confirmed' || current.conflictsWith.length
+          || current.taskState === 'done' || current.taskState === 'blocked'
+          || (current.revision ?? 1) !== proposal.taskRevision || current.topic !== task.topic
+          || current.statement !== task.statement || current.taskState !== task.taskState
+          || memoryFactExpiresAtCommit(current.expiresAt, Date.now())
+          || current.evidence.some(item => item.proposalId === proposal.id)) {
+          throw new Error('The linked task changed before its signed result could be committed. Reopen the current task and review again.');
+        }
+        if (current.evidence.length >= 20) throw new Error('A memory fact can hold at most 20 evidence entries.');
+        current.taskState = proposal.taskState;
+        current.evidence.push(evidence);
+        const statusChange = current.statusHistory?.at(-1);
+        if (statusChange?.status === 'confirmed') {
+          if (decisionNote) statusChange.decisionNote = decisionNote;
+          else delete statusChange.decisionNote;
+          statusChange.trustEventId = signedEvent.id;
+          statusChange.trustEventHash = signedEvent.eventHash;
+          statusChange.trustKeyId = signedEvent.actorKeyId;
+        }
+        current.revision = revision;
+        current.updatedAt = changedAt;
+        current.confirmationVersion = confirmationVersion;
+        current.confirmationProjectId = confirmationProjectId;
+        current.confirmationEventId = signedEvent.id;
+        current.confirmationTrust = 'authenticated';
+        delete current.confirmationRevocationEventId;
+      },
+    },
+    proposalMutation: {
+      proposalId: proposal.id, expectedStatus: 'reviewing', expectedReviewingSince: reviewingSince,
+      apply(current, signedEvent, changedAt) {
+        current.status = 'accepted';
+        current.acceptedFactId = task.id;
+        current.reviewedAt = changedAt;
+        current.reviewTrustEventId = signedEvent.id;
+        current.reviewTrustEventHash = signedEvent.eventHash;
+        current.reviewTrustKeyId = signedEvent.actorKeyId;
+        delete current.reviewNote;
+        delete current.reviewingSince;
+        current.statusHistory.push({ status: 'accepted', changedAt });
+        appendProposalAudit(current, 'accepted', 'user', changedAt);
+      },
+    },
+  });
+  const accepted = await withTransaction(['memory'], 'readonly', transaction =>
+    idbRequest<ProjectMemoryFact | undefined>(transaction.objectStore('memory').get(`${projectId}\0${task.id}`)));
+  if (!accepted || accepted.confirmationEventId !== event.id || accepted.revision !== revision
+    || accepted.taskState !== proposal.taskState) {
+    throw new Error('The signed task result completed but its linked task record could not be verified.');
+  }
+  return accepted;
 }
 
 export async function editProjectUpdateProposal(projectId: string, proposalId: string, input: Pick<ProjectUpdateProposal, 'category' | 'topic' | 'statement' | 'taskState' | 'evidenceReference' | 'evidenceQuote'>): Promise<void> {
