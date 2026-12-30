@@ -791,6 +791,6 @@ When exporting the task-continuation JSON in a context package, the exporter now
 
 ### Fail closed on malformed task lease timestamps — 2026-12-30
 
-The shared task-claim state reducer now requires a safe-integer expiry before it can report a claim as active. NaN, Infinity, fractional expiry values and absent timestamps resolve to expired, so malformed stored claim data cannot keep a task lease active through numeric comparison behavior.
+Task-claim state, result acceptance, historical ownership checks and backup conflict detection now share the same safe-integer/future-expiry predicate. NaN, Infinity, fractional expiry values and absent timestamps resolve as expired or ineligible instead of passing a weak numeric comparison and remaining active or renewable.
 
 - The focused project-memory suite passes **29/29**, including NaN, positive Infinity and fractional-expiry regressions; npm run check and git diff --check pass. This guards local snapshot state only; it does not authenticate or validate an external client's identity.

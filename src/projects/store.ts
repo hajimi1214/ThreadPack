@@ -3010,6 +3010,10 @@ function latestTaskClaimEvents(events: ProjectTaskClaimEvent[]): Map<string, Pro
   return latest;
 }
 
+function hasUnexpiredTaskClaimLease(expiresAt: unknown, now: number): expiresAt is number {
+  return Number.isSafeInteger(expiresAt) && (expiresAt as number) > now;
+}
+
 export function deriveProjectTaskClaimState(
   event: ProjectTaskClaimEvent,
   latestEventId: string | undefined,
@@ -3018,7 +3022,7 @@ export function deriveProjectTaskClaimState(
 ): ProjectTaskClaimState {
   if (latestEventId !== event.id) return 'superseded';
   if (event.action === 'released') return 'released';
-  if (!Number.isSafeInteger(event.expiresAt) || (event.expiresAt as number) <= now) return 'expired';
+  if (!hasUnexpiredTaskClaimLease(event.expiresAt, now)) return 'expired';
   if (!task || task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length > 0
     || task.taskState === 'done' || task.taskState === 'blocked') return 'task-ineligible';
   return 'active';
@@ -3029,14 +3033,14 @@ function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskI
     .filter(candidate => candidate.claimId === claimId && candidate.createdAt <= timestamp)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
   return !!event && event.taskId === taskId && event.client === client && event.action !== 'released'
-    && (event.expiresAt ?? 0) > timestamp;
+    && hasUnexpiredTaskClaimLease(event.expiresAt, timestamp);
 }
 
 function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: ProjectTaskClaimEvent[], now: number): void {
   const latest = latestTaskClaimEvents(events);
   if (event.action === 'claimed') {
     const activeForTask = [...latest.values()].find(previous => previous.taskId === event.taskId
-      && previous.action !== 'released' && (previous.expiresAt ?? 0) > now);
+      && previous.action !== 'released' && hasUnexpiredTaskClaimLease(previous.expiresAt, now));
     if (activeForTask) throw new Error('This task is already claimed by another client.');
     return;
   }
@@ -3044,7 +3048,7 @@ function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: Proje
   if (!current || current.taskId !== event.taskId || current.client !== event.client || current.action === 'released') {
     throw new Error('This task claim is unavailable to the requesting client.');
   }
-  if (event.action === 'renewed' && (current.expiresAt ?? 0) <= now) {
+  if (event.action === 'renewed' && !hasUnexpiredTaskClaimLease(current.expiresAt, now)) {
     throw new Error('This task claim has expired. Claim the task again before renewing it.');
   }
 }
@@ -3586,7 +3590,7 @@ async function acceptTaskScopedProjectUpdate(
   const claim = snapshot.claims.filter(event => event.claimId === proposal.claimId && event.createdAt <= proposal.createdAt)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
   if (!claim || claim.taskId !== task.id || claim.client !== proposal.client || claim.action === 'released'
-    || (claim.expiresAt ?? 0) <= proposal.createdAt) {
+    || !hasUnexpiredTaskClaimLease(claim.expiresAt, proposal.createdAt)) {
     throw new Error('The task result does not match a claim held by the submitting client when it was submitted.');
   }
   const evidence = await prepareMemoryEvidence(projectId, {
@@ -4955,7 +4959,8 @@ export async function restoreProjectBackup(
         throw new Error('A task result update does not match its recorded task claim.');
       }
     }
-    const activeClaims = [...latestTaskClaimEvents(claims).values()].filter(claim => claim.action !== 'released' && (claim.expiresAt ?? 0) > Date.now());
+    const activeClaims = [...latestTaskClaimEvents(claims).values()]
+      .filter(claim => claim.action !== 'released' && hasUnexpiredTaskClaimLease(claim.expiresAt, Date.now()));
     if (activeClaims.some((claim, index) => activeClaims.slice(index + 1).some(other => other.taskId === claim.taskId))) {
       throw new Error('The project backup contains multiple active claims for one task.');
     }
