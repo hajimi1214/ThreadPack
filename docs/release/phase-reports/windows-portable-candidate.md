@@ -1159,7 +1159,7 @@ The runner now separates the Portable wrapper's extraction `TEMP`/`TMP` director
 
 The package wrapper now sets electron-builder's supported `ELECTRON_BUILDER_CACHE` to `.electron-builder-cache` beside the selected package output directory. It also gives the Builder subprocess a unique `TEMP`/`TMP` directory inside that selected output and removes only that exact directory after the subprocess exits. This keeps builder downloads, cache and temporary files on the output volume for both default output and explicit `--out` packaging, without moving or deleting existing user caches. The focused path/environment contract test passes **1/1** and `npm run check` passes. No Windows artifacts were built in this check; current D: free-space headroom remains insufficient for a full Setup/Portable build, so this is not package validation.
 
-### Current-source Setup and Portable smoke — 2026-12-30
+### Earlier Setup and Portable smoke — source 2695aa7 — 2026-12-30
 
 The exact packages below were built from candidate source commit `2695aa77a96418b935a81abb6f96a35f78335f2a`:
 
@@ -1171,7 +1171,7 @@ The exact packages below were built from candidate source commit `2695aa77a96418
 
 ### Windows package intermediate cleanup — 2026-12-30
 
-The Windows package wrapper now accepts --clean-intermediates after artifact validation. It removes only the output-local win-unpacked and .icon-ico directories, and preserves Setup/Portable executables plus update metadata. The default remains unchanged because the candidate workflow consumes win-unpacked to prepare the directory Portable Bundle. The focused desktop-packaging.test.ts suite passes 28/28 and npm run check passes. The cleanup flag was tested with isolated synthetic output; it was not run against the current manually built package directory because direct filesystem cleanup was rejected by the execution policy.
+The Windows package wrapper now accepts the --clean-intermediates option after artifact validation. It removes only the output-local win-unpacked and .icon-ico directories, and preserves Setup/Portable executables plus update metadata. The default remains unchanged because the candidate workflow consumes win-unpacked to prepare the directory Portable Bundle. The focused desktop-packaging.test.ts suite passes 28/28 and npm run check passes. At this point the flag had only been tested with isolated synthetic output; the current-source package build below later exercised it against actual built artifacts.
 
 ### Current-source Setup and Portable smoke — 2026-12-30
 

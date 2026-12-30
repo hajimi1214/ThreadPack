@@ -1642,6 +1642,142 @@ test('project facts cite saved messages, expose conflicts, and generate a budget
   expect(strFromU8(packageFiles['AGENTS.md']!)).toContain('AI proposals are not confirmed facts');
 });
 
+test('project context ZIP export reads task continuation from one readonly snapshot', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const sourceTitle = 'Export snapshot source';
+  const taskTopic = 'ZIP export snapshot';
+  const taskStatement = 'Keep task continuation aligned with project memory.';
+  await importConversation(page, 'context-export-snapshot.json', taskStatement,
+    { conversationId: 'context-export-snapshot-session', title: sourceTitle });
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await setupLocalProjectTrust(page, dialog);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const selects = form.locator('select');
+  await selects.nth(0).selectOption('task');
+  await selects.nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill(taskTopic);
+  await form.locator('textarea').nth(0).fill(taskStatement);
+  await selects.nth(2).selectOption('conversation');
+  await selects.nth(3).selectOption({ label: sourceTitle });
+  await selects.nth(4).selectOption('1');
+  await selects.nth(5).selectOption({ index: 0 });
+  await form.locator('textarea').nth(1).fill(taskStatement);
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.confirmed').filter({ hasText: taskStatement })).toBeVisible();
+
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  const suffix = randomUUID();
+  const fixture = await page.evaluate(async ({ projectId, sourceTitle, taskTopic, suffix }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const read = db.transaction(['memory', 'sessions'], 'readonly');
+      const [facts, sessions] = await Promise.all([
+        new Promise<{ id: string; topic: string }[]>((resolve, reject) => {
+          const get = read.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId));
+          get.onsuccess = () => resolve(get.result);
+          get.onerror = () => reject(get.error);
+        }),
+        new Promise<{ id: string; title: string; currentVersion: number }[]>((resolve, reject) => {
+          const get = read.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId));
+          get.onsuccess = () => resolve(get.result);
+          get.onerror = () => reject(get.error);
+        }),
+      ]);
+      const task = facts.find(fact => fact.topic === taskTopic);
+      const session = sessions.find(item => item.title === sourceTitle);
+      if (!task || !session) throw new Error('The project task/session fixture is missing.');
+
+      const claimId = 'snapshot-claim-' + suffix;
+      const resultId = 'snapshot-result-' + suffix;
+      const now = Date.now();
+      const write = db.transaction(['claims', 'updates'], 'readwrite');
+      write.objectStore('claims').add({
+        key: projectId + String.fromCharCode(0) + 'snapshot-claim-event-' + suffix,
+        id: 'snapshot-claim-event-' + suffix, projectId, claimId, taskId: task.id,
+        client: 'snapshot-test-client', idempotencyKey: 'snapshot-claim-key-' + suffix,
+        action: 'claimed', createdAt: now, leaseSeconds: 600, expiresAt: now + 600_000,
+      });
+      write.objectStore('updates').add({
+        key: projectId + String.fromCharCode(0) + resultId, id: resultId, projectId,
+        client: 'snapshot-test-client', idempotencyKey: 'snapshot-result-key-' + suffix,
+        sessionId: session.id, sessionVersion: session.currentVersion, messageId: 'snapshot-result-message',
+        taskId: task.id, claimId, taskRevision: 1, category: 'task', taskState: 'done', topic: taskTopic,
+        statement: 'The task result is present in the export snapshot.', evidenceReference: 'local test fixture',
+        evidenceQuote: 'local test fixture', status: 'pending', statusHistory: [{ status: 'pending', changedAt: now }],
+        auditHistory: [], createdAt: now,
+      });
+      await new Promise<void>((resolve, reject) => {
+        write.oncomplete = () => resolve();
+        write.onerror = () => reject(write.error);
+        write.onabort = () => reject(write.error);
+      });
+      return { taskId: task.id, claimId, resultId };
+    } finally {
+      db.close();
+    }
+  }, { projectId: projectId!, sourceTitle, taskTopic, suffix });
+
+  await dialog.getByRole('textbox', { name: 'What does the next task need to know?', exact: true }).fill(taskTopic);
+  await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Generate project context', exact: true }))
+    .toHaveValue(/Keep task continuation aligned with project memory\./);
+  await page.evaluate(() => {
+    type SnapshotTransaction = { storeNames: string[]; mode: IDBTransactionMode; openedAt: number };
+    type TracedWindow = Window & { __projectContextSnapshotTransactions?: SnapshotTransaction[] };
+    const tracedWindow = window as TracedWindow;
+    const calls: SnapshotTransaction[] = [];
+    tracedWindow.__projectContextSnapshotTransactions = calls;
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+      const normalizedStoreNames = typeof storeNames === 'string' ? storeNames : Array.from(storeNames);
+      const transaction = original.call(this, normalizedStoreNames, mode, options);
+      const names = Array.from(transaction.objectStoreNames).sort();
+      if (names.join('|') === 'claims|memory|projects|sessions|updates') {
+        calls.push({ storeNames: names, mode: transaction.mode, openedAt: Date.now() });
+      }
+      return transaction;
+    };
+  });
+
+  const downloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Export AI context pack', exact: true }).click();
+  const download = await downloadPromise;
+  const finishedAt = Date.now();
+  const archive = unzipSync(await readFile((await download.path())!));
+  const memory = JSON.parse(strFromU8(archive['threadpack-memory.json']!)) as {
+    facts: { statement: string; evidence: { sessionTitle?: string }[] }[];
+    taskCoordinationObservedAt: number;
+    taskCoordination: { claimId: string; taskId: string; client: string; state: string; active: boolean }[];
+    taskResults: { id: string; taskId: string; claimId: string; status: string; statement: string }[];
+  };
+  const traces = await page.evaluate(() => (window as Window & {
+    __projectContextSnapshotTransactions?: { storeNames: string[]; mode: IDBTransactionMode; openedAt: number }[];
+  }).__projectContextSnapshotTransactions ?? []);
+
+  expect(traces).toHaveLength(1);
+  expect(traces[0]).toMatchObject({ storeNames: ['claims', 'memory', 'projects', 'sessions', 'updates'], mode: 'readonly' });
+  expect(memory.facts.find(fact => fact.statement === taskStatement)?.evidence).toContainEqual(
+    expect.objectContaining({ sessionTitle: sourceTitle }));
+  expect(memory.taskCoordination).toContainEqual(expect.objectContaining({
+    claimId: fixture.claimId, taskId: fixture.taskId, client: 'snapshot-test-client', state: 'active', active: true,
+  }));
+  expect(memory.taskResults).toContainEqual(expect.objectContaining({
+    id: fixture.resultId, taskId: fixture.taskId, claimId: fixture.claimId, status: 'pending',
+    statement: 'The task result is present in the export snapshot.',
+  }));
+  expect(memory.taskCoordinationObservedAt).toBeGreaterThanOrEqual(traces[0]!.openedAt);
+  expect(memory.taskCoordinationObservedAt).toBeLessThanOrEqual(finishedAt);
+  expect(strFromU8(archive['TASK_CONTINUATION.md']!)).toContain(new Date(memory.taskCoordinationObservedAt).toISOString());
+});
+
 test('project fact metadata and evidence meet readable contrast', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');

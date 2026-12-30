@@ -6,7 +6,7 @@ import type { Lang, TranslationKey } from '../i18n';
 import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from './store';
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
-  listProjectMemory, listProjectRevisions, listProjectSessionStates, listProjectTaskClaims, listProjectUpdateProposals, retrustProjectDevice, rotateProjectTrustKey,
+  listProjectMemory, listProjectRevisions, listProjectSessionStates, readProjectContextExportSnapshot, retrustProjectDevice, rotateProjectTrustKey,
   recordProjectMemorySimilarityDecision, revokeProjectTrustKey, subscribeProjectMemoryChanges, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   ProjectMemoryReplacementConfirmationError,
 } from './store';
@@ -1031,27 +1031,24 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     const context = generated;
     setContextPackageBusy(true);
     try {
-      const freshTaskClaims = await listProjectTaskClaims(exportProjectId);
-      const [freshFacts, freshSessions, freshTaskResults] = await Promise.all([
-        listProjectMemory(exportProjectId), listProjectSessionStates(exportProjectId), listProjectUpdateProposals(exportProjectId),
-      ]);
+      const snapshot = await readProjectContextExportSnapshot(exportProjectId);
       if (activeProjectId.current !== exportProjectId) return;
-      const observedAt = Date.now();
-      const currentProjection = createProjectMemoryProjection(freshFacts, context.projectionAsOf, exportProjectId);
-      const freshSessionsById = new Map(freshSessions.map(session => [session.id, session]));
+      const currentProjection = createProjectMemoryProjection(snapshot.facts, context.projectionAsOf, exportProjectId);
+      const freshSessionsById = new Map(snapshot.sessions.map(session => [session.id, session]));
       if (currentProjection.projectionVersion !== context.projectionVersion
         || currentProjection.stateKey !== context.projectionStateKey
+        || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(snapshot.project)
         || context.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
           && freshSessionsById.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
-        setFacts(freshFacts);
-        setSessionStates(freshSessions);
+        setFacts(snapshot.facts);
+        setSessionStates(snapshot.sessions);
         setGenerated(null); setError(t.memoryContextFailed); return;
       }
-      const pack = buildProjectContextPackage({ project, facts: freshFacts, sessions: freshSessions,
-        taskClaims: freshTaskClaims, taskResults: freshTaskResults, generated: context, projection: currentProjection,
-        createdAt: currentProjection.asOf, taskCoordinationObservedAt: observedAt });
-      setFacts(freshFacts);
-      setSessionStates(freshSessions);
+      const pack = buildProjectContextPackage({ project: snapshot.project, facts: snapshot.facts, sessions: snapshot.sessions,
+        taskClaims: snapshot.taskClaims, taskResults: snapshot.taskResults, generated: context, projection: currentProjection,
+        createdAt: currentProjection.asOf, taskCoordinationObservedAt: snapshot.observedAt });
+      setFacts(snapshot.facts);
+      setSessionStates(snapshot.sessions);
       const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
       const anchor = document.createElement('a');
       anchor.href = url; anchor.download = pack.filename;

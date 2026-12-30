@@ -3025,6 +3025,28 @@ export function deriveProjectTaskClaimState(
   return 'active';
 }
 
+function mapProjectTaskClaims(projectId: string, facts: ProjectMemoryFact[], events: ProjectTaskClaimEvent[], now: number): ProjectTaskClaim[] {
+  const tasks = new Map(facts.filter(fact => fact.category === 'task').map(fact => [fact.id, fact]));
+  const latest = latestTaskClaimEvents(events);
+  return [...events]
+    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
+    .slice(0, 100)
+    .map(event => {
+      const task = tasks.get(event.taskId);
+      const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, task, now);
+      return {
+        projectId, claimId: event.claimId, taskId: event.taskId, client: event.client, action: event.action, state,
+        active: state === 'active', claimedAt: event.createdAt,
+        ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
+        ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
+        ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
+        ...(event.releaseSource ? { releaseSource: event.releaseSource } : {}),
+        ...(task ? { taskTopic: task.topic, taskStatement: task.statement,
+          ...(task.taskState ? { taskState: task.taskState } : {}), taskRevision: task.revision ?? 1 } : {}),
+      };
+    });
+}
+
 function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskId: string, client: string, timestamp: number): boolean {
   const event = [...events]
     .filter(candidate => candidate.claimId === claimId && candidate.createdAt <= timestamp)
@@ -3055,26 +3077,41 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
     idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
     idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
   ]));
-  const tasks = new Map(facts.filter(fact => fact.category === 'task').map(fact => [fact.id, fact]));
-  const now = Date.now();
-  const latest = latestTaskClaimEvents(events);
-  return events
-    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
-    .slice(0, 100)
-    .map(event => {
-      const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, tasks.get(event.taskId), now);
-      return {
-        projectId, claimId: event.claimId, taskId: event.taskId, client: event.client, action: event.action, state,
-        active: state === 'active',
-        claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
-        ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
-        ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
-        ...(event.releaseSource ? { releaseSource: event.releaseSource } : {}),
-        ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement,
-          ...(tasks.get(event.taskId)!.taskState ? { taskState: tasks.get(event.taskId)!.taskState } : {}) } : {}),
-        ...(tasks.get(event.taskId) ? { taskRevision: tasks.get(event.taskId)!.revision ?? 1 } : {}),
-      };
-    });
+  return mapProjectTaskClaims(projectId, facts, events, Date.now());
+}
+
+export interface ProjectContextExportSnapshot {
+  project: Pick<ProjectRecord, 'id' | 'name' | 'summary' | 'importantNotes'>;
+  facts: ProjectMemoryFact[];
+  sessions: { id: string; title: string; currentVersion: number }[];
+  taskClaims: ProjectTaskClaim[];
+  taskResults: ProjectUpdateProposal[];
+  observedAt: number;
+}
+
+export async function readProjectContextExportSnapshot(projectId: string): Promise<ProjectContextExportSnapshot> {
+  await expireProjectMemoryFacts(projectId);
+  return withTransaction(['projects', 'memory', 'sessions', 'claims', 'updates'], 'readonly', async transaction => {
+    const observedAt = Date.now();
+    const [project, facts, sessionRecords, claimEvents, taskResults] = await Promise.all([
+      idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)),
+      idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectSessionRecord[]>(transaction.objectStore('sessions').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectUpdateProposal[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    if (!project || project.id !== projectId || project.restoringSince) throw new Error('This project is unavailable for context export.');
+    const taskClaims = mapProjectTaskClaims(projectId, facts, claimEvents, observedAt);
+    return {
+      project: { id: project.id, name: project.name, summary: project.summary, importantNotes: project.importantNotes },
+      facts,
+      sessions: sessionRecords.sort((first, second) => second.updatedAt - first.updatedAt)
+        .map(({ id, title, currentVersion }) => ({ id, title, currentVersion })),
+      taskClaims,
+      taskResults: taskResults.sort((first, second) => second.createdAt - first.createdAt),
+      observedAt,
+    };
+  });
 }
 
 export async function releaseProjectTaskClaim(projectId: string, claimId: string): Promise<void> {
