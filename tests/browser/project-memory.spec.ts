@@ -6857,6 +6857,39 @@ test('project-bound handoff includes task coordination only after opt-in and exp
   await expect(projectContextStatus).toContainText('pm1-');
   await expect(preview).toContainText(taskResultSentinel);
   await expect(preview).toContainText('task continuation snapshot shortened to fit the handoff context limit');
+  const previousContextKey = await projectContextStatus.innerText();
+  const laterTaskResult = 'HANDOFF_TASK_RESULT_FROM_OTHER_TAB_SENTINEL';
+  const updatingPage = await page.context().newPage();
+  await updatingPage.goto('/');
+  await updatingPage.evaluate(async ({ id, statement }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      transaction.objectStore('updates').put({
+        key: id + '\0update-handoff-other-tab', id: 'update-handoff-other-tab', projectId: id, client: 'workbuddy',
+        idempotencyKey: 'handoff-other-tab-result', taskId: 'handoff-other-tab-task', claimId: 'handoff-other-tab-claim',
+        category: 'task', topic: 'Task result from another tab', statement,
+        evidenceReference: 'synthetic fixture', evidenceQuote: 'synthetic fixture', status: 'pending',
+        statusHistory: [], auditHistory: [], createdAt: Date.now(),
+      });
+      await done;
+      const channel = new BroadcastChannel('threadpack-project-memory-changes-v1');
+      channel.postMessage({ type: 'changed', stores: ['updates'] });
+      channel.close();
+    } finally { db.close(); }
+  }, { id: projectId, statement: laterTaskResult });
+  await updatingPage.close();
+  await expect.poll(() => projectContextStatus.innerText()).not.toBe(previousContextKey);
+  await expect(preview).toContainText(laterTaskResult);
 
   await page.evaluate(() => {
     (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload = '';
@@ -6871,4 +6904,11 @@ test('project-bound handoff includes task coordination only after opt-in and exp
   expect(optedInDraft).not.toHaveProperty('taskResults');
   expect(optedInDraft).not.toHaveProperty('taskCoordination');
   expect(optedInDraftText).not.toContain(taskResultSentinel);
+
+  await projectSelector.selectOption('');
+  await expect(taskCoordination).not.toBeChecked();
+  await expect(taskCoordination).toBeDisabled();
+  await expect(preview).not.toContainText('## Project memory reference');
+  await expect(preview).not.toContainText('# ThreadPack task continuation');
+  await expect(preview).not.toContainText(taskResultSentinel);
 });
