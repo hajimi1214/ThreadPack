@@ -24,8 +24,11 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
+interface ProjectSessionsState { projectId: string; value: { sessions: ProjectSessionSummary[]; total: number } }
 const disconnectedSharedStatus: SharedProjectBackupStatus = { connected: false, state: 'disconnected' };
 const emptyProjectTrustSummary: ProjectTrustSummary = { events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false };
+const emptyProjectSessions: ProjectSessionSummary[] = [];
+const emptyProjectSessionsState = { sessions: emptyProjectSessions, total: 0 };
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
@@ -117,8 +120,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
   const [focusedProjectMemory, setFocusedProjectMemory] = useState<{ projectId: string; factId: string; requestId: number } | null>(null);
-  const [sessions, setSessions] = useState<ProjectSessionSummary[]>([]);
-  const [sessionTotal, setSessionTotal] = useState(0);
+  const [projectSessionsState, setProjectSessionsState] = useState<ProjectSessionsState>({ projectId: '', value: emptyProjectSessionsState });
   const [query, setQuery] = useState('');
   const [newName, setNewName] = useState('');
   const [newSummary, setNewSummary] = useState('');
@@ -179,6 +181,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupRestoreController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const selectedProjectSessionState = projectScopedValue(projectSessionsState, selectedProjectId, emptyProjectSessionsState);
+  const sessions = selectedProjectSessionState.sessions;
+  const sessionTotal = selectedProjectSessionState.total;
+  const setProjectSessions = (projectId: string, result: { sessions: ProjectSessionSummary[]; total: number }) => {
+    setProjectSessionsState({ projectId, value: result });
+  };
   const projectTrustSummary = projectScopedValue(projectTrustSummaryEntry, selectedProjectId, emptyProjectTrustSummary);
   const setProjectTrustSummaryForProject = (projectId: string, value: ProjectTrustSummary) => {
     setProjectTrustSummaryEntry({ projectId, value });
@@ -406,8 +414,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const currentSequence = ++sequence;
       void listProjectSessions(selectedProjectId, query).then(result => {
         if (!active || currentSequence !== sequence) return;
-        setSessions(result.sessions);
-        setSessionTotal(result.total);
+        setProjectSessions(selectedProjectId, result);
         setProjectReload(value => value + 1);
       }).catch(value => {
         if (active && currentSequence === sequence) setError(value instanceof Error ? value.message : t.projectStorageError);
@@ -490,11 +497,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId]);
 
   useEffect(() => {
-    if (!selectedProjectId) { setSessions([]); setSessionTotal(0); return; }
+    if (!selectedProjectId) { setProjectSessions('', emptyProjectSessionsState); return; }
     let active = true;
     const timer = setTimeout(() => {
       void listProjectSessions(selectedProjectId, query).then(result => {
-        if (active) { setSessions(result.sessions); setSessionTotal(result.total); }
+        if (active) setProjectSessions(selectedProjectId, result);
       }).catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
     }, query ? 180 : 0);
     return () => { active = false; clearTimeout(timer); };
