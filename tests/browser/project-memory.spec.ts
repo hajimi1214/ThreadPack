@@ -6667,3 +6667,48 @@ test('missing source revisions remain visible as unverified without breaking pro
   await expect(damagedFact).toContainText('Invalid source binding');
   await expect(damagedFact).toContainText('revision_integrity');
 });
+
+test('project-bound handoff draft exports only a local context binding and restores after explicit confirmation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+    Object.defineProperty(window, '__threadpackHandoffDraftDownload', { value: '', writable: true });
+    URL.createObjectURL = (object: Blob | MediaSource) => {
+      if (object instanceof Blob) void object.text().then(text => {
+        (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload = text;
+      });
+      return originalCreateObjectURL(object);
+    };
+  });
+  await page.goto('/');
+  await importConversation(page, 'handoff-draft-private-source.json', 'HANDOFF_DRAFT_PRIVATE_SESSION_SENTINEL',
+    { conversationId: 'handoff-draft-source', title: 'Handoff draft source' });
+  const projectDialog = await openProjectMemory(page);
+  await saveCurrentSession(projectDialog);
+  await projectDialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Handoff builder', exact: true }).click();
+  const projectSelector = page.getByRole('combobox', { name: 'Include local project memory', exact: true });
+  await expect(projectSelector).toBeVisible();
+  await projectSelector.selectOption({ label: 'Memory project' });
+  await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('## Project memory reference');
+
+  await page.getByRole('button', { name: 'Export draft', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '')).toContain('threadpack-handoff-draft');
+  const draftText = await page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '');
+  const draft = JSON.parse(draftText) as { projectContext?: Record<string, unknown> };
+  expect(draft.projectContext).toEqual({
+    projectId: expect.any(String), contextStateKey: expect.stringMatching(/^pm1-[a-f0-9]{32}$/),
+  });
+  expect(draftText).not.toContain('HANDOFF_DRAFT_PRIVATE_SESSION_SENTINEL');
+
+  await page.getByLabel('Import draft', { exact: true }).setInputFiles({
+    name: 'project-bound-handoff.json', mimeType: 'application/json', buffer: Buffer.from(draftText),
+  });
+  const confirmation = page.getByRole('dialog', { name: 'Replace the current handoff draft?', exact: true });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Replace draft', exact: true }).click();
+  await expect(page.getByText('Handoff draft imported.', { exact: true })).toBeVisible();
+  await expect(projectSelector).toHaveValue(draft.projectContext?.projectId as string);
+});

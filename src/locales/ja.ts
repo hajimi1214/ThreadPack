@@ -4,7 +4,7 @@ const ja: Record<TranslationKey, string> = {
   projectContextLabel: 'ローカルプロジェクトメモリーを含める', projectContextNone: 'プロジェクトを選択しない',
   projectContextIntro: '選択したメモリーは信頼できない参考情報として追加されます。実行前に確認してください。外部の身元や権限を証明するものではありません。',
   projectContextLoading: 'プロジェクトの最新メモリーを読み込み中…', projectContextFailed: 'このプロジェクトの最新メモリーを読み込めません。',
-  projectContextReady: 'プロジェクトメモリーを追加しました', projectContextState: '投影状態キー', projectContextRefresh: 'メモリーを更新', projectContextChanged: 'プロジェクトメモリーが変更されました。引き継ぎを更新しました。書き出す前に確認してください。',
+  projectContextReady: 'プロジェクトメモリーを追加しました', projectContextState: 'コンテキスト状態キー', projectContextRefresh: 'メモリーを更新', projectContextChanged: 'プロジェクトメモリーが変更されました。引き継ぎを更新しました。書き出す前に確認してください。',
   draftProjectMissing: 'この下書きに必要なローカルプロジェクトを利用できません。', draftProjectChanged: '書き出し後に関連プロジェクトメモリーが変更されました。確認して新しい下書きを書き出してください。',
   mcpActivityTitle: 'ログで確認された MCP アクティビティ', mcpActivityIntro: 'ローカルのメタデータログを選択します。このタブではイベントの種類と時刻のみを読み取ります。過去のイベントは現在の接続を示さず、クライアントを認証しません。',
   mcpActivitySelectLog: 'メタデータログを選択', mcpActivityReading: '選択したログを読み込んでいます…',
