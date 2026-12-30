@@ -1158,3 +1158,13 @@ The runner now separates the Portable wrapper's extraction `TEMP`/`TMP` director
 ### Windows package cache drive alignment — 2026-12-30
 
 The package wrapper now sets electron-builder's supported `ELECTRON_BUILDER_CACHE` to `.electron-builder-cache` beside the selected package output directory. It also gives the Builder subprocess a unique `TEMP`/`TMP` directory inside that selected output and removes only that exact directory after the subprocess exits. This keeps builder downloads, cache and temporary files on the output volume for both default output and explicit `--out` packaging, without moving or deleting existing user caches. The focused path/environment contract test passes **1/1** and `npm run check` passes. No Windows artifacts were built in this check; current D: free-space headroom remains insufficient for a full Setup/Portable build, so this is not package validation.
+
+### Current-source Setup and Portable smoke — 2026-12-30
+
+The exact packages below were built from candidate source commit `2695aa77a96418b935a81abb6f96a35f78335f2a`:
+
+- Setup: `C:/Users/30317/AppData/Local/ThreadPack/release-candidate/2695aa7/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`; **126,134,026 bytes**, SHA-256 `69921CB7BD89B4E41FCCE9F6C43C1DA6779A2D1199F9E42A68EF69002957DA62`.
+- Single-file Portable: `C:/Users/30317/AppData/Local/ThreadPack/release-candidate/2695aa7/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`; **113,631,438 bytes**, SHA-256 `B2CCF6DF95590E0F7093A6A48F46704A106AB25DC1EF7F2D175317C32C52F167`.
+- The exact Setup passed an isolated current-user NSIS install/start/uninstall smoke. It created a project, restored the same project after restart, ran the packaged read-only MCP initialize/tools/list/project-context/task-context probe, removed the isolated install files, and preserved the smoke user-data sentinel.
+- The exact Portable passed an isolated single-file smoke: it created and restored the same project under its adjacent data directory, verified the protected data ACL, and exposed the expected no-desktop-MCP boundary.
+- These are same-host local package checks, not clean-machine or real WorkBuddy/Codex identity/configuration/continuation acceptance. Both packages are unsigned; signing and formal release remain open.
