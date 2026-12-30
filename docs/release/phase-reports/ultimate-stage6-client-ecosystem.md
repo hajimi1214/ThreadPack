@@ -761,6 +761,7 @@ The project task-coordination panel now offers an explicit release action for an
 The existing project-memory ZIP now carries up to 100 project-scoped task-claim summaries and bounded task-result summaries in threadpack-memory.json and a separate TASK_CONTINUATION.md. Entries are bounded to identifiers, client labels, task progress, lease expiry, release source, review status and short task text; evidence quotes, tokens and commands are omitted. They are explicitly labeled untrusted coordination metadata. The package keeps the existing projection freshness checks and does not include authorization.
 
 - The focused package regression passes 1/1, including the new continuation file, serialized task claim fields and latest task-result status; npm run check and git diff --check pass. This is a local package contract, not proof that an external client consumed the package or that a lease reflects real account identity.
+- The continuation document stores task claim/result values only inside JSON within a dynamically sized Markdown fence. A focused hostile-text regression with embedded newlines and three backticks passes; generated headings remain outside user-controlled task strings.
 
 ### Hide claims when task context is terminal or ineligible — 2026-12-30
 
