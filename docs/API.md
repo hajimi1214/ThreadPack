@@ -274,7 +274,7 @@ Creates a Markdown document containing explicit notes, pinned messages, and rece
 The remaining recent-context budget is distributed across as many priority-ordered messages as can fit their message structure and excerpt marker. Short messages release unused allocation to longer excerpts. Messages that cannot fit a marked excerpt are reported as omitted. This is deterministic excerpt selection, not semantic summarization or compression.
 
 - `maxCharacters` defaults to 16000; valid budgets range from 1000 to 10,000,000.
-- User notes and pinned messages are retained in full. If they exceed the budget, the output explicitly reports the overflow.
+- User notes, pinned messages, and included project context are retained in full. If they exceed the budget, the localized output explicitly reports the overflow and explains how to reduce it.
 - Recent context is shortened or omitted to fit the remaining budget, with explanatory markers.
 - Note text is not automatically redacted by this function. A caller accepting arbitrary notes must scan those notes separately before exporting. The browser does this and uses a distinct `NOTE_` alias namespace.
 

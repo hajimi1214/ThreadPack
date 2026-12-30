@@ -560,6 +560,16 @@ test('handoff without project context keeps the legacy output', () => {
   assert.equal(buildHandoff(input, options), buildHandoff(input, { ...options, projectContext: undefined }));
 });
 
+test('handoff warns when included project context exceeds the text budget without dropping it', () => {
+  const projectContext = 'Preserve this project context. '.repeat(80).trim();
+  const result = buildHandoffWithSummary(conversation(''), {
+    goal: '', decisions: '', constraints: '', nextSteps: '', projectContext, pinnedIds: [], recentCount: 0, maxCharacters: 1000,
+  });
+  assert.equal(result.summary.budgetExceeded, true);
+  assert.ok(result.text.includes(projectContext));
+  assert.match(result.text, /included project context are preserved in full/);
+});
+
 test('source-order mode keeps the existing recent window when messages are pinned', () => {
   const input: Conversation = { ...conversation(''), messages: [
     { id: 'old', role: 'user', content: 'outside the source window' },
