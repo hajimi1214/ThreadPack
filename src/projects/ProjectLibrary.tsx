@@ -165,11 +165,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [projectTrustSummaryEntry, setProjectTrustSummaryEntry] = useState<{ projectId: string; value: ProjectTrustSummary }>(
     { projectId: '', value: emptyProjectTrustSummary });
-  const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
+  const [confirmProposalAcceptanceState, setConfirmProposalAcceptanceState] = useState<{ projectId: string; value: string } | null>(null);
   const [proposalAcceptanceReason, setProposalAcceptanceReason] = useState('');
-  const [confirmProposalRejectionId, setConfirmProposalRejectionId] = useState('');
+  const [confirmProposalRejectionState, setConfirmProposalRejectionState] = useState<{ projectId: string; value: string } | null>(null);
   const [proposalRejectionReason, setProposalRejectionReason] = useState('');
-  const [editingProposalId, setEditingProposalId] = useState('');
+  const [editingProposalState, setEditingProposalState] = useState<{ projectId: string; value: string } | null>(null);
   const [editingProposalTopic, setEditingProposalTopic] = useState('');
   const [editingProposalStatement, setEditingProposalStatement] = useState('');
   const [editingProposalCategory, setEditingProposalCategory] = useState<ProjectUpdateProposal['category']>('decision');
@@ -182,6 +182,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupRestoreController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const confirmProposalAcceptanceId = projectScopedValue(confirmProposalAcceptanceState, selectedProjectId, '');
+  const setConfirmProposalAcceptanceId = (value: string) => setConfirmProposalAcceptanceState(
+    value ? { projectId: selectedProjectId, value } : null);
+  const confirmProposalRejectionId = projectScopedValue(confirmProposalRejectionState, selectedProjectId, '');
+  const setConfirmProposalRejectionId = (value: string) => setConfirmProposalRejectionState(
+    value ? { projectId: selectedProjectId, value } : null);
+  const editingProposalId = projectScopedValue(editingProposalState, selectedProjectId, '');
+  const setEditingProposalId = (value: string) => setEditingProposalState(value ? { projectId: selectedProjectId, value } : null);
   const selectedProjectDetails = projectDetailsDraft?.projectId === selectedProjectId ? projectDetailsDraft : {
     projectId: selectedProjectId, name: selectedProject?.name ?? '',
     summary: selectedProject?.summary ?? '', importantNotes: selectedProject?.importantNotes ?? '',
@@ -509,7 +517,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   useEffect(() => {
     setConfirmDelete(false);
-    setHistorySessionId('');
+    setConfirmProposalAcceptanceState(null);
+    setConfirmProposalRejectionState(null);
+    setProposalAcceptanceReason('');
+    setProposalRejectionReason('');
+    setEditingProposalState(null);
+    setHistorySelection(null);
   }, [selectedProjectId]);
 
   useEffect(() => {

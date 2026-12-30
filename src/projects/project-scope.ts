@@ -5,11 +5,11 @@ export function projectUpdatesForProject<T extends { projectId: string }>(
 }
 
 export function projectScopedValue<T>(
-  entry: { projectId: string; value: T },
+  entry: { projectId: string; value: T } | null,
   selectedProjectId: string,
   fallback: T,
 ): T {
-  return entry.projectId === selectedProjectId ? entry.value : fallback;
+  return entry?.projectId === selectedProjectId ? entry.value : fallback;
 }
 
 export function projectSessionScopedValue<T>(

@@ -17,6 +17,7 @@ test('project-scoped state hides the previous project value until its own value 
   const state = { projectId: 'project-a', value: { filename: 'project-a.jsonl' } };
   const fallback = { filename: '' };
   assert.deepEqual(projectScopedValue(state, 'project-b', fallback), fallback);
+  assert.deepEqual(projectScopedValue(null, 'project-a', fallback), fallback);
   assert.equal(projectScopedValue(state, 'project-a', fallback).filename, 'project-a.jsonl');
 });
 
