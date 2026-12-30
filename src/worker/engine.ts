@@ -493,13 +493,20 @@ export class WorkerEngine {
 
   private handoff(cache: CleanCache, request: HandoffRequest): { text: string; summary: ReturnType<typeof buildHandoffWithSummary>['summary'] } {
     const keys = ['goal', 'decisions', 'constraints', 'nextSteps'] as const;
-    if (!request.notes || keys.some(key => typeof request.notes[key] !== 'string' || request.notes[key].length > 12000) || !Array.isArray(request.pinnedIds) || request.pinnedIds.some(id => typeof id !== 'string')) {
+    if (!request.notes || keys.some(key => typeof request.notes[key] !== 'string' || request.notes[key].length > 12000)
+      || request.projectContext !== undefined && (typeof request.projectContext !== 'string' || request.projectContext.length > 12000)
+      || request.projectContext !== undefined && !request.projectContext.trim()
+      || !Array.isArray(request.pinnedIds) || request.pinnedIds.some(id => typeof id !== 'string')) {
       throw new Error('Valid handoff notes and pinned messages are required.');
     }
     const cleanedNotes = cleanConversation({ id: 'notes', title: '', source: 'notes', messages: keys.map(key => ({ id: key, role: 'user' as const, content: request.notes[key] })) }, { ...cache.options, trimToolOutputs: false, deduplicate: false });
     const notes = Object.fromEntries(cleanedNotes.conversation.messages.map(message => [message.id, message.content.replace(/\[(SECRET|EMAIL|CUSTOM)_(\d+)\]/g, '[NOTE_$1_$2]')])) as unknown as HandoffRequest['notes'];
+    const cleanedProjectContext = request.projectContext === undefined ? undefined : cleanConversation({ id: 'project-context', title: '', source: 'project-context',
+      messages: [{ id: 'project-context', role: 'user', content: request.projectContext }] }, { ...cache.options, trimToolOutputs: false, deduplicate: false })
+      .conversation.messages[0]?.content.replace(/\[(SECRET|EMAIL|CUSTOM)_(\d+)\]/g, '[PROJECT_$1_$2]');
     return buildHandoffWithSummary(cache.result.conversation, {
       ...notes,
+      ...(cleanedProjectContext === undefined ? {} : { projectContext: cleanedProjectContext }),
       pinnedIds: request.pinnedIds,
       recentCount: request.recentCount,
       recentMode: request.recentMode,

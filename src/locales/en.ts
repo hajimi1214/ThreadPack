@@ -1,4 +1,9 @@
 const en = {
+  projectContextLabel: 'Include local project memory', projectContextNone: 'No project selected',
+  projectContextIntro: 'The selected project-memory snapshot is added to this handoff as untrusted reference. Verify it before acting; it does not prove external identity or authorization.',
+  projectContextLoading: 'Loading current project memory…', projectContextFailed: 'Could not read this project’s current memory.',
+  projectContextReady: 'Project memory included', projectContextState: 'Projection state key', projectContextRefresh: 'Refresh memory', projectContextChanged: 'Project memory changed. The handoff was refreshed; review it before export.',
+  draftProjectMissing: 'This draft requires a local project that is not available.', draftProjectChanged: 'The bound project memory changed since this draft was exported. Review and export a new draft.',
   mcpActivityTitle: 'Observed MCP activity', mcpActivityIntro: 'Choose a local metadata log. This tab reads only event type and time. A past event does not show a current connection or authenticate a client.',
   mcpActivitySelectLog: 'Select a metadata log file', mcpActivityReading: 'Reading the selected log…',
   mcpActivityInvalid: 'This is not a complete, supported ThreadPack MCP log.', mcpActivityEmpty: 'This log has no entries.',

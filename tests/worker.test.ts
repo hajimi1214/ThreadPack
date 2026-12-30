@@ -661,6 +661,60 @@ test('handoff cleans notes with separate aliases and retains pinned full text fr
   for (const marker of ['[NOTE_CUSTOM_1]', '[NOTE_SECRET_1]', '[NOTE_EMAIL_1]']) assert.ok(handoff.text.includes(marker));
 });
 
+test('worker rejects an explicitly empty project context', async () => {
+  const engine = new WorkerEngine();
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation' }] }));
+  const summary = await clean(engine, archive);
+  await assert.rejects(engine.handle({ id: next(), type: 'handoff', archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' }, pinnedIds: [], recentCount: 0,
+    maxCharacters: 20000, projectContext: '' }));
+});
+
+test('worker rejects whitespace-only project context', async () => {
+  const engine = new WorkerEngine();
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation' }] }));
+  const summary = await clean(engine, archive);
+  await assert.rejects(engine.handle({ id: next(), type: 'handoff', archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' }, pinnedIds: [], recentCount: 0,
+    maxCharacters: 20000, projectContext: ' \n\t ' }));
+});
+
+test('worker accepts project context at the 12,000-character limit', async () => {
+  const engine = new WorkerEngine();
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation' }] }));
+  const summary = await clean(engine, archive);
+  const projectContext = 'x'.repeat(12_000);
+  const handoff = await engine.handle({ id: next(), type: 'handoff', archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' }, pinnedIds: [], recentCount: 0,
+    maxCharacters: 20000, projectContext });
+  assert.ok(handoff.text.includes(projectContext));
+});
+
+test('worker rejects project context over the 12,000-character limit', async () => {
+  const engine = new WorkerEngine();
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation' }] }));
+  const summary = await clean(engine, archive);
+  await assert.rejects(engine.handle({ id: next(), type: 'handoff', archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' }, pinnedIds: [], recentCount: 0,
+    maxCharacters: 20000, projectContext: 'x'.repeat(12_001) }));
+});
+
+test('worker sanitizes project context before including it in the handoff', async () => {
+  const engine = new WorkerEngine();
+  const custom = 'private-project-context-value';
+  const archive = await load(engine, JSON.stringify({ messages: [{ role: 'user', content: 'Conversation' }] }));
+  const summary = await clean(engine, archive, { ...DEFAULT_OPTIONS, customSecrets: [custom] });
+  const handoff = await engine.handle({ id: next(), type: 'handoff', archiveId: archive.archiveId,
+    conversationId: summary.conversation.id, revision: summary.revision,
+    notes: { goal: '', decisions: '', constraints: '', nextSteps: '' }, pinnedIds: [], recentCount: 0,
+    maxCharacters: 20000, projectContext: `Historical note: ${custom}` });
+  assert.ok(handoff.text.includes('## Project memory reference') && handoff.text.includes('[PROJECT_CUSTOM_1]') && !handoff.text.includes(custom));
+});
+
 test('worker handoff returns the same timestamp-selection summary used by the preview', async () => {
   const engine = new WorkerEngine();
   const archive = await load(engine, JSON.stringify({ messages: [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_HANDOFF_DRAFT_BYTES, parseHandoffDraft, serializeHandoffDraft, sha256Fingerprint } from '../src/handoff-draft';
+import { assertHandoffProjectContextMatches, handoffProjectContextStateKey, MAX_HANDOFF_DRAFT_BYTES, parseHandoffDraft, serializeHandoffDraft, sha256Fingerprint } from '../src/handoff-draft';
 
 const draft = {
   format: 'threadpack-handoff-draft' as const,
@@ -18,6 +18,40 @@ test('handoff drafts round-trip only versioned settings and validate pinned mess
   assert.deepEqual(parseHandoffDraft(text), draft);
   assert.ok(!text.includes('provider-message-id'));
   assert.ok(!text.includes('message body'));
+});
+
+test('handoff drafts optionally bind to a local project and retain legacy v1 compatibility', () => {
+  assert.equal(parseHandoffDraft(JSON.stringify(draft)).projectContext, undefined);
+  const expectedKey = 'pm1-' + 'c'.repeat(32);
+  const bound = { ...draft, projectContext: { projectId: 'project-17', contextStateKey: expectedKey } };
+  assert.deepEqual(parseHandoffDraft(serializeHandoffDraft(bound)), bound);
+  for (const projectContext of [
+    { projectId: '', contextStateKey: expectedKey },
+    { projectId: 'project-17', contextStateKey: 'not-a-state-key' },
+    { projectId: 'project-17', contextStateKey: expectedKey, extra: true },
+  ]) assert.throws(() => parseHandoffDraft(JSON.stringify({ ...draft, projectContext })));
+});
+
+test('handoff project binding requires the same local project and combined context key', () => {
+  const expected = { projectId: 'project-17', contextStateKey: 'pm1-' + 'c'.repeat(32) };
+  assert.doesNotThrow(() => assertHandoffProjectContextMatches(expected, expected));
+  assert.throws(() => assertHandoffProjectContextMatches(expected, null), { message: 'draft-project-missing' });
+  assert.throws(() => assertHandoffProjectContextMatches(expected, {
+    projectId: 'project-18', contextStateKey: expected.contextStateKey,
+  }), { message: 'draft-project-missing' });
+  assert.throws(() => assertHandoffProjectContextMatches(expected, {
+    projectId: expected.projectId, contextStateKey: 'pm1-' + 'd'.repeat(32),
+  }), { message: 'draft-project-state-mismatch' });
+});
+
+test('handoff context state key covers memory, project metadata and saved sessions', async () => {
+  const state = { projectionStateKey: 'memory-v1', projectStateKey: 'project-v1', sessionStateKey: 'sessions-v1' };
+  const key = await handoffProjectContextStateKey(state);
+  assert.match(key, /^pm1-[a-f0-9]{32}$/);
+  assert.equal(await handoffProjectContextStateKey(state), key);
+  assert.notEqual(await handoffProjectContextStateKey({ ...state, projectStateKey: 'project-v2' }), key);
+  assert.notEqual(await handoffProjectContextStateKey({ ...state, sessionStateKey: 'sessions-v2' }), key);
+  assert.notEqual(await handoffProjectContextStateKey({ ...state, projectionStateKey: 'memory-v2' }), key);
 });
 
 test('handoff drafts reject malformed structure, unsupported keys, duplicate pins and out-of-range numbers', () => {

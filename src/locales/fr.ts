@@ -1,6 +1,11 @@
 import type { TranslationKey } from '../i18n';
 
 const fr: Record<TranslationKey, string> = {
+  projectContextLabel: 'Inclure la mémoire du projet local', projectContextNone: 'Aucun projet sélectionné',
+  projectContextIntro: 'Cet instantané est ajouté comme référence non fiable. Vérifiez-le avant d’agir ; il ne prouve ni identité ni autorisation externe.',
+  projectContextLoading: 'Chargement de la mémoire actuelle du projet…', projectContextFailed: 'Impossible de lire la mémoire actuelle de ce projet.',
+  projectContextReady: 'Mémoire du projet incluse', projectContextState: 'Clé d’état de projection', projectContextRefresh: 'Actualiser la mémoire', projectContextChanged: 'La mémoire du projet a changé. Le transfert a été actualisé ; vérifiez-le avant export.',
+  draftProjectMissing: 'Ce brouillon requiert un projet local indisponible.', draftProjectChanged: 'La mémoire liée a changé depuis l’export de ce brouillon. Vérifiez-le et exportez-en un nouveau.',
   mcpActivityTitle: 'Activité MCP observée', mcpActivityIntro: 'Choisissez un journal local de métadonnées. Cet onglet lit uniquement le type et l’heure de l’événement. Un événement passé ne prouve pas une connexion actuelle ni n’authentifie le client.',
   mcpActivitySelectLog: 'Choisir un journal de métadonnées', mcpActivityReading: 'Lecture du journal sélectionné…',
   mcpActivityInvalid: 'Ce journal ThreadPack MCP est incomplet ou n’est pas pris en charge.', mcpActivityEmpty: 'Ce journal ne contient aucune entrée.',

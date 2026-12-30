@@ -8,6 +8,7 @@ export interface HandoffDraft {
   format: 'threadpack-handoff-draft';
   version: 1;
   source: { format: string; fingerprint: string; messageCount: number };
+  projectContext?: { projectId: string; contextStateKey: string };
   notes: Record<typeof NOTE_KEYS[number], string>;
   pinnedMessages: { number: number; fingerprint: string }[];
   recentCount: number;
@@ -27,16 +28,21 @@ export function parseHandoffDraft(text: string): HandoffDraft {
   if (new TextEncoder().encode(text).byteLength > MAX_HANDOFF_DRAFT_BYTES) throw new Error('invalid-draft');
   let value: unknown;
   try { value = JSON.parse(text); } catch { throw new Error('invalid-draft'); }
-  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
+  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'projectContext', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
     || value.format !== 'threadpack-handoff-draft' || value.version !== 1) throw new Error('invalid-draft');
 
   const source = value.source;
+  const projectContext = value.projectContext;
   const notes = value.notes;
   const pinnedMessages = value.pinnedMessages;
   if (!isRecord(source) || !hasOnlyKeys(source, ['format', 'fingerprint', 'messageCount'])
     || typeof source.format !== 'string' || source.format.length < 1 || source.format.length > 200
     || typeof source.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(source.fingerprint)
     || !Number.isSafeInteger(source.messageCount) || (source.messageCount as number) < 0 || (source.messageCount as number) > 100_000_000
+    || projectContext !== undefined && (!isRecord(projectContext)
+      || !hasOnlyKeys(projectContext, ['projectId', 'contextStateKey'])
+      || typeof projectContext.projectId !== 'string' || projectContext.projectId.length < 1 || projectContext.projectId.length > 200
+      || typeof projectContext.contextStateKey !== 'string' || !/^pm1-[a-f0-9]{32}$/.test(projectContext.contextStateKey))
     || !isRecord(notes) || !hasOnlyKeys(notes, NOTE_KEYS)
     || NOTE_KEYS.some(key => typeof notes[key] !== 'string' || (notes[key] as string).length > 12000)
     || !Array.isArray(pinnedMessages) || pinnedMessages.length > (source.messageCount as number)
@@ -52,6 +58,14 @@ export function parseHandoffDraft(text: string): HandoffDraft {
   return value as unknown as HandoffDraft;
 }
 
+export function assertHandoffProjectContextMatches(
+  expected: NonNullable<HandoffDraft['projectContext']>,
+  current: { projectId: string; contextStateKey: string } | null,
+): void {
+  if (!current || current.projectId !== expected.projectId) throw new Error('draft-project-missing');
+  if (current.contextStateKey !== expected.contextStateKey) throw new Error('draft-project-state-mismatch');
+}
+
 export function serializeHandoffDraft(draft: HandoffDraft): string {
   const text = JSON.stringify(draft, null, 2);
   if (new TextEncoder().encode(text).byteLength > MAX_HANDOFF_DRAFT_BYTES) throw new Error('invalid-draft');
@@ -61,4 +75,13 @@ export function serializeHandoffDraft(draft: HandoffDraft): string {
 export async function sha256Fingerprint(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function handoffProjectContextStateKey(state: {
+  projectionStateKey: string; projectStateKey: string; sessionStateKey: string;
+}): Promise<string> {
+  const fingerprint = await sha256Fingerprint(JSON.stringify([
+    'threadpack-handoff-project-context-v1', state.projectionStateKey, state.projectStateKey, state.sessionStateKey,
+  ]));
+  return 'pm1-' + fingerprint.slice(0, 32);
 }

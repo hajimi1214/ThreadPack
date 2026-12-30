@@ -1,5 +1,10 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  projectContextLabel: '在交接中加入本地项目记忆', projectContextNone: '不选择项目',
+  projectContextIntro: '所选项目记忆快照会作为不可信参考加入交接。行动前请核对；它不证明外部客户端身份或权限。',
+  projectContextLoading: '正在读取项目最新记忆…', projectContextFailed: '无法读取该项目的最新记忆。',
+  projectContextReady: '已加入项目记忆', projectContextState: '投影状态键', projectContextRefresh: '刷新记忆', projectContextChanged: '项目记忆已变化，交接内容已刷新；导出前请复核。',
+  draftProjectMissing: '此草稿需要一个当前不可用的本地项目。', draftProjectChanged: '草稿导出后绑定的项目记忆已变化；请复核并重新导出草稿。',
   mcpActivityTitle: '日志中观察到的 MCP 活动', mcpActivityIntro: '选择本地元数据日志。本页仅读取事件类型和时间。历史事件不代表当前连接，也不验证客户端身份。',
   mcpActivitySelectLog: '选择元数据日志文件', mcpActivityReading: '正在读取所选日志…',
   mcpActivityInvalid: '这不是完整且受支持的 ThreadPack MCP 日志。', mcpActivityEmpty: '此日志没有记录。',
