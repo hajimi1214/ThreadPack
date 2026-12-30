@@ -606,11 +606,24 @@ test('Windows candidate workflow runs the NSIS same-version data-retention smoke
 
 test('Windows candidate workflow runs task coordination with a protected MCP registry root', async () => {
   const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  const registryFixture = await readFile(join(process.cwd(), 'tests', 'browser', 'helpers', 'mcp-client-registry.ts'), 'utf8');
+  const trustFixture = await readFile(join(process.cwd(), 'tests', 'browser', 'helpers', 'project-trust.ts'), 'utf8');
   assert.match(workflow, /Prepare protected Windows MCP test root/);
   assert.match(workflow, /THREADPACK_MCP_TEST_ROOT=\$root/);
+  assert.match(workflow, /threadpack-candidate-mcp-acl-\{0\}-\{1\}/);
+  assert.match(workflow, /SetAccessRuleProtection\(\$true, \$false\)/);
+  assert.match(workflow, /'S-1-5-18'/);
+  assert.match(workflow, /'S-1-5-32-544'/);
+  assert.match(workflow, /AreAccessRulesProtected/);
   assert.match(workflow, /Install Chromium for Windows coordination regression/);
   assert.match(workflow, /project-coordination\.spec\.ts --workers=1/);
+  assert.match(workflow, /THREADPACK_ACL_PROFILE_ROOT=\$root/);
   assert.match(workflow, /Remove protected Windows MCP test root/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(workflow, /rootName\.StartsWith\('threadpack-candidate-mcp-acl-'/);
+  assert.match(registryFixture, /process\.env\.THREADPACK_MCP_TEST_ROOT/);
+  assert.match(registryFixture, /testInfo\.parallelIndex \+ '-' \+ testInfo\.retry/);
+  assert.match(trustFixture, /toBeEnabled\(\)/);
 });
 
 test('NSIS upgrade smoke restores the project and retains user data', async () => {
