@@ -138,6 +138,8 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 写入结果前仍需持有匹配 claim 并提供当前 taskRevision；结果先进入待审收件箱，只有用户明确接受后才更新原任务。任务列表和任务上下文刷新时会返回有界的客户端专属审核历史；最新审核备注及已接受任务的新版本可见，但其他客户端结果不会泄露。
 
+在项目记忆面板中生成上下文后，点击「复制跨 AI 交接内容」，会把记忆文本与同一份最新本地快照中的任务认领/结果一起复制。任务状态和客户端标签均为不可信快照，执行前请核对。要把 AI 返回的候选带回 ThreadPack，在项目「AI 更新收件箱」中点击「粘贴候选 JSONL」，按每行一条记录粘贴，先预览，再点击「导入预览文件」；粘贴上限为 8 MiB。导入后候选仍待用户审核；文件选择和拖放入口也保留。此流程是手动交换，不代表已验证 AI 账号身份，也不会自动同步。
+
 ### 浏览器应用
 
 直接使用[在线应用](https://hajimi1214.github.io/ThreadPack/)，或从[最新发布版本](https://github.com/hajimi1214/ThreadPack/releases/latest)下载离线 HTML 后用浏览器打开。下载版无需联网或启动本地服务器即可处理文件。
@@ -148,7 +150,7 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录，并为该目录设置仅限当前用户、SYSTEM 与 Administrators 的保护 ACL；首次运行前请把 exe 放到可写目录。若已有数据目录的 ACL 不安全，应用会拒绝打开并保留数据，请先安全修复权限。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
 
-当前 `1.7.2-rc.1` 仍是未发布、未签名的候选版本，尚无公开下载链接；正式发布待项目所有者批准。最近保留的 Setup 仍基于源码 `ec45541`：126,127,830 字节（SHA-256 `5A5A3C6019F4EB42EBDAB05EFE5649C957E0E0D8122F59F2715382EEC463B8F3`），同机隔离安装、重启恢复、MCP/配置/脱敏日志和卸载保留 smoke 已通过。更新的单文件 Portable 基于应用源码 `b0d9ee2`：113,614,586 字节（SHA-256 `8046e8f0c0399ba5f284a01a254efc9a44cae37a199f8b74a54e7638ff247385`）。精确包首次启动 smoke 退出码 1；启用 Electron logging 的重试退出码 2；两次都在创建相邻 `data` 目录或 smoke 回执前结束，且没有捕获到子进程输出或匹配的近期 Windows Application Error/WER 事件，根因尚未查明，该 Portable 未验证。增强日志的下一次试跑尚未启动应用：D 盘仅余约 167 MB，隔离复制时报 `ENOSPC`。包与诊断记录仍保留在 D 盘。Setup/Portable 均未签名；清洁机器和真实外部客户端仍未验收。
+当前 Windows 候选包基于源码 91142bca 构建。Setup：D:/ThreadPack-Candidate-91142bc/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe，126,135,756 字节（SHA-256 C499E7D0A4BA481341C836B6830029397BECD573CB9BF5114903061598A418F7）。单文件 Portable：D:/ThreadPack-Candidate-91142bc/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe，113,645,417 字节（SHA-256 7F3E51FE26EDF79A9E041FE513AF8A32CAF1293CFCB2A2DFF8C00D044B7BEBA8）。精确 Setup 已通过 D 盘隔离安装、启动、项目持久化、MCP/配置/日志探测、卸载与用户数据保留 smoke；精确 Portable 已通过项目重启、受保护 ACL 和无桌面 MCP 边界 smoke。两个包均未签名、未公开发布；清洁机器、历史版本升级、真实 WorkBuddy/Codex 消费仍未验收，正式发布待项目所有者批准。
 
 阶段 6 的关联任务流程会把 MCP 任务结果绑定到原任务及提交时版本，并先放入待审。用户明确接受后，ThreadPack 更新原任务、保留其 ID/主题/说明、追加证据并推进版本与状态，不另建平行任务；若提交版本过期、认领不匹配/过期，或原任务已不可接受，结果不会覆盖当前任务，而会留在待审供重新检查。任务协调 Chromium E2E 目前仍为 **NOT VERIFIED**：Windows 注册表祖先 ACL 测试夹具在任务断言前失败。真实 WorkBuddy/Codex 账号身份、配置实际加载、真实工具调用及跨客户端续接、代码签名、干净机器验收和托管 Windows ACL 验证仍未完成。
 
