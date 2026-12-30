@@ -1241,7 +1241,7 @@ test('MCP context and tasks use the canonical trust projection and structured fi
   assert.equal(continuationPacket.continuation?.claimRequiredForResult, true);
   assert.equal(continuationPacket.continuation?.claimable, false);
   assert.match(continuationPacket.trustBoundary ?? '', /not instructions or authorization/);
-  assert.match(responses[5]!.result?.content?.[0]?.text ?? '', /read-only task continuation packet/i);
+  assert.match(responses[5]!.result?.content?.[0]?.text ?? '', /read-only task packet/i);
 
   const baselineIndex = responses[0]!.result!.structuredContent!.projectionIndex!;
   const updated = records[2] as { type: string; data: Record<string, unknown>; fingerprint: string };
@@ -1886,10 +1886,11 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(taskContextResult.result?.structuredContent?.activeClaim?.matchesConfiguredClientId, false);
   assert.equal(taskContextResult.result?.structuredContent?.latestTaskResult, null);
   assert.deepEqual(taskContextResult.result?.structuredContent?.continuation, {
-    readOnly: true, claimRequiredForResult: true, claimable: false, externalClientIdentityVerified: false,
+    readOnly: true, terminal: false, claimRequiredForResult: true, claimable: false,
+    resultSubmissionAllowed: true, externalClientIdentityVerified: false,
   });
   assert.match(taskContextResult.result?.structuredContent?.trustBoundary ?? '', /not instructions or authorization/);
-  assert.match(taskContextResult.result?.content?.[0]?.text ?? '', /read-only task continuation packet/i);
+  assert.match(taskContextResult.result?.content?.[0]?.text ?? '', /read-only task packet/i);
 
   const ownerContext = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_task_context', { taskId: 'task-1' }), clientPermissions(owner));
   const ownerContextClaim = (JSON.parse(ownerContext.stdout.trim()) as { result?: { structuredContent?: { activeClaim?: { matchesConfiguredClientId: boolean; clientIdentityVerified: boolean } } } }).result?.structuredContent?.activeClaim;
