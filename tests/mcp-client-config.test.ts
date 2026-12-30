@@ -21,6 +21,28 @@ test('JSON MCP config assessment matches generated read-only settings without ex
   assert.doesNotMatch(JSON.stringify(result), /threadpack-project|project-1/);
 });
 
+test('JSONC WorkBuddy config assessment supports comments and trailing commas without stripping string content', () => {
+  const content = [
+    '{',
+    '  // WorkBuddy permits comments in its MCP configuration.',
+    '  "mcpServers": {',
+    '    "threadpack": {',
+    '      "command": "threadpack",',
+    '      "args": ["mcp", "--backup", "/tmp/threadpack-project.jsonl", "--project-id", "project-1", "--read-only",],',
+    '      "env": {',
+    '        "THREADPACK_DOC_URL": "https://example.test/mcp//keep-this",',
+    '        "THREADPACK_DOC_NOTE": "literal /* not a comment */ text",',
+    '      },',
+    '    },',
+    '  },',
+    '} ',
+  ].join('\n');
+  const result = assessJsonMcpClientConfig(content, expected);
+  assert.deepEqual(result, { format: 'json', state: 'arguments-match', commandPresent: true, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null });
+  assert.doesNotMatch(JSON.stringify(result), /example\.test|keep-this|not a comment/);
+  assert.equal(assessJsonMcpClientConfig('{"mcpServers":{} /* unterminated', expected).state, 'invalid');
+});
+
 test('JSON MCP config assessment detects project, path and permission drift', () => {
   const cases = [
     configuration(['mcp', '--backup', expected.backupPath, '--project-id', 'another-project', '--read-only']),

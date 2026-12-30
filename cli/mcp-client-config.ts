@@ -58,9 +58,85 @@ function sameValue(actual: string | undefined | null, expected: string | undefin
     : actualPath === expectedPath;
 }
 
+function parseJsonc(content: string): unknown {
+  let withoutComments = '';
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < content.length; index++) {
+    const character = content[index];
+    const next = content[index + 1];
+    if (inString) {
+      withoutComments += character;
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+      withoutComments += character;
+      continue;
+    }
+    if (character === '/' && next === '/') {
+      withoutComments += '  ';
+      index += 2;
+      while (index < content.length && content[index] !== '\r' && content[index] !== '\n') {
+        withoutComments += ' ';
+        index++;
+      }
+      if (index < content.length) withoutComments += content[index];
+      continue;
+    }
+    if (character === '/' && next === '*') {
+      withoutComments += '  ';
+      index += 2;
+      let closed = false;
+      while (index < content.length) {
+        if (content[index] === '*' && content[index + 1] === '/') {
+          withoutComments += '  ';
+          index++;
+          closed = true;
+          break;
+        }
+        withoutComments += content[index] === '\r' || content[index] === '\n' ? content[index] : ' ';
+        index++;
+      }
+      if (!closed) throw new Error('Unterminated JSONC block comment.');
+      continue;
+    }
+    withoutComments += character;
+  }
+
+  let withoutTrailingCommas = '';
+  inString = false;
+  escaped = false;
+  for (let index = 0; index < withoutComments.length; index++) {
+    const character = withoutComments[index];
+    if (inString) {
+      withoutTrailingCommas += character;
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+      withoutTrailingCommas += character;
+      continue;
+    }
+    if (character === ',') {
+      let nextIndex = index + 1;
+      while (nextIndex < withoutComments.length && /\s/.test(withoutComments[nextIndex])) nextIndex++;
+      if (withoutComments[nextIndex] === '}' || withoutComments[nextIndex] === ']') continue;
+    }
+    withoutTrailingCommas += character;
+  }
+  return JSON.parse(withoutTrailingCommas) as unknown;
+}
+
 export function assessJsonMcpClientConfig(content: string, expected: McpClientConfigExpectation): McpClientConfigAssessment {
   let parsed: unknown;
-  try { parsed = JSON.parse(content) as unknown; }
+  try { parsed = parseJsonc(content.replace(/^\uFEFF/, '')); }
   catch { return { format: 'json', state: 'invalid', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null }; }
   if (!isRecord(parsed) || !isRecord(parsed.mcpServers)) {
     return { format: 'json', state: 'unsupported', commandPresent: false, embeddedToken: false, embeddedTokenMatchesCurrentProcess: null };
