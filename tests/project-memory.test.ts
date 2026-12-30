@@ -672,7 +672,10 @@ test('portable AI context package retains evidence and tool entry instructions w
     facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], taskClaims: [{
       projectId: 'project', claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
       claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2,
-    }], generated, createdAt: 1 });
+    }], taskResults: [{ key: 'project\\0result-1', id: 'result-1', projectId: 'project', client: 'codex-local', idempotencyKey: 'result-key',
+      category: 'task', taskId: 'task-1', claimId: 'claim-1', taskRevision: 2, taskState: 'done', topic: 'Continue delivery',
+      statement: 'The next milestone is complete.', evidenceReference: 'session', evidenceQuote: 'Milestone complete.', status: 'accepted',
+      statusHistory: [], auditHistory: [], acceptedFactId: 'task-1', createdAt: 2, reviewedAt: 3, reviewNote: 'Reviewed locally.' }], generated, createdAt: 1 });
   const files = unzipSync(pack.bytes);
   const context = strFromU8(files['PROJECT_CONTEXT.md']!);
   const memory = JSON.parse(strFromU8(files['threadpack-memory.json']!)) as {
@@ -681,6 +684,7 @@ test('portable AI context package retains evidence and tool entry instructions w
     terminalHistory: unknown[];
     budget: { includedFactIds: string[] };
     taskCoordination: { claimId: string; taskId: string; client: string; state: string; active: boolean; taskStatement: string }[];
+    taskResults: { id: string; taskId: string; status: string; taskState: string; statement: string; reviewNote: string; acceptedFactId: string }[];
   };
   assert.equal(pack.filename, 'threadpack-context-ThreadPack-Stage-5.zip');
   assert.ok(files['AGENTS.md']);
@@ -699,7 +703,10 @@ test('portable AI context package retains evidence and tool entry instructions w
   assert.deepEqual(memory.terminalHistory, generated.terminalHistory);
   assert.deepEqual(memory.taskCoordination, [{ claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
     claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2 }]);
+  assert.deepEqual(memory.taskResults, [{ id: 'result-1', taskId: 'task-1', claimId: 'claim-1', client: 'codex-local', status: 'accepted', createdAt: 2,
+    reviewedAt: 3, taskState: 'done', topic: 'Continue delivery', statement: 'The next milestone is complete.', reviewNote: 'Reviewed locally.', acceptedFactId: 'task-1' }]);
   assert.match(strFromU8(files['TASK_CONTINUATION.md']!), /bounded coordination metadata/);
+  assert.match(strFromU8(files['TASK_CONTINUATION.md']!), /result task-1 · accepted · state=done/);
   assert.match(strFromU8(files['AGENTS.md']!), /task claims, client labels, lease expiry/);
   assert.doesNotMatch(JSON.stringify(memory), /synthetic-api-key-do-not-store/);
   const rejected = { ...entry, status: 'rejected' as const, updatedAt: 2 };

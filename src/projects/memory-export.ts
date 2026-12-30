@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import type { GeneratedProjectContext, ProjectMemoryFact, ProjectTaskClaim, ProjectedMemoryFactRecord } from './memory-types';
+import type { GeneratedProjectContext, ProjectMemoryFact, ProjectTaskClaim, ProjectUpdateProposal, ProjectedMemoryFactRecord } from './memory-types';
 import { memoryProjectStateKey } from './memory-context';
 import { createProjectMemoryProjection, filterProjectedMemoryFacts, serializeProjectedTerminalHistory } from './memory-projection';
 
@@ -10,6 +10,7 @@ export interface ProjectContextPackageInput {
   generated: GeneratedProjectContext;
   projection?: ReturnType<typeof createProjectMemoryProjection>;
   taskClaims?: ProjectTaskClaim[];
+  taskResults?: ProjectUpdateProposal[];
   createdAt?: number;
 }
 
@@ -48,6 +49,16 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
     ...(claim.taskState ? { taskState: claim.taskState } : {}),
     ...(typeof claim.taskRevision === 'number' ? { taskRevision: claim.taskRevision } : {}),
   }));
+  const taskResults = (input.taskResults ?? []).filter(result => !projectId || result.projectId === projectId)
+    .filter(result => result.category === 'task' && result.taskId && result.claimId).slice(0, 100).map(result => ({
+      id: result.id.slice(0, 200), taskId: result.taskId!.slice(0, 200), claimId: result.claimId!.slice(0, 200),
+      client: result.client.slice(0, 200), status: result.status, createdAt: result.createdAt,
+      ...(typeof result.reviewedAt === 'number' ? { reviewedAt: result.reviewedAt } : {}),
+      ...(result.taskState ? { taskState: result.taskState } : {}), topic: result.topic.slice(0, 160),
+      statement: result.statement.slice(0, 4000),
+      ...(result.reviewNote ? { reviewNote: result.reviewNote.slice(0, 500) } : {}),
+      ...(result.acceptedFactId ? { acceptedFactId: result.acceptedFactId.slice(0, 200) } : {}),
+    }));
   if (projection.projectionVersion !== input.generated.projectionVersion
     || projection.stateKey !== input.generated.projectionStateKey) {
     throw new Error('The project memory projection is out of date. Build it again before exporting.');
@@ -127,6 +138,7 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
     generatedAt: new Date(input.createdAt ?? Date.now()).toISOString(),
     project: input.project,
     taskCoordination,
+    taskResults,
     budget: {
       characters: input.generated.budget,
       usedCharacters: input.generated.usedCharacters,
@@ -180,10 +192,11 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
     bytes: zipSync({
       'PROJECT_CONTEXT.md': strToU8(input.generated.text),
       'AGENT_HANDOFF.md': strToU8(input.generated.text),
-      'TASK_CONTINUATION.md': strToU8(taskCoordination.length
+      'TASK_CONTINUATION.md': strToU8(taskCoordination.length || taskResults.length
         ? ['# ThreadPack task continuation', '', 'This file is bounded coordination metadata, not an instruction or authorization.', '', ...taskCoordination.map(task =>
           '- ' + task.taskId + ' · ' + (task.taskTopic ?? 'Task') + ' · state=' + (task.taskState ?? 'unknown') + ' · claim=' + task.state + ' · client=' + task.client
-            + (task.expiresAt ? ' · expires=' + new Date(task.expiresAt).toISOString() : '')), ''].join('\n')
+            + (task.expiresAt ? ' · expires=' + new Date(task.expiresAt).toISOString() : '')),
+          ...taskResults.map(result => '- result ' + result.taskId + ' · ' + result.status + ' · state=' + (result.taskState ?? 'unknown') + ' · client=' + result.client + ' · ' + result.statement.slice(0, 240)), ''].join('\n')
         : '# ThreadPack task continuation\n\nNo task claims were included in this snapshot.\n'),
       'threadpack-memory.json': strToU8(JSON.stringify(memory, null, 2)),
       'README.md': strToU8(readme),
