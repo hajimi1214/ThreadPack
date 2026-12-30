@@ -30,5 +30,6 @@ export declare function createWindowsBuilderEnvironment<T extends Record<string,
 ): T & { ELECTRON_BUILDER_CACHE: string; TEMP: string; TMP: string };
 
 export declare function validateWindowsArtifacts(paths: string[], buildStartedAt: number): string[];
+export declare function cleanWindowsPackageIntermediates(outputDirectory: string): string[];
 
 export declare function selectWindowsArtifactPaths(paths: string[], target: 'all' | 'setup' | 'portable'): string[];

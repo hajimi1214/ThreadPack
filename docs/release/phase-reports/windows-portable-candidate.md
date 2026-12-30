@@ -1168,3 +1168,7 @@ The exact packages below were built from candidate source commit `2695aa77a96418
 - The exact Setup passed an isolated current-user NSIS install/start/uninstall smoke. It created a project, restored the same project after restart, ran the packaged read-only MCP initialize/tools/list/project-context/task-context probe, removed the isolated install files, and preserved the smoke user-data sentinel.
 - The exact Portable passed an isolated single-file smoke: it created and restored the same project under its adjacent data directory, verified the protected data ACL, and exposed the expected no-desktop-MCP boundary.
 - These are same-host local package checks, not clean-machine or real WorkBuddy/Codex identity/configuration/continuation acceptance. Both packages are unsigned; signing and formal release remain open.
+
+### Windows package intermediate cleanup — 2026-12-30
+
+The Windows package wrapper now accepts --clean-intermediates after artifact validation. It removes only the output-local win-unpacked and .icon-ico directories, and preserves Setup/Portable executables plus update metadata. The default remains unchanged because the candidate workflow consumes win-unpacked to prepare the directory Portable Bundle. The focused desktop-packaging.test.ts suite passes 28/28 and npm run check passes. The cleanup flag was tested with isolated synthetic output; it was not run against the current manually built package directory because direct filesystem cleanup was rejected by the execution policy.

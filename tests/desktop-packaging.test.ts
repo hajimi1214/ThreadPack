@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { createWindowsBuilderEnvironment, resolveWindowsArtifactPaths, resolveWindowsBuilderCacheDirectory, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+import { cleanWindowsPackageIntermediates, createWindowsBuilderEnvironment, resolveWindowsArtifactPaths, resolveWindowsBuilderCacheDirectory, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
 
 const { comparePackageVersions } = createRequire(import.meta.url)('../scripts/compare-package-version.cjs') as {
   comparePackageVersions: (leftVersion: string, rightVersion: string) => number;
@@ -200,14 +200,38 @@ test('Windows desktop package wrapper selects a single artifact target without c
   const version = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')).version as string;
   const output = join(portableBundleTestRoot, 'threadpack-targeted-package-' + process.pid + '-' + Date.now());
   const allArtifacts = resolveWindowsArtifactPaths(process.cwd(), version, config, output);
-  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output]), { outputDirectory: output, target: 'all' });
-  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable', '--out', output]), { outputDirectory: output, target: 'portable' });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output]), { outputDirectory: output, target: 'all', cleanIntermediates: false });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable', '--out', output]), { outputDirectory: output, target: 'portable', cleanIntermediates: false });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--clean-intermediates']), { outputDirectory: output, target: 'all', cleanIntermediates: true });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--clean-intermediates']), {
+    outputDirectory: resolveWindowsOutputDirectory(process.cwd(), config), target: 'all', cleanIntermediates: true,
+  });
   assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'portable'), [allArtifacts[1]]);
   assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'setup'), [allArtifacts[0]]);
   assert.deepEqual(selectWindowsArtifactPaths(allArtifacts, 'all'), allArtifacts);
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable']), /Use --out/);
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'zip']), /target all, setup, or portable/);
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'portable', '--target', 'setup']), /Use --out/);
+  assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--clean-intermediates', '--clean-intermediates']), /Use --out/);
+});
+
+test('Windows packaging cleanup removes only large intermediate directories', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'threadpack-package-cleanup-'));
+  try {
+    await mkdir(join(output, 'win-unpacked'));
+    await writeFile(join(output, 'win-unpacked', 'payload.dat'), 'intermediate');
+    await mkdir(join(output, '.icon-ico'));
+    await writeFile(join(output, '.icon-ico', 'icon.ico'), 'intermediate');
+    await writeFile(join(output, 'ThreadPack-Setup.exe'), 'setup');
+    await writeFile(join(output, 'latest.yml'), 'update metadata');
+    assert.deepEqual(cleanWindowsPackageIntermediates(output), ['win-unpacked', '.icon-ico']);
+    assert.equal(await readFile(join(output, 'ThreadPack-Setup.exe'), 'utf8'), 'setup');
+    assert.equal(await readFile(join(output, 'latest.yml'), 'utf8'), 'update metadata');
+    await assert.rejects(readdir(join(output, 'win-unpacked')));
+    await assert.rejects(readdir(join(output, '.icon-ico')));
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
 });
 
 test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {

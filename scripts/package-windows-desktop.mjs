@@ -53,10 +53,11 @@ export function resolveWindowsOutputDirectory(projectRoot, config, args = []) {
 }
 
 export function resolveWindowsPackageOptions(projectRoot, config, args = []) {
-  if (args.length === 0) return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config), target: 'all' };
+  if (args.length === 0) return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config), target: 'all', cleanIntermediates: false };
   let outputArguments;
   let target = 'all';
   let targetArgumentSeen = false;
+  let cleanIntermediates = false;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === '--out' && outputArguments === undefined && args[index + 1]) {
       outputArguments = args.slice(index, index + 2);
@@ -65,14 +66,19 @@ export function resolveWindowsPackageOptions(projectRoot, config, args = []) {
       target = args[index + 1];
       targetArgumentSeen = true;
       index++;
+    } else if (args[index] === '--clean-intermediates' && !cleanIntermediates) {
+      cleanIntermediates = true;
     } else {
-      throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable.');
+      throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable and --clean-intermediates.');
     }
   }
-  if (!outputArguments || !['all', 'setup', 'portable'].includes(target)) {
-    throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable.');
+  if (!outputArguments && args.length === 1 && cleanIntermediates) {
+    return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config), target: 'all', cleanIntermediates: true };
   }
-  return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config, outputArguments), target };
+  if (!outputArguments || !['all', 'setup', 'portable'].includes(target)) {
+    throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable and --clean-intermediates.');
+  }
+  return { outputDirectory: resolveWindowsOutputDirectory(projectRoot, config, outputArguments), target, cleanIntermediates };
 }
 
 export function resolveWindowsArtifactPaths(projectRoot, version, config, outputDirectory = resolveWindowsOutputDirectory(projectRoot, config)) {
@@ -104,6 +110,28 @@ export function createWindowsBuilderEnvironment(environment, outputDirectory, te
   };
 }
 
+export function cleanWindowsPackageIntermediates(outputDirectory) {
+  if (typeof outputDirectory !== 'string' || !isAbsolute(outputDirectory)) {
+    throw new Error('Windows package output directory must be absolute before cleanup.');
+  }
+  const resolvedOutputDirectory = resolve(outputDirectory);
+  const outputInfo = lstatSync(resolvedOutputDirectory, { throwIfNoEntry: false });
+  if (!outputInfo?.isDirectory() || outputInfo.isSymbolicLink()) {
+    throw new Error('Windows package output directory must be an existing regular directory before cleanup.');
+  }
+  const targets = ['win-unpacked', '.icon-ico'].map(name => ({ name, path: join(resolvedOutputDirectory, name) }))
+    .map(target => ({ ...target, stat: lstatSync(target.path, { throwIfNoEntry: false }) }))
+    .filter(target => target.stat);
+  if (targets.some(target => target.stat.isSymbolicLink() || !target.stat.isDirectory())) {
+    throw new Error('Refusing to clean unexpected Windows package intermediate paths.');
+  }
+  for (const target of targets) {
+    if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
+  }
+  for (const target of targets) rmSync(target.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  return targets.map(target => target.name);
+}
+
 export function validateWindowsArtifacts(paths, buildStartedAt) {
   const failures = [];
   for (const path of paths) {
@@ -132,7 +160,7 @@ async function runBuilder() {
   if (process.platform !== 'win32') throw new Error('Windows desktop packaging must run on Windows.');
   const packageMetadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  const { outputDirectory, target } = resolveWindowsPackageOptions(root, config, process.argv.slice(2));
+  const { outputDirectory, target, cleanIntermediates } = resolveWindowsPackageOptions(root, config, process.argv.slice(2));
   const allArtifacts = resolveWindowsArtifactPaths(root, packageMetadata.version, config, outputDirectory);
   const artifacts = selectWindowsArtifactPaths(allArtifacts, target);
   const buildStartedAt = Date.now();
@@ -161,6 +189,7 @@ async function runBuilder() {
     return;
   }
   validateWindowsArtifacts(artifacts, buildStartedAt);
+  if (cleanIntermediates) cleanWindowsPackageIntermediates(outputDirectory);
   process.stdout.write(`Verified newly generated Windows desktop artifacts: ${artifacts.map(path => basename(path)).join(', ')}\n`);
 }
 
