@@ -27,7 +27,7 @@ import { APP_VERSION } from './version';
 import { startPwa, applyUpdate } from './pwa';
 import type { ParseInfo, CleanSummary, QueryResult, ExportResult, ExportSourceSessionResult, ContextBundleResult, ExcerptExportResult, HandoffResult, ImportProgress, CopyMessageResult, CompareMessageResult, PinIdsResult, PinNumbersResult } from './worker/types';
 import ProjectLibrary from './projects/ProjectLibrary';
-import { listProjectMemory, listProjects, readProjectContextExportSnapshot, subscribeProjectMemoryChanges } from './projects/store';
+import { listProjects, readProjectContextExportSnapshot, subscribeProjectMemoryChanges } from './projects/store';
 import type { ProjectRecord, ProjectSessionInput } from './projects/store';
 import { createProjectMemoryProjection } from './projects/memory-projection';
 import { generateProjectContext } from './projects/memory-context';
@@ -471,13 +471,12 @@ export default function App() {
   }
 
   async function readHandoffProjectContext(projectId: string, includeTasks = false): Promise<HandoffProjectContext> {
-    const [records, snapshot, facts] = await Promise.all([
-      listProjects(), readProjectContextExportSnapshot(projectId), listProjectMemory(projectId),
-    ]);
+    const [records, snapshot] = await Promise.all([listProjects(), readProjectContextExportSnapshot(projectId)]);
     const availableProject = records.find(record => record.id === projectId && !record.archivedAt && !record.restoringSince);
     if (!availableProject || snapshot.project.id !== projectId) throw new Error('draft-project-missing');
     const project = snapshot.project;
     const sessions = snapshot.sessions;
+    const facts = snapshot.facts;
     const projection = createProjectMemoryProjection(facts, Date.now(), project.id);
     const contextLimit = Math.min(12_000, budget);
     const generated = generateProjectContext({ project, projectId: project.id, facts, sessions,
