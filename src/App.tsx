@@ -291,6 +291,43 @@ export default function App() {
       }
     });
   }, [selectedHandoffProjectId, includeTaskCoordination]);
+  useEffect(() => {
+    if (!selectedHandoffProjectId || !includeTaskCoordination) return;
+    let active = true;
+    let timer: number | undefined;
+    const maximumTimeout = 2_147_483_647;
+    const scheduleNextExpiry = async () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      try {
+        const snapshot = await readProjectContextExportSnapshot(selectedHandoffProjectId);
+        if (!active) return;
+        const now = Date.now();
+        const nextExpiry = snapshot.taskClaims.reduce((nearest, claim) => claim.active
+          && typeof claim.expiresAt === 'number' && claim.expiresAt > now
+          ? Math.min(nearest, claim.expiresAt) : nearest, Number.POSITIVE_INFINITY);
+        if (!Number.isFinite(nextExpiry)) return;
+        timer = window.setTimeout(() => {
+          if (!active) return;
+          if (document.visibilityState === 'visible') setHandoffProjectContextRefreshKey(current => current + 1);
+          void scheduleNextExpiry();
+        }, Math.max(0, Math.min(maximumTimeout, nextExpiry - now + 1)));
+      } catch {
+        if (active) setHandoffProjectContextRefreshKey(current => current + 1);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      setHandoffProjectContextRefreshKey(current => current + 1);
+      void scheduleNextExpiry();
+    };
+    void scheduleNextExpiry();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [selectedHandoffProjectId, includeTaskCoordination]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3200); return () => clearTimeout(id); }, [toast]);
   useEffect(() => {
     if (shareState !== 'success' && shareState !== 'error') return;

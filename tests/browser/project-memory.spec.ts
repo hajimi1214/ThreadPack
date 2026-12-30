@@ -6913,6 +6913,81 @@ test('project-bound handoff includes task coordination only after opt-in and exp
   await expect(preview).not.toContainText(taskResultSentinel);
 });
 
+test('handoff task context refreshes when an included claim lease expires', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date() });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__handoffTaskSnapshotReads', { value: 0, writable: true });
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+      const transaction = original.call(this, typeof storeNames === 'string' ? storeNames : Array.from(storeNames), mode, options);
+      if (transaction.mode === 'readonly'
+        && Array.from(transaction.objectStoreNames).sort().join('|') === 'claims|memory|projects|sessions|updates') {
+        (window as Window & { __handoffTaskSnapshotReads?: number }).__handoffTaskSnapshotReads =
+          ((window as Window & { __handoffTaskSnapshotReads?: number }).__handoffTaskSnapshotReads ?? 0) + 1;
+      }
+      return transaction;
+    };
+  });
+  await page.goto('/');
+  await importConversation(page, 'handoff-task-expiry-source.json', 'Review the task lease before it expires.');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+  const topic = 'Review the expiring task lease';
+  const statement = 'Check the release checklist before the handoff lease expires.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const fields = form.locator('select');
+  await fields.nth(0).selectOption('task');
+  await fields.nth(1).selectOption('in-progress');
+  await form.locator('input').nth(0).fill(topic);
+  await form.locator('textarea').nth(0).fill(statement);
+  await fields.nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const confirmedTask = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmedTask).toBeVisible();
+  const taskId = await confirmedTask.getAttribute('data-memory-fact-id');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  if (!projectId || !taskId) throw new Error('The expiring task fixture is incomplete.');
+  const claimId = 'handoff-expiry-' + randomUUID();
+  await page.evaluate(async ({ projectId, taskId, claimId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const now = Date.now();
+      const eventId = claimId + '-event';
+      const transaction = db.transaction('claims', 'readwrite');
+      transaction.objectStore('claims').add({
+        key: projectId + String.fromCharCode(0) + eventId, id: eventId, projectId, claimId, taskId,
+        client: 'handoff-expiry-fixture', idempotencyKey: claimId + '-key', action: 'claimed', createdAt: now,
+        leaseSeconds: 60, expiresAt: now + 60_000,
+      });
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('The task lease fixture was not stored.'));
+      });
+    } finally { db.close(); }
+  }, { projectId, taskId, claimId });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Handoff builder', exact: true }).click();
+  const projectSelector = page.getByRole('combobox', { name: 'Include local project memory', exact: true });
+  await projectSelector.selectOption({ label: 'Memory project' });
+  const includeTasks = page.getByRole('checkbox', { name: 'Include task coordination', exact: true });
+  await expect(includeTasks).toBeEnabled();
+  await includeTasks.check();
+  const preview = page.getByRole('region', { name: 'Handoff preview', exact: true });
+  await expect(preview).toContainText(claimId);
+  await expect(preview).toContainText('"state": "active"');
+  await page.waitForFunction(() => ((window as Window & { __handoffTaskSnapshotReads?: number }).__handoffTaskSnapshotReads ?? 0) >= 3);
+  await page.clock.fastForward(60_001);
+  await expect(preview).toContainText('"state": "expired"');
+  await expect(preview).toContainText('"active": false');
+});
+
 test('resuming a signed completed task opens a trusted in-progress replacement', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
