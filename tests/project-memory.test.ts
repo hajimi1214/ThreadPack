@@ -692,6 +692,7 @@ test('portable AI context package retains evidence and tool entry instructions w
   assert.ok(files['GEMINI.md']);
   assert.ok(files['TASK_CONTINUATION.md']);
   assert.ok(strFromU8(files['AGENTS.md']!).includes('AI proposals are not confirmed facts'));
+  assert.ok(strFromU8(files['AGENTS.md']!).includes('Read TASK_CONTINUATION.md before resuming a listed task'));
   assert.ok(context.includes('Keep project history local.'));
   assert.equal(memory.facts[0]!.evidence[0]!.sessionTitle, 'Design session');
   assert.equal(memory.facts[0]!.evidence[0]!.verification, 'source-matched');
