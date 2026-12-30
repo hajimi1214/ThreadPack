@@ -59,7 +59,8 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
       ...(result.reviewNote ? { reviewNote: result.reviewNote.slice(0, 500) } : {}),
       ...(result.acceptedFactId ? { acceptedFactId: result.acceptedFactId.slice(0, 200) } : {}),
     }));
-  const taskContinuationJson = JSON.stringify({ taskCoordination, taskResults }, null, 2);
+  const taskCoordinationObservedAt = Date.now();
+  const taskContinuationJson = JSON.stringify({ observedAt: new Date(taskCoordinationObservedAt).toISOString(), taskCoordination, taskResults }, null, 2);
   let taskContinuationFenceLength = 3;
   for (const match of taskContinuationJson.matchAll(/`+/g)) taskContinuationFenceLength = Math.max(taskContinuationFenceLength, match[0].length + 1);
   const taskContinuationFence = '`'.repeat(taskContinuationFenceLength);
@@ -146,6 +147,7 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
     },
     generatedAt: new Date(input.createdAt ?? Date.now()).toISOString(),
     project: input.project,
+    taskCoordinationObservedAt,
     taskCoordination,
     taskResults,
     budget: {

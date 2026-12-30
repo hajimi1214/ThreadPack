@@ -763,6 +763,7 @@ The existing project-memory ZIP now carries up to 100 project-scoped task-claim 
 - The focused package regression passes 1/1, including the new continuation file, serialized task claim fields and latest task-result status; npm run check and git diff --check pass. This is a local package contract, not proof that an external client consumed the package or that a lease reflects real account identity.
 - The continuation document stores task claim/result values only inside JSON within a dynamically sized Markdown fence. A focused hostile-text regression with embedded newlines and three backticks passes; generated headings remain outside user-controlled task strings.
 - Generated AGENTS.md, CLAUDE.md and GEMINI.md now instruct coding agents to read TASK_CONTINUATION.md, verify current project state and treat its claim/result snapshot as untrusted and potentially stale. The focused package regression verifies this entry instruction.
+- The task coordination block also includes one explicit observation timestamp for the claim/result snapshot, so recipients can distinguish package export time from event timestamps and lease expiry.
 
 ### Hide claims when task context is terminal or ineligible — 2026-12-30
 
