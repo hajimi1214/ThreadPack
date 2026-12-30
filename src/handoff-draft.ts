@@ -9,6 +9,7 @@ export interface HandoffDraft {
   version: 1;
   source: { format: string; fingerprint: string; messageCount: number };
   projectContext?: { projectId: string; contextStateKey: string };
+  includeTaskCoordination?: boolean;
   notes: Record<typeof NOTE_KEYS[number], string>;
   pinnedMessages: { number: number; fingerprint: string }[];
   recentCount: number;
@@ -28,7 +29,7 @@ export function parseHandoffDraft(text: string): HandoffDraft {
   if (new TextEncoder().encode(text).byteLength > MAX_HANDOFF_DRAFT_BYTES) throw new Error('invalid-draft');
   let value: unknown;
   try { value = JSON.parse(text); } catch { throw new Error('invalid-draft'); }
-  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'projectContext', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
+  if (!isRecord(value) || !hasOnlyKeys(value, ['format', 'version', 'source', 'projectContext', 'includeTaskCoordination', 'notes', 'pinnedMessages', 'recentCount', 'recentMode', 'maxCharacters'])
     || value.format !== 'threadpack-handoff-draft' || value.version !== 1) throw new Error('invalid-draft');
 
   const source = value.source;
@@ -39,6 +40,7 @@ export function parseHandoffDraft(text: string): HandoffDraft {
     || typeof source.format !== 'string' || source.format.length < 1 || source.format.length > 200
     || typeof source.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(source.fingerprint)
     || !Number.isSafeInteger(source.messageCount) || (source.messageCount as number) < 0 || (source.messageCount as number) > 100_000_000
+    || value.includeTaskCoordination !== undefined && (typeof value.includeTaskCoordination !== 'boolean' || projectContext === undefined)
     || projectContext !== undefined && (!isRecord(projectContext)
       || !hasOnlyKeys(projectContext, ['projectId', 'contextStateKey'])
       || typeof projectContext.projectId !== 'string' || projectContext.projectId.length < 1 || projectContext.projectId.length > 200
@@ -80,9 +82,8 @@ export async function sha256Fingerprint(value: string): Promise<string> {
 export async function handoffProjectContextStateKey(state: {
   projectionStateKey: string; projectStateKey: string; sessionStateKey: string; taskCoordinationStateKey?: string;
 }): Promise<string> {
-  const fingerprint = await sha256Fingerprint(JSON.stringify([
-    'threadpack-handoff-project-context-v1', state.projectionStateKey, state.projectStateKey, state.sessionStateKey,
-    state.taskCoordinationStateKey ?? '',
-  ]));
+  const material = ['threadpack-handoff-project-context-v1', state.projectionStateKey, state.projectStateKey, state.sessionStateKey];
+  if (state.taskCoordinationStateKey !== undefined) material.push(state.taskCoordinationStateKey);
+  const fingerprint = await sha256Fingerprint(JSON.stringify(material));
   return 'pm1-' + fingerprint.slice(0, 32);
 }

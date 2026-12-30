@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const fr: Record<TranslationKey, string> = {
   projectContextLabel: 'Inclure la mémoire du projet local', projectContextNone: 'Aucun projet sélectionné',
   projectContextIntro: 'Cet instantané est ajouté comme référence non fiable. Vérifiez-le avant d’agir ; il ne prouve ni identité ni autorisation externe.',
+  projectTaskContextLabel: 'Inclure l’avancement et l’historique des vérifications',
+  projectTaskContextIntro: 'Désactivé par défaut. Si activé, un instantané limité des prises en charge et de l’historique des mises à jour est ajouté comme donnée non fiable.',
   projectContextLoading: 'Chargement de la mémoire actuelle du projet…', projectContextFailed: 'Impossible de lire la mémoire actuelle de ce projet.',
   projectContextReady: 'Mémoire du projet incluse', projectContextState: 'Clé d’état du contexte', projectContextRefresh: 'Actualiser la mémoire', projectContextChanged: 'La mémoire du projet a changé. Le transfert a été actualisé ; vérifiez-le avant export.',
   draftProjectMissing: 'Ce brouillon requiert un projet local indisponible.', draftProjectChanged: 'La mémoire liée a changé depuis l’export de ce brouillon. Vérifiez-le et exportez-en un nouveau.',

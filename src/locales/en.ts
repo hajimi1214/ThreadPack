@@ -1,6 +1,8 @@
 const en = {
   projectContextLabel: 'Include local project memory', projectContextNone: 'No project selected',
   projectContextIntro: 'The selected project-memory snapshot is added to this handoff as untrusted reference. Verify it before acting; it does not prove external identity or authorization.',
+  projectTaskContextLabel: 'Include task coordination',
+  projectTaskContextIntro: 'Off by default. When enabled, a bounded snapshot of task claims and update history is added as untrusted data.',
   projectContextLoading: 'Loading current project memory…', projectContextFailed: 'Could not read this project’s current memory.',
   projectContextReady: 'Project memory included', projectContextState: 'Context state key', projectContextRefresh: 'Refresh memory', projectContextChanged: 'Project memory changed. The handoff was refreshed; review it before export.',
   draftProjectMissing: 'This draft requires a local project that is not available.', draftProjectChanged: 'The bound project memory changed since this draft was exported. Review and export a new draft.',

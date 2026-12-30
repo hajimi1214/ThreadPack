@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const ja: Record<TranslationKey, string> = {
   projectContextLabel: 'ローカルプロジェクトメモリーを含める', projectContextNone: 'プロジェクトを選択しない',
   projectContextIntro: '選択したメモリーは信頼できない参考情報として追加されます。実行前に確認してください。外部の身元や権限を証明するものではありません。',
+  projectTaskContextLabel: 'タスクの進捗とレビュー履歴を含める',
+  projectTaskContextIntro: '既定ではオフです。有効にすると、タスク取得状況と更新履歴の制限付きスナップショットを未信頼データとして追加します。',
   projectContextLoading: 'プロジェクトの最新メモリーを読み込み中…', projectContextFailed: 'このプロジェクトの最新メモリーを読み込めません。',
   projectContextReady: 'プロジェクトメモリーを追加しました', projectContextState: 'コンテキスト状態キー', projectContextRefresh: 'メモリーを更新', projectContextChanged: 'プロジェクトメモリーが変更されました。引き継ぎを更新しました。書き出す前に確認してください。',
   draftProjectMissing: 'この下書きに必要なローカルプロジェクトを利用できません。', draftProjectChanged: '書き出し後に関連プロジェクトメモリーが変更されました。確認して新しい下書きを書き出してください。',

@@ -132,6 +132,7 @@ export default function App() {
   const [handoffProjects, setHandoffProjects] = useState<ProjectRecord[]>([]);
   const [handoffProjectsStatus, setHandoffProjectsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [selectedHandoffProjectId, setSelectedHandoffProjectId] = useState('');
+  const [includeTaskCoordination, setIncludeTaskCoordination] = useState(false);
   const [handoffProjectContext, setHandoffProjectContext] = useState<HandoffProjectContext | null>(null);
   const [handoffProjectContextStatus, setHandoffProjectContextStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [handoffProjectContextRefreshKey, setHandoffProjectContextRefreshKey] = useState(0);
@@ -193,7 +194,7 @@ export default function App() {
   const cleanupGeneration = useRef(0);
   const optionsKey = JSON.stringify(options);
   const customDirty = isRedactionDraftDirty(customText, options.customSecrets);
-  const handoffDraftDirty = !!selectedHandoffProjectId || pins.length > 0 || Object.values(notes).some(value => value.length > 0)
+  const handoffDraftDirty = !!selectedHandoffProjectId || includeTaskCoordination || pins.length > 0 || Object.values(notes).some(value => value.length > 0)
     || recent !== 8 || recentMode !== 'source' || budget !== 12000;
   const currentConversation = archive?.conversations.find(c => c.id === selected);
   const selectedHandoffProject = handoffProjects.find(project => project.id === selectedHandoffProjectId);
@@ -206,14 +207,14 @@ export default function App() {
   const queryPinnedIds = pinnedOnly ? pins : NO_PIN_FILTER;
   const readingPositionKey = archive ? JSON.stringify([archive.archiveId, selected, mode, deferredQuery, filter, changedOnly, pinnedOnly, pinnedOnly ? [...pins].sort() : [], page]) : '';
   const actionContext = JSON.stringify([archive?.archiveId, selected, processed?.revision, mode, customDirty, optionsKey, lang,
-    selectedHandoffProjectId, selectedHandoffProjectContext?.contextStateKey]);
+    selectedHandoffProjectId, includeTaskCoordination, selectedHandoffProjectContext?.contextStateKey]);
   const actionContextRef = useRef(actionContext);
   actionContextRef.current = actionContext;
   const handoffCopyContext = JSON.stringify([actionContext, handoffText, notes, recent, recentMode, budget]);
   const handoffCopyContextRef = useRef(handoffCopyContext);
   handoffCopyContextRef.current = handoffCopyContext;
   const handoffDraftContext = JSON.stringify([actionContext, notes, pins, recent, recentMode, budget,
-    selectedHandoffProjectId, selectedHandoffProjectContext?.contextStateKey]);
+    selectedHandoffProjectId, includeTaskCoordination, selectedHandoffProjectContext?.contextStateKey]);
   const handoffDraftContextRef = useRef(handoffDraftContext);
   handoffDraftContextRef.current = handoffDraftContext;
   const overlayOpen = dialog !== null || projectLibraryOpen || !!pendingAction || isCompact && settingsOpen;
@@ -271,7 +272,7 @@ export default function App() {
     }
     setHandoffProjectContext(null);
     setHandoffProjectContextStatus('loading');
-    void readHandoffProjectContext(selectedHandoffProjectId).then(context => {
+    void readHandoffProjectContext(selectedHandoffProjectId, includeTaskCoordination).then(context => {
       if (!active || generation !== handoffProjectContextGeneration.current) return;
       setHandoffProjectContext(context);
       setHandoffProjectContextStatus('ready');
@@ -280,15 +281,16 @@ export default function App() {
       setHandoffProjectContextStatus('error');
     });
     return () => { active = false; };
-  }, [selectedHandoffProjectId, handoffProjectsStatus, handoffProjects, handoffProjectContextRefreshKey, budget]);
+  }, [selectedHandoffProjectId, includeTaskCoordination, handoffProjectsStatus, handoffProjects, handoffProjectContextRefreshKey, budget]);
   useEffect(() => {
     if (!selectedHandoffProjectId) return;
     return subscribeProjectMemoryChanges(stores => {
-      if (stores.some(store => store === 'projects' || store === 'memory' || store === 'sessions' || store === 'claims' || store === 'updates')) {
+      if (stores.some(store => store === 'projects' || store === 'memory' || store === 'sessions')
+        || includeTaskCoordination && stores.some(store => store === 'claims' || store === 'updates')) {
         setHandoffProjectContextRefreshKey(current => current + 1);
       }
     });
-  }, [selectedHandoffProjectId]);
+  }, [selectedHandoffProjectId, includeTaskCoordination]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3200); return () => clearTimeout(id); }, [toast]);
   useEffect(() => {
     if (shareState !== 'success' && shareState !== 'error') return;
@@ -382,7 +384,7 @@ export default function App() {
     }, 120);
     return () => { active = false; clearTimeout(timer); };
   }, [archive, processed, selected, busy, optionsKey, notes, pins, recent, recentMode, budget, lang,
-    selectedHandoffProjectId, selectedHandoffProjectContext?.contextStateKey, selectedHandoffProjectContext?.text,
+    selectedHandoffProjectId, includeTaskCoordination, selectedHandoffProjectContext?.contextStateKey, selectedHandoffProjectContext?.text,
     handoffProjectContextStatus, request]);
 
   async function performImport(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false) {
@@ -431,7 +433,7 @@ export default function App() {
     };
   }
 
-  async function readHandoffProjectContext(projectId: string): Promise<HandoffProjectContext> {
+  async function readHandoffProjectContext(projectId: string, includeTasks = false): Promise<HandoffProjectContext> {
     const [records, snapshot, facts] = await Promise.all([
       listProjects(), readProjectContextExportSnapshot(projectId), listProjectMemory(projectId),
     ]);
@@ -442,26 +444,27 @@ export default function App() {
     const projection = createProjectMemoryProjection(facts, Date.now(), project.id);
     const contextLimit = Math.min(12_000, budget);
     const generated = generateProjectContext({ project, projectId: project.id, facts, sessions,
-      query: '', budget: Math.min(7_000, Math.max(1_000, contextLimit - 2_000)), projection });
+      query: '', budget: includeTasks ? Math.min(7_000, Math.max(1_000, contextLimit - 2_000)) : contextLimit, projection });
     if (!generated.projectStateKey || !generated.sessionStateKey) throw new Error('draft-project-state-unavailable');
-    const taskCoordinationStateKey = await sha256Fingerprint(JSON.stringify([snapshot.taskClaims, snapshot.taskResults]));
-    const taskContinuation = buildTaskContinuationDocument({ projectId: project.id, taskClaims: snapshot.taskClaims,
-      taskResults: snapshot.taskResults, taskCoordinationObservedAt: snapshot.observedAt });
-    const separator = '\n\n';
+    const taskCoordinationStateKey = includeTasks ? await sha256Fingerprint(JSON.stringify([snapshot.taskClaims, snapshot.taskResults])) : undefined;
+    const taskContinuation = includeTasks ? buildTaskContinuationDocument({ projectId: project.id, taskClaims: snapshot.taskClaims,
+      taskResults: snapshot.taskResults, taskCoordinationObservedAt: snapshot.observedAt }) : '';
+    const separator = includeTasks ? '\n\n' : '';
     const taskContinuationMarker = '\n\n[ThreadPack: task continuation snapshot shortened to fit the handoff context limit.]';
     const taskContinuationLimit = Math.max(0, contextLimit - generated.text.length - separator.length);
-    const taskContinuationText = taskContinuation.length <= taskContinuationLimit ? taskContinuation
+    const taskContinuationText = !includeTasks ? '' : taskContinuation.length <= taskContinuationLimit ? taskContinuation
       : taskContinuation.slice(0, Math.max(0, taskContinuationLimit - taskContinuationMarker.length)).replace(/[\uD800-\uDBFF]$/, '')
         + (taskContinuationLimit >= taskContinuationMarker.length ? taskContinuationMarker : '');
     return { projectId: project.id, projectName: project.name,
       contextStateKey: await handoffProjectContextStateKey({ projectionStateKey: generated.projectionStateKey,
-        projectStateKey: generated.projectStateKey, sessionStateKey: generated.sessionStateKey, taskCoordinationStateKey }),
+        projectStateKey: generated.projectStateKey, sessionStateKey: generated.sessionStateKey, ...(taskCoordinationStateKey ? { taskCoordinationStateKey } : {}) }),
       text: generated.text + separator + taskContinuationText };
   }
 
   function selectHandoffProject(projectId: string) {
     ++handoffProjectContextGeneration.current;
     setSelectedHandoffProjectId(projectId);
+    setIncludeTaskCoordination(false);
     setHandoffProjectContext(null);
     setHandoffProjectContextStatus(projectId ? 'loading' : 'idle');
     setHandoffText('');
@@ -571,7 +574,7 @@ export default function App() {
           notify(t.projectContextFailed, 'error');
           return;
         }
-        const currentProjectContext = await readHandoffProjectContext(selectedHandoffProjectId);
+        const currentProjectContext = await readHandoffProjectContext(selectedHandoffProjectId, includeTaskCoordination);
         if (generation !== importGeneration.current || archiveId !== activeArchiveId.current || conversationId !== selected || context !== handoffDraftContextRef.current) return;
         if (currentProjectContext.contextStateKey !== selectedHandoffProjectContext.contextStateKey) {
           setHandoffProjectContext(currentProjectContext);
@@ -588,7 +591,7 @@ export default function App() {
           fingerprint: sourceFingerprint,
           messageCount: currentConversation.messageCount,
         },
-        ...(projectBinding ? { projectContext: projectBinding } : {}),
+        ...(projectBinding ? { projectContext: projectBinding, includeTaskCoordination } : {}),
         notes, pinnedMessages: mapped.pinnedMessages,
         recentCount: recent, recentMode, maxCharacters: budget as HandoffDraft['maxCharacters'],
       };
@@ -616,7 +619,7 @@ export default function App() {
       const draft = parseHandoffDraft(text);
       let resolvedProjectContext: HandoffProjectContext | null = null;
       if (draft.projectContext) {
-        const currentProjectContext = await readHandoffProjectContext(draft.projectContext.projectId);
+        const currentProjectContext = await readHandoffProjectContext(draft.projectContext.projectId, draft.includeTaskCoordination === true);
         if (generation !== importGeneration.current || archiveId !== activeArchiveId.current || conversationId !== selected || context !== handoffDraftContextRef.current) return;
         assertHandoffProjectContextMatches(draft.projectContext, currentProjectContext);
         resolvedProjectContext = currentProjectContext;
@@ -656,7 +659,7 @@ export default function App() {
     try {
       let currentProjectContext: HandoffProjectContext | null = null;
       if (draft.projectContext) {
-        currentProjectContext = await readHandoffProjectContext(draft.projectContext.projectId);
+        currentProjectContext = await readHandoffProjectContext(draft.projectContext.projectId, draft.includeTaskCoordination === true);
         assertHandoffProjectContextMatches(draft.projectContext, currentProjectContext);
       }
       if (generation !== importGeneration.current || archiveId !== activeArchiveId.current || conversationId !== selected || context !== handoffDraftContextRef.current) return;
@@ -666,6 +669,7 @@ export default function App() {
       setRecentMode(draft.recentMode);
       setBudget(draft.maxCharacters);
       setSelectedHandoffProjectId(currentProjectContext?.projectId ?? '');
+      setIncludeTaskCoordination(!!currentProjectContext && draft.includeTaskCoordination === true);
       setHandoffProjectContext(currentProjectContext);
       setHandoffProjectContextStatus(currentProjectContext ? 'ready' : 'idle');
       setPendingHandoffDraft(null);
@@ -884,6 +888,12 @@ export default function App() {
                 </select>
               </label>
               <p className="field-note">{t.projectContextIntro}</p>
+              <label className="field-note project-task-context-toggle">
+                <input type="checkbox" checked={includeTaskCoordination} disabled={!selectedHandoffProjectId || handoffProjectContextStatus !== 'ready'}
+                  onChange={event => setIncludeTaskCoordination(event.target.checked)} />
+                {t.projectTaskContextLabel}
+              </label>
+              <p className="field-note">{t.projectTaskContextIntro}</p>
               {handoffProjectsStatus === 'error' && <p className="field-note" role="alert">{t.projectContextFailed}</p>}
               {selectedHandoffProjectId && handoffProjectContextStatus === 'loading' && <p className="field-note" role="status">{t.projectContextLoading} {selectedHandoffProject?.name ?? ''}</p>}
               {selectedHandoffProjectId && handoffProjectContextStatus === 'error' && <p className="field-note" role="alert">{t.projectContextFailed}</p>}

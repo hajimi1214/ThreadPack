@@ -6719,6 +6719,9 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
   const projectSelector = page.getByRole('combobox', { name: 'Include local project memory', exact: true });
   await expect(projectSelector).toBeVisible();
   await projectSelector.selectOption({ label: 'Memory project' });
+  const taskCoordination = page.getByRole('checkbox', { name: 'Include task coordination', exact: true });
+  await expect(taskCoordination).not.toBeChecked();
+  await taskCoordination.check();
   await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('## Project memory reference');
   await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('# ThreadPack task continuation');
   await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('Resume the authenticated memory follow-up.');
@@ -6744,6 +6747,7 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
   await confirmation.getByRole('button', { name: 'Replace draft', exact: true }).click();
   await expect(page.getByText('Handoff draft imported.', { exact: true })).toBeVisible();
   await expect(projectSelector).toHaveValue(draft.projectContext?.projectId as string);
+  await expect(page.getByRole('checkbox', { name: 'Include task coordination', exact: true })).toBeChecked();
 
   await page.evaluate(async id => {
     const request = indexedDB.open('threadpack-project-library');
@@ -6774,4 +6778,97 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
   });
   await expect(page.getByText('The bound project memory changed since this draft was exported. Review and export a new draft.', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Replace the current handoff draft?', exact: true })).toHaveCount(0);
+});
+
+test('project-bound handoff includes task coordination only after opt-in and exports only the setting', async ({ page }) => {
+  const taskResultSentinel = 'HANDOFF_TASK_RESULT_PRIVATE_SENTINEL';
+  await page.addInitScript(() => {
+    const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+    Object.defineProperty(window, '__threadpackHandoffDraftDownload', { value: '', writable: true });
+    URL.createObjectURL = (object: Blob | MediaSource) => {
+      if (object instanceof Blob) void object.text().then(text => {
+        (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload = text;
+      });
+      return originalCreateObjectURL(object);
+    };
+  });
+  await page.goto('/');
+  await importConversation(page, 'handoff-task-opt-in-source.json', 'HANDOFF_TASK_OPT_IN_PRIVATE_SESSION_SENTINEL',
+    { conversationId: 'handoff-task-opt-in-source', title: 'Task opt-in project source' });
+  const projectDialog = await openProjectMemory(page);
+  await saveCurrentSession(projectDialog);
+  const projectId = await projectDialog.locator('.project-list-item').filter({ hasText: 'Memory project' }).getAttribute('data-project-id');
+  if (!projectId) throw new Error('The task opt-in test project ID is unavailable.');
+  await page.evaluate(async ({ id, sentinel }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      for (let index = 0; index < 4; index++) {
+        const resultId = 'update-handoff-opt-in-' + index;
+        transaction.objectStore('updates').put({
+          key: id + '\0' + resultId, id: resultId, projectId: id, client: 'codex',
+          idempotencyKey: 'handoff-opt-in-result-' + index, taskId: 'handoff-opt-in-task-' + index,
+          claimId: 'handoff-opt-in-claim-' + index, category: 'task', topic: 'Bounded handoff task snapshot',
+          statement: (index === 0 ? sentinel : 'Additional task result ' + index) + ' ' + 'x'.repeat(4_000),
+          evidenceReference: 'synthetic fixture', evidenceQuote: 'synthetic fixture', status: 'pending',
+          statusHistory: [], auditHistory: [], createdAt: 4 - index,
+        });
+      }
+      await done;
+    } finally { db.close(); }
+  }, { id: projectId, sentinel: taskResultSentinel });
+  await projectDialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Handoff builder', exact: true }).click();
+  const projectSelector = page.getByRole('combobox', { name: 'Include local project memory', exact: true });
+  await projectSelector.selectOption({ label: 'Memory project' });
+  const taskCoordination = page.getByRole('checkbox', { name: 'Include task coordination', exact: true });
+  const preview = page.getByRole('region', { name: 'Handoff preview' });
+  const projectContextStatus = page.locator('.project-context-control [role="status"]');
+  await expect(taskCoordination).not.toBeChecked();
+  await expect(projectContextStatus).toContainText('pm1-');
+  await expect(preview).not.toContainText('# ThreadPack task continuation');
+  await expect(preview).not.toContainText(taskResultSentinel);
+
+  await page.getByRole('button', { name: 'Export draft', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '')).toContain('threadpack-handoff-draft');
+  const defaultDraftText = await page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '');
+  const defaultDraft = JSON.parse(defaultDraftText) as { includeTaskCoordination?: unknown; projectContext?: Record<string, unknown> };
+  expect(defaultDraft.includeTaskCoordination).toBe(false);
+  expect(defaultDraft.projectContext).toEqual({
+    projectId: expect.any(String), contextStateKey: expect.stringMatching(/^pm1-[a-f0-9]{32}$/),
+  });
+  expect(defaultDraft).not.toHaveProperty('taskResults');
+  expect(defaultDraftText).not.toContain(taskResultSentinel);
+
+  await taskCoordination.check();
+  await expect(taskCoordination).toBeChecked();
+  await expect(projectContextStatus).toContainText('pm1-');
+  await expect(preview).toContainText(taskResultSentinel);
+  await expect(preview).toContainText('task continuation snapshot shortened to fit the handoff context limit');
+
+  await page.evaluate(() => {
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload = '';
+  });
+  await page.getByRole('button', { name: 'Export draft', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '')).toContain('threadpack-handoff-draft');
+  const optedInDraftText = await page.evaluate(() =>
+    (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload ?? '');
+  const optedInDraft = JSON.parse(optedInDraftText) as { includeTaskCoordination?: unknown; projectContext?: Record<string, unknown> };
+  expect(optedInDraft.includeTaskCoordination).toBe(true);
+  expect(optedInDraft).not.toHaveProperty('taskResults');
+  expect(optedInDraft).not.toHaveProperty('taskCoordination');
+  expect(optedInDraftText).not.toContain(taskResultSentinel);
 });

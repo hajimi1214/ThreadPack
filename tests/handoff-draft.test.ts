@@ -32,6 +32,29 @@ test('handoff drafts optionally bind to a local project and retain legacy v1 com
   ]) assert.throws(() => parseHandoffDraft(JSON.stringify({ ...draft, projectContext })));
 });
 
+test('handoff drafts persist task coordination as a boolean without task snapshots', () => {
+  const projectContext = { projectId: 'project-17', contextStateKey: 'pm1-' + 'c'.repeat(32) };
+  for (const includeTaskCoordination of [false, true]) {
+    const expected = { ...draft, projectContext, includeTaskCoordination };
+    const text = serializeHandoffDraft(expected);
+    const restored = parseHandoffDraft(text) as typeof expected;
+    assert.deepEqual(restored, expected);
+    assert.equal(typeof restored.includeTaskCoordination, 'boolean');
+    assert.equal(Object.hasOwn(restored, 'taskCoordination'), false);
+    assert.equal(Object.hasOwn(restored, 'taskResults'), false);
+  }
+});
+
+test('handoff drafts reject malformed task coordination settings and task snapshots', () => {
+  for (const includeTaskCoordination of [null, 1, 'true']) {
+    assert.throws(() => parseHandoffDraft(JSON.stringify({ ...draft, includeTaskCoordination })));
+  }
+  assert.throws(() => parseHandoffDraft(JSON.stringify({ ...draft, includeTaskCoordination: false })));
+  assert.throws(() => parseHandoffDraft(JSON.stringify({
+    ...draft, includeTaskCoordination: true, taskResults: [{ statement: 'TASK_RESULT_PRIVATE_SENTINEL' }],
+  })));
+});
+
 test('handoff project binding requires the same local project and combined context key', () => {
   const expected = { projectId: 'project-17', contextStateKey: 'pm1-' + 'c'.repeat(32) };
   assert.doesNotThrow(() => assertHandoffProjectContextMatches(expected, expected));
@@ -53,6 +76,11 @@ test('handoff context state key covers memory, project metadata, saved sessions 
   assert.notEqual(await handoffProjectContextStateKey({ ...state, sessionStateKey: 'sessions-v2' }), key);
   assert.notEqual(await handoffProjectContextStateKey({ ...state, projectionStateKey: 'memory-v2' }), key);
   assert.notEqual(await handoffProjectContextStateKey({ ...state, taskCoordinationStateKey: 'tasks-v2' }), key);
+  const legacyKey = await sha256Fingerprint(JSON.stringify([
+    'threadpack-handoff-project-context-v1', state.projectionStateKey, state.projectStateKey, state.sessionStateKey,
+  ]));
+  assert.equal(await handoffProjectContextStateKey({ ...state, taskCoordinationStateKey: undefined }),
+    'pm1-' + legacyKey.slice(0, 32));
 });
 
 test('handoff drafts reject malformed structure, unsupported keys, duplicate pins and out-of-range numbers', () => {

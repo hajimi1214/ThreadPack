@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const es: Record<TranslationKey, string> = {
   projectContextLabel: 'Incluir memoria del proyecto local', projectContextNone: 'Ningún proyecto seleccionado',
   projectContextIntro: 'La instantánea de memoria se añade como referencia no confiable. Verifícala antes de actuar; no demuestra identidad ni autorización externa.',
+  projectTaskContextLabel: 'Incluir progreso de tareas e historial de revisión',
+  projectTaskContextIntro: 'Desactivado de forma predeterminada. Al activarlo, se añade como dato no confiable una instantánea limitada de asignaciones e historial de actualizaciones.',
   projectContextLoading: 'Cargando la memoria actual del proyecto…', projectContextFailed: 'No se pudo leer la memoria actual de este proyecto.',
   projectContextReady: 'Memoria del proyecto incluida', projectContextState: 'Clave de estado del contexto', projectContextRefresh: 'Actualizar memoria', projectContextChanged: 'La memoria del proyecto cambió. Se actualizó la entrega; revísala antes de exportarla.',
   draftProjectMissing: 'Este borrador requiere un proyecto local que no está disponible.', draftProjectChanged: 'La memoria vinculada cambió desde que se exportó este borrador. Revísalo y expórtalo de nuevo.',

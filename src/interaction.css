@@ -57,6 +57,8 @@ button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
 .draft-actions-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-actions > .field-note { margin-top: 8px; }
 .draft-actions .button:focus-visible { outline: 2px solid #709af0; outline-offset: 3px; }
+.project-task-context-toggle { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.project-task-context-toggle input[type="checkbox"] { flex: 0 0 auto; margin: 4px 0 0; accent-color: #709af0; }
 @media (max-width: 550px) {
   .draft-actions-buttons > .button { flex: 1 1 130px; }
 }

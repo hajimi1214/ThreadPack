@@ -2,6 +2,8 @@ import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
   projectContextLabel: '在交接中加入本地项目记忆', projectContextNone: '不选择项目',
   projectContextIntro: '所选项目记忆快照会作为不可信参考加入交接。行动前请核对；它不证明外部客户端身份或权限。',
+  projectTaskContextLabel: '加入任务进度和审核历史',
+  projectTaskContextIntro: '默认关闭。开启后，会把有界的任务认领和更新历史快照作为不可信数据加入交接。',
   projectContextLoading: '正在读取项目最新记忆…', projectContextFailed: '无法读取该项目的最新记忆。',
   projectContextReady: '已加入项目记忆', projectContextState: '上下文状态键', projectContextRefresh: '刷新记忆', projectContextChanged: '项目记忆已变化，交接内容已刷新；导出前请复核。',
   draftProjectMissing: '此草稿需要一个当前不可用的本地项目。', draftProjectChanged: '草稿导出后绑定的项目记忆已变化；请复核并重新导出草稿。',
