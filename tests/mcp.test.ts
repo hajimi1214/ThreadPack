@@ -1899,11 +1899,18 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   const competingClaim = (JSON.parse(competingContext.stdout.trim()) as { result?: { structuredContent?: { activeClaim?: { matchesConfiguredClientId: boolean } } } }).result?.structuredContent?.activeClaim;
   assert.equal(competingClaim?.matchesConfiguredClientId, false);
 
-  const submit = request('threadpack_project_submit_update', {
+  const taskUpdate = {
     idempotencyKey: 'task-result-1', sessionId: 'session-task', sessionVersion: 1,
     messageId: 'task-result', evidenceQuote: 'restore verification command completed', category: 'task',
     taskId: 'task-1', claimId, taskState: 'done', topic: 'Backup recovery', statement: 'The backup restore completed successfully.',
-  });
+  };
+  const missingTaskRevision = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_update', {
+    ...taskUpdate, idempotencyKey: 'task-result-without-revision', taskRevision: undefined,
+  }), [...clientPermissions(owner), '--allow-candidate-updates']);
+  assert.equal((JSON.parse(missingTaskRevision.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
+  assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').filter(line =>
+    (JSON.parse(line) as { type?: string }).type === 'threadpack_update').length, 0);
+  const submit = request('threadpack_project_submit_update', { ...taskUpdate, taskRevision: 1 });
   const submitted = await runMcpProcess(backupPath, inboxPath, submit, [...clientPermissions(owner), '--allow-candidate-updates']);
   const proposal = (await readFile(inboxPath, 'utf8')).trim().split('\n')
     .map(line => JSON.parse(line) as { type: string; proposal?: { taskId?: string; claimId?: string } })

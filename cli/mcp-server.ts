@@ -945,7 +945,8 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     || !quote || quote.length > 1000
     || args.taskState !== undefined && (category !== 'task' || !['not-started', 'in-progress', 'done', 'blocked', 'unclear'].includes(args.taskState as string))
     || requiresTaskClaim && (!taskId || !claimId)
-    || (taskId || claimId) && (!taskId || !claimId || category !== 'task' || args.taskState === undefined)
+    || (taskId || claimId) && (!taskId || !claimId || category !== 'task' || args.taskState === undefined
+      || !hasValidTaskRevisionBinding(taskId, claimId, requestedTaskRevision))
     || args.taskRevision !== undefined && (!isValidProjectTaskRevision(requestedTaskRevision) || !taskId || category !== 'task')
     || args.evidenceReference !== undefined && (typeof args.evidenceReference !== 'string' || args.evidenceReference.length > 1000)) {
     throw error('The proposed update is invalid.');
@@ -1040,6 +1041,10 @@ export function isCurrentProjectTaskRevision(requested: unknown, current: number
 
 export function isValidProjectTaskRevision(requested: unknown): requested is number {
   return typeof requested === 'number' && Number.isSafeInteger(requested) && requested > 0;
+}
+
+export function hasValidTaskRevisionBinding(taskId: string, claimId: string, requested: unknown): boolean {
+  return !taskId && !claimId || Boolean(taskId && claimId && isValidProjectTaskRevision(requested));
 }
 
 export function projectTaskResultArguments(args: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -1142,7 +1147,7 @@ function mcpTools(policy: McpAccessPolicy) {
   }
   if (policy.allowCandidateUpdates) {
     tools.push({ name: 'threadpack_project_update_status', description: 'Check one candidate update receipt in the current shared project snapshot. Returns only the configured local client’s own proposal status, including any reviewer note for a rejection, and never treats an absent/stale snapshot as a final review result.', inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string', maxLength: 200 } }, additionalProperties: false } });
-    tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client and may declare the task revision they worked from.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
+    tools.push({ name: 'threadpack_project_submit_update', description: 'Submit a candidate update using the local MCP instance identity and citing an exact saved message. A user must review it before project state changes. Task results must cite a claim held by this configured client and include the current task revision.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'category', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, category: { type: 'string', enum: ['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'] }, taskState: { type: 'string', enum: ['not-started', 'in-progress', 'done', 'blocked', 'unclear'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 }, evidenceReference: { type: 'string', maxLength: 1000 }, evidenceQuote: { type: 'string', maxLength: 1000 } }, additionalProperties: false } });
     tools.push({ name: 'threadpack_project_submit_task_result', description: 'Submit a task result through the same review-only inbox. The task and claim must belong to this configured client. Supply the revision from the current task context so stale-context submissions are rejected.', inputSchema: { type: 'object', required: ['idempotencyKey', 'sessionId', 'sessionVersion', 'messageId', 'evidenceQuote', 'taskState', 'taskId', 'claimId', 'taskRevision', 'topic', 'statement'], properties: { idempotencyKey: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, sessionVersion: { type: 'integer', minimum: 1 }, messageId: { type: 'string', maxLength: 500 }, evidenceQuote: { type: 'string', maxLength: 1000 }, evidenceReference: { type: 'string', maxLength: 1000 }, taskState: { type: 'string', enum: ['in-progress', 'done', 'blocked'] }, taskId: { type: 'string', maxLength: 200 }, claimId: { type: 'string', maxLength: 200 }, taskRevision: { type: 'integer', minimum: 1 }, topic: { type: 'string', maxLength: 160 }, statement: { type: 'string', maxLength: 4000 } }, additionalProperties: false } });
   }
   return tools;

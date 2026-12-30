@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { isCurrentProjectTaskRevision, isProjectTaskOpenForCoordination, projectTaskResultArguments } from '../cli/mcp-server.ts';
+import { hasValidTaskRevisionBinding, isCurrentProjectTaskRevision, isProjectTaskOpenForCoordination,
+  projectTaskResultArguments } from '../cli/mcp-server.ts';
 
 test('task-result submissions use the review-only task category and reject unsupported fields', () => {
   const input = {
@@ -27,6 +28,14 @@ test('task-result submissions can bind to the current revision and detect stale 
   assert.equal(isCurrentProjectTaskRevision(3, 4), false);
   assert.equal(isCurrentProjectTaskRevision(4.5, 4), false);
   assert.equal(isCurrentProjectTaskRevision(0, 4), false);
+});
+
+test('linked task updates require a revision whenever they cite a claim', () => {
+  assert.equal(hasValidTaskRevisionBinding('', '', undefined), true);
+  assert.equal(hasValidTaskRevisionBinding('task-1', 'claim-1', 4), true);
+  assert.equal(hasValidTaskRevisionBinding('task-1', 'claim-1', undefined), false);
+  assert.equal(hasValidTaskRevisionBinding('task-1', '', 4), false);
+  assert.equal(hasValidTaskRevisionBinding('', 'claim-1', 4), false);
 });
 
 test('task-result coordination rejects terminal tasks but keeps legacy and active states available', () => {
