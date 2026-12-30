@@ -2015,6 +2015,43 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(repeatedClaimIds.size, 10);
 });
 
+test('MCP reader accepts a user-released task lease from the shared backup', async () => {
+  const backupPath = join(folder, 'user-released-task-lease.jsonl');
+  const projectId = 'user-release-reader-project';
+  const taskId = 'user-release-reader-task';
+  const claimId = 'user-release-reader-claim';
+  const createdAt = Date.now();
+  const task = { id: taskId, category: 'task', topic: 'Recover a stuck task',
+    statement: 'Continue after an abandoned client lease.', taskState: 'in-progress', origin: 'user', status: 'confirmed',
+    evidence: [], conflictsWith: [], createdAt, updatedAt: createdAt,
+    statusHistory: [{ status: 'confirmed', changedAt: createdAt }] };
+  const claim = { id: 'user-release-claim-event', projectId, claimId, taskId, client: 'offline-client',
+    idempotencyKey: 'offline-claim', action: 'claimed', createdAt, leaseSeconds: 300, expiresAt: createdAt + 300_000 };
+  const release = { id: 'user-release-event', projectId, claimId, taskId, client: 'offline-client',
+    idempotencyKey: 'threadpack-user-release-test', action: 'released', createdAt: createdAt + 1,
+    releaseSource: 'project-user' };
+  const fingerprint = (value: unknown) => createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
+  const records = [
+    { type: 'threadpack_project', version: 7, projectId, createdAt,
+      project: { name: 'User release reader', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 2 },
+    { type: 'memory', fingerprint: fingerprint(task), data: task },
+    { type: 'claim', fingerprint: fingerprint(claim), data: claim },
+    { type: 'claim', fingerprint: fingerprint(release), data: release },
+  ];
+  await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const response = spawnSync(process.execPath, [cli, 'mcp', '--backup', backupPath, '--read-only'], {
+    encoding: 'utf8', input: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'threadpack_project_tasks', arguments: {} } }) + '\n',
+  });
+  assert.equal(response.status, 0, response.stderr + response.stdout);
+  const result = JSON.parse(response.stdout.trim()) as { error?: { message: string }; result?: { structuredContent?: {
+    tasks: { id: string; activeClaim: unknown }[];
+  } } };
+  assert.equal(result.error, undefined, response.stderr + response.stdout);
+  assert.equal(result.result?.structuredContent?.tasks.find(item => item.id === taskId)?.activeClaim, null);
+});
+
 test('MCP task context returns review history only for the configured client', async () => {
   const backupPath = join(folder, 'task-result-history-project.jsonl');
   const inboxPath = join(folder, 'task-result-history-inbox.jsonl');
