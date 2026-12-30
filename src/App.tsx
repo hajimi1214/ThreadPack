@@ -27,10 +27,11 @@ import { APP_VERSION } from './version';
 import { startPwa, applyUpdate } from './pwa';
 import type { ParseInfo, CleanSummary, QueryResult, ExportResult, ExportSourceSessionResult, ContextBundleResult, ExcerptExportResult, HandoffResult, ImportProgress, CopyMessageResult, CompareMessageResult, PinIdsResult, PinNumbersResult } from './worker/types';
 import ProjectLibrary from './projects/ProjectLibrary';
-import { listProjectMemory, listProjects, listProjectSessionStates, subscribeProjectMemoryChanges } from './projects/store';
+import { listProjectMemory, listProjects, readProjectContextExportSnapshot, subscribeProjectMemoryChanges } from './projects/store';
 import type { ProjectRecord, ProjectSessionInput } from './projects/store';
 import { createProjectMemoryProjection } from './projects/memory-projection';
 import { generateProjectContext } from './projects/memory-context';
+import { buildTaskContinuationDocument } from './projects/memory-export';
 import { MAX_PROJECT_SESSION_BYTES, utf8ByteLength } from './projects/limits';
 import { recordSupportEvent } from './support-event-log';
 
@@ -283,7 +284,7 @@ export default function App() {
   useEffect(() => {
     if (!selectedHandoffProjectId) return;
     return subscribeProjectMemoryChanges(stores => {
-      if (stores.some(store => store === 'projects' || store === 'memory' || store === 'sessions')) {
+      if (stores.some(store => store === 'projects' || store === 'memory' || store === 'sessions' || store === 'claims' || store === 'updates')) {
         setHandoffProjectContextRefreshKey(current => current + 1);
       }
     });
@@ -431,17 +432,31 @@ export default function App() {
   }
 
   async function readHandoffProjectContext(projectId: string): Promise<HandoffProjectContext> {
-    const records = await listProjects();
-    const project = records.find(record => record.id === projectId && !record.archivedAt && !record.restoringSince);
-    if (!project) throw new Error('draft-project-missing');
-    const [facts, sessions] = await Promise.all([listProjectMemory(project.id), listProjectSessionStates(project.id)]);
+    const [records, snapshot, facts] = await Promise.all([
+      listProjects(), readProjectContextExportSnapshot(projectId), listProjectMemory(projectId),
+    ]);
+    const availableProject = records.find(record => record.id === projectId && !record.archivedAt && !record.restoringSince);
+    if (!availableProject || snapshot.project.id !== projectId) throw new Error('draft-project-missing');
+    const project = snapshot.project;
+    const sessions = snapshot.sessions;
     const projection = createProjectMemoryProjection(facts, Date.now(), project.id);
+    const contextLimit = Math.min(12_000, budget);
     const generated = generateProjectContext({ project, projectId: project.id, facts, sessions,
-      query: '', budget: Math.min(budget, 12_000), projection });
+      query: '', budget: Math.min(7_000, Math.max(1_000, contextLimit - 2_000)), projection });
     if (!generated.projectStateKey || !generated.sessionStateKey) throw new Error('draft-project-state-unavailable');
+    const taskCoordinationStateKey = await sha256Fingerprint(JSON.stringify([snapshot.taskClaims, snapshot.taskResults]));
+    const taskContinuation = buildTaskContinuationDocument({ projectId: project.id, taskClaims: snapshot.taskClaims,
+      taskResults: snapshot.taskResults, taskCoordinationObservedAt: snapshot.observedAt });
+    const separator = '\n\n';
+    const taskContinuationMarker = '\n\n[ThreadPack: task continuation snapshot shortened to fit the handoff context limit.]';
+    const taskContinuationLimit = Math.max(0, contextLimit - generated.text.length - separator.length);
+    const taskContinuationText = taskContinuation.length <= taskContinuationLimit ? taskContinuation
+      : taskContinuation.slice(0, Math.max(0, taskContinuationLimit - taskContinuationMarker.length)).replace(/[\uD800-\uDBFF]$/, '')
+        + (taskContinuationLimit >= taskContinuationMarker.length ? taskContinuationMarker : '');
     return { projectId: project.id, projectName: project.name,
       contextStateKey: await handoffProjectContextStateKey({ projectionStateKey: generated.projectionStateKey,
-        projectStateKey: generated.projectStateKey, sessionStateKey: generated.sessionStateKey }), text: generated.text };
+        projectStateKey: generated.projectStateKey, sessionStateKey: generated.sessionStateKey, taskCoordinationStateKey }),
+      text: generated.text + separator + taskContinuationText };
   }
 
   function selectHandoffProject(projectId: string) {

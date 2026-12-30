@@ -78,10 +78,11 @@ export async function sha256Fingerprint(value: string): Promise<string> {
 }
 
 export async function handoffProjectContextStateKey(state: {
-  projectionStateKey: string; projectStateKey: string; sessionStateKey: string;
+  projectionStateKey: string; projectStateKey: string; sessionStateKey: string; taskCoordinationStateKey?: string;
 }): Promise<string> {
   const fingerprint = await sha256Fingerprint(JSON.stringify([
     'threadpack-handoff-project-context-v1', state.projectionStateKey, state.projectStateKey, state.sessionStateKey,
+    state.taskCoordinationStateKey ?? '',
   ]));
   return 'pm1-' + fingerprint.slice(0, 32);
 }

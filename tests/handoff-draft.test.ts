@@ -44,14 +44,15 @@ test('handoff project binding requires the same local project and combined conte
   }), { message: 'draft-project-state-mismatch' });
 });
 
-test('handoff context state key covers memory, project metadata and saved sessions', async () => {
-  const state = { projectionStateKey: 'memory-v1', projectStateKey: 'project-v1', sessionStateKey: 'sessions-v1' };
+test('handoff context state key covers memory, project metadata, saved sessions and task coordination', async () => {
+  const state = { projectionStateKey: 'memory-v1', projectStateKey: 'project-v1', sessionStateKey: 'sessions-v1', taskCoordinationStateKey: 'tasks-v1' };
   const key = await handoffProjectContextStateKey(state);
   assert.match(key, /^pm1-[a-f0-9]{32}$/);
   assert.equal(await handoffProjectContextStateKey(state), key);
   assert.notEqual(await handoffProjectContextStateKey({ ...state, projectStateKey: 'project-v2' }), key);
   assert.notEqual(await handoffProjectContextStateKey({ ...state, sessionStateKey: 'sessions-v2' }), key);
   assert.notEqual(await handoffProjectContextStateKey({ ...state, projectionStateKey: 'memory-v2' }), key);
+  assert.notEqual(await handoffProjectContextStateKey({ ...state, taskCoordinationStateKey: 'tasks-v2' }), key);
 });
 
 test('handoff drafts reject malformed structure, unsupported keys, duplicate pins and out-of-range numbers', () => {

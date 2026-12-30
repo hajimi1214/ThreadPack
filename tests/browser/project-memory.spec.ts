@@ -6684,6 +6684,35 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
     { conversationId: 'handoff-draft-source', title: 'Handoff draft source' });
   const projectDialog = await openProjectMemory(page);
   await saveCurrentSession(projectDialog);
+  const projectId = await projectDialog.locator('.project-list-item').filter({ hasText: 'Memory project' }).getAttribute('data-project-id');
+  if (!projectId) throw new Error('The handoff test project ID is unavailable.');
+  await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['updates'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      for (let index = 0; index < 4; index++) {
+        const resultId = 'update-handoff-test-' + index;
+        transaction.objectStore('updates').put({
+          key: id + '\0' + resultId, id: resultId, projectId: id, client: 'codex',
+          idempotencyKey: 'handoff-test-result-' + index, taskId: 'handoff-task-' + index, claimId: 'handoff-claim-' + index,
+          category: 'task', topic: 'Memory continuation',
+          statement: (index === 0 ? 'Resume the authenticated memory follow-up. ' : 'Task continuation detail. ') + 'x'.repeat(4_000),
+          evidenceReference: 'synthetic fixture', evidenceQuote: 'synthetic fixture', status: 'pending',
+          statusHistory: [], auditHistory: [], createdAt: 4 - index,
+        });
+      }
+      await done;
+    } finally { db.close(); }
+  }, projectId);
   await projectDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   await page.getByRole('button', { name: 'Handoff builder', exact: true }).click();
@@ -6691,6 +6720,9 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
   await expect(projectSelector).toBeVisible();
   await projectSelector.selectOption({ label: 'Memory project' });
   await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('## Project memory reference');
+  await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('# ThreadPack task continuation');
+  await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('Resume the authenticated memory follow-up.');
+  await expect(page.getByRole('region', { name: 'Handoff preview' })).toContainText('task continuation snapshot shortened to fit the handoff context limit');
 
   await page.getByRole('button', { name: 'Export draft', exact: true }).click();
   await expect.poll(() => page.evaluate(() =>
@@ -6702,6 +6734,7 @@ test('project-bound handoff draft exports a local binding, restores explicitly a
     projectId: expect.any(String), contextStateKey: expect.stringMatching(/^pm1-[a-f0-9]{32}$/),
   });
   expect(draftText).not.toContain('HANDOFF_DRAFT_PRIVATE_SESSION_SENTINEL');
+  expect(draftText).not.toContain('Resume the authenticated memory follow-up.');
 
   await page.getByLabel('Import draft', { exact: true }).setInputFiles({
     name: 'project-bound-handoff.json', mimeType: 'application/json', buffer: Buffer.from(draftText),
