@@ -382,6 +382,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   projectUpdateTaskLeaseReleased: "この結果の提出後にタスクのリースが解放されました。承認前に証拠を確認してください。結果は引き続き審査候補です。",
   projectUpdateTaskLeaseSuperseded: "この結果の提出後にタスクのリースが後続のリースに置き換えられました。承認前に証拠を確認してください。結果は引き続き審査候補です。",
   projectUpdateTaskNoLongerEligible: "関連タスクは現在リースを取得できません。結果を承認する前に最新の状態を確認してください。結果は審査候補のままです。",
+  projectUpdateOpenSourceSession: "引用元の会話を開く",
   projectUpdateDropHint: "JSONL ファイルをここにドロップしてプレビューします。インポートには別途操作が必要です。", projectUpdateDropSingleFile: "候補ファイルは一度に 1 つだけドロップしてください。",
   projectUpdatePaste: "候補 JSONL を貼り付け", projectUpdatePasteInput: "候補更新 JSONL テキスト", projectUpdatePasteHint: "未加工の JSONL レコードを1行に1件貼り付けてください。インポート前にプレビューが必要です。", projectUpdatePastePreview: "貼り付け内容をプレビュー", projectUpdatePasteEmpty: "JSONL レコードを1件以上貼り付けてください。", projectUpdatePasteTooLarge: "貼り付け内容は8 MiBの上限を超えています。",
   projectUpdateImportPreview: "プレビューしたファイルをインポート",

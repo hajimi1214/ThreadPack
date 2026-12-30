@@ -1413,6 +1413,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
+                {proposal.sessionId && typeof proposal.sessionVersion === 'number' && Number.isSafeInteger(proposal.sessionVersion) && proposal.sessionVersion >= 1 && <><small>{t.memorySession}: {sessions.find(session => session.id === proposal.sessionId)?.title ?? proposal.sessionId} · {t.projectVersion} {proposal.sessionVersion} · {proposal.messageId}</small><button type="button" className="text-button" disabled={!!busy} onClick={() => openSavedSession(proposal.sessionId!, proposal.sessionVersion)}>{t.projectUpdateOpenSourceSession}</button></>}
                 <small>{proposal.evidenceReference || t.projectUpdateNoEvidence}</small>
                 {proposal.evidenceQuote && <blockquote>{proposal.evidenceQuote}</blockquote>}
               </>}

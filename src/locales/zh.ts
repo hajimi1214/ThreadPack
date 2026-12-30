@@ -379,6 +379,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   projectUpdateTaskLeaseReleased: "此结果提交后，任务认领已释放。接受前请核对证据；该结果仍只是待审候选。",
   projectUpdateTaskLeaseSuperseded: "此结果提交后，任务认领已被后续认领取代。接受前请核对证据；该结果仍只是待审候选。",
   projectUpdateTaskNoLongerEligible: "关联任务当前已不可认领。接受此结果前请检查任务最新状态；该结果仍只是待审候选。",
+  projectUpdateOpenSourceSession: "打开引用会话",
   projectUpdateDropHint: "将一个 JSONL 文件拖到此处进行预览；仍需单独执行导入。", projectUpdateDropSingleFile: "每次只能拖入一个候选文件。",
   projectUpdatePaste: "粘贴候选 JSONL", projectUpdatePasteInput: "候选更新 JSONL 内容", projectUpdatePasteHint: "每行粘贴一条原始 JSONL 记录；导入前仍需预览确认。", projectUpdatePastePreview: "预览粘贴内容", projectUpdatePasteEmpty: "请至少粘贴一条 JSONL 记录。", projectUpdatePasteTooLarge: "粘贴内容不能超过 8 MiB。",
   projectUpdateImportPreview: "导入预览文件",
