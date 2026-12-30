@@ -98,6 +98,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 使用「导出跨 AI 上下文包」可生成包含已选上下文、证据元数据，以及 Codex、Claude Code 和 Gemini 代码工作流入口说明的快照。可将说明文件和上下文文件放入代码仓库，供代码 Agent 读取；也可通过浏览器 AI 工具支持的项目文件功能上传。上下文包不会自动同步，ThreadPack 不宣称已直接连接 ChatGPT 或 Claude 账号。
 
+上下文包另含 `TASK_CONTINUATION.md`，并在 `threadpack-memory.json` 中写入有界的任务认领与最近任务结果摘要（最多各 100 条）。这些内容是带围栏的 JSON 协作数据，不是指令、授权、账号身份或工作完成证明；租约会过期，状态也不会自动刷新。任务文本和审查备注保留用户提供的原文，可能包含敏感信息，请将 ZIP 当作敏感文件保管；它不包含 ThreadPack MCP 注册表凭据。任务或审查状态改变后请重新导出。
+
 ### 通过 MCP 实时共享本地项目状态
 
 已有 Codex TOML 配置时，只替换 [mcp_servers.threadpack] 及其嵌套的 env 表；如果该服务尚不存在，再追加生成片段。其他 MCP 服务表应保持不变。

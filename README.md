@@ -90,6 +90,8 @@ AI extraction is optional and off by default. To use it, choose an HTTPS Chat Co
 
 Use **Export AI context pack** to create a portable snapshot with the selected context, evidence metadata, and instruction-file entry points for Codex, Claude Code, and Gemini coding workflows. Place the instruction and context files in a repository for coding agents, or upload the context files through a browser tool's supported project controls. The pack does not sync automatically. ThreadPack does not claim direct ChatGPT or Claude account integration.
 
+The pack also includes `TASK_CONTINUATION.md` and up to 100 project-scoped claim and latest task-result summaries in `threadpack-memory.json`. They are fenced JSON coordination data, not instructions, authorization, account identity, or proof that work was completed. Leases expire and this snapshot does not refresh itself. Task text and reviewer notes preserve user-provided content and may be sensitive; protect the ZIP as a sensitive file. MCP registry credentials are not serialized. Export again after task or review state changes.
+
 ### Live local project state over MCP
 
 For an existing Codex TOML config, replace only the [mcp_servers.threadpack] table and its nested env table, or append the generated snippet if the server is not present. Keep all unrelated server tables unchanged.

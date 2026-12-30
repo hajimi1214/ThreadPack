@@ -7,6 +7,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.
 - Add MCP stdout backpressure waits and a shutdown flush fence, with local stream tests for drain, close, errors and stalls; packaged/real-client output behavior remains unverified.
 - Export a project decision register as JSON with current, historical and pending-review decisions; statements remain unredacted, evidence text and paths are omitted, and the export is not a restorable backup or independent verification.
+- Include bounded task claim and result summaries in the portable AI context pack through a fenced `TASK_CONTINUATION.md`; the data is a static, untrusted snapshot, not identity or proof of completed work.
 - Move Windows MCP ACL CI fixtures to a per-run, ACL-protected directory under the runner user profile; GitHub-hosted Windows CI remains unconfirmed.
 - Make the Windows package command reject missing, empty, stale, or checkout-redirected Setup/Portable outputs; `--out` accepts a new empty directory outside the source checkout.
 - Use the existing ThreadPack 512px application icon for the Windows desktop executables.
