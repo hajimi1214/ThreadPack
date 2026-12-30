@@ -7,7 +7,7 @@ import {
   indexEvidenceMessages, validateEvidenceRelation,
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
-import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp } from './task-claim-state';
+import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp, selectTaskClaimEventsForSnapshot } from './task-claim-state';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
 import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, isTerminalMemoryStatus, memoryFactExpiresAtCommit, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
 import { projectUpdateIsLinkedTaskResult } from './task-update-review';
@@ -3028,9 +3028,7 @@ export function deriveProjectTaskClaimState(
 function mapProjectTaskClaims(projectId: string, facts: ProjectMemoryFact[], events: ProjectTaskClaimEvent[], now: number): ProjectTaskClaim[] {
   const tasks = new Map(facts.filter(fact => fact.category === 'task').map(fact => [fact.id, fact]));
   const latest = latestTaskClaimEvents(events);
-  return [...events]
-    .sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id))
-    .slice(0, 100)
+  return selectTaskClaimEventsForSnapshot(events, now, 100)
     .map(event => {
       const task = tasks.get(event.taskId);
       const state = deriveProjectTaskClaimState(event, latest.get(event.claimId)?.id, task, now);

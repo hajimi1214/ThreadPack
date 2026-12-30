@@ -14,3 +14,15 @@ export function isProjectTaskClaimActiveAt(event: Pick<ProjectTaskClaimEvent, 'a
     && Number.isSafeInteger(event.expiresAt)
     && event.expiresAt === event.createdAt + (event.leaseSeconds as number) * 1000 && (event.expiresAt as number) > now;
 }
+
+export function selectTaskClaimEventsForSnapshot(events: ProjectTaskClaimEvent[], now: number, historyLimit = 100): ProjectTaskClaimEvent[] {
+  const latest = new Map<string, ProjectTaskClaimEvent>();
+  for (const event of [...events].sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id))) {
+    latest.set(event.claimId, event);
+  }
+  const activeIds = new Set([...latest.values()].filter(event => isProjectTaskClaimActiveAt(event, now)).map(event => event.id));
+  const newestFirst = [...events].sort((first, second) => second.createdAt - first.createdAt || second.id.localeCompare(first.id));
+  const active = newestFirst.filter(event => activeIds.has(event.id));
+  const history = newestFirst.filter(event => !activeIds.has(event.id)).slice(0, Math.max(0, historyLimit - active.length));
+  return [...active, ...history];
+}

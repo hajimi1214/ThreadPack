@@ -9,7 +9,7 @@ import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectM
 import { utf8ByteLength } from '../src/projects/limits';
 import { createProjectBackupMigration, digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
-import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp } from '../src/projects/task-claim-state';
+import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp, selectTaskClaimEventsForSnapshot } from '../src/projects/task-claim-state';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -66,6 +66,22 @@ test('task claim history distinguishes active, replaced, released, expired, and 
   ]) {
     assert.equal(deriveProjectTaskClaimState(event, event.id, ineligibleTask, 1000), 'task-ineligible');
   }
+});
+
+test('task context snapshot keeps active claims ahead of noisy lease history', () => {
+  const active: ProjectTaskClaimEvent = {
+    key: 'project\\0old-active', id: 'old-active', projectId: 'project', claimId: 'active-claim', taskId: 'active-task',
+    client: 'codex', idempotencyKey: 'active-claim', action: 'claimed', createdAt: 1, leaseSeconds: 900, expiresAt: 900_001,
+  };
+  const recentHistory = Array.from({ length: 100 }, (_, index): ProjectTaskClaimEvent => ({
+    key: 'project\\0released-' + index, id: 'released-' + index, projectId: 'project', claimId: 'released-claim-' + index,
+    taskId: 'released-task-' + index, client: 'workbuddy', idempotencyKey: 'release-' + index, action: 'released',
+    createdAt: 1000 + index,
+  }));
+  const snapshot = selectTaskClaimEventsForSnapshot([active, ...recentHistory], 1000, 100);
+  assert.equal(snapshot.length, 100);
+  assert.equal(snapshot[0]?.id, active.id);
+  assert.equal(snapshot.some(event => event.id === active.id), true);
 });
 
 test('backup preflight returns the validated project name without exposing other project metadata', async () => {
