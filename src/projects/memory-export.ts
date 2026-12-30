@@ -11,6 +11,7 @@ export interface ProjectContextPackageInput {
   projection?: ReturnType<typeof createProjectMemoryProjection>;
   taskClaims?: ProjectTaskClaim[];
   taskResults?: ProjectUpdateProposal[];
+  taskCoordinationObservedAt?: number;
   createdAt?: number;
 }
 
@@ -59,7 +60,11 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
       ...(result.reviewNote ? { reviewNote: result.reviewNote.slice(0, 500) } : {}),
       ...(result.acceptedFactId ? { acceptedFactId: result.acceptedFactId.slice(0, 200) } : {}),
     }));
-  const taskCoordinationObservedAt = Date.now();
+  const taskCoordinationObservedAt = input.taskCoordinationObservedAt ?? Date.now();
+  if (!Number.isSafeInteger(taskCoordinationObservedAt) || taskCoordinationObservedAt < 0
+    || !Number.isFinite(new Date(taskCoordinationObservedAt).getTime())) {
+    throw new Error('The task coordination observation time is invalid.');
+  }
   const taskContinuationJson = JSON.stringify({ observedAt: new Date(taskCoordinationObservedAt).toISOString(), taskCoordination, taskResults }, null, 2);
   let taskContinuationFenceLength = 3;
   for (const match of taskContinuationJson.matchAll(/`+/g)) taskContinuationFenceLength = Math.max(taskContinuationFenceLength, match[0].length + 1);

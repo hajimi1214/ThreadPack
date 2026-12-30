@@ -770,3 +770,9 @@ The existing project-memory ZIP now carries up to 100 project-scoped task-claim 
 The MCP task-context receipt now applies the same current-task eligibility gate as task-list active-claim projection. A still-unexpired claim is not reported as active when its task is done, blocked, unconfirmed, or conflicted; the durable claim event remains in history and is not rewritten.
 
 - The focused MCP terminal-history contract passes 1/1 with synthetic active leases attached to done and blocked tasks; both list and context receipts omit them as active. TypeScript and whitespace checks pass. No authenticated Windows registry fixture or external-client identity is implied.
+
+### Refresh task continuation data at export — 2026-12-30
+
+Context-package export now reloads project facts, saved-session summaries, task claims and task-result history immediately before packaging instead of serializing the panel's potentially stale React props. If the fresh memory projection or its session titles no longer match the generated context, export is refused and the context must be regenerated. The shared observation timestamp is captured after those reads and serialized consistently in both package metadata and TASK_CONTINUATION.md.
+
+- The focused context-package regression passes 1/1 and verifies that the supplied observation timestamp is preserved in both artifacts; npm run check and git diff --check pass. This does not verify concurrent external-client behavior or real WorkBuddy/Codex task continuation.

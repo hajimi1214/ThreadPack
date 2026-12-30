@@ -6,7 +6,7 @@ import type { Lang, TranslationKey } from '../i18n';
 import type { ProjectRecord, ProjectSessionSummary, ProjectTrustSummary } from './store';
 import {
   acknowledgeProjectRecoveryBundle, createProjectMemoryFact, createProjectTrustIdentity, getProjectSession, getProjectTrustSummary,
-  listProjectMemory, listProjectRevisions, listProjectSessionStates, retrustProjectDevice, rotateProjectTrustKey,
+  listProjectMemory, listProjectRevisions, listProjectSessionStates, listProjectTaskClaims, listProjectUpdateProposals, retrustProjectDevice, rotateProjectTrustKey,
   recordProjectMemorySimilarityDecision, revokeProjectTrustKey, subscribeProjectMemoryChanges, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   ProjectMemoryReplacementConfirmationError,
 } from './store';
@@ -188,7 +188,7 @@ function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: stri
   return fact.similarityDecisions?.some(item => item.otherFactId === otherFactId) ?? false;
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, taskClaims, taskResults, t, lang, notify, onChanged, focusRequest, onFocusHandled }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged, focusRequest, onFocusHandled }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [memoryReady, setMemoryReady] = useState(false);
   const statusHistoryDateFormatter = useMemo(() =>
@@ -255,6 +255,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, taskC
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
   const [working, setWorking] = useState('');
+  const [contextPackageBusy, setContextPackageBusy] = useState(false);
+  const activeProjectId = useRef(project.id);
+  activeProjectId.current = project.id;
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(12000);
   const [filterCategory, setFilterCategory] = useState<MemoryCategory | 'all'>('all');
@@ -1001,23 +1004,43 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, taskC
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  function downloadContextPackage() {
-    if (!generated) return;
-    const currentProjection = createProjectMemoryProjection(facts, generated.projectionAsOf, project.id);
-    if (currentProjection.projectionVersion !== generated.projectionVersion
-      || currentProjection.stateKey !== generated.projectionStateKey
-      || generated.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
-        && currentProjectSession.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
-    }
-    let pack: ReturnType<typeof buildProjectContextPackage>;
-    try { pack = buildProjectContextPackage({ project, facts, sessions: sessionChoices, taskClaims, taskResults, generated, projection: currentProjection, createdAt: currentProjection.asOf }); }
-    catch (value) { setGenerated(null); setError(diagnosticMessage(value, t.memoryContextFailed)); return; }
-    const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
-    const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = pack.filename;
-    document.body.append(anchor); anchor.click(); anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  async function downloadContextPackage() {
+    if (!generated || !project.id || contextPackageBusy) return;
+    const exportProjectId = project.id;
+    const context = generated;
+    setContextPackageBusy(true);
+    try {
+      const freshTaskClaims = await listProjectTaskClaims(exportProjectId);
+      const [freshFacts, freshSessions, freshTaskResults] = await Promise.all([
+        listProjectMemory(exportProjectId), listProjectSessionStates(exportProjectId), listProjectUpdateProposals(exportProjectId),
+      ]);
+      if (activeProjectId.current !== exportProjectId) return;
+      const observedAt = Date.now();
+      const currentProjection = createProjectMemoryProjection(freshFacts, context.projectionAsOf, exportProjectId);
+      const freshSessionsById = new Map(freshSessions.map(session => [session.id, session]));
+      if (currentProjection.projectionVersion !== context.projectionVersion
+        || currentProjection.stateKey !== context.projectionStateKey
+        || context.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
+          && freshSessionsById.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
+        setFacts(freshFacts);
+        setSessionStates(freshSessions);
+        setGenerated(null); setError(t.memoryContextFailed); return;
+      }
+      const pack = buildProjectContextPackage({ project, facts: freshFacts, sessions: freshSessions,
+        taskClaims: freshTaskClaims, taskResults: freshTaskResults, generated: context, projection: currentProjection,
+        createdAt: currentProjection.asOf, taskCoordinationObservedAt: observedAt });
+      setFacts(freshFacts);
+      setSessionStates(freshSessions);
+      const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = pack.filename;
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (value) {
+      if (activeProjectId.current === exportProjectId) {
+        setGenerated(null); setError(diagnosticMessage(value, t.memoryContextFailed));
+      }
+    } finally { setContextPackageBusy(false); }
   }
 
   function toggleAISession(sessionId: string) {
