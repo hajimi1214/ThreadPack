@@ -577,3 +577,9 @@ When a previously exported decision register is compared, the UI now displays th
 After comparing a prior decision-register file with the current project projection, users can now download a bounded JSON receipt with the comparison status, full change counts and the helper's capped before/after samples. It includes the current projection identity and labels the comparison as unverified; it is not a signed decision register and carries no evidence quotes, commands or credentials.
 
 - Decision-register helper suite passes 10/10, npm run check passes, and the targeted Chromium compare→receipt-download→focus→compare flow passes 1/1. The browser fixture now waits until the comparison input is enabled after a review mutation before selecting the next file, avoiding the async-refresh timing race. External-client acceptance and overall Stage 2 remain open.
+
+### Edit a reviewable task in place — 2026-12-30
+
+The current candidate now lets users revise an unconfirmed, user-authored task fact in place. The update is bound to the source fact's expected revision and update time, rejects facts that changed or acquired confirmation/conflicts, and leaves the item pending review; it does not create a duplicate fact or confirm anything implicitly. This selectively adapts the task-editing increment from release-candidate/stage8-continuation-2026-12-07 (38dba59), rather than merging that divergent branch.
+
+- TypeScript check passes and the focused Chromium regression passes **1/1**, verifying that an edited task keeps its fact ID, remains pending review and creates no duplicate record or conflict. The full suite and other browsers were **NOT RUN**. Real WorkBuddy/Codex identity and consumption, broader Stage 2 acceptance, Windows ACL and authorized release remain open.

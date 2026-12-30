@@ -225,6 +225,45 @@ test('correcting a user-authored fact keeps an evidence source usable without pr
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
 
+test('updating a reviewable task keeps its fact ID and one pending record', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Task update review');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const memory = dialog.locator('.project-memory');
+  await expect(memory).toBeVisible();
+  await memory.getByRole('button', { name: 'Add fact', exact: true }).click();
+  let form = memory.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('input').nth(0).fill('Prepare release handoff');
+  await form.locator('textarea').nth(0).fill('Verify the release bundle before handoff.');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const task = memory.locator('.memory-fact.needs-review')
+    .filter({ hasText: 'Verify the release bundle before handoff.' });
+  await expect(task).toBeVisible();
+  const taskId = await task.getAttribute('data-memory-fact-id');
+  if (!taskId) throw new Error('The reviewable task should expose its fact ID.');
+  await task.locator('.memory-fact-actions').getByRole('button', { name: 'Update task', exact: true }).click();
+  form = memory.locator('.memory-form');
+  const updatedStatement = 'Recheck the release bundle before handoff.';
+  await form.locator('textarea').nth(0).fill(updatedStatement);
+  await form.locator('select').nth(1).selectOption('not-started');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+
+  const updatedTask = memory.locator('.memory-fact.needs-review').filter({ hasText: updatedStatement });
+  await expect(updatedTask).toHaveCount(1);
+  await expect(updatedTask).toHaveAttribute('data-memory-fact-id', taskId);
+  await expect(memory.locator('.memory-fact[data-memory-fact-id="' + taskId + '"]')).toHaveCount(1);
+  await expect(memory.locator('.memory-fact.needs-review')).toHaveCount(1);
+  await expect(updatedTask.locator('.memory-task-progress')).toContainText('Not started');
+  await expect(updatedTask.locator('.memory-status')).toContainText('Needs review');
+  await expect(updatedTask.locator('.memory-conflict-details')).toHaveCount(0);
+});
+
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {

@@ -480,6 +480,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   mcpSetupExpectedTask: 'Tarea esperada (opcional)', mcpSetupNoTaskAssertion: 'No comprobar una tarea concreta', mcpSetupRequireOwnedTaskClaim: 'Exigir una reclamación activa para este cliente configurado', mcpSetupTaskPresent: 'la tarea seleccionada está presente en la instantánea', mcpSetupTaskClaimOwned: 'la tarea seleccionada tiene una reclamación activa para este cliente', mcpSetupTaskFingerprint: 'huella del mensaje {fingerprint}', mcpSetupTaskNoAnchor: 'sin anclaje de mensaje vinculado', mcpSetupTaskFingerprintFirst: 'primera comparación local del anclaje', mcpSetupTaskFingerprintSame: 'coincide con el último anclaje local', mcpSetupTaskFingerprintChanged: 'difiere del último anclaje local', mcpSetupTaskFingerprintForget: 'Olvidar la comparación local de la tarea', mcpSetupTaskFingerprintForgotten: 'Se eliminó la comparación local de la tarea. La próxima comprobación empezará de nuevo.', mcpSetupTaskFingerprintForgetFailed: 'No se pudo borrar la comparación local en este navegador.', mcpSetupTaskNotRequested: 'no se solicitó ninguna comprobación de tarea',
   mcpSetupSnapshotInitial: 'instantánea inicial', mcpSetupSnapshotAdvanced: 'la instantánea avanzó desde la comprobación anterior', mcpSetupSnapshotUnchanged: 'la instantánea no cambió desde la comprobación anterior',
   mcpSetupDownload: 'Descargar archivo de configuración',
+  memoryUpdateTask: 'Actualizar tarea',
 };
 
 export default es;

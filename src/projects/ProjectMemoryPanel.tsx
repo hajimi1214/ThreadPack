@@ -667,12 +667,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     try {
       let finalStatus = status;
       let finalReconsidersId = reconsidersId;
+      let updateTaskSource: { factId: string; expectedRevision: number; expectedUpdatedAt: number } | undefined;
       if (correctingFactId) {
         const latestFacts = await listProjectMemory(project.id);
         const correctedFact = latestFacts.find(fact => fact.id === correctingFactId);
         if (correctedFact && isTerminalMemoryStatus(correctedFact.status)) {
           finalStatus = 'needs-review';
           finalReconsidersId = correctingFactId;
+        } else if (correctedFact && correctedFact.category === 'task' && correctedFact.origin === 'user'
+          && correctedFact.status === 'needs-review' && !correctedFact.conflictsWith.length
+          && !correctedFact.confirmationEventId
+          && (correctedFact.confirmationTrust === undefined || correctedFact.confirmationTrust === 'inactive')
+          && !correctedFact.confirmationProjectId && correctedFact.confirmationVersion === undefined
+          && !correctedFact.confirmationRevocationEventId) {
+          updateTaskSource = { factId: correctedFact.id, expectedRevision: correctedFact.revision ?? 1,
+            expectedUpdatedAt: correctedFact.updatedAt };
         }
       }
       let evidence: MemoryEvidenceInput[] = [];
@@ -693,6 +702,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       const savedFact = await createProjectMemoryFact(project.id, {
         category, topic, statement, origin: 'user', status: finalStatus,
         ...(category === 'task' ? { taskState } : {}), evidence,
+        ...(updateTaskSource ? { updateTaskSource } : {}),
         ...(replacesId && finalStatus === 'confirmed' ? { supersedes: replacesId } : {}),
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(finalReconsidersId ? { reconsiders: finalReconsidersId } : {}),
@@ -1500,7 +1510,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
             <button className="text-button" disabled={!!working} onClick={() => { setConfirmRevokeFactId(''); setRevokeDecisionNote(''); }}>{t.cancel}</button>
           </div>
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRevokeDecisionNote(''); setConfirmRevokeFactId(fact.id); }}>{t.memoryRevokeFact}</button>)}
-        <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>
+        {fact.category === 'task' && fact.origin === 'user' && fact.status === 'needs-review'
+          && !fact.conflictsWith.length && !fact.confirmationEventId
+          && (fact.confirmationTrust === undefined || fact.confirmationTrust === 'inactive')
+          && !fact.confirmationProjectId && fact.confirmationVersion === undefined && !fact.confirmationRevocationEventId
+          ? <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryUpdateTask}</button>
+          : <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>}
         {fact.origin === 'user' && sessionChoices.length > 0 && staleCount(fact) && <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
         {fact.status !== 'needs-review' && factReviewAction(fact)}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">

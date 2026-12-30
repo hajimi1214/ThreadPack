@@ -2242,6 +2242,13 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     || input.expiresAt !== undefined && (!Number.isSafeInteger(input.expiresAt) || input.expiresAt <= Date.now())
     || input.reconsiders !== undefined && (typeof input.reconsiders !== 'string' || !input.reconsiders || input.reconsiders.length > 200)
     || input.supersedes !== undefined && (typeof input.supersedes !== 'string' || !input.supersedes || input.supersedes.length > 200)
+    || input.updateTaskSource !== undefined && (input.origin !== 'user' || input.category !== 'task'
+      || input.status !== 'needs-review' && input.status !== 'confirmed'
+      || input.reconsiders !== undefined || input.supersedes !== undefined || !isRecord(input.updateTaskSource)
+      || typeof input.updateTaskSource.factId !== 'string' || !input.updateTaskSource.factId.trim()
+      || input.updateTaskSource.factId.length > 200
+      || !Number.isSafeInteger(input.updateTaskSource.expectedRevision) || input.updateTaskSource.expectedRevision < 1
+      || !Number.isSafeInteger(input.updateTaskSource.expectedUpdatedAt) || input.updateTaskSource.expectedUpdatedAt < 0)
     || input.taskState !== undefined && !TASK_STATES.includes(input.taskState)
     || input.category !== 'task' && input.taskState !== undefined) {
     throw new Error('Enter a category, topic, statement, and up to five evidence entries.');
@@ -2259,6 +2266,7 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
     throw new Error('Only a user-confirmed replacement can supersede an existing fact. Save it for review first, then confirm it explicitly.');
   }
   if (input.expiresAt !== undefined && input.expiresAt <= Date.now()) throw new Error('A new fact expiration must be in the future.');
+  if (input.updateTaskSource && !persist) throw new Error('A task can only be edited in the project memory store.');
   const topic = input.topic.trim();
   const normalizedTopic = normalizeMemoryTopic(topic);
   const evidenceInputs = input.evidence.length ? input.evidence : [{ kind: 'user' as const, reference: 'No source attached' }];
@@ -2304,6 +2312,37 @@ async function createProjectMemoryFactInternal(projectId: string, input: Project
       && (previous.taskState ?? 'unclear') === (fact.taskState ?? 'unclear'));
     if (blockedDuplicate) {
       throw new Error(`This claim has a rejected or inactive terminal record in this project. Review that record or explicitly reconsider it (${blockedDuplicate.id}).`);
+    }
+    if (input.updateTaskSource) {
+      const source = input.updateTaskSource;
+      const current = projectFacts.find(previous => previous.id === source.factId);
+      if (!current || current.key !== projectId + String.fromCharCode(0) + source.factId || current.projectId !== projectId
+        || current.category !== 'task' || current.origin !== 'user' || current.status !== 'needs-review'
+        || current.conflictsWith.length || (current.revision ?? 1) !== source.expectedRevision
+        || current.updatedAt !== source.expectedUpdatedAt || current.confirmationEventId !== undefined
+        || current.confirmationTrust !== undefined || current.confirmationProjectId !== undefined
+        || current.confirmationVersion !== undefined || current.confirmationRevocationEventId !== undefined) {
+        throw new Error('The task fact changed or is no longer eligible for in-place editing. Reopen it before saving.');
+      }
+      const hasNewConflict = projectFacts.some(previous => previous.id !== current.id
+        && previous.category === 'task' && previous.normalizedTopic === fact.normalizedTopic
+        && !isTerminalMemoryStatus(previous.status)
+        && (!sameMemoryClaimText(previous.statement, fact.statement)
+          || (previous.taskState ?? 'unclear') !== (fact.taskState ?? 'unclear')));
+      if (hasNewConflict) throw new Error('The edited task would conflict with another active fact. Review that fact before saving.');
+      current.topic = fact.topic;
+      current.normalizedTopic = fact.normalizedTopic;
+      current.statement = fact.statement;
+      current.taskState = fact.taskState;
+      current.evidence = evidence;
+      if (input.expiresAt !== undefined) current.expiresAt = input.expiresAt;
+      else { delete current.expiresAt; delete current.expiredAt; }
+      current.updatedAt = now;
+      current.revision = (current.revision ?? 1) + 1;
+      memory.put(current);
+      touchProject(project, now);
+      projects.put(project);
+      return current;
     }
     if (input.supersedes) {
       const previous = projectFacts.find(item => item.id === input.supersedes);

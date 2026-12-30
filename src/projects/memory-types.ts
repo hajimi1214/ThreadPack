@@ -256,6 +256,11 @@ export interface ProjectMemoryInput {
   origin: MemoryOrigin;
   status: MemoryStatus;
   evidence: MemoryEvidenceInput[];
+  updateTaskSource?: {
+    factId: string;
+    expectedRevision: number;
+    expectedUpdatedAt: number;
+  };
   supersedes?: string;
   expiresAt?: number;
   reconsiders?: string;
