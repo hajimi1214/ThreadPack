@@ -68,8 +68,20 @@ jobs:
         run: npm run test:e2e -- tests/browser/project-coordination.spec.ts --workers=1
         env:
           THREADPACK_BROWSER: chromium
+      - name: Diagnose Windows candidate prerequisites
+        id: preflight
+        shell: pwsh
+        run: |
+          $report = node scripts/diagnose-windows-candidate.cjs --output-dir release/windows-installer --temp-dir $env:RUNNER_TEMP --cache-dir release/.electron-builder-cache
+          $preflightExitCode = $LASTEXITCODE
+          $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($preflightExitCode -ne 0) {
+            Write-Error 'Windows candidate prerequisites are not satisfied.'
+            exit $preflightExitCode
+          }
       - name: Package Windows candidate
         id: package
+        if: steps.preflight.outcome == 'success'
         continue-on-error: true
         shell: pwsh
         run: |

@@ -650,6 +650,24 @@ test('Windows candidate workflow runs task coordination with a protected MCP reg
   assert.match(trustFixture, /toBeEnabled\(\)/);
 });
 
+test('Windows candidate packaging is gated by prerequisite diagnostics', async () => {
+  const packageManifest = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const workflow = await readFile(candidateWorkflowPath, 'utf8');
+  const quickstart = await readFile(join(process.cwd(), 'docs', 'release', 'candidate-quickstart.txt'), 'utf8');
+  const preflightPosition = workflow.indexOf('id: preflight');
+  const packagePosition = workflow.indexOf('name: Package Windows candidate');
+
+  assert.equal(packageManifest.scripts?.['diagnose:windows'], 'node scripts/diagnose-windows-candidate.cjs');
+  assert.ok(preflightPosition >= 0 && packagePosition > preflightPosition);
+  assert.match(workflow, /if: steps\.preflight\.outcome == 'success'/);
+  assert.match(workflow, /--output-dir release\/windows-installer/);
+  assert.match(workflow, /--cache-dir release\/\.electron-builder-cache/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.match(quickstart, /npm run diagnose:windows/);
+});
+
 test('NSIS upgrade smoke restores the project and retains user data', async () => {
   const script = await readFile(upgradeSmokePath, 'utf8');
   assert.match(script, /threadpack-installer-smoke-upgrade-/);
