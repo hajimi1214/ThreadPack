@@ -291,7 +291,7 @@ const en = {
   memorySimilarityAuthenticated: 'Signed by this project’s local trusted key', memorySimilarityUnverified: 'Stored but not authenticated on this device',
   memorySimilarityInvalid: 'The stored comparison does not match its signed project history',
   memorySimilaritySign: 'Sign this comparison',
-  memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress',
+  memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress', memoryTaskResume: 'Resume task',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',
   memorySaveConfirmed: 'Confirm and save', memorySaveReview: 'Save for review', memorySavedConfirmed: 'Confirmed fact saved.',

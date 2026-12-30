@@ -293,7 +293,7 @@ const ja: Record<TranslationKey, string> = {
   memorySimilarityAuthenticated: 'このプロジェクトのローカル信頼鍵で署名済み', memorySimilarityUnverified: '保存済みですが、この端末では認証されていません',
   memorySimilarityInvalid: '保存された比較結果がプロジェクトの署名履歴と一致しません',
   memorySimilaritySign: 'この比較結果に署名',
-  memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中',
+  memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中', memoryTaskResume: 'タスクを再開',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',
   memorySaveConfirmed: '確認して保存', memorySaveReview: '確認待ちで保存', memorySavedConfirmed: '確認済みの事実を保存しました。',

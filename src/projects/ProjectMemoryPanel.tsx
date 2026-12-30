@@ -813,10 +813,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     finally { setWorking(''); }
   }
 
-  async function startCorrection(fact: ProjectMemoryFact) {
+  async function startCorrection(fact: ProjectMemoryFact, taskStateOverride?: TaskState) {
     setCorrectingFactId(fact.id);
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
-    setTaskState(fact.taskState ?? 'unclear');
+    setTaskState(taskStateOverride ?? fact.taskState ?? 'unclear');
     const sourceEvidence = fact.evidence.find(item => item.kind === 'conversation' && item.bindingStatus === 'source_matched'
       && !!item.sessionId && sessionChoices.some(session => session.id === item.sessionId));
     const unavailableEvidenceSessionIds = new Set(fact.evidence.filter(item => item.kind === 'conversation'
@@ -1527,6 +1527,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           && !fact.confirmationProjectId && fact.confirmationVersion === undefined && !fact.confirmationRevocationEventId
           ? <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryUpdateTask}</button>
           : <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>}
+        {fact.category === 'task' && fact.status === 'confirmed' && (fact.taskState === 'done' || fact.taskState === 'blocked')
+          && fact.confirmationTrust === 'authenticated' && !!fact.confirmationEventId && !fact.conflictsWith.length
+          && <button className="text-button" disabled={!!working || refreshing || !trust.readyForConfirmations}
+            onClick={() => void startCorrection(fact, 'in-progress')}>{t.memoryTaskResume}</button>}
         {fact.origin === 'user' && sessionChoices.length > 0 && staleCount(fact) && <button className="text-button" disabled={!!working} onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
         {fact.status !== 'needs-review' && factReviewAction(fact)}
         {confirmRejectFactId === fact.id ? <div className="memory-fact-reject-confirmation">

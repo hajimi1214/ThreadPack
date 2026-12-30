@@ -6912,3 +6912,35 @@ test('project-bound handoff includes task coordination only after opt-in and exp
   await expect(preview).not.toContainText('# ThreadPack task continuation');
   await expect(preview).not.toContainText(taskResultSentinel);
 });
+
+test('resuming a signed completed task opens a trusted in-progress replacement', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await setupLocalProjectTrust(page, dialog);
+
+  const topic = 'Resume the release checklist';
+  const statement = 'The release checklist was completed before the rollback review.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  const selects = form.locator('select');
+  await selects.nth(0).selectOption('task');
+  await selects.nth(1).selectOption('done');
+  await form.locator('input').nth(0).fill(topic);
+  await form.locator('textarea').nth(0).fill(statement);
+  await selects.nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  const completedTask = dialog.locator('.memory-fact.confirmed').filter({ hasText: topic });
+  await expect(completedTask.locator('.memory-task-progress')).toContainText('Done');
+  await completedTask.getByRole('button', { name: 'Resume task', exact: true }).click();
+  const correctionForm = dialog.locator('.memory-form');
+  await expect(correctionForm.locator('select').nth(1)).toHaveValue('in-progress');
+  await correctionForm.locator('textarea').nth(0).fill('Resume the checklist after the rollback review.');
+  await correctionForm.getByRole('textbox', { name: 'Decision reason', exact: true }).fill('The rollback review reopened this work.');
+  await correctionForm.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+
+  await expect(dialog.locator('.memory-fact.superseded').filter({ hasText: topic })).toBeVisible();
+  const resumedTask = dialog.locator('.memory-fact.confirmed').filter({ hasText: topic });
+  await expect(resumedTask.locator('.memory-task-progress')).toContainText('In progress');
+});

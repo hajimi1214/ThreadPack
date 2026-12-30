@@ -401,7 +401,7 @@ const fr: Record<TranslationKey, string> = {
   memorySimilarityAuthenticated: 'Signé par la clé locale de confiance du projet', memorySimilarityUnverified: 'Enregistré, mais non authentifié sur cet appareil',
   memorySimilarityInvalid: 'La comparaison enregistrée ne correspond pas à l’historique signé du projet',
   memorySimilaritySign: 'Signer cette comparaison',
-  memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours',
+  memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours', memoryTaskResume: 'Reprendre la tâche',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',
   memorySaveConfirmed: 'Confirmer et enregistrer', memorySaveReview: 'Enregistrer à vérifier', memorySavedConfirmed: 'Fait confirmé enregistré.',

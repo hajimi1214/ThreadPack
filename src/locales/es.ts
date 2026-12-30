@@ -401,7 +401,7 @@ const es: Record<TranslationKey, string> = {
   memorySimilarityAuthenticated: 'Firmado por la clave local de confianza del proyecto', memorySimilarityUnverified: 'Guardado, pero no autenticado en este dispositivo',
   memorySimilarityInvalid: 'La comparación guardada no coincide con el historial firmado del proyecto',
   memorySimilaritySign: 'Firmar esta comparación',
-  memoryTaskProgress: 'Progreso de tarea', memoryTaskNotStarted: 'Sin empezar', memoryTaskInProgress: 'En curso',
+  memoryTaskProgress: 'Progreso de tarea', memoryTaskNotStarted: 'Sin empezar', memoryTaskInProgress: 'En curso', memoryTaskResume: 'Reanudar tarea',
   memoryTaskDone: 'Terminada', memoryTaskBlocked: 'Bloqueada', memoryTaskUnclear: 'Sin aclarar',
   memoryReplaces: 'Reemplaza un hecho anterior', memoryNoReplacement: 'No reemplaza otro hecho',
   memorySaveConfirmed: 'Confirmar y guardar', memorySaveReview: 'Guardar para revisar', memorySavedConfirmed: 'Hecho confirmado guardado.',
