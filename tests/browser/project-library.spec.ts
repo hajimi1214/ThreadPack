@@ -266,7 +266,7 @@ test('updating a reviewable task keeps its fact ID and one pending record', asyn
 
 test('task claim handoff falls back on clipboard denial and copies the same snapshot on success', async ({ page }) => {
   await page.addInitScript(() => {
-    const clipboardMock = { allowed: false, writes: [] as string[] };
+    const clipboardMock = { allowed: false, deferred: false, writes: [] as string[], resolvePending: undefined as (() => void) | undefined };
     Object.defineProperty(window, '__taskClaimClipboardMock', { configurable: true, value: clipboardMock });
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -275,6 +275,7 @@ test('task claim handoff falls back on clipboard denial and copies the same snap
           throw new DOMException('Clipboard access is unavailable.', 'NotAllowedError');
         }
         clipboardMock.writes.push(contents);
+        if (clipboardMock.deferred) await new Promise<void>(resolve => { clipboardMock.resolvePending = resolve; });
       } },
     });
   });
@@ -338,14 +339,25 @@ test('task claim handoff falls back on clipboard denial and copies the same snap
     && (element as HTMLTextAreaElement).selectionStart === 0
     && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
   await page.evaluate(() => {
-    const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; writes: string[] } }).__taskClaimClipboardMock;
+    const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock;
     if (!clipboardMock) throw new Error('Clipboard test mock was not initialized.');
     clipboardMock.allowed = true;
+    clipboardMock.deferred = true;
   });
-  await claim.getByRole('button', { name: 'Copy task snapshot', exact: true }).click();
+  const copyButton = claim.getByRole('button', { name: 'Copy task snapshot', exact: true });
+  await copyButton.click();
+  await expect(copyButton).toBeDisabled();
   await expect(fallback).toHaveCount(0);
+  await page.evaluate(() => {
+    const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock;
+    const resolvePending = clipboardMock?.resolvePending;
+    if (!resolvePending) throw new Error('Clipboard write did not remain pending.');
+    clipboardMock.resolvePending = undefined;
+    resolvePending();
+  });
+  await expect(copyButton).toBeEnabled();
   const successfulWrites = await page.evaluate(() =>
-    (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; writes: string[] } }).__taskClaimClipboardMock?.writes ?? []);
+    (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock?.writes ?? []);
   expect(successfulWrites).toEqual([copied]);
 });
 

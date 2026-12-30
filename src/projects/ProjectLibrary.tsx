@@ -168,8 +168,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [candidateInboxPasteText, setCandidateInboxPasteText] = useState('');
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [taskClaimHandoffFallback, setTaskClaimHandoffFallback] = useState<{ projectId: string; claimId: string; contents: string } | null>(null);
+  const [taskClaimCopyBusy, setTaskClaimCopyBusy] = useState(false);
   const taskClaimHandoffFallbackOutput = useRef<HTMLTextAreaElement>(null);
   const taskClaimCopySequence = useRef(0);
+  const taskClaimCopyBusyRef = useRef(false);
   const taskClaimCopyMounted = useRef(false);
   const selectedProjectIdRef = useRef(selectedProjectId);
   selectedProjectIdRef.current = selectedProjectId;
@@ -244,6 +246,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     return () => {
       taskClaimCopyMounted.current = false;
       taskClaimCopySequence.current += 1;
+      taskClaimCopyBusyRef.current = false;
     };
   }, []);
   useEffect(() => {
@@ -251,6 +254,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setCandidateInboxPasteOpen(false);
     setCandidateInboxPasteText('');
     taskClaimCopySequence.current += 1;
+    taskClaimCopyBusyRef.current = false;
+    setTaskClaimCopyBusy(false);
     setTaskClaimHandoffFallback(null);
   }, [selectedProjectId]);
   useEffect(() => {
@@ -761,9 +766,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   async function copyTaskClaimHandoff(claim: ProjectTaskClaim) {
     const projectId = selectedProjectId;
-    if (!projectId || claim.projectId !== projectId || !taskClaimCopyMounted.current) return;
+    if (!projectId || claim.projectId !== projectId || !taskClaimCopyMounted.current || taskClaimCopyBusyRef.current) return;
     const sequence = ++taskClaimCopySequence.current;
     const contents = buildProjectTaskClaimHandoff(claim);
+    taskClaimCopyBusyRef.current = true;
+    setTaskClaimCopyBusy(true);
     setTaskClaimHandoffFallback(null);
     try {
       await navigator.clipboard.writeText(contents);
@@ -773,6 +780,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     } catch {
       if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
         setTaskClaimHandoffFallback({ projectId, claimId: claim.claimId, contents });
+      }
+    } finally {
+      if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current) {
+        taskClaimCopyBusyRef.current = false;
+        setTaskClaimCopyBusy(false);
       }
     }
   }
@@ -1343,7 +1355,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
               {claim.releaseSource === 'project-user' && <small>{t.projectTaskClaimReleasedByUser}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
-              <button type="button" className="text-button" onClick={() => void copyTaskClaimHandoff(claim)}>
+              <button type="button" className="text-button" disabled={taskClaimCopyBusy}
+                onClick={() => void copyTaskClaimHandoff(claim)}>
                 <Clipboard size={12} />{t.projectTaskClaimCopyHandoff}
               </button>
               {taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
