@@ -1370,7 +1370,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 onClick={() => void copyTaskClaimHandoff(claim)}>
                 <Clipboard size={12} />{t.projectTaskClaimCopyHandoff}
               </button>
-              {taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
+              {claim.state !== 'superseded' && taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
                 && <><p className="mcp-setup-note" role="alert">{t.projectTaskClaimCopyFallback}</p>
                   <textarea ref={taskClaimHandoffFallbackOutput} className="memory-context-output"
                     aria-label={t.projectTaskClaimCopyHandoff} readOnly value={taskClaimHandoffFallback.contents} />
