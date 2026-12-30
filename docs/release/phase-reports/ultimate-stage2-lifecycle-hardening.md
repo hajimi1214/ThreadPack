@@ -583,3 +583,9 @@ After comparing a prior decision-register file with the current project projecti
 The current candidate now lets users revise an unconfirmed, user-authored task fact in place. The update is bound to the source fact's expected revision and update time, rejects facts that changed or acquired confirmation/conflicts, and leaves the item pending review; it does not create a duplicate fact or confirm anything implicitly. This selectively adapts the task-editing increment from release-candidate/stage8-continuation-2026-12-07 (38dba59), rather than merging that divergent branch.
 
 - TypeScript check passes and the focused Chromium regression passes **1/1**, verifying that an edited task keeps its fact ID, remains pending review and creates no duplicate record or conflict. The full suite and other browsers were **NOT RUN**. Real WorkBuddy/Codex identity and consumption, broader Stage 2 acceptance, Windows ACL and authorized release remain open.
+
+### Separate projection and decision-row comparison — 2026-12-30
+
+Prior decision-register comparisons now report two independent dimensions: whether the complete project-memory projection key changed and whether decision rows changed. The existing overall same/changed field is retained as the combined result for compatibility. The UI and downloaded comparison receipt both include the separate statuses, preventing an unrelated memory change from reading like a decision change; the receipt remains explicitly unverified.
+
+- Decision-register helper tests pass **10/10**, npm run check passes, and the targeted Chromium flow passes **1/1** for exporting a register, adding a non-decision fact, comparing the old export, and downloading a receipt that says projection changed while decision rows are unchanged. Real client acceptance and overall Stage 2 acceptance remain open.

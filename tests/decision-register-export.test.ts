@@ -76,6 +76,8 @@ test('decision comparison receipt preserves bounded local details and rejects st
   assert.equal(receipt.exportedAt, 300);
   assert.equal(receipt.previousExportedAt, 100);
   assert.equal(receipt.status, 'changed');
+  assert.equal(receipt.projectionStatus, 'same');
+  assert.equal(receipt.decisionRowsStatus, 'changed');
   assert.deepEqual(receipt.counts, { added: 0, changed: 1, removed: 0 });
   assert.equal(receipt.details.changed[0].previousStatement, 'Keep unsigned manifests.');
   assert.equal(receipt.details.changed[0].statement, 'Keep signed release manifests.');
@@ -85,6 +87,9 @@ test('decision comparison receipt preserves bounded local details and rejects st
     currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: 'pm1-' + '0'.repeat(32), comparison }));
   assert.throws(() => buildDecisionRegisterComparisonExport({ projectId: 'project',
     currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: comparison.stateKey, comparison, exportedAt: Number.NaN }));
+  assert.throws(() => buildDecisionRegisterComparisonExport({ projectId: 'project',
+    currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: comparison.stateKey,
+    comparison: { ...comparison, decisionRowsStatus: 'same' } }));
 });
 
 test('decision register export preserves lineage, ordering and optional expiry without reopening history', () => {
@@ -113,7 +118,7 @@ test('decision register comparison matches a same-project snapshot and detects p
   assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: previous.sourceProjection.projectionVersion,
     currentStateKey: previous.sourceProjection.stateKey, currentDecisions, exportedText: previousExport,
-  }), { status: 'same', stateKey: previous.sourceProjection.stateKey,
+  }), { status: 'same', projectionStatus: 'same', decisionRowsStatus: 'same', stateKey: previous.sourceProjection.stateKey,
     previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [], changed: [], removed: [] } });
@@ -127,7 +132,7 @@ test('decision register comparison matches a same-project snapshot and detects p
   assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
     currentStateKey: current.sourceProjection.stateKey, currentDecisions: changedDecision, exportedText: previousExport,
-  }), { status: 'changed', stateKey: current.sourceProjection.stateKey,
+  }), { status: 'changed', projectionStatus: 'changed', decisionRowsStatus: 'changed', stateKey: current.sourceProjection.stateKey,
     previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 1, removedDecisionCount: 0,
     details: { added: [], changed: [{ id: 'decision', topic: 'Release policy', previousStatement: 'Keep signed manifests.',
@@ -141,7 +146,7 @@ test('decision register comparison matches a same-project snapshot and detects p
   assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: nonDecisionChanged.sourceProjection.projectionVersion,
     currentStateKey: nonDecisionChanged.sourceProjection.stateKey, currentDecisions: previous.decisions, exportedText: previousExport,
-  }), { status: 'changed', stateKey: nonDecisionChanged.sourceProjection.stateKey,
+  }), { status: 'changed', projectionStatus: 'changed', decisionRowsStatus: 'same', stateKey: nonDecisionChanged.sourceProjection.stateKey,
     previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [], changed: [], removed: [] } });
@@ -155,7 +160,7 @@ test('decision register comparison matches a same-project snapshot and detects p
     currentStateKey: additional.sourceProjection.stateKey,
     currentDecisions: additional.decisions,
     exportedText: previousExport,
-  }), { status: 'changed', stateKey: additional.sourceProjection.stateKey,
+  }), { status: 'changed', projectionStatus: 'changed', decisionRowsStatus: 'changed', stateKey: additional.sourceProjection.stateKey,
     previousExportedAt: 99,
     addedDecisionCount: 1, changedDecisionCount: 0, removedDecisionCount: 0,
     details: { added: [{ id: 'new-decision', topic: 'Rollback owner' }], changed: [], removed: [] } });
@@ -165,7 +170,7 @@ test('decision register comparison matches a same-project snapshot and detects p
   assert.deepEqual(compareDecisionRegisterSnapshot({
     projectId: 'project', currentProjectionVersion: removed.sourceProjection.projectionVersion,
     currentStateKey: removed.sourceProjection.stateKey, currentDecisions: removed.decisions, exportedText: previousExport,
-  }), { status: 'changed', stateKey: removed.sourceProjection.stateKey,
+  }), { status: 'changed', projectionStatus: 'changed', decisionRowsStatus: 'changed', stateKey: removed.sourceProjection.stateKey,
     previousExportedAt: 99,
     addedDecisionCount: 0, changedDecisionCount: 0, removedDecisionCount: 1,
     details: { added: [], changed: [], removed: [{ id: 'decision', topic: 'Release policy' }] } });

@@ -22,6 +22,8 @@ export interface DecisionRegisterComparisonDecision {
 
 export interface DecisionRegisterSnapshotComparison {
   status: 'same' | 'changed';
+  projectionStatus: 'same' | 'changed';
+  decisionRowsStatus: 'same' | 'changed';
   stateKey: string;
   previousExportedAt?: number;
   addedDecisionCount: number;
@@ -120,9 +122,11 @@ export function compareDecisionRegisterSnapshot({
       if (details.removed.length < DECISION_REGISTER_DETAIL_LIMIT) details.removed.push({ id, topic: previous.topic });
     }
   }
-  const status = source.stateKey === currentStateKey && !addedDecisionCount && !changedDecisionCount && !removedDecisionCount
-    ? 'same' : 'changed';
-  return { status, stateKey: currentStateKey, ...(typeof exportedAt === 'number' ? { previousExportedAt: exportedAt } : {}),
+  const projectionStatus = source.stateKey === currentStateKey ? 'same' : 'changed';
+  const decisionRowsStatus = addedDecisionCount || changedDecisionCount || removedDecisionCount ? 'changed' : 'same';
+  const status = projectionStatus === 'same' && decisionRowsStatus === 'same' ? 'same' : 'changed';
+  return { status, projectionStatus, decisionRowsStatus, stateKey: currentStateKey,
+    ...(typeof exportedAt === 'number' ? { previousExportedAt: exportedAt } : {}),
     addedDecisionCount, changedDecisionCount, removedDecisionCount, details };
 }
 
@@ -132,10 +136,14 @@ export function buildDecisionRegisterComparisonExport({
   if (typeof projectId !== 'string' || !projectId || projectId.length > 200
     || !Number.isSafeInteger(currentProjectionVersion) || currentProjectionVersion < 1
     || !/^pm1-[a-f0-9]{32}$/.test(currentStateKey) || comparison.stateKey !== currentStateKey
+    || (comparison.projectionStatus !== 'same' && comparison.projectionStatus !== 'changed')
+    || (comparison.decisionRowsStatus !== 'same' && comparison.decisionRowsStatus !== 'changed')
     || !Number.isSafeInteger(exportedAt) || !Number.isFinite(new Date(exportedAt).getTime())
     || !Number.isSafeInteger(comparison.addedDecisionCount) || comparison.addedDecisionCount < 0
     || !Number.isSafeInteger(comparison.changedDecisionCount) || comparison.changedDecisionCount < 0
-    || !Number.isSafeInteger(comparison.removedDecisionCount) || comparison.removedDecisionCount < 0) {
+    || !Number.isSafeInteger(comparison.removedDecisionCount) || comparison.removedDecisionCount < 0
+    || comparison.status !== (comparison.projectionStatus === 'same' && comparison.decisionRowsStatus === 'same' ? 'same' : 'changed')
+    || comparison.decisionRowsStatus !== (comparison.addedDecisionCount || comparison.changedDecisionCount || comparison.removedDecisionCount ? 'changed' : 'same')) {
     throw new Error('The decision comparison receipt is invalid.');
   }
   return JSON.stringify({
@@ -147,6 +155,8 @@ export function buildDecisionRegisterComparisonExport({
     comparisonBoundary: 'This local comparison receipt is unverified data, not a signed decision history or proof of either export time.',
     ...(comparison.previousExportedAt !== undefined ? { previousExportedAt: comparison.previousExportedAt } : {}),
     status: comparison.status,
+    projectionStatus: comparison.projectionStatus,
+    decisionRowsStatus: comparison.decisionRowsStatus,
     counts: {
       added: comparison.addedDecisionCount,
       changed: comparison.changedDecisionCount,

@@ -217,6 +217,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [error, setErrorState] = useState('');
   const [decisionRegisterComparison, setDecisionRegisterComparison] = useState<{
     status: 'same' | 'changed' | 'invalid' | 'too-large'; stateKey: string;
+    projectionStatus?: 'same' | 'changed'; decisionRowsStatus?: 'same' | 'changed';
     previousExportedAt?: number;
     addedDecisionCount: number; changedDecisionCount: number; removedDecisionCount: number;
     details?: ReturnType<typeof compareDecisionRegisterSnapshot>['details'];
@@ -1270,14 +1271,24 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       {(currentDecisionRegisterComparison === 'same' || currentDecisionRegisterComparison === 'changed') && <button type="button" className="button secondary small"
         disabled={!!working || refreshing} onClick={downloadDecisionRegisterComparison}>{t.memoryDecisionRegisterComparisonDownload}</button>}
     </div>
-    {currentDecisionRegisterComparison && <p className="memory-unverified-note" role="status">
-      {currentDecisionRegisterComparison === 'same' ? t.memoryDecisionRegisterSame
+    {currentDecisionRegisterComparison && <div className="memory-unverified-note" role="status">
+      <p>{currentDecisionRegisterComparison === 'same' ? t.memoryDecisionRegisterSame
         : currentDecisionRegisterComparison === 'changed' ? t.memoryDecisionRegisterChanged
           .replace('{added}', String(decisionRegisterComparison?.addedDecisionCount ?? 0))
           .replace('{changed}', String(decisionRegisterComparison?.changedDecisionCount ?? 0))
           .replace('{removed}', String(decisionRegisterComparison?.removedDecisionCount ?? 0))
-          : currentDecisionRegisterComparison === 'too-large' ? t.memoryDecisionRegisterTooLarge : t.memoryDecisionRegisterCompareFailed}
-    </p>}
+          : currentDecisionRegisterComparison === 'too-large' ? t.memoryDecisionRegisterTooLarge : t.memoryDecisionRegisterCompareFailed}</p>
+      {(currentDecisionRegisterComparison === 'same' || currentDecisionRegisterComparison === 'changed')
+        && decisionRegisterComparison?.projectionStatus && decisionRegisterComparison.decisionRowsStatus && <>
+        <p>{decisionRegisterComparison.projectionStatus === 'same' ? t.memoryDecisionRegisterProjectionSame
+          : t.memoryDecisionRegisterProjectionChanged}</p>
+        <p>{decisionRegisterComparison.decisionRowsStatus === 'same' ? t.memoryDecisionRegisterDecisionRowsSame
+          : t.memoryDecisionRegisterDecisionRowsChanged
+            .replace('{added}', String(decisionRegisterComparison.addedDecisionCount))
+            .replace('{changed}', String(decisionRegisterComparison.changedDecisionCount))
+            .replace('{removed}', String(decisionRegisterComparison.removedDecisionCount))}</p>
+      </>}
+    </div>}
     {currentDecisionRegisterComparison && decisionRegisterComparison?.previousExportedAt !== undefined && <small className="memory-decision-register-exported-at">
       {t.memoryDecisionRegisterExportTime.replace('{date}', statusHistoryDateFormatter.format(new Date(decisionRegisterComparison.previousExportedAt)))}
     </small>}

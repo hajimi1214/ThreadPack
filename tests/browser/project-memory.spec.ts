@@ -141,6 +141,59 @@ test('decision register UI exports a non-empty review item with a comparable sou
   expect(contents).not.toContain('decision-register-private-source.json');
 });
 
+test('decision register comparison separates projection changes from decision-row changes', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const decisionForm = dialog.locator('.memory-form');
+  await decisionForm.locator('select').nth(0).selectOption('decision');
+  await decisionForm.locator('input').nth(0).fill('Release review boundary');
+  await decisionForm.locator('textarea').nth(0).fill('Require an explicit review before publishing.');
+  await decisionForm.locator('select').nth(1).selectOption('user');
+  await decisionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Require an explicit review before publishing.' })).toBeVisible();
+
+  const registerDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Export decision register (JSON)', exact: true }).click();
+  const registerDownload = await registerDownloadPromise;
+  const registerStream = await registerDownload.createReadStream();
+  if (!registerStream) throw new Error('The decision register export stream is unavailable.');
+  const registerChunks: Buffer[] = [];
+  for await (const chunk of registerStream) registerChunks.push(Buffer.from(chunk));
+  const previousRegister = Buffer.concat(registerChunks);
+
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const constraintForm = dialog.locator('.memory-form');
+  await constraintForm.locator('select').nth(0).selectOption('constraint');
+  await constraintForm.locator('input').nth(0).fill('No unrelated publish');
+  await constraintForm.locator('textarea').nth(0).fill('Do not publish outside the release process.');
+  await constraintForm.locator('select').nth(1).selectOption('user');
+  await constraintForm.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: 'Do not publish outside the release process.' })).toBeVisible();
+
+  const compareRegisterInput = dialog.getByLabel('Compare prior export (JSON)', { exact: true });
+  await expect(compareRegisterInput).toBeEnabled();
+  await compareRegisterInput.setInputFiles({
+    name: 'previous-decision-register.json', mimeType: 'application/json', buffer: previousRegister,
+  });
+  const comparisonStatus = dialog.locator('.memory-unverified-note[role="status"]');
+  await expect(comparisonStatus).toContainText('Project-memory projection key: changed;');
+  await expect(comparisonStatus).toContainText('Decision rows: unchanged (0 added, 0 changed, 0 removed).');
+
+  const receiptDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download comparison receipt (JSON)', exact: true }).click();
+  const receiptDownload = await receiptDownloadPromise;
+  const receiptStream = await receiptDownload.createReadStream();
+  if (!receiptStream) throw new Error('The decision comparison receipt stream is unavailable.');
+  const receiptChunks: Buffer[] = [];
+  for await (const chunk of receiptStream) receiptChunks.push(Buffer.from(chunk));
+  const receipt = JSON.parse(Buffer.concat(receiptChunks).toString('utf8')) as {
+    projectionStatus: string; decisionRowsStatus: string; counts: { added: number; changed: number; removed: number };
+  };
+  expect(receipt).toMatchObject({ projectionStatus: 'changed', decisionRowsStatus: 'same',
+    counts: { added: 0, changed: 0, removed: 0 } });
+});
+
 async function rejectFact(fact: Locator, decisionNote?: string) {
   await fact.locator('.memory-fact-actions').getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(fact).toContainText('Reject this fact? It will remain in project history.');
