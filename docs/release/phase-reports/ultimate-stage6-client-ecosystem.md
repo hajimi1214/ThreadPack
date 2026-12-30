@@ -761,3 +761,9 @@ The project task-coordination panel now offers an explicit release action for an
 The existing project-memory ZIP now carries up to 100 project-scoped task-claim summaries and bounded task-result summaries in threadpack-memory.json and a separate TASK_CONTINUATION.md. Entries are bounded to identifiers, client labels, task progress, lease expiry, release source, review status and short task text; evidence quotes, tokens and commands are omitted. They are explicitly labeled untrusted coordination metadata. The package keeps the existing projection freshness checks and does not include authorization.
 
 - The focused package regression passes 1/1, including the new continuation file, serialized task claim fields and latest task-result status; npm run check and git diff --check pass. This is a local package contract, not proof that an external client consumed the package or that a lease reflects real account identity.
+
+### Hide claims when task context is terminal or ineligible — 2026-12-30
+
+The MCP task-context receipt now applies the same current-task eligibility gate as task-list active-claim projection. A still-unexpired claim is not reported as active when its task is done, blocked, unconfirmed, or conflicted; the durable claim event remains in history and is not rewritten.
+
+- The focused MCP terminal-history contract passes 1/1 with synthetic active leases attached to done and blocked tasks; both list and context receipts omit them as active. TypeScript and whitespace checks pass. No authenticated Windows registry fixture or external-client identity is implied.

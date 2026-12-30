@@ -792,8 +792,10 @@ function parseInboxClaims(records: InboxEnvelope[], projectId: string): ProjectT
     .map(record => parseTaskClaimEvent(record.event, projectId));
 }
 
-function activeTaskClaimForTask(events: ProjectTaskClaimEvent[], taskId: string, now = Date.now()): ProjectTaskClaimEvent | undefined {
-  return [...latestTaskClaims(events).values()].find(event => event.taskId === taskId
+function activeTaskClaimForTask(events: ProjectTaskClaimEvent[], task: ProjectMemoryFact, now = Date.now()): ProjectTaskClaimEvent | undefined {
+  if (task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length
+    || !isProjectTaskOpenForCoordination(task.taskState)) return undefined;
+  return [...latestTaskClaims(events).values()].find(event => event.taskId === task.id
     && event.action !== 'released' && (event.expiresAt ?? 0) > now);
 }
 
@@ -843,10 +845,10 @@ function taskContinuationSource(task: ProjectMemoryFact, sessions: ReadonlyMap<s
   return selected?.source ?? null;
 }
 
-function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: ProjectTaskClaimEvent[], now: number): void {
+function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: ProjectTaskClaimEvent[], task: ProjectMemoryFact, now: number): void {
   const current = latestTaskClaims(events);
   if (event.action === 'claimed') {
-    if (activeTaskClaimForTask(events, event.taskId, now)) throw error('This task is already claimed. Read the claim details before starting conflicting work.');
+    if (activeTaskClaimForTask(events, task, now)) throw error('This task is already claimed. Read the claim details before starting conflicting work.');
     return;
   }
   const previous = current.get(event.claimId);
@@ -917,7 +919,7 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
       event.createdAt = Math.max(Date.now(), previousTaskEventAt + 1);
       if (event.action !== 'released') event.expiresAt = event.createdAt + event.leaseSeconds! * 1000;
       envelope.fingerprint = fingerprint(event);
-      validateTaskClaimTransition(parseTaskClaimEvent(event, context.projectId), events, event.createdAt);
+      validateTaskClaimTransition(parseTaskClaimEvent(event, context.projectId), events, task, event.createdAt);
     });
   const stored = isRecord(result.existing.event) ? result.existing.event : event;
   return { claimId, taskId: resolvedTaskId, action: stored.action, status: result.created ? 'recorded' : 'already-recorded',
@@ -1524,7 +1526,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             : 'The requested task is not an unfinished confirmed task in this project.');
           const terminal = task.taskState === 'done' || task.taskState === 'blocked';
           const inboxClaims = context.projectId ? parseInboxClaims(await readInboxForProject(inboxPath, context.projectId), context.projectId) : [];
-          const activeClaim = activeTaskClaimForTask([...context.claims, ...inboxClaims], task.id, state.projection.asOf);
+          const activeClaim = activeTaskClaimForTask([...context.claims, ...inboxClaims], task, state.projection.asOf);
           const source = taskContinuationSource(task, new Map(context.sessions.map(session => [session.id, session])), context.revisionEvidence);
           const taskResultHistory = policy.clientId
             ? projectTaskResultHistory(context.updateAudit, task.id, policy.clientId, task, MAX_TASK_RESULT_CONTEXT_PREVIEW)

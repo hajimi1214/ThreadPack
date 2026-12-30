@@ -60,14 +60,24 @@ test('MCP task list optionally includes terminal history without making it claim
   const terminalFingerprint = createHash('sha256').update(JSON.stringify(terminalTask), 'utf8').digest('hex');
   const blockedTask = { ...task, id: 'task-blocked-rpc', topic: 'Blocked contract', taskState: 'blocked', revision: 5 };
   const blockedFingerprint = createHash('sha256').update(JSON.stringify(blockedTask), 'utf8').digest('hex');
+  const claimCreatedAt = Date.now();
+  const makeClaim = (claimId: string, taskId: string) => ({
+    id: 'claim-event-' + claimId, projectId: 'task-revision-rpc-project', claimId, taskId, client: 'codex-local',
+    idempotencyKey: 'claim-key-' + claimId, action: 'claimed', createdAt: claimCreatedAt, leaseSeconds: 300,
+    expiresAt: claimCreatedAt + 300_000,
+  });
+  const terminalClaim = makeClaim('terminal-lease', terminalTask.id);
+  const blockedClaim = makeClaim('blocked-lease', blockedTask.id);
   const separator = String.fromCharCode(10);
   const backup = [
     { type: 'threadpack_project', version: 7, projectId: 'task-revision-rpc-project', createdAt: 1,
       project: { name: 'Task revision RPC', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
-      sessionCount: 0, revisionCount: 0, factCount: 3, updateCount: 0, claimCount: 0 },
+      sessionCount: 0, revisionCount: 0, factCount: 3, updateCount: 0, claimCount: 2 },
     { type: 'memory', fingerprint, data: task },
     { type: 'memory', fingerprint: terminalFingerprint, data: terminalTask },
     { type: 'memory', fingerprint: blockedFingerprint, data: blockedTask },
+    ...[terminalClaim, blockedClaim].map(event => ({ type: 'claim',
+      fingerprint: createHash('sha256').update(JSON.stringify(event), 'utf8').digest('hex'), data: event })),
   ].map(record => JSON.stringify(record)).join(separator) + separator;
   try {
     await writeFile(backupPath, backup, 'utf8');
@@ -91,8 +101,9 @@ test('MCP task list optionally includes terminal history without making it claim
     const responses = result.stdout.trim().split(separator).map(line => JSON.parse(line) as {
       error?: { message: string };
       result?: { content?: { text: string }[]; structuredContent?: { filtersApplied?: Record<string, unknown>; tasks?: { id: string; revision?: number; taskRevision?: number;
-        taskState?: string; continuationEligible?: boolean }[];
+        taskState?: string; continuationEligible?: boolean; activeClaim?: unknown }[];
         task?: { id: string; revision?: number; taskRevision?: number; taskState?: string };
+        activeClaim?: unknown;
         taskResultHistoryOmittedCount?: number;
         continuation?: { readOnly?: boolean; terminal?: boolean; claimRequiredForResult?: boolean; claimable?: boolean; resultSubmissionAllowed?: boolean } } };
     });
@@ -116,8 +127,10 @@ test('MCP task list optionally includes terminal history without making it claim
     assert.deepEqual(terminalTasks.map(candidate => candidate.id).sort(), [task.id, terminalTask.id, blockedTask.id].sort());
     assert.equal(completed?.taskState, 'done');
     assert.equal(completed?.continuationEligible, false);
+    assert.equal(completed?.activeClaim, null);
     assert.equal(blocked?.taskState, 'blocked');
     assert.equal(blocked?.continuationEligible, false);
+    assert.equal(blocked?.activeClaim, null);
     assert.equal(listedTask?.revision, 7);
     assert.equal(listedTask?.taskRevision, 7);
     assert.equal(contextTask?.revision, 7);
@@ -126,6 +139,7 @@ test('MCP task list optionally includes terminal history without making it claim
     const doneHistory = responses[5]?.result?.structuredContent;
     assert.equal(doneHistory?.task?.id, terminalTask.id);
     assert.equal(doneHistory?.task?.taskState, 'done');
+    assert.equal(doneHistory?.activeClaim, null);
     assert.deepEqual(doneHistory?.continuation, { readOnly: true, terminal: true, claimRequiredForResult: false,
       claimable: false, resultSubmissionAllowed: false, externalClientIdentityVerified: false });
     assert.equal(doneHistory?.taskResultHistoryOmittedCount, 0);
@@ -133,6 +147,7 @@ test('MCP task list optionally includes terminal history without making it claim
     const blockedHistory = responses[6]?.result?.structuredContent;
     assert.equal(blockedHistory?.task?.id, blockedTask.id);
     assert.equal(blockedHistory?.task?.taskState, 'blocked');
+    assert.equal(blockedHistory?.activeClaim, null);
     assert.equal(blockedHistory?.continuation?.claimable, false);
     assert.equal(blockedHistory?.continuation?.resultSubmissionAllowed, false);
     assert.equal(blockedHistory?.taskResultHistoryOmittedCount, 0);
