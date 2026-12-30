@@ -7,7 +7,7 @@ import {
   getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, hasResumableProjectBackupRestore, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
   importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
-  readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
+  readProjectBackupMemoryPreviewEntry, readProjectContextExportSnapshot, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
 import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
@@ -768,18 +768,29 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const projectId = selectedProjectId;
     if (!projectId || claim.projectId !== projectId || !taskClaimCopyMounted.current || taskClaimCopyBusyRef.current) return;
     const sequence = ++taskClaimCopySequence.current;
-    const contents = buildProjectTaskClaimHandoff(claim);
     taskClaimCopyBusyRef.current = true;
     setTaskClaimCopyBusy(true);
     setTaskClaimHandoffFallback(null);
     try {
-      await navigator.clipboard.writeText(contents);
-      if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
-        notify(t.projectTaskClaimCopyCompleted);
+      const snapshot = await readProjectContextExportSnapshot(projectId);
+      if (!taskClaimCopyMounted.current || sequence !== taskClaimCopySequence.current || selectedProjectIdRef.current !== projectId) return;
+      const freshClaim = snapshot.taskClaims.find(current => current.claimId === claim.claimId
+        && current.taskId === claim.taskId && current.client === claim.client);
+      if (!freshClaim) { setError(t.projectStorageError); return; }
+      const contents = buildProjectTaskClaimHandoff(freshClaim, snapshot.observedAt);
+      try {
+        await navigator.clipboard.writeText(contents);
+        if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+          notify(t.projectTaskClaimCopyCompleted);
+        }
+      } catch {
+        if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+          setTaskClaimHandoffFallback({ projectId, claimId: freshClaim.claimId, contents });
+        }
       }
     } catch {
       if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
-        setTaskClaimHandoffFallback({ projectId, claimId: claim.claimId, contents });
+        setError(t.projectStorageError);
       }
     } finally {
       if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current) {
@@ -1360,7 +1371,6 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <Clipboard size={12} />{t.projectTaskClaimCopyHandoff}
               </button>
               {taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
-                && taskClaimHandoffFallback.contents === buildProjectTaskClaimHandoff(claim)
                 && <><p className="mcp-setup-note" role="alert">{t.projectTaskClaimCopyFallback}</p>
                   <textarea ref={taskClaimHandoffFallbackOutput} className="memory-context-output"
                     aria-label={t.projectTaskClaimCopyHandoff} readOnly value={taskClaimHandoffFallback.contents} />

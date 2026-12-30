@@ -264,7 +264,7 @@ test('updating a reviewable task keeps its fact ID and one pending record', asyn
   await expect(updatedTask.locator('.memory-conflict-details')).toHaveCount(0);
 });
 
-test('task claim handoff falls back on clipboard denial and copies the same snapshot on success', async ({ page }) => {
+test('task claim handoff copies fresh lease state and falls back on clipboard denial', async ({ page }) => {
   await page.addInitScript(() => {
     const clipboardMock = { allowed: false, deferred: false, writes: [] as string[], resolvePending: undefined as (() => void) | undefined };
     Object.defineProperty(window, '__taskClaimClipboardMock', { configurable: true, value: clipboardMock });
@@ -328,12 +328,42 @@ test('task claim handoff falls back on clipboard denial and copies the same snap
   const reopened = await openProjects(page);
   const claim = reopened.locator('.project-update-item').filter({ hasText: 'manual-copy-test' });
   await expect(claim).toBeVisible();
+  const expiresAt = await page.evaluate(async ({ projectId, claimId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const expiry = Date.now() - 1_000;
+      const eventId = claimId + '-event';
+      const transaction = database.transaction(['claims'], 'readwrite');
+      const store = transaction.objectStore('claims');
+      const record = store.get(projectId + String.fromCharCode(0) + eventId);
+      record.onsuccess = () => {
+        if (!record.result) { transaction.abort(); return; }
+        record.result.createdAt = expiry - 600_000;
+        record.result.expiresAt = expiry;
+        store.put(record.result);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('Expired-claim fixture was not stored.'));
+      });
+      return expiry;
+    } finally {
+      database.close();
+    }
+  }, { projectId, claimId });
   await claim.getByRole('button', { name: 'Copy task snapshot', exact: true }).click();
   const fallback = claim.getByRole('textbox', { name: 'Copy task snapshot', exact: true });
   await expect(fallback).toHaveValue(/"warning"/);
   const copied = await fallback.inputValue();
-  const packet = JSON.parse(copied) as { taskId: string; claimId: string; clientLabel: string; taskStatement: string; warning: string };
-  expect(packet).toMatchObject({ taskId, claimId, clientLabel: 'manual-copy-test', taskStatement: 'Check current setup and portable evidence before handoff.' });
+  const packet = JSON.parse(copied) as { taskId: string; claimId: string; clientLabel: string; taskStatement: string; claimState: string; active: boolean; expiresAt: number; observedAt: number; warning: string };
+  expect(packet).toMatchObject({ taskId, claimId, clientLabel: 'manual-copy-test', taskStatement: 'Check current setup and portable evidence before handoff.', claimState: 'expired', active: false });
+  expect(packet.expiresAt).toBe(expiresAt);
+  expect(packet.observedAt).toBeGreaterThan(expiresAt);
   expect(packet.warning).toMatch(/untrusted snapshot/i);
   expect(await fallback.evaluate(element => element === document.activeElement
     && (element as HTMLTextAreaElement).selectionStart === 0
@@ -348,6 +378,9 @@ test('task claim handoff falls back on clipboard denial and copies the same snap
   await copyButton.click();
   await expect(copyButton).toBeDisabled();
   await expect(fallback).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => !!(window as Window & {
+    __taskClaimClipboardMock?: { resolvePending?: () => void };
+  }).__taskClaimClipboardMock?.resolvePending)).toBe(true);
   await page.evaluate(() => {
     const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock;
     const resolvePending = clipboardMock?.resolvePending;
@@ -358,7 +391,11 @@ test('task claim handoff falls back on clipboard denial and copies the same snap
   await expect(copyButton).toBeEnabled();
   const successfulWrites = await page.evaluate(() =>
     (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock?.writes ?? []);
-  expect(successfulWrites).toEqual([copied]);
+  expect(successfulWrites).toHaveLength(1);
+  const successfulPacket = JSON.parse(successfulWrites[0]!) as typeof packet;
+  expect(successfulPacket).toMatchObject({ taskId, claimId, clientLabel: 'manual-copy-test', claimState: 'expired', active: false });
+  expect(successfulPacket.observedAt).toBeGreaterThan(packet.observedAt);
+  expect(successfulPacket.warning).toBe(packet.warning);
 });
 
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
