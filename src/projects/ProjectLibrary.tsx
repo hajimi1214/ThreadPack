@@ -10,6 +10,7 @@ import {
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { runProjectScopedInboxLoad, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -162,8 +163,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const candidateInboxInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const backupRestoreController = useRef<AbortController | null>(null);
-  const inboxLoadInFlight = useRef(false);
+  const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const selectedProjectTaskClaims = useMemo(() => taskClaims.filter(claim => claim.projectId === selectedProjectId),
+    [selectedProjectId, taskClaims]);
   useEffect(() => setFocusedProjectMemory(null), [selectedProjectId]);
   const openMemoryFact = (factId: string) => setFocusedProjectMemory(current => ({
     factId, requestId: (current?.requestId ?? 0) + 1,
@@ -335,10 +338,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   useEffect(() => {
     if (!selectedProjectId) { setProposals([]); return; }
     let active = true;
+    const inboxLoadOwner = {};
     const load = async () => {
-      if (!active || document.visibilityState !== 'visible' || inboxLoadInFlight.current) return;
-      inboxLoadInFlight.current = true;
-      try {
+      await runProjectScopedInboxLoad(inboxLoadInFlight.current, selectedProjectId, inboxLoadOwner,
+        () => active && document.visibilityState === 'visible', async () => {
         const result = sharedStatus.inboxConnected
           ? await importSharedProjectUpdates(selectedProjectId)
           : { imported: 0, pending: 0, changed: false };
@@ -354,9 +357,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             setProjectReload(value => value + 1);
           }
         }
-      } finally {
-        inboxLoadInFlight.current = false;
-      }
+      });
     };
     void load().catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
     const timer = sharedStatus.inboxConnected ? window.setInterval(() => { void load().catch(() => {}); }, 2000) : undefined;
@@ -405,7 +406,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         if (active) setError(value instanceof Error ? value.message : t.projectStorageError);
       }
     };
-    const nextExpiry = taskClaims.reduce((nearest, claim) => claim.expiresAt !== undefined && claim.expiresAt > Date.now()
+    const nextExpiry = selectedProjectTaskClaims.reduce((nearest, claim) => claim.expiresAt !== undefined && claim.expiresAt > Date.now()
       ? Math.min(nearest, claim.expiresAt) : nearest, Number.POSITIVE_INFINITY);
     const timer = Number.isFinite(nextExpiry)
       ? window.setTimeout(() => { void refresh(); }, Math.max(0, Math.min(maximumTimeout, nextExpiry - Date.now() + 1)))
@@ -417,7 +418,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       if (timer !== undefined) window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [selectedProjectId, taskClaims, setError, t.projectStorageError]);
+  }, [selectedProjectId, selectedProjectTaskClaims, setError, t.projectStorageError]);
 
   const hasReviewingProposal = proposals.some(proposal => proposal.status === 'reviewing');
   useEffect(() => {
@@ -1170,10 +1171,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </div>
         <McpSetupGuide projectId={selectedProject.id} reloadKey={projectReload} t={t} />
         <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />
-        {!!taskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
+        {!!selectedProjectTaskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           <p className="mcp-setup-note">{t.projectTaskClaimTrustNotice}</p>
-          {taskClaims.map((claim, index) => <article className="project-update-item" key={`${claim.claimId}-${claim.action}-${claim.claimedAt}-${index}`}>
+          {selectedProjectTaskClaims.map((claim, index) => <article className="project-update-item" key={claim.claimId + '-' + claim.action + '-' + claim.claimedAt + '-' + index}>
             <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
               <small>{claim.state === 'active' ? t.projectTaskClaimActive
                 : claim.state === 'released' ? t.projectTaskClaimReleased
@@ -1203,8 +1204,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <strong>{proposal.topic}</strong>
                 <small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
                 {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
-                {projectUpdateTaskStateComparison(proposal, taskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, taskClaims, t)}</small>}
-                {projectUpdateTaskRevisionNotice(proposal, taskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, taskClaims, t)}</small>}
+                {projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t)}</small>}
+                {projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t)}</small>}
                 {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>
@@ -1236,8 +1237,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
-              {projectUpdateTaskStateComparison(proposal, taskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, taskClaims, t)}</small>}
-              {projectUpdateTaskRevisionNotice(proposal, taskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, taskClaims, t)}</small>}
+              {projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t)}</small>}
+              {projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t)}</small>}
               {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
               {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
               {proposal.acceptedFactId && (proposal.status === 'accepted' || proposal.status === 'revoked') && <><small>{t.projectUpdateAcceptedFactLink} · {proposal.acceptedFactId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.acceptedFactId!)}>{t.projectUpdateOpenAcceptedFact}</button></>}
