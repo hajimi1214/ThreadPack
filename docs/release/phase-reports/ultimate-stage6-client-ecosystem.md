@@ -782,3 +782,9 @@ Context-package export now reloads project facts, saved-session summaries, task 
 The project change channel now includes task-claim and update stores. An open project library reloads task claims and candidate updates when another ThreadPack tab commits an import or review change; session and memory refresh behavior remains intact. The browser regression performs a valid local candidate-file preview and explicit import in one tab, then verifies the pending candidate appears in the already-open second tab.
 
 - The focused Chromium cross-tab import flow passes 1/1 and npm run check passes. This is a local synthetic candidate flow; real WorkBuddy/Codex clients, identities, and cross-client task execution remain NOT VERIFIED.
+
+### Task continuation snapshot lease freshness — 2026-12-30
+
+When exporting the task-continuation JSON in a context package, the exporter now compares each active claim lease with the package's explicit coordination observation time. A lease that expires exactly at that boundary, or an active claim lacking a valid numeric expiry, is serialized as inactive/expired instead of being presented as resumable. Existing non-active terminal states are preserved.
+
+- The focused project-memory package test passes **29/29**, including exact-boundary expiry and missing-expiry cases; npm run check and git diff --check pass. This is local synthetic package evidence only and does not authenticate external clients or their task completion.

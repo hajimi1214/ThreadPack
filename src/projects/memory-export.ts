@@ -40,16 +40,25 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
   }
   const projection = input.projection ?? createProjectMemoryProjection(input.facts, input.generated.projectionAsOf, projectId);
   const sessionsById = new Map(input.sessions.map(session => [session.id, session]));
-  const taskCoordination = (input.taskClaims ?? []).filter(claim => !projectId || claim.projectId === projectId).slice(0, 100).map(claim => ({
-    claimId: claim.claimId.slice(0, 200), taskId: claim.taskId.slice(0, 200), client: claim.client.slice(0, 200),
-    action: claim.action, state: claim.state, active: claim.active, claimedAt: claim.claimedAt,
-    ...(typeof claim.expiresAt === 'number' ? { expiresAt: claim.expiresAt } : {}),
-    ...(claim.releaseSource ? { releaseSource: claim.releaseSource } : {}),
-    ...(claim.taskTopic ? { taskTopic: claim.taskTopic.slice(0, 160) } : {}),
-    ...(claim.taskStatement ? { taskStatement: claim.taskStatement.slice(0, 4000) } : {}),
-    ...(claim.taskState ? { taskState: claim.taskState } : {}),
-    ...(typeof claim.taskRevision === 'number' ? { taskRevision: claim.taskRevision } : {}),
-  }));
+  const taskCoordinationObservedAt = input.taskCoordinationObservedAt ?? Date.now();
+  if (!Number.isSafeInteger(taskCoordinationObservedAt) || taskCoordinationObservedAt < 0
+    || !Number.isFinite(new Date(taskCoordinationObservedAt).getTime())) {
+    throw new Error('The task coordination observation time is invalid.');
+  }
+  const taskCoordination = (input.taskClaims ?? []).filter(claim => !projectId || claim.projectId === projectId).slice(0, 100).map(claim => {
+    const state = claim.state === 'active' && (typeof claim.expiresAt !== 'number' || claim.expiresAt <= taskCoordinationObservedAt)
+      ? 'expired' : claim.state;
+    return {
+      claimId: claim.claimId.slice(0, 200), taskId: claim.taskId.slice(0, 200), client: claim.client.slice(0, 200),
+      action: claim.action, state, active: state === 'active', claimedAt: claim.claimedAt,
+      ...(typeof claim.expiresAt === 'number' ? { expiresAt: claim.expiresAt } : {}),
+      ...(claim.releaseSource ? { releaseSource: claim.releaseSource } : {}),
+      ...(claim.taskTopic ? { taskTopic: claim.taskTopic.slice(0, 160) } : {}),
+      ...(claim.taskStatement ? { taskStatement: claim.taskStatement.slice(0, 4000) } : {}),
+      ...(claim.taskState ? { taskState: claim.taskState } : {}),
+      ...(typeof claim.taskRevision === 'number' ? { taskRevision: claim.taskRevision } : {}),
+    };
+  });
   const taskResults = (input.taskResults ?? []).filter(result => !projectId || result.projectId === projectId)
     .filter(result => result.category === 'task' && result.taskId && result.claimId).slice(0, 100).map(result => ({
       id: result.id.slice(0, 200), taskId: result.taskId!.slice(0, 200), claimId: result.claimId!.slice(0, 200),
@@ -60,11 +69,6 @@ export function buildProjectContextPackage(input: ProjectContextPackageInput): {
       ...(result.reviewNote ? { reviewNote: result.reviewNote.slice(0, 500) } : {}),
       ...(result.acceptedFactId ? { acceptedFactId: result.acceptedFactId.slice(0, 200) } : {}),
     }));
-  const taskCoordinationObservedAt = input.taskCoordinationObservedAt ?? Date.now();
-  if (!Number.isSafeInteger(taskCoordinationObservedAt) || taskCoordinationObservedAt < 0
-    || !Number.isFinite(new Date(taskCoordinationObservedAt).getTime())) {
-    throw new Error('The task coordination observation time is invalid.');
-  }
   const taskContinuationJson = JSON.stringify({ observedAt: new Date(taskCoordinationObservedAt).toISOString(), taskCoordination, taskResults }, null, 2);
   let taskContinuationFenceLength = 3;
   for (const match of taskContinuationJson.matchAll(/`+/g)) taskContinuationFenceLength = Math.max(taskContinuationFenceLength, match[0].length + 1);

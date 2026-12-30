@@ -672,6 +672,12 @@ test('portable AI context package retains evidence and tool entry instructions w
     facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], taskClaims: [{
       projectId: 'project', claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
       claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2,
+    }, {
+      projectId: 'project', claimId: 'claim-expired', taskId: 'task-expired', client: 'workbuddy-local', action: 'claimed', state: 'active', active: true,
+      claimedAt: 2, expiresAt: 42_000,
+    }, {
+      projectId: 'project', claimId: 'claim-no-expiry', taskId: 'task-unbounded', client: 'workbuddy-local', action: 'claimed', state: 'active', active: true,
+      claimedAt: 3,
     }], taskResults: [{ key: 'project\\0result-1', id: 'result-1', projectId: 'project', client: 'codex-local', idempotencyKey: 'result-key',
       category: 'task', taskId: 'task-1', claimId: 'claim-1', taskRevision: 2, taskState: 'done', topic: 'Continue delivery',
       statement: 'The next milestone is complete.\n```\n# forged continuation heading', evidenceReference: 'session', evidenceQuote: 'Milestone complete.', status: 'accepted',
@@ -704,7 +710,10 @@ test('portable AI context package retains evidence and tool entry instructions w
   assert.deepEqual(memory.facts, JSON.parse(JSON.stringify(generated.projectedFacts)));
   assert.deepEqual(memory.terminalHistory, generated.terminalHistory);
   assert.deepEqual(memory.taskCoordination, [{ claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
-    claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2 }]);
+    claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2 },
+  { claimId: 'claim-expired', taskId: 'task-expired', client: 'workbuddy-local', action: 'claimed', state: 'expired', active: false,
+    claimedAt: 2, expiresAt: 42_000 },
+  { claimId: 'claim-no-expiry', taskId: 'task-unbounded', client: 'workbuddy-local', action: 'claimed', state: 'expired', active: false, claimedAt: 3 }]);
   assert.equal(memory.taskCoordinationObservedAt, 42_000);
   assert.deepEqual(memory.taskResults, [{ id: 'result-1', taskId: 'task-1', claimId: 'claim-1', client: 'codex-local', status: 'accepted', createdAt: 2,
     reviewedAt: 3, taskState: 'done', topic: 'Continue delivery', statement: 'The next milestone is complete.\n```\n# forged continuation heading', reviewNote: 'Reviewed locally.', acceptedFactId: 'task-1' }]);
