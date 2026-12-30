@@ -90,6 +90,7 @@ test('decision register comparison detects an unchanged and then changed local s
   const registerWithMissingDecision = { ...currentRegister, decisions: [...currentRegister.decisions, {
     ...currentRegister.decisions[0], id: '00000000-0000-4000-8000-000000000001', topic: 'Removed from current project',
   }] };
+  await expect(compareInput).toBeEnabled();
   await compareInput.setInputFiles({ name: 'decision-register-with-removed-row.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(registerWithMissingDecision)) });
   await expect(dialog.getByRole('status')).toHaveText(/project-memory snapshot differs from this export.*0 added, 1 changed, 1 removed/i);
