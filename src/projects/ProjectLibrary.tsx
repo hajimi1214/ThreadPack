@@ -25,6 +25,7 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
 interface ProjectSessionsState { projectId: string; value: { sessions: ProjectSessionSummary[]; total: number } }
+interface ProjectDetailsDraft { projectId: string; name: string; summary: string; importantNotes: string }
 const disconnectedSharedStatus: SharedProjectBackupStatus = { connected: false, state: 'disconnected' };
 const emptyProjectTrustSummary: ProjectTrustSummary = { events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false };
 const emptyProjectSessions: ProjectSessionSummary[] = [];
@@ -125,9 +126,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [newName, setNewName] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newImportantNotes, setNewImportantNotes] = useState('');
-  const [projectName, setProjectName] = useState('');
-  const [summary, setSummary] = useState('');
-  const [importantNotes, setImportantNotes] = useState('');
+  const [projectDetailsDraft, setProjectDetailsDraft] = useState<ProjectDetailsDraft | null>(null);
   const [historySessionId, setHistorySessionId] = useState('');
   const [history, setHistory] = useState<ProjectRevisionSummary[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -181,6 +180,22 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupRestoreController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const selectedProjectDetails = projectDetailsDraft?.projectId === selectedProjectId ? projectDetailsDraft : {
+    projectId: selectedProjectId, name: selectedProject?.name ?? '',
+    summary: selectedProject?.summary ?? '', importantNotes: selectedProject?.importantNotes ?? '',
+  };
+  const projectName = selectedProjectDetails.name;
+  const summary = selectedProjectDetails.summary;
+  const importantNotes = selectedProjectDetails.importantNotes;
+  const updateProjectDetailsDraft = (field: 'name' | 'summary' | 'importantNotes', value: string) => {
+    setProjectDetailsDraft(current => {
+      const base = current?.projectId === selectedProjectId ? current : selectedProjectDetails;
+      return { ...base, [field]: value };
+    });
+  };
+  const setProjectName = (value: string) => updateProjectDetailsDraft('name', value);
+  const setSummary = (value: string) => updateProjectDetailsDraft('summary', value);
+  const setImportantNotes = (value: string) => updateProjectDetailsDraft('importantNotes', value);
   const selectedProjectSessionState = projectScopedValue(projectSessionsState, selectedProjectId, emptyProjectSessionsState);
   const sessions = selectedProjectSessionState.sessions;
   const sessionTotal = selectedProjectSessionState.total;
@@ -488,10 +503,6 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId, hasReviewingProposal, setError, t.projectStorageError]);
 
   useEffect(() => {
-    if (!selectedProject) { setProjectName(''); setSummary(''); setImportantNotes(''); return; }
-    setProjectName(selectedProject.name);
-    setSummary(selectedProject.summary);
-    setImportantNotes(selectedProject.importantNotes);
     setConfirmDelete(false);
     setHistorySessionId('');
   }, [selectedProjectId]);
