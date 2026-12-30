@@ -3090,7 +3090,6 @@ export interface ProjectContextExportSnapshot {
 export async function readProjectContextExportSnapshot(projectId: string): Promise<ProjectContextExportSnapshot> {
   await expireProjectMemoryFacts(projectId);
   return withTransaction(['projects', 'memory', 'sessions', 'claims', 'updates'], 'readonly', async transaction => {
-    const observedAt = Date.now();
     const [project, facts, sessionRecords, claimEvents, taskResults] = await Promise.all([
       idbRequest<ProjectRecord | undefined>(transaction.objectStore('projects').get(projectId)),
       idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
@@ -3098,6 +3097,7 @@ export async function readProjectContextExportSnapshot(projectId: string): Promi
       idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
       idbRequest<ProjectUpdateProposal[]>(transaction.objectStore('updates').index('projectId').getAll(IDBKeyRange.only(projectId))),
     ]);
+    const observedAt = Date.now();
     if (!project || project.id !== projectId || project.restoringSince) throw new Error('This project is unavailable for context export.');
     const taskClaims = mapProjectTaskClaims(projectId, facts, claimEvents, observedAt);
     return {

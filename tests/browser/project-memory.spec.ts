@@ -1729,28 +1729,88 @@ test('project context ZIP export reads task continuation from one readonly snaps
   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Generate project context', exact: true }))
     .toHaveValue(/Keep task continuation aligned with project memory\./);
-  await page.evaluate(() => {
-    type SnapshotTransaction = { storeNames: string[]; mode: IDBTransactionMode; openedAt: number };
+  const snapshotClock = await page.evaluate(async ({ projectId, suffix }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const beforeReadAt = Date.now();
+    const expiresAt = beforeReadAt + 30_000;
+    try {
+      const transaction = db.transaction(['claims'], 'readwrite');
+      const claims = transaction.objectStore('claims');
+      const claimEventId = 'snapshot-claim-event-' + suffix;
+      const key = projectId + String.fromCharCode(0) + claimEventId;
+      const get = claims.get(key);
+      get.onsuccess = () => {
+        const claim = get.result as { createdAt: number; leaseSeconds: number; expiresAt: number } | undefined;
+        if (!claim) { transaction.abort(); return; }
+        claim.createdAt = expiresAt - claim.leaseSeconds * 1000;
+        claim.expiresAt = expiresAt;
+        claims.put(claim);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('Task-claim clock fixture was not stored.'));
+      });
+    } finally {
+      db.close();
+    }
+    const afterReadAt = expiresAt + 1;
+    type SnapshotTransaction = { storeNames: string[]; mode: IDBTransactionMode; openedAt: number; afterReadAt: number };
     type TracedWindow = Window & { __projectContextSnapshotTransactions?: SnapshotTransaction[] };
     const tracedWindow = window as TracedWindow;
     const calls: SnapshotTransaction[] = [];
     tracedWindow.__projectContextSnapshotTransactions = calls;
+    const originalNow = Date.now.bind(Date);
+    let snapshotReadActive = false;
+    let snapshotRequestsPending = 0;
+    let snapshotReadsComplete = false;
+    Date.now = () => snapshotReadActive
+      ? snapshotReadsComplete ? afterReadAt : beforeReadAt
+      : originalNow();
+    const originalGet = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (...args: Parameters<typeof originalGet>) {
+      const result = originalGet.apply(this, args);
+      if (snapshotReadActive) result.addEventListener('success', () => {
+        snapshotRequestsPending -= 1;
+        snapshotReadsComplete = snapshotRequestsPending === 0;
+      }, { once: true });
+      return result;
+    };
+    const originalGetAll = IDBIndex.prototype.getAll;
+    IDBIndex.prototype.getAll = function (...args: Parameters<typeof originalGetAll>) {
+      const result = originalGetAll.apply(this, args);
+      if (snapshotReadActive) result.addEventListener('success', () => {
+        snapshotRequestsPending -= 1;
+        snapshotReadsComplete = snapshotRequestsPending === 0;
+      }, { once: true });
+      return result;
+    };
     const original = IDBDatabase.prototype.transaction;
     IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
       const normalizedStoreNames = typeof storeNames === 'string' ? storeNames : Array.from(storeNames);
       const transaction = original.call(this, normalizedStoreNames, mode, options);
       const names = Array.from(transaction.objectStoreNames).sort();
       if (names.join('|') === 'claims|memory|projects|sessions|updates') {
-        calls.push({ storeNames: names, mode: transaction.mode, openedAt: Date.now() });
+        snapshotReadActive = true;
+        snapshotRequestsPending = 5;
+        calls.push({ storeNames: names, mode: transaction.mode, openedAt: originalNow(), afterReadAt });
+        transaction.addEventListener('complete', () => {
+          snapshotReadActive = false;
+          Date.now = originalNow;
+        }, { once: true });
       }
       return transaction;
     };
-  });
+    return { beforeReadAt, afterReadAt };
+  }, { projectId: projectId!, suffix });
 
   const downloadPromise = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Export AI context pack', exact: true }).click();
   const download = await downloadPromise;
-  const finishedAt = Date.now();
   const archive = unzipSync(await readFile((await download.path())!));
   const memory = JSON.parse(strFromU8(archive['threadpack-memory.json']!)) as {
     facts: { statement: string; evidence: { sessionTitle?: string }[] }[];
@@ -1759,7 +1819,7 @@ test('project context ZIP export reads task continuation from one readonly snaps
     taskResults: { id: string; taskId: string; claimId: string; status: string; statement: string }[];
   };
   const traces = await page.evaluate(() => (window as Window & {
-    __projectContextSnapshotTransactions?: { storeNames: string[]; mode: IDBTransactionMode; openedAt: number }[];
+    __projectContextSnapshotTransactions?: { storeNames: string[]; mode: IDBTransactionMode; openedAt: number; afterReadAt: number }[];
   }).__projectContextSnapshotTransactions ?? []);
 
   expect(traces).toHaveLength(1);
@@ -1767,14 +1827,14 @@ test('project context ZIP export reads task continuation from one readonly snaps
   expect(memory.facts.find(fact => fact.statement === taskStatement)?.evidence).toContainEqual(
     expect.objectContaining({ sessionTitle: sourceTitle }));
   expect(memory.taskCoordination).toContainEqual(expect.objectContaining({
-    claimId: fixture.claimId, taskId: fixture.taskId, client: 'snapshot-test-client', state: 'active', active: true,
+    claimId: fixture.claimId, taskId: fixture.taskId, client: 'snapshot-test-client', state: 'expired', active: false,
   }));
   expect(memory.taskResults).toContainEqual(expect.objectContaining({
     id: fixture.resultId, taskId: fixture.taskId, claimId: fixture.claimId, status: 'pending',
     statement: 'The task result is present in the export snapshot.',
   }));
   expect(memory.taskCoordinationObservedAt).toBeGreaterThanOrEqual(traces[0]!.openedAt);
-  expect(memory.taskCoordinationObservedAt).toBeLessThanOrEqual(finishedAt);
+  expect(memory.taskCoordinationObservedAt).toBe(snapshotClock.afterReadAt);
   expect(strFromU8(archive['TASK_CONTINUATION.md']!)).toContain(new Date(memory.taskCoordinationObservedAt).toISOString());
 });
 

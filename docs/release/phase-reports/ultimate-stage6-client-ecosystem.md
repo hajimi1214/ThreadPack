@@ -816,3 +816,9 @@ Generated context now carries a normalized snapshot key over saved-session IDs, 
 Context ZIP export now reads the current project metadata, memory facts, saved-session summaries, task claims and task-result proposals in one readonly IndexedDB transaction. The transaction's observation time is used to derive lease status and is serialized into both the memory JSON and TASK_CONTINUATION.md. Active lease events are selected before older claim history, so the recent-history cap cannot silently hide a still-live claim. Export still refuses if the generated memory projection, citation titles or project metadata no longer match the snapshot; the user must regenerate context rather than download a stale packet.
 
 - The focused Chromium ZIP regression passes **1/1**. It verifies exactly one readonly transaction across projects/claims/memory/sessions/updates and checks the exported fact citation, claim, pending result and observation timestamp. npm run check and project-memory tests **30/30** pass, including a bounded-history regression that keeps an older active lease visible. This is synthetic local IndexedDB evidence, not real external-client identity or cross-client acceptance.
+
+### Evaluate task leases after export reads complete — 2026-12-30
+
+The context exporter now records its task-coordination observation time after all five readonly snapshot requests resolve. A lease that expires while IndexedDB is servicing the snapshot is therefore serialized as expired/inactive rather than still resumable. The focused regression controls the clock around that boundary and checks the ZIP's task state and embedded observation timestamp.
+
+- `npm run check` passes; the focused Chromium ZIP regression passes **1/1**; `git diff --check` passes. This remains local synthetic IndexedDB evidence and does not verify external WorkBuddy/Codex identity, configuration consumption, or cross-client continuation.
