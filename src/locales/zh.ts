@@ -1,5 +1,10 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  mcpActivityTitle: '日志中观察到的 MCP 活动', mcpActivityIntro: '选择本地元数据日志。本页仅读取事件类型和时间。历史事件不代表当前连接，也不验证客户端身份。',
+  mcpActivitySelectLog: '选择元数据日志文件', mcpActivityReading: '正在读取所选日志…',
+  mcpActivityInvalid: '这不是完整且受支持的 ThreadPack MCP 日志。', mcpActivityEmpty: '此日志没有记录。',
+  mcpActivityNone: '此日志中没有客户端活动记录。', mcpActivityInitializeReceived: '观察到客户端初始化请求',
+  mcpActivityClientInitialized: '观察到客户端初始化完成', mcpActivityRequest: '观察到 MCP 请求', mcpActivityToolCall: '观察到工具调用',
   projectUpdateTaskRevokeGuard: '此结果已原位更新现有任务。请直接编辑任务进行更正；在此撤销会让任务退出当前记忆。',
   projectTaskClaimLatestResult: '最新任务结果',
   projectTaskClaimTrustNotice: '任务认领和客户端名称仅为本地协作元数据，不证明外部账号身份或任务已完成。',

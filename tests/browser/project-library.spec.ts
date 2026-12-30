@@ -1279,6 +1279,35 @@ test('MCP setup guide generates and downloads a project-scoped client config saf
   await expect(jsonMergeEntryCopy).toBeDisabled();
 });
 
+test('MCP activity panel summarizes selected log metadata without exposing raw client fields', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('MCP activity summary');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = page.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const panel = guide.locator('.mcp-observed-activity');
+  await expect(panel).toContainText('does not show a current connection or authenticate a client');
+  const timestamp = '2026-12-30T23:45:00.000Z';
+  const log = [
+    { format: 'threadpack_mcp_connection_log', version: 1, event: 'server_started', timestamp },
+    { format: 'threadpack_mcp_connection_log', version: 1, event: 'client_initialize_received', timestamp,
+      clientName: 'private-client-name', localClientPrincipalId: 'private-principal-id' },
+    { format: 'threadpack_mcp_connection_log', version: 1, event: 'tool_call', timestamp,
+      toolName: 'threadpack_project_context', query: 'private query text', token: 'private-secret', path: 'D:\\private-project' },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await panel.getByLabel('Select a metadata log file', { exact: true }).setInputFiles({
+    name: 'mcp-connection.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(log),
+  });
+  const summary = panel.getByRole('status');
+  await expect(summary).toContainText('Tool call observed');
+  await expect(summary.locator('time')).toHaveAttribute('datetime', timestamp);
+  const visibleSummary = (await summary.textContent()) ?? '';
+  for (const secret of ['private-client-name', 'private-principal-id', 'threadpack_project_context', 'private query text', 'private-secret', 'private-project']) {
+    expect(visibleSummary).not.toContain(secret);
+  }
+});
+
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
   await page.addInitScript(() => {
     const calls: { backupPath: string; projectId: string }[] = [];

@@ -1,4 +1,9 @@
 const en = {
+  mcpActivityTitle: 'Observed MCP activity', mcpActivityIntro: 'Choose a local metadata log. This tab reads only event type and time. A past event does not show a current connection or authenticate a client.',
+  mcpActivitySelectLog: 'Select a metadata log file', mcpActivityReading: 'Reading the selected log…',
+  mcpActivityInvalid: 'This is not a complete, supported ThreadPack MCP log.', mcpActivityEmpty: 'This log has no entries.',
+  mcpActivityNone: 'No client activity appears in this log.', mcpActivityInitializeReceived: 'Client initialization request observed',
+  mcpActivityClientInitialized: 'Client initialization completed', mcpActivityRequest: 'MCP request observed', mcpActivityToolCall: 'Tool call observed',
   projectUpdateTaskRevokeGuard: 'This result updated the existing task in place. Edit the task directly to correct it; revoking here would remove the task from current memory.',
   projectTaskClaimLatestResult: 'Latest task result',
   projectTaskClaimTrustNotice: 'Task claims and client labels are local coordination metadata, not proof of an external account identity or completed work.',

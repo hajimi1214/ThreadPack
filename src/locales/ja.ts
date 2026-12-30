@@ -1,6 +1,11 @@
 import type { TranslationKey } from '../i18n';
 
 const ja: Record<TranslationKey, string> = {
+  mcpActivityTitle: 'ログで確認された MCP アクティビティ', mcpActivityIntro: 'ローカルのメタデータログを選択します。このタブではイベントの種類と時刻のみを読み取ります。過去のイベントは現在の接続を示さず、クライアントを認証しません。',
+  mcpActivitySelectLog: 'メタデータログを選択', mcpActivityReading: '選択したログを読み込んでいます…',
+  mcpActivityInvalid: '完全な ThreadPack MCP ログではないか、形式に対応していません。', mcpActivityEmpty: 'ログに記録がありません。',
+  mcpActivityNone: 'このログにクライアントのアクティビティはありません。', mcpActivityInitializeReceived: 'クライアント初期化リクエストを確認',
+  mcpActivityClientInitialized: 'クライアントの初期化完了を確認', mcpActivityRequest: 'MCP リクエストを確認', mcpActivityToolCall: 'ツール呼び出しを確認',
   projectUpdateTaskRevokeGuard: 'この結果は既存のタスクを直接更新しました。修正するにはタスクを直接編集してください。ここで撤回すると、現在のメモリーからタスクが削除されます。',
   projectTaskClaimLatestResult: '最新のタスク結果',
   projectTaskClaimTrustNotice: 'タスクの予約とクライアント名はローカルの協調メタデータであり、外部アカウントの本人確認や作業完了の証明ではありません。',

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, ExternalLink } from 'lucide-react';
-import type { TranslationKey } from '../i18n';
+import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
+import McpConnectionLogPanel from './McpConnectionLogPanel';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 type LaunchMode = 'cli' | 'desktop';
@@ -81,6 +82,7 @@ interface Props {
   projectId: string;
   reloadKey?: number;
   t: Record<TranslationKey, string>;
+  lang: Lang;
 }
 
 function jsonConfiguration(command: string, args: string[], environment: Record<string, string>): string {
@@ -173,7 +175,7 @@ function saveManagedProbeBaseline(projectId: string, clientId: string, sourceVer
   try { localStorage.setItem(managedProbeBaselineKey(projectId, clientId), sourceVersion); } catch { }
 }
 
-export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
+export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Props) {
   const launchConfigurationHost = typeof window === 'undefined' ? undefined : (window as Window & {
     threadpackHost?: {
       getMcpLaunchConfiguration?: () => Promise<McpLaunchConfiguration | null>;
@@ -675,6 +677,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t }: Props) {
           : t.mcpSetupDesktopAuthProbeFailed}</p>}
       </>}
       <p className="mcp-setup-note"><ExternalLink size={12} /> {t.mcpSetupUnverified}</p>
+      <McpConnectionLogPanel t={t} lang={lang} />
     </div>
   </details>;
 }

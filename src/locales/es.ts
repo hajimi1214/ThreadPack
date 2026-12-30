@@ -1,6 +1,11 @@
 import type { TranslationKey } from '../i18n';
 
 const es: Record<TranslationKey, string> = {
+  mcpActivityTitle: 'Actividad de MCP observada', mcpActivityIntro: 'Elige un registro local de metadatos. Esta pestaña solo lee el tipo y la hora del evento. Un evento anterior no indica una conexión actual ni autentica al cliente.',
+  mcpActivitySelectLog: 'Seleccionar registro de metadatos', mcpActivityReading: 'Leyendo el registro seleccionado…',
+  mcpActivityInvalid: 'El registro de ThreadPack MCP está incompleto o no es compatible.', mcpActivityEmpty: 'Este registro no contiene entradas.',
+  mcpActivityNone: 'No hay actividad del cliente en este registro.', mcpActivityInitializeReceived: 'Solicitud de inicialización del cliente observada',
+  mcpActivityClientInitialized: 'Inicialización del cliente completada', mcpActivityRequest: 'Solicitud MCP observada', mcpActivityToolCall: 'Llamada a herramienta observada',
   projectUpdateTaskRevokeGuard: 'Este resultado actualizó la tarea existente. Edite la tarea directamente para corregirla; revocarlo aquí la quitaría de la memoria actual.',
   projectTaskClaimLatestResult: 'Último resultado de la tarea',
   projectTaskClaimTrustNotice: 'Las reservas de tareas y los nombres de cliente son metadatos locales de coordinación, no prueban la identidad de una cuenta externa ni que el trabajo se haya completado.',

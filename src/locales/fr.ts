@@ -1,6 +1,11 @@
 import type { TranslationKey } from '../i18n';
 
 const fr: Record<TranslationKey, string> = {
+  mcpActivityTitle: 'Activité MCP observée', mcpActivityIntro: 'Choisissez un journal local de métadonnées. Cet onglet lit uniquement le type et l’heure de l’événement. Un événement passé ne prouve pas une connexion actuelle ni n’authentifie le client.',
+  mcpActivitySelectLog: 'Choisir un journal de métadonnées', mcpActivityReading: 'Lecture du journal sélectionné…',
+  mcpActivityInvalid: 'Ce journal ThreadPack MCP est incomplet ou n’est pas pris en charge.', mcpActivityEmpty: 'Ce journal ne contient aucune entrée.',
+  mcpActivityNone: 'Aucune activité du client dans ce journal.', mcpActivityInitializeReceived: 'Requête d’initialisation du client observée',
+  mcpActivityClientInitialized: 'Initialisation du client terminée', mcpActivityRequest: 'Requête MCP observée', mcpActivityToolCall: 'Appel d’outil observé',
   projectUpdateTaskRevokeGuard: 'Ce résultat a modifié la tâche existante. Modifiez directement la tâche pour la corriger ; le révoquer ici la retirerait de la mémoire actuelle.',
   projectTaskClaimLatestResult: 'Dernier résultat de la tâche',
   projectTaskClaimTrustNotice: 'Les réservations de tâches et les noms de clients sont des métadonnées locales de coordination, pas une preuve d’identité d’un compte externe ni de travail terminé.',
