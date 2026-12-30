@@ -707,7 +707,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }
 
   function releaseTaskClaim(claim: ProjectTaskClaim) {
-    if (!selectedProject || claim.projectId !== selectedProject.id || !claim.active) return;
+    if (!selectedProject || claim.projectId !== selectedProject.id
+      || claim.state !== 'active' && claim.state !== 'task-ineligible') return;
     const projectId = selectedProject.id;
     void run('task-claim-release', async () => {
       await releaseProjectTaskClaim(projectId, claim.claimId);
@@ -1258,7 +1259,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
               {claim.releaseSource === 'project-user' && <small>{t.projectTaskClaimReleasedByUser}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
-              {claim.state === 'active' && <button type="button" className="text-button" disabled={!!busy}
+              {(claim.state === 'active' || claim.state === 'task-ineligible') && <button type="button" className="text-button" disabled={!!busy}
                 onClick={() => releaseTaskClaim(claim)}>{t.projectTaskClaimRelease}</button>}
             </div>
           </article>)}

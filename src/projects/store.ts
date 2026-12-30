@@ -3087,7 +3087,8 @@ export async function releaseProjectTaskClaim(projectId: string, claimId: string
     const latest = latestTaskClaimEvents(events).get(claimId);
     const task = facts.find(fact => fact.id === latest?.taskId);
     const now = Date.now();
-    if (!latest || deriveProjectTaskClaimState(latest, latest.id, task, now) !== 'active') {
+    const state = latest ? deriveProjectTaskClaimState(latest, latest.id, task, now) : undefined;
+    if (!latest || state !== 'active' && state !== 'task-ineligible') {
       throw new Error('This task claim is no longer active. Refresh the task coordination list.');
     }
     const operationId = makeId();

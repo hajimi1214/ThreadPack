@@ -51,6 +51,7 @@ test('project user releases an active claim into the shared backup for MCP conti
     try {
       const now = Date.now();
       const taskId = 'user-releasable-task';
+      const blockedTaskId = 'user-releasable-blocked-task';
       const transaction = database.transaction(['memory', 'claims'], 'readwrite');
       transaction.objectStore('memory').put({
         key: id + '\0' + taskId, id: taskId, projectId: id, category: 'task', topic: 'Continue delivery',
@@ -58,10 +59,21 @@ test('project user releases an active claim into the shared backup for MCP conti
         statusHistory: [{ status: 'confirmed', changedAt: now }], evidence: [], conflictsWith: [],
         createdAt: now, updatedAt: now, revision: 1,
       });
+      transaction.objectStore('memory').put({
+        key: id + '\0' + blockedTaskId, id: blockedTaskId, projectId: id, category: 'task', topic: 'Blocked task recovery',
+        statement: 'This task is blocked and its old lease should be releasable.', origin: 'user', status: 'confirmed', taskState: 'blocked',
+        statusHistory: [{ status: 'confirmed', changedAt: now }], evidence: [], conflictsWith: [],
+        createdAt: now, updatedAt: now, revision: 1,
+      });
       transaction.objectStore('claims').put({
         key: id + '\0claim-event-user-release', id: 'claim-event-user-release', projectId: id,
         claimId: 'claim-user-release', taskId, client: 'offline-client', idempotencyKey: 'synthetic-lease',
         action: 'claimed', createdAt: now, leaseSeconds: 300, expiresAt: now + 300_000,
+      });
+      transaction.objectStore('claims').put({
+        key: id + '\0claim-event-blocked-user-release', id: 'claim-event-blocked-user-release', projectId: id,
+        claimId: 'claim-blocked-user-release', taskId: blockedTaskId, client: 'stale-client', idempotencyKey: 'synthetic-blocked-lease',
+        action: 'claimed', createdAt: now + 1, leaseSeconds: 300, expiresAt: now + 300_001,
       });
       await new Promise<void>((resolve, reject) => {
         transaction.oncomplete = () => resolve();
@@ -79,13 +91,21 @@ test('project user releases an active claim into the shared backup for MCP conti
   await expect(refreshedDialog.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
   const initialSharedBackup = await page.evaluate(async () => await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile());
   expect(initialSharedBackup).toContain('claim-event-user-release');
-  await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
-  await expect(coordination).toContainText('Claim released');
-  await expect(coordination).toContainText('Released by a ThreadPack user');
+  const blockedClaim = coordination.locator('.project-update-item').filter({ hasText: 'Blocked task recovery' });
+  await expect(blockedClaim).toContainText('Task is not currently claimable; lease remains until release or expiry');
+  await blockedClaim.getByRole('button', { name: 'Release claim', exact: true }).click();
+  await expect(coordination.locator('.project-update-item').filter({ hasText: 'Blocked task recovery' })
+    .filter({ hasText: 'Claim released' })).toContainText('Released by a ThreadPack user');
+  const activeClaim = coordination.locator('.project-update-item').filter({ hasText: 'Continue delivery' }).filter({ hasText: 'Claim active' });
+  await expect(activeClaim).toBeVisible();
+  await activeClaim.getByRole('button', { name: 'Release claim', exact: true }).click();
+  await expect(coordination.locator('.project-update-item').filter({ hasText: 'Continue delivery' })
+    .filter({ hasText: 'Claim released' })).toContainText('Released by a ThreadPack user');
   await expect(coordination.getByRole('button', { name: 'Release claim', exact: true })).toHaveCount(0);
-  await expect.poll(async () => (await page.evaluate(async () =>
-    await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile())).includes('"releaseSource":"project-user"'),
-  { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => {
+    const text = await page.evaluate(async () => await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile());
+    return text.split('"releaseSource":"project-user"').length - 1;
+  }, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
   const sharedBackup = await page.evaluate(async () => await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile());
   const backupPath = testInfo.outputPath('task-release-shared.jsonl');
   await writeFile(backupPath, sharedBackup, 'utf8');
