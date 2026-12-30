@@ -124,9 +124,9 @@ test('candidate updates imported in one tab refresh another open project tab', a
     };
     const line = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
     await page.bringToFront();
-    await library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true }).setInputFiles({
-      name: 'cross-tab-candidate.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(line),
-    });
+    await library.getByRole('button', { name: 'Paste candidate JSONL', exact: true }).click();
+    await library.getByLabel('Candidate update JSONL text', { exact: true }).fill(line);
+    await library.getByRole('button', { name: 'Preview pasted updates', exact: true }).click();
     const preview = library.locator('.project-update-inbox-preview');
     await expect(preview).toContainText('1 candidate updates');
     await preview.getByRole('button', { name: 'Import previewed file', exact: true }).click();

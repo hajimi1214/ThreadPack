@@ -359,6 +359,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   projectUpdateTaskStateComparison: "当前关联任务：{current} · 客户端提交：{submitted}",
   projectUpdateTaskRevisionChanged: "此更新提交后任务已变化（v{submitted} → v{current}）。接受前请重新核对最新进度。",
   projectUpdateDropHint: "将一个 JSONL 文件拖到此处进行预览；仍需单独执行导入。", projectUpdateDropSingleFile: "每次只能拖入一个候选文件。",
+  projectUpdatePaste: "粘贴候选 JSONL", projectUpdatePasteInput: "候选更新 JSONL 内容", projectUpdatePasteHint: "每行粘贴一条原始 JSONL 记录；导入前仍需预览确认。", projectUpdatePastePreview: "预览粘贴内容", projectUpdatePasteEmpty: "请至少粘贴一条 JSONL 记录。", projectUpdatePasteTooLarge: "粘贴内容不能超过 8 MiB。",
   projectUpdateImportPreview: "导入预览文件",
   projectUpdateInboxFileTooLarge: "候选收件箱超过 256 MiB 上限。", projectUpdateInboxInvalidEncoding: "候选收件箱不是有效的 UTF-8 JSONL。",
   mcpSetupDesktopConfigPath: '客户端配置路径（可选）', mcpSetupDesktopConfigPathPlaceholder: '填写 JSON 或 TOML 配置的绝对路径；留空使用文件选择器', mcpSetupDesktopConfigCheck: '检查本地配置和连接活动', mcpSetupDesktopConfigChecking: '正在检查本地配置和连接活动…', mcpSetupDesktopConfigReady: '本地配置检查：{summary}。不会显示或验证路径、密钥和客户端身份。', mcpSetupDesktopConfigFailed: '无法检查本地 MCP 客户端配置。', mcpSetupConnectionLogObserved: '未验证的客户端声明元数据：{client}；方法：{methods}；工具：{tools}；最近观察：{lastSeen}。', mcpSetupConnectionLogNotObserved: '此日志尚无 MCP 初始化或工具活动记录。', mcpSetupConnectionUnknown: '未知客户端', mcpSetupConnectionNone: '无',

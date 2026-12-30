@@ -24,6 +24,7 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
+const MAX_PASTED_CANDIDATE_BYTES = 8 * 1024 * 1024;
 interface ProjectSessionsState { projectId: string; value: { sessions: ProjectSessionSummary[]; total: number } }
 interface ProjectHistoryState { projectId: string; sessionId: string; value: ProjectRevisionSummary[] }
 interface ProjectDetailsDraft { projectId: string; name: string; summary: string; importantNotes: string }
@@ -162,6 +163,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   };
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
+  const [candidateInboxPasteOpen, setCandidateInboxPasteOpen] = useState(false);
+  const [candidateInboxPasteText, setCandidateInboxPasteText] = useState('');
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
   const [projectTrustSummaryEntry, setProjectTrustSummaryEntry] = useState<{ projectId: string; value: ProjectTrustSummary }>(
     { projectId: '', value: emptyProjectTrustSummary });
@@ -229,7 +232,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     projectId: selectedProjectId, factId,
     requestId: (current?.projectId === selectedProjectId ? current.requestId : 0) + 1,
   }));
-  useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
+  useEffect(() => {
+    setCandidateInboxPreview(null);
+    setCandidateInboxPasteOpen(false);
+    setCandidateInboxPasteText('');
+  }, [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
@@ -814,9 +821,21 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       setTaskClaims(await listProjectTaskClaims(projectId));
       await refreshProjectMetadata(projectId);
       setCandidateInboxPreview(null);
+      setCandidateInboxPasteOpen(false);
+      setCandidateInboxPasteText('');
       if (result.imported) notify(t.projectUpdateFileImported.replace('{count}', new Intl.NumberFormat(lang).format(result.imported)));
       else notify(t.projectUpdateNoNewUpdates);
     });
+  }
+
+  function previewPastedCandidateInbox() {
+    if (!selectedProject) return;
+    if (!candidateInboxPasteText.trim()) { setError(t.projectUpdatePasteEmpty); return; }
+    if (utf8ByteLength(candidateInboxPasteText) > MAX_PASTED_CANDIDATE_BYTES) { setError(t.projectUpdatePasteTooLarge); return; }
+    const file = new File([candidateInboxPasteText], 'pasted-candidate-updates.jsonl', { type: 'application/x-ndjson' });
+    setCandidateInboxPasteOpen(false);
+    setCandidateInboxPasteText('');
+    previewCandidateInboxFile(file);
   }
 
   function reconnectUpdateInbox() {
@@ -1241,6 +1260,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           <button className="button secondary small" disabled={!!busy || !sharedStatus.connected || !sharedFileAvailable || !inboxFileAvailable} onClick={connectUpdateInbox}><Inbox size={13} />{t.projectUpdateConnect}</button>
           <input ref={candidateInboxInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson" aria-label={t.projectUpdateImportFileInput} disabled={!!busy} onChange={event => { previewCandidateInboxFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
           <button className="button secondary small" disabled={!!busy || !selectedProject} onClick={() => candidateInboxInput.current?.click()}><Upload size={13} />{t.projectUpdateImportFile}</button>
+          <button type="button" className="button secondary small" aria-expanded={candidateInboxPasteOpen}
+            aria-controls="project-update-paste-input" disabled={!!busy || !selectedProject}
+            onClick={() => { setCandidateInboxPasteOpen(value => !value); setCandidateInboxPreview(null); }}>
+            <FileJson size={13} />{t.projectUpdatePaste}
+          </button>
+          {candidateInboxPasteOpen && <div className="project-update-inbox-preview">
+            <label htmlFor="project-update-paste-input">{t.projectUpdatePasteInput}</label>
+            <textarea id="project-update-paste-input" rows={5} maxLength={MAX_PASTED_CANDIDATE_BYTES}
+              value={candidateInboxPasteText} disabled={!!busy} onChange={event => setCandidateInboxPasteText(event.target.value)} />
+            <small>{t.projectUpdatePasteHint}</small>
+            <button type="button" className="button secondary small" disabled={!!busy || !selectedProject}
+              onClick={previewPastedCandidateInbox}>{t.projectUpdatePastePreview}</button>
+          </div>}
           <small className="project-update-drop-hint">{t.projectUpdateDropHint}</small>
           {candidateInboxPreview?.projectId === selectedProject.id && <div className="project-update-list project-update-inbox-preview">
             <h4>{t.projectUpdatePreviewTitle}</h4>

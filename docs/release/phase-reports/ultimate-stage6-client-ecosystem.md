@@ -795,6 +795,10 @@ Task-claim state, result acceptance, historical ownership checks and backup conf
 
 - Focused project-memory tests pass **29/29**, including malformed expiry shape and future-created lease boundaries. The standalone MCP inbox regression passes **1/1** for rejecting a claim 60 seconds in the future, and the end-to-end local MCP task-lease scenario passes **1/1** across conflicting clients, claim/result association, task-context reads and user release. Its two stale response-field/text assertions were aligned with the current packet contract. npm run check and git diff --check pass. All of these use synthetic local clients; they do not authenticate real WorkBuddy/Codex identity or establish their configuration consumption.
 
+### Paste candidate updates without a native file chooser — 2026-12-30
+
+The AI update inbox now accepts pasted JSONL as well as files and drops. Paste text is capped at **8 MiB**, converted to a local File stream, and sent through the existing strict UTF-8/record preview path; importing remains a separate explicit action and candidates remain pending review. The focused Chromium flow passes **1/1**, importing a synthetic candidate and confirming it appears in a second open tab. TypeScript and diff checks pass. This avoids relying on the native picker for manual transfers but does not authenticate external AI clients.
+
 ### Copy a complete AI handoff from one current snapshot — 2026-12-30
 
 The localized “Copy AI handoff” action now validates the generated memory projection against one readonly IndexedDB snapshot, then copies that memory text together with a task-claim/result continuation document built from the same snapshot and observation time. A separate task-only copy remains available, and ZIP export shares the same bounded, untrusted JSON-fenced task serializer. The project-memory unit regressions pass **2/2**; the Chromium clipboard/ZIP flow passes **1/1** and TypeScript passes. Clipboard text is a manual handoff, not proof of client identity, authorization, or task completion. Real WorkBuddy/Codex consumption remains unverified.

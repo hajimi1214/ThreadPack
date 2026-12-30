@@ -362,6 +362,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   projectUpdateTaskStateComparison: "現在の関連タスク：{current} · クライアントの提出：{submitted}",
   projectUpdateTaskRevisionChanged: "この更新の提出後にタスクが変更されました（v{submitted} → v{current}）。承認前に最新の進捗を確認してください。",
   projectUpdateDropHint: "JSONL ファイルをここにドロップしてプレビューします。インポートには別途操作が必要です。", projectUpdateDropSingleFile: "候補ファイルは一度に 1 つだけドロップしてください。",
+  projectUpdatePaste: "候補 JSONL を貼り付け", projectUpdatePasteInput: "候補更新 JSONL テキスト", projectUpdatePasteHint: "未加工の JSONL レコードを1行に1件貼り付けてください。インポート前にプレビューが必要です。", projectUpdatePastePreview: "貼り付け内容をプレビュー", projectUpdatePasteEmpty: "JSONL レコードを1件以上貼り付けてください。", projectUpdatePasteTooLarge: "貼り付け内容は8 MiBの上限を超えています。",
   projectUpdateImportPreview: "プレビューしたファイルをインポート",
   projectUpdateInboxFileTooLarge: "候補受信箱が 256 MiB の上限を超えています。", projectUpdateInboxInvalidEncoding: "候補受信箱は有効な UTF-8 JSONL ではありません。",
 

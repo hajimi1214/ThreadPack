@@ -470,6 +470,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   projectUpdateTaskStateComparison: "Tarea vinculada actual: {current} · enviado: {submitted}",
   projectUpdateTaskRevisionChanged: "La tarea cambió después de enviar esta actualización (v{submitted} → v{current}). Revise el progreso reciente antes de aceptar.",
   projectUpdateDropHint: "Suelta aquí un archivo JSONL para previsualizarlo; la importación requiere una acción aparte.", projectUpdateDropSingleFile: "Suelta exactamente un archivo candidato cada vez.",
+  projectUpdatePaste: "Pegar JSONL de candidatos", projectUpdatePasteInput: "Texto JSONL de actualizaciones candidatas", projectUpdatePasteHint: "Pega registros JSONL sin procesar, uno por línea. Debes revisarlos antes de importar.", projectUpdatePastePreview: "Previsualizar contenido pegado", projectUpdatePasteEmpty: "Pega al menos un registro JSONL.", projectUpdatePasteTooLarge: "El contenido pegado supera el límite de 8 MiB.",
   projectUpdateImportPreview: "Importar archivo previsualizado",
   projectUpdateInboxFileTooLarge: "La bandeja supera el límite de 256 MiB.", projectUpdateInboxInvalidEncoding: "La bandeja no contiene JSONL UTF-8 válido.",
 
