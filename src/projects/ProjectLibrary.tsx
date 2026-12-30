@@ -25,6 +25,7 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
 const disconnectedSharedStatus: SharedProjectBackupStatus = { connected: false, state: 'disconnected' };
+const emptyProjectTrustSummary: ProjectTrustSummary = { events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false };
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
@@ -115,7 +116,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [resumableBackupRestoreAvailable, setResumableBackupRestoreAvailable] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [projectReload, setProjectReload] = useState(0);
-  const [focusedProjectMemory, setFocusedProjectMemory] = useState<{ factId: string; requestId: number } | null>(null);
+  const [focusedProjectMemory, setFocusedProjectMemory] = useState<{ projectId: string; factId: string; requestId: number } | null>(null);
   const [sessions, setSessions] = useState<ProjectSessionSummary[]>([]);
   const [sessionTotal, setSessionTotal] = useState(0);
   const [query, setQuery] = useState('');
@@ -159,7 +160,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
-  const [projectTrustSummary, setProjectTrustSummary] = useState<ProjectTrustSummary>({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+  const [projectTrustSummaryEntry, setProjectTrustSummaryEntry] = useState<{ projectId: string; value: ProjectTrustSummary }>(
+    { projectId: '', value: emptyProjectTrustSummary });
   const [confirmProposalAcceptanceId, setConfirmProposalAcceptanceId] = useState('');
   const [proposalAcceptanceReason, setProposalAcceptanceReason] = useState('');
   const [confirmProposalRejectionId, setConfirmProposalRejectionId] = useState('');
@@ -177,13 +179,19 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupRestoreController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const projectTrustSummary = projectScopedValue(projectTrustSummaryEntry, selectedProjectId, emptyProjectTrustSummary);
+  const setProjectTrustSummaryForProject = (projectId: string, value: ProjectTrustSummary) => {
+    setProjectTrustSummaryEntry({ projectId, value });
+  };
   const selectedProjectProposals = useMemo(() => projectUpdatesForProject(proposals, selectedProjectId),
     [proposals, selectedProjectId]);
   const selectedProjectTaskClaims = useMemo(() => taskClaims.filter(claim => claim.projectId === selectedProjectId),
     [selectedProjectId, taskClaims]);
   useEffect(() => setFocusedProjectMemory(null), [selectedProjectId]);
+  const selectedProjectFocusRequest = focusedProjectMemory?.projectId === selectedProjectId ? focusedProjectMemory : null;
   const openMemoryFact = (factId: string) => setFocusedProjectMemory(current => ({
-    factId, requestId: (current?.requestId ?? 0) + 1,
+    projectId: selectedProjectId, factId,
+    requestId: (current?.projectId === selectedProjectId ? current.requestId : 0) + 1,
   }));
   useEffect(() => setCandidateInboxPreview(null), [selectedProjectId]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
@@ -194,14 +202,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
 
   useEffect(() => {
     if (!selectedProjectId) {
-      setProjectTrustSummary({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+      setProjectTrustSummaryForProject('', emptyProjectTrustSummary);
       return;
     }
     let active = true;
     void getProjectTrustSummary(selectedProjectId).then(summary => {
-      if (active) setProjectTrustSummary(summary);
+      if (active) setProjectTrustSummaryForProject(selectedProjectId, summary);
     }).catch(() => {
-      if (active) setProjectTrustSummary({ events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false });
+      if (active) setProjectTrustSummaryForProject(selectedProjectId, emptyProjectTrustSummary);
     });
     return () => { active = false; };
   }, [selectedProjectId, projectReload]);
@@ -1268,7 +1276,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {confirmDelete && <div className="project-confirm"><span>{t.projectDeleteConfirm}<small>{t.memoryTrustAnchorRetainedOnDelete}</small></span><button className="button danger small" disabled={!!busy} onClick={removeSelectedProject}>{t.projectDelete}</button><button className="button secondary small" onClick={() => setConfirmDelete(false)}>{t.cancel}</button></div>}
         <div className="project-fields"><label><span>{t.projectName}</span><input value={projectName} maxLength={100} onChange={event => setProjectName(event.target.value)} /></label><label><span>{t.projectStatus}</span><textarea value={summary} maxLength={10000} rows={2} onChange={event => setSummary(event.target.value)} /></label><label><span>{t.projectImportantNotes}</span><textarea value={importantNotes} maxLength={20000} rows={3} onChange={event => setImportantNotes(event.target.value)} /></label><button className="button secondary small" disabled={!!busy} onClick={saveDetails}>{t.projectSaveDetails}</button></div>
-        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} focusRequest={focusedProjectMemory} onFocusHandled={() => setFocusedProjectMemory(null)} />
+        <ProjectMemoryPanel key={selectedProject.id} project={selectedProject} reloadKey={projectReload} sessions={sessions} t={t} lang={lang} notify={notify} onChanged={() => refreshProjectMetadata(selectedProject.id)} focusRequest={selectedProjectFocusRequest} onFocusHandled={() => setFocusedProjectMemory(current => current?.projectId === selectedProject.id ? null : current)} />
         <div className="project-sessions-heading"><h3>{t.projectSessions} <span>{sessionTotal}</span></h3><label className="project-search"><Search size={14} /><input type="search" maxLength={1000} value={query} aria-label={t.projectSearch} placeholder={t.projectSearch} onChange={event => setQuery(event.target.value)} /></label></div>
         {activeSession && <button className="button primary small project-save-session" disabled={!!busy} onClick={saveSession}><Archive size={14} />{t.projectSaveSession}<span>{activeSession.title}</span></button>}
         {!sessions.length && <div className="project-empty-state">
