@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from '../src/projects/memory-ai';
-import { generateProjectContext, isMemorySessionSnapshotCurrent, memorySessionStateKey } from '../src/projects/memory-context';
+import { generateProjectContext, isGeneratedProjectContextSnapshotCurrent, isMemorySessionSnapshotCurrent, memorySessionStateKey } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
@@ -40,6 +40,18 @@ test('project context session snapshot key changes when a saved revision changes
   assert.notEqual(memorySessionStateKey(sessions), memorySessionStateKey([{ ...sessions[0]!, currentVersion: 2 }, sessions[1]! ]));
   assert.notEqual(memorySessionStateKey(sessions), memorySessionStateKey([{ ...sessions[0]!, title: 'Renamed' }, sessions[1]! ]));
   assert.equal(isMemorySessionSnapshotCurrent(memorySessionStateKey(sessions), [{ ...sessions[0]!, currentVersion: 2 }, sessions[1]! ]), false);
+});
+
+test('generated context freshness checks the project, facts, and session snapshot together', () => {
+  const project = { name: 'Project', summary: 'Current summary', importantNotes: '' };
+  const sessions = [{ id: 'session-a', title: 'First', currentVersion: 1 }];
+  const facts = [fact({ id: 'context-fact', topic: 'Fresh context', statement: 'Keep context current.', status: 'confirmed' })];
+  const generated = generateProjectContext({ project, facts, sessions, query: '', budget: 3000, projectId: 'project', asOf: 100 });
+
+  assert.equal(isGeneratedProjectContextSnapshotCurrent(generated, project, facts, sessions, 'project', 100), true);
+  assert.equal(isGeneratedProjectContextSnapshotCurrent(generated, { ...project, summary: 'Changed summary' }, facts, sessions, 'project', 100), false);
+  assert.equal(isGeneratedProjectContextSnapshotCurrent(generated, project, [fact({ ...facts[0]!, statement: 'Changed fact.' })], sessions, 'project', 100), false);
+  assert.equal(isGeneratedProjectContextSnapshotCurrent(generated, project, facts, [{ ...sessions[0]!, currentVersion: 2 }], 'project', 100), false);
 });
 
 test('task claim history distinguishes active, replaced, released, expired, and ineligible states', () => {

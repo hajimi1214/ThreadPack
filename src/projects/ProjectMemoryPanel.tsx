@@ -15,7 +15,7 @@ import { canAttestEvidenceRelation } from './evidence-binding';
 import { currentProjectMemorySimilarityDecision, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
-import { generateProjectContext, isMemorySessionSnapshotCurrent, memoryProjectStateKey } from './memory-context';
+import { generateProjectContext, isGeneratedProjectContextSnapshotCurrent } from './memory-context';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
@@ -1002,12 +1002,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function copyContext() {
     if (!generated?.text) return;
-    if (generated.sessionStateKey && !await isGeneratedContextSessionSnapshotCurrent(generated)) return;
-    if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)
-      || !isMemorySessionSnapshotCurrent(generated.sessionStateKey, sessionStates)) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
-    }
+    if (!await isGeneratedContextSnapshotCurrent(generated)) return;
     try {
       await navigator.clipboard.writeText(generated.text);
       notify(t.memoryContextCopied);
@@ -1016,12 +1011,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function downloadContext() {
     if (!generated?.text) return;
-    if (generated.sessionStateKey && !await isGeneratedContextSessionSnapshotCurrent(generated)) return;
-    if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)
-      || !isMemorySessionSnapshotCurrent(generated.sessionStateKey, sessionStates)) {
-      setGenerated(null); setError(t.memoryContextFailed); return;
-    }
+    if (!await isGeneratedContextSnapshotCurrent(generated)) return;
     const url = URL.createObjectURL(new Blob([generated.text], { type: 'text/markdown;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = 'threadpack-project-context.md';
@@ -1029,11 +1019,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  async function isGeneratedContextSessionSnapshotCurrent(context: GeneratedProjectContext): Promise<boolean> {
+  async function isGeneratedContextSnapshotCurrent(context: GeneratedProjectContext): Promise<boolean> {
     try {
-      const latestSessions = await listProjectSessionStates(project.id);
-      setSessionStates(latestSessions);
-      if (isMemorySessionSnapshotCurrent(context.sessionStateKey, latestSessions)) return true;
+      const snapshot = await readProjectContextExportSnapshot(project.id);
+      if (activeProjectId.current !== project.id) return false;
+      setFacts(snapshot.facts);
+      setSessionStates(snapshot.sessions);
+      if (isGeneratedProjectContextSnapshotCurrent(context, snapshot.project, snapshot.facts, snapshot.sessions, project.id)) return true;
     } catch {
       setError(t.memoryContextFailed);
       return false;
@@ -1053,10 +1045,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       if (activeProjectId.current !== exportProjectId) return;
       const currentProjection = createProjectMemoryProjection(snapshot.facts, context.projectionAsOf, exportProjectId);
       const freshSessionsById = new Map(snapshot.sessions.map(session => [session.id, session]));
-      if (currentProjection.projectionVersion !== context.projectionVersion
+      if (!isGeneratedProjectContextSnapshotCurrent(context, snapshot.project, snapshot.facts, snapshot.sessions, exportProjectId)
+        || currentProjection.projectionVersion !== context.projectionVersion
         || currentProjection.stateKey !== context.projectionStateKey
-        || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(snapshot.project)
-        || !isMemorySessionSnapshotCurrent(context.sessionStateKey, snapshot.sessions)
         || context.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
           && freshSessionsById.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
         setFacts(snapshot.facts);

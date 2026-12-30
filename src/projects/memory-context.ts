@@ -73,6 +73,22 @@ export function isMemorySessionSnapshotCurrent(snapshotKey: string | undefined, 
   return !snapshotKey || snapshotKey === memorySessionStateKey(sessions);
 }
 
+export function isGeneratedProjectContextSnapshotCurrent(
+  context: Pick<GeneratedProjectContext, 'projectionVersion' | 'projectionStateKey' | 'factStateKey' | 'projectStateKey' | 'sessionStateKey'>,
+  project: MemoryProjectContext,
+  facts: ProjectMemoryFact[],
+  sessions: MemorySessionState[],
+  projectId?: string,
+  asOf = Date.now(),
+): boolean {
+  const projection = createProjectMemoryProjection(facts, asOf, projectId);
+  return projection.projectionVersion === context.projectionVersion
+    && projection.stateKey === context.projectionStateKey
+    && (!context.factStateKey || context.factStateKey === projection.stateKey)
+    && (!context.projectStateKey || context.projectStateKey === memoryProjectStateKey(project))
+    && isMemorySessionSnapshotCurrent(context.sessionStateKey, sessions);
+}
+
 function terms(value: string): string[] {
   return [...new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}_-]{2,}/gu) ?? [])]
     .filter(term => !stopWords.has(term));

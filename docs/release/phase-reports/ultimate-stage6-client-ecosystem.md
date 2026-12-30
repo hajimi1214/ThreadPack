@@ -795,6 +795,10 @@ Task-claim state, result acceptance, historical ownership checks and backup conf
 
 - Focused project-memory tests pass **29/29**, including malformed expiry shape and future-created lease boundaries. The standalone MCP inbox regression passes **1/1** for rejecting a claim 60 seconds in the future, and the end-to-end local MCP task-lease scenario passes **1/1** across conflicting clients, claim/result association, task-context reads and user release. Its two stale response-field/text assertions were aligned with the current packet contract. npm run check and git diff --check pass. All of these use synthetic local clients; they do not authenticate real WorkBuddy/Codex identity or establish their configuration consumption.
 
+### Validate generated context against fresh IndexedDB state — 2026-12-30
+
+Copy and Markdown download now read the authoritative project/fact/session state from one readonly IndexedDB snapshot before using generated text. A shared freshness predicate rejects any change to the memory projection, project metadata, saved-session title or version; the ZIP path uses the same predicate alongside its export-snapshot checks. Focused project-memory freshness cases pass **2/2**, TypeScript and diff checks pass. No new browser E2E was run for these direct export guards; synthetic evidence does not establish external-client acceptance.
+
 ### Reject stale generated context after saved-session changes — 2026-12-30
 
 Generated context now carries a normalized snapshot key over saved-session IDs, titles and current versions. Copy and Markdown download re-read the current session index before exporting; context ZIP compares the key against its single readonly export snapshot. If a saved session changed after context generation, the stale context is cleared and the user must regenerate it rather than distributing outdated session evidence. The focused session-key regression passes **1/1** and npm run check passes. No browser E2E was run for this slice; the behavior is not evidence of real WorkBuddy/Codex identity or cross-client acceptance.
