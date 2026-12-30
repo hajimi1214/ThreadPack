@@ -6668,7 +6668,7 @@ test('missing source revisions remain visible as unverified without breaking pro
   await expect(damagedFact).toContainText('revision_integrity');
 });
 
-test('project-bound handoff draft exports only a local context binding and restores after explicit confirmation', async ({ page }) => {
+test('project-bound handoff draft exports a local binding, restores explicitly and rejects stale project state', async ({ page }) => {
   await page.addInitScript(() => {
     const originalCreateObjectURL = URL.createObjectURL.bind(URL);
     Object.defineProperty(window, '__threadpackHandoffDraftDownload', { value: '', writable: true });
@@ -6711,4 +6711,34 @@ test('project-bound handoff draft exports only a local context binding and resto
   await confirmation.getByRole('button', { name: 'Replace draft', exact: true }).click();
   await expect(page.getByText('Handoff draft imported.', { exact: true })).toBeVisible();
   await expect(projectSelector).toHaveValue(draft.projectContext?.projectId as string);
+
+  await page.evaluate(async id => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction(['projects'], 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const store = transaction.objectStore('projects');
+      const get = store.get(id);
+      const project = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        get.onsuccess = () => resolve(get.result);
+        get.onerror = () => reject(get.error);
+      });
+      project.summary = 'Changed after the handoff draft was exported.';
+      store.put(project);
+      await done;
+    } finally { db.close(); }
+  }, draft.projectContext?.projectId as string);
+  await page.getByLabel('Import draft', { exact: true }).setInputFiles({
+    name: 'stale-project-bound-handoff.json', mimeType: 'application/json', buffer: Buffer.from(draftText),
+  });
+  await expect(page.getByText('The bound project memory changed since this draft was exported. Review and export a new draft.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Replace the current handoff draft?', exact: true })).toHaveCount(0);
 });
