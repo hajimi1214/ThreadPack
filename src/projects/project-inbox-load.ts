@@ -10,6 +10,11 @@ export interface ProjectInboxLoadState {
   pending: ProjectInboxLoadTask | null;
 }
 
+export async function syncChangedProjectInbox<T>(changed: boolean, sync: () => Promise<T>): Promise<T | undefined> {
+  if (!changed) return undefined;
+  return await sync();
+}
+
 export async function runProjectScopedInboxLoad(
   inFlight: Map<string, ProjectInboxLoadState>,
   projectId: string,

@@ -10,7 +10,7 @@ import {
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
-import { runProjectScopedInboxLoad, type ProjectInboxLoadState } from './project-inbox-load';
+import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -345,17 +345,18 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         const result = sharedStatus.inboxConnected
           ? await importSharedProjectUpdates(selectedProjectId)
           : { imported: 0, pending: 0, changed: false };
+        const status = await syncChangedProjectInbox(result.changed,
+          () => syncSharedProjectBackup(selectedProjectId));
         const next = await listProjectUpdateProposals(selectedProjectId);
         const nextTaskClaims = await listProjectTaskClaims(selectedProjectId);
         if (active) {
           setProposals(next);
           setTaskClaims(nextTaskClaims);
-          if (result.changed) {
-            const status = await syncSharedProjectBackup(selectedProjectId);
-            setSharedStatus(status);
-            setProjects(await listProjects());
-            setProjectReload(value => value + 1);
-          }
+        }
+        if (active && status) {
+          setSharedStatus(status);
+          setProjects(await listProjects());
+          setProjectReload(value => value + 1);
         }
       });
     };

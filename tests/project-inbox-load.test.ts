@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { runProjectScopedInboxLoad, type ProjectInboxLoadState } from '../src/projects/project-inbox-load';
+import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from '../src/projects/project-inbox-load';
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
@@ -74,4 +74,30 @@ test('repeat polls from one project view do not enqueue duplicate loads', async 
   await Promise.all([firstLoad, repeatedPoll]);
 
   assert.equal(operations, 1);
+});
+
+test('a completed inbox import still synchronizes its snapshot after the view changes', async () => {
+  const viewActive = false;
+  let syncCount = 0;
+  const sync = async () => ({ state: 'synced' });
+  const status = await syncChangedProjectInbox(true, async () => {
+    assert.equal(viewActive, false);
+    syncCount++;
+    return sync();
+  });
+
+  assert.equal(viewActive, false);
+  assert.equal(syncCount, 1);
+  assert.deepEqual(status, { state: 'synced' });
+});
+
+test('an unchanged inbox import does not write a shared snapshot', async () => {
+  let syncCount = 0;
+  const status = await syncChangedProjectInbox(false, async () => {
+    syncCount++;
+    return { state: 'synced' };
+  });
+
+  assert.equal(status, undefined);
+  assert.equal(syncCount, 0);
 });
