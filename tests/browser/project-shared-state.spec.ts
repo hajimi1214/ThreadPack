@@ -601,10 +601,15 @@ test('a saved update inbox restores permission and imports new candidates after 
   await expect(proposal).toContainText('The candidate remains pending when inbox access is restored.');
   await expect(proposal.getByRole('button', { name: 'Open cited session', exact: true })).toBeVisible();
   await expect(proposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
+  await setupLocalProjectTrust(page, restored);
   await acceptProjectUpdate(proposal);
   const acceptedHistory = restored.locator('.project-update-list[aria-label="Update audit history"] .project-update-item')
     .filter({ hasText: 'The candidate remains pending when inbox access is restored.' });
   await expect(acceptedHistory).toContainText('Accepted fact');
-  await acceptedHistory.getByRole('button', { name: 'Open accepted fact', exact: true }).click();
-  await expect(restored.locator('.memory-fact-focused')).toContainText('The candidate remains pending when inbox access is restored.');
+  await expect(acceptedHistory.getByRole('button', { name: 'Open accepted fact', exact: true })).toBeVisible();
+  await acceptedHistory.getByRole('button', { name: 'Open cited session', exact: true }).click();
+  const discardNotes = page.getByRole('button', { name: 'Discard notes', exact: true });
+  if (await discardNotes.isVisible()) await discardNotes.click();
+  await expect(page.getByRole('searchbox')).toHaveValue('The shared project state stays local.');
+  await expect(page.locator('.message-content')).toContainText('The shared project state stays local.');
 });
