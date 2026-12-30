@@ -253,6 +253,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [evidenceCommand, setEvidenceCommand] = useState('');
   const [replacesId, setReplacesId] = useState('');
   const [correctingFactId, setCorrectingFactId] = useState('');
+  const [resumingTaskFromId, setResumingTaskFromId] = useState('');
   const [expiresAtDate, setExpiresAtDate] = useState('');
   const [reconsidersId, setReconsidersId] = useState('');
   const [working, setWorking] = useState('');
@@ -642,7 +643,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   function resetFactForm() {
     setTopic(''); setStatement(''); setEvidenceQuote(''); setEvidenceReference(''); setEvidenceCommit('');
-    setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setCorrectingFactId(''); setExpiresAtDate('');
+    setEvidenceCommand(''); setTaskState('unclear'); setReplacesId(''); setCorrectingFactId(''); setResumingTaskFromId(''); setExpiresAtDate('');
     setReplacementDecisionNote('');
     setReconsidersId(''); setMessageSearch(''); setCreateOpen(false);
   }
@@ -815,6 +816,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function startCorrection(fact: ProjectMemoryFact, taskStateOverride?: TaskState) {
     setCorrectingFactId(fact.id);
+    setResumingTaskFromId(taskStateOverride === 'in-progress' ? fact.id : '');
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(taskStateOverride ?? fact.taskState ?? 'unclear');
     const sourceEvidence = fact.evidence.find(item => item.kind === 'conversation' && item.bindingStatus === 'source_matched'
@@ -859,6 +861,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   function startReconsideration(fact: ProjectMemoryFact) {
     setCorrectingFactId('');
+    setResumingTaskFromId('');
     setCategory(fact.category); setTopic(fact.topic); setStatement(fact.statement);
     setTaskState(fact.taskState ?? 'unclear');
     const conversationEvidence = fact.evidence.find(item => item.kind === 'conversation'
@@ -1367,6 +1370,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
+      {resumingTaskFromId === correctingFactId && <p className="memory-wide memory-unverified-note" role="note">{t.memoryTaskResumeHint}</p>}
       {correctingCitationNeedsRepair && <p className="memory-unverified-note memory-wide" role="note">{t.memoryRefreshEvidenceBindingMissing}</p>}
       {evidenceKind === 'conversation' && <>
         <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => setEvidenceSessionId(event.target.value)}>

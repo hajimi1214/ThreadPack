@@ -292,6 +292,7 @@ const en = {
   memorySimilarityInvalid: 'The stored comparison does not match its signed project history',
   memorySimilaritySign: 'Sign this comparison',
   memoryTaskProgress: 'Task progress', memoryTaskNotStarted: 'Not started', memoryTaskInProgress: 'In progress', memoryTaskResume: 'Resume task',
+  memoryTaskResumeHint: 'This prepares an in-progress replacement. The previous task and lease history remain in the audit; only explicit confirmation replaces the task.',
   memoryTaskDone: 'Done', memoryTaskBlocked: 'Blocked', memoryTaskUnclear: 'Unclear',
   memoryReplaces: 'Replaces an earlier fact', memoryNoReplacement: 'No earlier fact',
   memorySaveConfirmed: 'Confirm and save', memorySaveReview: 'Save for review', memorySavedConfirmed: 'Confirmed fact saved.',

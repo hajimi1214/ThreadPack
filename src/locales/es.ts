@@ -402,6 +402,7 @@ const es: Record<TranslationKey, string> = {
   memorySimilarityInvalid: 'La comparación guardada no coincide con el historial firmado del proyecto',
   memorySimilaritySign: 'Firmar esta comparación',
   memoryTaskProgress: 'Progreso de tarea', memoryTaskNotStarted: 'Sin empezar', memoryTaskInProgress: 'En curso', memoryTaskResume: 'Reanudar tarea',
+  memoryTaskResumeHint: 'Esto prepara un reemplazo en curso. La tarea anterior y el historial de la concesión permanecen en la auditoría; solo la confirmación explícita reemplaza la tarea.',
   memoryTaskDone: 'Terminada', memoryTaskBlocked: 'Bloqueada', memoryTaskUnclear: 'Sin aclarar',
   memoryReplaces: 'Reemplaza un hecho anterior', memoryNoReplacement: 'No reemplaza otro hecho',
   memorySaveConfirmed: 'Confirmar y guardar', memorySaveReview: 'Guardar para revisar', memorySavedConfirmed: 'Hecho confirmado guardado.',

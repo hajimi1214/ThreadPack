@@ -402,6 +402,7 @@ const fr: Record<TranslationKey, string> = {
   memorySimilarityInvalid: 'La comparaison enregistrée ne correspond pas à l’historique signé du projet',
   memorySimilaritySign: 'Signer cette comparaison',
   memoryTaskProgress: 'Avancement', memoryTaskNotStarted: 'Non commencé', memoryTaskInProgress: 'En cours', memoryTaskResume: 'Reprendre la tâche',
+  memoryTaskResumeHint: 'Cela prépare un remplacement en cours. La tâche précédente et l’historique du bail restent dans l’audit ; seule une confirmation explicite remplace la tâche.',
   memoryTaskDone: 'Terminé', memoryTaskBlocked: 'Bloqué', memoryTaskUnclear: 'Inconnu',
   memoryReplaces: 'Remplace un fait précédent', memoryNoReplacement: 'Aucun remplacement',
   memorySaveConfirmed: 'Confirmer et enregistrer', memorySaveReview: 'Enregistrer à vérifier', memorySavedConfirmed: 'Fait confirmé enregistré.',

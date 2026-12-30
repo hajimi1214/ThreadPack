@@ -6936,6 +6936,7 @@ test('resuming a signed completed task opens a trusted in-progress replacement',
   await completedTask.getByRole('button', { name: 'Resume task', exact: true }).click();
   const correctionForm = dialog.locator('.memory-form');
   await expect(correctionForm.locator('select').nth(1)).toHaveValue('in-progress');
+  await expect(correctionForm.getByRole('note')).toContainText('The previous task and lease history remain in the audit');
   await correctionForm.locator('textarea').nth(0).fill('Resume the checklist after the rollback review.');
   await correctionForm.getByRole('textbox', { name: 'Decision reason', exact: true }).fill('The rollback review reopened this work.');
   await correctionForm.getByRole('button', { name: 'Confirm and save', exact: true }).click();

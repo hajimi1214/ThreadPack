@@ -294,6 +294,7 @@ const ja: Record<TranslationKey, string> = {
   memorySimilarityInvalid: '保存された比較結果がプロジェクトの署名履歴と一致しません',
   memorySimilaritySign: 'この比較結果に署名',
   memoryTaskProgress: 'タスクの進捗', memoryTaskNotStarted: '未着手', memoryTaskInProgress: '進行中', memoryTaskResume: 'タスクを再開',
+  memoryTaskResumeHint: '進行中の置き換えを作成します。以前のタスクとリース履歴は監査記録に残り、明示的に確認した場合のみタスクが置き換わります。',
   memoryTaskDone: '完了', memoryTaskBlocked: 'ブロック中', memoryTaskUnclear: '不明',
   memoryReplaces: '以前の事実を置き換える', memoryNoReplacement: '置き換えなし',
   memorySaveConfirmed: '確認して保存', memorySaveReview: '確認待ちで保存', memorySavedConfirmed: '確認済みの事実を保存しました。',
