@@ -369,6 +369,9 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   mcpSetupExpectedTask: 'Expected task (optional)', mcpSetupNoTaskAssertion: 'Do not check a specific task', mcpSetupRequireOwnedTaskClaim: 'Require an active claim for this configured client', mcpSetupTaskPresent: 'selected task is present in the snapshot', mcpSetupTaskClaimOwned: 'selected task has an active claim for this client', mcpSetupTaskFingerprint: 'message fingerprint {fingerprint}', mcpSetupTaskNoAnchor: 'no bound message anchor', mcpSetupTaskFingerprintFirst: 'first local anchor comparison', mcpSetupTaskFingerprintSame: 'matches prior local anchor', mcpSetupTaskFingerprintChanged: 'differs from prior local anchor', mcpSetupTaskFingerprintForget: 'Forget local task comparison', mcpSetupTaskFingerprintForgotten: 'Local task comparison was forgotten. The next probe starts fresh.', mcpSetupTaskFingerprintForgetFailed: 'The local task comparison could not be cleared in this browser.', mcpSetupTaskNotRequested: 'no task assertion requested',
   mcpSetupSnapshotInitial: 'initial snapshot', mcpSetupSnapshotAdvanced: 'snapshot advanced since the prior probe', mcpSetupSnapshotUnchanged: 'snapshot unchanged since the prior probe',
   mcpSetupDownload: 'Download config file',
+  projectTaskClaimCopyHandoff: 'Copy task snapshot',
+  projectTaskClaimCopyCompleted: 'Task snapshot copied.',
+  projectTaskClaimCopyFallback: 'Clipboard access failed. Copy the selected snapshot below and verify its untrusted task and claim details before using it.',
   memoryUpdateTask: 'Update task',
 
 } as const;

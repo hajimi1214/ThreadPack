@@ -372,6 +372,9 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   mcpSetupExpectedTask: '期待するタスク（任意）', mcpSetupNoTaskAssertion: '特定のタスクを確認しない', mcpSetupRequireOwnedTaskClaim: 'この設定済みクライアントの有効な claim を必須にする', mcpSetupTaskPresent: '選択したタスクがスナップショットに存在する', mcpSetupTaskClaimOwned: '選択したタスクにはこのクライアントの有効な claim がある', mcpSetupTaskFingerprint: 'メッセージ指紋 {fingerprint}', mcpSetupTaskNoAnchor: 'バインド済みメッセージアンカーなし', mcpSetupTaskFingerprintFirst: '初回のローカルアンカー比較', mcpSetupTaskFingerprintSame: '前回のローカルアンカーと一致', mcpSetupTaskFingerprintChanged: '前回のローカルアンカーと異なる', mcpSetupTaskFingerprintForget: 'ローカルのタスク比較を削除', mcpSetupTaskFingerprintForgotten: 'ローカルのタスク比較を削除しました。次のプローブは初回として開始します。', mcpSetupTaskFingerprintForgetFailed: 'このブラウザーではローカルのタスク比較を削除できませんでした。', mcpSetupTaskNotRequested: 'タスクの確認は指定されていません',
   mcpSetupSnapshotInitial: '初回スナップショット', mcpSetupSnapshotAdvanced: '前回の確認から更新', mcpSetupSnapshotUnchanged: '前回の確認から変更なし',
   mcpSetupDownload: '設定ファイルをダウンロード',
+  projectTaskClaimCopyHandoff: 'タスクスナップショットをコピー',
+  projectTaskClaimCopyCompleted: 'タスクスナップショットをコピーしました。',
+  projectTaskClaimCopyFallback: 'クリップボードにアクセスできません。下の選択済みスナップショットをコピーし、使用前に信頼できないタスクとclaimの情報を確認してください。',
   memoryUpdateTask: 'タスクを更新',
 };
 

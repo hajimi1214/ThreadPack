@@ -674,7 +674,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         if (correctedFact && isTerminalMemoryStatus(correctedFact.status)) {
           finalStatus = 'needs-review';
           finalReconsidersId = correctingFactId;
-        } else if (correctedFact && correctedFact.category === 'task' && correctedFact.origin === 'user'
+        } else if (category === 'task' && correctedFact && correctedFact.category === 'task' && correctedFact.origin === 'user'
           && correctedFact.status === 'needs-review' && !correctedFact.conflictsWith.length
           && !correctedFact.confirmationEventId
           && (correctedFact.confirmationTrust === undefined || correctedFact.confirmationTrust === 'inactive')

@@ -264,6 +264,74 @@ test('updating a reviewable task keeps its fact ID and one pending record', asyn
   await expect(updatedTask.locator('.memory-conflict-details')).toHaveCount(0);
 });
 
+test('task claim handoff shows an untrusted manual-copy fallback when clipboard access fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new DOMException('Clipboard access is unavailable.', 'NotAllowedError'); } },
+    });
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Task snapshot copy');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+
+  const memory = dialog.locator('.project-memory');
+  await memory.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = memory.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('task');
+  await form.locator('input').nth(0).fill('Review the candidate package');
+  await form.locator('textarea').nth(0).fill('Check current setup and portable evidence before handoff.');
+  await form.locator('select').nth(1).selectOption('in-progress');
+  await form.locator('select').nth(2).selectOption('user');
+  await form.getByRole('button', { name: 'Save for review', exact: true }).click();
+  const task = memory.locator('.memory-fact.needs-review').filter({ hasText: 'Check current setup and portable evidence before handoff.' });
+  await expect(task).toBeVisible();
+  const taskId = await task.getAttribute('data-memory-fact-id');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  if (!taskId || !projectId) throw new Error('The local project/task fixture is incomplete.');
+  const claimId = 'copy-fallback-' + Date.now().toString(36);
+  await page.evaluate(async ({ projectId, taskId, claimId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const now = Date.now();
+      const eventId = claimId + '-event';
+      const transaction = database.transaction(['claims'], 'readwrite');
+      transaction.objectStore('claims').add({
+        key: projectId + String.fromCharCode(0) + eventId, id: eventId, projectId, claimId, taskId,
+        client: 'manual-copy-test', idempotencyKey: claimId + '-key', action: 'claimed', createdAt: now,
+        leaseSeconds: 600, expiresAt: now + 600_000,
+      });
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('The claim fixture was not stored.'));
+      });
+    } finally {
+      database.close();
+    }
+  }, { projectId, taskId, claimId });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  const reopened = await openProjects(page);
+  const claim = reopened.locator('.project-update-item').filter({ hasText: 'manual-copy-test' });
+  await expect(claim).toBeVisible();
+  await claim.getByRole('button', { name: 'Copy task snapshot', exact: true }).click();
+  const fallback = claim.getByRole('textbox', { name: 'Copy task snapshot', exact: true });
+  await expect(fallback).toHaveValue(/"warning"/);
+  const copied = await fallback.inputValue();
+  const packet = JSON.parse(copied) as { taskId: string; claimId: string; clientLabel: string; taskStatement: string; warning: string };
+  expect(packet).toMatchObject({ taskId, claimId, clientLabel: 'manual-copy-test', taskStatement: 'Check current setup and portable evidence before handoff.' });
+  expect(packet.warning).toMatch(/untrusted snapshot/i);
+  expect(await fallback.evaluate(element => element === document.activeElement
+    && (element as HTMLTextAreaElement).selectionStart === 0
+    && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
+});
+
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowDownToLine, Check, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
+import { Archive, ArrowDownToLine, Check, Clipboard, Clock3, FileJson, FolderPlus, Inbox, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck, Stethoscope, Trash2, Unlink, Upload, X } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
 import {
@@ -10,6 +10,7 @@ import {
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
@@ -166,6 +167,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [candidateInboxPasteOpen, setCandidateInboxPasteOpen] = useState(false);
   const [candidateInboxPasteText, setCandidateInboxPasteText] = useState('');
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
+  const [taskClaimHandoffFallback, setTaskClaimHandoffFallback] = useState<{ projectId: string; claimId: string; contents: string } | null>(null);
+  const taskClaimHandoffFallbackOutput = useRef<HTMLTextAreaElement>(null);
+  const taskClaimCopySequence = useRef(0);
+  const taskClaimCopyMounted = useRef(false);
+  const selectedProjectIdRef = useRef(selectedProjectId);
+  selectedProjectIdRef.current = selectedProjectId;
   const [projectTrustSummaryEntry, setProjectTrustSummaryEntry] = useState<{ projectId: string; value: ProjectTrustSummary }>(
     { projectId: '', value: emptyProjectTrustSummary });
   const [confirmProposalAcceptanceState, setConfirmProposalAcceptanceState] = useState<{ projectId: string; value: string } | null>(null);
@@ -233,10 +240,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     requestId: (current?.projectId === selectedProjectId ? current.requestId : 0) + 1,
   }));
   useEffect(() => {
+    taskClaimCopyMounted.current = true;
+    return () => {
+      taskClaimCopyMounted.current = false;
+      taskClaimCopySequence.current += 1;
+    };
+  }, []);
+  useEffect(() => {
     setCandidateInboxPreview(null);
     setCandidateInboxPasteOpen(false);
     setCandidateInboxPasteText('');
+    taskClaimCopySequence.current += 1;
+    setTaskClaimHandoffFallback(null);
   }, [selectedProjectId]);
+  useEffect(() => {
+    if (!taskClaimHandoffFallback) return;
+    taskClaimHandoffFallbackOutput.current?.focus();
+    taskClaimHandoffFallbackOutput.current?.select();
+  }, [taskClaimHandoffFallback]);
   const firstProjectSetup = !projectsLoading && projects.length === 0 && archivedProjects.length === 0;
   const projectGridClass = projectsLoading || projects.length > 0
     ? 'project-library-grid'
@@ -736,6 +757,24 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       await refreshProjectMetadata(projectId);
       notify(t.projectTaskClaimReleaseCompleted);
     });
+  }
+
+  async function copyTaskClaimHandoff(claim: ProjectTaskClaim) {
+    const projectId = selectedProjectId;
+    if (!projectId || claim.projectId !== projectId || !taskClaimCopyMounted.current) return;
+    const sequence = ++taskClaimCopySequence.current;
+    const contents = buildProjectTaskClaimHandoff(claim);
+    setTaskClaimHandoffFallback(null);
+    try {
+      await navigator.clipboard.writeText(contents);
+      if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+        notify(t.projectTaskClaimCopyCompleted);
+      }
+    } catch {
+      if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+        setTaskClaimHandoffFallback({ projectId, claimId: claim.claimId, contents });
+      }
+    }
   }
 
   function checkUpdateInbox() {
@@ -1304,6 +1343,15 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
               {claim.releaseSource === 'project-user' && <small>{t.projectTaskClaimReleasedByUser}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
+              <button type="button" className="text-button" onClick={() => void copyTaskClaimHandoff(claim)}>
+                <Clipboard size={12} />{t.projectTaskClaimCopyHandoff}
+              </button>
+              {taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
+                && taskClaimHandoffFallback.contents === buildProjectTaskClaimHandoff(claim)
+                && <><p className="mcp-setup-note" role="alert">{t.projectTaskClaimCopyFallback}</p>
+                  <textarea ref={taskClaimHandoffFallbackOutput} className="memory-context-output"
+                    aria-label={t.projectTaskClaimCopyHandoff} readOnly value={taskClaimHandoffFallback.contents} />
+                </>}
               {(claim.state === 'active' || claim.state === 'task-ineligible') && <button type="button" className="text-button" disabled={!!busy}
                 onClick={() => releaseTaskClaim(claim)}>{t.projectTaskClaimRelease}</button>}
             </div>

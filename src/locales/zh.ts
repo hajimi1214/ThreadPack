@@ -368,6 +368,9 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   mcpSetupExpectedTask: '预期任务（可选）', mcpSetupNoTaskAssertion: '不检查特定任务', mcpSetupRequireOwnedTaskClaim: '要求活动认领匹配此客户端', mcpSetupTaskPresent: '所选任务存在于快照中', mcpSetupTaskClaimOwned: '所选任务有属于此客户端的活动认领', mcpSetupTaskFingerprint: '消息指纹 {fingerprint}', mcpSetupTaskNoAnchor: '没有已绑定的消息锚点', mcpSetupTaskFingerprintFirst: '首次本地锚点比较', mcpSetupTaskFingerprintSame: '与上次本地锚点一致', mcpSetupTaskFingerprintChanged: '与上次本地锚点不同', mcpSetupTaskFingerprintForget: '忘记本地任务比较', mcpSetupTaskFingerprintForgotten: '已清除本地任务比较；下次探测将重新开始。', mcpSetupTaskFingerprintForgetFailed: '无法在此浏览器中清除本地任务比较。', mcpSetupTaskNotRequested: '未要求任务断言',
   mcpSetupSnapshotInitial: '初始快照', mcpSetupSnapshotAdvanced: '快照较上次探测已更新', mcpSetupSnapshotUnchanged: '快照与上次探测相同',
   mcpSetupDownload: '下载配置文件',
+  projectTaskClaimCopyHandoff: '复制任务快照',
+  projectTaskClaimCopyCompleted: '任务快照已复制。',
+  projectTaskClaimCopyFallback: '无法访问剪贴板。请复制下方已选中的快照，并在使用前核对其中不可信的任务与认领信息。',
   memoryUpdateTask: '更新任务',
 
 };

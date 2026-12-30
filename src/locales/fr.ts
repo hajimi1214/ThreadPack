@@ -480,6 +480,9 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   mcpSetupExpectedTask: 'Tâche attendue (facultatif)', mcpSetupNoTaskAssertion: 'Ne vérifier aucune tâche précise', mcpSetupRequireOwnedTaskClaim: 'Exiger une revendication active pour ce client configuré', mcpSetupTaskPresent: 'la tâche sélectionnée est présente dans l’instantané', mcpSetupTaskClaimOwned: 'la tâche sélectionnée a une revendication active pour ce client', mcpSetupTaskFingerprint: 'empreinte du message {fingerprint}', mcpSetupTaskNoAnchor: 'aucun ancrage de message lié', mcpSetupTaskFingerprintFirst: 'première comparaison locale de l’ancrage', mcpSetupTaskFingerprintSame: 'identique au dernier ancrage local', mcpSetupTaskFingerprintChanged: 'différent du dernier ancrage local', mcpSetupTaskFingerprintForget: 'Effacer la comparaison locale de la tâche', mcpSetupTaskFingerprintForgotten: 'La comparaison locale a été effacée. La prochaine vérification repartira de zéro.', mcpSetupTaskFingerprintForgetFailed: 'Impossible d’effacer la comparaison locale dans ce navigateur.', mcpSetupTaskNotRequested: 'aucune assertion de tâche demandée',
   mcpSetupSnapshotInitial: 'instantané initial', mcpSetupSnapshotAdvanced: 'instantané mis à jour depuis la vérification précédente', mcpSetupSnapshotUnchanged: 'instantané inchangé depuis la vérification précédente',
   mcpSetupDownload: 'Télécharger le fichier de configuration',
+  projectTaskClaimCopyHandoff: 'Copier l’instantané de tâche',
+  projectTaskClaimCopyCompleted: 'Instantané de tâche copié.',
+  projectTaskClaimCopyFallback: 'Accès au presse-papiers impossible. Copiez ci-dessous l’instantané sélectionné et vérifiez les données non fiables de tâche et de claim avant de l’utiliser.',
   memoryUpdateTask: 'Mettre à jour la tâche',
 };
 

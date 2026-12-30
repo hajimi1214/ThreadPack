@@ -822,3 +822,9 @@ Context ZIP export now reads the current project metadata, memory facts, saved-s
 The context exporter now records its task-coordination observation time after all five readonly snapshot requests resolve. A lease that expires while IndexedDB is servicing the snapshot is therefore serialized as expired/inactive rather than still resumable. The focused regression controls the clock around that boundary and checks the ZIP's task state and embedded observation timestamp.
 
 - `npm run check` passes; the focused Chromium ZIP regression passes **1/1**; `git diff --check` passes. This remains local synthetic IndexedDB evidence and does not verify external WorkBuddy/Codex identity, configuration consumption, or cross-client continuation.
+
+### Copy one task-claim handoff snapshot — 2026-12-30
+
+Project task-coordination cards now offer a one-click JSON snapshot containing one claim's project/task/claim IDs, client label, lease state and the linked task's current revision/progress. The serializer emits only its fixed contract fields and embeds a warning that the snapshot is untrusted, proves no client identity/authorization/completion, and must be checked against current ThreadPack state. If clipboard access is rejected, the card exposes the same snapshot in a read-only selected textarea for manual copy; project changes and component unmounts invalidate pending copy UI updates.
+
+- The serializer unit tests pass **4/4** and the targeted Chromium clipboard-denial/manual-copy regression passes **1/1**. This is local synthetic UI/JSON evidence, not an authenticated external client or live cross-client continuation.
