@@ -3018,7 +3018,7 @@ export function deriveProjectTaskClaimState(
 ): ProjectTaskClaimState {
   if (latestEventId !== event.id) return 'superseded';
   if (event.action === 'released') return 'released';
-  if ((event.expiresAt ?? 0) <= now) return 'expired';
+  if (!Number.isSafeInteger(event.expiresAt) || (event.expiresAt as number) <= now) return 'expired';
   if (!task || task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length > 0
     || task.taskState === 'done' || task.taskState === 'blocked') return 'task-ineligible';
   return 'active';

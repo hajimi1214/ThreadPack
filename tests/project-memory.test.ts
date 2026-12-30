@@ -45,6 +45,9 @@ test('task claim history distinguishes active, replaced, released, expired, and 
   assert.equal(deriveProjectTaskClaimState({ ...event, action: 'released', expiresAt: undefined, leaseSeconds: undefined },
     event.id, task, 1000), 'released');
   assert.equal(deriveProjectTaskClaimState(event, event.id, task, 60_001), 'expired');
+  assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: Number.NaN }, event.id, task, 1000), 'expired');
+  assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: Number.POSITIVE_INFINITY }, event.id, task, 1000), 'expired');
+  assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: 60_001.5 }, event.id, task, 1000), 'expired');
   for (const ineligibleTask of [
     { ...task, status: 'needs-review' as const },
     { ...task, conflictsWith: ['other-task'] },

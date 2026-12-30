@@ -788,3 +788,9 @@ The project change channel now includes task-claim and update stores. An open pr
 When exporting the task-continuation JSON in a context package, the exporter now compares each active claim lease with the package's explicit coordination observation time. A lease that expires exactly at that boundary, or an active claim lacking a valid numeric expiry, is serialized as inactive/expired instead of being presented as resumable. Existing non-active terminal states are preserved.
 
 - The focused project-memory package test passes **29/29**, including exact-boundary expiry and missing-expiry cases; npm run check and git diff --check pass. This is local synthetic package evidence only and does not authenticate external clients or their task completion.
+
+### Fail closed on malformed task lease timestamps — 2026-12-30
+
+The shared task-claim state reducer now requires a safe-integer expiry before it can report a claim as active. NaN, Infinity, fractional expiry values and absent timestamps resolve to expired, so malformed stored claim data cannot keep a task lease active through numeric comparison behavior.
+
+- The focused project-memory suite passes **29/29**, including NaN, positive Infinity and fractional-expiry regressions; npm run check and git diff --check pass. This guards local snapshot state only; it does not authenticate or validate an external client's identity.
