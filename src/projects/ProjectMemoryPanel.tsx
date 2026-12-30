@@ -10,7 +10,7 @@ import {
   recordProjectMemorySimilarityDecision, revokeProjectTrustKey, subscribeProjectMemoryChanges, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   ProjectMemoryReplacementConfirmationError,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, TaskState } from './memory-types';
+import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
 import { currentProjectMemorySimilarityDecision, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
@@ -30,6 +30,7 @@ interface Props {
   project: ProjectRecord;
   reloadKey: number;
   sessions: ProjectSessionSummary[];
+  taskClaims: ProjectTaskClaim[];
   t: Record<TranslationKey, string>;
   lang: Lang;
   notify: (message: string, tone?: 'success' | 'error') => void;
@@ -186,7 +187,7 @@ function hasSimilarityDecisionHistory(fact: ProjectMemoryFact, otherFactId: stri
   return fact.similarityDecisions?.some(item => item.otherFactId === otherFactId) ?? false;
 }
 
-export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, lang, notify, onChanged, focusRequest, onFocusHandled }: Props) {
+export default function ProjectMemoryPanel({ project, reloadKey, sessions, taskClaims, t, lang, notify, onChanged, focusRequest, onFocusHandled }: Props) {
   const [facts, setFacts] = useState<ProjectMemoryFact[]>([]);
   const [memoryReady, setMemoryReady] = useState(false);
   const statusHistoryDateFormatter = useMemo(() =>
@@ -1009,7 +1010,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       setGenerated(null); setError(t.memoryContextFailed); return;
     }
     let pack: ReturnType<typeof buildProjectContextPackage>;
-    try { pack = buildProjectContextPackage({ project, facts, sessions: sessionChoices, generated, projection: currentProjection, createdAt: currentProjection.asOf }); }
+    try { pack = buildProjectContextPackage({ project, facts, sessions: sessionChoices, taskClaims, generated, projection: currentProjection, createdAt: currentProjection.asOf }); }
     catch (value) { setGenerated(null); setError(diagnosticMessage(value, t.memoryContextFailed)); return; }
     const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
     const anchor = document.createElement('a');

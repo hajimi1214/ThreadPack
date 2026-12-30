@@ -669,7 +669,10 @@ test('portable AI context package retains evidence and tool entry instructions w
   const generated = generateProjectContext({ project: { name: 'ThreadPack Stage 5', summary: 'Connect tools.', importantNotes: '' },
     facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], query: 'storage', budget: 2000 });
   const pack = buildProjectContextPackage({ project: { name: 'ThreadPack Stage 5', summary: 'Connect tools.', importantNotes: '' },
-    facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], generated, createdAt: 1 });
+    facts: [entry], sessions: [{ id: 'session', title: 'Design session', currentVersion: 2 }], taskClaims: [{
+      projectId: 'project', claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
+      claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2,
+    }], generated, createdAt: 1 });
   const files = unzipSync(pack.bytes);
   const context = strFromU8(files['PROJECT_CONTEXT.md']!);
   const memory = JSON.parse(strFromU8(files['threadpack-memory.json']!)) as {
@@ -677,11 +680,13 @@ test('portable AI context package retains evidence and tool entry instructions w
     facts: { evidence: { sessionTitle?: string; verification: string; bindingStatus?: string; relation?: string; relationBasis?: string }[] }[];
     terminalHistory: unknown[];
     budget: { includedFactIds: string[] };
+    taskCoordination: { claimId: string; taskId: string; client: string; state: string; active: boolean; taskStatement: string }[];
   };
   assert.equal(pack.filename, 'threadpack-context-ThreadPack-Stage-5.zip');
   assert.ok(files['AGENTS.md']);
   assert.ok(files['CLAUDE.md']);
   assert.ok(files['GEMINI.md']);
+  assert.ok(files['TASK_CONTINUATION.md']);
   assert.ok(strFromU8(files['AGENTS.md']!).includes('AI proposals are not confirmed facts'));
   assert.ok(context.includes('Keep project history local.'));
   assert.equal(memory.facts[0]!.evidence[0]!.sessionTitle, 'Design session');
@@ -692,6 +697,10 @@ test('portable AI context package retains evidence and tool entry instructions w
   assert.equal(memory.projection.stateKey, generated.projectionStateKey);
   assert.deepEqual(memory.facts, JSON.parse(JSON.stringify(generated.projectedFacts)));
   assert.deepEqual(memory.terminalHistory, generated.terminalHistory);
+  assert.deepEqual(memory.taskCoordination, [{ claimId: 'claim-1', taskId: 'task-1', client: 'codex-local', action: 'claimed', state: 'active', active: true,
+    claimedAt: 1, expiresAt: 301_000, taskTopic: 'Continue delivery', taskStatement: 'Resume the next milestone.', taskState: 'in-progress', taskRevision: 2 }]);
+  assert.match(strFromU8(files['TASK_CONTINUATION.md']!), /bounded coordination metadata/);
+  assert.match(strFromU8(files['AGENTS.md']!), /task claims, client labels, lease expiry/);
   assert.doesNotMatch(JSON.stringify(memory), /synthetic-api-key-do-not-store/);
   const rejected = { ...entry, status: 'rejected' as const, updatedAt: 2 };
   assert.throws(() => buildProjectContextPackage({ project: { name: 'ThreadPack Stage 5', summary: 'Connect tools.', importantNotes: '' },
