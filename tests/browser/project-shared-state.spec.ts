@@ -599,6 +599,7 @@ test('a saved update inbox restores permission and imports new candidates after 
   await expect(restored.locator('.project-update-inbox')).toContainText('permission-recovery-inbox.jsonl · 1 pending');
   const proposal = restored.locator('.project-update-item').filter({ hasText: 'The candidate remains pending when inbox access is restored.' });
   await expect(proposal).toContainText('The candidate remains pending when inbox access is restored.');
+  await expect(proposal.getByRole('button', { name: 'Open cited session', exact: true })).toBeVisible();
   await expect(proposal.getByRole('button', { name: 'Accept as confirmed fact', exact: true })).toBeVisible();
   await acceptProjectUpdate(proposal);
   const acceptedHistory = restored.locator('.project-update-list[aria-label="Update audit history"] .project-update-item')

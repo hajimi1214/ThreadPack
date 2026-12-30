@@ -39,7 +39,7 @@ interface InstallPrompt extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
-type PendingAction = { kind: 'clear' } | { kind: 'import'; name: string; content: { text?: string; file?: File }; isDemo: boolean; projectSession: boolean };
+type PendingAction = { kind: 'clear' } | { kind: 'import'; name: string; content: { text?: string; file?: File }; isDemo: boolean; projectSession: boolean; initialQuery?: string };
 type HandoffProjectContext = { projectId: string; projectName: string; contextStateKey: string; text: string };
 type PendingHandoffDraft = HandoffDraft & { resolvedPins: string[]; resolvedProjectContext: HandoffProjectContext | null };
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -424,7 +424,7 @@ export default function App() {
     selectedHandoffProjectId, includeTaskCoordination, selectedHandoffProjectContext?.contextStateKey, selectedHandoffProjectContext?.text,
     handoffProjectContextStatus, request]);
 
-  async function performImport(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false) {
+  async function performImport(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false, initialQuery?: string) {
     ++exportGeneration.current; exportLock.current = false; setExporting(false); setExportFormat(null);
     if (dialog === 'compare') closeMessageReview();
     else if (dialog === 'commands' || dialog === 'excerpt' || dialog === 'snippets') setDialog(null);
@@ -444,17 +444,18 @@ export default function App() {
       setArchive(result); setSelected(result.conversations[0].id); setProcessed(null); setPreview(null);
       readingPositions.current.clear();
       setCustomText(''); setCustomError(''); setOptions(previous => ({ ...previous, customSecrets: [] })); setChangedOnly(false); setPinnedOnly(false);
-      setFilename(name); setDemo(isDemo); clearDrafts(); setQuery(''); setFilter('all'); setMode('cleaned'); setPage(0);
+      const sourceQuery = projectSession && typeof initialQuery === 'string' ? initialQuery.trim().slice(0, 1000) : '';
+      setFilename(name); setDemo(isDemo); clearDrafts(); setQuery(sourceQuery); setFilter('all'); setMode(sourceQuery ? 'original' : 'cleaned'); setPage(0);
       setSettingsOpen(false); setView('workbench'); setDialog(null); setPasteText(''); setHandoffCopyState('idle'); window.scrollTo({ top: 0 });
     } catch (err) { if (generation === importGeneration.current && (err as Error).message !== 'Cancelled') setError(err instanceof Error ? err.message : 'Could not open this conversation.'); }
     finally { if (generation === importGeneration.current) { setImporting(false); setImportProgress(null); } }
   }
-  function importArchive(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false) {
+  function importArchive(name: string, content: { text?: string; file?: File }, isDemo = false, projectSession = false, initialQuery?: string) {
     if (hasNotes && !importing) {
       if (dialog === 'compare') closeMessageReview(); else setDialog(null);
-      setSettingsOpen(false); setPendingAction({ kind: 'import', name, content, isDemo, projectSession }); return Promise.resolve();
+      setSettingsOpen(false); setPendingAction({ kind: 'import', name, content, isDemo, projectSession, initialQuery }); return Promise.resolve();
     }
-    return performImport(name, content, isDemo, projectSession);
+    return performImport(name, content, isDemo, projectSession, initialQuery);
   }
   const openText = (text: string, name: string, isDemo = false) => importArchive(name, { text }, isDemo);
   const openFile = (file: File) => importArchive(file.name, { file });
@@ -517,9 +518,9 @@ export default function App() {
     setHandoffProjectContextRefreshKey(current => current + 1);
   }
 
-  function openProjectSession(content: string, name: string) {
+  function openProjectSession(content: string, name: string, sourceQuote?: string) {
     setProjectLibraryOpen(false);
-    void importArchive(name, { text: content }, false, true);
+    void importArchive(name, { text: content }, false, true, sourceQuote);
   }
 
   function clearWorkspace() {
@@ -536,7 +537,7 @@ export default function App() {
   function discardNotes() {
     const action = pendingAction; setPendingAction(null);
     if (action?.kind === 'clear') clearWorkspace();
-    else if (action) void performImport(action.name, action.content, action.isDemo, action.projectSession);
+    else if (action) void performImport(action.name, action.content, action.isDemo, action.projectSession, action.initialQuery);
   }
   function navigate(next: 'workbench' | 'handoff') {
     if (archive && messageList.current) rememberReadingPosition(readingPositionKey, messageList.current.scrollTop);
