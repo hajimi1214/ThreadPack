@@ -1172,3 +1172,12 @@ The exact packages below were built from candidate source commit `2695aa77a96418
 ### Windows package intermediate cleanup — 2026-12-30
 
 The Windows package wrapper now accepts --clean-intermediates after artifact validation. It removes only the output-local win-unpacked and .icon-ico directories, and preserves Setup/Portable executables plus update metadata. The default remains unchanged because the candidate workflow consumes win-unpacked to prepare the directory Portable Bundle. The focused desktop-packaging.test.ts suite passes 28/28 and npm run check passes. The cleanup flag was tested with isolated synthetic output; it was not run against the current manually built package directory because direct filesystem cleanup was rejected by the execution policy.
+
+### Current-source Setup and Portable smoke — 2026-12-30
+
+Current candidate source commit 2829212df9f03cd0bdabf48f55ddebdacec21c1a was built with npm run package:windows -- --out D:/ThreadPack-Candidate-2829212/packages --clean-intermediates. Fresh-artifact validation succeeded, and the cleanup flag removed win-unpacked and .icon-ico after both deliverable executables were produced.
+
+- Setup: D:/ThreadPack-Candidate-2829212/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe; **126,134,299 bytes**, SHA-256 **7DD2AA556F2929FDCF7019F4BDB883C8AC0B3BB85C325A252DEAEA5FFD8D5FA0**. The exact file passed isolated current-user install/start/restart, local packaged MCP read-only probe, silent uninstall, and user-data sentinel retention.
+- Single-file Portable: D:/ThreadPack-Candidate-2829212/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe; **113,640,863 bytes**, SHA-256 **983BA3B10D2B076F8DEB76767F5B187882493455159E76A0F5C034D5B1D49D21**. The exact file passed project create/restart under adjacent data, protected data ACL verification, and the expected no-desktop-MCP boundary.
+- The builder reported that no code-signing certificate is configured. These are same-host local package smokes, not clean-machine, real WorkBuddy/Codex identity/configuration/continuation acceptance, or formal release evidence.
+- After both smokes, the run-owned D-drive Builder cache and temporary smoke root were removed; the two executables and small updater metadata remain.
