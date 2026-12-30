@@ -334,6 +334,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryContextBudget: '文字数の上限', memoryContextGenerate: '文脈を生成', memoryProjectionVersion: '投影バージョン {version}', memoryContextCopy: '文脈をコピー',
   memoryContextDownload: '文脈をダウンロード', memoryContextCopied: 'プロジェクト文脈をコピーしました。', memoryContextOmissions: '省略項目', memoryContextUncertain: '確認項目',
   memoryContextPackage: 'AI 引き継ぎパックを書き出す',
+  projectTaskContinuationCopy: 'タスクの引き継ぎをコピー', projectTaskContinuationCopied: 'タスクの引き継ぎをコピーしました。',
   memoryOmittedSection: '省略したセクション', memoryOmittedBudget: '予算超過', memoryOmittedIrrelevant: '検索条件外',
   memoryOmittedFiltered: 'フィルターで除外',
   memoryOmittedHistorical: '履歴のみ',

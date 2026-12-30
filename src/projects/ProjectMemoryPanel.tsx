@@ -18,7 +18,7 @@ import type { RecoveryBundle } from './trust-crypto';
 import { generateProjectContext, isGeneratedProjectContextSnapshotCurrent } from './memory-context';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
-import { buildProjectContextPackage } from './memory-export';
+import { buildProjectContextPackage, buildTaskContinuationDocument } from './memory-export';
 import { buildDecisionRegisterComparisonExport, buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES } from './decision-register-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
@@ -1009,6 +1009,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     } catch { setError(t.memoryCopyFailed); }
   }
 
+  async function copyTaskContinuation() {
+    try {
+      const snapshot = await readProjectContextExportSnapshot(project.id);
+      if (activeProjectId.current !== project.id) return;
+      const document = buildTaskContinuationDocument({
+        projectId: snapshot.project.id,
+        taskClaims: snapshot.taskClaims,
+        taskResults: snapshot.taskResults,
+        taskCoordinationObservedAt: snapshot.observedAt,
+      });
+      await navigator.clipboard.writeText(document);
+      notify(t.projectTaskContinuationCopied);
+    } catch { setError(t.memoryCopyFailed); }
+  }
+
   async function downloadContext() {
     if (!generated?.text) return;
     if (!await isGeneratedContextSnapshotCurrent(generated)) return;
@@ -1554,7 +1569,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
       {projectionBaselineError && <p role="alert" className="project-error">{projectionBaselineError}</p>}
-      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
+      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
     </section>
   </section>;
 }
