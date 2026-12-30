@@ -1935,6 +1935,52 @@ test('a project without facts can export its project-scoped context pack', async
   expect(memory.projection.stateIndex.projectId).toBe(projectId);
 });
 
+test('Markdown context download refuses a saved-session snapshot that changed after generation', async ({ page }) => {
+  await page.goto('/');
+  await importConversation(page, 'stale-context-export.json', 'A saved session can change after context generation.');
+  const dialog = await openProjectMemory(page);
+  await saveCurrentSession(dialog);
+  await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  const context = dialog.getByRole('textbox', { name: 'Generate project context', exact: true });
+  await expect(context).not.toHaveValue('');
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+
+  await page.evaluate(async (selectedProjectId) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction('sessions', 'readwrite');
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? new Error('Session snapshot update was aborted.'));
+        const store = transaction.objectStore('sessions');
+        const read = store.index('projectId').getAll(IDBKeyRange.only(selectedProjectId));
+        read.onsuccess = () => {
+          const session = read.result[0] as { currentVersion: number; [key: string]: unknown } | undefined;
+          if (!session) {
+            transaction.abort();
+            return;
+          }
+          store.put({ ...session, currentVersion: session.currentVersion + 1 });
+        };
+        read.onerror = () => transaction.abort();
+      });
+    } finally {
+      db.close();
+    }
+  }, projectId!);
+
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await dialog.getByRole('button', { name: 'Download context', exact: true }).click();
+  await expect(context).toHaveCount(0);
+  expect(downloaded).toBe(false);
+});
+
 test('rejecting a fact invalidates generated Markdown and JSON context together', async ({ page }) => {
   await page.goto('/');
   await importConversation(page, 'state.json', 'The runtime must remain offline.');

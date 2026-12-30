@@ -797,7 +797,7 @@ Task-claim state, result acceptance, historical ownership checks and backup conf
 
 ### Validate generated context against fresh IndexedDB state — 2026-12-30
 
-Copy and Markdown download now read the authoritative project/fact/session state from one readonly IndexedDB snapshot before using generated text. A shared freshness predicate rejects any change to the memory projection, project metadata, saved-session title or version; the ZIP path uses the same predicate alongside its export-snapshot checks. Focused project-memory freshness cases pass **2/2**, TypeScript and diff checks pass. No new browser E2E was run for these direct export guards; synthetic evidence does not establish external-client acceptance.
+Copy and Markdown download now read the authoritative project/fact/session state from one readonly IndexedDB snapshot before using generated text. A shared freshness predicate rejects any change to the memory projection, project metadata, saved-session title or version; the ZIP path uses the same predicate alongside its export-snapshot checks. Focused project-memory freshness cases pass **2/2**, TypeScript and diff checks pass. A Chromium regression also passes **1/1** after a saved-session version changes between generation and Markdown download; it verifies the stale context is cleared and no download occurs. This is synthetic local evidence, not real external-client acceptance.
 
 ### Reject stale generated context after saved-session changes — 2026-12-30
 
