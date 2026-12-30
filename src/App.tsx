@@ -585,9 +585,42 @@ export default function App() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500); notify(feedback);
   }
+  async function isHandoffProjectContextCurrent(expected: HandoffProjectContext | null): Promise<boolean> {
+    if (!selectedHandoffProjectId) return true;
+    const projectId = selectedHandoffProjectId;
+    const generation = handoffProjectContextGeneration.current;
+    if (!expected || expected.projectId !== projectId || handoffProjectContextStatus !== 'ready') {
+      notify(t.projectContextFailed, 'error');
+      return false;
+    }
+    try {
+      const current = await readHandoffProjectContext(projectId, includeTaskCoordination);
+      if (generation !== handoffProjectContextGeneration.current || selectedHandoffProjectId !== projectId) return false;
+      if (current.contextStateKey === expected.contextStateKey) return true;
+      setHandoffProjectContext(current);
+      setHandoffProjectContextStatus('ready');
+      notify(t.projectContextChanged, 'error');
+      return false;
+    } catch {
+      if (generation === handoffProjectContextGeneration.current && selectedHandoffProjectId === projectId) {
+        setHandoffProjectContextStatus('error');
+        notify(t.projectContextFailed, 'error');
+      }
+      return false;
+    }
+  }
   function downloadOriginalSource() {
     if (!originalSource) return;
     download(originalSource.blob, originalSource.name, originalSource.blob.type || 'application/octet-stream');
+  }
+  async function downloadHandoff() {
+    if (customDirty || working || handoffBusy || !handoffText) return;
+    const generation = importGeneration.current;
+    const context = handoffCopyContext;
+    const text = handoffText;
+    if (!await isHandoffProjectContextCurrent(selectedHandoffProjectContext)) return;
+    if (generation !== importGeneration.current || context !== handoffCopyContextRef.current || text !== handoffText) return;
+    download(text, 'threadpack-handoff.md', 'text/markdown;charset=utf-8');
   }
   async function exportHandoffDraft() {
     if (!archive || !currentConversation || draftOperation) return;
@@ -744,10 +777,20 @@ export default function App() {
     const generation = importGeneration.current;
     const operation = ++handoffCopyGeneration.current;
     const context = handoffCopyContext;
+    const text = handoffText;
+    const projectContext = selectedHandoffProjectContext;
     handoffCopyLock.current = true; setHandoffCopyState('pending');
     try {
+      if (!await isHandoffProjectContextCurrent(projectContext)) {
+        if (operation === handoffCopyGeneration.current) setHandoffCopyState('idle');
+        return;
+      }
+      if (generation !== importGeneration.current || operation !== handoffCopyGeneration.current || context !== handoffCopyContextRef.current) {
+        if (operation === handoffCopyGeneration.current) setHandoffCopyState('idle');
+        return;
+      }
       if (!navigator.clipboard) throw new Error();
-      await navigator.clipboard.writeText(handoffText);
+      await navigator.clipboard.writeText(text);
       if (generation === importGeneration.current && operation === handoffCopyGeneration.current && context === handoffCopyContextRef.current) { setHandoffCopyState('success'); notify(t.copied); }
     } catch { if (generation === importGeneration.current && operation === handoffCopyGeneration.current && context === handoffCopyContextRef.current) { setHandoffCopyState('error'); notify(t.clipboardError, 'error'); } }
     finally { if (operation === handoffCopyGeneration.current) handoffCopyLock.current = false; }
@@ -1004,7 +1047,7 @@ export default function App() {
               {handoffCopyState === 'pending' ? <LoaderCircle size={15} className="spin" /> : handoffCopyState === 'success' ? <Check size={15} /> : handoffCopyState === 'error' ? <AlertCircle size={15} /> : <Clipboard size={15} />}
               {handoffCopyState === 'pending' ? t.copying : handoffCopyState === 'success' ? t.copied : handoffCopyState === 'error' ? t.copyFailed : t.copy}
             </button>
-            <button className="button primary" disabled={working || customDirty || handoffBusy || !handoffText} onClick={() => download(handoffText, 'threadpack-handoff.md', 'text/markdown;charset=utf-8')}><ArrowDownToLine size={16} />{t.downloadHandoff}</button>
+            <button className="button primary" disabled={working || customDirty || handoffBusy || !handoffText} onClick={() => void downloadHandoff()}><ArrowDownToLine size={16} />{t.downloadHandoff}</button>
           </> : <>
             <button className="button secondary" disabled={working || !processed} onClick={() => navigate('handoff')}>{t.buildHandoff}<ArrowUpRight size={15} /></button>
             <button className="button primary" disabled={working || customDirty || !processed} onClick={() => setDialog('export')}><ArrowDownToLine size={16} />{t.export}</button>

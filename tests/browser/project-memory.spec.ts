@@ -6891,6 +6891,38 @@ test('project-bound handoff includes task coordination only after opt-in and exp
   await expect.poll(() => projectContextStatus.innerText()).not.toBe(previousContextKey);
   await expect(preview).toContainText(laterTaskResult);
 
+  const unannouncedTaskResult = 'HANDOFF_TASK_RESULT_CHANGED_BEFORE_DOWNLOAD_SENTINEL';
+  await page.evaluate(async ({ id, statement }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = db.transaction('updates', 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+      const store = transaction.objectStore('updates');
+      const key = id + String.fromCharCode(0) + 'update-handoff-other-tab';
+      const get = store.get(key);
+      get.onsuccess = () => {
+        if (!get.result) { transaction.abort(); return; }
+        store.put({ ...get.result, statement });
+      };
+      get.onerror = () => transaction.abort();
+      await done;
+    } finally { db.close(); }
+  }, { id: projectId, statement: unannouncedTaskResult });
+  let handoffDownloaded = false;
+  page.on('download', () => { handoffDownloaded = true; });
+  await page.getByRole('button', { name: 'Download handoff', exact: true }).click();
+  await expect(page.getByText('Project memory changed. The handoff was refreshed; review it before export.', { exact: true })).toBeVisible();
+  await expect(preview).toContainText(unannouncedTaskResult);
+  expect(handoffDownloaded).toBe(false);
+
   await page.evaluate(() => {
     (window as Window & { __threadpackHandoffDraftDownload?: string }).__threadpackHandoffDraftDownload = '';
   });
