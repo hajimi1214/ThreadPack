@@ -1173,7 +1173,16 @@ The exact packages below were built from candidate source commit `2695aa77a96418
 
 The Windows package wrapper now accepts the --clean-intermediates option after artifact validation. It removes only the output-local win-unpacked and .icon-ico directories, and preserves Setup/Portable executables plus update metadata. The default remains unchanged because the candidate workflow consumes win-unpacked to prepare the directory Portable Bundle. The focused desktop-packaging.test.ts suite passes 28/28 and npm run check passes. At this point the flag had only been tested with isolated synthetic output; the current-source package build below later exercised it against actual built artifacts.
 
-### Current-source Setup and Portable smoke — 2026-12-30
+### Current-source Setup and Portable refresh — 2026-12-30
+
+Source 91142bca2d6e67335ae70ff27c43055d84347781 was rebuilt on this Windows x64 host using the Web/desktop build and Windows packaging pipeline. Both newly generated artifacts passed the package wrapper's freshness/non-empty validation:
+
+- Setup: D:/ThreadPack-Candidate-91142bc/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe; **126,135,756 bytes**, SHA-256 C499E7D0A4BA481341C836B6830029397BECD573CB9BF5114903061598A418F7.
+- Single-file Portable: D:/ThreadPack-Candidate-91142bc/packages/ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe; **113,645,417 bytes**, SHA-256 7F3E51FE26EDF79A9E041FE513AF8A32CAF1293CFCB2A2DFF8C00D044B7BEBA8.
+- The exact Setup passed isolated D-drive current-user installation, app launch, project creation/persistence, packaged read-only MCP/configuration/log probes, silent uninstall, and user-data sentinel retention. The exact Portable passed project persistence in its adjacent data directory, protected ACL verification, and its intended no-desktop-MCP boundary.
+- The clean-intermediates option removed win-unpacked, .icon-ico, and the run-owned temporary directory. The D-drive Electron Builder cache remains at **30,967,180 bytes** for future candidate builds. The artifacts are unsigned; this is same-host evidence, not a historical-version upgrade, clean-machine, real WorkBuddy/Codex, or release-authorization acceptance.
+
+### Earlier current-source Setup and Portable smoke — 2026-12-30
 
 Current candidate source commit 2829212df9f03cd0bdabf48f55ddebdacec21c1a was built with npm run package:windows -- --out D:/ThreadPack-Candidate-2829212/packages --clean-intermediates. Fresh-artifact validation succeeded, and the cleanup flag removed win-unpacked and .icon-ico after both deliverable executables were produced.
 
