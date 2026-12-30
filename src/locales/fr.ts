@@ -349,6 +349,7 @@ const fr: Record<TranslationKey, string> = {
   projectMemoryTitle: 'Mémoire du projet', projectMemoryHint: 'Faits sourcés, états de vérification, conflits et progression des tâches.',
   memoryDecisionRegisterDownload: 'Exporter le registre des décisions (JSON)',
   memoryDecisionRegisterCompare: 'Comparer un export antérieur (JSON)',
+  memoryDecisionRegisterComparisonDownload: 'Télécharger le reçu de comparaison (JSON)',
   memoryDecisionRegisterOpenFact: 'Ouvrir la mémoire de décision associée',
   memoryDecisionRegisterNoCurrentFact: 'Cette décision ne figure plus dans le projet actuel.',
   memoryDecisionRegisterSame: 'Cet export a la même clé d’instantané de mémoire du projet. Cette comparaison n’authentifie pas le fichier.',

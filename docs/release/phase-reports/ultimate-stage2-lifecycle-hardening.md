@@ -571,3 +571,9 @@ When a previously exported decision register is compared, the UI now displays th
 
 - Decision-register helper tests pass **9/9**, including malformed/out-of-range and missing-time cases; TypeScript passes; the focused Chromium comparison flow passes **1/1** and checks the localized-time cue.
 - The cue is local comparison context only. Real external-client consumption, broader browser coverage and overall Stage 2 acceptance remain open.
+
+### Export a local decision-comparison receipt — 2026-12-30
+
+After comparing a prior decision-register file with the current project projection, users can now download a bounded JSON receipt with the comparison status, full change counts and the helper's capped before/after samples. It includes the current projection identity and labels the comparison as unverified; it is not a signed decision register and carries no evidence quotes, commands or credentials.
+
+- Decision-register helper suite passes 10/10 and npm run check passes. The targeted Chromium UI regression was not run: Vite failed to start its dev server with ENOSPC while loading the config. D: subsequently showed about 39.8 MiB free. The download UI remains NOT VERIFIED; external-client acceptance and overall Stage 2 remain open.

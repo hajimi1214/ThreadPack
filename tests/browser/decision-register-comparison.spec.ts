@@ -74,6 +74,17 @@ test('decision register comparison detects an unchanged and then changed local s
   expect(beforeAfterText).toContain('Before: Needs review /');
   expect(beforeAfterText).toContain('Now: Rejected /');
   expect(beforeAfterText.split('Name a rollback owner before release.')).toHaveLength(3);
+  const comparisonDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download comparison receipt (JSON)', exact: true }).click();
+  const comparisonDownload = await comparisonDownloadPromise;
+  const comparisonPath = testInfo.outputPath('decision-register-comparison-receipt.json');
+  await comparisonDownload.saveAs(comparisonPath);
+  const comparisonReceipt = JSON.parse(await readFile(comparisonPath, 'utf8'));
+  expect(comparisonReceipt.format).toBe('threadpack-decision-register-comparison');
+  expect(comparisonReceipt.status).toBe('changed');
+  expect(comparisonReceipt.counts).toEqual({ added: 0, changed: 1, removed: 0 });
+  expect(comparisonReceipt.details.changed[0].previousStatement).toBe('Name a rollback owner before release.');
+  expect(comparisonReceipt.comparisonBoundary).toContain('unverified data');
   await changedDetail.getByRole('button', { name: 'Open related decision memory', exact: true }).click();
   await expect(addedFact).toBeFocused();
   const registerWithMissingDecision = { ...currentRegister, decisions: [...currentRegister.decisions, {

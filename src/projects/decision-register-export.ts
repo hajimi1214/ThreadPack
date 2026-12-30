@@ -34,6 +34,14 @@ export interface DecisionRegisterSnapshotComparison {
   };
 }
 
+export interface DecisionRegisterComparisonExportInput {
+  projectId: string;
+  currentProjectionVersion: number;
+  currentStateKey: string;
+  comparison: DecisionRegisterSnapshotComparison;
+  exportedAt?: number;
+}
+
 export interface DecisionRegisterChangeDetail {
   id: string;
   topic: string;
@@ -116,6 +124,36 @@ export function compareDecisionRegisterSnapshot({
     ? 'same' : 'changed';
   return { status, stateKey: currentStateKey, ...(typeof exportedAt === 'number' ? { previousExportedAt: exportedAt } : {}),
     addedDecisionCount, changedDecisionCount, removedDecisionCount, details };
+}
+
+export function buildDecisionRegisterComparisonExport({
+  projectId, currentProjectionVersion, currentStateKey, comparison, exportedAt = Date.now(),
+}: DecisionRegisterComparisonExportInput): string {
+  if (typeof projectId !== 'string' || !projectId || projectId.length > 200
+    || !Number.isSafeInteger(currentProjectionVersion) || currentProjectionVersion < 1
+    || !/^pm1-[a-f0-9]{32}$/.test(currentStateKey) || comparison.stateKey !== currentStateKey
+    || !Number.isSafeInteger(exportedAt) || !Number.isFinite(new Date(exportedAt).getTime())
+    || !Number.isSafeInteger(comparison.addedDecisionCount) || comparison.addedDecisionCount < 0
+    || !Number.isSafeInteger(comparison.changedDecisionCount) || comparison.changedDecisionCount < 0
+    || !Number.isSafeInteger(comparison.removedDecisionCount) || comparison.removedDecisionCount < 0) {
+    throw new Error('The decision comparison receipt is invalid.');
+  }
+  return JSON.stringify({
+    format: 'threadpack-decision-register-comparison',
+    version: 1,
+    exportedAt,
+    project: { id: projectId },
+    sourceProjection: { projectionVersion: currentProjectionVersion, stateKey: currentStateKey },
+    comparisonBoundary: 'This local comparison receipt is unverified data, not a signed decision history or proof of either export time.',
+    ...(comparison.previousExportedAt !== undefined ? { previousExportedAt: comparison.previousExportedAt } : {}),
+    status: comparison.status,
+    counts: {
+      added: comparison.addedDecisionCount,
+      changed: comparison.changedDecisionCount,
+      removed: comparison.removedDecisionCount,
+    },
+    details: comparison.details,
+  }, null, 2) + '\n';
 }
 
 const decisionStatuses = new Set<ProjectMemoryFact['status']>([

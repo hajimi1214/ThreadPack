@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES,
+  buildDecisionRegisterComparisonExport, buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES,
 } from '../src/projects/decision-register-export';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
 
@@ -57,6 +57,34 @@ test('decision register comparison identifies lifecycle-only changes', () => {
   assert.equal(comparison.details.changed[0].previousLifecycle, 'history');
   assert.equal(comparison.details.changed[0].lifecycle, 'current');
   assert.equal(comparison.details.changed[0].previousStatus, comparison.details.changed[0].status);
+});
+
+test('decision comparison receipt preserves bounded local details and rejects stale projection identity', () => {
+  const currentText = buildDecisionRegisterExport({ project: { id: 'project', name: 'Demo' }, exportedAt: 200,
+    facts: [fact({ statement: 'Keep signed release manifests.' })] });
+  const current = JSON.parse(currentText);
+  const previous = { ...current, exportedAt: 100, decisions: current.decisions.map((decision: { statement: string }) =>
+    ({ ...decision, statement: 'Keep unsigned manifests.' })) };
+  const comparison = compareDecisionRegisterSnapshot({
+    projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
+    currentStateKey: current.sourceProjection.stateKey, currentDecisions: current.decisions, exportedText: JSON.stringify(previous),
+  });
+  const receipt = JSON.parse(buildDecisionRegisterComparisonExport({ projectId: 'project',
+    currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: current.sourceProjection.stateKey,
+    comparison, exportedAt: 300 }));
+  assert.equal(receipt.format, 'threadpack-decision-register-comparison');
+  assert.equal(receipt.exportedAt, 300);
+  assert.equal(receipt.previousExportedAt, 100);
+  assert.equal(receipt.status, 'changed');
+  assert.deepEqual(receipt.counts, { added: 0, changed: 1, removed: 0 });
+  assert.equal(receipt.details.changed[0].previousStatement, 'Keep unsigned manifests.');
+  assert.equal(receipt.details.changed[0].statement, 'Keep signed release manifests.');
+  assert.match(receipt.comparisonBoundary, /unverified data/);
+  assert.doesNotMatch(JSON.stringify(receipt), /evidence|quote|command|token/);
+  assert.throws(() => buildDecisionRegisterComparisonExport({ projectId: 'project',
+    currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: 'pm1-' + '0'.repeat(32), comparison }));
+  assert.throws(() => buildDecisionRegisterComparisonExport({ projectId: 'project',
+    currentProjectionVersion: current.sourceProjection.projectionVersion, currentStateKey: comparison.stateKey, comparison, exportedAt: Number.NaN }));
 });
 
 test('decision register export preserves lineage, ordering and optional expiry without reopening history', () => {

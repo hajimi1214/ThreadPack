@@ -238,6 +238,7 @@ const zh: Record<TranslationKey, string> = {
   projectMemoryTitle: '项目记忆', projectMemoryHint: '带来源的事实、审查状态、冲突和任务进度。',
   memoryDecisionRegisterDownload: '导出决策台账（JSON）',
   memoryDecisionRegisterCompare: '比较先前导出（JSON）',
+  memoryDecisionRegisterComparisonDownload: '下载对比回执（JSON）',
   memoryDecisionRegisterOpenFact: '打开相关决策记忆',
   memoryDecisionRegisterNoCurrentFact: '此决策已不在当前项目中。',
   memoryDecisionRegisterSame: '该导出与当前项目记忆快照的比较键相同；此比较不会验证文件真实性。',

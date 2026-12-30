@@ -19,7 +19,7 @@ import { generateProjectContext, memoryProjectStateKey } from './memory-context'
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
-import { buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES } from './decision-register-export';
+import { buildDecisionRegisterComparisonExport, buildDecisionRegisterExport, compareDecisionRegisterSnapshot, MAX_DECISION_REGISTER_BYTES } from './decision-register-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, parseProjectMemoryProjectionBaseline } from './memory-projection';
 import type { ProjectMemoryProjectionIndex } from './memory-types';
 import { recordSupportEvent } from '../support-event-log';
@@ -979,6 +979,27 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     }
   }
 
+  function downloadDecisionRegisterComparison() {
+    if (!decisionRegisterComparison || !decisionRegisterComparison.details
+      || decisionRegisterComparison.stateKey !== projection.stateKey
+      || (decisionRegisterComparison.status !== 'same' && decisionRegisterComparison.status !== 'changed')) return;
+    try {
+      const contents = buildDecisionRegisterComparisonExport({
+        projectId: project.id,
+        currentProjectionVersion: projection.projectionVersion,
+        currentStateKey: projection.stateKey,
+        comparison: decisionRegisterComparison as ReturnType<typeof compareDecisionRegisterSnapshot>,
+      });
+      const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'threadpack-decision-comparison.json';
+        document.body.append(anchor);
+        try { anchor.click(); } finally { anchor.remove(); }
+      } finally { setTimeout(() => URL.revokeObjectURL(url), 1500); }
+    } catch { setError(t.memoryDecisionRegisterFailed); }
+  }
+
   async function copyContext() {
     if (!generated?.text) return;
     if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
@@ -1202,6 +1223,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           disabled={!!working || refreshing} onChange={event => void compareDecisionRegister(event.target.files?.[0])} />
       </label>
       <small>{t.memoryDecisionRegisterHint}</small>
+      {(currentDecisionRegisterComparison === 'same' || currentDecisionRegisterComparison === 'changed') && <button type="button" className="button secondary small"
+        disabled={!!working || refreshing} onClick={downloadDecisionRegisterComparison}>{t.memoryDecisionRegisterComparisonDownload}</button>}
     </div>
     {currentDecisionRegisterComparison && <p className="memory-unverified-note" role="status">
       {currentDecisionRegisterComparison === 'same' ? t.memoryDecisionRegisterSame
