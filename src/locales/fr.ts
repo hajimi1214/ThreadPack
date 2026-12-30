@@ -489,6 +489,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   projectUpdateTaskLeaseExpired: "Le bail de la tâche a expiré après l’envoi de ce résultat. Vérifiez les preuves avant de l’accepter ; il reste une proposition à examiner.",
   projectUpdateTaskLeaseReleased: "Le bail de la tâche a été libéré après l’envoi de ce résultat. Vérifiez les preuves avant de l’accepter ; il reste une proposition à examiner.",
   projectUpdateTaskLeaseSuperseded: "Le bail de la tâche a été remplacé après l’envoi de ce résultat. Vérifiez les preuves avant de l’accepter ; il reste une proposition à examiner.",
+  projectUpdateTaskNoLongerEligible: "La tâche liée ne peut plus être réclamée. Vérifiez son état actuel avant d’accepter ce résultat ; il reste une proposition à examiner.",
   projectUpdateDropHint: "Déposez un fichier JSONL ici pour l’aperçu ; l’importation nécessite une action distincte.", projectUpdateDropSingleFile: "Déposez un seul fichier candidat à la fois.",
   projectUpdatePaste: "Coller le JSONL candidat", projectUpdatePasteInput: "Texte JSONL des mises à jour candidates", projectUpdatePasteHint: "Collez les enregistrements JSONL bruts, un par ligne. L’aperçu est requis avant l’import.", projectUpdatePastePreview: "Aperçu du contenu collé", projectUpdatePasteEmpty: "Collez au moins un enregistrement JSONL.", projectUpdatePasteTooLarge: "Le contenu collé dépasse la limite de 8 Mio.",
   projectUpdateImportPreview: "Importer le fichier prévisualisé",

@@ -9,11 +9,11 @@ export function projectTaskRevisionChanged(submittedRevision?: number, currentRe
 export function projectUpdateTaskLeaseState(
   proposal: Pick<ProjectUpdateProposal, 'category' | 'taskId' | 'claimId' | 'client' | 'status'>,
   claims: readonly Pick<ProjectTaskClaim, 'claimId' | 'taskId' | 'client' | 'state'>[],
-): Extract<ProjectTaskClaimState, 'expired' | 'released' | 'superseded'> | undefined {
+): Extract<ProjectTaskClaimState, 'expired' | 'released' | 'superseded' | 'task-ineligible'> | undefined {
   if (proposal.category !== 'task' || !proposal.taskId || !proposal.claimId
     || proposal.status !== 'pending' && proposal.status !== 'reviewing') return undefined;
   const claim = claims.find(item => item.claimId === proposal.claimId && item.taskId === proposal.taskId && item.client === proposal.client);
-  return claim?.state === 'expired' || claim?.state === 'released' || claim?.state === 'superseded'
+  return claim?.state === 'expired' || claim?.state === 'released' || claim?.state === 'superseded' || claim?.state === 'task-ineligible'
     ? claim.state : undefined;
 }
 

@@ -489,6 +489,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   projectUpdateTaskLeaseExpired: "La reclamación de la tarea venció después de enviar este resultado. Revise las pruebas antes de aceptarlo; sigue siendo solo una propuesta.",
   projectUpdateTaskLeaseReleased: "La reclamación de la tarea se liberó después de enviar este resultado. Revise las pruebas antes de aceptarlo; sigue siendo solo una propuesta.",
   projectUpdateTaskLeaseSuperseded: "La reclamación de la tarea fue sustituida después de enviar este resultado. Revise las pruebas antes de aceptarlo; sigue siendo solo una propuesta.",
+  projectUpdateTaskNoLongerEligible: "La tarea vinculada ya no admite una reclamación. Compruebe su estado actual antes de aceptar este resultado; sigue siendo solo una propuesta.",
   projectUpdateDropHint: "Suelta aquí un archivo JSONL para previsualizarlo; la importación requiere una acción aparte.", projectUpdateDropSingleFile: "Suelta exactamente un archivo candidato cada vez.",
   projectUpdatePaste: "Pegar JSONL de candidatos", projectUpdatePasteInput: "Texto JSONL de actualizaciones candidatas", projectUpdatePasteHint: "Pega registros JSONL sin procesar, uno por línea. Debes revisarlos antes de importar.", projectUpdatePastePreview: "Previsualizar contenido pegado", projectUpdatePasteEmpty: "Pega al menos un registro JSONL.", projectUpdatePasteTooLarge: "El contenido pegado supera el límite de 8 MiB.",
   projectUpdateImportPreview: "Importar archivo previsualizado",

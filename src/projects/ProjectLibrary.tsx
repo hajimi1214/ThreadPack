@@ -113,6 +113,7 @@ function projectUpdateTaskLeaseNotice(proposal: ProjectUpdateProposal, claims: r
   if (state === 'expired') return t.projectUpdateTaskLeaseExpired;
   if (state === 'released') return t.projectUpdateTaskLeaseReleased;
   if (state === 'superseded') return t.projectUpdateTaskLeaseSuperseded;
+  if (state === 'task-ineligible') return t.projectUpdateTaskNoLongerEligible;
   return undefined;
 }
 

@@ -55,6 +55,7 @@ test('pending task results warn when their exact client claim is no longer activ
   assert.equal(projectUpdateTaskLeaseState(proposal, claims), 'expired');
   assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'released' }]), 'released');
   assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'superseded' }]), 'superseded');
+  assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'task-ineligible' }]), 'task-ineligible');
   assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'accepted' }, [{ ...claims[0]!, state: 'expired' }]), undefined);
   assert.equal(projectUpdateTaskLeaseState(proposal, claims.slice(1)), undefined);
 });

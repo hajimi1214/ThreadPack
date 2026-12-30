@@ -379,6 +379,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   projectUpdateTaskLeaseExpired: "The task claim expired after this result was submitted. Review its evidence before accepting; it is still only a candidate.",
   projectUpdateTaskLeaseReleased: "The task claim was released after this result was submitted. Review its evidence before accepting; it is still only a candidate.",
   projectUpdateTaskLeaseSuperseded: "The task claim was superseded after this result was submitted. Review its evidence before accepting; it is still only a candidate.",
+  projectUpdateTaskNoLongerEligible: "The linked task is no longer eligible for a claim. Check its current state before accepting this result; it is still only a candidate.",
   projectUpdateDropHint: "Drop one JSONL file here to preview it; import still needs a separate action.", projectUpdateDropSingleFile: "Drop exactly one candidate file at a time.",
   projectUpdatePaste: "Paste candidate JSONL", projectUpdatePasteInput: "Candidate update JSONL text", projectUpdatePasteHint: "Paste raw JSONL records, one per line. Preview is required before import.", projectUpdatePastePreview: "Preview pasted updates", projectUpdatePasteEmpty: "Paste at least one JSONL record.", projectUpdatePasteTooLarge: "Pasted candidate data exceeds the 8 MiB limit.",
   projectUpdateImportPreview: "Import previewed file",
