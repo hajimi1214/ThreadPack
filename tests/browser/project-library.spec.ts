@@ -264,11 +264,18 @@ test('updating a reviewable task keeps its fact ID and one pending record', asyn
   await expect(updatedTask.locator('.memory-conflict-details')).toHaveCount(0);
 });
 
-test('task claim handoff shows an untrusted manual-copy fallback when clipboard access fails', async ({ page }) => {
+test('task claim handoff falls back on clipboard denial and copies the same snapshot on success', async ({ page }) => {
   await page.addInitScript(() => {
+    const clipboardMock = { allowed: false, writes: [] as string[] };
+    Object.defineProperty(window, '__taskClaimClipboardMock', { configurable: true, value: clipboardMock });
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async () => { throw new DOMException('Clipboard access is unavailable.', 'NotAllowedError'); } },
+      value: { writeText: async (contents: string) => {
+        if (!clipboardMock.allowed) {
+          throw new DOMException('Clipboard access is unavailable.', 'NotAllowedError');
+        }
+        clipboardMock.writes.push(contents);
+      } },
     });
   });
   await page.goto('/');
@@ -330,6 +337,16 @@ test('task claim handoff shows an untrusted manual-copy fallback when clipboard 
   expect(await fallback.evaluate(element => element === document.activeElement
     && (element as HTMLTextAreaElement).selectionStart === 0
     && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
+  await page.evaluate(() => {
+    const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; writes: string[] } }).__taskClaimClipboardMock;
+    if (!clipboardMock) throw new Error('Clipboard test mock was not initialized.');
+    clipboardMock.allowed = true;
+  });
+  await claim.getByRole('button', { name: 'Copy task snapshot', exact: true }).click();
+  await expect(fallback).toHaveCount(0);
+  const successfulWrites = await page.evaluate(() =>
+    (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; writes: string[] } }).__taskClaimClipboardMock?.writes ?? []);
+  expect(successfulWrites).toEqual([copied]);
 });
 
 test('support diagnostics download capability results without project content or names', async ({ page }) => {
