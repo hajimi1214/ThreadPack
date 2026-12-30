@@ -2105,12 +2105,14 @@ test('MCP candidate update schema includes the user preference category', async 
     JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n',
     ['--client-id', 'schema-client', '--project-id', 'schema-project', '--allow-candidate-updates']);
   assert.equal(result.status, 0, result.stderr);
-  const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: { category?: { enum?: string[] } } } }[] } };
+  const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: {
+    category?: { enum?: string[] }; taskRevision?: { description?: string } } } }[] } };
   const toolNames = response.result?.tools?.map(tool => tool.name) ?? [];
   assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
   const submitTool = response.result?.tools?.find(tool => tool.name === 'threadpack_project_submit_update');
   assert.ok(submitTool);
   assert.ok(submitTool.inputSchema?.properties?.category?.enum?.includes('preference'));
+  assert.match(submitTool.inputSchema?.properties?.taskRevision?.description ?? '', /current task revision/);
   assert.equal('client' in (submitTool.inputSchema?.properties ?? {}), false);
 });
 
