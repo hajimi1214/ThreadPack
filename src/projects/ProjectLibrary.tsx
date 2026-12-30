@@ -9,7 +9,7 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, readProjectContextExportSnapshot, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState } from './task-update-review';
 import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
@@ -105,6 +105,15 @@ function projectUpdateTaskRevisionNotice(proposal: ProjectUpdateProposal, claims
   if (!projectTaskRevisionChanged(proposal.taskRevision, claim?.taskRevision)) return undefined;
   return t.projectUpdateTaskRevisionChanged.replace('{submitted}', String(proposal.taskRevision))
     .replace('{current}', String(claim!.taskRevision));
+}
+
+function projectUpdateTaskLeaseNotice(proposal: ProjectUpdateProposal, claims: readonly ProjectTaskClaim[],
+  t: Record<TranslationKey, string>): string | undefined {
+  const state = projectUpdateTaskLeaseState(proposal, claims);
+  if (state === 'expired') return t.projectUpdateTaskLeaseExpired;
+  if (state === 'released') return t.projectUpdateTaskLeaseReleased;
+  if (state === 'superseded') return t.projectUpdateTaskLeaseSuperseded;
+  return undefined;
 }
 
 interface Props {
@@ -1399,6 +1408,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
                 {projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t)}</small>}
                 {projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t) && <small role="note">{projectUpdateTaskRevisionNotice(proposal, selectedProjectTaskClaims, t)}</small>}
+                {projectUpdateTaskLeaseNotice(proposal, selectedProjectTaskClaims, t) && <small role="note">{projectUpdateTaskLeaseNotice(proposal, selectedProjectTaskClaims, t)}</small>}
                 {proposal.sourceProjectId && proposal.sourceProjectId !== selectedProject.id && <small>{t.projectUpdateSourceProjectClaim} · {proposal.sourceProjectId}</small>}
                 {proposal.taskId && proposal.claimId && <><small>{t.projectTaskClaimLink} · {proposal.taskId} · {proposal.claimId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.taskId!)}>{t.projectTaskClaimOpenTask}</button></>}
                 <p>{proposal.statement}</p>

@@ -862,3 +862,9 @@ When a user selects local project memory and separately opts into task coordinat
 The local JSON MCP client-configuration checker now accepts the WorkBuddy-documented JSONC comments and trailing commas. Comment markers and slash sequences inside quoted values are preserved; malformed block comments remain invalid. The existing 256 KiB configuration cap, argument/permission matching, token comparison and redacted receipt are unchanged. See the [WorkBuddy MCP configuration guide](https://www.workbuddy.ai/docs/enterprise/222639541654876160).
 
 - Focused MCP client-config tests pass **10/10**, including URL/comment markers inside strings and unterminated comments; npm run check passes. No real WorkBuddy configuration file or client connection was tested, so real configuration consumption and identity remain **NOT VERIFIED**.
+
+### Warn on task-result lease changes — 2026-12-31
+
+The pending/reviewing task-result card now warns when its exact linked task, claim and configured client match a claim that is currently expired, released or superseded. The MCP submission path already requires an active client-held claim when the result is recorded; this UI warning reflects a later lease change and keeps the result a review candidate. It neither accepts nor rejects a proposal, and it does not claim that the configured client identity was externally authenticated.
+
+- `tests/task-update-review.test.ts` passes **6/6**, covering exact claim/client matching, the three terminal lease states and hiding the warning outside active review; `npm run check` passes. Chromium UI regression and Windows package rebuild were **NOT RUN**. Real WorkBuddy/Codex identity, configuration consumption and cross-client continuation remain **NOT VERIFIED**.

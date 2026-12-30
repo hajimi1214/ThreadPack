@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from '../src/projects/task-update-review.js';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState } from '../src/projects/task-update-review.js';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from '../src/projects/project-scope.js';
 
 test('project review updates are isolated while the selected project changes', () => {
@@ -43,4 +43,18 @@ test('linked task results cannot use generic revoke because that would terminate
   assert.equal(projectUpdateCanRevoke(linkedTaskResult), false);
   assert.equal(projectUpdateCanRevoke({ ...linkedTaskResult, acceptedFactId: 'separate-fact' }), true);
   assert.equal(projectUpdateCanRevoke({ ...linkedTaskResult, status: 'revoked' }), false);
+});
+
+test('pending task results warn when their exact client claim is no longer active', () => {
+  const proposal = { category: 'task' as const, taskId: 'task-1', claimId: 'claim-1', client: 'codex', status: 'pending' as const };
+  const claims = [
+    { taskId: 'task-1', claimId: 'claim-1', client: 'codex', state: 'expired' as const },
+    { taskId: 'task-1', claimId: 'claim-1', client: 'workbuddy', state: 'released' as const },
+    { taskId: 'task-1', claimId: 'claim-2', client: 'codex', state: 'released' as const },
+  ];
+  assert.equal(projectUpdateTaskLeaseState(proposal, claims), 'expired');
+  assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'released' }]), 'released');
+  assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'superseded' }]), 'superseded');
+  assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'accepted' }, [{ ...claims[0]!, state: 'expired' }]), undefined);
+  assert.equal(projectUpdateTaskLeaseState(proposal, claims.slice(1)), undefined);
 });
