@@ -1226,7 +1226,7 @@ Built from candidate source commit 14dfcecebafa864267280e2959d81e9e3cd97dcd into
 - Both artifacts are unsigned and tested only on the build host. They do not establish clean-machine installation, historical-version upgrade, Authenticode, hosted Windows ACL or real WorkBuddy/Codex identity, configuration consumption or cross-client continuation. Formal distribution remains owner-authorized.
 - The output directory also contains SHA256SUMS.txt; its two entries were recomputed from the exact Setup and Portable files and verified against the manifest.
 
-### Current-source Windows deliverables — source 5b3aa13 — 2026-12-30
+### Current-source Windows deliverables — source 5b3aa13 — 2026-12-31
 
 Built from candidate source 5b3aa1376ac0f81e4bc56eb11d4ae58c872e10d7 in the new D-drive output root D:/ThreadPack-Windows-Candidate-20261230-5b3aa13. The read-only preflight passed on Windows x64 with Node v24.14.1, Electron 45.6.1 and at least 5 GiB available on output, temp and cache paths. The wrapper used --clean-intermediates and removed its exact Builder temp, win-unpacked and .icon-ico paths.
 
