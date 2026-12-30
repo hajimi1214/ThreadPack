@@ -776,3 +776,9 @@ The MCP task-context receipt now applies the same current-task eligibility gate 
 Context-package export now reloads project facts, saved-session summaries, task claims and task-result history immediately before packaging instead of serializing the panel's potentially stale React props. If the fresh memory projection or its session titles no longer match the generated context, export is refused and the context must be regenerated. The shared observation timestamp is captured after those reads and serialized consistently in both package metadata and TASK_CONTINUATION.md.
 
 - The focused context-package regression passes 1/1 and verifies that the supplied observation timestamp is preserved in both artifacts; npm run check and git diff --check pass. This does not verify concurrent external-client behavior or real WorkBuddy/Codex task continuation.
+
+### Refresh imported task candidates across open tabs — 2026-12-30
+
+The project change channel now includes task-claim and update stores. An open project library reloads task claims and candidate updates when another ThreadPack tab commits an import or review change; session and memory refresh behavior remains intact. The browser regression performs a valid local candidate-file preview and explicit import in one tab, then verifies the pending candidate appears in the already-open second tab.
+
+- The focused Chromium cross-tab import flow passes 1/1 and npm run check passes. This is a local synthetic candidate flow; real WorkBuddy/Codex clients, identities, and cross-client task execution remain NOT VERIFIED.

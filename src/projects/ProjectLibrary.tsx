@@ -436,14 +436,27 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (typeof BroadcastChannel === 'undefined') return;
     const channel = new BroadcastChannel('threadpack-project-memory-changes-v1');
     channel.addEventListener('message', event => {
-      const message = event.data as { type?: unknown; stores?: unknown } | null;
-      if (message?.type !== 'changed' || !Array.isArray(message.stores)
-        || !message.stores.some(store => store === 'sessions' || store === 'revisions')) return;
+      const stores = (event.data as { type?: unknown; stores?: unknown } | null)?.stores;
+      if ((event.data as { type?: unknown } | null)?.type !== 'changed' || !Array.isArray(stores)) return;
+      const refreshSessions = stores.some(store => store === 'sessions' || store === 'revisions');
+      const refreshCoordination = stores.some(store => store === 'claims' || store === 'updates' || store === 'memory');
+      if (!refreshSessions && !refreshCoordination) return;
       const currentSequence = ++sequence;
-      void listProjectSessions(selectedProjectId, query).then(result => {
+      void Promise.all([
+        refreshSessions ? listProjectSessions(selectedProjectId, query) : Promise.resolve(undefined),
+        refreshCoordination ? listProjectTaskClaims(selectedProjectId) : Promise.resolve(undefined),
+        refreshCoordination ? listProjectUpdateProposals(selectedProjectId) : Promise.resolve(undefined),
+      ]).then(([sessionsResult, claimsResult, proposalsResult]) => {
         if (!active || currentSequence !== sequence) return;
-        setProjectSessions(selectedProjectId, result);
-        setProjectReload(value => value + 1);
+        if (sessionsResult) {
+          setProjectSessions(selectedProjectId, sessionsResult);
+          setProjectReload(value => value + 1);
+        }
+        if (claimsResult) setTaskClaims(claimsResult);
+        if (proposalsResult) {
+          setProposals(proposalsResult);
+          setProjectReload(value => value + 1);
+        }
       }).catch(value => {
         if (active && currentSequence === sequence) setError(value instanceof Error ? value.message : t.projectStorageError);
       });

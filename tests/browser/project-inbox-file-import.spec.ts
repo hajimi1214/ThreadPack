@@ -66,6 +66,80 @@ test('candidate inbox previews one dropped JSONL file and refuses multiple files
   await expect(library.locator('.project-update-inbox-preview')).toHaveCount(0);
 });
 
+test('candidate updates imported in one tab refresh another open project tab', async ({ page }) => {
+  test.setTimeout(120_000);
+  const marker = 'CROSS_TAB_PENDING_CANDIDATE_MARKER';
+  await page.goto('/');
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'cross-tab-source.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      id: 'cross-tab-source', title: 'Cross-tab candidate source',
+      messages: [{ id: 'cross-tab-source-message', role: 'user', content: 'Review the candidate: ' + marker + '.' }],
+    })),
+  });
+  await expect(page.locator('.messages-list')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Local project library', exact: true });
+  await library.getByLabel('Project name', { exact: true }).fill('Cross-tab inbox project');
+  await library.getByRole('button', { name: 'Create project', exact: true }).click();
+  await library.getByRole('button', { name: /Save current conversation/ }).click();
+  await expect(library.locator('.project-session-item')).toContainText('Cross-tab candidate source');
+  await setupLocalProjectTrust(page, library);
+  const backupDownload = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Download backup', exact: true }).click();
+  const backupPath = await (await backupDownload).path();
+  const records = (await readFile(backupPath!, 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as {
+    type: string; projectId?: string; data?: { id?: string; currentVersion?: number; sessionId?: string; version?: number; content?: string };
+  });
+  const projectId = records.find(record => record.type === 'threadpack_project')?.projectId;
+  const session = records.find(record => record.type === 'session')?.data;
+  const revision = records.find(record => record.type === 'revision' && record.data?.sessionId === session?.id
+    && record.data?.version === session?.currentVersion)?.data;
+  expect(projectId).toBeTruthy();
+  expect(session?.id).toBeTruthy();
+  expect(revision?.content).toBeTruthy();
+  const sourceMessage = revision!.content!.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { id?: string; content?: string })
+    .find(message => message.content?.includes(marker));
+  expect(sourceMessage?.id).toBeTruthy();
+
+  const secondPage = await page.context().newPage();
+  try {
+    await secondPage.goto('/');
+    await secondPage.getByRole('button', { name: 'Projects', exact: true }).click();
+    const secondLibrary = secondPage.getByRole('dialog', { name: 'Local project library', exact: true });
+    const secondProject = secondLibrary.locator(
+      '.project-list-item[data-project-id="' + projectId + '"]');
+    await expect(secondProject).toBeVisible();
+    if (await secondProject.getAttribute('aria-pressed') !== 'true') await secondProject.click();
+    await expect(secondLibrary.locator('.project-update-item')).toHaveCount(0);
+
+    const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+    const client = 'cross-tab-inbox-fixture';
+    const idempotencyKey = 'cross-tab-inbox:review-item';
+    const proposal = {
+      id: 'mcp-' + digest(JSON.stringify([projectId, client, idempotencyKey])).slice(0, 40),
+      projectId, client, idempotencyKey, sessionId: session!.id, sessionVersion: session!.currentVersion,
+      messageId: sourceMessage!.id, category: 'decision', topic: 'Cross-tab review',
+      statement: 'The pending candidate must appear in every open project tab.',
+      evidenceReference: 'Synthetic conversation export', evidenceQuote: marker, createdAt: Date.now(),
+    };
+    const line = JSON.stringify({ type: 'threadpack_update', version: 1, fingerprint: digest(JSON.stringify(proposal)), proposal });
+    await page.bringToFront();
+    await library.getByLabel('WorkBuddy or MCP candidate inbox JSONL file', { exact: true }).setInputFiles({
+      name: 'cross-tab-candidate.jsonl', mimeType: 'application/x-ndjson', buffer: Buffer.from(line),
+    });
+    const preview = library.locator('.project-update-inbox-preview');
+    await expect(preview).toContainText('1 candidate updates');
+    await preview.getByRole('button', { name: 'Import previewed file', exact: true }).click();
+    const imported = library.locator('.project-update-item').filter({ hasText: proposal.statement });
+    await expect(imported).toBeVisible({ timeout: 20_000 });
+    await secondPage.bringToFront();
+    const mirrored = secondLibrary.locator('.project-update-item').filter({ hasText: proposal.statement });
+    await expect(mirrored).toBeVisible({ timeout: 20_000 });
+  } finally {
+    await secondPage.close();
+  }
+});
+
 test('explicit candidate inbox import streams the file without calling File.text', async ({ page }) => {
   const marker = 'STREAMING_INBOX_IMPORT_SOURCE_MARKER';
   await page.addInitScript(() => {
