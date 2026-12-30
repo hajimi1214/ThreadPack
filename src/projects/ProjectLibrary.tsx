@@ -10,7 +10,7 @@ import {
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
 import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
-import { projectScopedValue, projectUpdatesForProject } from './project-scope';
+import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -25,11 +25,13 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
 interface ProjectSessionsState { projectId: string; value: { sessions: ProjectSessionSummary[]; total: number } }
+interface ProjectHistoryState { projectId: string; sessionId: string; value: ProjectRevisionSummary[] }
 interface ProjectDetailsDraft { projectId: string; name: string; summary: string; importantNotes: string }
 const disconnectedSharedStatus: SharedProjectBackupStatus = { connected: false, state: 'disconnected' };
 const emptyProjectTrustSummary: ProjectTrustSummary = { events: [], trusted: false, deviceKeyAvailable: false, readyForConfirmations: false };
 const emptyProjectSessions: ProjectSessionSummary[] = [];
 const emptyProjectSessionsState = { sessions: emptyProjectSessions, total: 0 };
+const emptyProjectHistory: ProjectRevisionSummary[] = [];
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
@@ -127,8 +129,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [newSummary, setNewSummary] = useState('');
   const [newImportantNotes, setNewImportantNotes] = useState('');
   const [projectDetailsDraft, setProjectDetailsDraft] = useState<ProjectDetailsDraft | null>(null);
-  const [historySessionId, setHistorySessionId] = useState('');
-  const [history, setHistory] = useState<ProjectRevisionSummary[]>([]);
+  const [historySelection, setHistorySelection] = useState<{ projectId: string; sessionId: string } | null>(null);
+  const [projectHistoryState, setProjectHistoryState] = useState<ProjectHistoryState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setErrorState] = useState('');
@@ -199,6 +201,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const selectedProjectSessionState = projectScopedValue(projectSessionsState, selectedProjectId, emptyProjectSessionsState);
   const sessions = selectedProjectSessionState.sessions;
   const sessionTotal = selectedProjectSessionState.total;
+  const historySessionId = historySelection?.projectId === selectedProjectId ? historySelection.sessionId : '';
+  const setHistorySessionId = (sessionId: string) => setHistorySelection(sessionId ? { projectId: selectedProjectId, sessionId } : null);
+  const history = projectSessionScopedValue(projectHistoryState, selectedProjectId, historySessionId, emptyProjectHistory);
   const setProjectSessions = (projectId: string, result: { sessions: ProjectSessionSummary[]; total: number }) => {
     setProjectSessionsState({ projectId, value: result });
   };
@@ -519,9 +524,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [selectedProjectId, query, projectReload, t.projectStorageError]);
 
   useEffect(() => {
-    if (!selectedProjectId || !historySessionId) { setHistory([]); return; }
+    if (!selectedProjectId || !historySessionId) { setProjectHistoryState(null); return; }
     let active = true;
-    void listProjectRevisions(selectedProjectId, historySessionId).then(value => { if (active) setHistory(value); })
+    void listProjectRevisions(selectedProjectId, historySessionId).then(value => {
+      if (active) setProjectHistoryState({ projectId: selectedProjectId, sessionId: historySessionId, value });
+    })
       .catch(value => { if (active) setError(value instanceof Error ? value.message : t.projectStorageError); });
     return () => { active = false; };
   }, [selectedProjectId, historySessionId, projectReload, t.projectStorageError]);

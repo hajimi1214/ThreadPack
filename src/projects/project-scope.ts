@@ -11,3 +11,12 @@ export function projectScopedValue<T>(
 ): T {
   return entry.projectId === selectedProjectId ? entry.value : fallback;
 }
+
+export function projectSessionScopedValue<T>(
+  entry: { projectId: string; sessionId: string; value: T } | null,
+  selectedProjectId: string,
+  selectedSessionId: string,
+  fallback: T,
+): T {
+  return entry?.projectId === selectedProjectId && entry.sessionId === selectedSessionId ? entry.value : fallback;
+}
