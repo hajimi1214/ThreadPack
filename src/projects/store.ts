@@ -7,6 +7,7 @@ import {
   indexEvidenceMessages, validateEvidenceRelation,
 } from './evidence-binding';
 import type { EvidenceScope, IndexedEvidenceRevision } from './evidence-binding';
+import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp } from './task-claim-state';
 import type { EvidenceBindingIssue, LocalProjectSigningKey, ProjectTrustState, StoredProjectTrustEvent, TrustedProjectAnchor } from './memory-types';
 import { canReviewMemoryStatusTransition, currentProjectMemorySimilarityDecision, isTerminalMemoryStatus, memoryFactExpiresAtCommit, normalizeMemoryClaimText, sameMemoryClaimText } from './memory-lifecycle';
 import { projectUpdateIsLinkedTaskResult } from './task-update-review';
@@ -2983,7 +2984,7 @@ function validateTaskClaimEvent(value: unknown, projectId: string): ProjectTaskC
     || typeof value.client !== 'string' || !value.client.trim() || value.client.length > 200
     || typeof value.idempotencyKey !== 'string' || !value.idempotencyKey.trim() || value.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(value.action as string)
-    || !Number.isSafeInteger(value.createdAt)
+    || !isPlausibleTaskClaimTimestamp(value.createdAt, Date.now())
     || value.releaseSource !== undefined && (value.action !== 'released' || value.releaseSource !== 'project-user')
     || value.action === 'released' && value.expiresAt !== undefined
     || value.action !== 'released' && (!Number.isSafeInteger(value.leaseSeconds) || (value.leaseSeconds as number) < 60 || (value.leaseSeconds as number) > 900
@@ -3010,10 +3011,6 @@ function latestTaskClaimEvents(events: ProjectTaskClaimEvent[]): Map<string, Pro
   return latest;
 }
 
-function hasUnexpiredTaskClaimLease(expiresAt: unknown, now: number): expiresAt is number {
-  return Number.isSafeInteger(expiresAt) && (expiresAt as number) > now;
-}
-
 export function deriveProjectTaskClaimState(
   event: ProjectTaskClaimEvent,
   latestEventId: string | undefined,
@@ -3022,7 +3019,7 @@ export function deriveProjectTaskClaimState(
 ): ProjectTaskClaimState {
   if (latestEventId !== event.id) return 'superseded';
   if (event.action === 'released') return 'released';
-  if (!hasUnexpiredTaskClaimLease(event.expiresAt, now)) return 'expired';
+  if (!isProjectTaskClaimActiveAt(event, now)) return 'expired';
   if (!task || task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length > 0
     || task.taskState === 'done' || task.taskState === 'blocked') return 'task-ineligible';
   return 'active';
@@ -3032,15 +3029,14 @@ function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskI
   const event = [...events]
     .filter(candidate => candidate.claimId === claimId && candidate.createdAt <= timestamp)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
-  return !!event && event.taskId === taskId && event.client === client && event.action !== 'released'
-    && hasUnexpiredTaskClaimLease(event.expiresAt, timestamp);
+  return !!event && event.taskId === taskId && event.client === client && isProjectTaskClaimActiveAt(event, timestamp);
 }
 
 function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: ProjectTaskClaimEvent[], now: number): void {
   const latest = latestTaskClaimEvents(events);
   if (event.action === 'claimed') {
     const activeForTask = [...latest.values()].find(previous => previous.taskId === event.taskId
-      && previous.action !== 'released' && hasUnexpiredTaskClaimLease(previous.expiresAt, now));
+      && isProjectTaskClaimActiveAt(previous, now));
     if (activeForTask) throw new Error('This task is already claimed by another client.');
     return;
   }
@@ -3048,7 +3044,7 @@ function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: Proje
   if (!current || current.taskId !== event.taskId || current.client !== event.client || current.action === 'released') {
     throw new Error('This task claim is unavailable to the requesting client.');
   }
-  if (event.action === 'renewed' && !hasUnexpiredTaskClaimLease(current.expiresAt, now)) {
+  if (event.action === 'renewed' && !isProjectTaskClaimActiveAt(current, now)) {
     throw new Error('This task claim has expired. Claim the task again before renewing it.');
   }
 }
@@ -3590,7 +3586,7 @@ async function acceptTaskScopedProjectUpdate(
   const claim = snapshot.claims.filter(event => event.claimId === proposal.claimId && event.createdAt <= proposal.createdAt)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
   if (!claim || claim.taskId !== task.id || claim.client !== proposal.client || claim.action === 'released'
-    || !hasUnexpiredTaskClaimLease(claim.expiresAt, proposal.createdAt)) {
+    || !isProjectTaskClaimActiveAt(claim, proposal.createdAt)) {
     throw new Error('The task result does not match a claim held by the submitting client when it was submitted.');
   }
   const evidence = await prepareMemoryEvidence(projectId, {
@@ -4959,8 +4955,7 @@ export async function restoreProjectBackup(
         throw new Error('A task result update does not match its recorded task claim.');
       }
     }
-    const activeClaims = [...latestTaskClaimEvents(claims).values()]
-      .filter(claim => claim.action !== 'released' && hasUnexpiredTaskClaimLease(claim.expiresAt, Date.now()));
+    const activeClaims = [...latestTaskClaimEvents(claims).values()].filter(claim => isProjectTaskClaimActiveAt(claim, Date.now()));
     if (activeClaims.some((claim, index) => activeClaims.slice(index + 1).some(other => other.taskId === claim.taskId))) {
       throw new Error('The project backup contains multiple active claims for one task.');
     }

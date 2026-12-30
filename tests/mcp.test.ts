@@ -2015,6 +2015,37 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(repeatedClaimIds.size, 10);
 });
 
+test('MCP rejects task claim inbox events too far in the future', async () => {
+  const backupPath = join(folder, 'future-task-claim-project.jsonl');
+  const inboxPath = join(folder, 'future-task-claim-inbox.jsonl');
+  const projectId = 'future-task-claim-project';
+  const taskId = 'future-task-claim-task';
+  const createdAt = Date.now();
+  const task = { id: taskId, category: 'task', topic: 'Validate claim time', statement: 'Task used by a synthetic inbox test.',
+    taskState: 'in-progress', origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [],
+    createdAt, updatedAt: createdAt, statusHistory: [{ status: 'confirmed', changedAt: createdAt }] };
+  const fingerprint = (value: unknown) => createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
+  const backup = [
+    { type: 'threadpack_project', version: 7, projectId, createdAt,
+      project: { name: 'Future claim fixture', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
+      sessionCount: 0, revisionCount: 0, factCount: 1, updateCount: 0, claimCount: 0 },
+    { type: 'memory', fingerprint: fingerprint(task), data: task },
+  ].map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, backup, 'utf8');
+  const futureCreatedAt = Date.now() + 60_000;
+  const futureClaim = { id: 'future-task-claim', projectId, claimId: 'future-claim', taskId,
+    client: 'future-client', idempotencyKey: 'future-claim-key', action: 'claimed', createdAt: futureCreatedAt,
+    leaseSeconds: 300, expiresAt: futureCreatedAt + 300_000 };
+  await writeFile(inboxPath, JSON.stringify({ type: 'threadpack_task_claim', version: 1,
+    fingerprint: fingerprint(futureClaim), event: futureClaim }) + '\n', 'utf8');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_tasks', arguments: {},
+  } }) + '\n';
+  const result = await runMcpProcess(backupPath, inboxPath, request);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal((JSON.parse(result.stdout.trim()) as { error?: { code: number } }).error?.code, -32000);
+});
+
 test('MCP reader accepts a user-released task lease from the shared backup', async () => {
   const backupPath = join(folder, 'user-released-task-lease.jsonl');
   const projectId = 'user-release-reader-project';

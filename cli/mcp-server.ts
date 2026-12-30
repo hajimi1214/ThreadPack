@@ -7,6 +7,7 @@ import { createMcpOutputGate } from './mcp-output-gate';
 import { parseArgs } from 'node:util';
 import { frameMcpInput } from './mcp-input-framer';
 import { generateProjectContext } from '../src/projects/memory-context';
+import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp } from '../src/projects/task-claim-state';
 import type { GeneratedProjectContext, MemoryEvidence, MemoryProjectionFilters, MemorySessionState, ProjectMemoryFact, ProjectMemoryProjectionIndex, ProjectMemorySimilarityDecision, ProjectMemorySimilarityVerdict, ProjectTaskClaimEvent, ProjectTrustState } from '../src/projects/memory-types';
 import { assessEvidenceBinding, bindNewConversationEvidence, prepareEvidenceRevision, validateEvidenceRelation } from '../src/projects/evidence-binding';
 import type { IndexedEvidenceRevision } from '../src/projects/evidence-binding';
@@ -335,7 +336,7 @@ function parseTaskClaimEvent(data: unknown, projectId: string): ProjectTaskClaim
     || typeof data.client !== 'string' || !data.client.trim() || data.client.length > 200
     || typeof data.idempotencyKey !== 'string' || !data.idempotencyKey.trim() || data.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(data.action as string)
-    || !Number.isSafeInteger(data.createdAt)
+    || !isPlausibleTaskClaimTimestamp(data.createdAt, Date.now())
     || data.releaseSource !== undefined && (data.action !== 'released' || data.releaseSource !== 'project-user')
     || data.action === 'released' && data.expiresAt !== undefined
     || data.action !== 'released' && (!Number.isSafeInteger(data.leaseSeconds) || (data.leaseSeconds as number) < 60 || (data.leaseSeconds as number) > 900
@@ -362,8 +363,7 @@ function latestTaskClaims(events: ProjectTaskClaimEvent[]): Map<string, ProjectT
 function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskId: string, client: string, timestamp: number): boolean {
   const current = [...events].filter(event => event.claimId === claimId && event.createdAt <= timestamp)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
-  return !!current && current.taskId === taskId && current.client === client && current.action !== 'released'
-    && (current.expiresAt ?? 0) > timestamp;
+  return !!current && current.taskId === taskId && current.client === client && isProjectTaskClaimActiveAt(current, timestamp);
 }
 
 function validateTaskClaimHistory(events: ProjectTaskClaimEvent[], facts: ProjectMemoryFact[]): void {
@@ -377,12 +377,12 @@ function validateTaskClaimHistory(events: ProjectTaskClaimEvent[], facts: Projec
     const latest = latestTaskClaims(history);
     if (event.action === 'claimed') {
       const occupied = [...latest.values()].some(previous => previous.taskId === event.taskId
-        && previous.action !== 'released' && (previous.expiresAt ?? 0) > event.createdAt);
+        && isProjectTaskClaimActiveAt(previous, event.createdAt));
       if (occupied) throw error('The project backup contains overlapping task claims.');
     } else {
       const previous = latest.get(event.claimId);
       if (!previous || previous.client !== event.client || previous.taskId !== event.taskId || previous.action === 'released'
-        || event.action === 'renewed' && (previous.expiresAt ?? 0) <= event.createdAt) {
+        || event.action === 'renewed' && !isProjectTaskClaimActiveAt(previous, event.createdAt)) {
         throw error('The project backup task claim history is inconsistent.');
       }
     }
@@ -390,7 +390,7 @@ function validateTaskClaimHistory(events: ProjectTaskClaimEvent[], facts: Projec
   }
   const activeByTask = new Set<string>();
   for (const event of latestTaskClaims(events).values()) {
-    if (event.action === 'released' || (event.expiresAt ?? 0) <= Date.now()) continue;
+    if (!isProjectTaskClaimActiveAt(event, Date.now())) continue;
     if (activeByTask.has(event.taskId)) throw error('The project backup contains multiple active claims for one task.');
     activeByTask.add(event.taskId);
   }
@@ -763,7 +763,7 @@ function parseMemoryProjectionFilters(value: unknown): MemoryProjectionFilters {
 function getActiveTaskClaims(events: ProjectTaskClaimEvent[], facts: ProjectMemoryFact[], now = Date.now()) {
   const factsById = new Map(createProjectMemoryProjection(facts, now).currentFacts.map(fact => [fact.id, fact]));
   return [...latestTaskClaims(events).values()]
-    .filter(event => event.action !== 'released' && (event.expiresAt ?? 0) > now)
+    .filter(event => isProjectTaskClaimActiveAt(event, now))
     .map(event => ({ event, task: factsById.get(event.taskId) }))
     .filter((value): value is { event: ProjectTaskClaimEvent; task: ReturnType<typeof createProjectMemoryProjection>['currentFacts'][number] } => !!value.task
       && value.task.status === 'confirmed' && !value.task.conflictsWith.length
@@ -796,7 +796,7 @@ function activeTaskClaimForTask(events: ProjectTaskClaimEvent[], task: ProjectMe
   if (task.category !== 'task' || task.status !== 'confirmed' || task.conflictsWith.length
     || !isProjectTaskOpenForCoordination(task.taskState)) return undefined;
   return [...latestTaskClaims(events).values()].find(event => event.taskId === task.id
-    && event.action !== 'released' && (event.expiresAt ?? 0) > now);
+    && isProjectTaskClaimActiveAt(event, now));
 }
 
 type TaskContinuationSource = {
@@ -855,7 +855,7 @@ function validateTaskClaimTransition(event: ProjectTaskClaimEvent, events: Proje
   if (!previous || previous.taskId !== event.taskId || previous.client !== event.client || previous.action === 'released') {
     throw error('This task claim is unavailable to the requesting client.');
   }
-  if (event.action === 'renewed' && (previous.expiresAt ?? 0) <= now) throw error('This task claim expired. Claim the task again before renewing it.');
+  if (event.action === 'renewed' && !isProjectTaskClaimActiveAt(previous, now)) throw error('This task claim expired or has not started yet. Claim the task again before renewing it.');
 }
 
 function proposalPath(backupPath: string, inboxPath?: string): string {
@@ -915,8 +915,11 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
   const result = await appendInboxRecord(path, context.projectId, envelope, event.id,
     existing => taskClaimMatchesRetry(existing, event), async records => {
       const events = [...priorEvents, ...parseInboxClaims(records, context.projectId)];
-      const previousTaskEventAt = Math.max(0, ...events.filter(previous => previous.taskId === resolvedTaskId).map(previous => previous.createdAt));
-      event.createdAt = Math.max(Date.now(), previousTaskEventAt + 1);
+      const wallClockNow = Date.now();
+      const previousTaskEventAt = Math.max(0, ...events.filter(previous => previous.taskId === resolvedTaskId
+        && Number.isSafeInteger(previous.createdAt) && previous.createdAt >= 0 && previous.createdAt <= wallClockNow)
+        .map(previous => previous.createdAt));
+      event.createdAt = Math.max(wallClockNow, previousTaskEventAt + 1);
       if (event.action !== 'released') event.expiresAt = event.createdAt + event.leaseSeconds! * 1000;
       envelope.fingerprint = fingerprint(event);
       validateTaskClaimTransition(parseTaskClaimEvent(event, context.projectId), events, task, event.createdAt);
@@ -991,7 +994,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
       throw error('This task is already complete or blocked. Refresh task context and choose an unfinished task.');
     }
     if (!claim || claim.taskId !== taskId
-      || claim.client !== client || claim.action === 'released' || (claim.expiresAt ?? 0) <= Date.now()) {
+      || claim.client !== client || !isProjectTaskClaimActiveAt(claim, Date.now())) {
       throw error('A task result must cite an active claim held by this client.');
     }
   });

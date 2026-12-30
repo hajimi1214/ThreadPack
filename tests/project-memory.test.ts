@@ -9,6 +9,7 @@ import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectM
 import { utf8ByteLength } from '../src/projects/limits';
 import { createProjectBackupMigration, digestProjectBackupRecord, emptyBackupRecordCounts, extendProjectBackupRecordChain, incrementBackupRecordCount, PROJECT_BACKUP_CHAIN_SEED } from '../src/projects/backup-format';
 import { deriveProjectTaskClaimState, preflightProjectBackup, readProjectBackupMemoryPreviewEntry } from '../src/projects/store';
+import { isProjectTaskClaimActiveAt, isPlausibleTaskClaimTimestamp } from '../src/projects/task-claim-state';
 import type { ProjectMemoryFact, ProjectTaskClaimEvent } from '../src/projects/memory-types';
 
 function fact(overrides: Partial<ProjectMemoryFact> & Pick<ProjectMemoryFact, 'id' | 'topic' | 'statement'>): ProjectMemoryFact {
@@ -48,6 +49,15 @@ test('task claim history distinguishes active, replaced, released, expired, and 
   assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: Number.NaN }, event.id, task, 1000), 'expired');
   assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: Number.POSITIVE_INFINITY }, event.id, task, 1000), 'expired');
   assert.equal(deriveProjectTaskClaimState({ ...event, expiresAt: 60_001.5 }, event.id, task, 1000), 'expired');
+  assert.equal(deriveProjectTaskClaimState({ ...event, createdAt: 1001, expiresAt: 301_000 }, event.id, task, 1000), 'expired');
+  assert.equal(isProjectTaskClaimActiveAt({ ...event, createdAt: 1001, expiresAt: 61_001 }, 1000), false);
+  assert.equal(isProjectTaskClaimActiveAt({ ...event, createdAt: 1001, expiresAt: 61_001 }, 1001), true);
+  assert.equal(isProjectTaskClaimActiveAt({ ...event, leaseSeconds: undefined }, 1000), false);
+  assert.equal(isProjectTaskClaimActiveAt({ ...event, expiresAt: 60_002 }, 1000), false);
+  assert.equal(isPlausibleTaskClaimTimestamp(1001, 1000), true);
+  assert.equal(isPlausibleTaskClaimTimestamp(6001, 1000), false);
+  assert.equal(isPlausibleTaskClaimTimestamp(-1, 1000), false);
+  assert.equal(isPlausibleTaskClaimTimestamp(Number.NaN, 1000), false);
   for (const ineligibleTask of [
     { ...task, status: 'needs-review' as const },
     { ...task, conflictsWith: ['other-task'] },
