@@ -1002,9 +1002,21 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function copyContext() {
     if (!generated?.text) return;
-    if (!await isGeneratedContextSnapshotCurrent(generated)) return;
     try {
-      await navigator.clipboard.writeText(generated.text);
+      const snapshot = await readProjectContextExportSnapshot(project.id);
+      if (activeProjectId.current !== project.id) return;
+      setFacts(snapshot.facts);
+      setSessionStates(snapshot.sessions);
+      if (!isGeneratedProjectContextSnapshotCurrent(generated, snapshot.project, snapshot.facts, snapshot.sessions, project.id)) {
+        setGenerated(null); setError(t.memoryContextFailed); return;
+      }
+      const taskContinuation = buildTaskContinuationDocument({
+        projectId: snapshot.project.id,
+        taskClaims: snapshot.taskClaims,
+        taskResults: snapshot.taskResults,
+        taskCoordinationObservedAt: snapshot.observedAt,
+      });
+      await navigator.clipboard.writeText(generated.text + '\n\n' + taskContinuation);
       notify(t.memoryContextCopied);
     } catch { setError(t.memoryCopyFailed); }
   }

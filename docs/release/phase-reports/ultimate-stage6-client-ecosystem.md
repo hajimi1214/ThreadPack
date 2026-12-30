@@ -795,9 +795,9 @@ Task-claim state, result acceptance, historical ownership checks and backup conf
 
 - Focused project-memory tests pass **29/29**, including malformed expiry shape and future-created lease boundaries. The standalone MCP inbox regression passes **1/1** for rejecting a claim 60 seconds in the future, and the end-to-end local MCP task-lease scenario passes **1/1** across conflicting clients, claim/result association, task-context reads and user release. Its two stale response-field/text assertions were aligned with the current packet contract. npm run check and git diff --check pass. All of these use synthetic local clients; they do not authenticate real WorkBuddy/Codex identity or establish their configuration consumption.
 
-### Copy a fresh task continuation snapshot for the next AI — 2026-12-30
+### Copy a complete AI handoff from one current snapshot — 2026-12-30
 
-The project-memory context actions now include a localized task-continuation copy button. It reads claims, task-result proposals and their observation timestamp from one readonly IndexedDB snapshot, then uses the same bounded, untrusted JSON-fenced serializer as the ZIP package. This gives users a paste-ready task-state handoff without implying client identity, authorization or task completion. The focused serializer regression and context-freshness regression pass **2/2**; the Chromium clipboard/ZIP flow passes **1/1** and TypeScript passes. Real WorkBuddy/Codex consumption remains unverified.
+The localized “Copy AI handoff” action now validates the generated memory projection against one readonly IndexedDB snapshot, then copies that memory text together with a task-claim/result continuation document built from the same snapshot and observation time. A separate task-only copy remains available, and ZIP export shares the same bounded, untrusted JSON-fenced task serializer. The project-memory unit regressions pass **2/2**; the Chromium clipboard/ZIP flow passes **1/1** and TypeScript passes. Clipboard text is a manual handoff, not proof of client identity, authorization, or task completion. Real WorkBuddy/Codex consumption remains unverified.
 
 ### Validate generated context against fresh IndexedDB state — 2026-12-30
 

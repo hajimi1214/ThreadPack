@@ -1928,6 +1928,12 @@ test('a project without facts can export its project-scoped context pack', async
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   expect(projectId).toBeTruthy();
   await dialog.getByRole('button', { name: 'Build context', exact: true }).click();
+  const generatedContext = await dialog.getByRole('textbox', { name: 'Generate project context', exact: true }).inputValue();
+  await dialog.getByRole('button', { name: 'Copy AI handoff', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('AI handoff copied. Verify task state before acting.');
+  const copiedHandoff = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedHandoff.replace(/\r\n/g, '\n')).toContain(generatedContext.replace(/\r\n/g, '\n'));
+  expect(copiedHandoff).toContain('# ThreadPack task continuation');
   await dialog.getByRole('button', { name: 'Copy task continuation', exact: true }).click();
   await expect(page.locator('.toast')).toContainText('Task continuation copied.');
   const copiedTaskContinuation = await page.evaluate(() => navigator.clipboard.readText());
