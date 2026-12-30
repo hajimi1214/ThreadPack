@@ -343,6 +343,7 @@ export interface GeneratedProjectContext {
   deltaOnly: boolean;
   factStateKey?: string;
   projectStateKey?: string;
+  sessionStateKey?: string;
   budget: number;
   usedCharacters: number;
   includedFactIds: string[];

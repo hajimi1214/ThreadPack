@@ -64,6 +64,15 @@ export function memoryProjectStateKey(project: MemoryProjectContext): string {
   return JSON.stringify([project.name, project.summary, project.importantNotes]);
 }
 
+export function memorySessionStateKey(sessions: MemorySessionState[]): string {
+  return JSON.stringify(sessions.map(({ id, title, currentVersion }) => ({ id, title, currentVersion }))
+    .sort((first, second) => first.id.localeCompare(second.id)));
+}
+
+export function isMemorySessionSnapshotCurrent(snapshotKey: string | undefined, sessions: MemorySessionState[]): boolean {
+  return !snapshotKey || snapshotKey === memorySessionStateKey(sessions);
+}
+
 function terms(value: string): string[] {
   return [...new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}_-]{2,}/gu) ?? [])]
     .filter(term => !stopWords.has(term));
@@ -339,6 +348,7 @@ export function generateProjectContext(input: {
     projectionStateKey: projection.stateKey, ...(projection.projectId ? { projectionIndex: createProjectMemoryProjectionIndex(projection) } : {}), filtersApplied, deltaOnly,
     statusCounts: projection.statusCounts,
     factStateKey: projection.stateKey, projectStateKey: memoryProjectStateKey(input.project),
+    sessionStateKey: memorySessionStateKey(input.sessions),
     budget: input.budget, usedCharacters, includedFactIds, includedHistoricalIds, projectedFacts, omissions, omittedSections,
     conflictCount, proposedCount, staleEvidenceCount, uncitedCount, unverifiedEvidenceCount,
     conflictingFactIds: projection.conflictingFactIds,

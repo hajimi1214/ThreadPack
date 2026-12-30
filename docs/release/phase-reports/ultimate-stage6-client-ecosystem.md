@@ -795,6 +795,10 @@ Task-claim state, result acceptance, historical ownership checks and backup conf
 
 - Focused project-memory tests pass **29/29**, including malformed expiry shape and future-created lease boundaries. The standalone MCP inbox regression passes **1/1** for rejecting a claim 60 seconds in the future, and the end-to-end local MCP task-lease scenario passes **1/1** across conflicting clients, claim/result association, task-context reads and user release. Its two stale response-field/text assertions were aligned with the current packet contract. npm run check and git diff --check pass. All of these use synthetic local clients; they do not authenticate real WorkBuddy/Codex identity or establish their configuration consumption.
 
+### Reject stale generated context after saved-session changes — 2026-12-30
+
+Generated context now carries a normalized snapshot key over saved-session IDs, titles and current versions. Copy and Markdown download re-read the current session index before exporting; context ZIP compares the key against its single readonly export snapshot. If a saved session changed after context generation, the stale context is cleared and the user must regenerate it rather than distributing outdated session evidence. The focused session-key regression passes **1/1** and npm run check passes. No browser E2E was run for this slice; the behavior is not evidence of real WorkBuddy/Codex identity or cross-client acceptance.
+
 ### Export task continuation from one IndexedDB snapshot — 2026-12-30
 
 Context ZIP export now reads the current project metadata, memory facts, saved-session summaries, task claims and task-result proposals in one readonly IndexedDB transaction. The transaction's observation time is used to derive lease status and is serialized into both the memory JSON and TASK_CONTINUATION.md. Active lease events are selected before older claim history, so the recent-history cap cannot silently hide a still-live claim. Export still refuses if the generated memory projection, citation titles or project metadata no longer match the snapshot; the user must regenerate context rather than download a stale packet.

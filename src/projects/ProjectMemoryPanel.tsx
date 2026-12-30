@@ -10,12 +10,12 @@ import {
   recordProjectMemorySimilarityDecision, revokeProjectTrustKey, subscribeProjectMemoryChanges, updateProjectMemoryEvidenceRelation, updateProjectMemoryStatus,
   ProjectMemoryReplacementConfirmationError,
 } from './store';
-import type { EvidenceRelation, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, ProjectUpdateProposal, TaskState } from './memory-types';
+import type { EvidenceRelation, GeneratedProjectContext, MemoryCategory, MemoryEvidenceInput, MemoryProjectionFilters, MemoryStatus, MemoryStatusChange, ProjectMemoryFact, ProjectTaskClaim, ProjectUpdateProposal, TaskState } from './memory-types';
 import { canAttestEvidenceRelation } from './evidence-binding';
 import { currentProjectMemorySimilarityDecision, findExpiringMemoryFacts, findPotentialDuplicateMemoryClaims, isTerminalMemoryStatus } from './memory-lifecycle';
 import { publicKeyFingerprint } from './trust-crypto';
 import type { RecoveryBundle } from './trust-crypto';
-import { generateProjectContext, memoryProjectStateKey } from './memory-context';
+import { generateProjectContext, isMemorySessionSnapshotCurrent, memoryProjectStateKey } from './memory-context';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from './memory-ai';
 import type { AIEvidenceMessage } from './memory-ai';
 import { buildProjectContextPackage } from './memory-export';
@@ -1002,8 +1002,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function copyContext() {
     if (!generated?.text) return;
+    if (generated.sessionStateKey && !await isGeneratedContextSessionSnapshotCurrent(generated)) return;
     if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)) {
+      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)
+      || !isMemorySessionSnapshotCurrent(generated.sessionStateKey, sessionStates)) {
       setGenerated(null); setError(t.memoryContextFailed); return;
     }
     try {
@@ -1012,10 +1014,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     } catch { setError(t.memoryCopyFailed); }
   }
 
-  function downloadContext() {
+  async function downloadContext() {
     if (!generated?.text) return;
+    if (generated.sessionStateKey && !await isGeneratedContextSessionSnapshotCurrent(generated)) return;
     if (generated.factStateKey && generated.factStateKey !== createProjectMemoryProjection(facts, Date.now(), project.id).stateKey
-      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)) {
+      || generated.projectStateKey && generated.projectStateKey !== memoryProjectStateKey(project)
+      || !isMemorySessionSnapshotCurrent(generated.sessionStateKey, sessionStates)) {
       setGenerated(null); setError(t.memoryContextFailed); return;
     }
     const url = URL.createObjectURL(new Blob([generated.text], { type: 'text/markdown;charset=utf-8' }));
@@ -1023,6 +1027,20 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     anchor.href = url; anchor.download = 'threadpack-project-context.md';
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function isGeneratedContextSessionSnapshotCurrent(context: GeneratedProjectContext): Promise<boolean> {
+    try {
+      const latestSessions = await listProjectSessionStates(project.id);
+      setSessionStates(latestSessions);
+      if (isMemorySessionSnapshotCurrent(context.sessionStateKey, latestSessions)) return true;
+    } catch {
+      setError(t.memoryContextFailed);
+      return false;
+    }
+    setGenerated(null);
+    setError(t.memoryContextFailed);
+    return false;
   }
 
   async function downloadContextPackage() {
@@ -1038,6 +1056,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       if (currentProjection.projectionVersion !== context.projectionVersion
         || currentProjection.stateKey !== context.projectionStateKey
         || context.projectStateKey && context.projectStateKey !== memoryProjectStateKey(snapshot.project)
+        || !isMemorySessionSnapshotCurrent(context.sessionStateKey, snapshot.sessions)
         || context.projectedFacts.some(fact => fact.evidence.some(evidence => evidence.sessionId
           && freshSessionsById.get(evidence.sessionId)?.title !== evidence.sessionTitle))) {
         setFacts(snapshot.facts);

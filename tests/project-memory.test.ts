@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildAIExtractionPrompt, parseAISuggestionResponse, validateAIEndpoint } from '../src/projects/memory-ai';
-import { generateProjectContext } from '../src/projects/memory-context';
+import { generateProjectContext, isMemorySessionSnapshotCurrent, memorySessionStateKey } from '../src/projects/memory-context';
 import { buildProjectContextPackage } from '../src/projects/memory-export';
 import { createProjectMemoryDelta, createProjectMemoryProjection, createProjectMemoryProjectionIndex, filterProjectedMemoryFacts, parseProjectMemoryProjectionBaseline } from '../src/projects/memory-projection';
 import { utf8ByteLength } from '../src/projects/limits';
@@ -31,6 +31,15 @@ test('chunked UTF-8 byte counting matches encoding across surrogate boundaries',
     '🙂'.repeat(20_000),
   ];
   for (const value of values) assert.equal(utf8ByteLength(value), new TextEncoder().encode(value).byteLength);
+});
+
+test('project context session snapshot key changes when a saved revision changes', () => {
+  const sessions = [{ id: 'session-a', title: 'First', currentVersion: 1 }, { id: 'session-b', title: 'Second', currentVersion: 3 }];
+  assert.equal(memorySessionStateKey(sessions), memorySessionStateKey([...sessions].reverse()));
+  assert.equal(isMemorySessionSnapshotCurrent(memorySessionStateKey(sessions), sessions), true);
+  assert.notEqual(memorySessionStateKey(sessions), memorySessionStateKey([{ ...sessions[0]!, currentVersion: 2 }, sessions[1]! ]));
+  assert.notEqual(memorySessionStateKey(sessions), memorySessionStateKey([{ ...sessions[0]!, title: 'Renamed' }, sessions[1]! ]));
+  assert.equal(isMemorySessionSnapshotCurrent(memorySessionStateKey(sessions), [{ ...sessions[0]!, currentVersion: 2 }, sessions[1]! ]), false);
 });
 
 test('task claim history distinguishes active, replaced, released, expired, and ineligible states', () => {
