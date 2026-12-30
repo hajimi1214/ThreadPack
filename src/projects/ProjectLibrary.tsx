@@ -9,7 +9,7 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { projectTaskRevisionChanged, projectUpdatesForProject, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -165,6 +165,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const backupRestoreController = useRef<AbortController | null>(null);
   const inboxLoadInFlight = useRef(new Map<string, ProjectInboxLoadState>());
   const selectedProject = projects.find(project => project.id === selectedProjectId) ?? null;
+  const selectedProjectProposals = useMemo(() => projectUpdatesForProject(proposals, selectedProjectId),
+    [proposals, selectedProjectId]);
   const selectedProjectTaskClaims = useMemo(() => taskClaims.filter(claim => claim.projectId === selectedProjectId),
     [selectedProjectId, taskClaims]);
   useEffect(() => setFocusedProjectMemory(null), [selectedProjectId]);
@@ -421,7 +423,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     };
   }, [selectedProjectId, selectedProjectTaskClaims, setError, t.projectStorageError]);
 
-  const hasReviewingProposal = proposals.some(proposal => proposal.status === 'reviewing');
+  const hasReviewingProposal = selectedProjectProposals.some(proposal => proposal.status === 'reviewing');
   useEffect(() => {
     if (!selectedProjectId || !hasReviewingProposal) return;
     let active = true;
@@ -1147,7 +1149,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             previewCandidateInboxFile(event.dataTransfer.files.item(0));
           }}>
           <div><strong><Inbox size={13} />{t.projectUpdateInbox}</strong><small>{sharedStatus.inboxConnected
-            ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${proposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
+            ? `${sharedStatus.inboxFilename ?? ''} · ${sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxPermission : `${selectedProjectProposals.filter(proposal => proposal.status === 'pending').length} ${t.projectUpdatePending}`}`
             : t.projectUpdateInboxHint}</small></div>
           {sharedStatus.inboxConnected && <button className="button secondary small" disabled={!!busy} onClick={sharedStatus.inboxPermissionRequired ? reconnectUpdateInbox : checkUpdateInbox}>
             <RefreshCw size={13} />{sharedStatus.inboxPermissionRequired ? t.projectUpdateInboxReconnect : t.projectUpdateCheck}
@@ -1183,14 +1185,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
-              {projectTaskResultSummary(proposals, claim, t) && <small>{projectTaskResultSummary(proposals, claim, t)}</small>}
+              {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
             </div>
           </article>)}
         </section>}
-        {proposals.some(proposal => proposal.status === 'pending' || proposal.status === 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
+        {selectedProjectProposals.some(proposal => proposal.status === 'pending' || proposal.status === 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>
-          {proposals.filter(proposal => proposal.status === 'pending' || proposal.status === 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
+          {selectedProjectProposals.filter(proposal => proposal.status === 'pending' || proposal.status === 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div>
               {editingProposalId === proposal.id ? <div className="project-update-edit">
                 <label><span>{t.memoryCategory}</span><select value={editingProposalCategory} onChange={event => setEditingProposalCategory(event.target.value as ProjectUpdateProposal['category'])}>{['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'].map(category => <option key={category} value={category}>{category}</option>)}</select></label>
@@ -1233,9 +1235,9 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             </div>
           </article>)}
         </section>}
-        {proposals.some(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
+        {selectedProjectProposals.some(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>
-          {proposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
+          {selectedProjectProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
               {projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t)}</small>}

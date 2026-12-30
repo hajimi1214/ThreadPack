@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from '../src/projects/task-update-review.js';
+import { projectTaskRevisionChanged, projectUpdatesForProject, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from '../src/projects/task-update-review.js';
+
+test('project review updates are isolated while the selected project changes', () => {
+  const proposals = [
+    { projectId: 'project-a', id: 'proposal-a' },
+    { projectId: 'project-b', id: 'proposal-b' },
+  ];
+  assert.deepEqual(projectUpdatesForProject(proposals, 'project-a'), [proposals[0]]);
+  assert.deepEqual(projectUpdatesForProject(proposals, 'project-b'), [proposals[1]]);
+  assert.deepEqual(projectUpdatesForProject(proposals, null), []);
+});
 
 test('task update review warns only when a valid submitted revision is stale', () => {
   assert.equal(projectTaskRevisionChanged(4, 4), false);
