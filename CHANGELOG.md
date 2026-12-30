@@ -5,7 +5,8 @@
 Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; the Windows candidate artifacts are unsigned and no new public release has been published.
 
 - Add a one-click AI handoff that combines fresh project-memory text and a task continuation snapshot, plus a pasteable JSONL candidate inbox with preview and explicit import; imported candidates remain pending user review.
-- Refresh the current-source Windows Setup and Portable candidates from source 922863c. Exact same-host install/launch/uninstall and Portable ACL/no-desktop-MCP smoke results are recorded in the Windows candidate report. Both artifacts remain unsigned and unpublished.
+- Let users resume signed, conflict-free completed or blocked tasks through a reviewed in-progress replacement; the prior task and lease history remain in the audit until explicit confirmation.
+- Refresh Windows Setup and Portable from source 14dfcec. Exact Setup install/restart/project persistence/packaged MCP/token-free config/uninstall-retention and Portable persistence/ACL/no-desktop-MCP smoke results are recorded in the Windows candidate report; a SHA-256 manifest accompanies both files. Both artifacts remain unsigned and unpublished.
 - Add a read-only Windows candidate preflight for Node/Electron prerequisites, output/temp/cache write access and a 4 GiB free-space floor; gate the hosted Windows package job on its redacted JSON result.
 - Allow users to edit an unconfirmed, user-authored task fact in place with revision/updated-time guards; the item remains pending review and is not implicitly confirmed.
 - Add a versioned, explicitly untrusted single-task claim snapshot with a selectable manual-copy fallback when clipboard access is unavailable.
