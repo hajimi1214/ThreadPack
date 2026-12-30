@@ -1,6 +1,24 @@
 import { test, expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 
-test('project user releases an active client task claim', async ({ page }) => {
+test('project user releases an active claim into the shared backup for MCP continuation', async ({ page }, testInfo) => {
+  const sharedFileName = 'threadpack-task-release-' + randomUUID() + '.jsonl';
+  await page.addInitScript(fileName => {
+    const testWindow = window as Window & {
+      showSaveFilePicker?: () => Promise<FileSystemFileHandle>;
+      readTaskReleaseFile?: () => Promise<string>;
+    };
+    const storage = navigator.storage as StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> };
+    if (typeof storage.getDirectory !== 'function') return;
+    testWindow.showSaveFilePicker = async () => (await storage.getDirectory!()).getFileHandle(fileName, { create: true });
+    testWindow.readTaskReleaseFile = async () => {
+      const handle = await (await storage.getDirectory!()).getFileHandle(fileName);
+      return (await handle.getFile()).text();
+    };
+  }, sharedFileName);
   await page.goto('/');
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
@@ -57,8 +75,37 @@ test('project user releases an active client task claim', async ({ page }) => {
   const refreshedDialog = page.getByRole('dialog', { name: 'Local project library', exact: true });
   const coordination = refreshedDialog.getByRole('region', { name: 'AI task coordination' });
   await expect(coordination).toContainText('Claim active');
+  await refreshedDialog.getByRole('button', { name: 'Connect live local state', exact: true }).click();
+  await expect(refreshedDialog.getByLabel('Connect live local state')).toContainText('Shared file is current', { timeout: 30_000 });
+  const initialSharedBackup = await page.evaluate(async () => await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile());
+  expect(initialSharedBackup).toContain('claim-event-user-release');
   await coordination.getByRole('button', { name: 'Release claim', exact: true }).click();
   await expect(coordination).toContainText('Claim released');
   await expect(coordination).toContainText('Released by a ThreadPack user');
   await expect(coordination.getByRole('button', { name: 'Release claim', exact: true })).toHaveCount(0);
+  await expect.poll(async () => (await page.evaluate(async () =>
+    await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile())).includes('"releaseSource":"project-user"'),
+  { timeout: 15_000 }).toBe(true);
+  const sharedBackup = await page.evaluate(async () => await (window as unknown as { readTaskReleaseFile: () => Promise<string> }).readTaskReleaseFile());
+  const backupPath = testInfo.outputPath('task-release-shared.jsonl');
+  await writeFile(backupPath, sharedBackup, 'utf8');
+  const entry = JSON.stringify(new URL('../../cli/mcp-server.ts', import.meta.url).href);
+  const script = 'import { runMcpServer } from ' + entry + '; await runMcpServer(process.argv.slice(1), "test");';
+  const calls = [
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: {} } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'threadpack_project_task_context', arguments: { taskId: 'user-releasable-task' } } },
+  ].map(request => JSON.stringify(request)).join('\n') + '\n';
+  const mcp = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script,
+    '--', '--backup', backupPath, '--read-only'], { cwd: resolve('.'), encoding: 'utf8', input: calls });
+  expect(mcp.status, mcp.stderr + mcp.stdout).toBe(0);
+  const responses = mcp.stdout.trim().split('\n').map(line => JSON.parse(line) as {
+    error?: { message: string };
+    result?: { structuredContent?: {
+      tasks?: { id: string; activeClaim: unknown }[];
+      continuation?: { claimable: boolean };
+    } };
+  });
+  expect(responses.map(response => response.error)).toEqual([undefined, undefined]);
+  expect(responses[0]?.result?.structuredContent?.tasks?.find(task => task.id === 'user-releasable-task')?.activeClaim).toBeNull();
+  expect(responses[1]?.result?.structuredContent?.continuation?.claimable).toBe(true);
 });
