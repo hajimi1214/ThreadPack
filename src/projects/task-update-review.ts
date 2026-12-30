@@ -17,6 +17,16 @@ export function projectUpdateTaskLeaseState(
     ? claim.state : undefined;
 }
 
+export function projectUpdateTaskResultCanAccept(
+  proposal: Pick<ProjectUpdateProposal, 'category' | 'taskId' | 'claimId' | 'client' | 'status' | 'taskRevision'>,
+  claims: readonly Pick<ProjectTaskClaim, 'claimId' | 'taskId' | 'client' | 'state' | 'taskRevision'>[],
+): boolean {
+  if (projectUpdateTaskLeaseState(proposal, claims) === 'task-ineligible') return false;
+  if (proposal.category !== 'task' || !proposal.taskId || !proposal.claimId) return true;
+  const claim = claims.find(item => item.claimId === proposal.claimId && item.taskId === proposal.taskId && item.client === proposal.client);
+  return !claim || !projectTaskRevisionChanged(proposal.taskRevision, claim.taskRevision);
+}
+
 export function projectUpdateIsLinkedTaskResult(
   proposal: Pick<ProjectUpdateProposal, 'category' | 'taskId' | 'claimId' | 'acceptedFactId'>,
 ): boolean {

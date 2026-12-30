@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState } from '../src/projects/task-update-review.js';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState, projectUpdateTaskResultCanAccept } from '../src/projects/task-update-review.js';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from '../src/projects/project-scope.js';
 
 test('project review updates are isolated while the selected project changes', () => {
@@ -58,4 +58,7 @@ test('pending task results warn when their exact client claim is no longer activ
   assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'reviewing' }, [{ ...claims[0]!, state: 'task-ineligible' }]), 'task-ineligible');
   assert.equal(projectUpdateTaskLeaseState({ ...proposal, status: 'accepted' }, [{ ...claims[0]!, state: 'expired' }]), undefined);
   assert.equal(projectUpdateTaskLeaseState(proposal, claims.slice(1)), undefined);
+  assert.equal(projectUpdateTaskResultCanAccept({ ...proposal, taskRevision: 1 }, [{ ...claims[0]!, state: 'expired', taskRevision: 1 }]), true);
+  assert.equal(projectUpdateTaskResultCanAccept(proposal, [{ ...claims[0]!, state: 'task-ineligible' }]), false);
+  assert.equal(projectUpdateTaskResultCanAccept({ ...proposal, taskRevision: 1 }, [{ ...claims[0]!, state: 'active', taskRevision: 2 }]), false);
 });

@@ -9,7 +9,7 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, readProjectContextExportSnapshot, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState } from './task-update-review';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult, projectUpdateTaskLeaseState, projectUpdateTaskResultCanAccept } from './task-update-review';
 import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
@@ -1421,7 +1421,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               {proposal.status === 'reviewing' ? <small role="status">{t.projectUpdateReviewStarted}</small> : confirmProposalAcceptanceId === proposal.id ? <div className="project-update-accept-confirmation">
                 <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={proposalAcceptanceReason}
                   onChange={event => setProposalAcceptanceReason(event.target.value)} /></label>
-                <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
+                <button className="text-button" disabled={!!busy || !projectUpdateTaskResultCanAccept(proposal, selectedProjectTaskClaims)} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
                 <button className="text-button" disabled={!!busy} onClick={() => { setConfirmProposalAcceptanceId(''); setProposalAcceptanceReason(''); }}>{t.cancel}</button>
               </div> : confirmProposalRejectionId === proposal.id ? <div className="project-update-reject-confirmation">
                 <label><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={proposalRejectionReason}
@@ -1429,7 +1429,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
                 <button className="text-button" disabled={!!busy} onClick={() => { setConfirmProposalRejectionId(''); setProposalRejectionReason(''); }}>{t.cancel}</button>
               </div> : <>
-                <button className="text-button" disabled={!!busy} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
+                <button className="text-button" disabled={!!busy || !projectUpdateTaskResultCanAccept(proposal, selectedProjectTaskClaims)} onClick={() => reviewProposal(proposal, 'accepted')}><Check size={12} />{t.projectUpdateAccept}</button>
                 <button className="text-button" disabled={!!busy} onClick={() => beginProposalEdit(proposal)}>{t.projectUpdateEdit}</button>
                 <button className="text-button danger-text" disabled={!!busy} onClick={() => reviewProposal(proposal, 'rejected')}><X size={12} />{t.projectUpdateReject}</button>
               </>}
