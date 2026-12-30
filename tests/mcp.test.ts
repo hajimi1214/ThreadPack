@@ -1978,10 +1978,39 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
     assert.equal(released.status, 0, released.stderr + released.stdout);
     assert.equal((JSON.parse(released.stdout.trim()) as { result?: { structuredContent?: { action: string } } }).result?.structuredContent?.action, 'released');
   }
+  const manualClaim = await runMcpProcess(backupPath, inboxPath, clientRequest('claim', 'manual-user-release'), clientPermissions('manual-release-client'));
+  const manualClaimResult = (JSON.parse(manualClaim.stdout.trim()) as { result?: { structuredContent?: { status: string; claimId: string } } }).result?.structuredContent;
+  assert.equal(manualClaimResult?.status, 'recorded', manualClaim.stdout + manualClaim.stderr);
+  const existingClaimRecords = (await readFile(inboxPath, 'utf8')).trim().split('\n')
+    .map(line => JSON.parse(line) as { type: string; event?: { taskId: string; client: string; idempotencyKey: string; claimId: string; createdAt: number } });
+  const manualClaimEvent = existingClaimRecords.find(record => record.type === 'threadpack_task_claim'
+    && record.event?.idempotencyKey === 'manual-user-release')?.event;
+  assert.ok(manualClaimEvent);
+  const userReleaseEvent = { id: 'claim-event-threadpack-user-release', projectId: 'task-project',
+    claimId: manualClaimResult!.claimId, taskId: manualClaimEvent!.taskId, client: manualClaimEvent!.client,
+    idempotencyKey: 'threadpack-user-release-test', action: 'released', createdAt: manualClaimEvent!.createdAt + 1,
+    releaseSource: 'project-user' };
+  const userReleaseRecord = { type: 'threadpack_task_claim', version: 1,
+    fingerprint: createHash('sha256').update(JSON.stringify(userReleaseEvent), 'utf8').digest('hex'), event: userReleaseEvent };
+  const inboxBeforeUserRelease = await readFile(inboxPath, 'utf8');
+  await writeFile(inboxPath, inboxBeforeUserRelease + JSON.stringify(userReleaseRecord) + '\n', 'utf8');
+  const tasksAfterUserRelease = await runMcpProcess(backupPath, inboxPath,
+    JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'threadpack_project_tasks', arguments: {} } }) + '\n');
+  const tasksAfterUserReleaseResult = JSON.parse(tasksAfterUserRelease.stdout.trim()) as {
+    result?: { structuredContent?: { tasks: { id: string; activeClaim: unknown }[] } };
+    error?: { message: string };
+  };
+  assert.equal(tasksAfterUserRelease.status, 0, tasksAfterUserRelease.stderr + tasksAfterUserRelease.stdout);
+  assert.equal(tasksAfterUserReleaseResult.error, undefined, tasksAfterUserRelease.stdout + tasksAfterUserRelease.stderr);
+  assert.equal(tasksAfterUserReleaseResult.result?.structuredContent?.tasks.find(task => task.id === 'task-1')?.activeClaim, null);
+  const reclaimedAfterUserRelease = await runMcpProcess(backupPath, inboxPath,
+    clientRequest('claim', 'after-user-release'), clientPermissions('after-user-release-client'));
+  assert.equal((JSON.parse(reclaimedAfterUserRelease.stdout.trim()) as { result?: { structuredContent?: { status: string } } }).result?.structuredContent?.status,
+    'recorded', reclaimedAfterUserRelease.stdout + reclaimedAfterUserRelease.stderr);
   const inboxEvents = (await readFile(inboxPath, 'utf8')).trim().split('\n')
     .map(line => JSON.parse(line) as { type: string; event?: { id: string; claimId: string; action: string } })
     .filter(record => record.type === 'threadpack_task_claim');
-  assert.equal(inboxEvents.length, 34);
+  assert.equal(inboxEvents.length, 37);
   assert.equal(new Set(inboxEvents.map(record => record.event!.id)).size, inboxEvents.length);
   assert.equal(repeatedClaimIds.size, 10);
 });

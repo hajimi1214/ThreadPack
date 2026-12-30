@@ -71,6 +71,7 @@ export interface ProjectTaskClaimEvent {
   createdAt: number;
   leaseSeconds?: number;
   expiresAt?: number;
+  releaseSource?: 'project-user';
 }
 
 export interface ProjectTaskClaim {
@@ -85,6 +86,7 @@ export interface ProjectTaskClaim {
   leaseSeconds?: number;
   expiresAt?: number;
   releasedAt?: number;
+  releaseSource?: 'project-user';
   taskTopic?: string;
   taskStatement?: string;
   taskState?: TaskState;

@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, hasResumableProjectBackupRestore, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, reviewProjectUpdateProposal,
+  importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
@@ -706,6 +706,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
+  function releaseTaskClaim(claim: ProjectTaskClaim) {
+    if (!selectedProject || claim.projectId !== selectedProject.id || !claim.active) return;
+    const projectId = selectedProject.id;
+    void run('task-claim-release', async () => {
+      await releaseProjectTaskClaim(projectId, claim.claimId);
+      setTaskClaims(await listProjectTaskClaims(projectId));
+      await refreshProjectMetadata(projectId);
+      notify(t.projectTaskClaimReleaseCompleted);
+    });
+  }
+
   function checkUpdateInbox() {
     if (!selectedProject) return;
     void run('inbox-check', async () => {
@@ -1245,7 +1256,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
               {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
+              {claim.releaseSource === 'project-user' && <small>{t.projectTaskClaimReleasedByUser}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
+              {claim.state === 'active' && <button type="button" className="text-button" disabled={!!busy}
+                onClick={() => releaseTaskClaim(claim)}>{t.projectTaskClaimRelease}</button>}
             </div>
           </article>)}
         </section>}

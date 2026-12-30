@@ -2984,6 +2984,7 @@ function validateTaskClaimEvent(value: unknown, projectId: string): ProjectTaskC
     || typeof value.idempotencyKey !== 'string' || !value.idempotencyKey.trim() || value.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(value.action as string)
     || !Number.isSafeInteger(value.createdAt)
+    || value.releaseSource !== undefined && (value.action !== 'released' || value.releaseSource !== 'project-user')
     || value.action === 'released' && value.expiresAt !== undefined
     || value.action !== 'released' && (!Number.isSafeInteger(value.leaseSeconds) || (value.leaseSeconds as number) < 60 || (value.leaseSeconds as number) > 900
       || !Number.isSafeInteger(value.expiresAt)
@@ -2997,6 +2998,7 @@ function validateTaskClaimEvent(value: unknown, projectId: string): ProjectTaskC
     action: value.action as ProjectTaskClaimAction, createdAt: value.createdAt as number,
     ...(typeof value.leaseSeconds === 'number' ? { leaseSeconds: value.leaseSeconds } : {}),
     ...(typeof value.expiresAt === 'number' ? { expiresAt: value.expiresAt } : {}),
+    ...(value.releaseSource === 'project-user' ? { releaseSource: 'project-user' as const } : {}),
   };
 }
 
@@ -3067,11 +3069,37 @@ export async function listProjectTaskClaims(projectId: string): Promise<ProjectT
         claimedAt: event.createdAt, ...(typeof event.leaseSeconds === 'number' ? { leaseSeconds: event.leaseSeconds } : {}),
         ...(typeof event.expiresAt === 'number' ? { expiresAt: event.expiresAt } : {}),
         ...(event.action === 'released' ? { releasedAt: event.createdAt } : {}),
+        ...(event.releaseSource ? { releaseSource: event.releaseSource } : {}),
         ...(tasks.get(event.taskId) ? { taskTopic: tasks.get(event.taskId)!.topic, taskStatement: tasks.get(event.taskId)!.statement,
           ...(tasks.get(event.taskId)!.taskState ? { taskState: tasks.get(event.taskId)!.taskState } : {}) } : {}),
         ...(tasks.get(event.taskId) ? { taskRevision: tasks.get(event.taskId)!.revision ?? 1 } : {}),
       };
     });
+}
+
+export async function releaseProjectTaskClaim(projectId: string, claimId: string): Promise<void> {
+  await expireProjectMemoryFacts(projectId);
+  await withTransaction(['claims', 'memory'], 'readwrite', async transaction => {
+    const [events, facts] = await Promise.all([
+      idbRequest<ProjectTaskClaimEvent[]>(transaction.objectStore('claims').index('projectId').getAll(IDBKeyRange.only(projectId))),
+      idbRequest<ProjectMemoryFact[]>(transaction.objectStore('memory').index('projectId').getAll(IDBKeyRange.only(projectId))),
+    ]);
+    const latest = latestTaskClaimEvents(events).get(claimId);
+    const task = facts.find(fact => fact.id === latest?.taskId);
+    const now = Date.now();
+    if (!latest || deriveProjectTaskClaimState(latest, latest.id, task, now) !== 'active') {
+      throw new Error('This task claim is no longer active. Refresh the task coordination list.');
+    }
+    const operationId = makeId();
+    const event: ProjectTaskClaimEvent = {
+      key: projectId + '\0claim-event-' + operationId, id: 'claim-event-' + operationId, projectId,
+      claimId: latest.claimId, taskId: latest.taskId, client: latest.client,
+      idempotencyKey: 'threadpack-user-release-' + operationId, action: 'released',
+      createdAt: Math.max(now, latest.createdAt + 1), releaseSource: 'project-user',
+    };
+    validateTaskClaimTransition(event, events, event.createdAt);
+    transaction.objectStore('claims').add(event);
+  });
 }
 
 function matchesAcceptedProposalFact(fact: ProjectMemoryFact,

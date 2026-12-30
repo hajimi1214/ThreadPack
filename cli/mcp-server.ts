@@ -336,6 +336,7 @@ function parseTaskClaimEvent(data: unknown, projectId: string): ProjectTaskClaim
     || typeof data.idempotencyKey !== 'string' || !data.idempotencyKey.trim() || data.idempotencyKey.length > 200
     || !['claimed', 'renewed', 'released'].includes(data.action as string)
     || !Number.isSafeInteger(data.createdAt)
+    || data.releaseSource !== undefined && (data.action !== 'released' || data.releaseSource !== 'project-user')
     || data.action === 'released' && data.expiresAt !== undefined
     || data.action !== 'released' && (!Number.isSafeInteger(data.leaseSeconds) || (data.leaseSeconds as number) < 60 || (data.leaseSeconds as number) > 900
       || !Number.isSafeInteger(data.expiresAt)
@@ -346,7 +347,8 @@ function parseTaskClaimEvent(data: unknown, projectId: string): ProjectTaskClaim
   return { key: `mcp\0${data.id}`, id: data.id, projectId, claimId: data.claimId, taskId: data.taskId,
     client: data.client.trim(), idempotencyKey: data.idempotencyKey, action: data.action as ProjectTaskClaimEvent['action'],
     createdAt: data.createdAt as number, ...(typeof data.leaseSeconds === 'number' ? { leaseSeconds: data.leaseSeconds } : {}),
-    ...(typeof data.expiresAt === 'number' ? { expiresAt: data.expiresAt } : {}) };
+    ...(typeof data.expiresAt === 'number' ? { expiresAt: data.expiresAt } : {}),
+    ...(data.releaseSource === 'project-user' ? { releaseSource: 'project-user' as const } : {}) };
 }
 
 function latestTaskClaims(events: ProjectTaskClaimEvent[]): Map<string, ProjectTaskClaimEvent> {
