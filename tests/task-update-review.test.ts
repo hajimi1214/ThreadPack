@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectTaskRevisionChanged, projectUpdatesForProject, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from '../src/projects/task-update-review.js';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from '../src/projects/task-update-review.js';
+import { projectScopedValue, projectUpdatesForProject } from '../src/projects/project-scope.js';
 
 test('project review updates are isolated while the selected project changes', () => {
   const proposals = [
@@ -10,6 +11,13 @@ test('project review updates are isolated while the selected project changes', (
   assert.deepEqual(projectUpdatesForProject(proposals, 'project-a'), [proposals[0]]);
   assert.deepEqual(projectUpdatesForProject(proposals, 'project-b'), [proposals[1]]);
   assert.deepEqual(projectUpdatesForProject(proposals, null), []);
+});
+
+test('project-scoped state hides the previous project value until its own value is selected', () => {
+  const state = { projectId: 'project-a', value: { filename: 'project-a.jsonl' } };
+  const fallback = { filename: '' };
+  assert.deepEqual(projectScopedValue(state, 'project-b', fallback), fallback);
+  assert.equal(projectScopedValue(state, 'project-a', fallback).filename, 'project-a.jsonl');
 });
 
 test('task update review warns only when a valid submitted revision is stale', () => {

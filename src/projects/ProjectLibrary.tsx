@@ -9,7 +9,8 @@ import {
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
-import { projectTaskRevisionChanged, projectUpdatesForProject, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLinkedTaskResult } from './task-update-review';
+import { projectScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
@@ -23,6 +24,7 @@ import type { SupportRuntimeEvent } from '../support-event-log';
 
 interface ActiveSession { conversationId: string; title: string; messageCount: number }
 interface CandidateInboxPreview { file: File; projectId: string; fileName: string; records: number; updates: number; taskClaims: number; unsupported: number }
+const disconnectedSharedStatus: SharedProjectBackupStatus = { connected: false, state: 'disconnected' };
 type DiagnosticStatus = 'available' | 'unavailable' | 'unsupported';
 type DiagnosticCheckId = 'indexedDb' | 'webCrypto' | 'secureContext' | 'sharedFileAccess' | 'inboxFileAccess' | 'storageEstimate';
 interface ProjectDiagnosticReport {
@@ -143,7 +145,17 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [supportIssueSummary, setSupportIssueSummary] = useState('');
   const [supportReproductionSteps, setSupportReproductionSteps] = useState('');
   const [runtimeEvents, setRuntimeEvents] = useState(getSupportEventSnapshot);
-  const [sharedStatus, setSharedStatus] = useState<SharedProjectBackupStatus>({ connected: false, state: 'disconnected' });
+  const [sharedStatusEntry, setSharedStatusEntry] = useState<{ projectId: string; value: SharedProjectBackupStatus }>(
+    { projectId: '', value: disconnectedSharedStatus });
+  const sharedStatus = projectScopedValue(sharedStatusEntry, selectedProjectId, disconnectedSharedStatus);
+  const setSharedStatusForProject = (projectId: string, value: SharedProjectBackupStatus) => {
+    setSharedStatusEntry({ projectId, value });
+  };
+  const updateSharedStatusForProject = (projectId: string,
+    update: (current: SharedProjectBackupStatus) => SharedProjectBackupStatus) => {
+    setSharedStatusEntry(current => ({ projectId,
+      value: update(projectScopedValue(current, projectId, disconnectedSharedStatus)) }));
+  };
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
   const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
   const [taskClaims, setTaskClaims] = useState<ProjectTaskClaim[]>([]);
@@ -285,7 +297,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     const nextId = next.some(project => project.id === preferredId) ? preferredId : next[0]?.id ?? '';
     setSelectedProjectId(nextId);
     setProjectReload(value => value + 1);
-    setSharedStatus(nextId ? await syncSharedProjectBackup(nextId) : { connected: false, state: 'disconnected' });
+    setSharedStatusForProject(nextId, nextId ? await syncSharedProjectBackup(nextId) : disconnectedSharedStatus);
   }
 
   async function refreshProjectMetadata(projectId: string) {
@@ -294,7 +306,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     setArchivedProjects(archived);
     if (next.some(project => project.id === projectId)) setSelectedProjectId(projectId);
     setProjectReload(value => value + 1);
-    setSharedStatus(await syncSharedProjectBackup(projectId));
+    setSharedStatusForProject(projectId, await syncSharedProjectBackup(projectId));
   }
 
   useEffect(() => {
@@ -319,7 +331,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   }, [projectsLoading, projectReload, setError, t.projectStorageError]);
 
   useEffect(() => {
-    if (!selectedProjectId) { setSharedStatus({ connected: false, state: 'disconnected' }); return; }
+    if (!selectedProjectId) { setSharedStatusForProject('', disconnectedSharedStatus); return; }
     let active = true;
     void getSharedProjectBackupStatus(selectedProjectId).then(async current => {
       let latest = current.connected && current.state === 'out-of-date'
@@ -332,8 +344,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         ]);
         if (active) { setProjects(nextProjects); setProposals(nextProposals); }
       }
-      if (active) setSharedStatus(latest);
-    }).catch(() => { if (active) setSharedStatus({ connected: true, state: 'error' }); });
+      if (active) setSharedStatusForProject(selectedProjectId, latest);
+    }).catch(() => { if (active) setSharedStatusForProject(selectedProjectId, { connected: true, state: 'error' }); });
     return () => { active = false; };
   }, [selectedProjectId]);
 
@@ -356,7 +368,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           setTaskClaims(nextTaskClaims);
         }
         if (active && status) {
-          setSharedStatus(status);
+          setSharedStatusForProject(selectedProjectId, status);
           setProjects(await listProjects());
           setProjectReload(value => value + 1);
         }
@@ -443,7 +455,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           setProjects(nextProjects);
           setProposals(nextProposals);
           setProjectReload(value => value + 1);
-          setSharedStatus(latest);
+          setSharedStatusForProject(selectedProjectId, latest);
           reportedRecoveryError = false;
           setError('');
         }
@@ -534,7 +546,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('shared-connect', async () => {
       const handle = await picker.call(window, { suggestedName, types: [{ description: 'ThreadPack project state', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
       const status = await connectSharedProjectBackup(projectId, handle as SharedProjectFileHandle);
-      setSharedStatus(status);
+      setSharedStatusForProject(selectedProject.id, status);
       if (status.state !== 'current') setError(t.projectSharedFailed);
       else notify(t.projectSharedCurrent);
     });
@@ -544,7 +556,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject) return;
     void run('shared-reconnect', async () => {
       const status = await reconnectSharedProjectBackup(selectedProject.id);
-      setSharedStatus(status);
+      setSharedStatusForProject(selectedProject.id, status);
       if (status.state !== 'current') setError(status.state === 'permission-required' ? t.projectSharedPermission : t.projectSharedFailed);
       else notify(t.projectSharedCurrent);
     });
@@ -554,7 +566,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject) return;
     void run('shared-disconnect', async () => {
       await disconnectSharedProjectBackup(selectedProject.id);
-      setSharedStatus({ connected: false, state: 'disconnected' });
+      setSharedStatusForProject(selectedProject.id, disconnectedSharedStatus);
       notify(t.projectSharedDisconnected);
     });
   }
@@ -569,7 +581,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       const [handle] = await picker.call(window, { multiple: false, types: [{ description: 'ThreadPack update inbox', accept: { 'application/x-ndjson': ['.jsonl'] } }] });
       if (!handle) return;
       const result = await connectSharedProjectInbox(selectedProject.id, handle as SharedProjectFileHandle);
-      setSharedStatus(current => ({ ...current, inboxConnected: true, inboxFilename: handle.name, pendingUpdates: result.pending }));
+      updateSharedStatusForProject(selectedProject.id, current => ({ ...current, inboxConnected: true,
+        inboxFilename: handle.name, pendingUpdates: result.pending }));
       setProposals(await listProjectUpdateProposals(selectedProject.id));
       setTaskClaims(await listProjectTaskClaims(selectedProject.id));
       await refreshProjectMetadata(selectedProject.id);
@@ -739,7 +752,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!selectedProject) return;
     void run('inbox-reconnect', async () => {
       await reconnectSharedProjectInbox(selectedProject.id);
-      setSharedStatus(await getSharedProjectBackupStatus(selectedProject.id));
+      setSharedStatusForProject(selectedProject.id, await getSharedProjectBackupStatus(selectedProject.id));
       setProposals(await listProjectUpdateProposals(selectedProject.id));
       setTaskClaims(await listProjectTaskClaims(selectedProject.id));
       await refreshProjectMetadata(selectedProject.id);
