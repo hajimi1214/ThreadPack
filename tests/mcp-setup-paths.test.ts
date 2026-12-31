@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
+import { clearMcpSetupProjectPreferences, emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
 
 function memoryStorage() {
   const entries = new Map<string, string>();
@@ -45,6 +45,36 @@ test('MCP setup remembers the selected client target per project and ignores unk
   assert.ok(firstProjectKey);
   storage.setItem(firstProjectKey!, 'unknown-client');
   assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
+});
+
+test('deleting one project clears only its saved MCP setup preferences', () => {
+  const storage = memoryStorage();
+  writeMcpSetupClientTarget(storage, 'project:one', 'workbuddy');
+  writeMcpSetupClientTarget(storage, 'project:two', 'claude-code');
+  writeMcpSetupPaths(storage, 'project:one', 'workbuddy', {
+    desktopConfigPath: 'C:\\Private\\workbuddy.json', connectionLogPath: 'C:\\Private\\events.jsonl',
+    backupPath: 'C:\\Private\\backup.jsonl', rememberBackupPath: true,
+  });
+  writeMcpSetupPaths(storage, 'project:two', 'claude-code', { desktopConfigPath: '', connectionLogPath: '' });
+
+  clearMcpSetupProjectPreferences(storage, 'project:one');
+
+  assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), emptyMcpSetupPaths());
+  assert.equal(readMcpSetupClientTarget(storage, 'project:two'), 'claude-code');
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'claude-code'), {
+    ...emptyMcpSetupPaths(), desktopConfigPath: '', connectionLogPath: '',
+  });
+});
+
+test('MCP setup preference cleanup tolerates unavailable local storage', () => {
+  const unavailableStorage = {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => { throw new Error('storage unavailable'); },
+  };
+
+  assert.doesNotThrow(() => clearMcpSetupProjectPreferences(unavailableStorage, 'project'));
 });
 
 test('MCP setup backup path is persisted only after explicit opt-in', () => {

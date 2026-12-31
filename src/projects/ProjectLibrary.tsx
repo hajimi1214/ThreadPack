@@ -20,6 +20,7 @@ import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
 import McpClientManager from './McpClientManager';
+import { clearMcpSetupProjectPreferences } from './mcp-setup-paths';
 import { APP_VERSION } from '../version';
 import { getSupportEventSnapshot, recordSupportEvent, subscribeToSupportEvents } from '../support-event-log';
 import type { SupportRuntimeEvent } from '../support-event-log';
@@ -986,6 +987,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     if (!confirmDelete) { setConfirmDelete(true); return; }
     void run('delete-project', async () => {
       await deleteProject(selectedProject.id);
+      try {
+        if (typeof window !== 'undefined') clearMcpSetupProjectPreferences(window.localStorage, selectedProject.id);
+      } catch {
+      }
       setConfirmDelete(false);
       await refreshProjects('');
       notify(t.projectDeleted);

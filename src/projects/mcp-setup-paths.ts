@@ -50,6 +50,16 @@ export function writeMcpSetupClientTarget(storage: McpSetupPathStorage, projectI
   catch { }
 }
 
+export function clearMcpSetupProjectPreferences(storage: McpSetupPathStorage, projectId: string): void {
+  if (!projectId) return;
+  for (const clientTarget of clientTargets) {
+    try { storage.removeItem(keyForProject(projectId, clientTarget)); }
+    catch { }
+  }
+  try { storage.removeItem(targetKeyForProject(projectId)); }
+  catch { }
+}
+
 export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string): McpSetupPaths {
   if (!projectId || !clientTarget) return emptyMcpSetupPaths();
   try {

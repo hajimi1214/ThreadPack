@@ -969,6 +969,13 @@ test('unchanged session imports refresh source metadata without adding a revisio
 });
 
 test('project records stay isolated and deleting a project removes its history', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown> };
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+    };
+  });
   await page.goto('/');
   await importConversation(page, 'isolated.json', 'PROJECT_ALPHA_PRIVATE_MARKER');
   const dialog = await openProjects(page);
@@ -982,9 +989,29 @@ test('project records stay isolated and deleting a project removes its history',
   await expect(dialog.getByText('No conversations saved in this project.', { exact: true })).toBeVisible();
   await dialog.getByLabel('Search project history…', { exact: true }).fill('PROJECT_ALPHA_PRIVATE_MARKER');
   await expect(dialog.locator('.project-session-item')).toHaveCount(0);
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const setupGuide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await setupGuide.getByLabel('MCP launch mode').selectOption('desktop');
+  await setupGuide.locator('.mcp-setup-fields').first().locator('select').nth(1).selectOption('workbuddy');
+  const savedSetupMarker = 'MCP_DELETE_BETA_SETUP_MARKER';
+  await setupGuide.getByLabel('Full shared backup path', { exact: true }).fill(`D:\\ThreadPack\\${savedSetupMarker}-backup.jsonl`);
+  await setupGuide.getByLabel('Client config path (optional)', { exact: true }).fill(`D:\\ThreadPack\\${savedSetupMarker}-config.json`);
+  await setupGuide.getByLabel('Optional metadata-only connection log', { exact: true }).fill(`D:\\ThreadPack\\${savedSetupMarker}-events.jsonl`);
+  await setupGuide.getByLabel('Remember this backup path on this device', { exact: true }).check();
+  await expect.poll(() => page.evaluate(marker => {
+    for (let index = 0; index < localStorage.length; index++) {
+      const value = localStorage.getItem(localStorage.key(index) ?? '');
+      if (value?.includes(marker)) return true;
+    }
+    return false;
+  }, savedSetupMarker)).toBe(true);
 
   await dialog.getByRole('button', { name: 'Delete project', exact: true }).click();
   await dialog.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect.poll(() => page.evaluate(marker => {
+    const values = Array.from({ length: localStorage.length }, (_, index) => localStorage.getItem(localStorage.key(index) ?? '') ?? '');
+    return !values.some(value => value.includes(marker) || value === 'workbuddy');
+  }, savedSetupMarker)).toBe(true);
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   await expect(dialog.locator('.project-list-item')).toContainText('Project Alpha');
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
