@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const ja: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'ローカル MCP 確認結果を貼り付け（JSON）', mcpCheckResultPlaceholder: 'threadpack mcp --check が出力した JSON 全体を貼り付けてください',
   mcpCheckReviewResult: '結果を確認', mcpCheckClearResult: 'クリア',
+  mcpCheckCopyRedactedSummary: '伏字済み要約をコピー', mcpCheckSummaryCopied: '伏字済み要約をコピーしました。',
+  mcpCheckSummaryCopyFailed: '伏字済み要約をコピーできませんでした。',
   mcpCheckOpenBackupPath: 'プロジェクトバックアップのパスへ移動', mcpCheckOpenInboxPath: '更新 inbox のパスへ移動',
   mcpCheckOpenCredentialManager: '登録済みクライアント資格情報を開く',
   mcpCheckResultPrivacy: 'このタブ内だけで解析し、貼り付けた内容は保存しません。このレポートは未認証です。パス、ID、トークン、未認識フィールドは表示しません。',

@@ -258,6 +258,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang, onOpe
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
   const [cliCheckText, setCliCheckText] = useState('');
   const [cliCheckResult, setCliCheckResult] = useState<McpCheckResult | null>(null);
+  const [cliCheckCopyState, setCliCheckCopyState] = useState<'copied' | 'failed' | ''>('');
   const [cliCheckResultInvalid, setCliCheckResultInvalid] = useState(false);
   const desktopConfigCheckGeneration = useRef(0);
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
@@ -662,14 +663,26 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang, onOpe
       return;
     }
     setCliCheckResult(result);
+    setCliCheckCopyState('');
     setCliCheckText('');
     setCliCheckResultInvalid(false);
   }
 
   function clearCliCheckResult() {
     setCliCheckResult(null);
+    setCliCheckCopyState('');
     setCliCheckText('');
     setCliCheckResultInvalid(false);
+  }
+
+  async function copyCliCheckResult() {
+    if (!cliCheckResult) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(cliCheckResult, null, 2));
+      setCliCheckCopyState('copied');
+    } catch {
+      setCliCheckCopyState('failed');
+    }
   }
 
   function downloadConfiguration() {
@@ -802,6 +815,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang, onOpe
           <p>{t.mcpCheckResultTools} {cliCheckResult.tools.length ? cliCheckResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
         </>}
         <p>{t.mcpCheckResultNotConnected}</p>
+        <button type="button" className="button secondary small" onClick={() => void copyCliCheckResult()}>{t.mcpCheckCopyRedactedSummary}</button>
+        {cliCheckCopyState && <small role="status">{cliCheckCopyState === 'copied' ? t.mcpCheckSummaryCopied : t.mcpCheckSummaryCopyFailed}</small>}
       </div>}
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}

@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const es: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'Pegar el resultado de la comprobación MCP local (JSON)', mcpCheckResultPlaceholder: 'Pega el JSON completo que genera threadpack mcp --check',
   mcpCheckReviewResult: 'Revisar resultado', mcpCheckClearResult: 'Borrar',
+  mcpCheckCopyRedactedSummary: 'Copiar resumen anonimizado', mcpCheckSummaryCopied: 'Resumen anonimizado copiado.',
+  mcpCheckSummaryCopyFailed: 'No se pudo copiar el resumen anonimizado.',
   mcpCheckOpenBackupPath: 'Ir a la ruta de copia del proyecto', mcpCheckOpenInboxPath: 'Ir a la ruta de la bandeja de actualizaciones',
   mcpCheckOpenCredentialManager: 'Abrir credenciales del cliente registrado',
   mcpCheckResultPrivacy: 'Se analiza solo en esta pestaña. El texto pegado no se guarda. El informe no está autenticado; se omiten rutas, identificadores, tokens y campos desconocidos.',

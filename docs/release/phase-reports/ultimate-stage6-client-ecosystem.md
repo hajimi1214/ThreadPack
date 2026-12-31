@@ -1096,3 +1096,9 @@ The pasted check-result panel now gives localized guidance for missing backup, g
 An explicitly allowlisted `CLIENT_AUTHENTICATION_FAILED` receipt now offers a direct action to open, scroll to and focus the current project's registered-client manager. Requests are project-scoped and use monotonic IDs, so switching projects discards stale navigation and repeated actions remain usable. No receipt path, token or diagnostic message is copied into the manager; the existing redacted guidance is preserved.
 
 - The focused Chromium receipt regression passes **1/1**, including closing and reopening the manager from the same receipt; the existing parser regression passes **5/5**, and the Playwright web-server build passes TypeScript and production Web compilation. This local UI flow does not verify real WorkBuddy/Codex identity, configuration loading or tool calls.
+
+### Copy a redacted pasted MCP check summary — 2027-01-01
+
+The reviewed receipt now has a copy action that serializes only the parser's allowlisted result object, not the pasted source. A failed authentication receipt copies only its known status and diagnostic code; paths, IDs, tokens, messages and unrecognized fields remain excluded. Clipboard success/failure is shown locally.
+
+- The focused Chromium regression verifies both ready and authentication-failure copies omit private sentinels, and that the auth failure serializes only `{ status, code }`. The browser fixture stubs clipboard writes; native OS clipboard behavior and external-client identity remain unverified.

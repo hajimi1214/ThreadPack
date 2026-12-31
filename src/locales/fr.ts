@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 const fr: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'Coller le résultat du contrôle MCP local (JSON)', mcpCheckResultPlaceholder: 'Collez le JSON complet produit par threadpack mcp --check',
   mcpCheckReviewResult: 'Afficher le résultat', mcpCheckClearResult: 'Effacer',
+  mcpCheckCopyRedactedSummary: 'Copier le résumé expurgé', mcpCheckSummaryCopied: 'Résumé expurgé copié.',
+  mcpCheckSummaryCopyFailed: 'Impossible de copier le résumé expurgé.',
   mcpCheckOpenBackupPath: 'Aller au chemin de sauvegarde du projet', mcpCheckOpenInboxPath: 'Aller au chemin de la boîte de mises à jour',
   mcpCheckOpenCredentialManager: 'Ouvrir les identifiants client enregistrés',
   mcpCheckResultPrivacy: 'Analysé dans cet onglet uniquement. Le texte collé n’est pas enregistré. Ce rapport n’est pas authentifié ; chemins, identifiants, jetons et champs inconnus sont omis.',

@@ -2164,6 +2164,12 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
 
 test('MCP setup guide reviews a bounded pasted check receipt without retaining private fields', async ({ page }) => {
   await page.goto('/');
+  await page.evaluate(() => {
+    const testWindow = window as Window & { __copiedMcpCheckReceipt?: string };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { testWindow.__copiedMcpCheckReceipt = text; },
+    } });
+  });
   const dialog = await openProjects(page);
   await dialog.getByLabel('Project name', { exact: true }).fill('MCP check receipt review');
   await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
@@ -2190,6 +2196,12 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   await expect(summary).toContainText('ThreadPack local registered credential: authenticated');
   await expect(summary).toContainText('does not verify the external client account or user');
   await expect(summary).not.toContainText(/private-(project|path|inbox|principal|client|token|name|tool)-marker/);
+  await guide.getByRole('button', { name: 'Copy redacted summary', exact: true }).click();
+  await expect(guide.locator('.mcp-check-result-summary small[role="status"]')
+    .filter({ hasText: 'Redacted summary copied.' })).toBeVisible();
+  const copiedReadyReceipt = await page.evaluate(() => (window as Window & { __copiedMcpCheckReceipt?: string }).__copiedMcpCheckReceipt ?? '');
+  expect(copiedReadyReceipt).not.toMatch(/private-(project|path|inbox|principal|client|token|name|tool)-marker/);
+  expect(JSON.parse(copiedReadyReceipt).status).toBe('ready');
   await guide.locator('select').nth(1).selectOption('workbuddy');
   await expect(summary).toHaveCount(0);
   const backupPathInput = guide.getByLabel('Full shared backup path', { exact: true });
@@ -2213,6 +2225,9 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   }));
   await guide.getByRole('button', { name: 'Review result', exact: true }).click();
   await expect(summary).toContainText('Check the registered client ID, registry permissions and token environment value.');
+  await guide.getByRole('button', { name: 'Copy redacted summary', exact: true }).click();
+  const copiedAuthenticationFailure = await page.evaluate(() => (window as Window & { __copiedMcpCheckReceipt?: string }).__copiedMcpCheckReceipt ?? '');
+  expect(JSON.parse(copiedAuthenticationFailure)).toEqual({ status: 'failed', code: 'CLIENT_AUTHENTICATION_FAILED' });
   await guide.getByRole('button', { name: 'Open registered client credentials', exact: true }).click();
   const clientManager = dialog.locator('.mcp-client-manager');
   await expect(clientManager).toHaveJSProperty('open', true);
