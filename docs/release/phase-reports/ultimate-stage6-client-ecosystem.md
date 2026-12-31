@@ -1071,4 +1071,4 @@ When a pasted check receipt contains an unambiguous missing/invalid project-back
 
 The pasted CLI check summary now reports whether that process authenticated a ThreadPack-registered local credential, or whether the result did not configure/report one. It omits the principal ID, client label and token, and explicitly says this status does not verify the external client account or user.
 
-- Parser tests pass **5/5**, focused Chromium UI regression **1/1**, TypeScript and Web build pass. No live CLI process or external client was exercised. The `dc4fab14` Windows packages predate this status field; package runtime acceptance remains open.
+- Parser tests pass **5/5**, focused Chromium UI regression **1/1**, TypeScript and Web build pass. No live CLI process or external client was exercised. The `394e7bd6` Windows packages include this status field; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.

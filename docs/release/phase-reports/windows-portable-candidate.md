@@ -1490,3 +1490,11 @@ Setup and single-file Portable were rebuilt from source commit `dc4fab146f240c5d
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,154,485 bytes**, SHA-256 `3c940d0479315755732a407c084967451ed411dd1dc376f38b9cd6d7fecbc768`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,651,941 bytes**, SHA-256 `b033f1f8763a7c6c18c6e289a8a14bdf85c63b99def52bb2378081e9ea5cdc33`.
 - Exact Portable smoke passed adjacent-data persistence, restart, protected ACL and no-desktop-MCP behavior. Exact Setup runtime smoke was **NOT RUN**. Both packages are unsigned; clean-machine, historical upgrade, real-client and formal-release acceptance remain open.
+
+### Current-source local-principal status package — source 394e7bd6 — 2027-01-01
+
+Setup and single-file Portable were rebuilt from source commit `394e7bd66fc14b70d09b23de5d737403451d65fa` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-394e7bd6`. The packaging wrapper removed its temp directory and intermediates; the Portable smoke runner removed its per-run executable and temp directories. The output directory contains only package artifacts and manifest. Independent SHA-256 calculations match the manifest.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,154,676 bytes**, SHA-256 `fd23dbc17e389e7ec239a4b370e2d641522f1605fba94be11bc833b3cb821b15`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,656,117 bytes**, SHA-256 `a62a81bbc11b10eef437e552c8ef99b9f60dbf9dcca23575e26cb5c35a5cce9e`.
+- Exact Portable smoke passed adjacent-data persistence, restart, protected ACL and no-desktop-MCP behavior. Exact Setup runtime smoke was **NOT RUN**. Both packages are unsigned; clean-machine, historical upgrade, external-client and formal-release acceptance remain open.
