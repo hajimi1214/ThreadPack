@@ -1460,3 +1460,10 @@ Setup and single-file Portable were rebuilt from source commit `94f101920a9dda03
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,152,067 bytes**, SHA-256 `53df822e931e53e596b08b21df8f56fd2c46fe6d7dd729834ed3db99522ca971`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,635,415 bytes**, SHA-256 `6fcf03b3a8488e59b5732303409139f7d638fe63299ead3bc45a0fd3c5d843c4`.
 - Build/hash only; neither exact artifact received an install, launch, MCP or Portable runtime smoke. Both are unsigned local candidates.
+
+### Exact Setup install and packaged MCP smoke — source 94f10192 — 2027-01-01
+
+The exact Setup artifact above was installed into an isolated D-drive profile. Both launches rendered the app in a secure context with IndexedDB; the first created and persisted the project, and the second restored the same project. The packaged managed-MCP capability was available, its read-only probe passed on restart, silent uninstall removed app files, and the 82-byte user-data sentinel remained.
+
+- Product assertions passed for this exact Setup. The smoke process exited **1** only when deleting its isolated profile (`EPERM`); **8,599,074 bytes across 80 files** remain under `D:/ThreadPack-Windows-Candidate-041a3d54/smoke-94f10192/threadpack-installer-smoke-TLGXXz`. No alternate cleanup attempt was made.
+- This is same-host Setup evidence only. The exact Portable received no runtime smoke. Neither artifact is signed; clean-machine, older-version upgrade and real WorkBuddy/Codex identity/configuration/continuation remain unverified.
