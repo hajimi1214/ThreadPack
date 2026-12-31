@@ -1351,6 +1351,14 @@ Built Setup and single-file Portable from source `5ff7eafc5ce294f3757b5a7aee64ab
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,642,360 bytes, SHA-256 `90ed860e9f607acde22cffe38993ce2a5b68f9c4baa5860bc10d272e23446385`. Its focused smoke passes adjacent-data project persistence, protected ACL validation and the no-desktop-MCP boundary; its own isolated workspaces were removed.
 - Both are unsigned same-host candidates. The NSIS run leaves one 223,954-byte `~nsu.tmp/Un_A.exe` in the package output; host policy refused cleanup, so it remains. Clean-machine install, historical upgrade, Authenticode, hosted ACL and real WorkBuddy/Codex identity/configuration/continuation remain NOT VERIFIED. This is not a formal release.
 
+### Current-source Windows package build — source 97184ce7 — 2026-12-31
+
+Built Setup and Portable from source `97184ce77ff935575dabcd4f2a29270a9c26678e` into `D:/ThreadPack-Windows-Candidate-20261231-6e0c95c/release-97184ce` with `--clean-intermediates`. The package wrapper generated `SHA256SUMS.txt`; both executable hashes were recomputed and matched. It removed `win-unpacked` and its temporary builder work directory.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, 126,149,758 bytes, SHA-256 `682519578777b513856ef41bff01c552dd0b1ede167bcb01c7cbcaf955ca6f07`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,628,587 bytes, SHA-256 `d149e2533fd68c2639c2af69b7c20e7ed26b0f818fd862158f62d42b6a6e4fa2`.
+- This source delta changes the static decision-comparison receipt schema. No smoke was run against these exact binaries; the previous-source `5ff7eafc` package has separate same-host smoke evidence above. These are unsigned build artifacts only, not a current-source runtime acceptance or formal release. Real clients, clean-machine install, historical upgrade, Authenticode and hosted ACL remain open.
+
 ### Current-source Windows deliverables — source 8789b553 — 2026-12-31
 
 Rebuilt Setup and single-file Portable from candidate source `8789b5536375a3df47b6f94224750454a8016d0b` into `D:/ThreadPack-Windows-Candidate-20261231-6e0c95c/release-8789b553`. The build used the existing parent builder cache, enabled `--clean-intermediates`, and generated `SHA256SUMS.txt`; both executable hashes were recomputed and matched the manifest.
