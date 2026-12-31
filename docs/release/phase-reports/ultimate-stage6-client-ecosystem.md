@@ -1065,4 +1065,4 @@ The MCP setup guide now accepts the bounded JSON emitted by `threadpack mcp --ch
 
 When a pasted check receipt contains an unambiguous missing/invalid project-backup diagnostic, the setup guide can focus the backup path field; an invalid update-inbox diagnostic focuses the inbox path field. Ambiguous missing-file and authentication errors do not guess which field should change. No path from the pasted receipt is displayed or applied automatically.
 
-- Result parser and recovery mapping tests pass **4/4**, focused Chromium regression passes **1/1**, and TypeScript, Web build and `git diff --check` pass. No live CLI process or external client was exercised. The `aa79f9e0` Windows packages include the receipt viewer but predate these recovery-focus buttons.
+- Result parser and recovery mapping tests pass **4/4**, focused Chromium regression passes **1/1**, and TypeScript, Web build and `git diff --check` pass. No live CLI process or external client was exercised. The `dc4fab14` Windows packages include these recovery-focus buttons; exact Portable smoke passed separately, while Setup runtime smoke remains unrun.

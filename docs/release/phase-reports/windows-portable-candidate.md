@@ -1482,3 +1482,11 @@ Setup and single-file Portable were rebuilt from source commit `aa79f9e0ebeb569e
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,154,024 bytes**, SHA-256 `4bd1b15d9591290f0f56861efee7409d64227f32af6a2cc084c01c505dbd25d6`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,658,406 bytes**, SHA-256 `54b05d0639c5aa0f9b774ccf990092a1ffac634e1cadb29f9d26ab3e4075ad59`.
 - Exact Portable smoke passed adjacent `data` project persistence across restart, protected data-directory ACL and the no-desktop-MCP boundary. Exact Setup runtime smoke was **NOT RUN** for this build. Both packages are unsigned; clean-machine, older-version upgrade, real external-client and formal release acceptance remain open.
+
+### Current-source recovery-action package — source dc4fab14 — 2027-01-01
+
+Setup and single-file Portable were rebuilt from source commit `dc4fab146f240c5d66a7c8f4e69545557f9e019e` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-dc4fab14`. The builder intermediate directory and Portable smoke run directories were removed; the output directory contains only packages, the Setup blockmap, `latest.yml` and `SHA256SUMS.txt`. Independent hashes match the generated manifest.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,154,485 bytes**, SHA-256 `3c940d0479315755732a407c084967451ed411dd1dc376f38b9cd6d7fecbc768`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,651,941 bytes**, SHA-256 `b033f1f8763a7c6c18c6e289a8a14bdf85c63b99def52bb2378081e9ea5cdc33`.
+- Exact Portable smoke passed adjacent-data persistence, restart, protected ACL and no-desktop-MCP behavior. Exact Setup runtime smoke was **NOT RUN**. Both packages are unsigned; clean-machine, historical upgrade, real-client and formal-release acceptance remain open.
