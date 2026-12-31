@@ -68,6 +68,12 @@ An earlier draft run failed the concurrent-import and active-lease regressions b
 
 Current-source logs and their SHA-256 values are listed in `docs/release/evidence/ultimate-stage3/restore-resume-20261203/SHA256SUMS.txt`.
 
+## Quota recovery guidance and storage diagnostics — 2026-12-31
+
+The project-library restore flow now recognizes `QuotaExceededError` directly and through nested causes/aggregate errors without looping on cyclic error objects. It replaces the generic failure with localized browser-storage recovery guidance while retaining the existing technical details and checkpoint-resume path. A recovery action runs the existing privacy-bounded storage diagnostics and moves keyboard focus to the diagnostics heading. Existing projects remain untouched when the staged restore cannot proceed.
+
+- The pure error-classification test passes **1/1**; the focused Chromium recovery flow passes **1/1**, asserting the quota-specific message, preserved existing-project count, diagnostic execution and heading focus. The web build/TypeScript check completed as part of that E2E run. The failure is injected as a synthetic IndexedDB `QuotaExceededError`; actual browser/disk exhaustion and recovery at every checkpoint remain **NOT VERIFIED**.
+
 ## User-controlled restore pause — current candidate source
 
 On project-library load, ThreadPack now checks whether a valid restore checkpoint remains within its resume window and displays a localized cue to select the original backup. The query returns only a boolean and does not expose the hidden staging project's name or records. The Chromium regression reloads the page after pause, observes the cue, reselects the synthetic original file, and verifies successful prefix validation and publication.

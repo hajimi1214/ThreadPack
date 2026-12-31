@@ -13,6 +13,7 @@ import { projectTaskRevisionChanged, projectUpdateCanRevoke, projectUpdateIsLink
 import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
+import { isQuotaExceededRestoreError } from './restore-errors';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
 import type { EvidenceBindingIssue, MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
@@ -217,6 +218,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [editingProposalEvidence, setEditingProposalEvidence] = useState('');
   const [editingProposalQuote, setEditingProposalQuote] = useState('');
   const backupInput = useRef<HTMLInputElement>(null);
+  const diagnosticHeading = useRef<HTMLHeadingElement>(null);
   const candidateInboxInput = useRef<HTMLInputElement>(null);
   const backupPreflightController = useRef<AbortController | null>(null);
   const backupRestoreController = useRef<AbortController | null>(null);
@@ -1047,7 +1049,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
           return;
         }
         setBackupRestoreError(value instanceof Error ? value.message : t.projectStorageError);
-        throw new Error(t.projectBackupRestoreFailed);
+        throw new Error(isQuotaExceededRestoreError(value) ? t.projectBackupQuotaExceededRecoveryHint : t.projectBackupRestoreFailed);
       } finally {
         if (backupRestoreController.current === controller) backupRestoreController.current = null;
       }
@@ -1209,7 +1211,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     <div className="project-library-heading"><div><h2>{t.projectsTitle}</h2><p className="dialog-subtitle">{t.projectsHint}</p></div><button className="button secondary small" disabled={!!busy || !!backupFile} onClick={() => backupInput.current?.click()}><Upload size={14} />{t.projectBackupImport}</button></div>
     <input ref={backupInput} className="file-input" type="file" accept=".jsonl,application/x-ndjson,application/json" aria-label={t.projectBackupImport} onChange={event => { selectBackupFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
     {resumableBackupRestoreAvailable && !backupFile && <p className="project-backup-restore-paused" role="status">{t.projectBackupResumeAvailable}</p>}
-    {error && <div className="project-error" role="alert"><p>{error}</p>{backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
+    {error && <div className="project-error" role="alert"><p>{error}</p>
+      {error === t.projectBackupQuotaExceededRecoveryHint && <button type="button" className="button secondary small" disabled={diagnosticsBusy}
+        onClick={() => { void runDiagnostics(); diagnosticHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          diagnosticHeading.current?.focus({ preventScroll: true }); }}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectBackupOpenStorageDiagnostics}</button>}
+      {backupRestoreError && <details><summary>{t.projectBackupRestoreTechnicalDetails}</summary><p>{backupRestoreError}</p></details>}</div>}
     {backupFile && <section className="project-backup-restore" aria-label={t.projectBackupRestoreTitle} aria-busy={backupPreflight?.phase === 'scanning' || busy === 'backup-import'}>
       <div><h3>{t.projectBackupRestoreTitle}</h3><p>{t.projectBackupRestoreInstructions}</p></div>
       <dl>
@@ -1274,7 +1280,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       </div>
     </section>}
     <section className="project-diagnostics" aria-label={t.projectDiagnosticTitle} aria-busy={diagnosticsBusy}>
-      <div className="project-diagnostics-heading"><div><h3><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
+      <div className="project-diagnostics-heading"><div><h3 ref={diagnosticHeading} tabIndex={-1}><Stethoscope size={15} />{t.projectDiagnosticTitle}</h3><p>{t.projectDiagnosticIntro}</p></div>
         <button className="button secondary small" disabled={diagnosticsBusy || !!busy} onClick={() => void runDiagnostics()}>{diagnosticsBusy ? t.projectDiagnosticRunning : t.projectDiagnosticRun}</button>
       </div>
       {diagnosticReport && <div className="project-diagnostics-result" aria-live="polite">
