@@ -23,6 +23,7 @@ if (!smokeRootInfo?.isDirectory() || smokeRootInfo.isSymbolicLink()) {
   throw new Error('THREADPACK_DESKTOP_SMOKE_ROOT must be an existing regular directory.');
 }
 const profilePath = fs.mkdtempSync(path.join(smokeRoot, 'threadpack-installer-smoke-'));
+const smokeEnvironment = { ...process.env, TEMP: profilePath, TMP: profilePath, TMPDIR: profilePath };
 const installPath = path.join(profilePath, 'installed');
 const userDataSentinelPath = path.join(profilePath, 'user-data-sentinel.json');
 const userDataSentinel = JSON.stringify({ purpose: 'uninstall-retention-smoke', marker: 'threadpack-local-data-retained' }) + String.fromCharCode(10);
@@ -54,7 +55,7 @@ function cleanupIsolatedInstall() {
   const uninstallerInfo = fs.lstatSync(uninstaller, { throwIfNoEntry: false });
   if (!uninstallerInfo?.isFile() || uninstallerInfo.isSymbolicLink()) return false;
   try {
-    run(uninstaller, ['/S', '/currentuser'], 'NSIS cleanup after smoke failure', 180_000);
+    run(uninstaller, ['/S', '/currentuser'], 'NSIS cleanup after smoke failure', 180_000, smokeEnvironment);
     waitForInstallDirectoryCleanup(installPath);
     return !fs.existsSync(installedExecutable);
   } catch {
@@ -64,7 +65,7 @@ function cleanupIsolatedInstall() {
 
 try {
   fs.writeFileSync(userDataSentinelPath, userDataSentinel, { encoding: 'utf8', flag: 'wx' });
-  run(installerPath, ['/S', '/D=' + installPath], 'NSIS installer', 180_000);
+  run(installerPath, ['/S', '/D=' + installPath], 'NSIS installer', 180_000, smokeEnvironment);
   if (!fs.existsSync(installedExecutable) || !fs.statSync(installedExecutable).isFile()) {
     throw new Error('The NSIS installer did not place ThreadPack.exe at its isolated destination.');
   }
@@ -73,11 +74,11 @@ try {
     ...(verifyConnectionLog ? ['--verify-connection-log'] : []),
     ...(verifyConfigDownload ? ['--verify-config-download'] : [])],
     'Installed app startup smoke', 60_000,
-    { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
+    { ...smokeEnvironment, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
   if (!fs.existsSync(uninstaller) || !fs.statSync(uninstaller).isFile()) {
     throw new Error('The NSIS installer did not create its expected uninstaller.');
   }
-  run(uninstaller, ['/S', '/currentuser'], 'NSIS uninstaller', 180_000);
+  run(uninstaller, ['/S', '/currentuser'], 'NSIS uninstaller', 180_000, smokeEnvironment);
   waitForInstallDirectoryCleanup(installPath);
   const remaining = fs.existsSync(installPath) ? fs.readdirSync(installPath) : [];
   process.stdout.write(`Files remaining after uninstall: ${remaining.join(', ') || '(none)'}\n`);

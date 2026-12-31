@@ -677,6 +677,10 @@ test('NSIS smoke uses an isolated temporary install, packaged launch check, and 
   assert.match(packagedSmoke, /legacyCompatibilityMode/);
   assert.match(script, /user-data-sentinel\.json/);
   assert.match(script, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
+  assert.match(script, /TEMP: profilePath, TMP: profilePath, TMPDIR: profilePath/);
+  assert.match(script, /'NSIS installer', 180_000, smokeEnvironment/);
+  assert.match(script, /'NSIS cleanup after smoke failure', 180_000, smokeEnvironment/);
+  assert.match(script, /'NSIS uninstaller', 180_000, smokeEnvironment/);
   assert.match(packagedSmoke, /THREADPACK_DESKTOP_SMOKE_PROFILE_PATH/);
   assert.match(packagedSmoke, /ownsProfilePath/);
   assert.match(script, /Uninstall ThreadPack\.exe/);
