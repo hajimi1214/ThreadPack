@@ -381,6 +381,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   projectUpdateTaskLeaseSuperseded: "The task claim was superseded after this result was submitted. Review its evidence before accepting; it is still only a candidate.",
   projectUpdateTaskNoLongerEligible: "The linked task is no longer eligible for a claim. Check its current state before accepting this result; it is still only a candidate.",
   projectUpdateOpenSourceSession: "Open cited session",
+  projectUpdateRecheckEvidence: "Recheck saved citation", projectUpdateEvidenceMatched: "Citation matches the saved local revision. This does not verify the client identity.", projectUpdateEvidenceUnverified: "Citation could not be verified against a saved local revision.", projectUpdateEvidenceInvalid: "Citation does not match the saved local revision.",
   projectUpdateDropHint: "Drop one JSONL file here to preview it; import still needs a separate action.", projectUpdateDropSingleFile: "Drop exactly one candidate file at a time.",
   projectUpdatePaste: "Paste candidate JSONL", projectUpdatePasteInput: "Candidate update JSONL text", projectUpdatePasteHint: "Paste raw JSONL records, one per line. Preview is required before import.", projectUpdatePastePreview: "Preview pasted updates", projectUpdatePasteEmpty: "Paste at least one JSONL record.", projectUpdatePasteTooLarge: "Pasted candidate data exceeds the 8 MiB limit.",
   projectUpdateImportPreview: "Import previewed file",

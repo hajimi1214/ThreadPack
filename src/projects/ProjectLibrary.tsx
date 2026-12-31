@@ -5,7 +5,7 @@ import type { Lang } from '../i18n';
 import {
   archiveProject, connectSharedProjectBackup, connectSharedProjectInbox, createProject, deleteProject, disconnectSharedProjectBackup, exportProjectBackup,
   getProjectLibraryCounts, getProjectSession, getProjectTrustSummary, getSharedProjectBackupStatus, hasResumableProjectBackupRestore, listArchivedProjects, listProjectRevisions, listProjects, listProjectSessions,
-  importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
+  assessProjectUpdateProposalEvidence, importSharedProjectUpdates, importSharedProjectUpdatesFile, listProjectTaskClaims, listProjectUpdateProposals, reconnectSharedProjectBackup, reconnectSharedProjectInbox, recoverStaleProjectUpdateReviews, releaseProjectTaskClaim, reviewProjectUpdateProposal,
   editProjectUpdateProposal, preflightProjectBackup, revokeAcceptedProjectUpdate, restoreProjectBackup, restoreProjectRevision,
   readProjectBackupMemoryPreviewEntry, readProjectContextExportSnapshot, restoreArchivedProject, saveProjectSession, syncSharedProjectBackup, updateProject,
 } from './store';
@@ -173,6 +173,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       value: update(projectScopedValue(current, projectId, disconnectedSharedStatus)) }));
   };
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
+  const [proposalEvidenceCheck, setProposalEvidenceCheck] = useState<{ projectId: string; proposalId: string; bindingStatus: 'source_matched' | 'unverified' | 'invalid' } | null>(null);
   const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
   const [candidateInboxPasteOpen, setCandidateInboxPasteOpen] = useState(false);
   const [candidateInboxPasteText, setCandidateInboxPasteText] = useState('');
@@ -746,8 +747,20 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         ...(editingProposalCategory === 'task' ? { taskState: editingProposalTaskState } : {}),
         evidenceReference: editingProposalEvidence, evidenceQuote: editingProposalQuote,
       });
+      setProposalEvidenceCheck(current => current?.projectId === selectedProject.id && current.proposalId === proposal.id ? null : current);
       setEditingProposalId('');
       setProposals(await listProjectUpdateProposals(selectedProject.id));
+    });
+  }
+
+  function recheckProposalEvidence(proposal: ProjectUpdateProposal) {
+    if (!selectedProject) return;
+    const projectId = selectedProject.id;
+    void run('proposal-evidence-check', async () => {
+      const result = await assessProjectUpdateProposalEvidence(projectId, proposal.id);
+      if (selectedProjectIdRef.current === projectId) {
+        setProposalEvidenceCheck({ projectId, proposalId: proposal.id, bindingStatus: result.bindingStatus });
+      }
     });
   }
 
@@ -1416,6 +1429,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 {proposal.sessionId && typeof proposal.sessionVersion === 'number' && Number.isSafeInteger(proposal.sessionVersion) && proposal.sessionVersion >= 1 && <><small>{t.memorySession}: {sessions.find(session => session.id === proposal.sessionId)?.title ?? proposal.sessionId} · {t.projectVersion} {proposal.sessionVersion} · {proposal.messageId}</small><button type="button" className="text-button" disabled={!!busy} onClick={() => openSavedSession(proposal.sessionId!, proposal.sessionVersion, proposal.evidenceQuote)}>{t.projectUpdateOpenSourceSession}</button></>}
                 <small>{proposal.evidenceReference || t.projectUpdateNoEvidence}</small>
                 {proposal.evidenceQuote && <blockquote>{proposal.evidenceQuote}</blockquote>}
+                <button type="button" className="text-button" disabled={!!busy} onClick={() => recheckProposalEvidence(proposal)}>{t.projectUpdateRecheckEvidence}</button>
+                {proposalEvidenceCheck?.projectId === selectedProject.id && proposalEvidenceCheck.proposalId === proposal.id
+                  && <small role="status">{proposalEvidenceCheck.bindingStatus === 'source_matched' ? t.projectUpdateEvidenceMatched
+                    : proposalEvidenceCheck.bindingStatus === 'invalid' ? t.projectUpdateEvidenceInvalid : t.projectUpdateEvidenceUnverified}</small>}
               </>}
             </div>
             <div>

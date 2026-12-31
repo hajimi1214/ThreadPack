@@ -3254,6 +3254,31 @@ export async function listProjectUpdateProposals(projectId: string): Promise<Pro
       .sort((first, second) => second.createdAt - first.createdAt));
 }
 
+export async function assessProjectUpdateProposalEvidence(projectId: string, proposalId: string): Promise<Pick<EvidenceAssessment, 'bindingStatus' | 'bindingIssue'>> {
+  const proposal = await withTransaction(['updates'], 'readonly', async transaction =>
+    idbRequest<ProjectUpdateProposal | undefined>(transaction.objectStore('updates').get(`${projectId}\0${proposalId}`)));
+  if (!proposal || proposal.projectId !== projectId) throw new Error('This candidate update is unavailable.');
+
+  const sourceProjectId = proposal.sourceProjectId ?? projectId;
+  let revision: IndexedEvidenceRevision | undefined;
+  if (proposal.sessionId && Number.isSafeInteger(proposal.sessionVersion) && proposal.sessionVersion! >= 1) {
+    try { revision = await readEvidenceRevision(projectId, proposal.sessionId, proposal.sessionVersion!); }
+    catch (error) {
+      if (error instanceof InvalidEvidenceRevisionError) return { bindingStatus: 'invalid', bindingIssue: error.bindingIssue };
+      throw error;
+    }
+  }
+  const assessment = await assessEvidenceBinding({
+    id: proposal.id, kind: 'conversation', reference: proposal.evidenceReference, quote: proposal.evidenceQuote,
+    projectId, sourceProjectId, sessionId: proposal.sessionId, version: proposal.sessionVersion, messageId: proposal.messageId,
+    messageFingerprint: proposal.messageFingerprint, messageFingerprintVersion: proposal.messageFingerprintVersion,
+    revisionFingerprint: proposal.revisionFingerprint, quoteFingerprint: proposal.quoteFingerprint,
+    quoteByteRange: proposal.quoteByteRange, sourceIdentity: proposal.sourceIdentity, recordedAt: proposal.createdAt,
+    verification: 'source-matched',
+  }, { projectId, sourceProjectId }, revision);
+  return { bindingStatus: assessment.bindingStatus, ...(assessment.bindingIssue ? { bindingIssue: assessment.bindingIssue } : {}) };
+}
+
 async function* projectUpdateInboxTextLines(text: string): AsyncGenerator<string> {
   let start = 0;
   while (start < text.length) {

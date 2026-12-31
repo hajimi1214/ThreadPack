@@ -710,4 +710,6 @@ test('pending task updates show the client-submitted progress state', async ({ p
   await expect(candidate).toContainText(proposal.statement);
   await expect(candidate).toContainText('Task progress');
   await expect(candidate).toContainText('Not started');
+  await candidate.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
+  await expect(candidate).toContainText('Citation matches the saved local revision. This does not verify the client identity.');
 });
