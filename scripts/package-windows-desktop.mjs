@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -166,6 +167,35 @@ export function selectWindowsArtifactPaths(paths, target) {
   throw new Error('Windows package target must be all, setup, or portable.');
 }
 
+export async function writeWindowsArtifactChecksumManifest(paths, outputDirectory) {
+  if (!Array.isArray(paths) || paths.length === 0) throw new Error('At least one Windows artifact is required for the checksum manifest.');
+  const outputRoot = resolve(outputDirectory);
+  const names = new Set();
+  const lines = [];
+  for (const path of paths) {
+    const artifactPath = resolve(path);
+    const name = basename(artifactPath);
+    const stat = lstatSync(artifactPath, { throwIfNoEntry: false });
+    if (dirname(artifactPath) !== outputRoot || name === 'SHA256SUMS.txt' || /[\r\n]/.test(name) || names.has(name)
+      || !stat?.isFile() || stat.size === 0) {
+      throw new Error('Windows checksum manifest accepts only unique, non-empty artifact files directly in its output directory.');
+    }
+    names.add(name);
+    const digest = createHash('sha256');
+    for await (const chunk of createReadStream(artifactPath)) digest.update(chunk);
+    lines.push(`${digest.digest('hex')}  ${name}`);
+  }
+  const manifestPath = join(outputRoot, 'SHA256SUMS.txt');
+  const temporaryPath = join(outputRoot, `.SHA256SUMS.txt-${process.pid}-${Date.now()}.tmp`);
+  try {
+    writeFileSync(temporaryPath, lines.join('\n') + '\n', { flag: 'wx' });
+    renameSync(temporaryPath, manifestPath);
+  } finally {
+    rmSync(temporaryPath, { force: true });
+  }
+  return manifestPath;
+}
+
 async function runBuilder() {
   if (process.platform !== 'win32') throw new Error('Windows desktop packaging must run on Windows.');
   const packageMetadata = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -178,6 +208,7 @@ async function runBuilder() {
   const builderArguments = [builderPath, '--config', configPath, '--win', ...buildTargets, '--x64', '--publish', 'never'];
   if (process.argv.length > 2) builderArguments.push(`--config.directories.output=${outputDirectory}`);
   mkdirSync(outputDirectory, { recursive: true });
+  rmSync(join(outputDirectory, 'SHA256SUMS.txt'), { force: true });
   const tempDirectory = mkdtempSync(join(outputDirectory, '.threadpack-builder-temp-'));
   let exitCode;
   let cancellationSignal;
@@ -228,7 +259,8 @@ async function runBuilder() {
     return;
   }
   validateWindowsArtifacts(artifacts, buildStartedAt);
-  process.stdout.write(`Verified newly generated Windows desktop artifacts: ${artifacts.map(path => basename(path)).join(', ')}\n`);
+  const manifestPath = await writeWindowsArtifactChecksumManifest(artifacts, outputDirectory);
+  process.stdout.write(`Verified newly generated Windows desktop artifacts and SHA-256 manifest ${basename(manifestPath)}: ${artifacts.map(path => basename(path)).join(', ')}\n`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

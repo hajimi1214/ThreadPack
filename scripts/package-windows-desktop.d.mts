@@ -33,3 +33,4 @@ export declare function validateWindowsArtifacts(paths: string[], buildStartedAt
 export declare function cleanWindowsPackageIntermediates(outputDirectory: string, buildStartedAt?: number): string[];
 
 export declare function selectWindowsArtifactPaths(paths: string[], target: 'all' | 'setup' | 'portable'): string[];
+export declare function writeWindowsArtifactChecksumManifest(paths: string[], outputDirectory: string): Promise<string>;

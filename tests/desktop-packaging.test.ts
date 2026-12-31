@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { cleanWindowsPackageIntermediates, createWindowsBuilderEnvironment, resolveWindowsArtifactPaths, resolveWindowsBuilderCacheDirectory, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts } from '../scripts/package-windows-desktop.mjs';
+import { cleanWindowsPackageIntermediates, createWindowsBuilderEnvironment, resolveWindowsArtifactPaths, resolveWindowsBuilderCacheDirectory, resolveWindowsOutputDirectory, resolveWindowsPackageOptions, selectWindowsArtifactPaths, validateWindowsArtifacts, writeWindowsArtifactChecksumManifest } from '../scripts/package-windows-desktop.mjs';
 
 const { comparePackageVersions } = createRequire(import.meta.url)('../scripts/compare-package-version.cjs') as {
   comparePackageVersions: (leftVersion: string, rightVersion: string) => number;
@@ -164,6 +164,30 @@ test('Windows desktop package wrapper rejects missing, empty and stale installer
   await writeFile(artifacts[1], 'new portable');
   await utimes(artifacts[1], freshTime, freshTime);
   assert.doesNotThrow(() => validateWindowsArtifacts(artifacts, buildStartedAt));
+});
+
+test('Windows desktop package writes a SHA-256 manifest only for selected artifacts', async () => {
+  const fixture = await createPortableBundleFixture(false);
+  const setupPath = join(fixture.root, 'ThreadPack-Setup.exe');
+  const portablePath = join(fixture.root, 'ThreadPack-Portable.exe');
+  const outsidePath = join(dirname(fixture.root), `${basename(fixture.root)}-outside.exe`);
+  const wrapper = await readFile(join(process.cwd(), 'scripts', 'package-windows-desktop.mjs'), 'utf8');
+  assert.match(wrapper, /rmSync\(join\(outputDirectory, 'SHA256SUMS\.txt'\), \{ force: true \}\)/);
+  assert.match(wrapper, /await writeWindowsArtifactChecksumManifest\(artifacts, outputDirectory\)/);
+  await writeFile(setupPath, 'setup payload');
+  await writeFile(portablePath, 'portable payload');
+  await writeFile(outsidePath, 'outside payload');
+  try {
+    const manifestPath = await writeWindowsArtifactChecksumManifest([setupPath, portablePath], fixture.root);
+    const lines = (await readFile(manifestPath, 'utf8')).trim().split(/\r?\n/);
+    assert.deepEqual(lines, [setupPath, portablePath].map(path =>
+      `${createHash('sha256').update(path === setupPath ? 'setup payload' : 'portable payload').digest('hex')}  ${basename(path)}`));
+    await writeWindowsArtifactChecksumManifest([setupPath], fixture.root);
+    assert.equal((await readFile(manifestPath, 'utf8')).trim().split(/\r?\n/).length, 1);
+    await assert.rejects(writeWindowsArtifactChecksumManifest([outsidePath], fixture.root), /only unique, non-empty artifact files/);
+  } finally {
+    await rm(outsidePath, { force: true });
+  }
 });
 
 test('Windows desktop package wrapper uses only an empty external output directory override', async () => {
