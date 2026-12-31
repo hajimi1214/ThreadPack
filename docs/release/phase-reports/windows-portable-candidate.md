@@ -1455,7 +1455,7 @@ Setup and single-file Portable were rebuilt from source commit `25e65c5a0338bd4e
 
 ### Current-source candidate build — source 94f10192 — 2027-01-01
 
-Setup and single-file Portable were rebuilt from source commit `94f101920a9dda0371082bfac17e55d0d7deb62f` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-94f10192`. The run disabled Node compile caching and used a separate sibling temp path; the packaging wrapper verified the artifacts and generated manifest, and independent hashes match. Package intermediates were removed by the wrapper. The dedicated sibling temp remains empty; host policy rejected the removal request, so it was left untouched.
+Setup and single-file Portable were rebuilt from source commit `94f101920a9dda0371082bfac17e55d0d7deb62f` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-94f10192`. The run disabled Node compile caching and used a separate sibling temp path; the packaging wrapper verified the artifacts and generated manifest, and independent hashes match. Package intermediates were removed by the wrapper. A removal request for the dedicated sibling temp was blocked by host policy while it was empty. A later isolated Chromium UI regression reused that directory for browser temp and left **2,882,894 bytes across 10 files** there; it was not cleaned or retried.
 
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,152,067 bytes**, SHA-256 `53df822e931e53e596b08b21df8f56fd2c46fe6d7dd729834ed3db99522ca971`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,635,415 bytes**, SHA-256 `6fcf03b3a8488e59b5732303409139f7d638fe63299ead3bc45a0fd3c5d843c4`.

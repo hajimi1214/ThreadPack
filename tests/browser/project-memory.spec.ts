@@ -81,6 +81,54 @@ test('MCP credential manager explains the client filesystem permission boundary'
   await expect(manager.getByRole('note')).toContainText('They do not restrict the client’s own local file access or other MCP servers');
 });
 
+test('task claim history warns when its latest result references an older task revision', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  const now = Date.now();
+  const taskId = 'revision-history-task';
+  const claimId = 'revision-history-claim';
+  await page.evaluate(async ({ projectId, taskId, claimId, now }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = database.transaction(['memory', 'claims', 'updates'], 'readwrite');
+      transaction.objectStore('memory').put({
+        key: projectId + String.fromCharCode(0) + taskId, id: taskId, projectId, normalizedTopic: 'revision history task',
+        category: 'task', topic: 'Revision history task', statement: 'Continue the task at the latest revision.', revision: 8,
+        taskState: 'in-progress', origin: 'user', status: 'confirmed', confirmationTrust: 'legacy-unverified',
+        statusHistory: [{ status: 'confirmed', changedAt: now }], evidence: [], conflictsWith: [], createdAt: now, updatedAt: now,
+      });
+      transaction.objectStore('claims').put({
+        key: projectId + String.fromCharCode(0) + 'revision-history-event', id: 'revision-history-event', projectId,
+        claimId, taskId, client: 'revision-history-client', idempotencyKey: 'revision-history-claim-key', action: 'claimed',
+        createdAt: now, leaseSeconds: 900, expiresAt: now + 900_000,
+      });
+      transaction.objectStore('updates').put({
+        key: projectId + String.fromCharCode(0) + 'revision-history-result', id: 'revision-history-result', projectId,
+        client: 'revision-history-client', idempotencyKey: 'revision-history-result-key', taskId, claimId, taskRevision: 7,
+        category: 'task', taskState: 'done', topic: 'Revision history task',
+        statement: 'This result was submitted for the previous task revision.', evidenceReference: '', evidenceQuote: '',
+        status: 'pending', statusHistory: [], auditHistory: [], createdAt: now,
+      });
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('The task revision history fixture was not stored.'));
+      });
+    } finally { database.close(); }
+  }, { projectId, taskId, claimId, now });
+  const reopened = await openProjectMemory(page);
+  const coordination = reopened.getByLabel('AI task coordination');
+  await expect(coordination).toContainText('revision-history-client');
+  await expect(coordination).toContainText('Task changed after this update was submitted (v7 → v8). Review fresh progress before accepting.');
+});
+
 async function saveCurrentSession(dialog: Locator) {
   await expect(dialog.getByRole('button', { name: /Save current conversation/ })).toBeVisible();
   await dialog.getByRole('button', { name: /Save current conversation/ }).click();
