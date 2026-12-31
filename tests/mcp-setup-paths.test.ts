@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearMcpSetupProjectPreferences, emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
+import { clearMcpSetupProjectPreferences, emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
 
 function memoryStorage() {
   const entries = new Map<string, string>();
@@ -58,8 +58,8 @@ test('deleting one project clears only its saved MCP setup preferences', () => {
     backupPath: 'C:\\Private\\backup.jsonl', rememberBackupPath: true,
   });
   writeMcpSetupPaths(storage, 'project:two', 'claude-code', { desktopConfigPath: '', connectionLogPath: '' });
-  storage.setItem('threadpack:mcp-task-anchor:v1:project%3Aone:client-a:task-one', 'private-task-cursor');
-  storage.setItem('threadpack:mcp-task-anchor:v1:project%3Atwo:client-b:task-two', 'other-task-cursor');
+  storage.setItem(managedTaskFingerprintKey('project:one', 'client-a', 'task-one'), 'private-task-cursor');
+  storage.setItem(managedTaskFingerprintKey('project:two', 'client-b', 'task-two'), 'other-task-cursor');
   storage.setItem('threadpack:mcp-probe:v1:project:one:client-a', 'private-probe-baseline');
   storage.setItem('threadpack:mcp-probe:v1:project:two:client-b', 'other-probe-baseline');
 
@@ -71,10 +71,32 @@ test('deleting one project clears only its saved MCP setup preferences', () => {
   assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'claude-code'), {
     ...emptyMcpSetupPaths(), desktopConfigPath: '', connectionLogPath: '',
   });
-  assert.equal(storage.getItem('threadpack:mcp-task-anchor:v1:project%3Aone:client-a:task-one'), null);
+  assert.equal(storage.getItem(managedTaskFingerprintKey('project:one', 'client-a', 'task-one')), null);
   assert.equal(storage.getItem('threadpack:mcp-probe:v1:project:one:client-a'), null);
-  assert.equal(storage.getItem('threadpack:mcp-task-anchor:v1:project%3Atwo:client-b:task-two'), 'other-task-cursor');
+  assert.equal(storage.getItem(managedTaskFingerprintKey('project:two', 'client-b', 'task-two')), 'other-task-cursor');
   assert.equal(storage.getItem('threadpack:mcp-probe:v1:project:two:client-b'), 'other-probe-baseline');
+});
+
+test('MCP cleanup uses production key encoding and preserves prefix-neighbor projects', () => {
+  const storage = memoryStorage();
+  const projectIds = ['project', 'project:one', 'project:one:two', 'project%3Aone'];
+  for (const projectId of projectIds) {
+    storage.setItem(managedTaskFingerprintKey(projectId, 'client-a', 'task:one'), 'task cursor');
+    storage.setItem(managedProbeBaselineKey(projectId, 'client-a'), 'probe baseline');
+  }
+  assert.equal(managedTaskFingerprintKey('project:one', 'client-a', 'task:one'),
+    'threadpack%3Amcp-task-anchor%3Av1:project%3Aone:client-a:task%3Aone');
+  assert.equal(managedProbeBaselineKey('project:one', 'client-a'), 'threadpack:mcp-probe:v1:project:one:client-a');
+
+  for (const deletedProjectId of projectIds) {
+    clearMcpSetupProjectPreferences(storage, deletedProjectId);
+    assert.equal(storage.getItem(managedTaskFingerprintKey(deletedProjectId, 'client-a', 'task:one')), null);
+    assert.equal(storage.getItem(managedProbeBaselineKey(deletedProjectId, 'client-a')), null);
+    for (const remainingProjectId of projectIds.slice(projectIds.indexOf(deletedProjectId) + 1)) {
+      assert.equal(storage.getItem(managedTaskFingerprintKey(remainingProjectId, 'client-a', 'task:one')), 'task cursor');
+      assert.equal(storage.getItem(managedProbeBaselineKey(remainingProjectId, 'client-a')), 'probe baseline');
+    }
+  }
 });
 
 test('MCP setup preference cleanup tolerates unavailable local storage', () => {

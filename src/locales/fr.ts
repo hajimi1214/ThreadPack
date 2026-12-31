@@ -438,6 +438,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   memoryTrustUntrustedImport: 'Cet appareil n’authentifie pas les événements de confiance importés. Rétablissez la confiance avec le kit de récupération et l’empreinte de clé publique correspondante.',
   memoryTrustKeyMissing: 'La clé de signature active est absente. Restaurez cet appareil avec le kit chiffré avant de confirmer des faits.',
   memoryTrustAnchorRetainedOnDelete: 'Cet appareil conserve une empreinte minimale de clé publique et la tête de l’historique signé afin de détecter la restauration d’une ancienne sauvegarde.',
+  mcpSetupPreferencesRemovedOnDelete: 'La cible MCP, les chemins, les ancres de tâche et les bases de sondage enregistrés pour ce projet sont aussi supprimés de cet appareil.',
   memoryTrustStatusAuthenticated: 'Signé par la clé locale de confiance du projet · sans vérification indépendante', memoryTrustStatusLegacy: 'État confirmé · aucun événement de confirmation authentifié', memoryTrustStatusInvalid: 'La signature ou la version du fait n’est pas valide', memoryTrustStatusRevoked: 'La confirmation a été révoquée', memoryTrustStatusInactive: 'Confirmation historique · inactive',
   memoryEvidenceUnattached: 'Aucune source externe jointe', memoryAIAssistant: 'Suggestions IA', memoryAIEnhancement: 'Extraction IA facultative',
   memoryAIEnable: 'Activer les suggestions IA pour cette session', memoryAIEndpoint: 'Point de terminaison Chat Completions', memoryAIModel: 'Modèle',

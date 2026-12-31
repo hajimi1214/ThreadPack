@@ -329,6 +329,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryTrustUntrustedImport: 'Imported trust events are not authenticated on this device. Re-trust with the recovery kit and matching public-key fingerprint.',
   memoryTrustKeyMissing: 'The active signing key is missing. Restore this device with the encrypted recovery kit before confirming facts.',
   memoryTrustAnchorRetainedOnDelete: 'A minimal public-key fingerprint and signed-history head remain on this device to detect stale backup restores.',
+  mcpSetupPreferencesRemovedOnDelete: 'This project’s saved MCP target, paths, task anchors, and probe baselines are removed from this device.',
   memoryTrustStatusAuthenticated: 'Signed by this project’s local trusted key · not independent verification', memoryTrustStatusLegacy: 'Confirmed status · no authenticated confirmation event', memoryTrustStatusInvalid: 'Confirmation signature or fact version does not validate', memoryTrustStatusRevoked: 'Confirmation was revoked', memoryTrustStatusInactive: 'Historical confirmation · not current',
   memoryAIEnable: 'Enable AI suggestions for this session', memoryAIEndpoint: 'Chat Completions endpoint', memoryAIModel: 'Model',
   memoryAIKey: 'API key · held in memory only', memoryAIPrivacy: 'The request sends project status, confirmed fact summaries, and only the checked conversation excerpts to this endpoint. AI results stay proposals until you review them.',

@@ -438,6 +438,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryTrustUntrustedImport: 'Este dispositivo no autentica los eventos de confianza importados. Restablece la confianza con el kit de recuperación y la huella de clave pública coincidente.',
   memoryTrustKeyMissing: 'Falta la clave de firma activa. Restaura este dispositivo con el kit cifrado antes de confirmar hechos.',
   memoryTrustAnchorRetainedOnDelete: 'Este dispositivo conserva una huella mínima de clave pública y el último evento firmado para detectar restauraciones desde copias antiguas.',
+  mcpSetupPreferencesRemovedOnDelete: 'También se eliminan de este dispositivo el cliente MCP, las rutas, los anclajes de tareas y las referencias de sondeo guardados para este proyecto.',
   memoryTrustStatusAuthenticated: 'Firmado por la clave local de confianza del proyecto · no es verificación independiente', memoryTrustStatusLegacy: 'Estado confirmado · sin evento de confirmación autenticado', memoryTrustStatusInvalid: 'La firma o la versión del hecho no se valida', memoryTrustStatusRevoked: 'La confirmación fue revocada', memoryTrustStatusInactive: 'Confirmación histórica · ya no está vigente',
   memoryEvidenceUnattached: 'Sin fuente externa adjunta', memoryAIAssistant: 'Sugerencias de IA', memoryAIEnhancement: 'Extracción de IA opcional',
   memoryAIEnable: 'Activar sugerencias de IA para esta sesión', memoryAIEndpoint: 'Punto de conexión Chat Completions', memoryAIModel: 'Modelo',

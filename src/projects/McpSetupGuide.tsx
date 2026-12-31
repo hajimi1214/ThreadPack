@@ -4,7 +4,7 @@ import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
-import { emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from './mcp-setup-paths';
+import { emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from './mcp-setup-paths';
 import type { McpSetupClientTarget, McpSetupPaths } from './mcp-setup-paths';
 
 type ClientTarget = McpSetupClientTarget;
@@ -150,10 +150,6 @@ function isTaskFingerprintReceipt(value: unknown): value is TaskFingerprintTuple
       && typeof fingerprints[key] === 'string' && /^[a-f0-9]{64}$/.test(fingerprints[key] as string));
 }
 
-function managedTaskFingerprintKey(projectId: string, clientId: string, taskId: string): string {
-  return ['threadpack:mcp-task-anchor:v1', projectId, clientId, taskId].map(encodeURIComponent).join(':');
-}
-
 function readManagedTaskFingerprint(projectId: string, clientId: string, taskId: string): TaskFingerprintCursor | undefined {
   try {
     const value = localStorage.getItem(managedTaskFingerprintKey(projectId, clientId, taskId));
@@ -173,10 +169,6 @@ function taskFingerprintCursorsMatch(previous: TaskFingerprintCursor, current: T
   if (previous === null || current === null) return previous === current;
   return previous.messageFingerprint === current.messageFingerprint
     && previous.revisionFingerprint === current.revisionFingerprint && previous.quoteFingerprint === current.quoteFingerprint;
-}
-
-function managedProbeBaselineKey(projectId: string, clientId: string): string {
-  return `threadpack:mcp-probe:v1:` + projectId + ':' + clientId;
 }
 
 function readManagedProbeBaseline(projectId: string, clientId: string): string | undefined {
@@ -219,6 +211,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [managedMcpProbeAvailable, setManagedMcpProbeAvailable] = useState(false);
   const [desktopProbeState, setDesktopProbeState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopProbeVersion, setDesktopProbeVersion] = useState('');
+  const desktopProbeGeneration = useRef(0);
   const [desktopAuthProbeState, setDesktopAuthProbeState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopAuthProbeVersion, setDesktopAuthProbeVersion] = useState('');
   const [desktopAuthProbeChanged, setDesktopAuthProbeChanged] = useState<boolean | null>(null);
@@ -231,6 +224,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [desktopConfigCheckState, setDesktopConfigCheckState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
+  const desktopConfigCheckGeneration = useRef(0);
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [setupPaths, setSetupPaths] = useState(() => ({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) }));
   const setupPathsMatch = setupPaths.projectId === projectId && setupPaths.target === target;
@@ -344,7 +338,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const copyContext = JSON.stringify([projectId, launchMode, exportReady, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
-  const desktopConfigCheckContext = JSON.stringify([projectId, launchMode, target, authenticated, backupPath.trim(),
+  const desktopConfigCheckContext = JSON.stringify([copyContext, projectId, launchMode, target, authenticated, backupPath.trim(),
     desktopConfigPath.trim(), connectionLogPath.trim()]);
   const desktopConfigCheckContextRef = useRef(desktopConfigCheckContext);
   desktopConfigCheckContextRef.current = desktopConfigCheckContext;
@@ -429,6 +423,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     mounted.current = true;
     return () => {
       mounted.current = false;
+      ++desktopProbeGeneration.current;
+      ++desktopConfigCheckGeneration.current;
       copyPending.current = false;
       ++copyGeneration.current;
       if (resetCopyTimer.current !== null) clearTimeout(resetCopyTimer.current);
@@ -443,6 +439,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   }, [copyContext]);
   useEffect(() => {
     ++desktopAuthProbeGeneration.current;
+    ++desktopProbeGeneration.current;
+    ++desktopConfigCheckGeneration.current;
     setDesktopProbeState('idle');
     setDesktopProbeVersion('');
     setDesktopAuthProbeState('idle');
@@ -456,23 +454,26 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     setDesktopConfigCheckSummary('');
     setDesktopConnectionCheckSummary('');
   }, [allowCandidates, allowTaskCoordination, authenticated, backupPath, clientId, clientRegistryPath, connectionLogPath, desktopConfigPath,
-    clientTokenEnvironment, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim, launchMode, projectId, target]);
+    clientTokenEnvironment, copyContext, expectedConfirmedFactId, expectedTaskId, requireOwnedTaskClaim, launchMode, projectId, target]);
 
   async function probeDesktopConnection() {
     if (!ready || launchMode !== 'desktop' || authenticated || desktopProbeState === 'checking') return;
     const probe = launchConfigurationHost?.probeDesktopMcp;
     if (typeof probe !== 'function') { setDesktopProbeState('failed'); return; }
+    const generation = ++desktopProbeGeneration.current;
+    const context = copyContext;
+    const isCurrent = () => mounted.current && desktopProbeGeneration.current === generation && copyContextRef.current === context;
     setDesktopProbeState('checking');
     setDesktopProbeVersion('');
     try {
       const receipt = await probe.call(launchConfigurationHost, backupPath.trim(), projectId);
-      if (!mounted.current || copyContextRef.current !== copyContext) return;
+      if (!isCurrent()) return;
       if (!receipt || receipt.status !== 'ready' || receipt.projectId !== projectId || !/^[a-f0-9]{64}$/.test(receipt.sourceVersion)
         || receipt.readOnly !== true || receipt.externalClientIdentityVerified !== false) throw new Error();
       setDesktopProbeVersion(receipt.sourceVersion);
       setDesktopProbeState('ready');
     } catch {
-      if (mounted.current && copyContextRef.current === copyContext) setDesktopProbeState('failed');
+      if (isCurrent()) setDesktopProbeState('failed');
     }
   }
 
@@ -535,7 +536,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     const check = launchConfigurationHost?.checkMcpClientConfig;
     if (typeof check !== 'function') { setDesktopConfigCheckState('failed'); return; }
     const context = desktopConfigCheckContext;
-    const isCurrent = () => mounted.current && desktopConfigCheckContextRef.current === context;
+    const generation = ++desktopConfigCheckGeneration.current;
+    const isCurrent = () => mounted.current && desktopConfigCheckGeneration.current === generation
+      && desktopConfigCheckContextRef.current === context;
     setDesktopConfigCheckState('checking');
     setDesktopConfigCheckSummary('');
     setDesktopConnectionCheckSummary('');

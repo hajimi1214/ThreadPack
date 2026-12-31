@@ -15,6 +15,8 @@ export interface McpSetupPathStorage {
 
 const storagePrefix = 'threadpack.mcp-setup-paths.v1:';
 const clientTargetStoragePrefix = 'threadpack.mcp-setup-target.v1:';
+const taskFingerprintStoragePrefix = encodeURIComponent('threadpack:mcp-task-anchor:v1') + ':';
+const probeBaselineStoragePrefix = 'threadpack:mcp-probe:v1:';
 const maxStoredPathLength = 32_767;
 const clientTargets = new Set(['codex', 'claude-code', 'workbuddy', 'generic']);
 
@@ -34,6 +36,14 @@ function keyForProject(projectId: string, clientTarget: string): string {
 
 function targetKeyForProject(projectId: string): string {
   return clientTargetStoragePrefix + encodeURIComponent(projectId);
+}
+
+export function managedTaskFingerprintKey(projectId: string, clientId: string, taskId: string): string {
+  return taskFingerprintStoragePrefix + [projectId, clientId, taskId].map(encodeURIComponent).join(':');
+}
+
+export function managedProbeBaselineKey(projectId: string, clientId: string): string {
+  return probeBaselineStoragePrefix + projectId + ':' + clientId;
 }
 
 export function readMcpSetupClientTarget(storage: McpSetupPathStorage, projectId: string): McpSetupClientTarget | undefined {
@@ -60,15 +70,13 @@ export function clearMcpSetupProjectPreferences(storage: McpSetupPathStorage, pr
   }
   try { storage.removeItem(targetKeyForProject(projectId)); }
   catch { }
-  const prefixes = [
-    `threadpack:mcp-task-anchor:v1:${encodeURIComponent(projectId)}:`,
-    `threadpack:mcp-probe:v1:${projectId}:`,
-  ];
+  const taskPrefix = taskFingerprintStoragePrefix + encodeURIComponent(projectId) + ':';
   const projectKeys: string[] = [];
   try {
     for (let index = 0; index < (storage.length ?? 0); index++) {
       const key = storage.key?.(index);
-      if (key && prefixes.some(prefix => key.startsWith(prefix))) projectKeys.push(key);
+      if (key && (key.startsWith(taskPrefix) || (key.startsWith(probeBaselineStoragePrefix)
+        && key.slice(probeBaselineStoragePrefix.length, key.lastIndexOf(':')) === projectId))) projectKeys.push(key);
     }
   } catch {
   }

@@ -330,6 +330,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryTrustUntrustedImport: 'このデバイスではインポートした信頼イベントは認証されません。リカバリーキットと一致する公開鍵フィンガープリントで再信頼してください。',
   memoryTrustKeyMissing: 'このデバイスの署名キーがありません。事実を確認する前に暗号化リカバリーキットで復元してください。',
   memoryTrustAnchorRetainedOnDelete: '古いバックアップの復元を検出するため、このデバイスに最小限の公開鍵指紋と署名履歴の先頭を保持します。',
+  mcpSetupPreferencesRemovedOnDelete: 'このプロジェクトの MCP クライアント、パス、タスクアンカー、プローブ基準もこの端末から削除されます。',
   memoryTrustStatusAuthenticated: 'このプロジェクトのローカル信頼キーで署名済み · 独立検証ではありません', memoryTrustStatusLegacy: '確認済み状態 · 認証された確認イベントなし', memoryTrustStatusInvalid: '確認署名または事実バージョンを検証できません', memoryTrustStatusRevoked: '確認は取り消されました', memoryTrustStatusInactive: '過去の確認 · 現在は無効',
   memoryEvidenceUnattached: '外部ソースなし', memoryAIAssistant: 'AI の提案', memoryAIEnhancement: '任意の AI 抽出',
   memoryAIEnable: 'このセッションで AI 提案を有効にする', memoryAIEndpoint: 'Chat Completions エンドポイント', memoryAIModel: 'モデル',

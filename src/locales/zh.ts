@@ -328,6 +328,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   memoryTrustUntrustedImport: '此设备尚未认证导入的信任事件。请使用恢复包和匹配的公钥指纹重新建立信任。',
   memoryTrustKeyMissing: '当前设备签名密钥缺失。请用加密恢复包恢复此设备后再确认事实。',
   memoryTrustAnchorRetainedOnDelete: '此设备会保留最少的公钥指纹和签名历史头，用于识别过期备份恢复。',
+  mcpSetupPreferencesRemovedOnDelete: '此项目在本机保存的 MCP 客户端、路径、任务锚点和探针基线也会一并清除。',
   memoryTrustStatusAuthenticated: '由此项目本地可信密钥签名 · 不等于独立验证', memoryTrustStatusLegacy: '已确认状态 · 没有经过认证的确认事件', memoryTrustStatusInvalid: '确认签名或事实版本校验失败', memoryTrustStatusRevoked: '确认已撤销', memoryTrustStatusInactive: '历史确认 · 当前未生效',
   memoryAIEnable: '启用本次 AI 提取', memoryAIEndpoint: 'Chat Completions 接口', memoryAIModel: '模型',
   memoryAIKey: 'API key · 仅保留在内存', memoryAIPrivacy: '请求会将项目状态、已确认事实摘要，以及你勾选的会话摘录发送到此接口。AI 结果在你审查前始终是待确认建议。',

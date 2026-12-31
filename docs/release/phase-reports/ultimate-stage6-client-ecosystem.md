@@ -956,3 +956,11 @@ The desktop setup guide now binds each local MCP configuration-check response to
 After an explicit project deletion succeeds, ThreadPack removes that project's locally remembered client target and per-client config/connection-log paths, including an opted-in backup path, plus its task-fingerprint cursors and managed-probe baselines. Other projects' preferences remain untouched. Storage denial is best-effort and cannot turn a successful database deletion into a reported failure.
 
 - MCP setup-path regressions pass **6/6**, including per-project isolation, task/probe state and unavailable storage; TypeScript and `git diff --check` pass. The Chromium project-deletion flow passes **1/1**, verifying the saved setup values disappear with the deleted project.
+
+### Bind repeated desktop checks to request generations and exact project keys — 2026-12-31
+
+Desktop configuration checks and read-only probes now invalidate previous request generations when their inputs change, even if a path later returns to its original value. Late receipts cannot replace a newer pending result; a current failure can still be retried successfully. Changing the generated launch configuration also invalidates prior checks. These are local host checks, not external-client authentication.
+
+Project cleanup now uses the same task-anchor key constructor as the writer, including its encoded namespace. Legacy probe-baseline keys are matched at the final client delimiter rather than by a project prefix, preserving neighboring project IDs such as `project`, `project:one` and `project:one:two`. The five-language deletion confirmation explains the local MCP state cleanup while retaining the existing shared-file and trust-anchor warnings.
+
+- Setup-storage unit tests pass **7/7**, TypeScript and the isolated Web build pass. Focused Chromium regressions pass **3/3**: both A-to-B-to-A delayed-response/retry flows and deletion of production-format cursor keys while preserving another project's keys. Full suites, new Windows packages and real WorkBuddy/Codex consumption were not verified for this slice.

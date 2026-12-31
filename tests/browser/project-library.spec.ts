@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { setupLocalProjectTrust } from './helpers/project-trust';
+import { managedProbeBaselineKey, managedTaskFingerprintKey } from '../../src/projects/mcp-setup-paths';
 
 async function importConversation(page: Page, name: string, content: string) {
   await page.getByLabel('Import file', { exact: true }).setInputFiles({
@@ -1005,13 +1006,27 @@ test('project records stay isolated and deleting a project removes its history',
     }
     return false;
   }, savedSetupMarker)).toBe(true);
+  const deletedProjectId = await dialog.locator('.project-list-item.active').getAttribute('data-project-id');
+  const retainedProjectId = await dialog.locator('.project-list-item').filter({ hasText: 'Project Alpha' }).getAttribute('data-project-id');
+  expect(deletedProjectId).toBeTruthy();
+  expect(retainedProjectId).toBeTruthy();
+  const deletedCursorKeys = [managedTaskFingerprintKey(deletedProjectId!, 'workbuddy', 'task:one'),
+    managedProbeBaselineKey(deletedProjectId!, 'workbuddy')];
+  const retainedCursorKeys = [managedTaskFingerprintKey(retainedProjectId!, 'codex', 'task:one'),
+    managedProbeBaselineKey(retainedProjectId!, 'codex')];
+  await page.evaluate(keys => { for (const key of keys) localStorage.setItem(key, 'synthetic-cursor'); },
+    [...deletedCursorKeys, ...retainedCursorKeys]);
 
   await dialog.getByRole('button', { name: 'Delete project', exact: true }).click();
+  await expect(dialog.locator('.project-confirm')).toContainText('This project’s saved MCP target, paths, task anchors, and probe baselines are removed from this device.');
   await dialog.locator('.project-confirm').getByRole('button', { name: 'Delete project', exact: true }).click();
   await expect.poll(() => page.evaluate(marker => {
     const values = Array.from({ length: localStorage.length }, (_, index) => localStorage.getItem(localStorage.key(index) ?? '') ?? '');
     return !values.some(value => value.includes(marker) || value === 'workbuddy');
   }, savedSetupMarker)).toBe(true);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), deletedCursorKeys)).toEqual([null, null]);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), retainedCursorKeys))
+    .toEqual(['synthetic-cursor', 'synthetic-cursor']);
   await expect(dialog.locator('.project-list-item')).toHaveCount(1);
   await expect(dialog.locator('.project-list-item')).toContainText('Project Alpha');
   await expect(dialog.locator('.project-session-item')).toHaveCount(1);
@@ -1565,6 +1580,71 @@ test('desktop MCP setup guide ignores a config receipt after its inspected paths
   await expect(checkButton).toHaveAttribute('data-state', 'idle');
   await expect(guide.locator('.mcp-desktop-probe-status:not(.mcp-connection-log-status)')).toHaveCount(0);
 });
+
+for (const operation of ['config', 'probe'] as const) {
+  test(`desktop MCP ${operation} retries ignore old receipts after an A-to-B-to-A path change`, async ({ page }) => {
+    await page.addInitScript(() => {
+      type PendingCheck = { projectId: string; resolve: (receipt: unknown) => void; reject: (reason: Error) => void };
+      const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __pendingLocalMcpChecks?: PendingCheck[] };
+      windowWithHost.__pendingLocalMcpChecks = [];
+      const queueCheck = (projectId: string) => new Promise<unknown>((resolve, reject) => {
+        windowWithHost.__pendingLocalMcpChecks!.push({ projectId, resolve, reject });
+      });
+      windowWithHost.threadpackHost = {
+        getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+          argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+        checkMcpClientConfig: async (_backupPath: string, projectId: string) => queueCheck(projectId),
+        probeDesktopMcp: async (_backupPath: string, projectId: string) => queueCheck(projectId),
+      };
+    });
+    await page.goto('/');
+    const dialog = await openProjects(page);
+    await dialog.getByLabel('Project name', { exact: true }).fill(`Desktop ${operation} retry project`);
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+    await dialog.getByText('MCP client setup guide', { exact: true }).click();
+    const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+    await guide.getByLabel('MCP launch mode').selectOption('desktop');
+    const backupPath = guide.getByLabel('Full shared backup path', { exact: true });
+    const originalPath = 'C:/Project Data/original.jsonl';
+    await backupPath.fill(originalPath);
+    const button = guide.locator(operation === 'config'
+      ? 'button[data-action="check-mcp-client-config"]' : 'button[data-action="probe-desktop-mcp"]');
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'checking');
+    await backupPath.fill('C:/Project Data/other.jsonl');
+    await expect(button).toHaveAttribute('data-state', 'idle');
+    await backupPath.fill(originalPath);
+    await expect(button).toHaveAttribute('data-state', 'idle');
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'checking');
+
+    async function settleCheck(requestIndex: number, outcome: 'ready' | 'failed') {
+      await page.evaluate(async ({ requestIndex, outcome, operation }) => {
+        type PendingCheck = { projectId: string; resolve: (receipt: unknown) => void; reject: (reason: Error) => void };
+        const request = (window as Window & { __pendingLocalMcpChecks?: PendingCheck[] }).__pendingLocalMcpChecks?.[requestIndex];
+        if (!request) throw new Error('Missing pending local MCP check');
+        if (outcome === 'failed') request.reject(new Error('PRIVATE_OLD_CHECK_FAILURE'));
+        else request.resolve(operation === 'config'
+          ? { status: 'ready', format: 'json', state: 'protected', entryState: 'arguments-match', readyForCurrentProcess: true,
+            connectionLog: { state: 'new', bytes: 0, observation: null } }
+          : { status: 'ready', projectId: request.projectId, sourceVersion: 'c'.repeat(64), readOnly: true, externalClientIdentityVerified: false });
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      }, { requestIndex, outcome, operation });
+    }
+
+    await settleCheck(0, 'ready');
+    await expect(button).toHaveAttribute('data-state', 'checking');
+    await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(0);
+    await settleCheck(1, 'failed');
+    await expect(button).toHaveAttribute('data-state', 'failed');
+    await expect(guide).not.toContainText('PRIVATE_OLD_CHECK_FAILURE');
+    await button.click();
+    await expect(button).toHaveAttribute('data-state', 'checking');
+    await settleCheck(2, 'ready');
+    await expect(button).toHaveAttribute('data-state', 'ready');
+    await expect(guide.locator('.mcp-desktop-probe-status')).toHaveCount(1);
+  });
+}
 
 test('desktop MCP setup guide probes the managed authenticated launcher and reports snapshot continuation', async ({ page }) => {
   await page.addInitScript(() => {
