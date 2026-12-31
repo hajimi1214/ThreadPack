@@ -11,6 +11,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Allow users to edit an unconfirmed, user-authored task fact in place with revision/updated-time guards; the item remains pending review and is not implicitly confirmed.
 - Add a versioned, explicitly untrusted single-task claim snapshot with a selectable manual-copy fallback when clipboard access is unavailable.
 - Recover a bounded, metadata-only list of a configured MCP client's recent candidate proposal IDs after a lost receipt, then query an individual proposal against the selected backup snapshot.
+- Recover a bounded history of the configured client's task claim, renewal and release events across the selected backup and inbox snapshots after reconnect.
 - Give backup restore quota failures a localized retry/checkpoint explanation and a direct action to run storage diagnostics without replacing existing projects.
 
 - Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.

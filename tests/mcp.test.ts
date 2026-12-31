@@ -1831,6 +1831,11 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
 
   const request = (name: string, args: Record<string, unknown> = {}) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) + '\n';
   const clientPermissions = (client: string) => ['--client-id', client, '--project-id', 'task-project', '--allow-task-coordination'];
+  const claimHistoryTools = await runMcpProcess(backupPath, inboxPath, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n',
+    clientPermissions('claim-history-client'));
+  const claimHistoryToolNames = (JSON.parse(claimHistoryTools.stdout.trim()) as { result?: { tools?: { name: string }[] } }).result?.tools?.map(tool => tool.name) ?? [];
+  assert.equal(claimHistoryTools.status, 0, claimHistoryTools.stderr + claimHistoryTools.stdout);
+  assert.ok(claimHistoryToolNames.includes('threadpack_project_claim_history'));
   const clientRequest = (action: string, key: string, claimId?: string, spoofedClient?: string) => request('threadpack_project_claim_task', {
     ...(spoofedClient ? { client: spoofedClient } : {}), idempotencyKey: key, action, ...(action === 'claim' ? { taskId: 'task-1', leaseSeconds: 300 } : { claimId }),
   });
