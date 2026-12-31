@@ -594,7 +594,12 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       try { await refreshMemory(false); }
       finally {
         expirationRefreshInFlight.current = false;
-        scheduleNextExpiry();
+        const dueFactStillPresent = facts.some(fact => !isTerminalMemoryStatus(fact.status)
+          && fact.expiresAt !== undefined && fact.expiresAt <= Date.now());
+        if (dueFactStillPresent) {
+          const retryDelay = Math.max(1, 60_000 - (Date.now() - expirationRefreshAttemptAt.current));
+          timeout = setTimeout(() => { void refreshWhenDue(); }, retryDelay);
+        } else scheduleNextExpiry();
       }
     };
     const handleVisibilityChange = () => {

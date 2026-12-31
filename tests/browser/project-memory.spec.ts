@@ -4447,6 +4447,66 @@ test('an aborted unsigned-claim expiration keeps its review state until a signed
   expect(completed.trustSequence).toBe(before.trustSequence + 1);
 });
 
+test('an open memory panel retries an aborted automatic expiration after backoff', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00.000Z') });
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await setupLocalProjectTrust(page, dialog);
+  const statement = 'An open project retries a failed signed expiration without a reload.';
+  await dialog.getByRole('button', { name: 'Add fact', exact: true }).click();
+  const form = dialog.locator('.memory-form');
+  await form.locator('select').nth(0).selectOption('decision');
+  await form.locator('input').nth(0).fill('Automatic expiration retry');
+  await form.locator('textarea').nth(0).fill(statement);
+  await form.locator('select').nth(1).selectOption('user');
+  await form.locator('input[type="date"]').fill('2026-12-23');
+  await form.getByRole('button', { name: 'Confirm and save', exact: true }).click();
+  const confirmed = dialog.locator('.memory-fact.confirmed').filter({ hasText: statement });
+  await expect(confirmed).toBeVisible();
+  const factId = await confirmed.getAttribute('data-memory-fact-id');
+  expect(factId).toBeTruthy();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.evaluate(async ({ projectId: selectedProjectId, factId: selectedFactId }) => {
+    const request = indexedDB.open('threadpack-project-library');
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const transaction = database.transaction('memory', 'readwrite');
+      const store = transaction.objectStore('memory');
+      const records = store.index('projectId').getAll(IDBKeyRange.only(selectedProjectId));
+      records.onsuccess = () => {
+        const record = records.result.find(item => item.id === selectedFactId);
+        if (!record) { transaction.abort(); return; }
+        record.expiresAt = Date.now() + 30_000;
+        store.put(record);
+      };
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('The expiring fact fixture was not stored.'));
+      });
+    } finally { database.close(); }
+  }, { projectId, factId });
+  const reopened = await openProjectMemory(page);
+  const reopenedProject = reopened.locator(`.project-list-item[data-project-id="${projectId}"]`);
+  await expect(reopenedProject).toBeVisible();
+  await expect(reopenedProject).toHaveAttribute('aria-pressed', 'true');
+  await abortNextLifecycleTransaction(page, 'claim.expired');
+  await page.clock.fastForward(30_001);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __threadpackLifecycleFault?: string }).__threadpackLifecycleFault))
+    .toBe('claim.expired');
+  await expect(reopened.locator(`.memory-fact.confirmed[data-memory-fact-id="${factId}"]`)).toBeVisible();
+  await page.clock.fastForward(60_000);
+  await expect(reopened.locator(`.memory-fact.expired[data-memory-fact-id="${factId}"]`)).toBeVisible();
+  const snapshot = await readProjectMemorySnapshot(page, projectId!);
+  expect(snapshot.events.filter(event => event.eventType === 'claim.expired')).toHaveLength(1);
+});
+
 test('a project-memory read retries two stale expiration snapshots without duplicate events', async ({ page }) => {
   test.setTimeout(120_000);
   const createdAt = new Date('2026-11-27T12:00:00.000Z');

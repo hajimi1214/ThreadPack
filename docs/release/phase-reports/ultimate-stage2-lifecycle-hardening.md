@@ -595,3 +595,9 @@ Prior decision-register comparisons now report two independent dimensions: wheth
 Decision comparison receipts now include `omittedDetailCounts` for added, changed and removed decision samples. The existing 20-row per-category cap remains in place, while full change counts remain unchanged; a recipient can now distinguish an empty sample from details omitted by the cap. Receipt validation rejects detail arrays that exceed their cap or contradict the total counts.
 
 - Decision-register helper tests pass **10/10**, TypeScript and `git diff --check` pass. No browser regression was rerun for this receipt-format-only slice; real-client acceptance and Stage 2 remain open.
+
+### Retry automatic expiration while the memory panel stays open — 2026-12-31
+
+If persisting a signed fact-expiration transition fails while the project memory panel remains open, the panel now schedules another attempt using the existing 60-second backoff instead of waiting for a reload or focus change. The aborted transaction leaves the confirmed fact unchanged; a successful retry writes exactly one signed expiration event.
+
+- The Chromium fault-injection regression passes **1/1** and verifies the failed transition remains confirmed before the in-place retry changes it to expired. `npm run check` passes, and the Vite production build passes with output directed to a D-drive temporary validation directory. Full browser suites, other engines, hosted CI and real external-client behavior were **NOT RUN**.
