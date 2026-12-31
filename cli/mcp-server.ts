@@ -1174,6 +1174,19 @@ export function projectTaskReceiptFreshnessText(value: unknown): string {
   return '';
 }
 
+export function projectUpdateStatusReceiptText(input: { proposalId: string; status: string; sourceVersion: string;
+  included: boolean; receipt?: unknown; reviewNote?: string }): string {
+  const version = input.sourceVersion.slice(0, 16);
+  if (!input.included) {
+    return 'Candidate update ' + input.proposalId + ' is not present for this configured client in shared snapshot '
+      + version + '. Refresh the project backup after ThreadPack review before treating the outcome as final.';
+  }
+  return 'Candidate update ' + input.proposalId + ' is ' + input.status + ' in shared snapshot ' + version
+    + (input.reviewNote ?? '') + projectTaskReceiptFreshnessText(input.receipt)
+    + projectTaskReceiptMetadataText(input.receipt)
+    + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.';
+}
+
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskRevision?: number; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string; topic?: string; statement?: string }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision' | 'confirmationTrust'>) {
   const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
     && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
@@ -1824,15 +1837,9 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             ? context.facts.find(fact => fact.id === update.taskId && fact.category === 'task') : undefined;
           const receipt = update ? projectUpdateStatusReceipt(update, linkedTask)
             : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
-          const reviewNoteText = update ? projectUpdateReviewNoteText(update.status, update.reviewNote) : '';
-          const taskFreshnessText = projectTaskReceiptFreshnessText(receipt);
-          const taskMetadataText = projectTaskReceiptMetadataText(receipt);
-          const receiptText = update
-            ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
-              + reviewNoteText + taskFreshnessText + taskMetadataText
-              + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
-            : 'Candidate update ' + proposalId + ' is not present for this configured client in shared snapshot '
-              + state.sourceVersion.slice(0, 16) + '. Refresh the project backup after ThreadPack review before treating the outcome as final.';
+          const receiptText = projectUpdateStatusReceiptText({ proposalId, status: update?.status ?? 'not-in-snapshot',
+            sourceVersion: state.sourceVersion, included: !!update, receipt,
+            reviewNote: update ? projectUpdateReviewNoteText(update.status, update.reviewNote) : undefined });
           process.stdout.write(response(request.id, { content: [{ type: 'text', text: receiptText }],
             structuredContent: { ...receipt, sourceVersion: state.sourceVersion,
               localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),

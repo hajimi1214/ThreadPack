@@ -1036,3 +1036,9 @@ The `threadpack_project_update_status` text response now includes the current li
 The MCP status text now describes all four task freshness outcomes. `current` explicitly means the submitted revision equals the current shared task revision; `stale` includes both revisions when available; `missing-task` and `unknown` tell the client to refresh task context before relying on the result. This keeps the text-only path aligned with the structured fields without treating a revision match as trust or identity proof.
 
 - The focused MCP receipt regression passes **2/2**, covering current, stale, missing-task and unknown wording; typecheck and diff check pass. No external client or packaged runtime was exercised; the existing Windows packages predate this wording update.
+
+### Cover the complete MCP receipt text assembly — 2027-01-01
+
+Freshness, task-metadata and review-note text are now composed by one pure `projectUpdateStatusReceiptText` helper used by the live MCP handler. This gives the text-only response a direct regression boundary for current-task metadata and absent-snapshot behavior instead of testing only its fragments.
+
+- The focused MCP receipt test passes **1/1** and asserts composed current-revision/task-metadata wording plus the no-update path; `npm run check` and `git diff --check` pass. No external client or packaged runtime was exercised; current Setup/Portable artifacts predate this change.

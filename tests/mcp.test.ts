@@ -15,7 +15,7 @@ import {
 import { generateSigningIdentity, createRecoveryBundle, signTrustEvent, TRUST_EVENT_SCHEMA, TRUST_CHAIN_ORIGIN } from '../src/projects/trust-crypto';
 import { MAX_MCP_CONNECTION_LOG_BYTES } from '../cli/mcp-connection-log';
 import { inspectMcpConnectionLog, openMcpConnectionLogger } from '../cli/mcp-connection-log';
-import { isValidProjectUpdateTaskState, projectTaskReceiptFreshnessText, projectTaskReceiptMetadataText, projectTaskResultHistory, projectUpdateReceipt, projectUpdateReviewNoteText, projectUpdateStatusReceipt, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
+import { isValidProjectUpdateTaskState, projectTaskReceiptFreshnessText, projectTaskReceiptMetadataText, projectTaskResultHistory, projectUpdateReceipt, projectUpdateReviewNoteText, projectUpdateStatusReceipt, projectUpdateStatusReceiptText, taskClaimMatchesConfiguredClient, updateMatchesRetry } from '../cli/mcp-server';
 import { bindNewConversationEvidence, prepareEvidenceRevision } from '../src/projects/evidence-binding';
 import { issueMcpClient, listMcpClients, listMcpClientsWithRevision, revokeMcpClient, rotateMcpClientToken, updateMcpClientPermissions } from '../cli/mcp-client-registry';
 
@@ -93,6 +93,14 @@ test('MCP task result receipts distinguish revision freshness from task lifecycl
   assert.equal(projectTaskReceiptMetadataText(receipt('current', 'task-1', 8)),
     '. Current linked task snapshot: progress=in-progress, memory=expired, local confirmation trust=revoked. These local labels are not proof of client identity or factual truth');
   assert.equal(projectTaskReceiptMetadataText({ currentTaskState: 'untrusted-instruction' }), '');
+  const currentText = projectUpdateStatusReceiptText({ proposalId: 'current', status: 'accepted',
+    sourceVersion: '1234567890abcdef-extra', included: true, receipt: receipt('current', 'task-1', 8) });
+  assert.match(currentText, /revision 8 matches current shared task revision 8/);
+  assert.match(currentText, /progress=in-progress, memory=expired, local confirmation trust=revoked/);
+  const missingText = projectUpdateStatusReceiptText({ proposalId: 'missing', status: 'not-in-snapshot',
+    sourceVersion: '1234567890abcdef-extra', included: false });
+  assert.match(missingText, /not present for this configured client/);
+  assert.doesNotMatch(missingText, /Current linked task snapshot/);
   assert.equal(receipt('unknown', 'task-1').taskContextStatus, 'unknown');
   assert.deepEqual(receipt('missing', 'deleted-task', 2, undefined), {
     proposalId: 'missing', status: 'pending', statusChangedAt: 100, final: false,
