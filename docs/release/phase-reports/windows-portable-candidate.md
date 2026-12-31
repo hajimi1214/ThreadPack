@@ -1443,3 +1443,12 @@ The exact Setup artifact above was installed into an isolated D-drive profile. T
 
 - Product assertions passed: install, two launches/project persistence, managed MCP availability/read-only probe, uninstall and sentinel retention. The smoke script then exited **1** during its final isolated-profile deletion with Windows `EPERM`; **8,595,529 bytes across 79 files remain** under `D:/ThreadPack-Windows-Candidate-041a3d54/smoke-747387ab-mybt8ccl/threadpack-installer-smoke-14hND6`. A direct PowerShell cleanup request was also blocked by host policy, so no alternate deletion path was attempted.
 - This is same-host local evidence for Setup only. It does not verify Portable runtime, version-to-version upgrade, clean-machine behavior, Authenticode signing, hosted Windows ACL CI or real WorkBuddy/Codex identity/configuration/continuation.
+
+### Current-source candidate build — source 25e65c5a — 2027-01-01
+
+Setup and single-file Portable were rebuilt from source commit `25e65c5a0338bd4e0d07626bdbb7955cd67702b9` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-25e65c5a-final`. The packaging wrapper verified both new artifacts and `SHA256SUMS.txt`; independent file hashes match. The wrapper removed its icon, unpacked-app and builder-temp intermediates.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,152,039 bytes**, SHA-256 `f34df1a37af11561cf7a316c78d3b84da63c69fbde58ece1da926cff80851d5b`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,644,608 bytes**, SHA-256 `48293ef3a2b840f3dd7a4746ac30ae0d5a1350c123d63eef1f86c8b48e2752fb`.
+- This is build/hash evidence only; neither exact artifact received an install, launch, MCP or Portable smoke. They are unsigned local candidates.
+- A first packaging attempt pointed `TEMP` at its empty output folder; Node created a compile cache there and the package script correctly refused the non-empty output. Host policy rejected removal of the exact run-created cache. The build was rerun with a dedicated sibling temp, leaving **2,758,696 bytes across 118 cache files** under `D:/ThreadPack-Windows-Candidate-041a3d54/release-25e65c5a` and **2,758,704 bytes across 118 cache files** under `D:/ThreadPack-Windows-Candidate-041a3d54/build-temp-25e65c5a`. No alternate cleanup method was attempted.
