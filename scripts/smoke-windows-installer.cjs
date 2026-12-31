@@ -6,8 +6,12 @@ const { spawnSync } = require('node:child_process');
 if (process.platform !== 'win32') throw new Error('The NSIS installation smoke test requires Windows.');
 
 const installerPath = path.resolve(process.argv[2] || '');
+const uiOnly = process.argv.includes('--ui-only');
 const verifyConnectionLog = process.argv.includes('--verify-connection-log');
 const verifyConfigDownload = process.argv.includes('--verify-config-download');
+if (uiOnly && (verifyConnectionLog || verifyConfigDownload)) {
+  throw new Error('--ui-only cannot be combined with MCP connection-log or configuration-download checks.');
+}
 if (!fs.existsSync(installerPath) || !fs.statSync(installerPath).isFile()
   || path.extname(installerPath).toLowerCase() !== '.exe') {
   throw new Error('Pass the packaged Windows NSIS setup executable.');
@@ -49,7 +53,8 @@ try {
     throw new Error('The NSIS installer did not place ThreadPack.exe at its isolated destination.');
   }
   process.stdout.write(`Installed files: ${fs.readdirSync(installPath).join(', ')}\n`);
-  run(process.execPath, [smokeScript, installedExecutable, '--require-mcp', ...(verifyConnectionLog ? ['--verify-connection-log'] : []),
+  run(process.execPath, [smokeScript, installedExecutable, ...(uiOnly ? ['--legacy-compatibility'] : ['--require-mcp']),
+    ...(verifyConnectionLog ? ['--verify-connection-log'] : []),
     ...(verifyConfigDownload ? ['--verify-config-download'] : [])],
     'Installed app startup smoke', 60_000,
     { ...process.env, THREADPACK_DESKTOP_SMOKE_PROFILE_PATH: profilePath });
@@ -66,7 +71,9 @@ try {
     throw new Error('The NSIS uninstall did not preserve the isolated user-data sentinel.');
   }
   process.stdout.write('User-data sentinel retained after uninstall.\n');
-  process.stdout.write('Isolated NSIS install, launch, and uninstall passed.\n');
+  process.stdout.write(uiOnly
+    ? 'Isolated NSIS install, UI/project persistence launch, and uninstall passed; MCP was not tested.\n'
+    : 'Isolated NSIS install, launch, and uninstall passed.\n');
 } finally {
   if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')) {
     throw new Error('Refusing to clean an unexpected NSIS smoke directory.');
