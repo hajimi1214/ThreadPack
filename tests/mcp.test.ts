@@ -362,6 +362,13 @@ test('MCP client config inspection requires read-only check mode', async () => {
 });
 
 test('MCP check failures emit structured allowlisted diagnostics without filesystem details', async () => {
+  const missingBackupArgument = spawnSync(process.execPath, [cli, 'mcp', '--check'], { encoding: 'utf8' });
+  assert.equal(missingBackupArgument.status, 1);
+  assert.equal(missingBackupArgument.stderr, '');
+  assert.deepEqual(JSON.parse(missingBackupArgument.stdout.trim()), {
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'MISSING_BACKUP_ARGUMENT' },
+  });
+
   const missingBackupPath = join(folder, 'private-missing-backup-path.jsonl');
   const missingBackup = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', missingBackupPath], { encoding: 'utf8' });
   assert.equal(missingBackup.status, 1);
