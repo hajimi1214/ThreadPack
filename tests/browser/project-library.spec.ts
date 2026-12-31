@@ -405,6 +405,14 @@ test('task claim handoff copies fresh lease state and falls back on clipboard de
   expect(await fallback.evaluate(element => element === document.activeElement
     && (element as HTMLTextAreaElement).selectionStart === 0
     && (element as HTMLTextAreaElement).selectionEnd === (element as HTMLTextAreaElement).value.length)).toBe(true);
+  const taskSnapshotDownloadPromise = page.waitForEvent('download');
+  await claim.getByRole('button', { name: 'Download task snapshot', exact: true }).click();
+  const taskSnapshotDownload = await taskSnapshotDownloadPromise;
+  expect(taskSnapshotDownload.suggestedFilename()).toBe('threadpack-task-snapshot.json');
+  const downloadedPacket = JSON.parse(await readFile((await taskSnapshotDownload.path())!, 'utf8')) as typeof packet;
+  expect(downloadedPacket).toMatchObject({ taskId, claimId, clientLabel: 'manual-copy-test', claimState: 'expired', active: false });
+  expect(downloadedPacket.observedAt).toBeGreaterThanOrEqual(packet.observedAt);
+  await expect(fallback).toHaveValue(copied);
   await page.evaluate(() => {
     const clipboardMock = (window as Window & { __taskClaimClipboardMock?: { allowed: boolean; deferred: boolean; writes: string[]; resolvePending?: () => void } }).__taskClaimClipboardMock;
     if (!clipboardMock) throw new Error('Clipboard test mock was not initialized.');

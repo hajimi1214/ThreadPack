@@ -994,3 +994,9 @@ The standalone task-continuation copy action is now available before generating 
 The standalone task-continuation action now supports both clipboard copy and a direct `TASK_CONTINUATION.md` download before AI context generation. Both use the same fresh snapshot builder and retain project-switch protection, reducing dependence on clipboard access without duplicating task-data validation.
 
 - `npm run check` passes. The focused Chromium project-without-facts flow passes **1/1**, verifying the downloaded filename and untrusted task-document content before continuing through the existing copy/context-pack checks. No current-source Windows package was rebuilt; real WorkBuddy/Codex consumption remains unverified.
+
+### Download a single task claim snapshot — 2026-12-31
+
+Project coordination cards now offer a direct `threadpack-task-snapshot.json` download alongside copy for one task claim. Both actions use the same fresh claim lookup and match task, claim and client before building the versioned untrusted JSON snapshot. Clipboard denial still preserves the manual-copy fallback after a download.
+
+- `npm run check` passes and the focused Chromium task-claim handoff regression passes **1/1**, verifying the downloaded filename, expired-lease state, observation time and retained copy fallback. No current-source Windows package was rebuilt; real-client identity and continuation remain unverified.

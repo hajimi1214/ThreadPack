@@ -807,13 +807,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     });
   }
 
-  async function copyTaskClaimHandoff(claim: ProjectTaskClaim) {
+  async function deliverTaskClaimHandoff(claim: ProjectTaskClaim, delivery: 'copy' | 'download') {
     const projectId = selectedProjectId;
     if (!projectId || claim.projectId !== projectId || !taskClaimCopyMounted.current || taskClaimCopyBusyRef.current) return;
     const sequence = ++taskClaimCopySequence.current;
     taskClaimCopyBusyRef.current = true;
     setTaskClaimCopyBusy(true);
-    setTaskClaimHandoffFallback(null);
+    if (delivery === 'copy') setTaskClaimHandoffFallback(null);
     try {
       const snapshot = await readProjectContextExportSnapshot(projectId);
       if (!taskClaimCopyMounted.current || sequence !== taskClaimCopySequence.current || selectedProjectIdRef.current !== projectId) return;
@@ -821,14 +821,25 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         && current.taskId === claim.taskId && current.client === claim.client);
       if (!freshClaim) { setError(t.projectStorageError); return; }
       const contents = buildProjectTaskClaimHandoff(freshClaim, snapshot.observedAt);
-      try {
-        await navigator.clipboard.writeText(contents);
+      if (delivery === 'download') {
+        const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'threadpack-task-snapshot.json';
+        document.body.append(anchor); anchor.click(); anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
         if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
-          notify(t.projectTaskClaimCopyCompleted);
+          notify(t.projectTaskClaimDownloadCompleted);
         }
-      } catch {
-        if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
-          setTaskClaimHandoffFallback({ projectId, claimId: freshClaim.claimId, contents });
+      } else {
+        try {
+          await navigator.clipboard.writeText(contents);
+          if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+            notify(t.projectTaskClaimCopyCompleted);
+          }
+        } catch {
+          if (taskClaimCopyMounted.current && sequence === taskClaimCopySequence.current && selectedProjectIdRef.current === projectId) {
+            setTaskClaimHandoffFallback({ projectId, claimId: freshClaim.claimId, contents });
+          }
         }
       }
     } catch {
@@ -841,6 +852,14 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         setTaskClaimCopyBusy(false);
       }
     }
+  }
+
+  async function copyTaskClaimHandoff(claim: ProjectTaskClaim) {
+    await deliverTaskClaimHandoff(claim, 'copy');
+  }
+
+  async function downloadTaskClaimHandoff(claim: ProjectTaskClaim) {
+    await deliverTaskClaimHandoff(claim, 'download');
   }
 
   function checkUpdateInbox() {
@@ -1420,6 +1439,10 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <button type="button" className="text-button" disabled={taskClaimCopyBusy}
                 onClick={() => void copyTaskClaimHandoff(claim)}>
                 <Clipboard size={12} />{t.projectTaskClaimCopyHandoff}
+              </button>
+              <button type="button" className="text-button" disabled={taskClaimCopyBusy}
+                onClick={() => void downloadTaskClaimHandoff(claim)}>
+                <ArrowDownToLine size={12} />{t.projectTaskClaimDownloadHandoff}
               </button>
               {claim.state !== 'superseded' && taskClaimHandoffFallback?.projectId === selectedProject.id && taskClaimHandoffFallback.claimId === claim.claimId
                 && <><p className="mcp-setup-note" role="alert">{t.projectTaskClaimCopyFallback}</p>
