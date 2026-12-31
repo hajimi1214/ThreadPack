@@ -821,6 +821,8 @@ Context ZIP export now reads the current project metadata, memory facts, saved-s
 
 Context ZIP export and the generic Copy AI handoff action now omit task claims, task results, their observation timestamp, and TASK_CONTINUATION.md by default. A localized checkbox must be enabled to include that static coordination snapshot; changing projects resets the control. The separate task-continuation clipboard action remains explicit and unchanged. When enabled, task data still comes from the fresh readonly IndexedDB snapshot and remains labeled untrusted metadata. Latest focused validation passes: tsc --noEmit, package unit regressions 2/2, both Chromium project-memory export regressions, and git diff --check. This synthetic local export does not prove real WorkBuddy/Codex consumption or identity.
 
+The 100-result continuation cap now places pending task proposals before closed results, then sorts each group newest-first with an ID tie-break. A synthetic regression with 100 newer accepted results and one older pending result confirms the pending review remains in the snapshot. The focused test passes 1/1 with TypeScript checking and git diff --check; the snapshot stays bounded and remains a local, untrusted coordination view.
+
 ### Evaluate task leases after export reads complete — 2026-12-30
 
 The context exporter now records its task-coordination observation time after all five readonly snapshot requests resolve. A lease that expires while IndexedDB is servicing the snapshot is therefore serialized as expired/inactive rather than still resumable. The focused regression controls the clock around that boundary and checks the ZIP's task state and embedded observation timestamp.

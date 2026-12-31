@@ -59,7 +59,10 @@ function createTaskContinuationSnapshot(input: TaskContinuationDocumentInput) {
       };
     });
   const taskResults = (input.taskResults ?? []).filter(result => !input.projectId || result.projectId === input.projectId)
-    .filter(result => result.category === 'task' && result.taskId && result.claimId).slice(0, 100).map(result => ({
+    .filter(result => result.category === 'task' && result.taskId && result.claimId)
+    .sort((first, second) => Number(second.status === 'pending') - Number(first.status === 'pending')
+      || second.createdAt - first.createdAt || first.id.localeCompare(second.id))
+    .slice(0, 100).map(result => ({
       id: result.id.slice(0, 200), taskId: result.taskId!.slice(0, 200), claimId: result.claimId!.slice(0, 200),
       client: result.client.slice(0, 200), status: result.status, createdAt: result.createdAt,
       ...(typeof result.reviewedAt === 'number' ? { reviewedAt: result.reviewedAt } : {}),
