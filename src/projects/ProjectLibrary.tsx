@@ -103,8 +103,9 @@ function projectTaskResultSummary(proposals: readonly ProjectUpdateProposal[], c
   const progress = result.taskState
     ? projectUpdateTaskStateComparison(result, [claim], t) ?? t.memoryTaskProgress + ' · ' + projectUpdateTaskStateLabel(result.taskState, t)
     : undefined;
+  const revisionNotice = projectUpdateTaskRevisionNotice(result, [claim], t);
   const reviewNote = result.reviewNote ? t.memoryDecisionNote + ': ' + result.reviewNote : undefined;
-  return [t.projectTaskClaimLatestResult, projectTaskResultStatusLabel(result.status, t), progress, reviewNote]
+  return [t.projectTaskClaimLatestResult, projectTaskResultStatusLabel(result.status, t), progress, revisionNotice, reviewNote]
     .filter(Boolean).join(' · ');
 }
 

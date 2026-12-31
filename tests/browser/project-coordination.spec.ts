@@ -319,6 +319,7 @@ test('MCP task claims and results flow through shared project review', async ({ 
   await expect(candidate).toContainText('Current linked task: In progress · submitted update: Done');
   const staleCandidate = library.locator('.project-update-item').filter({ hasText: 'A result submitted for an older task revision.' });
   await expect(staleCandidate).toBeVisible({ timeout: 30_000 });
+  await expect(coordination).toContainText('Task changed after this update was submitted');
   const rejectedCandidate = library.locator('.project-update-item').filter({ hasText: 'A result explicitly rejected by the reviewer.' });
   await expect(rejectedCandidate).toBeVisible({ timeout: 30_000 });
   await staleCandidate.getByRole('button', { name: 'Accept as confirmed fact', exact: true }).click();

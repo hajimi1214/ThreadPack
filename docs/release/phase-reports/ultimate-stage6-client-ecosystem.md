@@ -1042,3 +1042,9 @@ The MCP status text now describes all four task freshness outcomes. `current` ex
 Freshness, task-metadata and review-note text are now composed by one pure `projectUpdateStatusReceiptText` helper used by the live MCP handler. This gives the text-only response a direct regression boundary for current-task metadata and absent-snapshot behavior instead of testing only its fragments.
 
 - The focused MCP receipt test passes **1/1** and asserts composed current-revision/task-metadata wording plus the no-update path; `npm run check` and `git diff --check` pass. No external client or packaged runtime was exercised; current Setup/Portable artifacts predate this change.
+
+### Surface stale task-result revisions in claim history — 2027-01-01
+
+The per-claim task history summary now reuses the existing submitted/current task revision comparison. When the latest result on a claim was submitted against an older task revision, the claim card displays the same localized stale-revision warning already used in the candidate review card. This puts the warning on the user's claim-history path rather than requiring them to find the update card separately.
+
+- `npm run check` passes, `tests/task-update-review.test.ts` passes **6/6**, and `git diff --check` passes. The coordination browser scenario now asserts this notice but was **NOT RUN** for this slice because its known trust-identity setup blocker occurs before the coordinated candidate assertions. Real-client rendering remains unverified.
