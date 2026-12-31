@@ -890,3 +890,9 @@ The candidate citation recheck now maps non-matching source results to localized
 Accepted, rejected and revoked candidate-history cards now include a collapsed **Citation evidence** disclosure with the saved reference and exact quote. The text is not continuously displayed in the audit list; users expand it when checking provenance. The existing source-session action and read-only binding recheck remain available.
 
 - `npm run check` passes and the focused Chromium flow passes **1/1**, expanding the accepted-history citation and asserting the exact imported quote before rechecking and opening the accepted fact. This is local synthetic evidence and does not authenticate the external client.
+
+### Return the current lease after an idempotent task-claim retry — 2026-12-31
+
+The MCP claim receipt now derives status and expiry from the latest claim event rather than echoing the original event stored under an idempotency key. A client retry after another request renewed the same claim receives the renewed deadline and effective action. Released claims omit an expiry; expired and task-ineligible receipts retain the latest event's deadline only as historical context alongside their explicit inactive state. Client identity remains explicitly unverified.
+
+- The isolated claim-status unit tests pass **2/2**, covering renewal after the original claim, the exact expiry boundary, release, terminal task ineligibility and missing claims; `npm run check` passes. The Windows MCP subprocess integration was not verified in this environment because registry setup was rejected at the ancestor ACL gate before the target assertions. No ACL policy was relaxed. Real WorkBuddy/Codex identity and continuation remain open.

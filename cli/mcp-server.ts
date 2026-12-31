@@ -360,6 +360,24 @@ function latestTaskClaims(events: ProjectTaskClaimEvent[]): Map<string, ProjectT
   return latest;
 }
 
+export function deriveTaskClaimSnapshot(events: ProjectTaskClaimEvent[], claimId: string, task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+  const latest = latestTaskClaims(events).get(claimId);
+  const claimStatusAtSnapshot = !latest ? 'unknown'
+    : latest.action === 'released' ? 'released'
+      : (latest.expiresAt ?? 0) <= now ? 'expired'
+        : !task || task.status !== 'confirmed' || task.conflictsWith.length || !isProjectTaskOpenForCoordination(task.taskState)
+          ? 'task-ineligible' : 'active';
+  return { claimStatusAtSnapshot,
+    ...(latest ? { effectiveActionAtSnapshot: latest.action,
+      ...(latest.action !== 'released' ? { leaseExpiresAtAtSnapshot: latest.expiresAt, leaseSecondsAtSnapshot: latest.leaseSeconds } : {}) } : {}) };
+}
+
+export function deriveTaskClaimOperationSnapshot(events: ProjectTaskClaimEvent[], claimId: string, task: ProjectMemoryFact | undefined, now: number): Record<string, unknown> {
+  const snapshot = deriveTaskClaimSnapshot(events, claimId, task, now);
+  return { ...snapshot,
+    ...(typeof snapshot.leaseExpiresAtAtSnapshot === 'number' ? { expiresAt: snapshot.leaseExpiresAtAtSnapshot } : {}) };
+}
+
 function taskClaimHeldAt(events: ProjectTaskClaimEvent[], claimId: string, taskId: string, client: string, timestamp: number): boolean {
   const current = [...events].filter(event => event.claimId === claimId && event.createdAt <= timestamp)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
@@ -925,9 +943,13 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
       validateTaskClaimTransition(parseTaskClaimEvent(event, context.projectId), events, task, event.createdAt);
     });
   const stored = isRecord(result.existing.event) ? result.existing.event : event;
+  const statusEvents = result.created
+    ? [...priorEvents, parseTaskClaimEvent(stored, context.projectId)]
+    : [...context.claims, ...parseInboxClaims(await readInboxForProject(path, context.projectId), context.projectId)];
+  const currentTask = context.facts.find(fact => fact.id === resolvedTaskId && fact.category === 'task');
+  const snapshot = deriveTaskClaimOperationSnapshot(statusEvents, claimId, currentTask, Date.now());
   return { claimId, taskId: resolvedTaskId, action: stored.action, status: result.created ? 'recorded' : 'already-recorded',
-    clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration',
-    ...(typeof stored.expiresAt === 'number' ? { expiresAt: stored.expiresAt } : {}) };
+    ...snapshot, clientIdentityVerified: false, clientIdentitySource: 'local-server-configuration' };
 }
 
 async function submitProjectUpdate(context: BackupContext, path: string, args: Record<string, unknown>, client: string): Promise<Record<string, unknown>> {
