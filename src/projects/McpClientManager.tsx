@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, LoaderCircle, RefreshCw, RotateCw, Trash2 } from 'lucide-react';
 import type { TranslationKey } from '../i18n';
 import type { Lang } from '../i18n';
@@ -46,6 +46,8 @@ interface Props {
   projectId: string;
   t: Record<TranslationKey, string>;
   lang: Lang;
+  openRequest?: { projectId: string; requestId: number } | null;
+  onOpenRequestHandled?: () => void;
 }
 
 function getManagementHost(): Partial<ManagementHost> | null {
@@ -88,7 +90,9 @@ function toManagedClient(value: unknown, projectId: string): ManagedClient | nul
   };
 }
 
-export default function McpClientManager({ projectId, t, lang }: Props) {
+export default function McpClientManager({ projectId, t, lang, openRequest, onOpenRequestHandled }: Props) {
+  const detailsElement = useRef<HTMLDetailsElement>(null);
+  const handledOpenRequest = useRef(0);
   const [runtime, setRuntime] = useState<RuntimeState>('checking');
   const [canIssueSecrets, setCanIssueSecrets] = useState(false);
   const [registryHandle, setRegistryHandle] = useState<string | null>(null);
@@ -128,6 +132,18 @@ export default function McpClientManager({ projectId, t, lang }: Props) {
     })();
     return () => { active = false; };
   }, [lang]);
+
+  useEffect(() => {
+    if (!openRequest || openRequest.projectId !== projectId || openRequest.requestId <= handledOpenRequest.current) return;
+    handledOpenRequest.current = openRequest.requestId;
+    const details = detailsElement.current;
+    if (details) {
+      details.open = true;
+      details.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      details.querySelector('summary')?.focus({ preventScroll: true });
+    }
+    onOpenRequestHandled?.();
+  }, [onOpenRequestHandled, openRequest, projectId]);
 
   function requireReselection() {
     setRegistryHandle(null);
@@ -326,7 +342,7 @@ export default function McpClientManager({ projectId, t, lang }: Props) {
   }
 
   const working = !!busy;
-  return <details className="mcp-setup-guide mcp-client-manager">
+  return <details ref={detailsElement} className="mcp-setup-guide mcp-client-manager">
     <summary>{t.mcpManagerTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpManagerIntro}</p>

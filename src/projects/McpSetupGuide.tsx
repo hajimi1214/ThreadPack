@@ -115,6 +115,7 @@ interface Props {
   reloadKey?: number;
   t: Record<TranslationKey, string>;
   lang: Lang;
+  onOpenCredentialManager?: () => void;
 }
 
 function jsonConfiguration(command: string, args: string[], environment: Record<string, string>): string {
@@ -199,7 +200,7 @@ function saveManagedProbeBaseline(projectId: string, clientId: string, sourceVer
   try { localStorage.setItem(managedProbeBaselineKey(projectId, clientId), sourceVersion); } catch { }
 }
 
-export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Props) {
+export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang, onOpenCredentialManager }: Props) {
   const launchConfigurationHost = typeof window === 'undefined' ? undefined : (window as Window & {
     threadpackHost?: {
       getMcpLaunchConfiguration?: () => Promise<McpLaunchConfiguration | null>;
@@ -781,6 +782,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       {cliCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={cliCheckResult.status === 'ready' ? 'status' : 'alert'}>
         <strong>{cliCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', cliCheckResult.code)}</strong>
         {cliCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[cliCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
+        {cliCheckResult.status === 'failed' && cliCheckResult.code === 'CLIENT_AUTHENTICATION_FAILED' && onOpenCredentialManager
+          && <button type="button" className="button secondary small" onClick={onOpenCredentialManager}>{t.mcpCheckOpenCredentialManager}</button>}
         {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'backup'
           && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
         {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'inbox'

@@ -153,6 +153,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [resumableBackupRestoreAvailable, setResumableBackupRestoreAvailable] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [credentialManagerOpenRequest, setCredentialManagerOpenRequest] = useState<{ projectId: string; requestId: number } | null>(null);
+  const credentialManagerOpenRequestId = useRef(0);
+  useEffect(() => {
+    setCredentialManagerOpenRequest(current => current && current.projectId !== selectedProjectId ? null : current);
+  }, [selectedProjectId]);
   const [projectReload, setProjectReload] = useState(0);
   const [focusedProjectMemory, setFocusedProjectMemory] = useState<{ projectId: string; factId: string; requestId: number } | null>(null);
   const [projectSessionsState, setProjectSessionsState] = useState<ProjectSessionsState>({ projectId: '', value: emptyProjectSessionsState });
@@ -1421,8 +1426,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
             <button className="text-button" disabled={!!busy} onClick={() => setCandidateInboxPreview(null)}>{t.cancel}</button>
           </div>}
         </div>
-        <McpSetupGuide projectId={selectedProject.id} reloadKey={projectReload} t={t} lang={lang} />
-        <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang} />
+        <McpSetupGuide projectId={selectedProject.id} reloadKey={projectReload} t={t} lang={lang}
+          onOpenCredentialManager={() => setCredentialManagerOpenRequest({ projectId: selectedProject.id,
+            requestId: ++credentialManagerOpenRequestId.current })} />
+        <McpClientManager key={'mcp-manager-' + selectedProject.id} projectId={selectedProject.id} t={t} lang={lang}
+          openRequest={credentialManagerOpenRequest} onOpenRequestHandled={() => setCredentialManagerOpenRequest(null)} />
         {!!selectedProjectTaskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           <p className="mcp-setup-note">{t.projectTaskClaimTrustNotice}</p>

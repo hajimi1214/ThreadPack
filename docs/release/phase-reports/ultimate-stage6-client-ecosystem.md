@@ -1090,3 +1090,9 @@ When the operating-system `ENOENT` path matches the explicit `--backup` argument
 The pasted check-result panel now gives localized guidance for missing backup, generic missing file, inaccessible file, project mismatch, invalid backup, invalid inbox, missing backup argument and local credential authentication failures. Guidance does not reuse or display a path from the receipt; path focus remains limited to explicit unambiguous codes.
 
 - `tests/mcp-check-result.test.ts` passes **5/5**, TypeScript and Web build pass, and the focused Chromium receipt workflow passes **1/1**, asserting backup/inbox guidance alongside field focus. Windows packages from `1a1d9bfc` include these explanations; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
+
+### Open the credential manager from an authentication failure receipt — 2027-01-01
+
+An explicitly allowlisted `CLIENT_AUTHENTICATION_FAILED` receipt now offers a direct action to open, scroll to and focus the current project's registered-client manager. Requests are project-scoped and use monotonic IDs, so switching projects discards stale navigation and repeated actions remain usable. No receipt path, token or diagnostic message is copied into the manager; the existing redacted guidance is preserved.
+
+- The focused Chromium receipt regression passes **1/1**, including closing and reopening the manager from the same receipt; the existing parser regression passes **5/5**, and the Playwright web-server build passes TypeScript and production Web compilation. This local UI flow does not verify real WorkBuddy/Codex identity, configuration loading or tool calls.

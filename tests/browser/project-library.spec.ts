@@ -2208,4 +2208,17 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   await expect(summary).toContainText('Check that the update inbox contains valid ThreadPack JSONL records.');
   await guide.getByRole('button', { name: 'Go to update inbox path', exact: true }).click();
   await expect(inboxPathInput).toBeFocused();
+  await receiptInput.fill(JSON.stringify({
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'CLIENT_AUTHENTICATION_FAILED', message: 'private credential error' },
+  }));
+  await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await expect(summary).toContainText('Check the registered client ID, registry permissions and token environment value.');
+  await guide.getByRole('button', { name: 'Open registered client credentials', exact: true }).click();
+  const clientManager = dialog.locator('.mcp-client-manager');
+  await expect(clientManager).toHaveJSProperty('open', true);
+  await expect(clientManager.locator('summary')).toBeFocused();
+  await clientManager.locator('summary').click();
+  await expect(clientManager).toHaveJSProperty('open', false);
+  await guide.getByRole('button', { name: 'Open registered client credentials', exact: true }).click();
+  await expect(clientManager).toHaveJSProperty('open', true);
 });

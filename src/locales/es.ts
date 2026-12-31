@@ -4,6 +4,7 @@ const es: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'Pegar el resultado de la comprobación MCP local (JSON)', mcpCheckResultPlaceholder: 'Pega el JSON completo que genera threadpack mcp --check',
   mcpCheckReviewResult: 'Revisar resultado', mcpCheckClearResult: 'Borrar',
   mcpCheckOpenBackupPath: 'Ir a la ruta de copia del proyecto', mcpCheckOpenInboxPath: 'Ir a la ruta de la bandeja de actualizaciones',
+  mcpCheckOpenCredentialManager: 'Abrir credenciales del cliente registrado',
   mcpCheckResultPrivacy: 'Se analiza solo en esta pestaña. El texto pegado no se guarda. El informe no está autenticado; se omiten rutas, identificadores, tokens y campos desconocidos.',
   mcpCheckResultInvalid: 'El resultado de ThreadPack no es compatible. Pega el JSON completo e inténtalo de nuevo.',
   mcpCheckFailureGeneric: 'Comprueba los archivos locales y el ID del proyecto; repite la comprobación con los mismos ajustes.',
