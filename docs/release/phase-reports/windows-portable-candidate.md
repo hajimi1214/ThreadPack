@@ -1380,3 +1380,11 @@ Built Setup and single-file Portable from candidate source `323d9b409de9f5b76c29
 ### Package intermediate cleanup hardening
 
 `package:windows` now invokes the wrapper with `--clean-intermediates`. The wrapper removes the current run's `builder-debug.yml` alongside its existing build intermediates while preserving older debug files and unrelated artifacts. Focused packaging cleanup and command-contract regressions passed 4/4. No package was rebuilt for this source-only change; the candidate executables and leftover smoke staging file above remain unchanged.
+
+### Current-source Windows package build — source 041a3d54 — 2026-12-31
+
+Built through `npm run package:windows -- --out D:\ThreadPack-Windows-Candidate-041a3d54\release`. The wrapper verified `SHA256SUMS.txt`; independent SHA-256 reads match the manifest. After packaging, `builder-debug.yml`, `win-unpacked`, `.icon-ico`, current-run NSIS archives and `.threadpack-builder-temp-*` directories are absent.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, 126,150,583 bytes, SHA-256 `f3d2ce4bff34fac7883b6381285a0f9a28b9f39448a6b841070a5546dcb33e8b`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,623,550 bytes, SHA-256 `cf4eb0d5c2e5f563ad4c288925183cbe2ec10a1995fb4a496f03e3808d56c90d`.
+- The exact executables were built successfully but were not install/runtime-smoked in this pass. They are unsigned same-host candidates; real WorkBuddy/Codex identity and continuation, clean-machine use, historical upgrade, Authenticode and formal release remain unverified. The build-owned `.electron-builder-cache` remains under the newly created candidate root (385 files, 30,967,180 bytes) because host policy rejected its exact recursive cleanup; no alternate deletion path was used.
