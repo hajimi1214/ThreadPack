@@ -1089,4 +1089,4 @@ When the operating-system `ENOENT` path matches the explicit `--backup` argument
 
 The pasted check-result panel now gives localized guidance for missing backup, generic missing file, inaccessible file, project mismatch, invalid backup, invalid inbox, missing backup argument and local credential authentication failures. Guidance does not reuse or display a path from the receipt; path focus remains limited to explicit unambiguous codes.
 
-- `tests/mcp-check-result.test.ts` passes **5/5**, TypeScript and Web build pass, and the focused Chromium receipt workflow passes **1/1**, asserting backup/inbox guidance alongside field focus. Current-source Windows packages predate these explanation strings.
+- `tests/mcp-check-result.test.ts` passes **5/5**, TypeScript and Web build pass, and the focused Chromium receipt workflow passes **1/1**, asserting backup/inbox guidance alongside field focus. Windows packages from `1a1d9bfc` include these explanations; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
