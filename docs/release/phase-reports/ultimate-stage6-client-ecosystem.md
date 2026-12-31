@@ -1030,3 +1030,9 @@ Live MCP update-status receipts now expose the current linked task's `taskState`
 The `threadpack_project_update_status` text response now includes the current linked task progress, stored memory status and local confirmation-trust labels when available. It uses a strict enum allowlist and repeats that these local snapshot labels do not prove client identity or factual truth, so MCP clients that surface only text receive the same bounded state summary as clients reading structured content.
 
 - Two focused MCP receipt tests pass **2/2**, including enum rejection; `npm run check` and `git diff --check` pass. No external client or packaged runtime was run. Current Setup/Portable artifacts predate this text response update.
+
+### Explain task-result freshness in plain text — 2027-01-01
+
+The MCP status text now describes all four task freshness outcomes. `current` explicitly means the submitted revision equals the current shared task revision; `stale` includes both revisions when available; `missing-task` and `unknown` tell the client to refresh task context before relying on the result. This keeps the text-only path aligned with the structured fields without treating a revision match as trust or identity proof.
+
+- The focused MCP receipt regression passes **2/2**, covering current, stale, missing-task and unknown wording; typecheck and diff check pass. No external client or packaged runtime was exercised; the existing Windows packages predate this wording update.

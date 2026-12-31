@@ -1152,6 +1152,28 @@ export function projectTaskReceiptMetadataText(value: unknown): string {
     : '';
 }
 
+export function projectTaskReceiptFreshnessText(value: unknown): string {
+  if (!value || typeof value !== 'object') return '';
+  const receipt = value as Record<string, unknown>;
+  const status = receipt.taskContextStatus;
+  const submitted = Number.isSafeInteger(receipt.submittedTaskRevision) && (receipt.submittedTaskRevision as number) > 0
+    ? receipt.submittedTaskRevision as number : undefined;
+  const current = Number.isSafeInteger(receipt.currentTaskRevision) && (receipt.currentTaskRevision as number) > 0
+    ? receipt.currentTaskRevision as number : undefined;
+  if (status === 'current') {
+    return submitted !== undefined && current !== undefined
+      ? '. Task-result revision ' + submitted + ' matches current shared task revision ' + current
+      : '. Task-result revision matches the current shared task snapshot';
+  }
+  if (status === 'stale') {
+    return '. Task-result revision is stale' + (submitted !== undefined && current !== undefined
+      ? ' (submitted ' + submitted + ', current ' + current + ')' : '') + '; refresh task context before relying on it';
+  }
+  if (status === 'missing-task') return '. The linked task is missing from this snapshot; refresh task context before relying on the result';
+  if (status === 'unknown') return '. Task-result revision freshness is unknown; refresh task context before relying on the result';
+  return '';
+}
+
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskRevision?: number; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string; topic?: string; statement?: string }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision' | 'confirmationTrust'>) {
   const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
     && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
@@ -1803,13 +1825,11 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const receipt = update ? projectUpdateStatusReceipt(update, linkedTask)
             : { proposalId, status: 'not-in-snapshot', final: false, snapshotContainsResult: false };
           const reviewNoteText = update ? projectUpdateReviewNoteText(update.status, update.reviewNote) : '';
-          const taskContextStatus = 'taskContextStatus' in receipt && typeof receipt.taskContextStatus === 'string'
-            ? receipt.taskContextStatus : undefined;
+          const taskFreshnessText = projectTaskReceiptFreshnessText(receipt);
           const taskMetadataText = projectTaskReceiptMetadataText(receipt);
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
-              + reviewNoteText + taskMetadataText + (taskContextStatus && taskContextStatus !== 'current'
-                ? '. Task-result revision is ' + taskContextStatus + '; refresh task context before relying on it' : '')
+              + reviewNoteText + taskFreshnessText + taskMetadataText
               + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
             : 'Candidate update ' + proposalId + ' is not present for this configured client in shared snapshot '
               + state.sourceVersion.slice(0, 16) + '. Refresh the project backup after ThreadPack review before treating the outcome as final.';
