@@ -21,7 +21,7 @@
 ## Windows 候选版与真实接入验收状态
 
 - **已安装 Setup 的用户：**安装版内置本地 MCP 服务，无需另装 Node.js 或 ThreadPack CLI。在“MCP 客户端配置引导”→“MCP 启动方式”中选择“已安装的 ThreadPack 桌面应用”；见[中文接入步骤](public/import-guide.html#mcp-zh)。CLI 仅作为已安装 CLI / 高级用户路线。
-- **候选不等于已发布：**本页不提供未发布 Windows 候选安装器的下载链接；顶部“下载发布版本”不表示当前候选安装器已公开发布。单文件 Portable 不提供上述桌面 MCP 启动方式。
+- **候选不等于已发布：**当前公开最新版本是 v1.7.1，发布资产不含 Windows Desktop Setup 或单文件 Portable；本页不提供未发布候选包下载。顶部“下载发布版本”不会下载当前候选安装器。单文件 Portable 不提供上述桌面 MCP 启动方式。
 - **验收边界：**已有候选的本机安装、重启和只读 MCP 检查记录，不等于真实 WorkBuddy / Codex 接续验收通过。真实客户端接续、外部账号身份及 WorkBuddy 文件访问安全边界仍待完整验收；详见[候选验证记录与限制](docs/roadmap/ultimate-product-roadmap.md)和[接入验收记录](docs/testing/acceptance-matrix.md#stage-6-client-ecosystem-checkpoint)。
 
 ## 项目概述
