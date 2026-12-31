@@ -1,6 +1,16 @@
 import type { TranslationKey } from '../i18n';
 
 const fr: Record<TranslationKey, string> = {
+  mcpCheckResultLabel: 'Coller le résultat du contrôle MCP local (JSON)', mcpCheckResultPlaceholder: 'Collez le JSON complet produit par threadpack mcp --check',
+  mcpCheckReviewResult: 'Afficher le résultat', mcpCheckClearResult: 'Effacer',
+  mcpCheckResultPrivacy: 'Analysé dans cet onglet uniquement. Le texte collé n’est pas enregistré. Ce rapport n’est pas authentifié ; chemins, identifiants, jetons et champs inconnus sont omis.',
+  mcpCheckResultInvalid: 'Résultat ThreadPack non reconnu. Collez le JSON complet puis réessayez.',
+  mcpCheckResultReady: 'Rapport collé : prêt', mcpCheckResultFailed: 'Rapport collé : échec ({code})',
+  mcpCheckResultVersion: 'Version CLI : {version}', mcpCheckResultBackup: 'Sauvegarde : valide · {sessions} sessions · {facts} faits',
+  mcpCheckResultInbox: 'Boîte de mises à jour : {state} · {records} entrées', mcpCheckInboxValid: 'valide', mcpCheckInboxAbsent: 'introuvable',
+  mcpCheckResultAccess: 'Mises à jour candidates : {candidates} · Coordination des tâches : {tasks}',
+  mcpCheckResultTools: 'Outils connus :', mcpCheckNoKnownTools: 'aucun listé',
+  mcpCheckResultNotConnected: 'Le rapport collé n’est pas vérifié indépendamment et ne prouve pas qu’un client externe est connecté ou a appelé un outil.',
   projectContextLabel: 'Inclure la mémoire du projet local', projectContextNone: 'Aucun projet sélectionné',
   projectContextIntro: 'Cet instantané est ajouté comme référence non fiable. Vérifiez-le avant d’agir ; il ne prouve ni identité ni autorisation externe.',
   projectTaskContextLabel: 'Inclure l’avancement et l’historique des vérifications',

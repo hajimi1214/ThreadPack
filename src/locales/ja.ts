@@ -1,6 +1,16 @@
 import type { TranslationKey } from '../i18n';
 
 const ja: Record<TranslationKey, string> = {
+  mcpCheckResultLabel: 'ローカル MCP 確認結果を貼り付け（JSON）', mcpCheckResultPlaceholder: 'threadpack mcp --check が出力した JSON 全体を貼り付けてください',
+  mcpCheckReviewResult: '結果を確認', mcpCheckClearResult: 'クリア',
+  mcpCheckResultPrivacy: 'このタブ内だけで解析し、貼り付けた内容は保存しません。このレポートは未認証です。パス、ID、トークン、未認識フィールドは表示しません。',
+  mcpCheckResultInvalid: 'ThreadPack の確認結果として認識できません。JSON 全体を貼り付けて再試行してください。',
+  mcpCheckResultReady: '貼り付けたレポート：準備完了', mcpCheckResultFailed: '貼り付けたレポート：失敗（{code}）',
+  mcpCheckResultVersion: 'CLI バージョン：{version}', mcpCheckResultBackup: 'バックアップ：有効 · セッション {sessions} 件 · 記憶 {facts} 件',
+  mcpCheckResultInbox: '更新 inbox：{state} · {records} 件', mcpCheckInboxValid: '有効', mcpCheckInboxAbsent: 'なし',
+  mcpCheckResultAccess: '候補更新：{candidates} · タスク調整：{tasks}',
+  mcpCheckResultTools: '既知のツール：', mcpCheckNoKnownTools: '一覧なし',
+  mcpCheckResultNotConnected: '貼り付けたレポートは独立して検証されておらず、外部クライアントの接続やツール呼び出しを証明しません。',
   projectContextLabel: 'ローカルプロジェクトメモリーを含める', projectContextNone: 'プロジェクトを選択しない',
   projectContextIntro: '選択したメモリーは信頼できない参考情報として追加されます。実行前に確認してください。外部の身元や権限を証明するものではありません。',
   projectTaskContextLabel: 'タスクの進捗とレビュー履歴を含める',

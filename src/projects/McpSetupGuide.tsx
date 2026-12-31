@@ -3,6 +3,8 @@ import { Copy, Download, ExternalLink } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
+import { parseMcpCheckResult } from './mcp-check-result';
+import type { McpCheckResult } from './mcp-check-result';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupLaunchMode, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupLaunchMode, writeMcpSetupPaths } from './mcp-setup-paths';
 import type { McpSetupClientTarget, McpSetupLaunchMode, McpSetupPaths } from './mcp-setup-paths';
@@ -246,6 +248,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [desktopConfigCheckState, setDesktopConfigCheckState] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
+  const [cliCheckText, setCliCheckText] = useState('');
+  const [cliCheckResult, setCliCheckResult] = useState<McpCheckResult | null>(null);
+  const [cliCheckResultInvalid, setCliCheckResultInvalid] = useState(false);
   const desktopConfigCheckGeneration = useRef(0);
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [setupPaths, setSetupPaths] = useState(() => ({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) }));
@@ -351,6 +356,11 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       && (!embedClientToken || /^[A-Za-z0-9_-]{43}$/.test(clientToken)));
   const ready = (launchMode === 'cli' || desktopLaunchState === 'ready')
     && !!command.trim() && !!backupPath.trim() && authReady;
+  useEffect(() => {
+    setCliCheckText('');
+    setCliCheckResult(null);
+    setCliCheckResultInvalid(false);
+  }, [configuration]);
   const workbuddySafetyConfirmed = workbuddySafetyConfirmedProjectId === projectId;
   const exportReady = ready && (target !== 'workbuddy' || workbuddySafetyConfirmed);
   const desktopAuthProbeContext = JSON.stringify([projectId, launchMode, backupPath, authenticated, resolvedClientId,
@@ -634,6 +644,24 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     }
   }
 
+  function reviewCliCheckResult() {
+    const result = parseMcpCheckResult(cliCheckText);
+    if (!result) {
+      setCliCheckResult(null);
+      setCliCheckResultInvalid(true);
+      return;
+    }
+    setCliCheckResult(result);
+    setCliCheckText('');
+    setCliCheckResultInvalid(false);
+  }
+
+  function clearCliCheckResult() {
+    setCliCheckResult(null);
+    setCliCheckText('');
+    setCliCheckResultInvalid(false);
+  }
+
   function downloadConfiguration() {
     if (!exportReady) return;
     const codex = target === 'codex';
@@ -731,6 +759,29 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         onClick={() => void copyConfiguration(jsonMcpMergeEntry)}><Copy size={13} />{copyState === 'pending' ? t.copying
           : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupJsonCopyMergeEntry}</button>}
       <button className="button secondary small" data-action="download-mcp-config" disabled={!exportReady} onClick={downloadConfiguration}><Download size={13} />{t.mcpSetupDownload}</button>
+      <label className="mcp-setup-output-label"><span>{t.mcpCheckResultLabel}</span><textarea aria-label={t.mcpCheckResultLabel}
+        maxLength={64 * 1024} value={cliCheckText}
+        onChange={event => { setCliCheckText(event.target.value); setCliCheckResult(null); setCliCheckResultInvalid(false); }}
+        placeholder={t.mcpCheckResultPlaceholder} rows={5} /></label>
+      <div className="mcp-check-result-actions">
+        <button className="button secondary small" type="button" disabled={!cliCheckText.trim()} onClick={reviewCliCheckResult}>{t.mcpCheckReviewResult}</button>
+        <button className="button secondary small" type="button" disabled={!cliCheckResult && !cliCheckText} onClick={clearCliCheckResult}>{t.mcpCheckClearResult}</button>
+      </div>
+      <p className="mcp-setup-note">{t.mcpCheckResultPrivacy}</p>
+      {cliCheckResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
+      {cliCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={cliCheckResult.status === 'ready' ? 'status' : 'alert'}>
+        <strong>{cliCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', cliCheckResult.code)}</strong>
+        {cliCheckResult.status === 'ready' && <>
+          {cliCheckResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', cliCheckResult.serverVersion)}</p>}
+          <p>{t.mcpCheckResultBackup.replace('{sessions}', String(cliCheckResult.sessions)).replace('{facts}', String(cliCheckResult.facts))}</p>
+          <p>{t.mcpCheckResultInbox.replace('{state}', cliCheckResult.inboxState === 'valid' ? t.mcpCheckInboxValid : t.mcpCheckInboxAbsent)
+            .replace('{records}', String(cliCheckResult.inboxRecords))}</p>
+          <p>{t.mcpCheckResultAccess.replace('{candidates}', cliCheckResult.candidateUpdates ? t.on : t.off)
+            .replace('{tasks}', cliCheckResult.taskCoordination ? t.on : t.off)}</p>
+          <p>{t.mcpCheckResultTools} {cliCheckResult.tools.length ? cliCheckResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
+        </>}
+        <p>{t.mcpCheckResultNotConnected}</p>
+      </div>}
       {launchMode === 'desktop' && <><button className="button secondary small" data-action="probe-desktop-mcp" data-state={desktopProbeState} aria-busy={desktopProbeState === 'checking'} disabled={!ready || authenticated || desktopProbeState === 'checking'} onClick={() => void probeDesktopConnection()}>{desktopProbeState === 'checking' ? t.mcpSetupDesktopProbeChecking : t.mcpSetupDesktopProbe}</button>
         {desktopProbeState === 'ready' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeReady.replace('{version}', desktopProbeVersion.slice(0, 16))}</p>}
         {desktopProbeState === 'failed' && <p className="mcp-desktop-probe-status" role="status">{t.mcpSetupDesktopProbeFailed}</p>}

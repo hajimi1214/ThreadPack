@@ -1,6 +1,16 @@
 import type { TranslationKey } from '../i18n';
 
 const es: Record<TranslationKey, string> = {
+  mcpCheckResultLabel: 'Pegar el resultado de la comprobación MCP local (JSON)', mcpCheckResultPlaceholder: 'Pega el JSON completo que genera threadpack mcp --check',
+  mcpCheckReviewResult: 'Revisar resultado', mcpCheckClearResult: 'Borrar',
+  mcpCheckResultPrivacy: 'Se analiza solo en esta pestaña. El texto pegado no se guarda. El informe no está autenticado; se omiten rutas, identificadores, tokens y campos desconocidos.',
+  mcpCheckResultInvalid: 'El resultado de ThreadPack no es compatible. Pega el JSON completo e inténtalo de nuevo.',
+  mcpCheckResultReady: 'Informe pegado: listo', mcpCheckResultFailed: 'Informe pegado: fallido ({code})',
+  mcpCheckResultVersion: 'Versión de CLI: {version}', mcpCheckResultBackup: 'Copia: válida · {sessions} sesiones · {facts} hechos',
+  mcpCheckResultInbox: 'Bandeja de actualizaciones: {state} · {records} registros', mcpCheckInboxValid: 'válida', mcpCheckInboxAbsent: 'no encontrada',
+  mcpCheckResultAccess: 'Actualizaciones candidatas: {candidates} · Coordinación de tareas: {tasks}',
+  mcpCheckResultTools: 'Herramientas conocidas:', mcpCheckNoKnownTools: 'ninguna indicada',
+  mcpCheckResultNotConnected: 'El informe pegado no se verifica de forma independiente ni demuestra que un cliente externo esté conectado o haya llamado a una herramienta.',
   projectContextLabel: 'Incluir memoria del proyecto local', projectContextNone: 'Ningún proyecto seleccionado',
   projectContextIntro: 'La instantánea de memoria se añade como referencia no confiable. Verifícala antes de actuar; no demuestra identidad ni autorización externa.',
   projectTaskContextLabel: 'Incluir progreso de tareas e historial de revisión',

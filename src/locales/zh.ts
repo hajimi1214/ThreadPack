@@ -1,5 +1,15 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  mcpCheckResultLabel: '粘贴本地 MCP 检查输出（JSON）', mcpCheckResultPlaceholder: '粘贴 threadpack mcp --check 输出的完整 JSON',
+  mcpCheckReviewResult: '查看结果', mcpCheckClearResult: '清除',
+  mcpCheckResultPrivacy: '仅在此标签页内解析，不保存粘贴文本。回执未认证；路径、标识、令牌和未识别字段均不展示。',
+  mcpCheckResultInvalid: '不支持此 ThreadPack 检查输出。请粘贴完整 JSON 后重试。',
+  mcpCheckResultReady: '粘贴报告：就绪', mcpCheckResultFailed: '粘贴报告：失败（{code}）',
+  mcpCheckResultVersion: 'CLI 版本：{version}', mcpCheckResultBackup: '备份：有效 · {sessions} 个会话 · {facts} 条记忆',
+  mcpCheckResultInbox: '更新收件箱：{state} · {records} 条记录', mcpCheckInboxValid: '有效', mcpCheckInboxAbsent: '未找到',
+  mcpCheckResultAccess: '候选更新：{candidates} · 任务协调：{tasks}',
+  mcpCheckResultTools: '已知工具：', mcpCheckNoKnownTools: '未列出',
+  mcpCheckResultNotConnected: '粘贴的回执未经独立验证，也不能证明外部客户端已连接或调用过工具。',
   projectContextLabel: '在交接中加入本地项目记忆', projectContextNone: '不选择项目',
   projectContextIntro: '所选项目记忆快照会作为不可信参考加入交接。行动前请核对；它不证明外部客户端身份或权限。',
   projectTaskContextLabel: '加入任务进度和审核历史',

@@ -1054,3 +1054,9 @@ The per-claim task history summary now reuses the existing submitted/current tas
 A focused Chromium test now seeds one local task fact at revision 8, a matching client claim at revision 8, and its latest pending result at revision 7. After reopening the project library, the claim-history section visibly states that the result was submitted for v7 while the task is now v8 and asks the user to review fresh progress. The test does not depend on the shared-file handle or trust-identity setup used by the longer coordination scenario.
 
 - The isolated Chromium regression passes **1/1**; `npm run check` and `git diff --check` pass. This is a synthetic local UI test, not real WorkBuddy/Codex rendering or identity acceptance. The longer coordination E2E remains unverified beyond its existing fixture boundary.
+
+### Safely review a pasted CLI MCP check result — 2027-01-01
+
+The MCP setup guide now accepts the bounded JSON emitted by `threadpack mcp --check` and renders only allowlisted status, counts, access switches, known tool names and diagnostic codes. It omits project IDs, paths, client labels, credential data, connection logs and unknown fields. The pasted text stays in tab memory, is cleared after a valid review, and is discarded when the generated configuration changes. The UI explicitly states that the pasted report is unauthenticated and does not prove an external client connection.
+
+- The parser regression passes **3/3**; `npm run check` and `git diff --check` pass. No browser E2E or live CLI process was run for this slice. Existing Setup/Portable artifacts predate the viewer, and real WorkBuddy/Codex behavior remains unverified.
