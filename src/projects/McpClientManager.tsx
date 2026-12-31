@@ -330,6 +330,7 @@ export default function McpClientManager({ projectId, t, lang }: Props) {
     <summary>{t.mcpManagerTitle}</summary>
     <div className="mcp-setup-content">
       <p>{t.mcpManagerIntro}</p>
+      <p className="mcp-setup-note mcp-setup-security-warning" role="note">{t.mcpManagerSecurityBoundary}</p>
       {runtime === 'checking' && <p role="status">{t.mcpManagerChecking}</p>}
       {runtime === 'unavailable' && <p role="status">{t.mcpManagerUnavailable}</p>}
       {runtime === 'disabled' && <p role="status">{t.mcpManagerCapabilityUnavailable}</p>}

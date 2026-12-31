@@ -73,6 +73,14 @@ async function openProjectMemory(page: Page) {
   return dialog;
 }
 
+test('MCP credential manager explains the client filesystem permission boundary', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjectMemory(page);
+  const manager = dialog.locator('details.mcp-client-manager');
+  await manager.locator('summary').click();
+  await expect(manager.getByRole('note')).toContainText('They do not restrict the client’s own local file access or other MCP servers');
+});
+
 async function saveCurrentSession(dialog: Locator) {
   await expect(dialog.getByRole('button', { name: /Save current conversation/ })).toBeVisible();
   await dialog.getByRole('button', { name: /Save current conversation/ }).click();

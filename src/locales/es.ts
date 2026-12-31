@@ -17,6 +17,7 @@ const es: Record<TranslationKey, string> = {
   projectTaskClaimLatestResult: 'Último resultado de la tarea',
   projectTaskClaimTrustNotice: 'Las reservas de tareas y los nombres de cliente son metadatos locales de coordinación, no prueban la identidad de una cuenta externa ni que el trabajo se haya completado.',
   mcpManagerTitle: 'Administrar credenciales MCP', mcpManagerIntro: 'El acceso de lectura al proyecto siempre está habilitado. Los tokens solo se entregan en diálogos nativos y nunca se muestran en este panel.',
+  mcpManagerSecurityBoundary: 'Estos permisos solo limitan las herramientas MCP de ThreadPack. No restringen el acceso del cliente a archivos locales ni a otros servidores MCP; configure esos permisos por separado en el cliente.',
   mcpManagerChecking: 'Comprobando la compatibilidad de la administración de credenciales…', mcpManagerUnavailable: 'La administración de credenciales solo está disponible en la aplicación de escritorio ThreadPack, no en el navegador ni en la PWA.',
   mcpManagerCapabilityUnavailable: 'El host de escritorio no habilitó la administración de credenciales.', mcpManagerClientId: 'Nuevo ID de cliente',
   mcpManagerReadAccess: 'El acceso de lectura al proyecto siempre está habilitado.', mcpManagerCandidatePermission: 'Permitir actualizaciones candidatas',

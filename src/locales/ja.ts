@@ -17,6 +17,7 @@ const ja: Record<TranslationKey, string> = {
   projectTaskClaimLatestResult: '最新のタスク結果',
   projectTaskClaimTrustNotice: 'タスクの予約とクライアント名はローカルの協調メタデータであり、外部アカウントの本人確認や作業完了の証明ではありません。',
   mcpManagerTitle: 'MCP 資格情報の管理', mcpManagerIntro: 'プロジェクトの読み取り権限は常に有効です。トークンはデスクトップのネイティブダイアログでのみ渡され、このパネルには表示されません。',
+  mcpManagerSecurityBoundary: 'この権限設定が制限するのは ThreadPack の MCP ツールのみです。クライアント自身のローカルファイルアクセスや他の MCP サーバーは制限しないため、クライアント側で別途権限を設定してください。',
   mcpManagerChecking: 'デスクトップの資格情報管理機能を確認しています…', mcpManagerUnavailable: '資格情報の管理は ThreadPack デスクトップアプリでのみ利用できます。ブラウザーと PWA では利用できません。',
   mcpManagerCapabilityUnavailable: 'デスクトップホストで資格情報管理が有効になっていません。', mcpManagerClientId: '新しいクライアント ID',
   mcpManagerReadAccess: 'プロジェクトの読み取り権限は常に有効です。', mcpManagerCandidatePermission: '候補更新を許可',

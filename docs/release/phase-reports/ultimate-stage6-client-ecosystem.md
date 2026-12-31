@@ -976,3 +976,9 @@ When the desktop host exposes launch-configuration detection, the setup guide st
 The guide stores explicit CLI/desktop choices alongside the local project/client setup, so an advanced CLI selection survives closing and reopening the guide without changing another client's preference. Automatic CLI fallback after a missing or failed desktop runtime is not stored as a user preference; the next guide opening can retry the bundled route. Removing the project also removes its saved launch modes.
 
 - MCP setup storage tests pass **8/8**, TypeScript passes, and focused Chromium regressions pass **5/5** for installed detection, explicit CLI selection during pending detection, unavailable/failed runtime, and per-project/per-client preference restoration. These are synthetic host-bridge checks; exact package and real external-client behavior remain unverified.
+
+### MCP credential manager permission boundary — 2026-12-31
+
+The MCP credential manager now displays a localized notice that its candidate-update and task-coordination switches limit only ThreadPack MCP tools. They do not sandbox the external client's native local-file access or other MCP servers; those permissions must be configured in the client separately. This improves the security boundary shown at the point where users manage credentials, but does not enforce external-client permissions or close the WorkBuddy local-file-access P1.
+
+- `npm run check` passes and the focused Chromium manager notice regression passes **1/1**. No package was rebuilt for this UI-only slice; real WorkBuddy/Codex configuration and access remain unverified.
