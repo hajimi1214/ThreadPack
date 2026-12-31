@@ -743,6 +743,9 @@ test('pending task updates show the client-submitted progress state', async ({ p
   const acceptedHistory = library.locator('.project-update-list[aria-label="Update audit history"] .project-update-item')
     .filter({ hasText: proposal.statement });
   await expect(acceptedHistory).toContainText('accepted');
+  const citationDetails = acceptedHistory.locator('details.project-update-citation');
+  await citationDetails.locator('summary').click();
+  await expect(citationDetails.locator('blockquote')).toHaveText(marker);
   await acceptedHistory.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
   await expect(acceptedHistory).toContainText('Citation matches the saved local revision. This does not verify the client identity.');
   await acceptedHistory.getByRole('button', { name: 'Open accepted fact', exact: true }).click();

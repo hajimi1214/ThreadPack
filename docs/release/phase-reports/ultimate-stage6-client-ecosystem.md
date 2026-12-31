@@ -884,3 +884,9 @@ Opening **Open accepted fact** from a candidate-history card now waits until the
 The candidate citation recheck now maps non-matching source results to localized reason classes (missing message binding/revision, project/source scope mismatch, revision mismatch/integrity, or message/quote mismatch). It shows no filesystem path, raw saved-session content, client token or identity inference. A focused Chromium regression mutates only a synthetic IndexedDB candidate quote, verifies the reason is shown, restores the original quote and verifies the citation matches again.
 
 - `npm run check` passes and the focused Chromium import→pending recheck→synthetic tamper reason→restored match→accept/history focus flow passes **1/1**. This does not establish real external-client identity or continuation.
+
+### Reveal exact citation from update history — 2026-12-31
+
+Accepted, rejected and revoked candidate-history cards now include a collapsed **Citation evidence** disclosure with the saved reference and exact quote. The text is not continuously displayed in the audit list; users expand it when checking provenance. The existing source-session action and read-only binding recheck remain available.
+
+- `npm run check` passes and the focused Chromium flow passes **1/1**, expanding the accepted-history citation and asserting the exact imported quote before rechecking and opening the accepted fact. This is local synthetic evidence and does not authenticate the external client.
