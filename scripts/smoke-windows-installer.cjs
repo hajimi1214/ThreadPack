@@ -46,6 +46,22 @@ function waitForInstallDirectoryCleanup(directoryPath, timeoutMs = 30_000) {
   }
 }
 
+function cleanupIsolatedInstall() {
+  const installInfo = fs.lstatSync(installPath, { throwIfNoEntry: false });
+  if (!installInfo) return true;
+  if (!installInfo.isDirectory() || installInfo.isSymbolicLink()) return false;
+  if (fs.readdirSync(installPath).length === 0) return true;
+  const uninstallerInfo = fs.lstatSync(uninstaller, { throwIfNoEntry: false });
+  if (!uninstallerInfo?.isFile() || uninstallerInfo.isSymbolicLink()) return false;
+  try {
+    run(uninstaller, ['/S', '/currentuser'], 'NSIS cleanup after smoke failure', 180_000);
+    waitForInstallDirectoryCleanup(installPath);
+    return !fs.existsSync(installedExecutable);
+  } catch {
+    return false;
+  }
+}
+
 try {
   fs.writeFileSync(userDataSentinelPath, userDataSentinel, { encoding: 'utf8', flag: 'wx' });
   run(installerPath, ['/S', '/D=' + installPath], 'NSIS installer', 180_000);
@@ -78,5 +94,9 @@ try {
   if (path.dirname(profilePath) !== smokeRoot || !path.basename(profilePath).startsWith('threadpack-installer-smoke-')) {
     throw new Error('Refusing to clean an unexpected NSIS smoke directory.');
   }
-  fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
+  if (cleanupIsolatedInstall()) {
+    fs.rmSync(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
+  } else {
+    process.stderr.write('NSIS smoke retained the isolated profile because app removal was not confirmed: ' + profilePath + '\n');
+  }
 }

@@ -925,4 +925,4 @@ Task continuation exports now retain each submitted result's task revision and c
 
 MCP task-context history and per-proposal status receipts now return each result's submitted task revision, the current snapshot task revision when present, and `taskContextStatus` (`current`, `stale`, `missing-task`, or `unknown`). Tool descriptions tell clients to refresh before relying on any non-current result. Older snapshot results without a submitted revision remain visible as `unknown`; no result is automatically accepted or hidden.
 
-- The focused MCP receipt/history regressions pass **3/3** and TypeScript passes. These helper-level results do not verify the packaged MCP subprocess against a protected Windows ACL fixture or real WorkBuddy/Codex identity/continuation.
+- The focused MCP receipt/history regressions pass **3/3** and TypeScript passes. The exact e3d3 Setup also passes a synthetic packaged MCP initialize/tools/project-context/task-context read smoke; its fixture contains no task-result proposal, so the new freshness fields were not asserted over packaged stdio. Real WorkBuddy/Codex identity and continuation remain unverified.
