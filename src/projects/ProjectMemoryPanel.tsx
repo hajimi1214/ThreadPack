@@ -259,6 +259,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   const [reconsidersId, setReconsidersId] = useState('');
   const [working, setWorking] = useState('');
   const [contextPackageBusy, setContextPackageBusy] = useState(false);
+  const taskCoordinationExportCheckboxRef = useRef<HTMLInputElement>(null);
   const activeProjectId = useRef(project.id);
   activeProjectId.current = project.id;
   const [query, setQuery] = useState('');
@@ -1022,6 +1023,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
 
   async function copyContext() {
     if (!generated?.text) return;
+    const includeTaskCoordination = taskCoordinationExportCheckboxRef.current?.checked ?? false;
     try {
       const snapshot = await readProjectContextExportSnapshot(project.id);
       if (activeProjectId.current !== project.id) return;
@@ -1030,13 +1032,13 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       if (!isGeneratedProjectContextSnapshotCurrent(generated, snapshot.project, snapshot.facts, snapshot.sessions, project.id)) {
         setGenerated(null); setError(t.memoryContextFailed); return;
       }
-      const taskContinuation = buildTaskContinuationDocument({
+      const taskContinuation = includeTaskCoordination ? buildTaskContinuationDocument({
         projectId: snapshot.project.id,
         taskClaims: snapshot.taskClaims,
         taskResults: snapshot.taskResults,
         taskCoordinationObservedAt: snapshot.observedAt,
-      });
-      await navigator.clipboard.writeText(generated.text + '\n\n' + taskContinuation);
+      }) : undefined;
+      await navigator.clipboard.writeText(taskContinuation ? generated.text + '\n\n' + taskContinuation : generated.text);
       notify(t.memoryContextCopied);
     } catch { setError(t.memoryCopyFailed); }
   }
@@ -1086,6 +1088,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     if (!generated || !project.id || contextPackageBusy) return;
     const exportProjectId = project.id;
     const context = generated;
+    const includeTaskCoordination = taskCoordinationExportCheckboxRef.current?.checked ?? false;
     setContextPackageBusy(true);
     try {
       const snapshot = await readProjectContextExportSnapshot(exportProjectId);
@@ -1103,7 +1106,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       const pack = buildProjectContextPackage({ project: snapshot.project, facts: snapshot.facts, sessions: snapshot.sessions,
         taskClaims: snapshot.taskClaims, taskResults: snapshot.taskResults, generated: context, projection: currentProjection,
-        createdAt: currentProjection.asOf, taskCoordinationObservedAt: snapshot.observedAt });
+        createdAt: currentProjection.asOf, taskCoordinationObservedAt: snapshot.observedAt, includeTaskCoordination });
       setFacts(snapshot.facts);
       setSessionStates(snapshot.sessions);
       const url = URL.createObjectURL(new Blob([pack.bytes], { type: 'application/zip' }));
@@ -1621,7 +1624,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
       {projectionBaselineError && <p role="alert" className="project-error">{projectionBaselineError}</p>}
-      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
+      {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><label className="memory-context-task-option"><input key={project.id} ref={taskCoordinationExportCheckboxRef} type="checkbox" defaultChecked={false} disabled={!!working || refreshing || contextPackageBusy} />{t.memoryContextIncludeTaskCoordination}</label><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing || contextPackageBusy} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
     </section>
   </section>;
 }

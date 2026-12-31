@@ -460,6 +460,7 @@ memoryTrustTitle: 'Confirmations de projet vérifiables', memoryTrustHint: 'Les 
   memoryContextBudget: 'Budget de caractères', memoryContextGenerate: 'Générer le contexte', memoryProjectionVersion: 'Version de projection {version}', memoryContextCopy: 'Copier le relais IA',
   memoryContextDownload: 'Télécharger le contexte', memoryContextCopied: 'Relais IA copié. Vérifiez l’état des tâches avant d’agir.', memoryContextOmissions: 'Éléments omis', memoryContextUncertain: 'Signaux à vérifier',
   memoryContextPackage: 'Exporter le pack de contexte IA',
+  memoryContextIncludeTaskCoordination: 'Inclure la coordination des tâches dans les exports (attributions, résultats et baux)',
   projectTaskContinuationCopy: 'Copier la suite des tâches', projectTaskContinuationCopied: 'Suite des tâches copiée.',
   memoryOmittedSection: 'Section omise', memoryOmittedBudget: 'hors budget', memoryOmittedIrrelevant: 'hors de cette recherche',
   memoryOmittedFiltered: 'exclu par les filtres',

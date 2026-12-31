@@ -758,7 +758,7 @@ The project task-coordination panel now offers an explicit release action for an
 
 ### Include bounded task coordination in context packages — 2026-12-30
 
-The existing project-memory ZIP now carries up to 100 project-scoped task-claim summaries and bounded task-result summaries in threadpack-memory.json and a separate TASK_CONTINUATION.md. Entries are bounded to identifiers, client labels, task progress, lease expiry, release source, review status and short task text; evidence quotes, tokens and commands are omitted. They are explicitly labeled untrusted coordination metadata. The package keeps the existing projection freshness checks and does not include authorization.
+When explicitly enabled, the project-memory ZIP carries up to 100 project-scoped task-claim summaries and bounded task-result summaries in threadpack-memory.json and a separate TASK_CONTINUATION.md. Entries are bounded to identifiers, client labels, task progress, lease expiry, release source, review status and short task text; evidence quotes, tokens and commands are omitted. They are explicitly labeled untrusted coordination metadata. The package keeps the existing projection freshness checks and does not include authorization.
 
 - The focused package regression passes 1/1, including the new continuation file, serialized task claim fields and latest task-result status; npm run check and git diff --check pass. This is a local package contract, not proof that an external client consumed the package or that a lease reflects real account identity.
 - The continuation document stores task claim/result values only inside JSON within a dynamically sized Markdown fence. A focused hostile-text regression with embedded newlines and three backticks passes; generated headings remain outside user-controlled task strings.
@@ -816,6 +816,10 @@ Generated context now carries a normalized snapshot key over saved-session IDs, 
 Context ZIP export now reads the current project metadata, memory facts, saved-session summaries, task claims and task-result proposals in one readonly IndexedDB transaction. The transaction's observation time is used to derive lease status and is serialized into both the memory JSON and TASK_CONTINUATION.md. Active lease events are selected before older claim history, so the recent-history cap cannot silently hide a still-live claim. Export still refuses if the generated memory projection, citation titles or project metadata no longer match the snapshot; the user must regenerate context rather than download a stale packet.
 
 - The focused Chromium ZIP regression passes **1/1**. It verifies exactly one readonly transaction across projects/claims/memory/sessions/updates and checks the exported fact citation, claim, pending result and observation timestamp. npm run check and project-memory tests **30/30** pass, including a bounded-history regression that keeps an older active lease visible. This is synthetic local IndexedDB evidence, not real external-client identity or cross-client acceptance.
+
+### Task coordination in context exports is opt-in
+
+Context ZIP export and the generic Copy AI handoff action now omit task claims, task results, their observation timestamp, and TASK_CONTINUATION.md by default. A localized checkbox must be enabled to include that static coordination snapshot; changing projects resets the control. The separate task-continuation clipboard action remains explicit and unchanged. When enabled, task data still comes from the fresh readonly IndexedDB snapshot and remains labeled untrusted metadata. Latest focused validation passes: tsc --noEmit, package unit regressions 2/2, both Chromium project-memory export regressions, and git diff --check. This synthetic local export does not prove real WorkBuddy/Codex consumption or identity.
 
 ### Evaluate task leases after export reads complete — 2026-12-30
 

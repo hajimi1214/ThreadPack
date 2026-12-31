@@ -349,6 +349,7 @@ memoryTrustTitle: '可验证的项目确认', memoryTrustHint: '确认事件由�
   memoryContextBudget: '字符预算', memoryContextGenerate: '生成上下文', memoryProjectionVersion: '投影版本 {version}', memoryContextCopy: '复制跨 AI 交接内容',
   memoryContextDownload: '下载上下文', memoryContextCopied: '跨 AI 交接内容已复制。执行前请核对任务状态。', memoryContextOmissions: '省略项', memoryContextUncertain: '审查信号',
   memoryContextPackage: '导出跨 AI 上下文包',
+  memoryContextIncludeTaskCoordination: '在导出的上下文中附带任务协作信息（认领、结果与租约详情）',
   projectTaskContinuationCopy: '复制任务接续', projectTaskContinuationCopied: '任务接续内容已复制。',
   memoryOmittedSection: '省略章节', memoryOmittedBudget: '超出预算', memoryOmittedIrrelevant: '与本次搜索无关',
   memoryOmittedFiltered: '由筛选条件排除',

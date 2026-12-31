@@ -350,6 +350,7 @@ memoryTrustTitle: 'Verifiable project confirmations', memoryTrustHint: 'Confirma
   memoryContextBudget: 'Character budget', memoryContextGenerate: 'Build context', memoryProjectionVersion: 'Projection v{version}', memoryContextCopy: 'Copy AI handoff',
   memoryContextDownload: 'Download context', memoryContextCopied: 'AI handoff copied. Verify task state before acting.', memoryContextOmissions: 'Omitted items', memoryContextUncertain: 'Review signals',
   memoryContextPackage: 'Export AI context pack',
+  memoryContextIncludeTaskCoordination: 'Include task coordination in context exports (claims, results, lease details)',
   projectTaskContinuationCopy: 'Copy task continuation', projectTaskContinuationCopied: 'Task continuation copied.',
   memoryOmittedSection: 'Section omitted', memoryOmittedBudget: 'over budget', memoryOmittedIrrelevant: 'outside this search',
   memoryOmittedFiltered: 'excluded by filters',

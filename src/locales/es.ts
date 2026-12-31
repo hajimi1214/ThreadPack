@@ -460,6 +460,7 @@ memoryTrustTitle: 'Confirmaciones verificables del proyecto', memoryTrustHint: '
   memoryContextBudget: 'Presupuesto de caracteres', memoryContextGenerate: 'Generar contexto', memoryProjectionVersion: 'Versión de proyección {version}', memoryContextCopy: 'Copiar relevo para IA',
   memoryContextDownload: 'Descargar contexto', memoryContextCopied: 'Relevo para IA copiado. Verifica el estado de las tareas antes de actuar.', memoryContextOmissions: 'Elementos omitidos', memoryContextUncertain: 'Señales de revisión',
   memoryContextPackage: 'Exportar paquete de contexto IA',
+  memoryContextIncludeTaskCoordination: 'Incluir coordinación de tareas en las exportaciones (asignaciones, resultados y concesiones)',
   projectTaskContinuationCopy: 'Copiar continuación de tareas', projectTaskContinuationCopied: 'Continuación de tareas copiada.',
   memoryOmittedSection: 'Sección omitida', memoryOmittedBudget: 'fuera del presupuesto', memoryOmittedIrrelevant: 'fuera de esta búsqueda',
   memoryOmittedFiltered: 'excluido por los filtros',
