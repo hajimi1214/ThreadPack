@@ -2,6 +2,7 @@
 
 ## 1.7.2-rc.1 — unpublished candidate
 
+- Return path-redacted JSON diagnostics from failed `threadpack mcp --check` runs and let the setup guide review the allowlisted result; clearly distinguish local credential authentication from external client identity.
 - Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
 - Show the localized stale task-revision warning in per-claim task history when its latest result references an older task revision; an isolated Chromium IndexedDB UI regression passes **1/1**. The full shared-file coordination E2E and real external-client flow remain unverified.
 - Refresh current-source Windows Setup and single-file Portable from `94f10192`. Both exact artifacts match `SHA256SUMS.txt`; this is unsigned build/hash evidence only, not an install or runtime smoke.
