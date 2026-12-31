@@ -878,3 +878,9 @@ Pending and historical candidate updates now offer a read-only recheck against t
 Opening **Open accepted fact** from a candidate-history card now waits until the Project Memory panel has loaded facts for the exact project and `reloadKey` generation. Previously, a just-accepted fact could be checked against the previous in-memory fact list during refresh and reported missing instead of being focused. The history action now clears stale filters, scrolls to the accepted fact and gives that card DOM focus.
 
 - The local JSONL Chromium flow passes **1/1** through candidate source recheck, explicit trust and acceptance, history recheck, then exact accepted-fact focus; the assertion checks both the target statement and DOM focus. This remains synthetic local evidence, not real WorkBuddy/Codex identity or continuation validation. The protected shared-inbox test is still separately **NOT VERIFIED** because its runner lacked `THREADPACK_MCP_TEST_ROOT`.
+
+### Explain candidate citation recheck failures — 2026-12-31
+
+The candidate citation recheck now maps non-matching source results to localized reason classes (missing message binding/revision, project/source scope mismatch, revision mismatch/integrity, or message/quote mismatch). It shows no filesystem path, raw saved-session content, client token or identity inference. A focused Chromium regression mutates only a synthetic IndexedDB candidate quote, verifies the reason is shown, restores the original quote and verifies the citation matches again.
+
+- `npm run check` passes and the focused Chromium import→pending recheck→synthetic tamper reason→restored match→accept/history focus flow passes **1/1**. This does not establish real external-client identity or continuation.

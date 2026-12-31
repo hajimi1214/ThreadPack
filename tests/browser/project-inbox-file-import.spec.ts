@@ -712,6 +712,32 @@ test('pending task updates show the client-submitted progress state', async ({ p
   await expect(candidate).toContainText('Not started');
   await candidate.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
   await expect(candidate).toContainText('Citation matches the saved local revision. This does not verify the client identity.');
+  const rewriteCandidateQuote = async (quote: string) => page.evaluate(({ projectId: currentProjectId, proposalId, evidenceQuote }) => new Promise<void>((resolve, reject) => {
+    const openRequest = indexedDB.open('threadpack-project-library');
+    openRequest.onerror = () => reject(openRequest.error);
+    openRequest.onsuccess = () => {
+      const database = openRequest.result;
+      const transaction = database.transaction(['updates'], 'readwrite');
+      const store = transaction.objectStore('updates');
+      const readRequest = store.get(currentProjectId + '\0' + proposalId);
+      readRequest.onerror = () => reject(readRequest.error);
+      readRequest.onsuccess = () => {
+        if (!readRequest.result) { reject(new Error('Candidate fixture is unavailable.')); return; }
+        readRequest.result.evidenceQuote = evidenceQuote;
+        store.put(readRequest.result);
+      };
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onerror = () => { database.close(); reject(transaction.error); };
+      transaction.onabort = () => { database.close(); reject(transaction.error); };
+    };
+  }), { projectId: projectId!, proposalId: proposal.id, evidenceQuote: quote });
+  await rewriteCandidateQuote('tampered citation text');
+  await candidate.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
+  await expect(candidate).toContainText('Citation does not match the saved local revision.');
+  await expect(candidate).toContainText('The saved message or quote does not match the citation.');
+  await rewriteCandidateQuote(marker);
+  await candidate.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
+  await expect(candidate).toContainText('Citation matches the saved local revision. This does not verify the client identity.');
   await setupLocalProjectTrust(page, library);
   await acceptProjectUpdate(candidate);
   const acceptedHistory = library.locator('.project-update-list[aria-label="Update audit history"] .project-update-item')

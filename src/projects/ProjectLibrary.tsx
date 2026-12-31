@@ -14,7 +14,7 @@ import { buildProjectTaskClaimHandoff } from './task-claim-handoff';
 import { projectScopedValue, projectSessionScopedValue, projectUpdatesForProject } from './project-scope';
 import { runProjectScopedInboxLoad, syncChangedProjectInbox, type ProjectInboxLoadState } from './project-inbox-load';
 import type { ProjectBackupPreflightResult, ProjectBackupRestoreProgress, ProjectRecord, ProjectRevisionSummary, ProjectSessionInput, ProjectSessionSummary, ProjectTrustSummary, SharedProjectBackupStatus, SharedProjectFileHandle } from './store';
-import type { MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
+import type { EvidenceBindingIssue, MemoryCategory, MemoryOrigin, MemoryStatus, ProjectTaskClaim, ProjectUpdateProposal } from './memory-types';
 import { MAX_SHARED_PROJECT_BACKUP_BYTES, utf8ByteLength } from './limits';
 import ProjectMemoryPanel from './ProjectMemoryPanel';
 import McpSetupGuide from './McpSetupGuide';
@@ -72,6 +72,23 @@ function projectTaskResultStatusLabel(status: ProjectUpdateProposal['status'], t
     case 'rejected': return t.projectUpdateRejected;
     case 'revoked': return t.projectUpdateRevoked;
     default: return status;
+  }
+}
+
+function projectUpdateEvidenceIssueLabel(issue: EvidenceBindingIssue | undefined, t: Record<TranslationKey, string>): string | undefined {
+  switch (issue) {
+    case 'missing_binding': return t.projectUpdateEvidenceIssueBinding;
+    case 'missing_revision': return t.projectUpdateEvidenceIssueRevisionMissing;
+    case 'project_mismatch': case 'source_mismatch': case 'missing_project_scope':
+      return t.projectUpdateEvidenceIssueScope;
+    case 'revision_mismatch': return t.projectUpdateEvidenceIssueRevisionMismatch;
+    case 'revision_integrity': case 'revision_structure': case 'revision_content_invalid':
+      return t.projectUpdateEvidenceIssueRevisionInvalid;
+    case 'missing_message': case 'message_fingerprint_mismatch': case 'quote_mismatch':
+    case 'quote_fingerprint_mismatch': case 'quote_range_mismatch':
+      return t.projectUpdateEvidenceIssueCitation;
+    case 'relation_mismatch': return t.projectUpdateEvidenceIssueRelation;
+    default: return undefined;
   }
 }
 
@@ -173,7 +190,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
       value: update(projectScopedValue(current, projectId, disconnectedSharedStatus)) }));
   };
   const [proposals, setProposals] = useState<ProjectUpdateProposal[]>([]);
-  const [proposalEvidenceCheck, setProposalEvidenceCheck] = useState<{ projectId: string; proposalId: string; bindingStatus: 'source_matched' | 'unverified' | 'invalid' } | null>(null);
+  const [proposalEvidenceCheck, setProposalEvidenceCheck] = useState<{ projectId: string; proposalId: string; bindingStatus: 'source_matched' | 'unverified' | 'invalid'; bindingIssue?: EvidenceBindingIssue } | null>(null);
   const [candidateInboxPreview, setCandidateInboxPreview] = useState<CandidateInboxPreview | null>(null);
   const [candidateInboxPasteOpen, setCandidateInboxPasteOpen] = useState(false);
   const [candidateInboxPasteText, setCandidateInboxPasteText] = useState('');
@@ -759,7 +776,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     void run('proposal-evidence-check', async () => {
       const result = await assessProjectUpdateProposalEvidence(projectId, proposal.id);
       if (selectedProjectIdRef.current === projectId) {
-        setProposalEvidenceCheck({ projectId, proposalId: proposal.id, bindingStatus: result.bindingStatus });
+        setProposalEvidenceCheck({ projectId, proposalId: proposal.id, bindingStatus: result.bindingStatus, bindingIssue: result.bindingIssue });
       }
     });
   }
@@ -1432,7 +1449,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 <button type="button" className="text-button" disabled={!!busy} onClick={() => recheckProposalEvidence(proposal)}>{t.projectUpdateRecheckEvidence}</button>
                 {proposalEvidenceCheck?.projectId === selectedProject.id && proposalEvidenceCheck.proposalId === proposal.id
                   && <small role="status">{proposalEvidenceCheck.bindingStatus === 'source_matched' ? t.projectUpdateEvidenceMatched
-                    : proposalEvidenceCheck.bindingStatus === 'invalid' ? t.projectUpdateEvidenceInvalid : t.projectUpdateEvidenceUnverified}</small>}
+                    : proposalEvidenceCheck.bindingStatus === 'invalid' ? t.projectUpdateEvidenceInvalid : t.projectUpdateEvidenceUnverified}
+                    {projectUpdateEvidenceIssueLabel(proposalEvidenceCheck.bindingIssue, t) && ` · ${projectUpdateEvidenceIssueLabel(proposalEvidenceCheck.bindingIssue, t)}`}</small>}
               </>}
             </div>
             <div>
@@ -1467,7 +1485,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               <button type="button" className="text-button" disabled={!!busy} onClick={() => recheckProposalEvidence(proposal)}>{t.projectUpdateRecheckEvidence}</button>
               {proposalEvidenceCheck?.projectId === selectedProject.id && proposalEvidenceCheck.proposalId === proposal.id
                 && <small role="status">{proposalEvidenceCheck.bindingStatus === 'source_matched' ? t.projectUpdateEvidenceMatched
-                  : proposalEvidenceCheck.bindingStatus === 'invalid' ? t.projectUpdateEvidenceInvalid : t.projectUpdateEvidenceUnverified}</small>}
+                  : proposalEvidenceCheck.bindingStatus === 'invalid' ? t.projectUpdateEvidenceInvalid : t.projectUpdateEvidenceUnverified}
+                  {projectUpdateEvidenceIssueLabel(proposalEvidenceCheck.bindingIssue, t) && ` · ${projectUpdateEvidenceIssueLabel(proposalEvidenceCheck.bindingIssue, t)}`}</small>}
               {proposal.acceptedFactId && (proposal.status === 'accepted' || proposal.status === 'revoked') && <><small>{t.projectUpdateAcceptedFactLink} · {proposal.acceptedFactId}</small><button type="button" className="text-button" onClick={() => openMemoryFact(proposal.acceptedFactId!)}>{t.projectUpdateOpenAcceptedFact}</button></>}
               <p>{proposal.statement}</p>
               {proposal.reviewNote && <small>{t.memoryDecisionNote}: {proposal.reviewNote} · {proposalDecisionNoteTrust(proposal)}</small>}
