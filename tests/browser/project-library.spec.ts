@@ -2161,3 +2161,32 @@ test('MCP setup guide steps are localized and keyboard-operable', async ({ page 
     await expect(guide).not.toHaveJSProperty('open', true);
   }
 });
+
+test('MCP setup guide reviews a bounded pasted check receipt without retaining private fields', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('MCP check receipt review');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const receiptInput = guide.getByRole('textbox', { name: 'Paste local MCP check output (JSON)', exact: true });
+  await receiptInput.fill(JSON.stringify({
+    status: 'ready', transport: 'stdio', serverVersion: '1.7.2-rc.1',
+    projectId: 'private-project-marker', filePath: 'private-path-marker',
+    backup: { valid: true, bytes: 400, sessions: 2, facts: 3 },
+    inbox: { state: 'valid', records: 1, path: 'private-inbox-marker' },
+    access: { candidateUpdates: true, taskCoordination: false, clientLabel: 'private-client-marker', token: 'private-token-marker' },
+    tools: ['threadpack_project_context', 'private-tool-marker'],
+    connectionLog: { observation: { clientName: 'private-name-marker' } },
+  }));
+  await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await expect(receiptInput).toHaveValue('');
+  const summary = guide.locator('.mcp-check-result-summary');
+  await expect(summary).toContainText('Pasted report: ready');
+  await expect(summary).toContainText('1.7.2-rc.1');
+  await expect(summary).toContainText('2 sessions');
+  await expect(summary).toContainText('threadpack_project_context');
+  await expect(summary).not.toContainText(/private-(project|path|inbox|client|token|name|tool)-marker/);
+  await guide.locator('select').nth(1).selectOption('workbuddy');
+  await expect(summary).toHaveCount(0);
+});
