@@ -70,6 +70,44 @@ test('task continuation clipboard text is bounded, untrusted, and expires leases
   assert.ok(document.includes('"active": false'));
 });
 
+test('task continuation marks results whose submitted task revision is stale or unknown', () => {
+  const projectId = 'task-revision-project';
+  const task = fact({ id: 'current-task', projectId, category: 'task', taskState: 'in-progress', revision: 4,
+    topic: 'Current task', statement: 'Continue the current task.' });
+  const makeResult = (id: string, taskId: string, taskRevision: number | undefined, createdAt: number) => ({
+    key: projectId + '\0' + id, id, projectId, client: 'local-client', idempotencyKey: id, taskId, claimId: 'claim-' + id,
+    ...(taskRevision !== undefined ? { taskRevision } : {}), category: 'task' as const, topic: 'Task result',
+    statement: 'Review this task result.', evidenceReference: '', evidenceQuote: '', status: 'pending' as const,
+    statusHistory: [], auditHistory: [], createdAt,
+  });
+  const document = buildTaskContinuationDocument({
+    projectId, currentTasks: [task], taskResults: [
+      makeResult('stale-result', task.id, 3, 3),
+      makeResult('current-result', task.id, 4, 2),
+      makeResult('unknown-result', task.id, undefined, 1),
+      makeResult('missing-task-result', 'deleted-task', 1, 0),
+    ], taskCoordinationObservedAt: 10,
+  });
+  const openingFence = String.fromCharCode(96).repeat(3) + 'json\n';
+  const closingFence = '\n' + String.fromCharCode(96).repeat(3);
+  const jsonStart = document.indexOf(openingFence) + openingFence.length;
+  const jsonEnd = document.lastIndexOf(closingFence);
+  const payload = JSON.parse(document.slice(jsonStart, jsonEnd)) as {
+    taskResults: { id: string; taskContextStatus: string; taskRevision?: number; currentTaskRevision?: number }[];
+  };
+  const results = new Map(payload.taskResults.map(result => [result.id, result]));
+  const status = (id: string) => {
+    const result = results.get(id);
+    return { taskContextStatus: result?.taskContextStatus, taskRevision: result?.taskRevision,
+      currentTaskRevision: result?.currentTaskRevision };
+  };
+
+  assert.deepEqual(status('stale-result'), { taskContextStatus: 'stale', taskRevision: 3, currentTaskRevision: 4 });
+  assert.deepEqual(status('current-result'), { taskContextStatus: 'current', taskRevision: 4, currentTaskRevision: 4 });
+  assert.deepEqual(status('unknown-result'), { taskContextStatus: 'unknown', taskRevision: undefined, currentTaskRevision: 4 });
+  assert.deepEqual(status('missing-task-result'), { taskContextStatus: 'missing-task', taskRevision: 1, currentTaskRevision: undefined });
+});
+
 test('task claim history distinguishes active, replaced, released, expired, and ineligible states', () => {
   const event: ProjectTaskClaimEvent = {
     key: 'project\0claim-event', id: 'claim-event', projectId: 'project', claimId: 'claim', taskId: 'task',

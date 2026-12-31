@@ -1034,6 +1034,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       }
       const taskContinuation = includeTaskCoordination ? buildTaskContinuationDocument({
         projectId: snapshot.project.id,
+        currentTasks: snapshot.facts.filter(fact => fact.category === 'task'),
         taskClaims: snapshot.taskClaims,
         taskResults: snapshot.taskResults,
         taskCoordinationObservedAt: snapshot.observedAt,
@@ -1049,6 +1050,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       if (activeProjectId.current !== project.id) return;
       const document = buildTaskContinuationDocument({
         projectId: snapshot.project.id,
+        currentTasks: snapshot.facts.filter(fact => fact.category === 'task'),
         taskClaims: snapshot.taskClaims,
         taskResults: snapshot.taskResults,
         taskCoordinationObservedAt: snapshot.observedAt,

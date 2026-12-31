@@ -484,7 +484,8 @@ export default function App() {
       query: '', budget: includeTasks ? Math.min(7_000, Math.max(1_000, contextLimit - 2_000)) : contextLimit, projection });
     if (!generated.projectStateKey || !generated.sessionStateKey) throw new Error('draft-project-state-unavailable');
     const taskCoordinationStateKey = includeTasks ? await sha256Fingerprint(JSON.stringify([snapshot.taskClaims, snapshot.taskResults])) : undefined;
-    const taskContinuation = includeTasks ? buildTaskContinuationDocument({ projectId: project.id, taskClaims: snapshot.taskClaims,
+    const taskContinuation = includeTasks ? buildTaskContinuationDocument({ projectId: project.id,
+      currentTasks: snapshot.facts.filter(fact => fact.category === 'task'), taskClaims: snapshot.taskClaims,
       taskResults: snapshot.taskResults, taskCoordinationObservedAt: snapshot.observedAt }) : '';
     const separator = includeTasks ? '\n\n' : '';
     const taskContinuationMarker = '\n\n[ThreadPack: task continuation snapshot shortened to fit the handoff context limit.]';

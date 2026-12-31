@@ -914,3 +914,9 @@ Clients with candidate-update permission can now request a bounded list (default
 Task-coordination clients can now recover a bounded history of their own claim/renew/release events after reconnect. Results merge the selected project backup with the update inbox, mark each event's presence, deduplicate identical event IDs, reject conflicting backup/inbox copies and derive current lease state at an explicit evaluation time. Other client labels are excluded, and the response labels the data as untrusted coordination metadata rather than live presence or proof of work.
 
 - The isolated claim-history helper suite passes **2/2**, covering merged history, current renewal/release state, client separation, bounds and conflict rejection; TypeScript passes. The MCP subprocess tool-list/dispatch test is present but remains **NOT VERIFIED** locally because registry setup is stopped by the ancestor ACL gate. Real external-client reconnect behavior and identity remain open.
+
+### Mark task-result revision freshness in handoff snapshots — 2026-12-31
+
+Task continuation exports now retain each submitted result's task revision and compare it with the current task revision from the same project snapshot. Each result is labeled `current`, `stale`, `missing-task` or `unknown`; the static handoff tells clients to refresh and revalidate every result that is not current. Results remain untrusted review data and are neither removed nor accepted automatically.
+
+- The focused Node regression passes **1/1** across current, stale, unknown-revision and missing-task cases; TypeScript and `git diff --check` pass. This improves local snapshot clarity only; it does not establish external-client identity or prove result correctness.
