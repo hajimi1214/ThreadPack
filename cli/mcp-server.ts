@@ -1133,6 +1133,25 @@ export function projectUpdateReviewNoteText(status: string, reviewNote?: string)
     ? '. Reviewer note from ThreadPack: ' + reviewNote.replace(/\s+/g, ' ').trim() : '';
 }
 
+export function projectTaskReceiptMetadataText(value: unknown): string {
+  if (!value || typeof value !== 'object') return '';
+  const receipt = value as Record<string, unknown>;
+  const taskStates = ['not-started', 'in-progress', 'done', 'blocked', 'unclear'];
+  const memoryStatuses = ['proposed', 'confirmed', 'needs-review', 'rejected', 'superseded', 'expired', 'revoked'];
+  const confirmationTrustStatuses = ['authenticated', 'legacy-unverified', 'invalid', 'revoked', 'inactive'];
+  const parts = [
+    typeof receipt.currentTaskState === 'string' && taskStates.includes(receipt.currentTaskState)
+      ? 'progress=' + receipt.currentTaskState : '',
+    typeof receipt.currentTaskMemoryStatus === 'string' && memoryStatuses.includes(receipt.currentTaskMemoryStatus)
+      ? 'memory=' + receipt.currentTaskMemoryStatus : '',
+    typeof receipt.currentTaskConfirmationTrust === 'string' && confirmationTrustStatuses.includes(receipt.currentTaskConfirmationTrust)
+      ? 'local confirmation trust=' + receipt.currentTaskConfirmationTrust : '',
+  ].filter(Boolean);
+  return parts.length
+    ? '. Current linked task snapshot: ' + parts.join(', ') + '. These local labels are not proof of client identity or factual truth'
+    : '';
+}
+
 export function projectUpdateStatusReceipt(update: { id: string; status: string; statusChangedAt: number; acceptedFactId?: string; taskId?: string; claimId?: string; taskRevision?: number; taskState?: ProjectMemoryFact['taskState']; reviewNote?: string; topic?: string; statement?: string }, linkedTask?: Pick<ProjectMemoryFact, 'id' | 'status' | 'taskState' | 'revision' | 'confirmationTrust'>) {
   const currentLinkedTask = update.status === 'accepted' && update.acceptedFactId && update.taskId
     && update.acceptedFactId === update.taskId && linkedTask?.id === update.taskId ? linkedTask : undefined;
@@ -1786,9 +1805,10 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           const reviewNoteText = update ? projectUpdateReviewNoteText(update.status, update.reviewNote) : '';
           const taskContextStatus = 'taskContextStatus' in receipt && typeof receipt.taskContextStatus === 'string'
             ? receipt.taskContextStatus : undefined;
+          const taskMetadataText = projectTaskReceiptMetadataText(receipt);
           const receiptText = update
             ? 'Candidate update ' + proposalId + ' is ' + update.status + ' in shared snapshot ' + state.sourceVersion.slice(0, 16)
-              + reviewNoteText + (taskContextStatus && taskContextStatus !== 'current'
+              + reviewNoteText + taskMetadataText + (taskContextStatus && taskContextStatus !== 'current'
                 ? '. Task-result revision is ' + taskContextStatus + '; refresh task context before relying on it' : '')
               + '. This is a local snapshot receipt, not external identity or proof the client consumed the result.'
             : 'Candidate update ' + proposalId + ' is not present for this configured client in shared snapshot '

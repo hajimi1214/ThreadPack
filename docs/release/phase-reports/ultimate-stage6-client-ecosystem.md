@@ -1024,3 +1024,9 @@ The live MCP task-result receipt now exposes the same `currentTaskMemoryStatus` 
 Live MCP update-status receipts now expose the current linked task's `taskState` separately from the submitted result's requested state. The task state accompanies the current revision, memory status and optional local confirmation-trust label, matching the static handoff snapshot while keeping these local fields distinct from client identity or factual proof.
 
 - The two focused MCP receipt regressions pass **2/2**, `npm run check` passes and `git diff --check` passes. No external client or packaged runtime was rerun. Current Setup/Portable artifacts and the Setup smoke above predate this source increment.
+
+### Plain-text MCP receipt task metadata — 2027-01-01
+
+The `threadpack_project_update_status` text response now includes the current linked task progress, stored memory status and local confirmation-trust labels when available. It uses a strict enum allowlist and repeats that these local snapshot labels do not prove client identity or factual truth, so MCP clients that surface only text receive the same bounded state summary as clients reading structured content.
+
+- Two focused MCP receipt tests pass **2/2**, including enum rejection; `npm run check` and `git diff --check` pass. No external client or packaged runtime was run. Current Setup/Portable artifacts predate this text response update.
