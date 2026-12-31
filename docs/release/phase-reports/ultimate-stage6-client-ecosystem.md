@@ -982,3 +982,9 @@ The guide stores explicit CLI/desktop choices alongside the local project/client
 The MCP credential manager now displays a localized notice that its candidate-update and task-coordination switches limit only ThreadPack MCP tools. They do not sandbox the external client's native local-file access or other MCP servers; those permissions must be configured in the client separately. This improves the security boundary shown at the point where users manage credentials, but does not enforce external-client permissions or close the WorkBuddy local-file-access P1.
 
 - `npm run check` passes and the focused Chromium manager notice regression passes **1/1**. No package was rebuilt for this UI-only slice; real WorkBuddy/Codex configuration and access remain unverified.
+
+### Task continuation copy without context generation — 2026-12-31
+
+The standalone task-continuation copy action is now available before generating the separate AI memory-context text. It reads a fresh project snapshot and exports the same untrusted, bounded task coordination document; the context-generation and optional ZIP flows remain separate.
+
+- `npm run check` passes. The focused Chromium project-without-facts flow passes **1/1**, copying task continuation before building the AI context and then continuing through the existing context-package checks. Real external-client consumption remains unverified.
