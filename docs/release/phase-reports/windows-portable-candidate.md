@@ -1436,3 +1436,10 @@ Setup and single-file Portable were rebuilt from source commit `747387ab3640c942
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,151,607 bytes**, SHA-256 `3aaeb4af221a5cb45c518fc02de701a1335db0b5a216dc794a1db53db2595b97`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,652,251 bytes**, SHA-256 `e01e0edcd634d3fc625fd3bc42d45797f3aff72c7769cef9cc219227ea32b81a`.
 - These artifacts are unsigned local candidates. This build/hash check is not an install, runtime, MCP, clean-machine, upgrade or real-client smoke; none is claimed for these exact files.
+
+### Exact Setup install and packaged MCP smoke — source 747387ab — 2027-01-01
+
+The exact Setup artifact above was installed into an isolated D-drive profile. The UI rendered in a secure context with IndexedDB; the first launch created and persisted a local project, and the second launch restored the same project. The packaged managed-MCP capability was present and the read-only packaged MCP probe passed on the restarted launch. Silent uninstall removed the app files and retained an 82-byte user-data sentinel.
+
+- Product assertions passed: install, two launches/project persistence, managed MCP availability/read-only probe, uninstall and sentinel retention. The smoke script then exited **1** during its final isolated-profile deletion with Windows `EPERM`; **8,595,529 bytes across 79 files remain** under `D:/ThreadPack-Windows-Candidate-041a3d54/smoke-747387ab-mybt8ccl/threadpack-installer-smoke-14hND6`. A direct PowerShell cleanup request was also blocked by host policy, so no alternate deletion path was attempted.
+- This is same-host local evidence for Setup only. It does not verify Portable runtime, version-to-version upgrade, clean-machine behavior, Authenticode signing, hosted Windows ACL CI or real WorkBuddy/Codex identity/configuration/continuation.
