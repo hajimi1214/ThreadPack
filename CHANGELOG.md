@@ -4,7 +4,7 @@
 
 - Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
 - Current-source Setup and Portable artifacts from `3e45aef8` match their SHA-256 manifest. Setup UI-only install, project restart persistence, uninstall and sentinel retention passed, but final smoke-profile removal failed with `EPERM`; MCP and Portable runtime acceptance are not claimed. Artifacts are unsigned and remain unpublished.
-- Rebuild Setup and Portable from source `abc2ffc3`; package hashes match the generated manifest and the wrapper removes current-run debug/build intermediates. This exact build has not been runtime-smoked; artifacts are unsigned and unpublished.
+- Rebuild Setup and Portable from source `09ebf178`; package hashes match the generated manifest and the wrapper removes current-run debug/build intermediates. This exact build has not been runtime-smoked; artifacts are unsigned and unpublished.
 
 Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; the Windows candidate artifacts are unsigned and no new public release has been published.
 
