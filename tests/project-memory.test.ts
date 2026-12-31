@@ -861,6 +861,7 @@ test('context packages require an explicit opt-in for task coordination data', (
   assert.equal('taskCoordinationObservedAt' in defaultMemory, false);
   assert.equal('taskCoordination' in defaultMemory, false);
   assert.equal('taskResults' in defaultMemory, false);
+  assert.equal('taskCoordinationOmittedCounts' in defaultMemory, false);
   assert.doesNotMatch(JSON.stringify(defaultMemory), /Private task result text/);
 
   const optedInFiles = unzipSync(buildProjectContextPackage({ ...input, includeTaskCoordination: true }).bytes);
@@ -868,17 +869,23 @@ test('context packages require an explicit opt-in for task coordination data', (
     taskCoordinationObservedAt: number;
     taskCoordination: { claimId: string }[];
     taskResults: { id: string; statement: string }[];
+    taskCoordinationOmittedCounts: { taskClaims: number; taskResults: number };
     trustBoundary: { taskCoordination?: string };
   };
   assert.ok(optedInFiles['TASK_CONTINUATION.md']);
   assert.equal(optedInMemory.taskCoordinationObservedAt, 42_000);
   assert.equal(optedInMemory.taskCoordination[0]?.claimId, 'private-claim');
   assert.equal(optedInMemory.taskResults[0]?.statement, 'Private task result text.');
+  assert.deepEqual(optedInMemory.taskCoordinationOmittedCounts, { taskClaims: 0, taskResults: 0 });
   assert.match(optedInMemory.trustBoundary.taskCoordination ?? '', /untrusted coordination metadata/);
 });
 
-test('task continuation keeps pending results ahead of newer closed history at the cap', () => {
+test('task continuation reports omitted records when claim or result history reaches its cap', () => {
   const projectId = 'priority-project';
+  const claims = Array.from({ length: 101 }, (_, index) => ({
+    projectId, claimId: 'claim-' + index, taskId: 'task-' + index, client: 'local-codex',
+    action: 'released' as const, state: 'released' as const, active: false, claimedAt: index,
+  }));
   const closedResults = Array.from({ length: 100 }, (_, index) => ({
     key: projectId + '-result-' + index, id: 'result-' + index, projectId, client: 'local-codex',
     idempotencyKey: 'result-key-' + index, category: 'task' as const, taskId: 'task-' + index, claimId: 'claim-' + index,
@@ -891,10 +898,14 @@ test('task continuation keeps pending results ahead of newer closed history at t
     topic: 'Pending review', statement: 'This older result still needs user review.', evidenceReference: '', evidenceQuote: '',
     status: 'pending' as const, statusHistory: [], auditHistory: [], createdAt: 1,
   };
-  const document = buildTaskContinuationDocument({ projectId, taskResults: [...closedResults, pendingResult], taskCoordinationObservedAt: 300_000 });
+  const document = buildTaskContinuationDocument({ projectId, taskClaims: claims, taskResults: [...closedResults, pendingResult], taskCoordinationObservedAt: 300_000 });
   const lines = document.split('\n');
-  const payload = JSON.parse(lines.slice(5, -2).join('\n')) as { taskResults: { id: string; status: string }[] };
+  const fenceStart = lines.findIndex(line => /^`{3,}json$/.test(line));
+  const fence = lines[fenceStart]?.slice(0, -4);
+  const fenceEnd = fence ? lines.indexOf(fence, fenceStart + 1) : -1;
+  const payload = JSON.parse(lines.slice(fenceStart + 1, fenceEnd).join('\n')) as { taskResults: { id: string; status: string }[]; omittedCounts: { taskClaims: number; taskResults: number } };
 
+  assert.deepEqual(payload.omittedCounts, { taskClaims: 1, taskResults: 1 });
   assert.equal(payload.taskResults.length, 100);
   assert.equal(payload.taskResults[0]?.id, 'old-pending-result');
   assert.equal(payload.taskResults[0]?.status, 'pending');

@@ -926,3 +926,9 @@ Task continuation exports now retain each submitted result's task revision and c
 MCP task-context history and per-proposal status receipts now return each result's submitted task revision, the current snapshot task revision when present, and `taskContextStatus` (`current`, `stale`, `missing-task`, or `unknown`). Tool descriptions tell clients to refresh before relying on any non-current result. Older snapshot results without a submitted revision remain visible as `unknown`; no result is automatically accepted or hidden.
 
 - The focused MCP receipt/history regressions pass **3/3** and TypeScript passes. The exact e3d3 Setup also passes a synthetic packaged MCP initialize/tools/project-context/task-context read smoke. That read-only process has no registered client ID, so the server intentionally omits client-scoped task-result history; asserting the new freshness fields over stdio requires a configured identity and ACL-protected registry fixture. Real WorkBuddy/Codex identity and continuation remain unverified.
+
+### Report bounded handoff omissions — 2026-12-31
+
+Static task-continuation packets still cap claims and task results at 100 items, prioritizing pending results. They now include structured `omittedCounts` in `TASK_CONTINUATION.md` and `taskCoordinationOmittedCounts` in the opt-in context ZIP, plus an instruction that a nonzero count makes absence inconclusive. The export remains bounded and does not silently imply that omitted history does not exist.
+
+- Focused export regressions pass **2/2**, covering explicit opt-in, the 100-item caps and omission counts; TypeScript passes. No browser, full-suite, package or real-client verification was run for this slice.
