@@ -237,6 +237,11 @@ test('decision register comparison limits local detail samples while preserving 
   });
   assert.equal(comparison.addedDecisionCount, 25);
   assert.equal(comparison.details.added.length, 20);
+  const receipt = JSON.parse(buildDecisionRegisterComparisonExport({
+    projectId: 'project', currentProjectionVersion: current.sourceProjection.projectionVersion,
+    currentStateKey: current.sourceProjection.stateKey, comparison, exportedAt: 101,
+  }));
+  assert.deepEqual(receipt.omittedDetailCounts, { added: 5, changed: 0, removed: 0 });
 });
 
 test('decision register uses current projection expiry and does not promote legacy AI confirmations', () => {

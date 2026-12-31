@@ -589,3 +589,9 @@ The current candidate now lets users revise an unconfirmed, user-authored task f
 Prior decision-register comparisons now report two independent dimensions: whether the complete project-memory projection key changed and whether decision rows changed. The existing overall same/changed field is retained as the combined result for compatibility. The UI and downloaded comparison receipt both include the separate statuses, preventing an unrelated memory change from reading like a decision change; the receipt remains explicitly unverified.
 
 - Decision-register helper tests pass **10/10**, npm run check passes, and the targeted Chromium flow passes **1/1** for exporting a register, adding a non-decision fact, comparing the old export, and downloading a receipt that says projection changed while decision rows are unchanged. Real client acceptance and overall Stage 2 acceptance remain open.
+
+### Export omission counts for capped comparison details — 2026-12-31
+
+Decision comparison receipts now include `omittedDetailCounts` for added, changed and removed decision samples. The existing 20-row per-category cap remains in place, while full change counts remain unchanged; a recipient can now distinguish an empty sample from details omitted by the cap. Receipt validation rejects detail arrays that exceed their cap or contradict the total counts.
+
+- Decision-register helper tests pass **10/10**, TypeScript and `git diff --check` pass. No browser regression was rerun for this receipt-format-only slice; real-client acceptance and Stage 2 remain open.

@@ -142,10 +142,23 @@ export function buildDecisionRegisterComparisonExport({
     || !Number.isSafeInteger(comparison.addedDecisionCount) || comparison.addedDecisionCount < 0
     || !Number.isSafeInteger(comparison.changedDecisionCount) || comparison.changedDecisionCount < 0
     || !Number.isSafeInteger(comparison.removedDecisionCount) || comparison.removedDecisionCount < 0
+    || !comparison.details || !Array.isArray(comparison.details.added) || !Array.isArray(comparison.details.changed)
+    || !Array.isArray(comparison.details.removed)
+    || comparison.details.added.length > DECISION_REGISTER_DETAIL_LIMIT
+    || comparison.details.changed.length > DECISION_REGISTER_DETAIL_LIMIT
+    || comparison.details.removed.length > DECISION_REGISTER_DETAIL_LIMIT
+    || comparison.details.added.length > comparison.addedDecisionCount
+    || comparison.details.changed.length > comparison.changedDecisionCount
+    || comparison.details.removed.length > comparison.removedDecisionCount
     || comparison.status !== (comparison.projectionStatus === 'same' && comparison.decisionRowsStatus === 'same' ? 'same' : 'changed')
     || comparison.decisionRowsStatus !== (comparison.addedDecisionCount || comparison.changedDecisionCount || comparison.removedDecisionCount ? 'changed' : 'same')) {
     throw new Error('The decision comparison receipt is invalid.');
   }
+  const omittedDetailCounts = {
+    added: comparison.addedDecisionCount - comparison.details.added.length,
+    changed: comparison.changedDecisionCount - comparison.details.changed.length,
+    removed: comparison.removedDecisionCount - comparison.details.removed.length,
+  };
   return JSON.stringify({
     format: 'threadpack-decision-register-comparison',
     version: 1,
@@ -162,6 +175,7 @@ export function buildDecisionRegisterComparisonExport({
       changed: comparison.changedDecisionCount,
       removed: comparison.removedDecisionCount,
     },
+    omittedDetailCounts,
     details: comparison.details,
   }, null, 2) + '\n';
 }
