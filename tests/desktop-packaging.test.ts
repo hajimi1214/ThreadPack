@@ -135,6 +135,7 @@ test('Windows desktop package wrapper rejects missing, empty and stale installer
   const fixture = await createPortableBundleFixture();
   const packageMetadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8')) as { version: string; scripts: Record<string, string> };
   assert.ok(packageMetadata.scripts['package:windows']?.includes('npm run build:web && npm run build:desktop && node scripts/package-windows-desktop.mjs'));
+  assert.ok(packageMetadata.scripts['package:windows']?.includes('--clean-intermediates'));
   const config = JSON.parse(await readFile(configPath, 'utf8')) as {
     directories?: { output?: string };
     nsis?: { artifactName?: string };
@@ -263,24 +264,40 @@ test('Windows packaging cleanup removes only current-run NSIS archives after an 
   const buildStartedAt = Date.now() - 1_000;
   const staleArchive = join(output, 'threadpack-1.7.2-rc.1-x64.nsis.7z');
   const currentArchive = join(output, 'threadpack-1.7.2-rc.1-x64-2.nsis.7z');
+  const currentDebug = join(output, 'builder-debug.yml');
   const unrelatedArchive = join(output, 'unrelated.nsis.7z');
   try {
     await writeFile(staleArchive, 'pre-existing archive');
     const oldTime = new Date(buildStartedAt - 60_000);
     await utimes(staleArchive, oldTime, oldTime);
     await writeFile(currentArchive, 'partial current-run archive');
+    await writeFile(currentDebug, 'current-run debug output');
     await writeFile(unrelatedArchive, 'unrelated file');
     await mkdir(join(output, 'win-unpacked'));
     await writeFile(join(output, 'win-unpacked', 'partial.dat'), 'partial output');
-    assert.deepEqual(cleanWindowsPackageIntermediates(output, buildStartedAt), ['win-unpacked', 'threadpack-1.7.2-rc.1-x64-2.nsis.7z']);
+    assert.deepEqual(cleanWindowsPackageIntermediates(output, buildStartedAt), ['win-unpacked', 'threadpack-1.7.2-rc.1-x64-2.nsis.7z', 'builder-debug.yml']);
     assert.equal(await readFile(staleArchive, 'utf8'), 'pre-existing archive');
     assert.equal(await readFile(unrelatedArchive, 'utf8'), 'unrelated file');
     await assert.rejects(readFile(currentArchive));
+    await assert.rejects(readFile(currentDebug));
     await assert.rejects(readdir(join(output, 'win-unpacked')));
     const wrapper = await readFile(join(process.cwd(), 'scripts', 'package-windows-desktop.mjs'), 'utf8');
     assert.match(wrapper, /process\.once\('SIGINT', interrupt\)/);
     assert.match(wrapper, /taskkill\.exe/);
     assert.match(wrapper, /cleanWindowsPackageIntermediates\(outputDirectory, buildStartedAt\)/);
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
+
+test('Windows packaging cleanup preserves a builder debug file from an earlier run', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'threadpack-package-stale-debug-'));
+  const debugPath = join(output, 'builder-debug.yml');
+  try {
+    await writeFile(debugPath, 'previous-run debug output');
+    const buildStartedAt = Date.now() + 1_000;
+    assert.deepEqual(cleanWindowsPackageIntermediates(output, buildStartedAt), []);
+    assert.equal(await readFile(debugPath, 'utf8'), 'previous-run debug output');
   } finally {
     await rm(output, { recursive: true, force: true });
   }

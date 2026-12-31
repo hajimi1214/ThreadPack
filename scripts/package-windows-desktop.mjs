@@ -132,15 +132,27 @@ export function cleanWindowsPackageIntermediates(outputDirectory, buildStartedAt
   if (archives.some(target => target.stat.isSymbolicLink() || !target.stat.isFile())) {
     throw new Error('Refusing to clean unexpected Windows package archive paths.');
   }
+  const debugPath = join(resolvedOutputDirectory, 'builder-debug.yml');
+  const debugStat = lstatSync(debugPath, { throwIfNoEntry: false });
+  const debugFiles = debugStat && debugStat.mtimeMs >= buildStartedAt
+    ? [{ name: 'builder-debug.yml', path: debugPath, stat: debugStat }]
+    : [];
+  if (debugFiles.some(target => target.stat.isSymbolicLink() || !target.stat.isFile())) {
+    throw new Error('Refusing to clean an unexpected Windows builder debug path.');
+  }
   for (const target of targets) {
     if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
   }
   for (const target of archives) {
     if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
   }
+  for (const target of debugFiles) {
+    if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
+  }
   for (const target of targets) rmSync(target.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   for (const target of archives) unlinkSync(target.path);
-  return [...targets, ...archives].map(target => target.name);
+  for (const target of debugFiles) unlinkSync(target.path);
+  return [...targets, ...archives, ...debugFiles].map(target => target.name);
 }
 
 export function validateWindowsArtifacts(paths, buildStartedAt) {

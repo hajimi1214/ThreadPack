@@ -53,7 +53,7 @@
     "desktop": "npm run build:web && npm run build:desktop && electron desktop/main.cjs",
     "desktop:smoke": "npm run build:web && npm run build:desktop && node desktop/smoke.cjs",
     "diagnose:windows": "node scripts/diagnose-windows-candidate.cjs",
-    "package:windows": "npm run build:web && npm run build:desktop && node scripts/package-windows-desktop.mjs",
+    "package:windows": "npm run build:web && npm run build:desktop && node scripts/package-windows-desktop.mjs --clean-intermediates",
     "package:portable": "npm run build:web && npm run build:cli && node scripts/package-portable.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
