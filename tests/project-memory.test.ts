@@ -70,10 +70,10 @@ test('task continuation clipboard text is bounded, untrusted, and expires leases
   assert.ok(document.includes('"active": false'));
 });
 
-test('task continuation marks results whose submitted task revision is stale or unknown', () => {
+test('task continuation separates revision freshness from task lifecycle status', () => {
   const projectId = 'task-revision-project';
   const task = fact({ id: 'current-task', projectId, category: 'task', taskState: 'in-progress', revision: 4,
-    topic: 'Current task', statement: 'Continue the current task.' });
+    status: 'expired', confirmationTrust: 'revoked', topic: 'Current task', statement: 'Continue the current task.' });
   const makeResult = (id: string, taskId: string, taskRevision: number | undefined, createdAt: number) => ({
     key: projectId + '\0' + id, id, projectId, client: 'local-client', idempotencyKey: id, taskId, claimId: 'claim-' + id,
     ...(taskRevision !== undefined ? { taskRevision } : {}), category: 'task' as const, topic: 'Task result',
@@ -93,7 +93,8 @@ test('task continuation marks results whose submitted task revision is stale or 
   const jsonStart = document.indexOf(openingFence) + openingFence.length;
   const jsonEnd = document.lastIndexOf(closingFence);
   const payload = JSON.parse(document.slice(jsonStart, jsonEnd)) as {
-    taskResults: { id: string; taskContextStatus: string; taskRevision?: number; currentTaskRevision?: number }[];
+    taskResults: { id: string; taskContextStatus: string; taskRevision?: number; currentTaskRevision?: number;
+      currentTaskMemoryStatus?: string; currentTaskConfirmationTrust?: string }[];
   };
   const results = new Map(payload.taskResults.map(result => [result.id, result]));
   const status = (id: string) => {
@@ -106,6 +107,9 @@ test('task continuation marks results whose submitted task revision is stale or 
   assert.deepEqual(status('current-result'), { taskContextStatus: 'current', taskRevision: 4, currentTaskRevision: 4 });
   assert.deepEqual(status('unknown-result'), { taskContextStatus: 'unknown', taskRevision: undefined, currentTaskRevision: 4 });
   assert.deepEqual(status('missing-task-result'), { taskContextStatus: 'missing-task', taskRevision: 1, currentTaskRevision: undefined });
+  assert.equal(results.get('current-result')?.currentTaskMemoryStatus, 'expired');
+  assert.equal(results.get('current-result')?.currentTaskConfirmationTrust, 'revoked');
+  assert.match(document, /This label compares revisions only/);
 });
 
 test('task claim history distinguishes active, replaced, released, expired, and ineligible states', () => {

@@ -1006,3 +1006,9 @@ Project coordination cards now offer a direct `threadpack-task-snapshot.json` do
 The project task-coordination note now tells users that task snapshots may contain task statements and client labels and should be reviewed before sharing. This is a point-of-use disclosure, not content redaction, account verification or proof that task data is safe for an external provider.
 
 - `npm run check` passes and the focused Chromium task-claim handoff regression passes **1/1**, verifying the warning remains visible alongside the fresh snapshot download and clipboard fallback. The current-source Windows package has not been rebuilt with this notice; real-client identity and continuation remain unverified.
+
+### Task continuation lifecycle metadata — 2026-12-31
+
+Task-result snapshots now carry the current task fact's stored memory status and, when present, its local confirmation-trust label alongside revision freshness. `taskContextStatus: current` continues to mean only that submitted and current task revisions match; the Markdown now states that lifecycle/trust labels are local metadata, not recipient-verifiable truth or identity. This lets a receiving client distinguish a revision-current result from one tied to an expired or otherwise terminal task without changing the existing freshness contract.
+
+- The focused Node regression passes **1/1** with a revision-matching expired/revoked task and verifies both metadata fields; `npm run check` passes. No browser suite or external client was run. The latest Setup/Portable artifacts were built from `46ae7feb` before this source increment and do not include it; they remain unsigned build/hash-only candidates.
