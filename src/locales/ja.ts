@@ -357,7 +357,7 @@ memoryTrustTitle: '検証可能なプロジェクト確認', memoryTrustHint: '�
   memoryContextDownload: '文脈をダウンロード', memoryContextCopied: 'AI 引き継ぎをコピーしました。実行前にタスク状態を確認してください。', memoryContextOmissions: '省略項目', memoryContextUncertain: '確認項目',
   memoryContextPackage: 'AI 引き継ぎパックを書き出す',
   memoryContextIncludeTaskCoordination: 'コンテキストの書き出しにタスク情報（担当・結果・リース）を含める',
-  projectTaskContinuationCopy: 'タスクの引き継ぎをコピー', projectTaskContinuationCopied: 'タスクの引き継ぎをコピーしました。',
+  projectTaskContinuationCopy: 'タスクの引き継ぎをコピー', projectTaskContinuationDownload: 'タスクの引き継ぎをダウンロード', projectTaskContinuationCopied: 'タスクの引き継ぎをコピーしました。',
   memoryOmittedSection: '省略したセクション', memoryOmittedBudget: '予算超過', memoryOmittedIrrelevant: '検索条件外',
   memoryOmittedFiltered: 'フィルターで除外',
   memoryOmittedHistorical: '履歴のみ',

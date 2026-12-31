@@ -1044,20 +1044,38 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     } catch { setError(t.memoryCopyFailed); }
   }
 
+  async function readCurrentTaskContinuationDocument(): Promise<string | undefined> {
+    const exportProjectId = project.id;
+    const snapshot = await readProjectContextExportSnapshot(exportProjectId);
+    if (activeProjectId.current !== exportProjectId) return undefined;
+    return buildTaskContinuationDocument({
+      projectId: snapshot.project.id,
+      currentTasks: snapshot.facts.filter(fact => fact.category === 'task'),
+      taskClaims: snapshot.taskClaims,
+      taskResults: snapshot.taskResults,
+      taskCoordinationObservedAt: snapshot.observedAt,
+    });
+  }
+
   async function copyTaskContinuation() {
     try {
-      const snapshot = await readProjectContextExportSnapshot(project.id);
-      if (activeProjectId.current !== project.id) return;
-      const document = buildTaskContinuationDocument({
-        projectId: snapshot.project.id,
-        currentTasks: snapshot.facts.filter(fact => fact.category === 'task'),
-        taskClaims: snapshot.taskClaims,
-        taskResults: snapshot.taskResults,
-        taskCoordinationObservedAt: snapshot.observedAt,
-      });
-      await navigator.clipboard.writeText(document);
+      const continuationText = await readCurrentTaskContinuationDocument();
+      if (continuationText === undefined) return;
+      await navigator.clipboard.writeText(continuationText);
       notify(t.projectTaskContinuationCopied);
     } catch { setError(t.memoryCopyFailed); }
+  }
+
+  async function downloadTaskContinuation() {
+    try {
+      const continuationText = await readCurrentTaskContinuationDocument();
+      if (continuationText === undefined) return;
+      const url = URL.createObjectURL(new Blob([continuationText], { type: 'text/markdown;charset=utf-8' }));
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = 'TASK_CONTINUATION.md';
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch { setError(t.memoryContextFailed); }
   }
 
   async function downloadContext() {
@@ -1626,8 +1644,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         {projectionBaseline && <><span>{t.memoryDeltaBaselineLoaded} · {projectionBaseline.stateKey.slice(0, 16)}</span><label className="memory-delta-only"><input type="checkbox" aria-label={t.memoryDeltaOnly} disabled={!!working || refreshing} checked={deltaOnly} onChange={event => { setDeltaOnly(event.target.checked); setGenerated(null); }} />{t.memoryDeltaOnly}</label><button className="text-button" disabled={!!working || refreshing} onClick={() => { setProjectionBaseline(null); setDeltaOnly(false); setGenerated(null); }}>{t.memoryDeltaBaselineClear}</button></>}
       </div>
       {projectionBaselineError && <p role="alert" className="project-error">{projectionBaselineError}</p>}
-      {!generated && <div className="memory-context-actions"><button className="button secondary small" disabled={!!working || refreshing}
-        onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button></div>}
+      <div className="memory-context-actions">{!generated && <button className="button secondary small" disabled={!!working || refreshing}
+        onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button>}<button className="button secondary small" disabled={!!working || refreshing}
+        onClick={() => void downloadTaskContinuation()}><ArrowDownToLine size={13} />{t.projectTaskContinuationDownload}</button></div>
       {generated && <><div className="memory-context-summary"><span>{generated.usedCharacters.toLocaleString()} / {generated.budget.toLocaleString()}</span><span>{t.memoryContextOmissions} · {generated.omissions.length + generated.omittedSections.length}</span><span>{t.memoryPotentialConflict} · {generated.conflictCount}</span><span>{t.memoryContextUncertain} · {generated.proposedCount + generated.uncitedCount + generated.unverifiedEvidenceCount + generated.staleEvidenceCount}</span><span>{t.memoryProjectionVersion.replace('{version}', String(generated.projectionVersion))}</span></div><textarea className="memory-context-output" aria-label={t.memoryContextTitle} readOnly value={generated.text} /><div className="memory-context-actions"><label className="memory-context-task-option"><input key={project.id} ref={taskCoordinationExportCheckboxRef} type="checkbox" defaultChecked={false} disabled={!!working || refreshing || contextPackageBusy} />{t.memoryContextIncludeTaskCoordination}</label><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyContext()}><Clipboard size={13} />{t.memoryContextCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={() => void copyTaskContinuation()}><Clipboard size={13} />{t.projectTaskContinuationCopy}</button><button className="button secondary small" disabled={!generated.text || !!working || refreshing} onClick={downloadContext}><ArrowDownToLine size={13} />{t.memoryContextDownload}</button><button className="button primary small" disabled={!generated.text || !!working || refreshing || contextPackageBusy} onClick={downloadContextPackage}><Download size={13} />{t.memoryContextPackage}</button></div><ul className="memory-omission-list">{generated.omittedSections.map(section => <li key={section}>{t.memoryOmittedSection} · {section}</li>)}{generated.omissions.map(item => <li key={item.id}>{memoryCategoryLabel(item.category, t)} · {item.topic} · {item.reason === 'budget' ? t.memoryOmittedBudget : item.reason === 'filtered' ? t.memoryOmittedFiltered : item.reason === 'terminal-status' ? t.memoryOmittedHistorical : t.memoryOmittedIrrelevant}</li>)}</ul></>}
     </section>
   </section>;
