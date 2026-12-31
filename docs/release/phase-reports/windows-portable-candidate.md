@@ -1388,3 +1388,11 @@ Built through `npm run package:windows -- --out D:\ThreadPack-Windows-Candidate-
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, 126,150,583 bytes, SHA-256 `f3d2ce4bff34fac7883b6381285a0f9a28b9f39448a6b841070a5546dcb33e8b`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,623,550 bytes, SHA-256 `cf4eb0d5c2e5f563ad4c288925183cbe2ec10a1995fb4a496f03e3808d56c90d`.
 - The exact executables were built successfully but were not install/runtime-smoked in this pass. They are unsigned same-host candidates; real WorkBuddy/Codex identity and continuation, clean-machine use, historical upgrade, Authenticode and formal release remain unverified. The build-owned `.electron-builder-cache` remains under the newly created candidate root (385 files, 30,967,180 bytes) because host policy rejected its exact recursive cleanup; no alternate deletion path was used.
+
+### Current-source candidate build and UI-only installer smoke — 2026-12-31 (source 3e45aef8)
+
+Built from candidate source `3e45aef88a2451b5f5183c0e9a2804c36b90cd9d` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-3e45aef8`. The package wrapper verified `SHA256SUMS.txt`; independent hashes match. `builder-debug.yml`, `win-unpacked`, `.icon-ico` and build temporary directories are absent after packaging.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, 126,151,105 bytes, SHA-256 `4ec4e821acab964d382d2d4357671a9703c21aa8531680e75bbf758671d4e84c`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,633,812 bytes, SHA-256 `5c7b1072dbbf79c020ff0b72697808be47174df3224288daa4095b25612bd792`.
+- Exact Setup UI-only smoke installed to an isolated D-drive path, launched twice, restored the same project after restart, uninstalled app files and retained the user-data sentinel. MCP was not tested. The command exited 1 only at final profile removal (`EPERM`); the isolated profile remains with 76 files / 8,545,535 bytes, while the installed `ThreadPack.exe` is absent. No alternate cleanup was attempted. This is partial runtime evidence, not a fully passed installer smoke; Portable runtime, real clients, clean-machine, historical upgrade, signing and formal release remain unverified.
