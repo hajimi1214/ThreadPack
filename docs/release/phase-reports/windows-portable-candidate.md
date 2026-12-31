@@ -1420,3 +1420,11 @@ The Windows packaging pipeline rebuilt both candidate artifacts from source comm
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,151,441 bytes**, SHA-256 `5e390c7986f3c0553fa3d2df2cc9e559a6552a0811f3dd4fa487d225f2e4c483`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,636,051 bytes**, SHA-256 `f3ab4eaf040731340b31186e51e03cab595598f74a4ba567c597519fc181816f`.
 - These are unsigned local candidate artifacts. This build/hash check is not an install, runtime, MCP, clean-machine, upgrade or real-client smoke; none is claimed for these exact files.
+
+### Current-source candidate build — source 5933c200 — 2026-12-31
+
+Setup and single-file Portable were rebuilt from source commit `5933c20073432e20b3c658f3694764861d5b29ba` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-5933c200`. The package wrapper verified both new artifacts and generated `SHA256SUMS.txt`; independent file hashes match. Its builder temp, unpacked app and icon intermediates are absent.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,151,546 bytes**, SHA-256 `aea67224e3282a19703aadc6c9969c67f99a26d1d2b7f31ff5b22abc37c12639`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,654,988 bytes**, SHA-256 `71fae6296adcf2dcebc8def05168f917a1a87db05f55fa6ba90023c436b85ee8`.
+- These are unsigned local candidates. This build/hash check is not an install, runtime, MCP, clean-machine, upgrade or real-client smoke; none is claimed for these exact files.
