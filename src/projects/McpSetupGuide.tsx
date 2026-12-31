@@ -4,17 +4,25 @@ import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
-import { emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from './mcp-setup-paths';
-import type { McpSetupClientTarget, McpSetupPaths } from './mcp-setup-paths';
+import { emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupLaunchMode, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupLaunchMode, writeMcpSetupPaths } from './mcp-setup-paths';
+import type { McpSetupClientTarget, McpSetupLaunchMode, McpSetupPaths } from './mcp-setup-paths';
 
 type ClientTarget = McpSetupClientTarget;
-type LaunchMode = 'cli' | 'desktop';
+type LaunchMode = McpSetupLaunchMode;
 
 function readCurrentMcpSetupClientTarget(projectId: string): ClientTarget {
   try {
     return typeof window === 'undefined' ? 'codex' : readMcpSetupClientTarget(window.localStorage, projectId) ?? 'codex';
   } catch {
     return 'codex';
+  }
+}
+
+function readCurrentMcpSetupLaunchMode(projectId: string, target: ClientTarget): LaunchMode | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : readMcpSetupLaunchMode(window.localStorage, projectId, target);
+  } catch {
+    return undefined;
   }
 }
 
@@ -196,12 +204,26 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     };
   }).threadpackHost;
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
-  const [launchMode, setLaunchMode] = useState<LaunchMode>(() => typeof getLaunchConfiguration === 'function' ? 'desktop' : 'cli');
+  const defaultLaunchMode: LaunchMode = typeof getLaunchConfiguration === 'function' ? 'desktop' : 'cli';
   const [targetSelection, setTargetSelection] = useState<{ projectId: string; target: ClientTarget }>(() => ({
     projectId, target: readCurrentMcpSetupClientTarget(projectId),
   }));
   const target = targetSelection.projectId === projectId ? targetSelection.target : readCurrentMcpSetupClientTarget(projectId);
   function setTarget(value: ClientTarget) { setTargetSelection({ projectId, target: value }); }
+  const [launchModeSelection, setLaunchModeSelection] = useState<{ projectId: string; target: ClientTarget; launchMode: LaunchMode }>(() => {
+    const initialTarget = readCurrentMcpSetupClientTarget(projectId);
+    return { projectId, target: initialTarget, launchMode: readCurrentMcpSetupLaunchMode(projectId, initialTarget) ?? defaultLaunchMode };
+  });
+  const rememberedLaunchMode = readCurrentMcpSetupLaunchMode(projectId, target);
+  const launchMode = targetSelection.projectId === projectId && launchModeSelection.projectId === projectId
+    && launchModeSelection.target === target ? launchModeSelection.launchMode
+    : (typeof getLaunchConfiguration === 'function' ? rememberedLaunchMode ?? 'desktop' : 'cli');
+  function setLaunchMode(value: LaunchMode) { setLaunchModeSelection({ projectId, target, launchMode: value }); }
+  function selectLaunchMode(value: LaunchMode) {
+    setLaunchMode(value);
+    try { if (typeof window !== 'undefined') writeMcpSetupLaunchMode(window.localStorage, projectId, target, value); }
+    catch { }
+  }
   const [workbuddySafetyConfirmedProjectId, setWorkbuddySafetyConfirmedProjectId] = useState('');
   const [cliCommand, setCliCommand] = useState('threadpack');
   const [desktopCommand, setDesktopCommand] = useState('');
@@ -652,7 +674,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       <div className="mcp-setup-fields">
         <label><span>{t.mcpSetupLaunchMode}</span><select value={launchMode} onChange={event => {
           const mode = event.target.value as LaunchMode;
-          setLaunchMode(mode);
+          selectLaunchMode(mode);
         }}>
           <option value="cli">{t.mcpSetupLaunchCli}</option>
           {(desktopLaunchAvailable || (desktopLaunchState === 'loading' && typeof getLaunchConfiguration === 'function'))

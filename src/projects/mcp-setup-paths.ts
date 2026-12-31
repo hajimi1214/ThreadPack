@@ -15,12 +15,14 @@ export interface McpSetupPathStorage {
 
 const storagePrefix = 'threadpack.mcp-setup-paths.v1:';
 const clientTargetStoragePrefix = 'threadpack.mcp-setup-target.v1:';
+const launchModeStoragePrefix = 'threadpack.mcp-setup-launch-mode.v1:';
 const taskFingerprintStoragePrefix = encodeURIComponent('threadpack:mcp-task-anchor:v1') + ':';
 const probeBaselineStoragePrefix = 'threadpack:mcp-probe:v1:';
 const maxStoredPathLength = 32_767;
 const clientTargets = new Set(['codex', 'claude-code', 'workbuddy', 'generic']);
 
 export type McpSetupClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
+export type McpSetupLaunchMode = 'cli' | 'desktop';
 
 export function emptyMcpSetupPaths(): McpSetupPaths {
   return { backupPath: '', desktopConfigPath: '', connectionLogPath: '', rememberBackupPath: false };
@@ -36,6 +38,10 @@ function keyForProject(projectId: string, clientTarget: string): string {
 
 function targetKeyForProject(projectId: string): string {
   return clientTargetStoragePrefix + encodeURIComponent(projectId);
+}
+
+function launchModeKeyForProject(projectId: string, clientTarget: string): string {
+  return launchModeStoragePrefix + encodeURIComponent(projectId) + ':' + encodeURIComponent(clientTarget);
 }
 
 export function managedTaskFingerprintKey(projectId: string, clientId: string, taskId: string): string {
@@ -62,10 +68,28 @@ export function writeMcpSetupClientTarget(storage: McpSetupPathStorage, projectI
   catch { }
 }
 
+export function readMcpSetupLaunchMode(storage: McpSetupPathStorage, projectId: string, clientTarget: string): McpSetupLaunchMode | undefined {
+  if (!projectId || !clientTarget) return undefined;
+  try {
+    const value = storage.getItem(launchModeKeyForProject(projectId, clientTarget));
+    return value === 'cli' || value === 'desktop' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeMcpSetupLaunchMode(storage: McpSetupPathStorage, projectId: string, clientTarget: string, launchMode: McpSetupLaunchMode): void {
+  if (!projectId || !clientTarget) return;
+  try { storage.setItem(launchModeKeyForProject(projectId, clientTarget), launchMode); }
+  catch { }
+}
+
 export function clearMcpSetupProjectPreferences(storage: McpSetupPathStorage, projectId: string): void {
   if (!projectId) return;
   for (const clientTarget of clientTargets) {
     try { storage.removeItem(keyForProject(projectId, clientTarget)); }
+    catch { }
+    try { storage.removeItem(launchModeKeyForProject(projectId, clientTarget)); }
     catch { }
   }
   try { storage.removeItem(targetKeyForProject(projectId)); }

@@ -970,3 +970,9 @@ Project cleanup now uses the same task-anchor key constructor as the writer, inc
 When the desktop host exposes launch-configuration detection, the setup guide starts in desktop mode and keeps config export disabled until that detection completes. A valid bundled launch entry needs no separate Node.js or ThreadPack CLI installation, and the first setup step now explains that route in all five UI languages. If detection returns no valid entry or fails, the guide falls back to CLI with a local availability notice; choosing CLI while detection is pending is not overridden by a late successful response. Browser and single-file Portable MCP boundaries are unchanged. No client settings are modified automatically.
 
 - TypeScript and the isolated Web build pass. The focused Chromium detection flows pass **4/4**, covering valid installed host, explicit CLI choice during detection, unavailable entry and detection failure. These use a synthetic desktop bridge, not an exact installed-package or real-client acceptance run.
+
+### Remember launch mode per project and client — 2026-12-31
+
+The guide stores explicit CLI/desktop choices alongside the local project/client setup, so an advanced CLI selection survives closing and reopening the guide without changing another client's preference. Automatic CLI fallback after a missing or failed desktop runtime is not stored as a user preference; the next guide opening can retry the bundled route. Removing the project also removes its saved launch modes.
+
+- MCP setup storage tests pass **8/8**, TypeScript passes, and focused Chromium regressions pass **5/5** for installed detection, explicit CLI selection during pending detection, unavailable/failed runtime, and per-project/per-client preference restoration. These are synthetic host-bridge checks; exact package and real external-client behavior remain unverified.

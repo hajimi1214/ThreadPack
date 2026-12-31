@@ -1635,6 +1635,42 @@ for (const detection of ['installed', 'manual-cli', 'unavailable', 'failure'] as
   });
 }
 
+test('MCP launch mode remembers an explicit CLI choice per project and client', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown> };
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:/ThreadPack/ThreadPack.exe',
+        argsPrefix: ['C:/ThreadPack/resources/mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+    };
+  });
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Per-client MCP launch mode');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  let guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const launchMode = guide.getByLabel('MCP launch mode');
+  const clientTarget = guide.locator('.mcp-setup-fields').first().locator('select').nth(1);
+  await expect(launchMode).toHaveValue('desktop');
+  await clientTarget.selectOption('workbuddy');
+  await expect(launchMode).toHaveValue('desktop');
+  await launchMode.selectOption('cli');
+  await expect(launchMode).toHaveValue('cli');
+  await page.reload();
+  dialog = await openProjects(page);
+  await dialog.locator('.project-list-item').filter({ hasText: 'Per-client MCP launch mode' }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const reopenedLaunchMode = guide.getByLabel('MCP launch mode');
+  const reopenedClientTarget = guide.locator('.mcp-setup-fields').first().locator('select').nth(1);
+  await expect(reopenedClientTarget).toHaveValue('workbuddy');
+  await expect(reopenedLaunchMode).toHaveValue('cli');
+  await reopenedClientTarget.selectOption('codex');
+  await expect(reopenedLaunchMode).toHaveValue('desktop');
+  await reopenedClientTarget.selectOption('workbuddy');
+  await expect(reopenedLaunchMode).toHaveValue('cli');
+});
+
 for (const operation of ['config', 'probe'] as const) {
   test(`desktop MCP ${operation} retries ignore old receipts after an A-to-B-to-A path change`, async ({ page }) => {
     await page.addInitScript(() => {

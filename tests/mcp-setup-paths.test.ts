@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearMcpSetupProjectPreferences, emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
+import { clearMcpSetupProjectPreferences, emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupLaunchMode, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupLaunchMode, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
 
 function memoryStorage() {
   const entries = new Map<string, string>();
@@ -49,10 +49,26 @@ test('MCP setup remembers the selected client target per project and ignores unk
   assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
 });
 
+test('MCP launch mode persists per project and client and ignores invalid values', () => {
+  const storage = memoryStorage();
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:one', 'codex'), undefined);
+  writeMcpSetupLaunchMode(storage, 'project:one', 'workbuddy', 'cli');
+  writeMcpSetupLaunchMode(storage, 'project:one', 'codex', 'desktop');
+  writeMcpSetupLaunchMode(storage, 'project:two', 'workbuddy', 'desktop');
+
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:one', 'workbuddy'), 'cli');
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:one', 'codex'), 'desktop');
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:two', 'workbuddy'), 'desktop');
+  storage.setItem('threadpack.mcp-setup-launch-mode.v1:project%3Atwo:workbuddy', 'unknown');
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:two', 'workbuddy'), undefined);
+});
+
 test('deleting one project clears only its saved MCP setup preferences', () => {
   const storage = memoryStorage();
   writeMcpSetupClientTarget(storage, 'project:one', 'workbuddy');
   writeMcpSetupClientTarget(storage, 'project:two', 'claude-code');
+  writeMcpSetupLaunchMode(storage, 'project:one', 'workbuddy', 'cli');
+  writeMcpSetupLaunchMode(storage, 'project:two', 'claude-code', 'desktop');
   writeMcpSetupPaths(storage, 'project:one', 'workbuddy', {
     desktopConfigPath: 'C:\\Private\\workbuddy.json', connectionLogPath: 'C:\\Private\\events.jsonl',
     backupPath: 'C:\\Private\\backup.jsonl', rememberBackupPath: true,
@@ -66,8 +82,10 @@ test('deleting one project clears only its saved MCP setup preferences', () => {
   clearMcpSetupProjectPreferences(storage, 'project:one');
 
   assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:one', 'workbuddy'), undefined);
   assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), emptyMcpSetupPaths());
   assert.equal(readMcpSetupClientTarget(storage, 'project:two'), 'claude-code');
+  assert.equal(readMcpSetupLaunchMode(storage, 'project:two', 'claude-code'), 'desktop');
   assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'claude-code'), {
     ...emptyMcpSetupPaths(), desktopConfigPath: '', connectionLogPath: '',
   });
