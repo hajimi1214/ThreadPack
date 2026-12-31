@@ -220,18 +220,27 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [desktopConfigCheckSummary, setDesktopConfigCheckSummary] = useState('');
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
-  const [backupPath, setBackupPath] = useState('');
   const [setupPaths, setSetupPaths] = useState(() => ({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) }));
   const setupPathsMatch = setupPaths.projectId === projectId && setupPaths.target === target;
+  const backupPath = setupPathsMatch ? setupPaths.backupPath ?? '' : '';
+  const rememberBackupPath = setupPathsMatch && setupPaths.rememberBackupPath === true;
   const desktopConfigPath = setupPathsMatch ? setupPaths.desktopConfigPath : '';
   const connectionLogPath = setupPathsMatch ? setupPaths.connectionLogPath : '';
-  function updateSetupPath(field: keyof McpSetupPaths, value: string) {
+  function updateSetupPath(field: 'backupPath' | 'desktopConfigPath' | 'connectionLogPath', value: string) {
     setSetupPaths(current => {
       const base = current.projectId === projectId && current.target === target
         ? current : { projectId, target, ...emptyMcpSetupPaths() };
       return { ...base, [field]: value };
     });
   }
+  function setRememberBackupPath(value: boolean) {
+    setSetupPaths(current => {
+      const base = current.projectId === projectId && current.target === target
+        ? current : { projectId, target, ...emptyMcpSetupPaths() };
+      return { ...base, backupPath: value ? base.backupPath : '', rememberBackupPath: value };
+    });
+  }
+  const setBackupPath = (value: string) => updateSetupPath('backupPath', value);
   const setDesktopConfigPath = (value: string) => updateSetupPath('desktopConfigPath', value);
   const setConnectionLogPath = (value: string) => updateSetupPath('connectionLogPath', value);
   const [inboxPath, setInboxPath] = useState('');
@@ -631,6 +640,9 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         <label><span>{t.mcpSetupInbox}</span><input value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
       </div>
+      <fieldset className="mcp-setup-permissions">
+        <label><input type="checkbox" checked={rememberBackupPath} onChange={event => setRememberBackupPath(event.target.checked)} />{t.mcpSetupRememberBackupPath}</label>
+      </fieldset>
       <p className="mcp-setup-note">{t.mcpSetupPathNote} <code>{projectId}</code></p>
       <p className="mcp-setup-note">{t.mcpSetupSavedPathsNote}</p>
       <fieldset className="mcp-setup-permissions">

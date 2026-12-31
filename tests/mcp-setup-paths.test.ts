@@ -20,15 +20,34 @@ test('MCP setup paths persist per project and client and clear when both values 
   const workbuddyPaths = { desktopConfigPath: 'C:\\Users\\local\\WorkBuddy\\mcp.json', connectionLogPath: '' };
   writeMcpSetupPaths(storage, 'project:one', 'workbuddy', workbuddyPaths);
 
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'codex'), paths);
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), workbuddyPaths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'codex'), { ...emptyMcpSetupPaths(), ...paths });
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), { ...emptyMcpSetupPaths(), ...workbuddyPaths });
   assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'codex'), emptyMcpSetupPaths());
   assert.deepEqual(Object.keys(JSON.parse([...storage.entries.values()][0]!)).sort(), ['connectionLogPath', 'desktopConfigPath']);
 
   writeMcpSetupPaths(storage, 'project:one', 'codex', emptyMcpSetupPaths());
   assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'codex'), emptyMcpSetupPaths());
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), workbuddyPaths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), { ...emptyMcpSetupPaths(), ...workbuddyPaths });
   writeMcpSetupPaths(storage, 'project:one', 'workbuddy', emptyMcpSetupPaths());
+  assert.equal(storage.entries.size, 0);
+});
+
+test('MCP setup backup path is persisted only after explicit opt-in', () => {
+  const storage = memoryStorage();
+  const backupPath = 'D:' + String.fromCharCode(92) + 'ThreadPack' + String.fromCharCode(92) + 'project-backup.jsonl';
+  const paths = { ...emptyMcpSetupPaths(), backupPath, rememberBackupPath: false };
+
+  writeMcpSetupPaths(storage, 'project', 'codex', paths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project', 'codex'), emptyMcpSetupPaths());
+  assert.equal(storage.entries.size, 0);
+
+  const optedInPaths = { ...paths, rememberBackupPath: true };
+  writeMcpSetupPaths(storage, 'project', 'codex', optedInPaths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project', 'codex'), optedInPaths);
+  assert.equal(JSON.parse([...storage.entries.values()][0]!).backupPath, backupPath);
+
+  writeMcpSetupPaths(storage, 'project', 'codex', paths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project', 'codex'), emptyMcpSetupPaths());
   assert.equal(storage.entries.size, 0);
 });
 

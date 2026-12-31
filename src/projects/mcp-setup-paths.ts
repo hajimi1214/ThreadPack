@@ -1,6 +1,8 @@
 export interface McpSetupPaths {
+  backupPath?: string;
   desktopConfigPath: string;
   connectionLogPath: string;
+  rememberBackupPath?: boolean;
 }
 
 export interface McpSetupPathStorage {
@@ -13,7 +15,7 @@ const storagePrefix = 'threadpack.mcp-setup-paths.v1:';
 const maxStoredPathLength = 32_767;
 
 export function emptyMcpSetupPaths(): McpSetupPaths {
-  return { desktopConfigPath: '', connectionLogPath: '' };
+  return { backupPath: '', desktopConfigPath: '', connectionLogPath: '', rememberBackupPath: false };
 }
 
 function storedPath(value: unknown): string {
@@ -32,7 +34,13 @@ export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: strin
     const parsed: unknown = JSON.parse(value);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return emptyMcpSetupPaths();
     const record = parsed as Record<string, unknown>;
-    return { desktopConfigPath: storedPath(record.desktopConfigPath), connectionLogPath: storedPath(record.connectionLogPath) };
+    const rememberBackupPath = record.rememberBackupPath === true;
+    return {
+      backupPath: rememberBackupPath ? storedPath(record.backupPath) : '',
+      desktopConfigPath: storedPath(record.desktopConfigPath),
+      connectionLogPath: storedPath(record.connectionLogPath),
+      rememberBackupPath,
+    };
   } catch {
     return emptyMcpSetupPaths();
   }
@@ -40,10 +48,14 @@ export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: strin
 
 export function writeMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string, paths: McpSetupPaths): void {
   if (!projectId || !clientTarget) return;
-  const value = { desktopConfigPath: storedPath(paths.desktopConfigPath), connectionLogPath: storedPath(paths.connectionLogPath) };
+  const value = {
+    desktopConfigPath: storedPath(paths.desktopConfigPath),
+    connectionLogPath: storedPath(paths.connectionLogPath),
+    ...(paths.rememberBackupPath ? { rememberBackupPath: true, backupPath: storedPath(paths.backupPath) } : {}),
+  };
   const key = keyForProject(projectId, clientTarget);
   try {
-    if (!value.desktopConfigPath && !value.connectionLogPath) storage.removeItem(key);
+    if (!value.desktopConfigPath && !value.connectionLogPath && !paths.rememberBackupPath) storage.removeItem(key);
     else storage.setItem(key, JSON.stringify(value));
   } catch {
   }

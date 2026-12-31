@@ -314,7 +314,7 @@ const fr: Record<TranslationKey, string> = {
   mcpSetupBackupPlaceholder: 'Par exemple C:\\Users\\vous\\threadpack-project.jsonl', mcpSetupInbox: 'Chemin facultatif de la boîte de réception',
   mcpSetupInboxPlaceholder: 'Laisser vide pour utiliser le chemin par défaut près de la sauvegarde', mcpSetupPathNote: 'Le navigateur ne révèle pas les chemins locaux. Cette configuration est limitée à l’identifiant de projet',
   mcpSetupConnectionLog: 'Journal de connexion facultatif, métadonnées uniquement', mcpSetupConnectionLogPlaceholder: 'Laisser vide pour désactiver. Aucun contenu. Limite de 4 Mio.',
-  mcpSetupSavedPathsNote: 'Les chemins de configuration client et de journal sont enregistrés localement par projet et type de client. Les chemins de sauvegarde et les jetons ne le sont pas.',
+  mcpSetupRememberBackupPath: 'Mémoriser ce chemin de sauvegarde sur cet appareil', mcpSetupSavedPathsNote: 'Les chemins de configuration client et de journal sont enregistrés localement par projet et type de client. Le chemin de sauvegarde est enregistré uniquement si vous activez l’option ci-dessus ; les jetons et chemins de registre ne le sont pas.',
   mcpSetupPermissions: 'Autorisations MCP facultatives', mcpSetupCandidatePermission: 'Autoriser les mises à jour candidates', mcpSetupTaskPermission: 'Autoriser la coordination des tâches',
   mcpSetupWriteWarning: 'Les propositions doivent être validées par l’utilisateur. Les identifiants locaux authentifient un principal ThreadPack, pas un compte de plateforme externe. Protégez le registre, la configuration client et la boîte de réception.',
   mcpSetupIdentity: 'Identité locale du client', mcpSetupUseIdentity: 'Authentifier ce client MCP local',

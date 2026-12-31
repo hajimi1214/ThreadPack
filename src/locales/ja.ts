@@ -206,7 +206,7 @@ const ja: Record<TranslationKey, string> = {
   mcpSetupBackupPlaceholder: '例: C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '更新 inbox の任意パス',
   mcpSetupInboxPlaceholder: '空欄の場合はバックアップ隣の既定パスを使用', mcpSetupPathNote: 'ブラウザーはローカルファイルパスを公開しません。この設定の対象プロジェクト ID',
   mcpSetupConnectionLog: '任意の接続メタデータログ', mcpSetupConnectionLogPlaceholder: '空欄で無効。内容は記録せず、上限は 4 MiB。',
-  mcpSetupSavedPathsNote: 'クライアント設定と接続ログのパスはプロジェクトとクライアント種別ごとにローカル保存されます。バックアップのパスやトークンは保存されません。',
+  mcpSetupRememberBackupPath: 'この端末にバックアップパスを保存', mcpSetupSavedPathsNote: 'クライアント設定と接続ログのパスはプロジェクトとクライアント種別ごとにローカル保存されます。バックアップパスは上のオプションを有効にした場合のみ保存され、トークンやレジストリパスは保存されません。',
   mcpSetupPermissions: '任意の MCP 権限', mcpSetupCandidatePermission: '候補更新を許可', mcpSetupTaskPermission: 'タスク調整を許可',
   mcpSetupWriteWarning: '書き込み候補はユーザーによる確認が必要です。ローカルの bearer 資格情報は ThreadPack 内の主体を認証しますが、外部プラットフォームのアカウントを証明しません。レジストリ、クライアント設定、inbox を保護してください。',
   mcpSetupIdentity: 'ローカルクライアント ID', mcpSetupUseIdentity: 'このローカル MCP クライアントを認証',

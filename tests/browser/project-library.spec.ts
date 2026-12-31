@@ -1354,19 +1354,36 @@ test('MCP setup guide restores the saved client connection-log path for its proj
   await dialog.getByText('MCP client setup guide', { exact: true }).click();
   const setupGuide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
   const connectionLogPath = 'D:\\ThreadPack\\client-activity.jsonl';
+  const backupPath = 'D:\\ThreadPack\\saved-project-backup.jsonl';
+  await setupGuide.getByLabel('Full shared backup path', { exact: true }).fill(backupPath);
   await setupGuide.getByLabel('Optional metadata-only connection log', { exact: true }).fill(connectionLogPath);
+  const rememberBackupPath = setupGuide.getByLabel('Remember this backup path on this device', { exact: true });
+  await expect(rememberBackupPath).not.toBeChecked();
   await expect.poll(() => page.evaluate(expectedPath => {
     for (let index = 0; index < localStorage.length; index++) {
       const raw = localStorage.getItem(localStorage.key(index) ?? '');
       if (!raw) continue;
       try {
-        const value = JSON.parse(raw) as { desktopConfigPath?: unknown; connectionLogPath?: unknown };
+        const value = JSON.parse(raw) as { desktopConfigPath?: unknown; connectionLogPath?: unknown; backupPath?: unknown };
         if (value.connectionLogPath === expectedPath) return value;
       } catch {
       }
     }
     return null;
   }, connectionLogPath)).toEqual({ desktopConfigPath: '', connectionLogPath });
+  await rememberBackupPath.check();
+  await expect.poll(() => page.evaluate(expectedPath => {
+    for (let index = 0; index < localStorage.length; index++) {
+      const raw = localStorage.getItem(localStorage.key(index) ?? '');
+      if (!raw) continue;
+      try {
+        const value = JSON.parse(raw) as { backupPath?: unknown; rememberBackupPath?: unknown };
+        if (value.rememberBackupPath === true && value.backupPath === expectedPath) return value;
+      } catch {
+      }
+    }
+    return null;
+  }, backupPath)).toEqual({ desktopConfigPath: '', connectionLogPath, rememberBackupPath: true, backupPath });
 
   await page.reload();
   const reopenedDialog = await openProjects(page);
@@ -1374,6 +1391,9 @@ test('MCP setup guide restores the saved client connection-log path for its proj
   await reopenedDialog.getByText('MCP client setup guide', { exact: true }).click();
   await expect(reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)')
     .getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue(connectionLogPath);
+  const reopenedSetupGuide = reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await expect(reopenedSetupGuide.getByLabel('Full shared backup path', { exact: true })).toHaveValue(backupPath);
+  await expect(reopenedSetupGuide.getByLabel('Remember this backup path on this device', { exact: true })).toBeChecked();
 });
 
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
