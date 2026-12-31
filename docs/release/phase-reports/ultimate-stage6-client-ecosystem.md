@@ -1018,3 +1018,9 @@ Task-result snapshots now carry the current task fact's stored memory status and
 The live MCP task-result receipt now exposes the same `currentTaskMemoryStatus` and optional `currentTaskConfirmationTrust` fields as static task-continuation snapshots. A revision match remains a separate fact from task lifecycle and local confirmation trust, and those labels are not identity or truth proof.
 
 - The focused MCP receipt tests pass **2/2** and `npm run check` passes. No external MCP client or packaged runtime was exercised. The latest Setup/Portable artifacts were built from `5933c200` before this MCP change, so these exact packages do not include the live receipt fields.
+
+### Include current task progress in live MCP receipts — 2027-01-01
+
+Live MCP update-status receipts now expose the current linked task's `taskState` separately from the submitted result's requested state. The task state accompanies the current revision, memory status and optional local confirmation-trust label, matching the static handoff snapshot while keeping these local fields distinct from client identity or factual proof.
+
+- The two focused MCP receipt regressions pass **2/2**, `npm run check` passes and `git diff --check` passes. No external client or packaged runtime was rerun. Current Setup/Portable artifacts and the Setup smoke above predate this source increment.
