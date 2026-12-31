@@ -2,6 +2,9 @@
 
 ## 1.7.2-rc.1 — unpublished candidate
 
+- Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
+- Current-source Setup and Portable artifacts from `3e45aef8` match their SHA-256 manifest. Setup UI-only install, project restart persistence, uninstall and sentinel retention passed, but final smoke-profile removal failed with `EPERM`; MCP and Portable runtime acceptance are not claimed. Artifacts are unsigned and remain unpublished.
+
 Candidate changes since the published v1.7.1. This prerelease identifier is for local candidate artifacts only; the Windows candidate artifacts are unsigned and no new public release has been published.
 
 - Add a one-click AI handoff that combines fresh project-memory text and a task continuation snapshot, plus a pasteable JSONL candidate inbox with preview and explicit import; imported candidates remain pending user review.

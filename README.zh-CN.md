@@ -136,6 +136,8 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 ### 当前候选任务接续
 
+项目记忆面板可单独「复制任务接续」或「下载任务接续」为 `TASK_CONTINUATION.md`，不必先生成 AI 记忆上下文。两种操作都会在导出时重新读取当前项目快照；若剪贴板不可用，可直接下载文件。任务声明与结果仍是不可信快照，使用前需核对当前状态。
+
 当前候选的 threadpack_project_task_context 返回最多 20 条、按任务和配置客户端隔离的任务结果审核历史，并提供同一过滤结果中的 latestTaskResult 便捷字段；threadpack_project_tasks 同时返回每个任务的最新审核回执。拒绝结果可带用户审核备注，已接受结果可带链接任务版本；其他客户端的回执不会返回。项目协调面板也显示匹配 claim 的最新任务结果。这些信息是 ThreadPack 本地快照和用户审核状态，不是外部账号身份或工作完成证明。
 
 任务结果回执还会提供 `taskContextStatus`（`current`、`stale`、`missing-task` 或 `unknown`）、提交时的任务修订号，以及可用时的当前任务修订号。只有 `current` 表示与所选快照中的任务版本匹配。其他状态请先刷新任务上下文并重新核对任务与来源，再参考结果；这些标签只是快照元数据，不证明提交的工作正确。

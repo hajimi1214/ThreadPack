@@ -142,6 +142,8 @@ The packaged Windows setup guide can inspect a configured connection log using i
 
 ### Task review continuation
 
+The project-memory panel can copy or download a standalone `TASK_CONTINUATION.md` without first generating AI memory-context text. Both actions re-read the current project snapshot at export time; use the download action when clipboard access is unavailable. Task claims and results remain untrusted snapshots and should be checked against current state before acting.
+
 The current task context packet returns a bounded 20-entry review history plus an additive `latestTaskResult` alias for the newest matching receipt, while the paginated task list exposes each task’s latest receipt. Task, claim and client scoping prevents another client’s review note from being disclosed. The project coordination panel shows the same latest result beside each claim. These are local snapshot and user-review signals, not external identity or proof of work completion.
 
 ### Windows portable package
