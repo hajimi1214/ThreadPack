@@ -344,6 +344,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const copyContext = JSON.stringify([projectId, launchMode, exportReady, configuration]);
   const copyContextRef = useRef(copyContext);
   copyContextRef.current = copyContext;
+  const desktopConfigCheckContext = JSON.stringify([projectId, launchMode, target, authenticated, backupPath.trim(),
+    desktopConfigPath.trim(), connectionLogPath.trim()]);
+  const desktopConfigCheckContextRef = useRef(desktopConfigCheckContext);
+  desktopConfigCheckContextRef.current = desktopConfigCheckContext;
 
   useEffect(() => {
     setWorkbuddySafetyConfirmedProjectId('');
@@ -530,13 +534,15 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     if (!ready || launchMode !== 'desktop' || authenticated || desktopConfigCheckState === 'checking') return;
     const check = launchConfigurationHost?.checkMcpClientConfig;
     if (typeof check !== 'function') { setDesktopConfigCheckState('failed'); return; }
+    const context = desktopConfigCheckContext;
+    const isCurrent = () => mounted.current && desktopConfigCheckContextRef.current === context;
     setDesktopConfigCheckState('checking');
     setDesktopConfigCheckSummary('');
     setDesktopConnectionCheckSummary('');
     try {
       const receipt = await check.call(launchConfigurationHost, backupPath.trim(), projectId,
         desktopConfigPath.trim() || undefined, connectionLogPath.trim() || undefined);
-      if (!mounted.current || copyContextRef.current !== copyContext) return;
+      if (!isCurrent()) return;
       if (receipt.status === 'cancelled') { setDesktopConfigCheckState('idle'); return; }
       if (receipt.status !== 'ready' || !['json', 'toml', 'unknown'].includes(receipt.format ?? '')
         || typeof receipt.state !== 'string' || typeof receipt.entryState !== 'string'
@@ -556,7 +562,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       }
       setDesktopConfigCheckState('ready');
     } catch {
-      if (mounted.current && copyContextRef.current === copyContext) setDesktopConfigCheckState('failed');
+      if (isCurrent()) setDesktopConfigCheckState('failed');
     }
   }
 

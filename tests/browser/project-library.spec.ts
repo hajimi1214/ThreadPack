@@ -1504,6 +1504,41 @@ test('desktop MCP setup guide checks a local client config without disclosing se
   await expect(checkButton).toBeDisabled();
 });
 
+test('desktop MCP setup guide ignores a config receipt after its inspected paths change', async ({ page }) => {
+  await page.addInitScript(() => {
+    const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>; __resolveConfigCheck?: (receipt: unknown) => void };
+    windowWithHost.threadpackHost = {
+      getMcpLaunchConfiguration: async () => ({ command: 'C:\\ThreadPack\\ThreadPack.exe',
+        argsPrefix: ['C:\\ThreadPack\\resources\\mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      checkMcpClientConfig: async () => new Promise<unknown>(resolve => { windowWithHost.__resolveConfigCheck = resolve; }),
+    };
+  });
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('Config check stale response project');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  await guide.getByLabel('MCP launch mode').selectOption('desktop');
+  await guide.getByLabel('Full shared backup path').fill('C:\\Project Data\\config-check.jsonl');
+  const configPath = guide.getByLabel('Client config path (optional)');
+  await configPath.fill('C:/Project Data/old-client.json');
+  const checkButton = guide.locator('button[data-action="check-mcp-client-config"]');
+  await checkButton.click();
+  await expect(checkButton).toHaveAttribute('data-state', 'checking');
+  await configPath.fill('C:/Project Data/new-client.json');
+  await expect(checkButton).toHaveAttribute('data-state', 'idle');
+  await page.evaluate(() => {
+    const windowWithHost = window as Window & { __resolveConfigCheck?: (receipt: unknown) => void };
+    windowWithHost.__resolveConfigCheck?.({ status: 'ready', format: 'json', state: 'protected', entryState: 'arguments-match',
+      commandPresent: true, embeddedToken: false, readyForCurrentProcess: true,
+      connectionLog: { state: 'new', bytes: 0, observation: null } });
+  });
+  await page.waitForTimeout(50);
+  await expect(checkButton).toHaveAttribute('data-state', 'idle');
+  await expect(guide.locator('.mcp-desktop-probe-status:not(.mcp-connection-log-status)')).toHaveCount(0);
+});
+
 test('desktop MCP setup guide probes the managed authenticated launcher and reports snapshot continuation', async ({ page }) => {
   await page.addInitScript(() => {
     const calls: unknown[][] = [];

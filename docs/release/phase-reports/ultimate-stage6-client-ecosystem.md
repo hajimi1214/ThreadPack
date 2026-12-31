@@ -944,3 +944,9 @@ The setup guide now restores the optional client-configuration and connection-lo
 The setup guide now remembers the selected client target (Codex, WorkBuddy, Claude Code or Generic) per project, so reopening the guide does not silently switch back to Codex. Each target continues to use its own separately stored configuration and connection-log paths. Unknown stored values are ignored; no credentials or registry paths are included.
 
 - The MCP setup-path helper suite passes **4/4**, TypeScript passes, and the focused Chromium reload regression passes **1/1**, covering WorkBuddy target plus its project/client-specific paths. Real external client configuration consumption remains unverified.
+
+### Ignore stale local client-config check receipts — 2026-12-31
+
+The desktop setup guide now binds each local MCP configuration-check response to the project, selected client, launch mode and exact backup/config/log paths used to start the check. If any input changes while the host check is pending, its late success or failure is ignored instead of being presented as a result for the new inputs. This does not change or authenticate the external client's configuration.
+
+- TypeScript and `git diff --check` pass. A focused Chromium delayed-response regression passes **1/1**, changing the config path while its check is pending and confirming the stale receipt cannot restore a ready state. Real client configuration consumption remains unverified.
