@@ -1357,7 +1357,8 @@ Built Setup and Portable from source `97184ce77ff935575dabcd4f2a29270a9c26678e` 
 
 - Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, 126,149,758 bytes, SHA-256 `682519578777b513856ef41bff01c552dd0b1ede167bcb01c7cbcaf955ca6f07`.
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, 113,628,587 bytes, SHA-256 `d149e2533fd68c2639c2af69b7c20e7ed26b0f818fd862158f62d42b6a6e4fa2`.
-- This source delta changes the static decision-comparison receipt schema. No smoke was run against these exact binaries; the previous-source `5ff7eafc` package has separate same-host smoke evidence above. These are unsigned build artifacts only, not a current-source runtime acceptance or formal release. Real clients, clean-machine install, historical upgrade, Authenticode and hosted ACL remain open.
+- Exact Setup smoke passes isolated NSIS install, project persistence across launch/restart, packaged read-only MCP, connection-log/config-download checks, uninstall file removal and user-data sentinel retention. Exact Portable smoke passes adjacent-data project persistence, protected ACL and no-desktop-MCP boundary; both smoke workspaces were cleaned by their runners. `SHA256SUMS.txt` still matches both executable files after smoke.
+- NSIS leaves one 223,954-byte `~nsu.tmp/Un_A.exe` in this output directory; cleanup was denied and no alternate deletion was attempted. These are unsigned same-host candidates; clean-machine install, historical upgrade, Authenticode, hosted ACL and real WorkBuddy/Codex identity/configuration/continuation remain open. This is not a formal release.
 
 ### Current-source Windows deliverables — source 8789b553 — 2026-12-31
 
