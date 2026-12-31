@@ -1919,12 +1919,14 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(submitted.status, 0);
   assert.equal(proposal?.proposal?.taskId, 'task-1');
   assert.equal(proposal?.proposal?.claimId, claimId);
-  const taskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', {
+  const taskResultArguments = {
     idempotencyKey: 'task-result-v2', sessionId: 'session-task', sessionVersion: 1,
     messageId: 'task-result', evidenceQuote: 'restore verification command completed',
     taskId: 'task-1', claimId, taskState: 'in-progress', taskRevision: taskContextResult.result?.structuredContent?.task.revision,
     topic: 'Backup recovery', statement: 'The backup recovery is still in progress.',
-  }), [...clientPermissions(owner), '--allow-candidate-updates']);
+  };
+  const taskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', taskResultArguments),
+    [...clientPermissions(owner), '--allow-candidate-updates']);
   assert.equal(taskResult.status, 0, taskResult.stderr);
   const taskResultReceipt = (JSON.parse(taskResult.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
   assert.equal(taskResultReceipt?.status, 'pending');
@@ -1938,6 +1940,23 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
     .find(line => line.type === 'threadpack_update' && line.proposal?.id === taskResultReceipt?.proposalId)?.proposal;
   assert.deepEqual({ taskId: taskResultProposal?.taskId, claimId: taskResultProposal?.claimId, taskRevision: taskResultProposal?.taskRevision },
     { taskId: 'task-1', claimId, taskRevision: 1 });
+  const inboxRecords = (await readFile(inboxPath, 'utf8')).trim().split('\n').map(line =>
+    JSON.parse(line) as { type: string; fingerprint?: string; event?: Record<string, unknown> });
+  const claimRecord = inboxRecords.find(record => record.type === 'threadpack_task_claim' && record.event?.claimId === claimId);
+  assert.ok(claimRecord?.event);
+  const claimEvent = claimRecord.event;
+  const leaseSeconds = claimEvent.leaseSeconds as number;
+  assert.ok(Number.isSafeInteger(leaseSeconds) && leaseSeconds >= 60);
+  claimEvent.createdAt = Date.now() - leaseSeconds * 1000 - 1;
+  claimEvent.expiresAt = (claimEvent.createdAt as number) + leaseSeconds * 1000;
+  claimRecord.fingerprint = createHash('sha256').update(JSON.stringify(claimEvent), 'utf8').digest('hex');
+  await writeFile(inboxPath, inboxRecords.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const retryAfterLeaseExpiry = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', taskResultArguments),
+    [...clientPermissions(owner), '--allow-candidate-updates']);
+  assert.equal(retryAfterLeaseExpiry.status, 0, retryAfterLeaseExpiry.stderr + retryAfterLeaseExpiry.stdout);
+  const retryReceipt = (JSON.parse(retryAfterLeaseExpiry.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
+  assert.equal(retryReceipt?.status, 'already-submitted');
+  assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, inboxRecords.length);
   const staleTaskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', {
     idempotencyKey: 'task-result-stale', sessionId: 'session-task', sessionVersion: 1,
     messageId: 'task-result', evidenceQuote: 'restore verification command completed',
