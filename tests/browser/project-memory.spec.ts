@@ -1762,7 +1762,8 @@ test('project context ZIP export reads task continuation from one readonly snaps
         key: projectId + String.fromCharCode(0) + resultId, id: resultId, projectId,
         client: 'snapshot-test-client', idempotencyKey: 'snapshot-result-key-' + suffix,
         sessionId: session.id, sessionVersion: session.currentVersion, messageId: 'snapshot-result-message',
-        taskId: task.id, claimId, taskRevision: 1, category: 'task', taskState: 'done', topic: taskTopic,
+        taskId: task.id, claimId, taskRevision: (task as { revision?: number }).revision ?? 1,
+        category: 'task', taskState: 'done', topic: taskTopic,
         statement: 'The task result is present in the export snapshot.', evidenceReference: 'local test fixture',
         evidenceQuote: 'local test fixture', status: 'pending', statusHistory: [{ status: 'pending', changedAt: now }],
         auditHistory: [], createdAt: now,
@@ -1874,7 +1875,8 @@ test('project context ZIP export reads task continuation from one readonly snaps
     facts: { statement: string; evidence: { sessionTitle?: string }[] }[];
     taskCoordinationObservedAt: number;
     taskCoordination: { claimId: string; taskId: string; client: string; state: string; active: boolean }[];
-    taskResults: { id: string; taskId: string; claimId: string; status: string; statement: string }[];
+    taskResults: { id: string; taskId: string; claimId: string; status: string; statement: string;
+      taskRevision?: number; currentTaskRevision?: number; taskContextStatus: string }[];
   };
   const traces = await page.evaluate(() => (window as Window & {
     __projectContextSnapshotTransactions?: { storeNames: string[]; mode: IDBTransactionMode; openedAt: number; afterReadAt: number }[];
@@ -1889,7 +1891,8 @@ test('project context ZIP export reads task continuation from one readonly snaps
   }));
   expect(memory.taskResults).toContainEqual(expect.objectContaining({
     id: fixture.resultId, taskId: fixture.taskId, claimId: fixture.claimId, status: 'pending',
-    statement: 'The task result is present in the export snapshot.',
+    statement: 'The task result is present in the export snapshot.', taskContextStatus: 'current',
+    taskRevision: expect.any(Number), currentTaskRevision: expect.any(Number),
   }));
   expect(memory.taskCoordinationObservedAt).toBeGreaterThanOrEqual(traces[0]!.openedAt);
   expect(memory.taskCoordinationObservedAt).toBe(snapshotClock.afterReadAt);
