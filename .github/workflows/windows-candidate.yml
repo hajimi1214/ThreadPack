@@ -140,20 +140,31 @@ jobs:
       - name: Upgrade and retain user data on NSIS candidate
         if: steps.package.outcome == 'success' && steps.legacy.outcome == 'success'
         run: node scripts/smoke-windows-upgrade.cjs "$env:THREADPACK_LEGACY_SETUP" "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe"
-      - name: Hash candidate executables
+      - name: Verify package manifest and hash portable bundle
         if: steps.package.outcome == 'success'
         shell: pwsh
         run: |
-          $files = @(
-            "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe",
-            "release/windows-installer/ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Portable.exe",
-            'release/windows-installer/ThreadPack-Portable-Bundle.zip'
-          )
-          $lines = foreach ($file in $files) {
-            $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $file
-            '{0}  {1}' -f $hash.Hash.ToLowerInvariant(), (Split-Path -Leaf $file)
+          $manifestPath = 'release/windows-installer/SHA256SUMS.txt'
+          $setupName = "ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Setup.exe"
+          $portableName = "ThreadPack-$env:THREADPACK_WINDOWS_VERSION-Windows-x64-Portable.exe"
+          $expectedNames = @{}
+          $expectedNames[$setupName] = $false
+          $expectedNames[$portableName] = $false
+          $lines = @(Get-Content -LiteralPath $manifestPath)
+          if ($lines.Count -ne 2) { throw 'The package checksum manifest must contain exactly the Setup and Portable executables before bundle hashing.' }
+          foreach ($line in $lines) {
+            if ($line -notmatch '^([0-9a-fA-F]{64})  ([^\r\n]+)$') { throw 'The package checksum manifest contains a malformed entry.' }
+            $name = $Matches[2]
+            if (-not $expectedNames.ContainsKey($name) -or $expectedNames[$name]) { throw ('The package checksum manifest contains an unexpected or duplicate file: ' + $name) }
+            $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path 'release/windows-installer' $name)).Hash.ToLowerInvariant()
+            if ($actualHash -ne $Matches[1].ToLowerInvariant()) { throw ('The package checksum does not match: ' + $name) }
+            $expectedNames[$name] = $true
           }
-          Set-Content -LiteralPath 'release/windows-installer/SHA256SUMS.txt' -Value $lines -Encoding utf8NoBOM
+          if ($expectedNames.Values -contains $false) { throw 'The package checksum manifest is missing a Setup or Portable executable.' }
+          $bundlePath = 'release/windows-installer/ThreadPack-Portable-Bundle.zip'
+          $bundleHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $bundlePath).Hash.ToLowerInvariant()
+          $lines += '{0}  {1}' -f $bundleHash, (Split-Path -Leaf $bundlePath)
+          Set-Content -LiteralPath $manifestPath -Value $lines -Encoding utf8NoBOM
       - uses: actions/upload-artifact@v4
         if: steps.package.outcome == 'success'
         with:

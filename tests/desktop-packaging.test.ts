@@ -440,7 +440,10 @@ test('candidate workflow uploads smoke-tested Windows packages without publishin
   assert.match(workflow, /scripts\/archive-portable-bundle\.cjs release\/windows-installer\/ThreadPack-Portable-Bundle --out release\/windows-installer\/ThreadPack-Portable-Bundle\.zip/);
   assert.match(workflow, /ThreadPack-Portable-Bundle\.zip/);
   assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.match(workflow, /Verify package manifest and hash portable bundle/);
   assert.match(workflow, /SHA256SUMS\.txt/);
+  assert.match(workflow, /The package checksum does not match/);
+  assert.match(workflow, /The package checksum manifest is missing a Setup or Portable executable/);
   assert.doesNotMatch(workflow, /ThreadPack-1\.7\.1-Windows-x64-(?:Setup|Portable)\.exe/);
   assert.doesNotMatch(workflow, /gh release (?:create|upload)|actions\/create-release|release\.publish/);
   assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
