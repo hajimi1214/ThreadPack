@@ -1452,3 +1452,11 @@ Setup and single-file Portable were rebuilt from source commit `25e65c5a0338bd4e
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,644,608 bytes**, SHA-256 `48293ef3a2b840f3dd7a4746ac30ae0d5a1350c123d63eef1f86c8b48e2752fb`.
 - This is build/hash evidence only; neither exact artifact received an install, launch, MCP or Portable smoke. They are unsigned local candidates.
 - A first packaging attempt pointed `TEMP` at its empty output folder; Node created a compile cache there and the package script correctly refused the non-empty output. Host policy rejected removal of the exact run-created cache. The build was rerun with a dedicated sibling temp, leaving **2,758,696 bytes across 118 cache files** under `D:/ThreadPack-Windows-Candidate-041a3d54/release-25e65c5a` and **2,758,704 bytes across 118 cache files** under `D:/ThreadPack-Windows-Candidate-041a3d54/build-temp-25e65c5a`. No alternate cleanup method was attempted.
+
+### Current-source candidate build — source 94f10192 — 2027-01-01
+
+Setup and single-file Portable were rebuilt from source commit `94f101920a9dda0371082bfac17e55d0d7deb62f` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-94f10192`. The run disabled Node compile caching and used a separate sibling temp path; the packaging wrapper verified the artifacts and generated manifest, and independent hashes match. Package intermediates were removed by the wrapper. The dedicated sibling temp remains empty; host policy rejected the removal request, so it was left untouched.
+
+- Setup: `ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe`, **126,152,067 bytes**, SHA-256 `53df822e931e53e596b08b21df8f56fd2c46fe6d7dd729834ed3db99522ca971`.
+- Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,635,415 bytes**, SHA-256 `6fcf03b3a8488e59b5732303409139f7d638fe63299ead3bc45a0fd3c5d843c4`.
+- Build/hash only; neither exact artifact received an install, launch, MCP or Portable runtime smoke. Both are unsigned local candidates.
