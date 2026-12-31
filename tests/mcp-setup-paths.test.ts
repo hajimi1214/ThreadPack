@@ -6,6 +6,8 @@ function memoryStorage() {
   const entries = new Map<string, string>();
   return {
     entries,
+    get length() { return entries.size; },
+    key: (index: number) => [...entries.keys()][index] ?? null,
     getItem: (key: string) => entries.get(key) ?? null,
     setItem: (key: string, value: string) => { entries.set(key, value); },
     removeItem: (key: string) => { entries.delete(key); },
@@ -56,6 +58,10 @@ test('deleting one project clears only its saved MCP setup preferences', () => {
     backupPath: 'C:\\Private\\backup.jsonl', rememberBackupPath: true,
   });
   writeMcpSetupPaths(storage, 'project:two', 'claude-code', { desktopConfigPath: '', connectionLogPath: '' });
+  storage.setItem('threadpack:mcp-task-anchor:v1:project%3Aone:client-a:task-one', 'private-task-cursor');
+  storage.setItem('threadpack:mcp-task-anchor:v1:project%3Atwo:client-b:task-two', 'other-task-cursor');
+  storage.setItem('threadpack:mcp-probe:v1:project:one:client-a', 'private-probe-baseline');
+  storage.setItem('threadpack:mcp-probe:v1:project:two:client-b', 'other-probe-baseline');
 
   clearMcpSetupProjectPreferences(storage, 'project:one');
 
@@ -65,6 +71,10 @@ test('deleting one project clears only its saved MCP setup preferences', () => {
   assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'claude-code'), {
     ...emptyMcpSetupPaths(), desktopConfigPath: '', connectionLogPath: '',
   });
+  assert.equal(storage.getItem('threadpack:mcp-task-anchor:v1:project%3Aone:client-a:task-one'), null);
+  assert.equal(storage.getItem('threadpack:mcp-probe:v1:project:one:client-a'), null);
+  assert.equal(storage.getItem('threadpack:mcp-task-anchor:v1:project%3Atwo:client-b:task-two'), 'other-task-cursor');
+  assert.equal(storage.getItem('threadpack:mcp-probe:v1:project:two:client-b'), 'other-probe-baseline');
 });
 
 test('MCP setup preference cleanup tolerates unavailable local storage', () => {

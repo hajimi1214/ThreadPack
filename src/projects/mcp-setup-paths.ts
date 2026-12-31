@@ -9,6 +9,8 @@ export interface McpSetupPathStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  readonly length?: number;
+  key?(index: number): string | null;
 }
 
 const storagePrefix = 'threadpack.mcp-setup-paths.v1:';
@@ -58,6 +60,22 @@ export function clearMcpSetupProjectPreferences(storage: McpSetupPathStorage, pr
   }
   try { storage.removeItem(targetKeyForProject(projectId)); }
   catch { }
+  const prefixes = [
+    `threadpack:mcp-task-anchor:v1:${encodeURIComponent(projectId)}:`,
+    `threadpack:mcp-probe:v1:${projectId}:`,
+  ];
+  const projectKeys: string[] = [];
+  try {
+    for (let index = 0; index < (storage.length ?? 0); index++) {
+      const key = storage.key?.(index);
+      if (key && prefixes.some(prefix => key.startsWith(prefix))) projectKeys.push(key);
+    }
+  } catch {
+  }
+  for (const key of projectKeys) {
+    try { storage.removeItem(key); }
+    catch { }
+  }
 }
 
 export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string): McpSetupPaths {
