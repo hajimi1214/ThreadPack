@@ -3,7 +3,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
+const {
+  MAX_OUTPUT_CHARS,
+  appendPortableSmokeOutput,
+  cleanupPortableSmokeDirectory,
+  readPortableSmokeLog,
+  writePortableSmokeDiagnostics,
+} = require('./portable-smoke-diagnostics.cjs');
 
 function withDiagnosticsDirectory(run) {
   const root = path.resolve(process.env.THREADPACK_DESKTOP_SMOKE_TEST_ROOT || os.tmpdir());
@@ -56,5 +62,45 @@ test('portable smoke diagnostics refuse a symlinked output directory', () => {
     assert.deepEqual(writePortableSmokeDiagnostics(link, {
       stage: 'launch', executableSha256: 'b'.repeat(64), runs: [], outcome: { status: 'failed', code: 'EACCES' },
     }), { written: false, code: 'unsafe-directory' });
+  });
+});
+
+test('portable smoke cleanup removes extracted files while preserving bounded diagnostics', () => {
+  withDiagnosticsDirectory(root => {
+    const directory = fs.mkdtempSync(path.join(root, 'threadpack-single-file-portable-smoke-'));
+    fs.writeFileSync(path.join(directory, 'smoke-diagnostics.json'), '{"status":"failed"}');
+    fs.mkdirSync(path.join(directory, 'data'));
+    fs.writeFileSync(path.join(directory, 'data', 'project.jsonl'), 'synthetic project data');
+    fs.writeFileSync(path.join(directory, 'ThreadPack.exe'), 'synthetic executable payload');
+
+    const result = cleanupPortableSmokeDirectory(directory, {
+      rootPath: root,
+      expectedPrefix: 'threadpack-single-file-portable-smoke-',
+      preserveFileNames: ['smoke-diagnostics.json'],
+    });
+    assert.equal(result.cleaned, true);
+    assert.deepEqual(result.preservedFiles, ['smoke-diagnostics.json']);
+    assert.deepEqual(fs.readdirSync(directory), ['smoke-diagnostics.json']);
+
+    const removed = cleanupPortableSmokeDirectory(directory, {
+      rootPath: root,
+      expectedPrefix: 'threadpack-single-file-portable-smoke-',
+    });
+    assert.equal(removed.cleaned, true);
+    assert.equal(fs.existsSync(directory), false);
+  });
+});
+
+test('portable smoke cleanup refuses directories outside its owned prefix', () => {
+  withDiagnosticsDirectory(root => {
+    const directory = fs.mkdtempSync(path.join(root, 'unowned-smoke-directory-'));
+    fs.writeFileSync(path.join(directory, 'keep.txt'), 'preserve');
+    const result = cleanupPortableSmokeDirectory(directory, {
+      rootPath: root,
+      expectedPrefix: 'threadpack-single-file-portable-smoke-',
+    });
+    assert.deepEqual(result, { cleaned: false, code: 'unsafe-cleanup-boundary' });
+    assert.equal(fs.readFileSync(path.join(directory, 'keep.txt'), 'utf8'), 'preserve');
+    fs.rmSync(directory, { recursive: true, force: true });
   });
 });

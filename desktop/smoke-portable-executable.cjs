@@ -3,7 +3,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics } = require('./portable-smoke-diagnostics.cjs');
+const {
+  appendPortableSmokeOutput,
+  cleanupPortableSmokeDirectory,
+  readPortableSmokeLog,
+  writePortableSmokeDiagnostics,
+} = require('./portable-smoke-diagnostics.cjs');
 
 if (process.platform !== 'win32') throw new Error('The single-file Windows portable smoke requires Windows.');
 const sourceExecutable = path.resolve(process.argv[2] || '');
@@ -87,7 +92,7 @@ function runPortableSmoke(resultName) {
   delete smokeEnvironment.PORTABLE_EXECUTABLE_FILE;
   delete smokeEnvironment.PORTABLE_EXECUTABLE_DIR;
   return new Promise((resolve, reject) => {
-    const run = { name: resultName, exitCode: null, signal: null, timedOut: false,
+    const run = { name: resultName, exitCode: null, signal: null, timedOut: false, processClosed: false,
       spawnErrorCode: null, stdout: '', stderr: '', electronLog: '', appTrace: '' };
     smokeRuns.push(run);
     const child = spawn(portableExecutable, ['--enable-logging=file', '--log-file=' + electronLogPath], { windowsHide: true, env: smokeEnvironment,
@@ -96,6 +101,8 @@ function runPortableSmoke(resultName) {
     let stderr = '';
     let timedOut = false;
     let settled = false;
+    let closeWaitTimer;
+    let timeoutError;
     const appendOutput = (current, chunk) => (current + chunk.toString('utf8')).slice(-256 * 1024);
     const timer = setTimeout(() => {
       timedOut = true;
@@ -107,21 +114,29 @@ function runPortableSmoke(resultName) {
       run.stderr = appendPortableSmokeOutput('', stderr);
       persistSmokeDiagnostics({ status: 'failed', code: 'ETIMEDOUT' });
       if (!settled) {
-        settled = true;
-        reject(Object.assign(new Error('Single-file portable app smoke timed out after 120000ms; isolated diagnostics remain at ' + portableDirectory),
-          { code: 'ETIMEDOUT' }));
+        timeoutError = Object.assign(new Error('Single-file portable app smoke timed out after 120000ms; bounded diagnostics remain at ' + portableDirectory),
+          { code: 'ETIMEDOUT' });
+        closeWaitTimer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(timeoutError);
+          }
+        }, 10_000);
       }
     }, 120_000);
     child.stdout.on('data', chunk => { stdout = appendPortableSmokeOutput(stdout, chunk); run.stdout = stdout; });
     child.stderr.on('data', chunk => { stderr = appendPortableSmokeOutput(stderr, chunk); run.stderr = stderr; });
     child.once('error', error => {
       clearTimeout(timer);
+      run.processClosed = true;
       run.spawnErrorCode = typeof error.code === 'string' ? error.code : error.name;
       persistSmokeDiagnostics({ status: 'failed', code: run.spawnErrorCode });
       if (!settled) { settled = true; reject(error); }
     });
     child.once('close', (status, signal) => {
       clearTimeout(timer);
+      if (closeWaitTimer) clearTimeout(closeWaitTimer);
+      run.processClosed = true;
       run.exitCode = Number.isSafeInteger(status) ? status : null;
       run.signal = signal;
       run.stdout = stdout;
@@ -134,7 +149,14 @@ function runPortableSmoke(resultName) {
       persistSmokeDiagnostics({ status: 'failed', code: timedOut ? 'ETIMEDOUT' : 'PROCESS_CLOSED' });
       if (stdout) process.stdout.write(stdout);
       if (stderr) process.stderr.write(stderr);
-      if (timedOut || settled) return;
+      if (timedOut) {
+        if (!settled) {
+          settled = true;
+          reject(timeoutError);
+        }
+        return;
+      }
+      if (settled) return;
       settled = true;
       if (status !== 0) {
         reject(new Error('Single-file portable app smoke exited with ' + (status ?? 'no status')
@@ -226,25 +248,26 @@ try {
     : 'protected diagnostics unavailable (' + (smokeDiagnosticsWriteCode || diagnostics.code) + ')') + '\n');
   throw error;
 } finally {
-  if (smokePassed) {
-    const resolvedDirectory = path.resolve(portableDirectory);
-    const resolvedTempDirectory = path.resolve(portableTempDirectory);
-    const directoryInfo = fs.lstatSync(resolvedDirectory, { throwIfNoEntry: false });
-    if (path.dirname(resolvedDirectory) !== smokeRoot || !path.basename(resolvedDirectory).startsWith('threadpack-single-file-portable-smoke-')
-      || !directoryInfo?.isDirectory() || directoryInfo.isSymbolicLink()) {
-      throw new Error('Refusing to clean an unexpected single-file Portable smoke directory.');
+  if (smokeRuns.every(run => run.processClosed)) {
+    const preservedFiles = smokePassed || !portableDirectoryProtected ? [] : ['smoke-diagnostics.json'];
+    const directoryCleanup = cleanupPortableSmokeDirectory(portableDirectory, {
+      rootPath: smokeRoot,
+      expectedPrefix: 'threadpack-single-file-portable-smoke-',
+      preserveFileNames: preservedFiles,
+    });
+    const tempCleanup = cleanupPortableSmokeDirectory(portableTempDirectory, {
+      rootPath: smokeRoot,
+      expectedPrefix: 'threadpack-single-file-portable-temp-',
+    });
+    if (!directoryCleanup.cleaned || !tempCleanup.cleaned) {
+      process.stderr.write('Portable smoke workspace cleanup was incomplete ('
+        + (directoryCleanup.code || tempCleanup.code || 'unknown') + ').\n');
+    } else if (directoryCleanup.preservedFiles?.includes('smoke-diagnostics.json')) {
+      process.stderr.write('Portable smoke retained only bounded diagnostics at '
+        + path.join(portableDirectory, 'smoke-diagnostics.json') + '.\n');
     }
-    if (path.dirname(resolvedTempDirectory) !== smokeRoot || !path.basename(resolvedTempDirectory).startsWith('threadpack-single-file-portable-temp-')
-      || !fs.lstatSync(resolvedTempDirectory, { throwIfNoEntry: false })?.isDirectory()) {
-      throw new Error('Refusing to clean an unexpected single-file Portable temp directory.');
-    }
-    try {
-      fs.rmSync(resolvedDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
-      fs.rmSync(resolvedTempDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
-    } catch (error) {
-      process.stderr.write('Portable smoke passed, but isolated diagnostics could not be removed: '
-        + (error instanceof Error ? error.message : String(error)) + '\n');
-    }
+  } else {
+    process.stderr.write('Portable smoke workspace retained because child process termination was not confirmed.\n');
   }
 }
 }

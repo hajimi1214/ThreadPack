@@ -67,4 +67,51 @@ function writePortableSmokeDiagnostics(directoryPath, { stage, executableSha256,
   }
 }
 
-module.exports = { MAX_OUTPUT_CHARS, appendPortableSmokeOutput, readPortableSmokeLog, writePortableSmokeDiagnostics };
+function cleanupPortableSmokeDirectory(directoryPath, { rootPath, expectedPrefix, preserveFileNames = [] } = {}) {
+  if (typeof rootPath !== 'string' || !path.isAbsolute(rootPath)
+    || typeof expectedPrefix !== 'string' || expectedPrefix.length === 0) {
+    return { cleaned: false, code: 'invalid-cleanup-boundary' };
+  }
+  const root = path.resolve(rootPath);
+  const directory = path.resolve(directoryPath);
+  if (path.dirname(directory) !== root || !path.basename(directory).startsWith(expectedPrefix)) {
+    return { cleaned: false, code: 'unsafe-cleanup-boundary' };
+  }
+  try {
+    const rootInfo = fs.lstatSync(root, { throwIfNoEntry: false });
+    const directoryInfo = fs.lstatSync(directory, { throwIfNoEntry: false });
+    if (!rootInfo?.isDirectory() || rootInfo.isSymbolicLink()) return { cleaned: false, code: 'unsafe-cleanup-root' };
+    if (!directoryInfo) return { cleaned: true, preservedFiles: [] };
+    if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) return { cleaned: false, code: 'unsafe-cleanup-directory' };
+
+    const preservedFiles = new Set();
+    for (const name of preserveFileNames) {
+      if (typeof name !== 'string' || name.length === 0 || path.basename(name) !== name) {
+        return { cleaned: false, code: 'unsafe-preserve-name' };
+      }
+      const candidate = path.join(directory, name);
+      const candidateInfo = fs.lstatSync(candidate, { throwIfNoEntry: false });
+      if (candidateInfo && (!candidateInfo.isFile() || candidateInfo.isSymbolicLink())) {
+        return { cleaned: false, code: 'unsafe-preserved-file' };
+      }
+      if (candidateInfo) preservedFiles.add(name);
+    }
+
+    for (const name of fs.readdirSync(directory)) {
+      if (preservedFiles.has(name)) continue;
+      fs.rmSync(path.join(directory, name), { recursive: true, force: false, maxRetries: 10, retryDelay: 250 });
+    }
+    if (preservedFiles.size === 0) fs.rmdirSync(directory);
+    return { cleaned: true, preservedFiles: [...preservedFiles] };
+  } catch (error) {
+    return { cleaned: false, code: safeCode(error?.code || error?.name) };
+  }
+}
+
+module.exports = {
+  MAX_OUTPUT_CHARS,
+  appendPortableSmokeOutput,
+  cleanupPortableSmokeDirectory,
+  readPortableSmokeLog,
+  writePortableSmokeDiagnostics,
+};
