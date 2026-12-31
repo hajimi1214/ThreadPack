@@ -158,7 +158,7 @@ Windows 上的 `threadpack mcp-client probe` 可搭配 `--expected-task-id <id>`
 
 Windows 桌面候选版同时提供单用户 Setup 和单文件 Portable。Setup 卸载时会移除应用文件，但保留用户项目数据。单文件 Portable 将隔离配置和项目数据保存在可执行文件同级的 `data` 目录，并为该目录设置仅限当前用户、SYSTEM 与 Administrators 的保护 ACL；首次运行前请把 exe 放到可写目录。若已有数据目录的 ACL 不安全，应用会拒绝打开并保留数据，请先安全修复权限。移动或备份 Portable 时，必须将整个 `data` 目录与 exe 一起移动/备份。
 
-最近一次本机 smoke 的 Windows Setup 与单文件 Portable 使用应用源码提交 `66695abfbe3817dfceeb3839ad073aaf8b20c577`；本页不提供这两个候选文件的下载。精确大小、SHA-256 与 smoke 边界见 [Windows 候选验证记录](docs/release/phase-reports/windows-portable-candidate.md#L1307)。Setup 已通过隔离当前用户安装/启动/卸载、项目持久化、打包 MCP/配置/日志探测、用户数据哨兵保留及同版本覆盖安装并恢复原项目 ID。Portable 已通过相邻数据目录持久化、受保护 ACL 验证及预期的无桌面 MCP 边界。两个包均未签名，只在同一构建主机验证；历史版本升级、清洁机器、签名和真实 WorkBuddy/Codex 验收仍未验证，正式发布仍需项目所有者批准。
+当前最新本机构建的 Windows Setup 与单文件 Portable 使用应用源码提交 `abc2ffc31f5c29adf468683581aebc1150d4c529`；本页不提供候选文件下载。精确大小、SHA-256 与验收边界见 [Windows 候选验证记录](docs/release/phase-reports/windows-portable-candidate.md)。这两个精确包尚未运行安装冒烟。较早源码 `3e45aef8` 的 Setup UI-only smoke 完成安装、启动/项目重启、卸载与用户数据哨兵保留，但最终 profile 删除遇到 `EPERM`，因此不算完整 smoke；该次未测试 MCP。两个最新包均未签名；Portable 运行、历史升级、清洁机器、真实 WorkBuddy/Codex 验收仍未验证，正式发布仍需项目所有者批准。
 
 阶段 6 的关联任务流程会把 MCP 任务结果绑定到原任务及提交时版本，并先放入待审。用户明确接受后，ThreadPack 更新原任务、保留其 ID/主题/说明、追加证据并推进版本与状态，不另建平行任务；若提交版本过期、认领不匹配/过期，或原任务已不可接受，结果不会覆盖当前任务，而会留在待审供重新检查。任务协调 Chromium E2E 目前仍为 **NOT VERIFIED**：Windows 注册表祖先 ACL 测试夹具在任务断言前失败。真实 WorkBuddy/Codex 账号身份、配置实际加载、真实工具调用及跨客户端续接、代码签名、干净机器验收和托管 Windows ACL 验证仍未完成。
 
