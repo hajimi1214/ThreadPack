@@ -13,6 +13,12 @@ export type McpCheckResult =
       inboxRecords: number; candidateUpdates: boolean; taskCoordination: boolean; tools: string[] }
   | { status: 'failed'; code: string };
 
+export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | null {
+  if (code === 'INVALID_UPDATE_INBOX') return 'inbox';
+  if (code === 'PROJECT_SCOPE_MISMATCH' || code === 'INVALID_PROJECT_BACKUP' || code === 'MISSING_BACKUP_ARGUMENT') return 'backup';
+  return null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

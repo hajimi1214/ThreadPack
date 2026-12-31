@@ -2189,4 +2189,18 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   await expect(summary).not.toContainText(/private-(project|path|inbox|client|token|name|tool)-marker/);
   await guide.locator('select').nth(1).selectOption('workbuddy');
   await expect(summary).toHaveCount(0);
+  const backupPathInput = guide.getByLabel('Full shared backup path', { exact: true });
+  await receiptInput.fill(JSON.stringify({
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'MISSING_BACKUP_ARGUMENT', message: 'private diagnostic' },
+  }));
+  await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await guide.getByRole('button', { name: 'Go to project backup path', exact: true }).click();
+  await expect(backupPathInput).toBeFocused();
+  const inboxPathInput = guide.getByLabel('Optional update inbox path', { exact: true });
+  await receiptInput.fill(JSON.stringify({
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'INVALID_UPDATE_INBOX', message: 'private inbox diagnostic' },
+  }));
+  await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await guide.getByRole('button', { name: 'Go to update inbox path', exact: true }).click();
+  await expect(inboxPathInput).toBeFocused();
 });

@@ -1060,3 +1060,9 @@ A focused Chromium test now seeds one local task fact at revision 8, a matching 
 The MCP setup guide now accepts the bounded JSON emitted by `threadpack mcp --check` and renders only allowlisted status, counts, access switches, known tool names and diagnostic codes. It omits project IDs, paths, client labels, credential data, connection logs and unknown fields. The pasted text stays in tab memory, is cleared after a valid review, and is discarded when the generated configuration changes. The UI explicitly states that the pasted report is unauthenticated and does not prove an external client connection.
 
 - Parser regression **3/3**, focused Chromium UI regression **1/1**, `npm run check` and `git diff --check` pass. No live CLI process or real WorkBuddy/Codex behavior was exercised. The later `aa79f9e0` Setup/Portable refresh includes this viewer; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
+
+### Route clear CLI check failures to the relevant path — 2027-01-01
+
+When a pasted check receipt contains an unambiguous missing/invalid project-backup diagnostic, the setup guide can focus the backup path field; an invalid update-inbox diagnostic focuses the inbox path field. Ambiguous missing-file and authentication errors do not guess which field should change. No path from the pasted receipt is displayed or applied automatically.
+
+- Result parser and recovery mapping tests pass **4/4**, focused Chromium regression passes **1/1**, and TypeScript, Web build and `git diff --check` pass. No live CLI process or external client was exercised. The `aa79f9e0` Windows packages include the receipt viewer but predate these recovery-focus buttons.

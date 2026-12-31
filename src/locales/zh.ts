@@ -2,6 +2,7 @@ import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
   mcpCheckResultLabel: '粘贴本地 MCP 检查输出（JSON）', mcpCheckResultPlaceholder: '粘贴 threadpack mcp --check 输出的完整 JSON',
   mcpCheckReviewResult: '查看结果', mcpCheckClearResult: '清除',
+  mcpCheckOpenBackupPath: '定位到项目备份路径', mcpCheckOpenInboxPath: '定位到更新收件箱路径',
   mcpCheckResultPrivacy: '仅在此标签页内解析，不保存粘贴文本。回执未认证；路径、标识、令牌和未识别字段均不展示。',
   mcpCheckResultInvalid: '不支持此 ThreadPack 检查输出。请粘贴完整 JSON 后重试。',
   mcpCheckResultReady: '粘贴报告：就绪', mcpCheckResultFailed: '粘贴报告：失败（{code}）',

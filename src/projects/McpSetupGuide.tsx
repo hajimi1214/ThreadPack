@@ -3,7 +3,7 @@ import { Copy, Download, ExternalLink } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
-import { parseMcpCheckResult } from './mcp-check-result';
+import { mcpCheckRecoveryField, parseMcpCheckResult } from './mcp-check-result';
 import type { McpCheckResult } from './mcp-check-result';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
 import { emptyMcpSetupPaths, managedProbeBaselineKey, managedTaskFingerprintKey, readMcpSetupClientTarget, readMcpSetupLaunchMode, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupLaunchMode, writeMcpSetupPaths } from './mcp-setup-paths';
@@ -277,6 +277,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const setDesktopConfigPath = (value: string) => updateSetupPath('desktopConfigPath', value);
   const setConnectionLogPath = (value: string) => updateSetupPath('connectionLogPath', value);
   const [inboxPath, setInboxPath] = useState('');
+  const backupPathInput = useRef<HTMLInputElement>(null);
+  const inboxPathInput = useRef<HTMLInputElement>(null);
   const [clientId, setClientId] = useState('');
   const [clientRegistryPath, setClientRegistryPath] = useState('');
   const [clientToken, setClientToken] = useState('');
@@ -723,8 +725,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
             setDesktopCommand(event.target.value);
           } else setCliCommand(event.target.value);
         }} autoComplete="off" /></label>
-        <label><span>{t.mcpSetupBackup}</span><input value={backupPath} onChange={event => setBackupPath(event.target.value)} placeholder={t.mcpSetupBackupPlaceholder} autoComplete="off" /></label>
-        <label><span>{t.mcpSetupInbox}</span><input value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>
+        <label><span>{t.mcpSetupBackup}</span><input ref={backupPathInput} value={backupPath} onChange={event => setBackupPath(event.target.value)} placeholder={t.mcpSetupBackupPlaceholder} autoComplete="off" /></label>
+        <label><span>{t.mcpSetupInbox}</span><input ref={inboxPathInput} value={inboxPath} onChange={event => setInboxPath(event.target.value)} placeholder={t.mcpSetupInboxPlaceholder} autoComplete="off" /></label>
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
       </div>
       <fieldset className="mcp-setup-permissions">
@@ -771,6 +773,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       {cliCheckResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
       {cliCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={cliCheckResult.status === 'ready' ? 'status' : 'alert'}>
         <strong>{cliCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', cliCheckResult.code)}</strong>
+        {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'backup'
+          && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
+        {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'inbox'
+          && <button type="button" className="button secondary small" onClick={() => inboxPathInput.current?.focus()}>{t.mcpCheckOpenInboxPath}</button>}
         {cliCheckResult.status === 'ready' && <>
           {cliCheckResult.serverVersion && <p>{t.mcpCheckResultVersion.replace('{version}', cliCheckResult.serverVersion)}</p>}
           <p>{t.mcpCheckResultBackup.replace('{sessions}', String(cliCheckResult.sessions)).replace('{facts}', String(cliCheckResult.facts))}</p>

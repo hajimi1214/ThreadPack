@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n';
 const fr: Record<TranslationKey, string> = {
   mcpCheckResultLabel: 'Coller le résultat du contrôle MCP local (JSON)', mcpCheckResultPlaceholder: 'Collez le JSON complet produit par threadpack mcp --check',
   mcpCheckReviewResult: 'Afficher le résultat', mcpCheckClearResult: 'Effacer',
+  mcpCheckOpenBackupPath: 'Aller au chemin de sauvegarde du projet', mcpCheckOpenInboxPath: 'Aller au chemin de la boîte de mises à jour',
   mcpCheckResultPrivacy: 'Analysé dans cet onglet uniquement. Le texte collé n’est pas enregistré. Ce rapport n’est pas authentifié ; chemins, identifiants, jetons et champs inconnus sont omis.',
   mcpCheckResultInvalid: 'Résultat ThreadPack non reconnu. Collez le JSON complet puis réessayez.',
   mcpCheckResultReady: 'Rapport collé : prêt', mcpCheckResultFailed: 'Rapport collé : échec ({code})',

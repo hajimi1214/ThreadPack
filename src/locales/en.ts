@@ -1,6 +1,7 @@
 const en = {
   mcpCheckResultLabel: 'Paste local MCP check output (JSON)', mcpCheckResultPlaceholder: 'Paste the complete JSON printed by threadpack mcp --check',
   mcpCheckReviewResult: 'Review result', mcpCheckClearResult: 'Clear',
+  mcpCheckOpenBackupPath: 'Go to project backup path', mcpCheckOpenInboxPath: 'Go to update inbox path',
   mcpCheckResultPrivacy: 'Parsed in this tab only. The pasted text is not saved. This report is not authenticated; paths, IDs, tokens and unrecognized fields are omitted.',
   mcpCheckResultInvalid: 'Unsupported ThreadPack check output. Paste the complete JSON and try again.',
   mcpCheckResultReady: 'Pasted report: ready', mcpCheckResultFailed: 'Pasted report: failed ({code})',
