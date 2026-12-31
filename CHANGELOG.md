@@ -3,6 +3,8 @@
 ## 1.7.2-rc.1 — unpublished candidate
 
 - Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
+- Show the localized stale task-revision warning in per-claim task history when its latest result references an older task revision; an isolated Chromium IndexedDB UI regression passes **1/1**. The full shared-file coordination E2E and real external-client flow remain unverified.
+- Refresh current-source Windows Setup and single-file Portable from `94f10192`. Both exact artifacts match `SHA256SUMS.txt`; this is unsigned build/hash evidence only, not an install or runtime smoke.
 - Current-source Setup and Portable artifacts from `3e45aef8` match their SHA-256 manifest. Setup UI-only install, project restart persistence, uninstall and sentinel retention passed, but final smoke-profile removal failed with `EPERM`; MCP and Portable runtime acceptance are not claimed. Artifacts are unsigned and remain unpublished.
 - Rebuild Setup and Portable from source `09ebf178`; package hashes match the generated manifest and the wrapper removes current-run debug/build intermediates. This exact build has not been runtime-smoked; artifacts are unsigned and unpublished.
 
