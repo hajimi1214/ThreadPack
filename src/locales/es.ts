@@ -15,7 +15,7 @@ const es: Record<TranslationKey, string> = {
   mcpActivityClientInitialized: 'Inicialización del cliente completada', mcpActivityRequest: 'Solicitud MCP observada', mcpActivityToolCall: 'Llamada a herramienta observada',
   projectUpdateTaskRevokeGuard: 'Este resultado actualizó la tarea existente. Edite la tarea directamente para corregirla; revocarlo aquí la quitaría de la memoria actual.',
   projectTaskClaimLatestResult: 'Último resultado de la tarea',
-  projectTaskClaimTrustNotice: 'Las reservas de tareas y los nombres de cliente son metadatos locales de coordinación, no prueban la identidad de una cuenta externa ni que el trabajo se haya completado.',
+  projectTaskClaimTrustNotice: 'Las reservas de tareas y los nombres de cliente son metadatos locales de coordinación, no prueban la identidad de una cuenta externa ni que el trabajo se haya completado. Las instantáneas pueden incluir texto de tareas y etiquetas de cliente; revíselas antes de compartirlas.',
   mcpManagerTitle: 'Administrar credenciales MCP', mcpManagerIntro: 'El acceso de lectura al proyecto siempre está habilitado. Los tokens solo se entregan en diálogos nativos y nunca se muestran en este panel.',
   mcpManagerSecurityBoundary: 'Estos permisos solo limitan las herramientas MCP de ThreadPack. No restringen el acceso del cliente a archivos locales ni a otros servidores MCP; configure esos permisos por separado en el cliente.',
   mcpManagerChecking: 'Comprobando la compatibilidad de la administración de credenciales…', mcpManagerUnavailable: 'La administración de credenciales solo está disponible en la aplicación de escritorio ThreadPack, no en el navegador ni en la PWA.',

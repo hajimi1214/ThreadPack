@@ -15,7 +15,7 @@ const fr: Record<TranslationKey, string> = {
   mcpActivityClientInitialized: 'Initialisation du client terminée', mcpActivityRequest: 'Requête MCP observée', mcpActivityToolCall: 'Appel d’outil observé',
   projectUpdateTaskRevokeGuard: 'Ce résultat a modifié la tâche existante. Modifiez directement la tâche pour la corriger ; le révoquer ici la retirerait de la mémoire actuelle.',
   projectTaskClaimLatestResult: 'Dernier résultat de la tâche',
-  projectTaskClaimTrustNotice: 'Les réservations de tâches et les noms de clients sont des métadonnées locales de coordination, pas une preuve d’identité d’un compte externe ni de travail terminé.',
+  projectTaskClaimTrustNotice: 'Les réservations de tâches et les noms de clients sont des métadonnées locales de coordination, pas une preuve d’identité d’un compte externe ni de travail terminé. Les instantanés peuvent inclure le texte des tâches et les noms de clients ; vérifiez-les avant de les partager.',
   mcpManagerTitle: 'Gérer les identifiants MCP', mcpManagerIntro: 'La lecture du projet est toujours autorisée. Les jetons sont remis uniquement dans les boîtes de dialogue natives et ne s’affichent jamais dans ce panneau.',
   mcpManagerSecurityBoundary: 'Ces autorisations limitent uniquement les outils MCP de ThreadPack. Elles ne restreignent pas l’accès local aux fichiers du client ni ses autres serveurs MCP ; configurez ces autorisations séparément dans le client.',
   mcpManagerChecking: 'Vérification de la prise en charge de la gestion des identifiants…', mcpManagerUnavailable: 'La gestion des identifiants est réservée à l’application ThreadPack pour ordinateur, pas au navigateur ni à la PWA.',

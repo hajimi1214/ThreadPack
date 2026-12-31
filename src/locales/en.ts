@@ -13,7 +13,7 @@ const en = {
   mcpActivityClientInitialized: 'Client initialization completed', mcpActivityRequest: 'MCP request observed', mcpActivityToolCall: 'Tool call observed',
   projectUpdateTaskRevokeGuard: 'This result updated the existing task in place. Edit the task directly to correct it; revoking here would remove the task from current memory.',
   projectTaskClaimLatestResult: 'Latest task result',
-  projectTaskClaimTrustNotice: 'Task claims and client labels are local coordination metadata, not proof of an external account identity or completed work.',
+  projectTaskClaimTrustNotice: 'Task claims and client labels are local coordination metadata, not proof of an external account identity or completed work. Snapshot files can include task statements and client labels; review them before sharing.',
   mcpManagerTitle: 'Manage MCP credentials', mcpManagerIntro: 'Project read access is always enabled. Tokens are delivered only in native desktop dialogs and are never shown in this panel.',
   mcpManagerSecurityBoundary: 'These permissions only limit ThreadPack MCP tools. They do not restrict the client’s own local file access or other MCP servers; configure those permissions in the client separately.',
   mcpManagerChecking: 'Checking desktop credential-management support…', mcpManagerUnavailable: 'Credential management is available only in the ThreadPack desktop app, not in a browser or PWA.',

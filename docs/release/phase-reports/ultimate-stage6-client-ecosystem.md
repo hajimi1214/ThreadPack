@@ -1000,3 +1000,9 @@ The standalone task-continuation action now supports both clipboard copy and a d
 Project coordination cards now offer a direct `threadpack-task-snapshot.json` download alongside copy for one task claim. Both actions use the same fresh claim lookup and match task, claim and client before building the versioned untrusted JSON snapshot. Clipboard denial still preserves the manual-copy fallback after a download.
 
 - `npm run check` passes and the focused Chromium task-claim handoff regression passes **1/1**, verifying the downloaded filename, expired-lease state, observation time and retained copy fallback. No current-source Windows package was rebuilt; real-client identity and continuation remain unverified.
+
+### Task-snapshot sharing disclosure — 2026-12-31
+
+The project task-coordination note now tells users that task snapshots may contain task statements and client labels and should be reviewed before sharing. This is a point-of-use disclosure, not content redaction, account verification or proof that task data is safe for an external provider.
+
+- `npm run check` passes and the focused Chromium task-claim handoff regression passes **1/1**, verifying the warning remains visible alongside the fresh snapshot download and clipboard fallback. The current-source Windows package has not been rebuilt with this notice; real-client identity and continuation remain unverified.

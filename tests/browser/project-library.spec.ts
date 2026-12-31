@@ -363,6 +363,7 @@ test('task claim handoff copies fresh lease state and falls back on clipboard de
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   const reopened = await openProjects(page);
+  await expect(reopened.getByText(/Snapshot files can include task statements and client labels/)).toBeVisible();
   const claim = reopened.locator('.project-update-item').filter({ hasText: 'manual-copy-test' });
   await expect(claim).toBeVisible();
   const expiresAt = await page.evaluate(async ({ projectId, claimId }) => {

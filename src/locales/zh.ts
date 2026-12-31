@@ -14,7 +14,7 @@ const zh: Record<TranslationKey, string> = {
   mcpActivityClientInitialized: '观察到客户端初始化完成', mcpActivityRequest: '观察到 MCP 请求', mcpActivityToolCall: '观察到工具调用',
   projectUpdateTaskRevokeGuard: '此结果已原位更新现有任务。请直接编辑任务进行更正；在此撤销会让任务退出当前记忆。',
   projectTaskClaimLatestResult: '最新任务结果',
-  projectTaskClaimTrustNotice: '任务认领和客户端名称仅为本地协作元数据，不证明外部账号身份或任务已完成。',
+  projectTaskClaimTrustNotice: '任务认领和客户端名称仅为本地协作元数据，不证明外部账号身份或任务已完成。导出的快照可能包含任务陈述和客户端标签，分享前请检查。',
   mcpManagerTitle: '管理 MCP 凭据', mcpManagerIntro: '项目读取权限始终开启。令牌只通过桌面原生对话框交付，本面板不会显示令牌。',
   mcpManagerSecurityBoundary: '这些权限仅限制 ThreadPack 的 MCP 工具，不会限制客户端自身的本地文件访问或其他 MCP 服务；请在客户端中另行配置这些权限。',
   mcpManagerChecking: '正在检查桌面凭据管理支持…', mcpManagerUnavailable: '凭据管理仅在 ThreadPack 桌面应用中可用，普通浏览器和 PWA 不可用。',
