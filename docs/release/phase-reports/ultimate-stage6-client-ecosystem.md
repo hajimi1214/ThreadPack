@@ -1072,3 +1072,9 @@ When a pasted check receipt contains an unambiguous missing/invalid project-back
 The pasted CLI check summary now reports whether that process authenticated a ThreadPack-registered local credential, or whether the result did not configure/report one. It omits the principal ID, client label and token, and explicitly says this status does not verify the external client account or user.
 
 - Parser tests pass **5/5**, focused Chromium UI regression **1/1**, TypeScript and Web build pass. No live CLI process or external client was exercised. The `394e7bd6` Windows packages include this status field; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
+
+### Emit structured, redacted `mcp --check` failure receipts — 2027-01-01
+
+When `threadpack mcp --check` fails, the CLI now emits a single JSON failure receipt on stdout with only `status`, `transport` and one allowlisted diagnostic code. It does not echo the backup/inbox path or raw exception text to stderr. Missing-file, invalid-backup, project-scope and invalid-inbox failures map to codes already understood by the local recovery viewer; unknown failures reduce to `CHECK_FAILED`.
+
+- A focused test spawns the actual CLI and verifies all four failure categories, nonzero exit, valid JSON-only stdout, empty stderr and path omission. The focused test passes **1/1**, TypeScript and `git diff --check` pass. No full MCP suite, packaged runtime or external client was exercised; current Windows packages predate this CLI output change.

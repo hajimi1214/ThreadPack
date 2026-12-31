@@ -427,6 +427,19 @@ async function main() {
 
 main().catch((error: unknown) => {
   const code = (error as NodeJS.ErrnoException)?.code;
+  if (process.argv[2] === 'mcp' && process.argv.slice(3).includes('--check')) {
+    const message = error instanceof Error ? error.message : '';
+    const diagnosticCode = code === 'ENOENT' ? 'FILE_NOT_FOUND'
+      : code === 'EACCES' || code === 'EPERM' ? 'FILE_ACCESS_DENIED'
+        : /not authorized for the configured project/i.test(message) ? 'PROJECT_SCOPE_MISMATCH'
+          : /update inbox/i.test(message) ? 'INVALID_UPDATE_INBOX'
+            : /MCP backup/i.test(message) ? 'INVALID_PROJECT_BACKUP'
+              : /configured MCP client credential|registered client ID/i.test(message) ? 'CLIENT_AUTHENTICATION_FAILED'
+                : /Use threadpack mcp --backup/i.test(message) ? 'MISSING_BACKUP_ARGUMENT' : 'CHECK_FAILED';
+    process.stdout.write(`${JSON.stringify({ status: 'failed', transport: 'stdio', diagnostic: { code: diagnosticCode } })}\n`);
+    process.exitCode = 1;
+    return;
+  }
   const safeSystemErrors: Record<string, string> = {
     EEXIST: 'Output already exists. Choose another file or use --force.',
     ENOENT: 'Input file or output directory was not found.',

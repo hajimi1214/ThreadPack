@@ -361,6 +361,49 @@ test('MCP client config inspection requires read-only check mode', async () => {
   assert.match(result.stderr, /Processing failed/);
 });
 
+test('MCP check failures emit structured allowlisted diagnostics without filesystem details', async () => {
+  const missingBackupPath = join(folder, 'private-missing-backup-path.jsonl');
+  const missingBackup = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', missingBackupPath], { encoding: 'utf8' });
+  assert.equal(missingBackup.status, 1);
+  assert.equal(missingBackup.stderr, '');
+  assert.deepEqual(JSON.parse(missingBackup.stdout.trim()), {
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'FILE_NOT_FOUND' },
+  });
+  assert.ok(!missingBackup.stdout.includes(missingBackupPath));
+
+  const emptyBackupPath = join(folder, 'private-empty-backup-path.jsonl');
+  await writeFile(emptyBackupPath, '', 'utf8');
+  const invalidBackup = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', emptyBackupPath], { encoding: 'utf8' });
+  assert.equal(invalidBackup.status, 1);
+  assert.equal(invalidBackup.stderr, '');
+  assert.deepEqual(JSON.parse(invalidBackup.stdout.trim()), {
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'INVALID_PROJECT_BACKUP' },
+  });
+  assert.ok(!invalidBackup.stdout.includes(emptyBackupPath));
+
+  const backupPath = join(folder, 'check-failure-project.jsonl');
+  const inboxPath = join(folder, 'private-invalid-inbox-path.jsonl');
+  await writeFile(backupPath, `${JSON.stringify({
+    type: 'threadpack_project', version: 2, projectId: 'check-failure-project', createdAt: 1,
+    project: { name: 'Check failure project', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+    sessionCount: 0, revisionCount: 0, factCount: 0,
+  })}\n`, 'utf8');
+  await writeFile(inboxPath, '{invalid}\n', 'utf8');
+  const wrongProject = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath, '--project-id', 'other-project'], { encoding: 'utf8' });
+  assert.equal(wrongProject.status, 1);
+  assert.equal(wrongProject.stderr, '');
+  assert.deepEqual(JSON.parse(wrongProject.stdout.trim()), {
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'PROJECT_SCOPE_MISMATCH' },
+  });
+  const invalidInbox = spawnSync(process.execPath, [cli, 'mcp', '--check', '--backup', backupPath, '--inbox', inboxPath], { encoding: 'utf8' });
+  assert.equal(invalidInbox.status, 1);
+  assert.equal(invalidInbox.stderr, '');
+  assert.deepEqual(JSON.parse(invalidInbox.stdout.trim()), {
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'INVALID_UPDATE_INBOX' },
+  });
+  assert.ok(!invalidInbox.stdout.includes(inboxPath));
+});
+
 test('MCP diagnostics validate local files and effective permissions without writing', async () => {
   const backupPath = join(folder, 'diagnostic-project.jsonl');
   const inboxPath = join(folder, 'diagnostic-inbox.jsonl');
