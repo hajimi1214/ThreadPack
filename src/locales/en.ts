@@ -204,6 +204,7 @@ const en = {
   mcpSetupBackupPlaceholder: 'For example, C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: 'Optional update inbox path',
   mcpSetupInboxPlaceholder: 'Leave blank to use the default next to the backup', mcpSetupPathNote: 'The browser does not reveal local file paths. This configuration is scoped to project ID',
   mcpSetupConnectionLog: 'Optional metadata-only connection log', mcpSetupConnectionLogPlaceholder: 'Leave blank to disable. No call content is saved. 4 MiB cap.',
+  mcpSetupSavedPathsNote: 'Client configuration and connection-log paths are saved locally per project. Backup paths and tokens are not saved.',
   mcpSetupPermissions: 'Optional MCP permissions', mcpSetupCandidatePermission: 'Allow candidate updates', mcpSetupTaskPermission: 'Allow task coordination',
   mcpSetupWriteWarning: 'Write tools require user review. Registered bearer credentials authenticate a local principal, not an external platform account. Protect the registry, client configuration, and inbox.',
   mcpSetupIdentity: 'Local client identity', mcpSetupUseIdentity: 'Authenticate this local MCP client',

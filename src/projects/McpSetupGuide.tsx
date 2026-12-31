@@ -4,9 +4,16 @@ import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
+import { emptyMcpSetupPaths, readMcpSetupPaths, writeMcpSetupPaths } from './mcp-setup-paths';
+import type { McpSetupPaths } from './mcp-setup-paths';
 
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 type LaunchMode = 'cli' | 'desktop';
+
+function readCurrentMcpSetupPaths(projectId: string): McpSetupPaths {
+  try { return typeof window === 'undefined' ? emptyMcpSetupPaths() : readMcpSetupPaths(window.localStorage, projectId); }
+  catch { return emptyMcpSetupPaths(); }
+}
 
 interface McpLaunchConfiguration {
   command: string;
@@ -214,9 +221,18 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [backupPath, setBackupPath] = useState('');
-  const [desktopConfigPath, setDesktopConfigPath] = useState('');
+  const [setupPaths, setSetupPaths] = useState(() => ({ projectId, ...readCurrentMcpSetupPaths(projectId) }));
+  const desktopConfigPath = setupPaths.projectId === projectId ? setupPaths.desktopConfigPath : '';
+  const connectionLogPath = setupPaths.projectId === projectId ? setupPaths.connectionLogPath : '';
+  function updateSetupPath(field: keyof McpSetupPaths, value: string) {
+    setSetupPaths(current => {
+      const base = current.projectId === projectId ? current : { projectId, ...emptyMcpSetupPaths() };
+      return { ...base, [field]: value };
+    });
+  }
+  const setDesktopConfigPath = (value: string) => updateSetupPath('desktopConfigPath', value);
+  const setConnectionLogPath = (value: string) => updateSetupPath('connectionLogPath', value);
   const [inboxPath, setInboxPath] = useState('');
-  const [connectionLogPath, setConnectionLogPath] = useState('');
   const [clientId, setClientId] = useState('');
   const [clientRegistryPath, setClientRegistryPath] = useState('');
   const [clientToken, setClientToken] = useState('');
@@ -236,6 +252,16 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const copyPending = useRef(false);
   const copyGeneration = useRef(0);
   const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (setupPaths.projectId !== projectId) {
+      setSetupPaths({ projectId, ...readCurrentMcpSetupPaths(projectId) });
+      return;
+    }
+    try {
+      if (typeof window !== 'undefined') writeMcpSetupPaths(window.localStorage, projectId, setupPaths);
+    } catch {
+    }
+  }, [projectId, setupPaths]);
   const command = launchMode === 'desktop' ? desktopCommand : cliCommand;
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;
@@ -604,6 +630,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         <label><span>{t.mcpSetupConnectionLog}</span><input value={connectionLogPath} onChange={event => setConnectionLogPath(event.target.value)} placeholder={t.mcpSetupConnectionLogPlaceholder} autoComplete="off" /></label>
       </div>
       <p className="mcp-setup-note">{t.mcpSetupPathNote} <code>{projectId}</code></p>
+      <p className="mcp-setup-note">{t.mcpSetupSavedPathsNote}</p>
       <fieldset className="mcp-setup-permissions">
         <legend>{t.mcpSetupIdentity}</legend>
         <label><input type="checkbox" checked={authenticateClient} onChange={event => setAuthenticateClient(event.target.checked)} />{t.mcpSetupUseIdentity}</label>

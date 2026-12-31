@@ -1344,6 +1344,38 @@ test('MCP activity panel summarizes selected log metadata without exposing raw c
   }
 });
 
+test('MCP setup guide restores the saved client connection-log path for its project', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await openProjects(page);
+  await dialog.getByLabel('Project name', { exact: true }).fill('MCP path persistence');
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+  const projectId = await dialog.locator('.project-list-item').getAttribute('data-project-id');
+  expect(projectId).toBeTruthy();
+  await dialog.getByText('MCP client setup guide', { exact: true }).click();
+  const setupGuide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const connectionLogPath = 'D:\\ThreadPack\\client-activity.jsonl';
+  await setupGuide.getByLabel('Optional metadata-only connection log', { exact: true }).fill(connectionLogPath);
+  await expect.poll(() => page.evaluate(expectedPath => {
+    for (let index = 0; index < localStorage.length; index++) {
+      const raw = localStorage.getItem(localStorage.key(index) ?? '');
+      if (!raw) continue;
+      try {
+        const value = JSON.parse(raw) as { desktopConfigPath?: unknown; connectionLogPath?: unknown };
+        if (value.connectionLogPath === expectedPath) return value;
+      } catch {
+      }
+    }
+    return null;
+  }, connectionLogPath)).toEqual({ desktopConfigPath: '', connectionLogPath });
+
+  await page.reload();
+  const reopenedDialog = await openProjects(page);
+  await reopenedDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
+  await reopenedDialog.getByText('MCP client setup guide', { exact: true }).click();
+  await expect(reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)')
+    .getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue(connectionLogPath);
+});
+
 test('desktop MCP setup guide probes only read-only project reachability and sanitizes its receipt', async ({ page }) => {
   await page.addInitScript(() => {
     const calls: { backupPath: string; projectId: string }[] = [];
