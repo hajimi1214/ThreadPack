@@ -6607,7 +6607,9 @@ test('an evidence relation signature that crosses expiry records expiration inst
   await page.clock.setFixedTime(new Date(saved!.expiresAt! + 1));
   await page.evaluate(() => (window as Window & { __releaseRelationSign?: () => void }).__releaseRelationSign?.());
   await page.evaluate(() => (window as Window & { __restoreRelationSign?: () => void }).__restoreRelationSign?.());
-  await expect(dialog.locator('.memory-fact.expired').filter({ hasText: 'The service listens only on localhost.' })).toBeVisible({ timeout: 30_000 });
+  const expiredFactCard = dialog.locator('.memory-fact.expired').filter({ hasText: 'The service listens only on localhost.' });
+  await expect(expiredFactCard).toBeVisible({ timeout: 30_000 });
+  await expect(expiredFactCard).toContainText('Expired on');
 
   const after = await readProjectMemorySnapshot(page, projectId!);
   const expired = after.facts.find(item => item.id === saved!.id) as

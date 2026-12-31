@@ -601,3 +601,9 @@ Decision comparison receipts now include `omittedDetailCounts` for added, change
 If persisting a signed fact-expiration transition fails while the project memory panel remains open, the panel now schedules another attempt using the existing 60-second backoff instead of waiting for a reload or focus change. The aborted transaction leaves the confirmed fact unchanged; a successful retry writes exactly one signed expiration event.
 
 - The Chromium fault-injection regression passes **1/1** and verifies the failed transition remains confirmed before the in-place retry changes it to expired. `npm run check` passes, and the Vite production build passes with output directed to a D-drive temporary validation directory. Full browser suites, other engines, hosted CI and real external-client behavior were **NOT RUN**.
+
+### Show expired facts as expired — 2027-01-01
+
+Memory cards now label the date of an expired fact as “Expired on” instead of reusing the editor's “Valid through local date” label. The display uses the persisted expiration timestamp, falling back to the due date for a projected expired record that has not yet been persisted.
+
+- The focused Chromium expiry-boundary regression passes **1/1** and asserts the explicit expired label. Its Playwright web-server build passes TypeScript and production Web compilation. Full suites, other browser engines and real external-client behavior were **NOT RUN**.

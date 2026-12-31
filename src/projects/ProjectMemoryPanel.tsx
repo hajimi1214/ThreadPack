@@ -1610,7 +1610,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
           onClick={() => focusMemoryFact(reconsideredSource.id)}>{t.memoryOpenReconsideredSource}: {reconsideredSource.topic} · {memoryStatusLabel(reconsideredSource.status, t)}</button>
           : <small>{fact.reconsiders}</small>}
       </div>}
-      {fact.expiresAt && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}
+      {fact.status === 'expired' && (fact.expiredAt ?? fact.expiresAt) !== undefined
+        ? <small>{t.memoryExpiredOn} · {new Date((fact.expiredAt ?? fact.expiresAt) as number).toLocaleDateString()}</small>
+        : fact.expiresAt !== undefined && <small>{t.memoryExpiresAt} · {new Date(fact.expiresAt).toLocaleDateString()}</small>}
     </article>;
     })}</div>
 
