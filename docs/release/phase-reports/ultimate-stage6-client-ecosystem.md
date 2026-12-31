@@ -1011,4 +1011,10 @@ The project task-coordination note now tells users that task snapshots may conta
 
 Task-result snapshots now carry the current task fact's stored memory status and, when present, its local confirmation-trust label alongside revision freshness. `taskContextStatus: current` continues to mean only that submitted and current task revisions match; the Markdown now states that lifecycle/trust labels are local metadata, not recipient-verifiable truth or identity. This lets a receiving client distinguish a revision-current result from one tied to an expired or otherwise terminal task without changing the existing freshness contract.
 
-- The focused Node regression passes **1/1** with a revision-matching expired/revoked task and verifies both metadata fields; `npm run check` passes. No browser suite or external client was run. The latest Setup/Portable artifacts were built from `46ae7feb` before this source increment and do not include it; they remain unsigned build/hash-only candidates.
+- The focused Node regression passes **1/1** with a revision-matching expired/revoked task and verifies both metadata fields; `npm run check` passes. No browser suite or external client was run. The latest Setup/Portable artifacts were built from `5933c200` and include these static task-snapshot fields; they remain unsigned build/hash-only candidates.
+
+### Live MCP task-result lifecycle metadata — 2026-12-31
+
+The live MCP task-result receipt now exposes the same `currentTaskMemoryStatus` and optional `currentTaskConfirmationTrust` fields as static task-continuation snapshots. A revision match remains a separate fact from task lifecycle and local confirmation trust, and those labels are not identity or truth proof.
+
+- The focused MCP receipt tests pass **2/2** and `npm run check` passes. No external MCP client or packaged runtime was exercised. The latest Setup/Portable artifacts were built from `5933c200` before this MCP change, so these exact packages do not include the live receipt fields.

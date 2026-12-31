@@ -46,10 +46,11 @@ test('MCP update receipt distinguishes new review from replay without confirmati
 test('MCP client receipt preserves task and claim association for its own result', () => {
   assert.deepEqual(projectUpdateStatusReceipt({ id: 'proposal-task', status: 'accepted', statusChangedAt: 3000,
     acceptedFactId: 'task-1', taskId: 'task-1', claimId: 'claim-1', taskRevision: 8, taskState: 'done' },
-    { id: 'task-1', status: 'confirmed', taskState: 'done', revision: 8 }), {
+    { id: 'task-1', status: 'confirmed', confirmationTrust: 'authenticated', taskState: 'done', revision: 8 }), {
     proposalId: 'proposal-task', status: 'accepted', statusChangedAt: 3000, final: true,
     acceptedFactId: 'task-1', taskId: 'task-1', claimId: 'claim-1', taskState: 'done',
     taskContextStatus: 'current', submittedTaskRevision: 8, currentTaskRevision: 8,
+    currentTaskMemoryStatus: 'confirmed', currentTaskConfirmationTrust: 'authenticated',
     linkedTaskState: 'done', linkedTaskRevision: 8, linkedTaskStatus: 'confirmed', snapshotContainsResult: true,
   });
   const mismatched = projectUpdateStatusReceipt({ id: 'proposal-mismatch', status: 'accepted', statusChangedAt: 3000,
@@ -70,15 +71,19 @@ test('MCP client receipt preserves task and claim association for its own result
   assert.equal(projectUpdateReviewNoteText('accepted', 'This should not be returned.'), '');
 });
 
-test('MCP task result receipts distinguish current, stale, unknown, and missing task revisions', () => {
-  const currentTask = { id: 'task-1', status: 'confirmed' as const, taskState: 'in-progress' as const, revision: 8 };
+test('MCP task result receipts distinguish revision freshness from task lifecycle status', () => {
+  const currentTask = { id: 'task-1', status: 'expired' as const, confirmationTrust: 'revoked' as const,
+    taskState: 'in-progress' as const, revision: 8 };
   const receipt = (id: string, taskId: string, taskRevision?: number, linkedTask = currentTask) =>
     projectUpdateStatusReceipt({ id, status: 'pending', statusChangedAt: 100, taskId, claimId: 'claim-1', taskRevision }, linkedTask);
   assert.deepEqual(receipt('stale', 'task-1', 7), {
     proposalId: 'stale', status: 'pending', statusChangedAt: 100, final: false, taskId: 'task-1', claimId: 'claim-1',
-    taskContextStatus: 'stale', submittedTaskRevision: 7, currentTaskRevision: 8, snapshotContainsResult: true,
+    taskContextStatus: 'stale', submittedTaskRevision: 7, currentTaskRevision: 8, currentTaskMemoryStatus: 'expired',
+    currentTaskConfirmationTrust: 'revoked', snapshotContainsResult: true,
   });
   assert.equal(receipt('current', 'task-1', 8).taskContextStatus, 'current');
+  assert.equal(receipt('current', 'task-1', 8).currentTaskMemoryStatus, 'expired');
+  assert.equal(receipt('current', 'task-1', 8).currentTaskConfirmationTrust, 'revoked');
   assert.equal(receipt('unknown', 'task-1').taskContextStatus, 'unknown');
   assert.deepEqual(receipt('missing', 'deleted-task', 2, undefined), {
     proposalId: 'missing', status: 'pending', statusChangedAt: 100, final: false,
