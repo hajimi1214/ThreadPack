@@ -719,4 +719,8 @@ test('pending task updates show the client-submitted progress state', async ({ p
   await expect(acceptedHistory).toContainText('accepted');
   await acceptedHistory.getByRole('button', { name: 'Recheck saved citation', exact: true }).click();
   await expect(acceptedHistory).toContainText('Citation matches the saved local revision. This does not verify the client identity.');
+  await acceptedHistory.getByRole('button', { name: 'Open accepted fact', exact: true }).click();
+  const focusedFact = library.locator('.memory-fact-focused');
+  await expect(focusedFact).toContainText(proposal.statement);
+  await expect(focusedFact).toBeFocused();
 });

@@ -228,6 +228,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setErrorState(message);
   }, []);
   const memoryReadSequence = useRef(0);
+  const memoryLoadedFor = useRef<{ projectId: string; reloadKey: number } | null>(null);
   const expirationRefreshInFlight = useRef(false);
   const expirationRefreshAttemptAt = useRef(0);
   const memoryFactListRef = useRef<HTMLDivElement>(null);
@@ -327,7 +328,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     fact.focus({ preventScroll: true });
   }, [focusedMemoryFactId, projectedFacts]);
   useEffect(() => {
-    if (!focusRequest || !memoryReady) return;
+    const loadedForCurrentProject = memoryLoadedFor.current;
+    if (!focusRequest || !memoryReady || loadedForCurrentProject?.projectId !== project.id
+      || loadedForCurrentProject?.reloadKey !== reloadKey) return;
     if (!facts.some(fact => fact.id === focusRequest.factId)) {
       onFocusHandled?.();
       notify(t.projectMemoryFactMissing, 'error');
@@ -344,7 +347,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     setFilterUpdatedAfter('');
     setFocusedMemoryFactId(focusRequest.factId);
     onFocusHandled?.();
-  }, [focusRequest, facts, memoryReady, onFocusHandled, notify, t.projectMemoryFactMissing]);
+  }, [focusRequest, facts, memoryReady, onFocusHandled, notify, project.id, reloadKey, t.projectMemoryFactMissing]);
   const contextFilters = useMemo<MemoryProjectionFilters>(() => ({
     ...(filterCategory !== 'all' ? { category: filterCategory } : {}),
     ...(filterStatus !== 'all' ? { status: filterStatus } : {}),
@@ -368,6 +371,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         listProjectMemory(project.id), listProjectSessionStates(project.id), getProjectTrustSummary(project.id),
       ]);
       if (readSequence !== memoryReadSequence.current) return;
+      memoryLoadedFor.current = { projectId: project.id, reloadKey };
       source = 'session index';
       const expiredFactIds = new Set(nextFacts.filter(fact => fact.status === 'expired').map(fact => fact.id));
       const hasNewlyExpiredFacts = facts.some(fact => !isTerminalMemoryStatus(fact.status) && expiredFactIds.has(fact.id));
@@ -533,7 +537,9 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
     void Promise.all([listProjectMemory(project.id), listProjectSessionStates(project.id), getProjectTrustSummary(project.id)])
       .then(([nextFacts, nextSessions, nextTrust]) => {
         if (active && readSequence === memoryReadSequence.current) {
+          memoryLoadedFor.current = { projectId: project.id, reloadKey };
           setFacts(nextFacts); setSessionStates(nextSessions); setTrust(nextTrust); setError('');
+          setMemoryReady(true);
           const recovery = recoverableReplacement(nextFacts);
           setReplacementRecoveryFactId(recovery?.factId ?? '');
           setReplacementRecoveryDecisionNote(recovery?.decisionNote ?? '');
