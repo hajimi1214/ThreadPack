@@ -237,6 +237,8 @@ try {
     }
     process.stdout.write('Packaged Electron host rendered the ThreadPack interface, created a project, and restored it after restart.\n');
     process.stdout.write('Packaged Electron MCP passed initialize, tools/list, project-context read, and same-snapshot task-continuation read.\n');
+  } else if (legacyCompatibilityMode) {
+    process.stdout.write('Packaged Electron host passed UI and project persistence smoke; MCP was not probed in legacy compatibility mode.\n');
   } else {
     process.stdout.write('Packaged Electron host passed UI and project persistence smoke without exposing desktop MCP.\n');
   }
