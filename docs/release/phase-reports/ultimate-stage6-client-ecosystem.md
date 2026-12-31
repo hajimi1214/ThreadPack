@@ -1083,4 +1083,4 @@ When `threadpack mcp --check` fails, the CLI now emits a single JSON failure rec
 
 When the operating-system `ENOENT` path matches the explicit `--backup` argument, the CLI now returns `BACKUP_NOT_FOUND` instead of an ambiguous `FILE_NOT_FOUND`. The path itself remains absent from the JSON. The setup guide maps that code to the backup field; unrelated missing files continue to use the generic code rather than guessing.
 
-- The focused actual-CLI regression passes **1/1**, parser/recovery tests pass **5/5**, focused Chromium UI passes **1/1**, and TypeScript/Web build pass. The Windows packages from `59ff0820` predate this specific failure code and focus action; a current-source package refresh is still required.
+- The focused actual-CLI regression passes **1/1**, parser/recovery tests pass **5/5**, focused Chromium UI passes **1/1**, and TypeScript/Web build pass. Windows packages from `a6c79929` include this specific failure code and focus action; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
