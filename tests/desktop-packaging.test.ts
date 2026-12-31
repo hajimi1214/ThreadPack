@@ -234,6 +234,34 @@ test('Windows packaging cleanup removes only large intermediate directories', as
   }
 });
 
+test('Windows packaging cleanup removes only current-run NSIS archives after an interrupted build', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'threadpack-package-interrupted-cleanup-'));
+  const buildStartedAt = Date.now() - 1_000;
+  const staleArchive = join(output, 'threadpack-1.7.2-rc.1-x64.nsis.7z');
+  const currentArchive = join(output, 'threadpack-1.7.2-rc.1-x64-2.nsis.7z');
+  const unrelatedArchive = join(output, 'unrelated.nsis.7z');
+  try {
+    await writeFile(staleArchive, 'pre-existing archive');
+    const oldTime = new Date(buildStartedAt - 60_000);
+    await utimes(staleArchive, oldTime, oldTime);
+    await writeFile(currentArchive, 'partial current-run archive');
+    await writeFile(unrelatedArchive, 'unrelated file');
+    await mkdir(join(output, 'win-unpacked'));
+    await writeFile(join(output, 'win-unpacked', 'partial.dat'), 'partial output');
+    assert.deepEqual(cleanWindowsPackageIntermediates(output, buildStartedAt), ['win-unpacked', 'threadpack-1.7.2-rc.1-x64-2.nsis.7z']);
+    assert.equal(await readFile(staleArchive, 'utf8'), 'pre-existing archive');
+    assert.equal(await readFile(unrelatedArchive, 'utf8'), 'unrelated file');
+    await assert.rejects(readFile(currentArchive));
+    await assert.rejects(readdir(join(output, 'win-unpacked')));
+    const wrapper = await readFile(join(process.cwd(), 'scripts', 'package-windows-desktop.mjs'), 'utf8');
+    assert.match(wrapper, /process\.once\('SIGINT', interrupt\)/);
+    assert.match(wrapper, /taskkill\.exe/);
+    assert.match(wrapper, /cleanWindowsPackageIntermediates\(outputDirectory, buildStartedAt\)/);
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
+
 test('desktop MCP client-config check is bounded and returns sanitized status only', async () => {
   const checker = await readFile(join(process.cwd(), 'desktop', 'mcp-config-check.cjs'), 'utf8');
   const main = await readFile(desktopMainPath, 'utf8');

@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, unlinkSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -110,7 +110,7 @@ export function createWindowsBuilderEnvironment(environment, outputDirectory, te
   };
 }
 
-export function cleanWindowsPackageIntermediates(outputDirectory) {
+export function cleanWindowsPackageIntermediates(outputDirectory, buildStartedAt = Number.POSITIVE_INFINITY) {
   if (typeof outputDirectory !== 'string' || !isAbsolute(outputDirectory)) {
     throw new Error('Windows package output directory must be absolute before cleanup.');
   }
@@ -125,11 +125,21 @@ export function cleanWindowsPackageIntermediates(outputDirectory) {
   if (targets.some(target => target.stat.isSymbolicLink() || !target.stat.isDirectory())) {
     throw new Error('Refusing to clean unexpected Windows package intermediate paths.');
   }
+  const archives = readdirSync(resolvedOutputDirectory).filter(name => /^threadpack-.+-x64(?:-\d+)?\.nsis\.7z$/i.test(name))
+    .map(name => ({ name, path: join(resolvedOutputDirectory, name), stat: lstatSync(join(resolvedOutputDirectory, name)) }))
+    .filter(target => target.stat.mtimeMs >= buildStartedAt);
+  if (archives.some(target => target.stat.isSymbolicLink() || !target.stat.isFile())) {
+    throw new Error('Refusing to clean unexpected Windows package archive paths.');
+  }
   for (const target of targets) {
     if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
   }
+  for (const target of archives) {
+    if (dirname(target.path) !== resolvedOutputDirectory) throw new Error('Refusing to clean outside the selected Windows package directory.');
+  }
   for (const target of targets) rmSync(target.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  return targets.map(target => target.name);
+  for (const target of archives) unlinkSync(target.path);
+  return [...targets, ...archives].map(target => target.name);
 }
 
 export function validateWindowsArtifacts(paths, buildStartedAt) {
@@ -170,6 +180,7 @@ async function runBuilder() {
   mkdirSync(outputDirectory, { recursive: true });
   const tempDirectory = mkdtempSync(join(outputDirectory, '.threadpack-builder-temp-'));
   let exitCode;
+  let cancellationSignal;
   try {
     const child = spawn(process.execPath, builderArguments, {
       cwd: root,
@@ -177,19 +188,46 @@ async function runBuilder() {
       windowsHide: true,
       env: createWindowsBuilderEnvironment(process.env, outputDirectory, tempDirectory),
     });
-    exitCode = await new Promise((resolveExit, reject) => {
-      child.once('error', reject);
-      child.once('exit', code => resolveExit(code ?? 1));
-    });
+    const cancelBuild = signal => {
+      if (cancellationSignal) return;
+      cancellationSignal = signal;
+      if (child.pid) {
+        const taskkill = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+        const result = spawnSync(taskkill, ['/PID', String(child.pid), '/T', '/F'], { encoding: 'utf8', windowsHide: true });
+        if (result.error || result.status !== 0) child.kill(signal);
+      } else {
+        child.kill(signal);
+      }
+    };
+    const interrupt = () => cancelBuild('SIGINT');
+    const terminate = () => cancelBuild('SIGTERM');
+    process.once('SIGINT', interrupt);
+    process.once('SIGTERM', terminate);
+    try {
+      exitCode = await new Promise((resolveExit, reject) => {
+        child.once('error', reject);
+        child.once('exit', code => resolveExit(code ?? 1));
+      });
+    } finally {
+      process.removeListener('SIGINT', interrupt);
+      process.removeListener('SIGTERM', terminate);
+    }
   } finally {
-    rmSync(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      if (cleanIntermediates) cleanWindowsPackageIntermediates(outputDirectory, buildStartedAt);
+    } finally {
+      rmSync(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
+  if (cancellationSignal) {
+    process.exitCode = cancellationSignal === 'SIGINT' ? 130 : 143;
+    return;
   }
   if (exitCode !== 0) {
     process.exitCode = exitCode;
     return;
   }
   validateWindowsArtifacts(artifacts, buildStartedAt);
-  if (cleanIntermediates) cleanWindowsPackageIntermediates(outputDirectory);
   process.stdout.write(`Verified newly generated Windows desktop artifacts: ${artifacts.map(path => basename(path)).join(', ')}\n`);
 }
 
