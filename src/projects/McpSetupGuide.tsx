@@ -10,8 +10,8 @@ import type { McpSetupPaths } from './mcp-setup-paths';
 type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 type LaunchMode = 'cli' | 'desktop';
 
-function readCurrentMcpSetupPaths(projectId: string): McpSetupPaths {
-  try { return typeof window === 'undefined' ? emptyMcpSetupPaths() : readMcpSetupPaths(window.localStorage, projectId); }
+function readCurrentMcpSetupPaths(projectId: string, target: ClientTarget): McpSetupPaths {
+  try { return typeof window === 'undefined' ? emptyMcpSetupPaths() : readMcpSetupPaths(window.localStorage, projectId, target); }
   catch { return emptyMcpSetupPaths(); }
 }
 
@@ -221,12 +221,14 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const [desktopConnectionCheckSummary, setDesktopConnectionCheckSummary] = useState('');
   const desktopLaunchAvailable = desktopLaunchState === 'ready';
   const [backupPath, setBackupPath] = useState('');
-  const [setupPaths, setSetupPaths] = useState(() => ({ projectId, ...readCurrentMcpSetupPaths(projectId) }));
-  const desktopConfigPath = setupPaths.projectId === projectId ? setupPaths.desktopConfigPath : '';
-  const connectionLogPath = setupPaths.projectId === projectId ? setupPaths.connectionLogPath : '';
+  const [setupPaths, setSetupPaths] = useState(() => ({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) }));
+  const setupPathsMatch = setupPaths.projectId === projectId && setupPaths.target === target;
+  const desktopConfigPath = setupPathsMatch ? setupPaths.desktopConfigPath : '';
+  const connectionLogPath = setupPathsMatch ? setupPaths.connectionLogPath : '';
   function updateSetupPath(field: keyof McpSetupPaths, value: string) {
     setSetupPaths(current => {
-      const base = current.projectId === projectId ? current : { projectId, ...emptyMcpSetupPaths() };
+      const base = current.projectId === projectId && current.target === target
+        ? current : { projectId, target, ...emptyMcpSetupPaths() };
       return { ...base, [field]: value };
     });
   }
@@ -253,15 +255,15 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const copyGeneration = useRef(0);
   const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (setupPaths.projectId !== projectId) {
-      setSetupPaths({ projectId, ...readCurrentMcpSetupPaths(projectId) });
+    if (setupPaths.projectId !== projectId || setupPaths.target !== target) {
+      setSetupPaths({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) });
       return;
     }
     try {
-      if (typeof window !== 'undefined') writeMcpSetupPaths(window.localStorage, projectId, setupPaths);
+      if (typeof window !== 'undefined') writeMcpSetupPaths(window.localStorage, projectId, target, setupPaths);
     } catch {
     }
-  }, [projectId, setupPaths]);
+  }, [projectId, setupPaths, target]);
   const command = launchMode === 'desktop' ? desktopCommand : cliCommand;
   const authenticated = authenticateClient || allowCandidates || allowTaskCoordination;
   const resolvedClientId = clientId.trim() || target;

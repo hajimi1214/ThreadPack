@@ -935,6 +935,6 @@ Static task-continuation packets still cap claims and task results at 100 items,
 
 ### Persist local MCP paths per project — 2026-12-31
 
-The setup guide now restores the optional client-configuration and connection-log paths per project from local browser storage, reducing repeated setup entry. Only those two path strings are persisted; the project backup path, client token and registry path are not. The UI states this boundary in all five supported locales. Stored values are bounded, malformed values are ignored, project IDs are isolated, and clearing both fields removes the saved entry.
+The setup guide now restores the optional client-configuration and connection-log paths per project and client type from local browser storage, reducing repeated setup entry without reusing Codex paths for WorkBuddy. Only those two path strings are persisted; the project backup path, client token and registry path are not. The UI states this boundary in all five supported locales. Stored values are bounded, malformed values are ignored, project/client IDs are isolated, and clearing both fields removes that saved entry.
 
 - The path-storage unit regressions pass **2/2**, TypeScript passes, and `git diff --check` passes. The UI remount/reload browser path and real client configuration consumption were not verified in this slice.

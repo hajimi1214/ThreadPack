@@ -12,28 +12,33 @@ function memoryStorage() {
   };
 }
 
-test('MCP setup paths persist per project and clear when both values are removed', () => {
+test('MCP setup paths persist per project and client and clear when both values are removed', () => {
   const storage = memoryStorage();
   const paths = { desktopConfigPath: 'C:\\Users\\local\\Codex\\config.toml', connectionLogPath: 'D:\\ThreadPack\\mcp.jsonl' };
 
-  writeMcpSetupPaths(storage, 'project:one', paths);
+  writeMcpSetupPaths(storage, 'project:one', 'codex', paths);
+  const workbuddyPaths = { desktopConfigPath: 'C:\\Users\\local\\WorkBuddy\\mcp.json', connectionLogPath: '' };
+  writeMcpSetupPaths(storage, 'project:one', 'workbuddy', workbuddyPaths);
 
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:one'), paths);
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:two'), emptyMcpSetupPaths());
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'codex'), paths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), workbuddyPaths);
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:two', 'codex'), emptyMcpSetupPaths());
   assert.deepEqual(Object.keys(JSON.parse([...storage.entries.values()][0]!)).sort(), ['connectionLogPath', 'desktopConfigPath']);
 
-  writeMcpSetupPaths(storage, 'project:one', emptyMcpSetupPaths());
-  assert.deepEqual(readMcpSetupPaths(storage, 'project:one'), emptyMcpSetupPaths());
+  writeMcpSetupPaths(storage, 'project:one', 'codex', emptyMcpSetupPaths());
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'codex'), emptyMcpSetupPaths());
+  assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), workbuddyPaths);
+  writeMcpSetupPaths(storage, 'project:one', 'workbuddy', emptyMcpSetupPaths());
   assert.equal(storage.entries.size, 0);
 });
 
 test('MCP setup paths ignore malformed and oversized local values', () => {
   const storage = memoryStorage();
-  writeMcpSetupPaths(storage, 'project', { desktopConfigPath: 'C:\\config.toml', connectionLogPath: '' });
+  writeMcpSetupPaths(storage, 'project', 'codex', { desktopConfigPath: 'C:\\config.toml', connectionLogPath: '' });
   const key = [...storage.entries.keys()][0]!;
   storage.setItem(key, JSON.stringify({ desktopConfigPath: 'x'.repeat(32_768), connectionLogPath: 'D:\\logs\\mcp.jsonl' + String.fromCharCode(0) + 'bad', token: 'never read' }));
 
-  assert.deepEqual(readMcpSetupPaths(storage, 'project'), emptyMcpSetupPaths());
+  assert.deepEqual(readMcpSetupPaths(storage, 'project', 'codex'), emptyMcpSetupPaths());
   storage.setItem(key, '{invalid');
-  assert.deepEqual(readMcpSetupPaths(storage, 'project'), emptyMcpSetupPaths());
+  assert.deepEqual(readMcpSetupPaths(storage, 'project', 'codex'), emptyMcpSetupPaths());
 });

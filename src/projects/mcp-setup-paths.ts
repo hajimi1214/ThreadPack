@@ -20,14 +20,14 @@ function storedPath(value: unknown): string {
   return typeof value === 'string' && value.length <= maxStoredPathLength && !value.includes('\0') ? value : '';
 }
 
-function keyForProject(projectId: string): string {
-  return storagePrefix + encodeURIComponent(projectId);
+function keyForProject(projectId: string, clientTarget: string): string {
+  return storagePrefix + encodeURIComponent(projectId) + ':' + encodeURIComponent(clientTarget);
 }
 
-export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: string): McpSetupPaths {
-  if (!projectId) return emptyMcpSetupPaths();
+export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string): McpSetupPaths {
+  if (!projectId || !clientTarget) return emptyMcpSetupPaths();
   try {
-    const value = storage.getItem(keyForProject(projectId));
+    const value = storage.getItem(keyForProject(projectId, clientTarget));
     if (!value) return emptyMcpSetupPaths();
     const parsed: unknown = JSON.parse(value);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return emptyMcpSetupPaths();
@@ -38,10 +38,10 @@ export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: strin
   }
 }
 
-export function writeMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, paths: McpSetupPaths): void {
-  if (!projectId) return;
+export function writeMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string, paths: McpSetupPaths): void {
+  if (!projectId || !clientTarget) return;
   const value = { desktopConfigPath: storedPath(paths.desktopConfigPath), connectionLogPath: storedPath(paths.connectionLogPath) };
-  const key = keyForProject(projectId);
+  const key = keyForProject(projectId, clientTarget);
   try {
     if (!value.desktopConfigPath && !value.connectionLogPath) storage.removeItem(key);
     else storage.setItem(key, JSON.stringify(value));

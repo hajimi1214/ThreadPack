@@ -314,7 +314,7 @@ const es: Record<TranslationKey, string> = {
   mcpSetupBackupPlaceholder: 'Por ejemplo, C:\\Users\\tu\\threadpack-project.jsonl', mcpSetupInbox: 'Ruta opcional de la bandeja de actualizaciones',
   mcpSetupInboxPlaceholder: 'Déjalo vacío para usar la ruta predeterminada junto a la copia', mcpSetupPathNote: 'El navegador no revela rutas locales. Esta configuración se limita al ID del proyecto',
   mcpSetupConnectionLog: 'Registro opcional de metadatos de conexión', mcpSetupConnectionLogPlaceholder: 'Déjalo vacío para desactivarlo. Sin contenido. Límite de 4 MiB.',
-  mcpSetupSavedPathsNote: 'Las rutas de configuración y del registro se guardan localmente por proyecto. No se guardan rutas de copia de seguridad ni tokens.',
+  mcpSetupSavedPathsNote: 'Las rutas de configuración y del registro se guardan localmente por proyecto y tipo de cliente. No se guardan rutas de copia de seguridad ni tokens.',
   mcpSetupPermissions: 'Permisos MCP opcionales', mcpSetupCandidatePermission: 'Permitir actualizaciones candidatas', mcpSetupTaskPermission: 'Permitir coordinación de tareas',
   mcpSetupWriteWarning: 'Las propuestas requieren revisión del usuario. Las credenciales locales autentican un principal de ThreadPack, no una cuenta de plataforma externa. Protege el registro, la configuración del cliente y la bandeja.',
   mcpSetupIdentity: 'Identidad local del cliente', mcpSetupUseIdentity: 'Autenticar este cliente MCP local',

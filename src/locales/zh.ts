@@ -203,7 +203,7 @@ const zh: Record<TranslationKey, string> = {
   mcpSetupBackupPlaceholder: '例如 C:\\Users\\you\\threadpack-project.jsonl', mcpSetupInbox: '可选的更新收件箱路径',
   mcpSetupInboxPlaceholder: '留空则使用备份旁的默认路径', mcpSetupPathNote: '浏览器不会暴露本地文件路径。此配置限定到项目 ID',
   mcpSetupConnectionLog: '可选的元数据连接日志', mcpSetupConnectionLogPlaceholder: '留空关闭。不记录调用内容，上限 4 MiB。',
-  mcpSetupSavedPathsNote: '客户端配置与连接日志路径仅在本机按项目保存；备份路径和令牌不会保存。',
+  mcpSetupSavedPathsNote: '客户端配置与连接日志路径仅在本机按项目和客户端类型保存；备份路径和令牌不会保存。',
   mcpSetupPermissions: '可选 MCP 权限', mcpSetupCandidatePermission: '允许提交候选更新', mcpSetupTaskPermission: '允许任务协调',
   mcpSetupWriteWarning: '写入工具提交的内容仍需用户审核。本地凭据认证的是 ThreadPack 本地客户端主体，不代表外部平台账号身份。请保护注册表、客户端配置和收件箱。',
   mcpSetupIdentity: '本地客户端身份', mcpSetupUseIdentity: '认证此本地 MCP 客户端',
