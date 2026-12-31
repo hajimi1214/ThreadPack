@@ -371,7 +371,7 @@ test('MCP diagnostics validate local files and effective permissions without wri
   assert.equal(writableDiagnostic.access.candidateUpdates, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalAuthenticated, true);
   assert.equal(writableDiagnostic.access.localClientPrincipalId, 'codex');
-  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
+  assert.deepEqual(writableDiagnostic.tools, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
 
   const configSecret = credential.token;
   const clientConfig = { mcpServers: { threadpack: { command: 'threadpack', args: [
@@ -498,7 +498,7 @@ test('registered MCP client credentials are project-scoped, revocable, and store
     { THREADPACK_REGISTERED_TEST_TOKEN: issued.token });
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(((JSON.parse(valid.stdout.trim()) as { result: { tools: { name: string }[] } }).result.tools).map(tool => tool.name),
-    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
+    ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update', 'threadpack_project_submit_task_result']);
 
   const wrongToken = await runMcpProcess(backupPath, inboxPath,
     `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, authArguments,
@@ -2227,7 +2227,7 @@ test('MCP candidate update schema includes the user preference category', async 
   const response = JSON.parse(result.stdout.trim()) as { result?: { tools?: { name: string; inputSchema?: { properties?: {
     category?: { enum?: string[] }; taskRevision?: { description?: string } } } }[] } };
   const toolNames = response.result?.tools?.map(tool => tool.name) ?? [];
-  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
+  assert.deepEqual(toolNames, ['threadpack_project_context', 'threadpack_project_tasks', 'threadpack_project_task_context', 'threadpack_project_update_history', 'threadpack_project_update_status', 'threadpack_project_submit_update']);
   const submitTool = response.result?.tools?.find(tool => tool.name === 'threadpack_project_submit_update');
   assert.ok(submitTool);
   assert.ok(submitTool.inputSchema?.properties?.category?.enum?.includes('preference'));

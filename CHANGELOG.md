@@ -10,6 +10,7 @@ Candidate changes since the published v1.7.1. This prerelease identifier is for 
 - Add a read-only Windows candidate preflight for Node/Electron prerequisites, output/temp/cache write access and a 4 GiB free-space floor; gate the hosted Windows package job on its redacted JSON result.
 - Allow users to edit an unconfirmed, user-authored task fact in place with revision/updated-time guards; the item remains pending review and is not implicitly confirmed.
 - Add a versioned, explicitly untrusted single-task claim snapshot with a selectable manual-copy fallback when clipboard access is unavailable.
+- Recover a bounded, metadata-only list of a configured MCP client's recent candidate proposal IDs after a lost receipt, then query an individual proposal against the selected backup snapshot.
 
 - Cap each MCP NDJSON input frame at 1 MiB (1,048,576 bytes), discard oversized frames through the next newline, and reject malformed JSON/JSON-RPC envelopes while allowing subsequent valid requests.
 - Add MCP stdout backpressure waits and a shutdown flush fence, with local stream tests for drain, close, errors and stalls; packaged/real-client output behavior remains unverified.
