@@ -784,6 +784,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
             .replace('{records}', String(cliCheckResult.inboxRecords))}</p>
           <p>{t.mcpCheckResultAccess.replace('{candidates}', cliCheckResult.candidateUpdates ? t.on : t.off)
             .replace('{tasks}', cliCheckResult.taskCoordination ? t.on : t.off)}</p>
+          <p>{t.mcpCheckLocalPrincipal.replace('{status}', cliCheckResult.localPrincipalStatus === 'authenticated'
+            ? t.mcpCheckPrincipalAuthenticated : cliCheckResult.localPrincipalStatus === 'not-configured'
+              ? t.mcpCheckPrincipalNotConfigured : t.mcpCheckPrincipalNotReported)}</p>
+          <p>{t.mcpCheckLocalIdentityBoundary}</p>
           <p>{t.mcpCheckResultTools} {cliCheckResult.tools.length ? cliCheckResult.tools.join(', ') : t.mcpCheckNoKnownTools}</p>
         </>}
         <p>{t.mcpCheckResultNotConnected}</p>

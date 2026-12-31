@@ -1066,3 +1066,9 @@ The MCP setup guide now accepts the bounded JSON emitted by `threadpack mcp --ch
 When a pasted check receipt contains an unambiguous missing/invalid project-backup diagnostic, the setup guide can focus the backup path field; an invalid update-inbox diagnostic focuses the inbox path field. Ambiguous missing-file and authentication errors do not guess which field should change. No path from the pasted receipt is displayed or applied automatically.
 
 - Result parser and recovery mapping tests pass **4/4**, focused Chromium regression passes **1/1**, and TypeScript, Web build and `git diff --check` pass. No live CLI process or external client was exercised. The `dc4fab14` Windows packages include these recovery-focus buttons; exact Portable smoke passed separately, while Setup runtime smoke remains unrun.
+
+### Report local credential status without claiming external identity — 2027-01-01
+
+The pasted CLI check summary now reports whether that process authenticated a ThreadPack-registered local credential, or whether the result did not configure/report one. It omits the principal ID, client label and token, and explicitly says this status does not verify the external client account or user.
+
+- Parser tests pass **5/5**, focused Chromium UI regression **1/1**, TypeScript and Web build pass. No live CLI process or external client was exercised. The `dc4fab14` Windows packages predate this status field; package runtime acceptance remains open.

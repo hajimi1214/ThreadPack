@@ -10,7 +10,8 @@ const failureCodes = new Set([
 
 export type McpCheckResult =
   | { status: 'ready'; serverVersion: string | null; sessions: number; facts: number; inboxState: 'absent' | 'valid';
-      inboxRecords: number; candidateUpdates: boolean; taskCoordination: boolean; tools: string[] }
+      inboxRecords: number; candidateUpdates: boolean; taskCoordination: boolean;
+      localPrincipalStatus: 'authenticated' | 'not-configured' | 'not-reported'; tools: string[] }
   | { status: 'failed'; code: string };
 
 export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | null {
@@ -47,10 +48,13 @@ export function parseMcpCheckResult(text: string): McpCheckResult | null {
 
   const serverVersion = typeof value.serverVersion === 'string' && /^[A-Za-z0-9.+_-]{1,64}$/.test(value.serverVersion)
     ? value.serverVersion : null;
+  const localPrincipalStatus = typeof value.access.localClientPrincipalAuthenticated === 'boolean'
+    ? value.access.localClientPrincipalAuthenticated ? 'authenticated' : 'not-configured' : 'not-reported';
   const tools = [...new Set(value.tools.filter((tool): tool is string => typeof tool === 'string' && knownTools.has(tool)))];
   return {
     status: 'ready', serverVersion, sessions: value.backup.sessions, facts: value.backup.facts,
     inboxState: value.inbox.state as 'absent' | 'valid', inboxRecords: value.inbox.records,
-    candidateUpdates: value.access.candidateUpdates, taskCoordination: value.access.taskCoordination, tools,
+    candidateUpdates: value.access.candidateUpdates, taskCoordination: value.access.taskCoordination,
+    localPrincipalStatus, tools,
   };
 }

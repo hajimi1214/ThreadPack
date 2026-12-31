@@ -2175,7 +2175,8 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
     projectId: 'private-project-marker', filePath: 'private-path-marker',
     backup: { valid: true, bytes: 400, sessions: 2, facts: 3 },
     inbox: { state: 'valid', records: 1, path: 'private-inbox-marker' },
-    access: { candidateUpdates: true, taskCoordination: false, clientLabel: 'private-client-marker', token: 'private-token-marker' },
+    access: { candidateUpdates: true, taskCoordination: false, localClientPrincipalAuthenticated: true,
+      localClientPrincipalId: 'private-principal-marker', clientLabel: 'private-client-marker', token: 'private-token-marker' },
     tools: ['threadpack_project_context', 'private-tool-marker'],
     connectionLog: { observation: { clientName: 'private-name-marker' } },
   }));
@@ -2186,7 +2187,9 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   await expect(summary).toContainText('1.7.2-rc.1');
   await expect(summary).toContainText('2 sessions');
   await expect(summary).toContainText('threadpack_project_context');
-  await expect(summary).not.toContainText(/private-(project|path|inbox|client|token|name|tool)-marker/);
+  await expect(summary).toContainText('ThreadPack local registered credential: authenticated');
+  await expect(summary).toContainText('does not verify the external client account or user');
+  await expect(summary).not.toContainText(/private-(project|path|inbox|principal|client|token|name|tool)-marker/);
   await guide.locator('select').nth(1).selectOption('workbuddy');
   await expect(summary).toHaveCount(0);
   const backupPathInput = guide.getByLabel('Full shared backup path', { exact: true });
