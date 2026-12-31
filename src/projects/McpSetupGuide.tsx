@@ -196,7 +196,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
     };
   }).threadpackHost;
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
-  const [launchMode, setLaunchMode] = useState<LaunchMode>('cli');
+  const [launchMode, setLaunchMode] = useState<LaunchMode>(() => typeof getLaunchConfiguration === 'function' ? 'desktop' : 'cli');
   const [targetSelection, setTargetSelection] = useState<{ projectId: string; target: ClientTarget }>(() => ({
     projectId, target: readCurrentMcpSetupClientTarget(projectId),
   }));
@@ -395,6 +395,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   useEffect(() => {
     if (!launchConfigurationHost || typeof getLaunchConfiguration !== 'function') {
       setDesktopLaunchState('unavailable');
+      setLaunchMode('cli');
       return;
     }
 
@@ -405,6 +406,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         if (!active) return;
         if (!isMcpLaunchConfiguration(configuration)) {
           setDesktopLaunchState('unavailable');
+          setLaunchMode('cli');
           return;
         }
         setDesktopArgsPrefix([...configuration.argsPrefix]);
@@ -413,7 +415,10 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         setDesktopLaunchState('ready');
       })
       .catch(() => {
-        if (active) setDesktopLaunchState('unavailable');
+        if (active) {
+          setDesktopLaunchState('unavailable');
+          setLaunchMode('cli');
+        }
       });
     return () => {
       active = false;
@@ -638,7 +643,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       <section className="mcp-setup-steps" aria-labelledby="mcp-setup-steps-heading">
         <h3 id="mcp-setup-steps-heading">{t.mcpSetupStepsHeading}</h3>
         <ol>
-          <li>{t.mcpSetupStepInstall}</li>
+          <li>{launchMode === 'desktop' ? t.mcpSetupStepDesktop : t.mcpSetupStepInstall}</li>
           <li>{t.mcpSetupStepPaths}</li>
           <li>{t.mcpSetupStepApply}</li>
           <li>{t.mcpSetupStepCheck}</li>
@@ -650,7 +655,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
           setLaunchMode(mode);
         }}>
           <option value="cli">{t.mcpSetupLaunchCli}</option>
-          {desktopLaunchAvailable && <option value="desktop">{t.mcpSetupLaunchDesktop}</option>}
+          {(desktopLaunchAvailable || (desktopLaunchState === 'loading' && typeof getLaunchConfiguration === 'function'))
+            && <option value="desktop">{t.mcpSetupLaunchDesktop}</option>}
         </select></label>
         <label><span>{t.mcpSetupClient}</span><select value={target} onChange={event => {
           setTarget(event.target.value as ClientTarget);
@@ -694,7 +700,8 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
         <label><input type="checkbox" checked={allowTaskCoordination} onChange={event => setAllowTaskCoordination(event.target.checked)} />{t.mcpSetupTaskPermission}</label>
       </fieldset>
       {(allowCandidates || allowTaskCoordination) && <p className="mcp-setup-note">{t.mcpSetupWriteWarning}</p>}
-      {launchMode === 'desktop' && desktopLaunchState === 'unavailable' && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
+      {typeof getLaunchConfiguration === 'function' && desktopLaunchState === 'unavailable'
+        && <p className="mcp-setup-note">{t.mcpSetupLaunchUnavailable}</p>}
       <label className="mcp-setup-output-label"><span>{t.mcpSetupSnippet}</span><textarea aria-label={t.mcpSetupSnippet} aria-busy={launchMode === 'desktop' && desktopLaunchState === 'loading'} readOnly value={launchMode === 'desktop' && desktopLaunchState !== 'ready' ? '' : exportReady ? configuration : target === 'workbuddy' && ready ? t.mcpSetupWorkBuddyConfirmRequired : authenticated && !authReady ? t.mcpSetupFillAuth : launchMode === 'desktop' ? t.mcpSetupFillDesktopPaths : t.mcpSetupFillPaths} rows={target === 'codex' ? 5 : 9} /></label>
       <button className="button secondary small" data-state={copyState} aria-busy={copyState === 'pending'} disabled={!exportReady || copyState === 'pending'} onClick={() => void copyConfiguration()}><Copy size={13} />{copyState === 'pending' ? t.copying : copyState === 'success' ? t.mcpSetupCopied : copyState === 'error' ? t.copyFailed : t.mcpSetupCopy}</button>
       {target !== 'codex' && <button className="button secondary small" data-action="copy-json-merge-entry" data-state={copyState}

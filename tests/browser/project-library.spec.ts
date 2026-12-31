@@ -1581,6 +1581,60 @@ test('desktop MCP setup guide ignores a config receipt after its inspected paths
   await expect(guide.locator('.mcp-desktop-probe-status:not(.mcp-connection-log-status)')).toHaveCount(0);
 });
 
+for (const detection of ['installed', 'manual-cli', 'unavailable', 'failure'] as const) {
+  test(`MCP setup launch detection handles ${detection} safely`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const windowWithHost = window as Window & { threadpackHost?: Record<string, unknown>;
+        __resolveLaunch?: (configuration: unknown) => void; __rejectLaunch?: (reason: Error) => void };
+      windowWithHost.threadpackHost = {
+        getMcpLaunchConfiguration: () => new Promise<unknown>((resolve, reject) => {
+          windowWithHost.__resolveLaunch = resolve;
+          windowWithHost.__rejectLaunch = reject;
+        }),
+      };
+    });
+    await page.goto('/');
+    const dialog = await openProjects(page);
+    await dialog.getByLabel('Project name', { exact: true }).fill(`Runtime detection ${detection}`);
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+    await dialog.getByText('MCP client setup guide', { exact: true }).click();
+    const guide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+    const launchMode = guide.getByLabel('MCP launch mode');
+    const snippet = guide.getByLabel('Configuration snippet', { exact: true });
+    const downloadButton = guide.locator('button[data-action="download-mcp-config"]');
+    await guide.getByLabel('Full shared backup path', { exact: true }).fill('C:/Projects/shared.jsonl');
+    await expect(launchMode).toHaveValue('desktop');
+    await expect(downloadButton).toBeDisabled();
+    await expect(snippet).toHaveValue('');
+    await expect(guide.locator('.mcp-setup-steps')).toContainText('No separate Node.js or ThreadPack CLI installation is needed.');
+    if (detection === 'manual-cli') await launchMode.selectOption('cli');
+    await page.evaluate(async detection => {
+      const windowWithHost = window as Window & { __resolveLaunch?: (configuration: unknown) => void; __rejectLaunch?: (reason: Error) => void };
+      if (detection === 'failure') windowWithHost.__rejectLaunch?.(new Error('PRIVATE_RUNTIME_DETECTION_FAILURE'));
+      else windowWithHost.__resolveLaunch?.(detection === 'unavailable' ? null : { command: 'C:/ThreadPack/ThreadPack.exe',
+        argsPrefix: ['C:/ThreadPack/resources/mcp-server-cli.mjs'], env: { ELECTRON_RUN_AS_NODE: '1' } });
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    }, detection);
+    await expect(launchMode).toHaveValue(detection === 'installed' ? 'desktop' : 'cli');
+    await expect(downloadButton).toBeEnabled();
+    await expect(snippet).toHaveValue(/--read-only/);
+    if (detection === 'installed') {
+      expect(await snippet.inputValue()).toContain('command = "C:/ThreadPack/ThreadPack.exe"');
+      await expect(snippet).toHaveValue(/ELECTRON_RUN_AS_NODE/);
+      await expect(guide.locator('.mcp-setup-steps')).not.toContainText('Install the ThreadPack CLI');
+    } else {
+      await expect(snippet).toHaveValue(/command = "threadpack"/);
+      await expect(snippet).not.toHaveValue(/ELECTRON_RUN_AS_NODE/);
+      await expect(guide.locator('.mcp-setup-steps')).toContainText('Install the ThreadPack CLI');
+    }
+    if (detection === 'unavailable' || detection === 'failure') {
+      await expect(launchMode.locator('option[value="desktop"]')).toHaveCount(0);
+      await expect(guide).toContainText('The desktop MCP launch configuration is unavailable. Use the CLI mode.');
+    }
+    await expect(guide).not.toContainText('PRIVATE_RUNTIME_DETECTION_FAILURE');
+  });
+}
+
 for (const operation of ['config', 'probe'] as const) {
   test(`desktop MCP ${operation} retries ignore old receipts after an A-to-B-to-A path change`, async ({ page }) => {
     await page.addInitScript(() => {

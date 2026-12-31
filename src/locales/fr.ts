@@ -295,6 +295,7 @@ const fr: Record<TranslationKey, string> = {
   projectArchiveRestored: 'Projet restauré dans la liste active.', projectArchiveNote: 'L’archivage masque le projet de la liste active sans révoquer les fichiers MCP connectés.',
   mcpSetupTitle: 'Guide de configuration du client MCP', mcpSetupIntro: 'Générez un exemple de configuration stdio locale pour ce projet. ThreadPack ne lit ni ne modifie les paramètres du client.',
   mcpSetupStepsHeading: 'Appliquer et vérifier cette configuration', mcpSetupStepInstall: 'Installez le CLI ThreadPack dans l’environnement où le client MCP s’exécutera, puis vérifiez que la commande threadpack y est disponible.',
+  mcpSetupStepDesktop: 'Utilisez le service MCP inclus dans l’application ThreadPack installée sur cet ordinateur. Aucune installation séparée de Node.js ou du CLI ThreadPack n’est nécessaire.',
   mcpSetupStepPaths: 'Choisissez un chemin de sauvegarde local. Ajoutez une boîte de réception seulement pour les mises à jour candidates et un journal seulement pour les diagnostics de métadonnées.',
   mcpSetupStepApply: 'Copiez l’extrait dans la configuration MCP du client choisi, enregistrez-la et redémarrez le client. Protégez la configuration et tout jeton.',
   mcpSetupStepCheck: 'Exécutez threadpack mcp --check avec les mêmes options. Cette vérification porte sur la configuration locale, pas sur une connexion ou un appel du client.',

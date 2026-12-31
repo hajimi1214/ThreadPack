@@ -964,3 +964,9 @@ Desktop configuration checks and read-only probes now invalidate previous reques
 Project cleanup now uses the same task-anchor key constructor as the writer, including its encoded namespace. Legacy probe-baseline keys are matched at the final client delimiter rather than by a project prefix, preserving neighboring project IDs such as `project`, `project:one` and `project:one:two`. The five-language deletion confirmation explains the local MCP state cleanup while retaining the existing shared-file and trust-anchor warnings.
 
 - Setup-storage unit tests pass **7/7**, TypeScript and the isolated Web build pass. Focused Chromium regressions pass **3/3**: both A-to-B-to-A delayed-response/retry flows and deletion of production-format cursor keys while preserving another project's keys. Full suites, new Windows packages and real WorkBuddy/Codex consumption were not verified for this slice.
+
+### Prefer the installed desktop MCP service in setup — 2026-12-31
+
+When the desktop host exposes launch-configuration detection, the setup guide starts in desktop mode and keeps config export disabled until that detection completes. A valid bundled launch entry needs no separate Node.js or ThreadPack CLI installation, and the first setup step now explains that route in all five UI languages. If detection returns no valid entry or fails, the guide falls back to CLI with a local availability notice; choosing CLI while detection is pending is not overridden by a late successful response. Browser and single-file Portable MCP boundaries are unchanged. No client settings are modified automatically.
+
+- TypeScript and the isolated Web build pass. The focused Chromium detection flows pass **4/4**, covering valid installed host, explicit CLI choice during detection, unavailable entry and detection failure. These use a synthetic desktop bridge, not an exact installed-package or real-client acceptance run.

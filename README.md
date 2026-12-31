@@ -22,6 +22,8 @@ Open Codex, Claude Code, ChatGPT, and Claude exports, including ZIP downloads, i
 
 ThreadPack processes exported AI conversations without uploading them to another service. It removes selected image payloads and tool-output bulk, applies rule-based redaction, and exports a reviewable transcript or a handoff containing user-written notes and selected messages.
 
+The current-source desktop MCP setup guide prefers the bundled service: no separate Node.js or ThreadPack CLI installation is needed for that route. If the host reports that entry unavailable, the guide falls back to the CLI route. An explicit CLI selection remains respected; the browser and single-file Portable still require a separately prepared CLI for MCP. This onboarding change has synthetic browser evidence only and is not included in the previously recorded exact-package smoke.
+
 The browser application runs from a single self-contained HTML file. The CLI shares its parsing, cleaning, and export engine. Both work locally without an account or API key.
 
 Importing opens a compact workbench with the conversation in the first screen and persistent export actions. Mobile cleanup settings expand on demand. Full-text search covers both original and packed conversations, including text omitted from display previews.
