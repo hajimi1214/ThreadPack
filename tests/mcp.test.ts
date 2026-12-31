@@ -374,7 +374,7 @@ test('MCP check failures emit structured allowlisted diagnostics without filesys
   assert.equal(missingBackup.status, 1);
   assert.equal(missingBackup.stderr, '');
   assert.deepEqual(JSON.parse(missingBackup.stdout.trim()), {
-    status: 'failed', transport: 'stdio', diagnostic: { code: 'FILE_NOT_FOUND' },
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'BACKUP_NOT_FOUND' },
   });
   assert.ok(!missingBackup.stdout.includes(missingBackupPath));
 

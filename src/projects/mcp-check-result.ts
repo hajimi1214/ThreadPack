@@ -4,7 +4,7 @@ const knownTools = new Set([
   'threadpack_project_tasks', 'threadpack_project_update_history', 'threadpack_project_update_status',
 ]);
 const failureCodes = new Set([
-  'FILE_NOT_FOUND', 'FILE_ACCESS_DENIED', 'PROJECT_SCOPE_MISMATCH', 'CLIENT_AUTHENTICATION_FAILED',
+  'FILE_NOT_FOUND', 'BACKUP_NOT_FOUND', 'FILE_ACCESS_DENIED', 'PROJECT_SCOPE_MISMATCH', 'CLIENT_AUTHENTICATION_FAILED',
   'INVALID_UPDATE_INBOX', 'INVALID_PROJECT_BACKUP', 'MISSING_BACKUP_ARGUMENT', 'CHECK_FAILED',
 ]);
 
@@ -15,6 +15,7 @@ export type McpCheckResult =
   | { status: 'failed'; code: string };
 
 export function mcpCheckRecoveryField(code: string): 'backup' | 'inbox' | null {
+  if (code === 'BACKUP_NOT_FOUND') return 'backup';
   if (code === 'INVALID_UPDATE_INBOX') return 'inbox';
   if (code === 'PROJECT_SCOPE_MISMATCH' || code === 'INVALID_PROJECT_BACKUP' || code === 'MISSING_BACKUP_ARGUMENT') return 'backup';
   return null;

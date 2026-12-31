@@ -1078,3 +1078,9 @@ The pasted CLI check summary now reports whether that process authenticated a Th
 When `threadpack mcp --check` fails, the CLI now emits a single JSON failure receipt on stdout with only `status`, `transport` and one allowlisted diagnostic code. It does not echo the backup/inbox path or raw exception text to stderr. Missing-file, invalid-backup, project-scope and invalid-inbox failures map to codes already understood by the local recovery viewer; unknown failures reduce to `CHECK_FAILED`.
 
 - A focused test spawns the actual CLI and verifies missing argument, missing file, invalid backup, project mismatch and invalid inbox; it also checks nonzero exit, valid JSON-only stdout, empty stderr and path omission. The focused test passes **1/1**; TypeScript and `git diff --check` passed for the implementation commit. No full MCP suite or external client was exercised. Windows packages from `59ff0820` include the CLI failure receipt; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
+
+### Route a missing backup to its exact local field — 2027-01-01
+
+When the operating-system `ENOENT` path matches the explicit `--backup` argument, the CLI now returns `BACKUP_NOT_FOUND` instead of an ambiguous `FILE_NOT_FOUND`. The path itself remains absent from the JSON. The setup guide maps that code to the backup field; unrelated missing files continue to use the generic code rather than guessing.
+
+- The focused actual-CLI regression passes **1/1**, parser/recovery tests pass **5/5**, focused Chromium UI passes **1/1**, and TypeScript/Web build pass. The Windows packages from `59ff0820` predate this specific failure code and focus action; a current-source package refresh is still required.

@@ -37,6 +37,7 @@ test('MCP check result parser rejects malformed, unsupported and oversized outpu
 });
 
 test('MCP check failure recovery maps only unambiguous diagnostics to editable paths', () => {
+  assert.equal(mcpCheckRecoveryField('BACKUP_NOT_FOUND'), 'backup');
   assert.equal(mcpCheckRecoveryField('INVALID_PROJECT_BACKUP'), 'backup');
   assert.equal(mcpCheckRecoveryField('PROJECT_SCOPE_MISMATCH'), 'backup');
   assert.equal(mcpCheckRecoveryField('MISSING_BACKUP_ARGUMENT'), 'backup');

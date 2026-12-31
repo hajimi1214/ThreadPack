@@ -2194,7 +2194,7 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
   await expect(summary).toHaveCount(0);
   const backupPathInput = guide.getByLabel('Full shared backup path', { exact: true });
   await receiptInput.fill(JSON.stringify({
-    status: 'failed', transport: 'stdio', diagnostic: { code: 'MISSING_BACKUP_ARGUMENT', message: 'private diagnostic' },
+    status: 'failed', transport: 'stdio', diagnostic: { code: 'BACKUP_NOT_FOUND', message: 'private backup path' },
   }));
   await guide.getByRole('button', { name: 'Review result', exact: true }).click();
   await guide.getByRole('button', { name: 'Go to project backup path', exact: true }).click();

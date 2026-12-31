@@ -429,7 +429,14 @@ main().catch((error: unknown) => {
   const code = (error as NodeJS.ErrnoException)?.code;
   if (process.argv[2] === 'mcp' && process.argv.slice(3).includes('--check')) {
     const message = error instanceof Error ? error.message : '';
-    const diagnosticCode = code === 'ENOENT' ? 'FILE_NOT_FOUND'
+    const checkArguments = process.argv.slice(3);
+    const backupIndex = checkArguments.indexOf('--backup');
+    const configuredBackupPath = backupIndex >= 0 ? checkArguments[backupIndex + 1] : undefined;
+    const missingBackup = code === 'ENOENT' && typeof configuredBackupPath === 'string'
+      && typeof (error as NodeJS.ErrnoException)?.path === 'string'
+      && resolve((error as NodeJS.ErrnoException).path!) === resolve(configuredBackupPath);
+    const diagnosticCode = missingBackup ? 'BACKUP_NOT_FOUND'
+      : code === 'ENOENT' ? 'FILE_NOT_FOUND'
       : code === 'EACCES' || code === 'EPERM' ? 'FILE_ACCESS_DENIED'
         : /not authorized for the configured project/i.test(message) ? 'PROJECT_SCOPE_MISMATCH'
           : /update inbox/i.test(message) ? 'INVALID_UPDATE_INBOX'
