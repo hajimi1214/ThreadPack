@@ -12,7 +12,11 @@ export interface McpSetupPathStorage {
 }
 
 const storagePrefix = 'threadpack.mcp-setup-paths.v1:';
+const clientTargetStoragePrefix = 'threadpack.mcp-setup-target.v1:';
 const maxStoredPathLength = 32_767;
+const clientTargets = new Set(['codex', 'claude-code', 'workbuddy', 'generic']);
+
+export type McpSetupClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
 
 export function emptyMcpSetupPaths(): McpSetupPaths {
   return { backupPath: '', desktopConfigPath: '', connectionLogPath: '', rememberBackupPath: false };
@@ -24,6 +28,26 @@ function storedPath(value: unknown): string {
 
 function keyForProject(projectId: string, clientTarget: string): string {
   return storagePrefix + encodeURIComponent(projectId) + ':' + encodeURIComponent(clientTarget);
+}
+
+function targetKeyForProject(projectId: string): string {
+  return clientTargetStoragePrefix + encodeURIComponent(projectId);
+}
+
+export function readMcpSetupClientTarget(storage: McpSetupPathStorage, projectId: string): McpSetupClientTarget | undefined {
+  if (!projectId) return undefined;
+  try {
+    const value = storage.getItem(targetKeyForProject(projectId));
+    return value && clientTargets.has(value) ? value as McpSetupClientTarget : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeMcpSetupClientTarget(storage: McpSetupPathStorage, projectId: string, target: McpSetupClientTarget): void {
+  if (!projectId || !clientTargets.has(target)) return;
+  try { storage.setItem(targetKeyForProject(projectId), target); }
+  catch { }
 }
 
 export function readMcpSetupPaths(storage: McpSetupPathStorage, projectId: string, clientTarget: string): McpSetupPaths {

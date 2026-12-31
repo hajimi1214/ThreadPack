@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emptyMcpSetupPaths, readMcpSetupPaths, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
+import { emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from '../src/projects/mcp-setup-paths';
 
 function memoryStorage() {
   const entries = new Map<string, string>();
@@ -30,6 +30,21 @@ test('MCP setup paths persist per project and client and clear when both values 
   assert.deepEqual(readMcpSetupPaths(storage, 'project:one', 'workbuddy'), { ...emptyMcpSetupPaths(), ...workbuddyPaths });
   writeMcpSetupPaths(storage, 'project:one', 'workbuddy', emptyMcpSetupPaths());
   assert.equal(storage.entries.size, 0);
+});
+
+test('MCP setup remembers the selected client target per project and ignores unknown values', () => {
+  const storage = memoryStorage();
+
+  assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
+  writeMcpSetupClientTarget(storage, 'project:one', 'workbuddy');
+  writeMcpSetupClientTarget(storage, 'project:two', 'claude-code');
+
+  assert.equal(readMcpSetupClientTarget(storage, 'project:one'), 'workbuddy');
+  assert.equal(readMcpSetupClientTarget(storage, 'project:two'), 'claude-code');
+  const firstProjectKey = [...storage.entries.keys()].find(key => key.endsWith(encodeURIComponent('project:one')));
+  assert.ok(firstProjectKey);
+  storage.setItem(firstProjectKey!, 'unknown-client');
+  assert.equal(readMcpSetupClientTarget(storage, 'project:one'), undefined);
 });
 
 test('MCP setup backup path is persisted only after explicit opt-in', () => {

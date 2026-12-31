@@ -938,3 +938,9 @@ Static task-continuation packets still cap claims and task results at 100 items,
 The setup guide now restores the optional client-configuration and connection-log paths per project and client type from local browser storage, reducing repeated setup entry without reusing Codex paths for WorkBuddy. An additional checkbox lets users opt into remembering the project backup path locally; the default leaves it unpersisted. Client tokens and registry paths are never saved by this flow. The UI states this boundary in all five supported locales. Stored values are bounded, malformed values are ignored, project/client IDs are isolated, and clearing saved values removes that entry.
 
 - The path-storage unit regressions pass **3/3**, TypeScript passes, `git diff --check` passes, and the focused Chromium setup-guide reload regression passes **1/1**, covering default-off backup-path persistence, explicit opt-in and reload restoration. Real client configuration consumption remains unverified.
+
+### Remember the selected MCP setup client per project — 2026-12-31
+
+The setup guide now remembers the selected client target (Codex, WorkBuddy, Claude Code or Generic) per project, so reopening the guide does not silently switch back to Codex. Each target continues to use its own separately stored configuration and connection-log paths. Unknown stored values are ignored; no credentials or registry paths are included.
+
+- The MCP setup-path helper suite passes **4/4**, TypeScript passes, and the focused Chromium reload regression passes **1/1**, covering WorkBuddy target plus its project/client-specific paths. Real external client configuration consumption remains unverified.

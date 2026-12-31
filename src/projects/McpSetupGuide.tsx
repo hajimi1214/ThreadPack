@@ -4,11 +4,19 @@ import type { Lang, TranslationKey } from '../i18n';
 import { listProjectMemory } from './store';
 import type { ProjectMemoryFact } from './memory-types';
 import McpConnectionLogPanel from './McpConnectionLogPanel';
-import { emptyMcpSetupPaths, readMcpSetupPaths, writeMcpSetupPaths } from './mcp-setup-paths';
-import type { McpSetupPaths } from './mcp-setup-paths';
+import { emptyMcpSetupPaths, readMcpSetupClientTarget, readMcpSetupPaths, writeMcpSetupClientTarget, writeMcpSetupPaths } from './mcp-setup-paths';
+import type { McpSetupClientTarget, McpSetupPaths } from './mcp-setup-paths';
 
-type ClientTarget = 'codex' | 'claude-code' | 'workbuddy' | 'generic';
+type ClientTarget = McpSetupClientTarget;
 type LaunchMode = 'cli' | 'desktop';
+
+function readCurrentMcpSetupClientTarget(projectId: string): ClientTarget {
+  try {
+    return typeof window === 'undefined' ? 'codex' : readMcpSetupClientTarget(window.localStorage, projectId) ?? 'codex';
+  } catch {
+    return 'codex';
+  }
+}
 
 function readCurrentMcpSetupPaths(projectId: string, target: ClientTarget): McpSetupPaths {
   try { return typeof window === 'undefined' ? emptyMcpSetupPaths() : readMcpSetupPaths(window.localStorage, projectId, target); }
@@ -197,7 +205,11 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   }).threadpackHost;
   const getLaunchConfiguration = launchConfigurationHost?.getMcpLaunchConfiguration;
   const [launchMode, setLaunchMode] = useState<LaunchMode>('cli');
-  const [target, setTarget] = useState<ClientTarget>('codex');
+  const [targetSelection, setTargetSelection] = useState<{ projectId: string; target: ClientTarget }>(() => ({
+    projectId, target: readCurrentMcpSetupClientTarget(projectId),
+  }));
+  const target = targetSelection.projectId === projectId ? targetSelection.target : readCurrentMcpSetupClientTarget(projectId);
+  function setTarget(value: ClientTarget) { setTargetSelection({ projectId, target: value }); }
   const [workbuddySafetyConfirmedProjectId, setWorkbuddySafetyConfirmedProjectId] = useState('');
   const [cliCommand, setCliCommand] = useState('threadpack');
   const [desktopCommand, setDesktopCommand] = useState('');
@@ -263,6 +275,16 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
   const copyPending = useRef(false);
   const copyGeneration = useRef(0);
   const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (targetSelection.projectId !== projectId) {
+      setTargetSelection({ projectId, target });
+      return;
+    }
+    try {
+      if (typeof window !== 'undefined') writeMcpSetupClientTarget(window.localStorage, projectId, target);
+    } catch {
+    }
+  }, [projectId, target, targetSelection.projectId]);
   useEffect(() => {
     if (setupPaths.projectId !== projectId || setupPaths.target !== target) {
       setSetupPaths({ projectId, target, ...readCurrentMcpSetupPaths(projectId, target) });

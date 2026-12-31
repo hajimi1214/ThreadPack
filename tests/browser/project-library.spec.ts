@@ -1353,6 +1353,8 @@ test('MCP setup guide restores the saved client connection-log path for its proj
   expect(projectId).toBeTruthy();
   await dialog.getByText('MCP client setup guide', { exact: true }).click();
   const setupGuide = dialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
+  const clientTarget = setupGuide.locator('.mcp-setup-fields').first().locator('select').nth(1);
+  await clientTarget.selectOption('workbuddy');
   const connectionLogPath = 'D:\\ThreadPack\\client-activity.jsonl';
   const backupPath = 'D:\\ThreadPack\\saved-project-backup.jsonl';
   await setupGuide.getByLabel('Full shared backup path', { exact: true }).fill(backupPath);
@@ -1389,6 +1391,8 @@ test('MCP setup guide restores the saved client connection-log path for its proj
   const reopenedDialog = await openProjects(page);
   await reopenedDialog.locator(`.project-list-item[data-project-id="${projectId}"]`).click();
   await reopenedDialog.getByText('MCP client setup guide', { exact: true }).click();
+  await expect(reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)')
+    .locator('.mcp-setup-fields').first().locator('select').nth(1)).toHaveValue('workbuddy');
   await expect(reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)')
     .getByLabel('Optional metadata-only connection log', { exact: true })).toHaveValue(connectionLogPath);
   const reopenedSetupGuide = reopenedDialog.locator('.mcp-setup-guide:not(.mcp-client-manager)');
