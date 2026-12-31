@@ -12,6 +12,13 @@ import type { McpSetupClientTarget, McpSetupLaunchMode, McpSetupPaths } from './
 type ClientTarget = McpSetupClientTarget;
 type LaunchMode = McpSetupLaunchMode;
 
+const mcpCheckFailureHelpKeys: Partial<Record<string, TranslationKey>> = {
+  BACKUP_NOT_FOUND: 'mcpCheckFailureBackupNotFound', FILE_NOT_FOUND: 'mcpCheckFailureFileNotFound',
+  FILE_ACCESS_DENIED: 'mcpCheckFailureFileAccessDenied', PROJECT_SCOPE_MISMATCH: 'mcpCheckFailureProjectScope',
+  CLIENT_AUTHENTICATION_FAILED: 'mcpCheckFailureAuthentication', INVALID_PROJECT_BACKUP: 'mcpCheckFailureInvalidBackup',
+  INVALID_UPDATE_INBOX: 'mcpCheckFailureInvalidInbox', MISSING_BACKUP_ARGUMENT: 'mcpCheckFailureMissingBackup',
+};
+
 function readCurrentMcpSetupClientTarget(projectId: string): ClientTarget {
   try {
     return typeof window === 'undefined' ? 'codex' : readMcpSetupClientTarget(window.localStorage, projectId) ?? 'codex';
@@ -773,6 +780,7 @@ export default function McpSetupGuide({ projectId, reloadKey = 0, t, lang }: Pro
       {cliCheckResultInvalid && <p className="mcp-setup-note" role="alert">{t.mcpCheckResultInvalid}</p>}
       {cliCheckResult && <div className="mcp-check-result-summary" aria-live="polite" role={cliCheckResult.status === 'ready' ? 'status' : 'alert'}>
         <strong>{cliCheckResult.status === 'ready' ? t.mcpCheckResultReady : t.mcpCheckResultFailed.replace('{code}', cliCheckResult.code)}</strong>
+        {cliCheckResult.status === 'failed' && <p>{t[mcpCheckFailureHelpKeys[cliCheckResult.code] ?? 'mcpCheckFailureGeneric']}</p>}
         {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'backup'
           && <button type="button" className="button secondary small" onClick={() => backupPathInput.current?.focus()}>{t.mcpCheckOpenBackupPath}</button>}
         {cliCheckResult.status === 'failed' && mcpCheckRecoveryField(cliCheckResult.code) === 'inbox'

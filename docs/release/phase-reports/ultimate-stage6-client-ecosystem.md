@@ -1084,3 +1084,9 @@ When `threadpack mcp --check` fails, the CLI now emits a single JSON failure rec
 When the operating-system `ENOENT` path matches the explicit `--backup` argument, the CLI now returns `BACKUP_NOT_FOUND` instead of an ambiguous `FILE_NOT_FOUND`. The path itself remains absent from the JSON. The setup guide maps that code to the backup field; unrelated missing files continue to use the generic code rather than guessing.
 
 - The focused actual-CLI regression passes **1/1**, parser/recovery tests pass **5/5**, focused Chromium UI passes **1/1**, and TypeScript/Web build pass. Windows packages from `a6c79929` include this specific failure code and focus action; exact Portable smoke passes separately, while Setup runtime smoke remains unrun.
+
+### Explain allowlisted MCP check failure codes — 2027-01-01
+
+The pasted check-result panel now gives localized guidance for missing backup, generic missing file, inaccessible file, project mismatch, invalid backup, invalid inbox, missing backup argument and local credential authentication failures. Guidance does not reuse or display a path from the receipt; path focus remains limited to explicit unambiguous codes.
+
+- `tests/mcp-check-result.test.ts` passes **5/5**, TypeScript and Web build pass, and the focused Chromium receipt workflow passes **1/1**, asserting backup/inbox guidance alongside field focus. Current-source Windows packages predate these explanation strings.

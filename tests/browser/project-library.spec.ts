@@ -2197,6 +2197,7 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
     status: 'failed', transport: 'stdio', diagnostic: { code: 'BACKUP_NOT_FOUND', message: 'private backup path' },
   }));
   await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await expect(summary).toContainText('The configured project backup was not found.');
   await guide.getByRole('button', { name: 'Go to project backup path', exact: true }).click();
   await expect(backupPathInput).toBeFocused();
   const inboxPathInput = guide.getByLabel('Optional update inbox path', { exact: true });
@@ -2204,6 +2205,7 @@ test('MCP setup guide reviews a bounded pasted check receipt without retaining p
     status: 'failed', transport: 'stdio', diagnostic: { code: 'INVALID_UPDATE_INBOX', message: 'private inbox diagnostic' },
   }));
   await guide.getByRole('button', { name: 'Review result', exact: true }).click();
+  await expect(summary).toContainText('Check that the update inbox contains valid ThreadPack JSONL records.');
   await guide.getByRole('button', { name: 'Go to update inbox path', exact: true }).click();
   await expect(inboxPathInput).toBeFocused();
 });
