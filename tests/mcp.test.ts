@@ -1956,6 +1956,8 @@ test('MCP task leases prevent duplicate owners and bind result proposals to an a
   assert.equal(retryAfterLeaseExpiry.status, 0, retryAfterLeaseExpiry.stderr + retryAfterLeaseExpiry.stdout);
   const retryReceipt = (JSON.parse(retryAfterLeaseExpiry.stdout.trim()) as { result?: { structuredContent?: Record<string, unknown> } }).result?.structuredContent;
   assert.equal(retryReceipt?.status, 'already-submitted');
+  assert.match(retryAfterLeaseExpiry.stdout, /threadpack_project_update_status/);
+  assert.ok(retryAfterLeaseExpiry.stdout.includes(String(taskResultReceipt?.proposalId)));
   assert.equal((await readFile(inboxPath, 'utf8')).trim().split('\n').length, inboxRecords.length);
   const staleTaskResult = await runMcpProcess(backupPath, inboxPath, request('threadpack_project_submit_task_result', {
     idempotencyKey: 'task-result-stale', sessionId: 'session-task', sessionVersion: 1,

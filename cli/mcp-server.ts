@@ -1590,7 +1590,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
           }
           const context = await loadScopedBackup(parsed.values.backup as string, policy);
           const result = await submitProjectUpdate(context, inboxPath, taskResultArgs, policy.clientId);
-          process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Task result appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent task result was already appended. Check the ThreadPack project review queue for its current state.' }],
+          process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Task result appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent task result was already appended. Call threadpack_project_update_status with proposalId ' + result.proposalId + ' against the latest shared project snapshot; a missing or stale snapshot is not a final review result.' }],
             structuredContent: { ...result, taskId: taskResultArgs.taskId, claimId: taskResultArgs.claimId,
               taskRevision: taskResultArgs.taskRevision, taskState: taskResultArgs.taskState,
               ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
@@ -1606,7 +1606,7 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
             throw error('The candidate update contains unsupported fields.');
           }
           const result = await submitProjectUpdate(await loadScopedBackup(parsed.values.backup as string, policy), inboxPath, args, policy.clientId);
-          process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent submission was already appended. Check the ThreadPack project review queue for its current state.' }],
+          process.stdout.write(response(request.id, { content: [{ type: 'text', text: result.status === 'pending' ? 'Candidate update appended to the local inbox. A user must review it before it changes project state.' : 'This idempotent candidate update was already appended. Call threadpack_project_update_status with proposalId ' + result.proposalId + ' against the latest shared project snapshot; a missing or stale snapshot is not a final review result.' }],
             structuredContent: { ...result, ...projectUpdateReceipt(typeof result.status === 'string' ? result.status : 'unknown'),
               localClientPrincipalAuthenticated: Boolean(policy.authenticatedClient),
               localClientPrincipalId: policy.authenticatedClient?.id ?? null, externalClientIdentityVerified: false }, isError: false }));
