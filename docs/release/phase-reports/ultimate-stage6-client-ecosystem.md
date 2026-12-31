@@ -920,3 +920,9 @@ Task-coordination clients can now recover a bounded history of their own claim/r
 Task continuation exports now retain each submitted result's task revision and compare it with the current task revision from the same project snapshot. Each result is labeled `current`, `stale`, `missing-task` or `unknown`; the static handoff tells clients to refresh and revalidate every result that is not current. Results remain untrusted review data and are neither removed nor accepted automatically.
 
 - The focused Node regression passes **1/1** across current, stale, unknown-revision and missing-task cases; the Chromium context-ZIP export regression passes **1/1** and checks the generated package marks the matching result `current`. TypeScript and `git diff --check` pass. This improves local snapshot clarity only; it does not establish external-client identity or prove result correctness.
+
+### Return task-result revision freshness to MCP clients — 2026-12-31
+
+MCP task-context history and per-proposal status receipts now return each result's submitted task revision, the current snapshot task revision when present, and `taskContextStatus` (`current`, `stale`, `missing-task`, or `unknown`). Tool descriptions tell clients to refresh before relying on any non-current result. Older snapshot results without a submitted revision remain visible as `unknown`; no result is automatically accepted or hidden.
+
+- The focused MCP receipt/history regressions pass **3/3** and TypeScript passes. These helper-level results do not verify the packaged MCP subprocess against a protected Windows ACL fixture or real WorkBuddy/Codex identity/continuation.
