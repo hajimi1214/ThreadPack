@@ -2375,10 +2375,10 @@ test('MCP task context returns review history only for the configured client', a
     { type: 'claim', fingerprint: createHash('sha256').update(JSON.stringify(claim)).digest('hex'), data: claim },
   ];
   await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
-  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
-    name: 'threadpack_project_task_context', arguments: { taskId },
+  const request = (arguments_: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+    name: 'threadpack_project_task_context', arguments: arguments_,
   } }) + '\n';
-  const run = (configuredClient: string) => runMcpProcess(backupPath, inboxPath, request, [
+  const run = (configuredClient: string, arguments_: Record<string, unknown> = { taskId }) => runMcpProcess(backupPath, inboxPath, request(arguments_), [
     '--client-id', configuredClient, '--project-id', projectId, '--allow-candidate-updates',
   ]);
   const owner = await run(clientId);
@@ -2390,6 +2390,23 @@ test('MCP task context returns review history only for the configured client', a
   }]);
   assert.deepEqual((ownerResult.result?.structuredContent as { latestTaskResult?: Record<string, unknown> | null })?.latestTaskResult,
     ownerResult.result?.structuredContent?.taskResultHistory?.at(-1));
+  const pagedOwner = await run(clientId, { taskId, resultLimit: 1, resultOffset: 0 });
+  assert.equal(pagedOwner.status, 0, pagedOwner.stderr);
+  const pagedContent = (JSON.parse(pagedOwner.stdout.trim()) as { result?: { structuredContent?: {
+    taskResultHistory?: Record<string, unknown>[]; taskResultHistoryPagination?: Record<string, unknown>;
+  } } }).result?.structuredContent;
+  assert.deepEqual(pagedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['result-history-proposal']);
+  assert.equal(pagedContent?.taskResultHistoryPagination?.totalCount, 1);
+  assert.equal(pagedContent?.taskResultHistoryPagination?.hasMore, false);
+  assert.match(pagedContent?.taskResultHistoryPagination?.historySnapshot as string, /^[a-f0-9]{64}$/);
+  const restartedOwner = await run(clientId, { taskId, resultLimit: 1, resultOffset: 0, resultHistorySnapshot: 'a'.repeat(64) });
+  assert.equal(restartedOwner.status, 0, restartedOwner.stderr);
+  const restartedContent = (JSON.parse(restartedOwner.stdout.trim()) as { result?: { structuredContent?: {
+    taskResultHistory?: Record<string, unknown>[]; taskResultHistoryPagination?: Record<string, unknown>;
+  } } }).result?.structuredContent;
+  assert.equal(restartedContent?.taskResultHistoryPagination?.historySnapshotChanged, true);
+  assert.equal(restartedContent?.taskResultHistoryPagination?.offset, 0);
+  assert.deepEqual(restartedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['result-history-proposal']);
   const taskListRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
     name: 'threadpack_project_tasks', arguments: {},
   } }) + '\n';

@@ -9,6 +9,7 @@ Candidate-source user flows below add no package-runtime acceptance evidence.
 - Reject new MCP task-claim and candidate-update writes if the selected backup changes before inbox append; refresh the snapshot and retry instead.
 - Recover an interrupted project restore from its verified source-chain checkpoint, or explicitly discard an inactive staging project after a second confirmation and in-transaction recheck.
 - Paginate per-client MCP claim and candidate-update history with bounded offsets and snapshot fingerprints; claim-history pages pin one lease evaluation time, and changed history restarts from offset 0.
+- Page recorded task-result review receipts in MCP task context without removing the default bounded response; changed project snapshots restart the result page at offset 0.
 - Return path-redacted JSON diagnostics from failed `threadpack mcp --check` runs and let the setup guide review the allowlisted result; clearly distinguish local credential authentication from external client identity.
 - Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
 - Show the localized stale task-revision warning in per-claim task history when its latest result references an older task revision; an isolated Chromium IndexedDB UI regression passes **1/1**. The full shared-file coordination E2E and real external-client flow remain unverified.

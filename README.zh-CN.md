@@ -110,6 +110,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 已有 Codex TOML 配置时，只替换 [mcp_servers.threadpack] 及其嵌套的 env 表；如果该服务尚不存在，再追加生成片段。其他 MCP 服务表应保持不变。
 
+任务上下文可选传入 resultLimit 与 resultOffset，按当前已保存项目快照分页读取该客户端的任务结果回执；续页回传 resultHistorySnapshot。若快照变化，响应从 offset 0 重新开始并标记 historySnapshotChanged。默认任务上下文格式保持兼容，且待审收件箱条目仍由候选更新历史单独报告。
+
 WorkBuddy Code on Windows 推荐用户级 MCP 配置 `%USERPROFILE%\.codebuddy\.mcp.json`，项目级配置为 `<project_root>\.mcp.json`；它按优先级读取首个存在的文件，因此先检查已有配置，避免把片段写入未生效的旧路径。如果已有其他 MCP 服务，请只合并 `threadpack` 条目到 `mcpServers`，不要覆盖整个配置文件。完整优先级见 [WorkBuddy 官方 MCP 配置指南](https://www.workbuddy.ai/docs/enterprise/222639541654876160)。
 
 配置向导提供“复制 threadpack 合并项”按钮，只复制单个服务项供并入已有的 mcpServers；完整 JSON 下载适用于新建空配置文件，不应替换已有服务列表。
