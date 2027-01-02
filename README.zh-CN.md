@@ -106,6 +106,8 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 ### 通过 MCP 实时共享本地项目状态
 
+`threadpack_project_claim_history` 与 `threadpack_project_update_history` 可通过有界 `offset`、`nextOffset` 和 `historySnapshot` 分页恢复本客户端近期认领/更新记录。后续页必须回传对应快照指纹；若收件箱或项目快照已变化，响应会从 offset 0 重新开始。记录是每客户端隔离的本地元数据，不证明外部身份、任务已完成或审核状态仍是实时值。
+
 已有 Codex TOML 配置时，只替换 [mcp_servers.threadpack] 及其嵌套的 env 表；如果该服务尚不存在，再追加生成片段。其他 MCP 服务表应保持不变。
 
 WorkBuddy Code on Windows 推荐用户级 MCP 配置 `%USERPROFILE%\.codebuddy\.mcp.json`，项目级配置为 `<project_root>\.mcp.json`；它按优先级读取首个存在的文件，因此先检查已有配置，避免把片段写入未生效的旧路径。如果已有其他 MCP 服务，请只合并 `threadpack` 条目到 `mcpServers`，不要覆盖整个配置文件。完整优先级见 [WorkBuddy 官方 MCP 配置指南](https://www.workbuddy.ai/docs/enterprise/222639541654876160)。

@@ -1590,6 +1590,37 @@ test('MCP rejects a general candidate when the backup changes before inbox appen
   }
 });
 
+test('MCP history tools return scoped snapshot paging metadata over stdio', async () => {
+  const fixture = await prepareStaleBackupRefreshFixture('history-route');
+  try {
+    const request = (id: number, name: string) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: {
+      name, arguments: { limit: 1 },
+    } });
+    const result = await runMcpProcess(fixture.backupPath, fixture.inboxPath,
+      [request(31, 'threadpack_project_claim_history'), request(32, 'threadpack_project_update_history')].join('\n') + '\n',
+      ['--client-id', 'history-route-client', '--project-id', fixture.projectId,
+        '--allow-task-coordination', '--allow-candidate-updates']);
+    assert.equal(result.status, 0, result.stderr);
+    const responses = result.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line) as {
+      id: number; error?: { code: number; message: string }; result?: { structuredContent?: Record<string, unknown> };
+    });
+    assert.deepEqual(responses.map(response => response.id), [31, 32]);
+    for (const response of responses) {
+      assert.equal(response.error, undefined, result.stderr + result.stdout);
+      const content = response.result?.structuredContent;
+      assert.deepEqual(content?.submissions, []);
+      assert.equal(content?.offset, 0);
+      assert.equal(content?.totalCount, 0);
+      assert.equal(content?.hasMore, false);
+      assert.equal(typeof content?.historySnapshot, 'string');
+      assert.match(content?.historySnapshot as string, /^[a-f0-9]{64}$/);
+      assert.equal(content?.externalClientIdentityVerified, false);
+    }
+  } finally {
+    await removeStaleBackupRefreshFixture(fixture.directory);
+  }
+});
+
 test('MCP candidate update status returns only the configured client review receipt from a shared snapshot', async () => {
   const backupPath = join(folder, 'candidate-status-project.jsonl');
   const inboxPath = join(folder, 'candidate-status-inbox.jsonl');

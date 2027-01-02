@@ -181,8 +181,11 @@ test('backup restore pause survives reload and offers validated continuation', a
   await page.reload();
   const resumedDialog = await openProjects(page);
   await expect(resumedDialog.locator('.project-backup-restore-paused')).toContainText('A saved restore checkpoint is available');
+  const recovery = resumedDialog.getByRole('region', { name: 'Interrupted backup restores', exact: true });
+  const checkpoint = recovery.locator('li').filter({ hasText: 'Paused source' });
+  await expect(checkpoint).toContainText('Validated records saved so far: 1.');
   const resumedChooser = page.waitForEvent('filechooser');
-  await resumedDialog.locator('.project-library-heading').getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
   await (await resumedChooser).setFiles({ name: 'pausable-source.jsonl', mimeType: 'application/x-ndjson', buffer: contents });
   const resumedPreview = resumedDialog.getByRole('region', { name: 'Review backup before restoring' });
   const resumeButton = resumedPreview.getByRole('button', { name: 'Restore as a separate project', exact: true });
@@ -190,6 +193,70 @@ test('backup restore pause survives reload and offers validated continuation', a
   await resumeButton.click();
   await expect(resumedDialog.locator('.project-list-item')).toHaveCount(2);
   await expect(page.locator('.toast')).toContainText('Interrupted restore resumed and completed.');
+});
+
+test('a checkpoint rejects a different backup without deleting its staging', async ({ page }) => {
+  await page.goto('/');
+  let dialog = await openProjects(page);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = Date.now();
+    const transaction = db.transaction('projects', 'readwrite');
+    transaction.objectStore('projects').put({
+      id: 'wrong-backup-checkpoint', name: 'Bound checkpoint', summary: '', importantNotes: '',
+      createdAt: now - 10_000, updatedAt: now - 1_000, restoringSince: now - 5_000,
+      restoreLeaseToken: 'test-restore-lease', restoreLeaseUntil: now - 1_000,
+      restoreSourceChainHash: 'a'.repeat(64), restoreCheckpointRecordCount: 3,
+      restoreCheckpointChainHash: 'b'.repeat(64),
+      restoreCheckpointRecordCounts: { session: 2, revision: 1, memory: 0, update: 0, claim: 0, trust_state: 0, trust_event: 0, migration: 0 },
+      restoreResumeUntil: now + 60_000,
+    });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+  });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  dialog = await openProjects(page);
+
+  const recovery = dialog.getByRole('region', { name: 'Interrupted backup restores', exact: true });
+  const checkpoint = recovery.locator('li').filter({ hasText: 'Bound checkpoint' });
+  const chooserEvent = page.waitForEvent('filechooser');
+  await checkpoint.getByRole('button', { name: 'Select original backup to continue', exact: true }).click();
+  const chooser = await chooserEvent;
+  const createdAt = 1_700_000_000_000;
+  const differentBackup = Buffer.from(JSON.stringify({ type: 'threadpack_project', version: 1, createdAt,
+    project: { name: 'Different backup', summary: '', importantNotes: '', createdAt, updatedAt: createdAt },
+    sessionCount: 0, revisionCount: 0 }) + '\n');
+  await chooser.setFiles({ name: 'different-backup.jsonl', mimeType: 'application/json', buffer: differentBackup });
+  const selectedBackup = dialog.getByRole('region', { name: 'Review backup before restoring', exact: true });
+  await expect(selectedBackup.getByRole('alert')).toContainText('does not match the selected interrupted restore');
+  await expect(selectedBackup.getByRole('button', { name: 'Restore as a separate project', exact: true })).toBeDisabled();
+  await expect(checkpoint).toBeVisible();
+  await selectedBackup.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(checkpoint).toBeVisible();
+  const checkpointStillExists = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('threadpack-project-library', 7);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('projects', 'readonly');
+    const project = await new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
+      const request = transaction.objectStore('projects').get('wrong-backup-checkpoint');
+      request.onsuccess = () => resolve(request.result as Record<string, unknown> | undefined);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return !!project?.restoringSince;
+  });
+  expect(checkpointStillExists).toBe(true);
 });
 
 test('project library metadata and guidance meet readable text contrast', async ({ page }) => {
