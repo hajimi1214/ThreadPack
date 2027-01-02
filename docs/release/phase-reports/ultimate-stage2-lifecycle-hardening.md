@@ -607,3 +607,9 @@ If persisting a signed fact-expiration transition fails while the project memory
 Memory cards now label the date of an expired fact as “Expired on” instead of reusing the editor's “Valid through local date” label. The display uses the persisted expiration timestamp, falling back to the due date for a projected expired record that has not yet been persisted.
 
 - The focused Chromium expiry-boundary regression passes **1/1** and asserts the explicit expired label. Its Playwright web-server build passes TypeScript and production Web compilation. Full suites, other browser engines and real external-client behavior were **NOT RUN**.
+
+### Correct an expired fact into a linked review item — 2027-01-01
+
+Expired fact cards now also offer “Correct or replace”. The existing correction flow rechecks the source fact at save time, converts the correction into a new `needs-review` item linked to the expired source, and clears its past expiry rather than silently confirming or mutating terminal history. The separate “Reconsider as a new review item” action remains available.
+
+- The focused Chromium regression covers correction and reconsideration, including the persisted status, source link and absence of an inherited past expiry; it passes **1/1**. The Playwright web-server production build also passes. Broader lifecycle suites and external-client behavior were **NOT RUN**.

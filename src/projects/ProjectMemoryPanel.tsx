@@ -1581,6 +1581,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
         </div> : <button className="text-button danger-text" disabled={!!working} onClick={() => { setRejectDecisionNote(''); setConfirmRejectFactId(fact.id); }}>{t.memoryRejectFact}</button>}
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
+        {fact.status === 'expired' && <button className="text-button" disabled={!!working}
+          onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>}
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
       </div>}
       <details className="memory-manual-similarity">
