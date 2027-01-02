@@ -2,6 +2,14 @@
 
 ## 1.7.2-rc.1 — unpublished candidate
 
+Candidate-source user flows below add no package-runtime acceptance evidence.
+
+- Correcting or reconsidering an expired project-memory fact creates a linked needs-review item, leaves the expired historical record unchanged, and does not carry its old expiry forward.
+- Let the project MCP setup guide copy a parser-allowlisted, redacted summary of `threadpack mcp --check`; route local client-authentication failures to that project's credential manager.
+- Reject new MCP collaboration writes when the selected backup changes before inbox append; return a refresh-and-retry error instead of appending from a stale snapshot.
+- Correcting an expired project fact creates a linked needs-review item, keeps the original expired record unchanged, and does not carry its old expiry into the new item.
+- Parse CLI check receipts through an allowlist, copy a redacted summary, and route a local client-authentication failure to the current project's credential manager.
+- Reject new MCP task-claim and candidate-update writes if the selected backup changes before inbox append; refresh the snapshot and retry instead.
 - Return path-redacted JSON diagnostics from failed `threadpack mcp --check` runs and let the setup guide review the allowlisted result; clearly distinguish local credential authentication from external client identity.
 - Copy or download a standalone, fresh-snapshot `TASK_CONTINUATION.md` without first generating separate AI memory-context text; show the client filesystem permission boundary in MCP credential management.
 - Show the localized stale task-revision warning in per-claim task history when its latest result references an older task revision; an isolated Chromium IndexedDB UI regression passes **1/1**. The full shared-file coordination E2E and real external-client flow remain unverified.
