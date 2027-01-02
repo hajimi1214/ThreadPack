@@ -2375,6 +2375,14 @@ test('MCP task context returns review history only for the configured client', a
     { type: 'claim', fingerprint: createHash('sha256').update(JSON.stringify(claim)).digest('hex'), data: claim },
   ];
   await writeFile(backupPath, records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  const pendingProposal = { id: 'pending-result-history-proposal', projectId, client: clientId,
+    idempotencyKey: 'pending-result-history-key', category: 'task', taskId, claimId: 'claim-pending-result-history',
+    taskRevision: 4, taskState: 'in-progress', topic: 'Pending progress',
+    statement: 'The next task result still awaits user review.', evidenceReference: 'message-result-history',
+    evidenceQuote: 'Resume from the latest reviewed task result.', status: 'pending', createdAt: 6000 };
+  const pendingFingerprint = createHash('sha256').update(JSON.stringify(pendingProposal), 'utf8').digest('hex');
+  await writeFile(inboxPath, JSON.stringify({ type: 'threadpack_update', version: 1,
+    fingerprint: pendingFingerprint, proposal: pendingProposal }) + '\n', 'utf8');
   const request = (arguments_: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
     name: 'threadpack_project_task_context', arguments: arguments_,
   } }) + '\n';
@@ -2395,9 +2403,13 @@ test('MCP task context returns review history only for the configured client', a
   const pagedContent = (JSON.parse(pagedOwner.stdout.trim()) as { result?: { structuredContent?: {
     taskResultHistory?: Record<string, unknown>[]; taskResultHistoryPagination?: Record<string, unknown>;
   } } }).result?.structuredContent;
-  assert.deepEqual(pagedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['result-history-proposal']);
-  assert.equal(pagedContent?.taskResultHistoryPagination?.totalCount, 1);
-  assert.equal(pagedContent?.taskResultHistoryPagination?.hasMore, false);
+  assert.deepEqual(pagedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['pending-result-history-proposal']);
+  assert.equal(pagedContent?.taskResultHistory?.[0]?.status, 'pending');
+  assert.equal(pagedContent?.taskResultHistory?.[0]?.submissionState, 'in-inbox');
+  assert.equal(pagedContent?.taskResultHistory?.[0]?.snapshotContainsResult, false);
+  assert.equal(pagedContent?.taskResultHistoryPagination?.totalCount, 2);
+  assert.equal(pagedContent?.taskResultHistoryPagination?.hasMore, true);
+  assert.equal(pagedContent?.taskResultHistoryPagination?.nextOffset, 1);
   assert.match(pagedContent?.taskResultHistoryPagination?.historySnapshot as string, /^[a-f0-9]{64}$/);
   const restartedOwner = await run(clientId, { taskId, resultLimit: 1, resultOffset: 0, resultHistorySnapshot: 'a'.repeat(64) });
   assert.equal(restartedOwner.status, 0, restartedOwner.stderr);
@@ -2406,7 +2418,7 @@ test('MCP task context returns review history only for the configured client', a
   } } }).result?.structuredContent;
   assert.equal(restartedContent?.taskResultHistoryPagination?.historySnapshotChanged, true);
   assert.equal(restartedContent?.taskResultHistoryPagination?.offset, 0);
-  assert.deepEqual(restartedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['result-history-proposal']);
+  assert.deepEqual(restartedContent?.taskResultHistory?.map(receipt => receipt.proposalId), ['pending-result-history-proposal']);
   const taskListRequest = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
     name: 'threadpack_project_tasks', arguments: {},
   } }) + '\n';
