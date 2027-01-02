@@ -1102,3 +1102,9 @@ An explicitly allowlisted `CLIENT_AUTHENTICATION_FAILED` receipt now offers a di
 The reviewed receipt now has a copy action that serializes only the parser's allowlisted result object, not the pasted source. A failed authentication receipt copies only its known status and diagnostic code; paths, IDs, tokens, messages and unrecognized fields remain excluded. Clipboard success/failure is shown locally.
 
 - The focused Chromium regression verifies both ready and authentication-failure copies omit private sentinels, and that the auth failure serializes only `{ status, code }`. The browser fixture stubs clipboard writes; native OS clipboard behavior and external-client identity remain unverified.
+
+### Reject collaboration writes prepared from a stale backup — 2027-01-01
+
+New MCP task claims and candidate updates are now checked against the exact backup file snapshot read for the request while holding the inbox lock. If the backup changes before a new append, ThreadPack returns a bounded refresh-and-retry error and leaves the inbox untouched. Task-result submissions use the same guarded update append path; idempotent retries of an already recorded request retain their existing receipt behavior.
+
+- The focused Windows MCP regressions pass **2/2**, covering a stale task claim and a stale general candidate after the backup changes at inbox-lock acquisition; both assert the refreshed backup is retained and no inbox record is created. `npm run check` and `git diff --check` pass. The dedicated task-result entry uses the same guarded append path but has no separate race fixture. Real external clients and hosted Windows CI remain unverified.

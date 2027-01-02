@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { chmod, chown, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -230,6 +230,63 @@ async function runMcpProcess(backupPath: string, inboxPath: string, input: strin
     child.once('close', status => resolveResult({ status, stdout, stderr }));
     child.stdin.end(input);
   });
+}
+
+async function prepareStaleBackupRefreshFixture(name: string) {
+  const directory = await mkdtemp(join(folder, 'stale-backup-refresh-'));
+  const projectId = 'stale-backup-refresh-' + name;
+  const backupPath = join(directory, 'project.jsonl');
+  const inboxPath = join(directory, 'updates.jsonl');
+  const sessionContent = JSON.stringify({ id: 'stale-source-message', role: 'user', content: 'Preserve the source before writing a candidate.' }) + '\n';
+  const revisionFingerprint = createHash('sha256').update(sessionContent, 'utf8').digest('hex');
+  const task = { id: 'stale-task', category: 'task', topic: 'Restore', statement: 'Restore the project snapshot.',
+    taskState: 'in-progress', origin: 'user', status: 'confirmed', evidence: [], conflictsWith: [], createdAt: 1, updatedAt: 1,
+    statusHistory: [{ status: 'confirmed', changedAt: 1 }] };
+  const records: Record<string, unknown>[] = [
+    { type: 'threadpack_project', version: 2, projectId, createdAt: 1,
+      project: { name: 'Stale backup refresh fixture', summary: '', importantNotes: '', createdAt: 1, updatedAt: 1 },
+      sessionCount: 1, revisionCount: 1, factCount: 1 },
+    { type: 'session', data: { id: 'stale-session', sessionKey: 'source:generic:' + name, title: 'Stale source',
+      sourceName: 'stale.jsonl', platform: 'generic', format: 'JSONL', messageCount: 1,
+      fingerprint: revisionFingerprint, currentVersion: 1, createdAt: 1, updatedAt: 1 } },
+    { type: 'revision', data: { sessionId: 'stale-session', version: 1, fingerprint: revisionFingerprint,
+      content: sessionContent, title: 'Stale source', platform: 'generic', format: 'JSONL', messageCount: 1,
+      sourceName: 'stale.jsonl', createdAt: 1 } },
+    { type: 'memory', data: task, fingerprint: createHash('sha256').update(JSON.stringify(task), 'utf8').digest('hex') },
+  ];
+  const originalBackup = records.map(record => JSON.stringify(record)).join('\n') + '\n';
+  const changedTask = { ...task, status: 'needs-review', updatedAt: 2,
+    statusHistory: [{ status: 'confirmed', changedAt: 1 }, { status: 'needs-review', changedAt: 2 }] };
+  const changedRecords = [...records.slice(0, -1), { type: 'memory', data: changedTask,
+    fingerprint: createHash('sha256').update(JSON.stringify(changedTask), 'utf8').digest('hex') }];
+  const changedBackup = changedRecords.map(record => JSON.stringify(record)).join('\n') + '\n';
+  await writeFile(backupPath, originalBackup, 'utf8');
+  const hookPath = join(directory, 'change-backup-before-inbox-lock.cjs');
+  const hookSource = [
+    "const fs = require('node:fs');",
+    "const fsPromises = require('node:fs/promises');",
+    "const { syncBuiltinESMExports } = require('node:module');",
+    'const originalOpen = fsPromises.open;',
+    'let injected = false;',
+    'fsPromises.open = async function (path, flags, ...args) {',
+    "  if (!injected && String(path) === process.env.THREADPACK_TEST_STALE_INBOX_LOCK && flags === 'wx') {",
+    '    injected = true;',
+    '    fs.writeFileSync(process.env.THREADPACK_TEST_STALE_BACKUP_PATH,',
+    "      Buffer.from(process.env.THREADPACK_TEST_STALE_BACKUP_BASE64, 'base64'));",
+    '  }',
+    '  return originalOpen.call(this, path, flags, ...args);',
+    '};',
+    'syncBuiltinESMExports();',
+  ].join('\n');
+  await writeFile(hookPath, hookSource, 'utf8');
+  return { directory, projectId, backupPath, inboxPath, changedBackup, hookPath };
+}
+
+async function removeStaleBackupRefreshFixture(directory: string): Promise<void> {
+  const target = resolve(directory);
+  assert.equal(dirname(target), resolve(folder));
+  assert.ok(basename(target).startsWith('stale-backup-refresh-'));
+  await rm(target, { recursive: true, force: true });
 }
 
 function protectMcpTestFile(filePath: string): void {
@@ -1481,6 +1538,56 @@ test('MCP bridge appends a candidate update to the separate inbox without changi
   const concurrentStatuses = concurrent.map(result => (JSON.parse(result.stdout.trim()) as { result?: { structuredContent?: { status?: string } } }).result?.structuredContent?.status).sort();
   assert.equal(concurrentStatuses.filter(status => status === 'pending').length, 1);
   assert.equal(concurrentStatuses.filter(status => status === 'already-submitted').length, 7);
+});
+
+test('MCP rejects a new task claim when the backup changes before inbox append', async () => {
+  const fixture = await prepareStaleBackupRefreshFixture('claim');
+  try {
+    const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+      name: 'threadpack_project_claim_task',
+      arguments: { action: 'claim', idempotencyKey: 'stale-claim', taskId: 'stale-task', leaseSeconds: 300 },
+    } }) + '\n';
+    const result = await runMcpProcess(fixture.backupPath, fixture.inboxPath, request,
+      ['--client-id', 'stale-claim-client', '--project-id', fixture.projectId, '--allow-task-coordination'], {
+        THREADPACK_TEST_STALE_INBOX_LOCK: fixture.inboxPath + '.threadpack.lock',
+        THREADPACK_TEST_STALE_BACKUP_PATH: fixture.backupPath,
+        THREADPACK_TEST_STALE_BACKUP_BASE64: Buffer.from(fixture.changedBackup).toString('base64'),
+      }, ['--require', fixture.hookPath]);
+    assert.equal(result.status, 0, result.stderr);
+    const response = JSON.parse(result.stdout.trim()) as { error?: { code: number; message: string } };
+    assert.equal(response.error?.code, -32000);
+    assert.equal(response.error?.message, 'The project backup changed while this request was being prepared. Refresh it and retry.');
+    assert.equal(await readFile(fixture.backupPath, 'utf8'), fixture.changedBackup);
+    await assert.rejects(readFile(fixture.inboxPath), { code: 'ENOENT' }, 'a stale claim must not be written to the inbox');
+  } finally {
+    await removeStaleBackupRefreshFixture(fixture.directory);
+  }
+});
+
+test('MCP rejects a general candidate when the backup changes before inbox append', async () => {
+  const fixture = await prepareStaleBackupRefreshFixture('candidate');
+  try {
+    const request = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+      name: 'threadpack_project_submit_update', arguments: { idempotencyKey: 'stale-candidate', sessionId: 'stale-session',
+        sessionVersion: 1, messageId: 'stale-source-message', evidenceQuote: 'Preserve the source before writing a candidate.',
+        category: 'decision', topic: 'Snapshot write', statement: 'Write only against the current snapshot.' },
+    } }) + '\n';
+    const result = await runMcpProcess(fixture.backupPath, fixture.inboxPath, request,
+      ['--client-id', 'stale-candidate-client', '--project-id', fixture.projectId, '--allow-candidate-updates'], {
+        THREADPACK_TEST_STALE_INBOX_LOCK: fixture.inboxPath + '.threadpack.lock',
+        THREADPACK_TEST_STALE_BACKUP_PATH: fixture.backupPath,
+        THREADPACK_TEST_STALE_BACKUP_BASE64: Buffer.from(fixture.changedBackup).toString('base64'),
+      }, ['--require', fixture.hookPath]);
+    assert.equal(result.status, 0, result.stderr);
+    const response = JSON.parse(result.stdout.trim()) as { error?: { code: number; message: string } };
+    assert.equal(response.error?.code, -32000);
+    assert.equal(response.error?.message, 'The project backup changed while this request was being prepared. Refresh it and retry.');
+    assert.equal(await readFile(fixture.backupPath, 'utf8'), fixture.changedBackup);
+    await assert.rejects(readFile(fixture.inboxPath), { code: 'ENOENT' },
+      'a candidate update from a stale snapshot must not be appended');
+  } finally {
+    await removeStaleBackupRefreshFixture(fixture.directory);
+  }
 });
 
 test('MCP candidate update status returns only the configured client review receipt from a shared snapshot', async () => {

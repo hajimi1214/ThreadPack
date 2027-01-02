@@ -40,6 +40,9 @@ const MEMORY_ORIGINS = new Set(['user', 'ai']);
 
 interface BackupContext {
   projectId: string;
+  backupPath: string;
+  backupSize: number;
+  backupFingerprint: string;
   project: { name: string; summary: string; importantNotes: string; updatedAt: number };
   snapshotCreatedAt: number;
   facts: ProjectMemoryFact[];
@@ -82,6 +85,32 @@ export function taskClaimMatchesConfiguredClient(configuredClientId: string, cla
 }
 
 function error(message: string): Error { return new Error(message); }
+
+const STALE_BACKUP_PUBLIC_ERROR = 'The project backup changed while this request was being prepared. Refresh it and retry.';
+
+class BackupSnapshotChangedError extends Error {
+  constructor() { super(STALE_BACKUP_PUBLIC_ERROR); }
+}
+
+async function assertBackupContextCurrent(context: BackupContext): Promise<void> {
+  try {
+    const before = await stat(context.backupPath);
+    if (!before.isFile() || before.size !== context.backupSize) throw new BackupSnapshotChangedError();
+    const digest = createHash('sha256');
+    let bytesSeen = 0;
+    if (context.backupSize < 1) throw new BackupSnapshotChangedError();
+    for await (const chunk of createReadStream(context.backupPath, { end: context.backupSize - 1 })) {
+      digest.update(chunk);
+      bytesSeen += chunk.length;
+    }
+    const after = await stat(context.backupPath);
+    if (bytesSeen !== context.backupSize || digest.digest('hex') !== context.backupFingerprint
+      || after.size !== before.size || after.dev !== before.dev || after.ino !== before.ino
+      || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs) {
+      throw new BackupSnapshotChangedError();
+    }
+  } catch { throw new BackupSnapshotChangedError(); }
+}
 
 function createTaskListCursor(sourceVersion: string, filterKey: string, listFingerprint: string, taskId: string): string {
   return Buffer.from(JSON.stringify({ sourceVersion, filterKey, listFingerprint, taskId }), 'utf8').toString('base64url');
@@ -452,9 +481,16 @@ async function loadBackup(path: string): Promise<BackupContext> {
   const resolved = resolve(path);
   const info = await stat(resolved);
   if (!info.isFile() || info.size > MAX_BACKUP_BYTES) throw error('The MCP backup must be a regular file no larger than 256 MiB.');
+  let bytes: Buffer;
   let text: string;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(resolved)); }
+  try {
+    bytes = await readFile(resolved);
+    if (bytes.length > MAX_BACKUP_BYTES) throw error('The MCP backup exceeds the size limit.');
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
   catch { throw error('The MCP backup must be valid UTF-8 JSONL.'); }
+  const backupSize = bytes.length;
+  const backupFingerprint = createHash('sha256').update(bytes).digest('hex');
   const lines = text.split(/\r?\n/).filter(Boolean);
   if (!lines.length) throw error('The MCP backup is empty.');
   let project: BackupContext['project'] | undefined;
@@ -736,7 +772,7 @@ async function loadBackup(path: string): Promise<BackupContext> {
     }
     fact.evidence = evidence;
   }
-  return { projectId, project, snapshotCreatedAt, facts, sessions, updateAudit, claims, revisionEvidence };
+  return { projectId, backupPath: resolved, backupSize, backupFingerprint, project, snapshotCreatedAt, facts, sessions, updateAudit, claims, revisionEvidence };
 }
 
 async function loadScopedBackup(path: string, policy: McpAccessPolicy): Promise<BackupContext> {
@@ -973,7 +1009,7 @@ async function claimProjectTask(context: BackupContext, path: string, args: Reco
     ...(action === 'release' ? {} : { leaseSeconds, expiresAt: createdAt + leaseSeconds * 1000 }),
   };
   const envelope: InboxEnvelope = { type: 'threadpack_task_claim', version: 1, fingerprint: fingerprint(event), event };
-  const result = await appendInboxRecord(path, context.projectId, envelope, event.id,
+  const result = await appendInboxRecord(path, context, envelope, event.id,
     existing => taskClaimMatchesRetry(existing, event), async records => {
       const events = [...priorEvents, ...parseInboxClaims(records, context.projectId)];
       const wallClockNow = Date.now();
@@ -1047,7 +1083,7 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
     ...(typeof args.taskState === 'string' ? { taskState: args.taskState } : {}), topic, statement,
     evidenceReference: typeof args.evidenceReference === 'string' ? args.evidenceReference : '', evidenceQuote: quote, createdAt: Date.now() };
   const envelope: InboxEnvelope = { type: 'threadpack_update', version: 1, fingerprint: fingerprint(proposal), proposal };
-  const result = await appendInboxRecord(path, context.projectId, envelope, proposalId, existing => updateMatchesRetry(existing, proposal), async records => {
+  const result = await appendInboxRecord(path, context, envelope, proposalId, existing => updateMatchesRetry(existing, proposal), async records => {
     if (!taskId) return;
     const claims = [...context.claims, ...parseInboxClaims(records, context.projectId)];
     const claim = latestTaskClaims(claims).get(claimId);
@@ -1066,16 +1102,18 @@ async function submitProjectUpdate(context: BackupContext, path: string, args: R
   return { proposalId, status: result.created ? 'pending' : 'already-submitted' };
 }
 
-async function appendInboxRecord(path: string, projectId: string, envelope: InboxEnvelope, recordId: string,
+async function appendInboxRecord(path: string, context: BackupContext, envelope: InboxEnvelope, recordId: string,
   matchesRetry: (existing: InboxEnvelope) => boolean,
   validateNew: (records: InboxEnvelope[]) => Promise<void> = async () => {}): Promise<{ created: boolean; existing: InboxEnvelope }> {
-  return withInboxLock<{ created: boolean; existing: InboxEnvelope }>(path, projectId, async (records) => {
-    const duplicate = records.find(record => inboxRecordId(record, projectId) === recordId);
+  return withInboxLock<{ created: boolean; existing: InboxEnvelope }>(path, context.projectId, async (records) => {
+    const duplicate = records.find(record => inboxRecordId(record, context.projectId) === recordId);
     if (duplicate) {
       if (!matchesRetry(duplicate)) throw error('This idempotency key was reused for different update content.');
       return { value: { created: false, existing: duplicate } };
     }
+    await assertBackupContextCurrent(context);
     await validateNew(records);
+    await assertBackupContextCurrent(context);
     return { value: { created: true, existing: envelope }, append: envelope };
   });
 }
@@ -1887,7 +1925,8 @@ export async function runMcpServer(arguments_: string[], version = 'unknown'): P
     } catch (cause) {
       callOutcome = 'error';
       process.stderr.write(cause instanceof Error ? `${cause.message}\n` : `${String(cause)}\n`);
-      await writeProtocolOutput(failure(request.id ?? null, -32000, 'ThreadPack could not read the authorized project context.'));
+      await writeProtocolOutput(failure(request.id ?? null, -32000, cause instanceof BackupSnapshotChangedError
+        ? STALE_BACKUP_PUBLIC_ERROR : 'ThreadPack could not read the authorized project context.'));
     } finally {
       if (['tools/call', 'tools/list', 'resources/read', 'resources/list'].includes(request.method)) {
         const toolName = typeof requestParams.name === 'string' && mcpTools(policy).some(tool => tool.name === requestParams.name)
