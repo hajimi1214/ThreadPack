@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const ja: Record<TranslationKey, string> = {
+  projectTaskClaimOpenResult: '最新のタスク結果を開く',
   mcpCheckResultLabel: 'ローカル MCP 確認結果を貼り付け（JSON）', mcpCheckResultPlaceholder: 'threadpack mcp --check が出力した JSON 全体を貼り付けてください',
   mcpCheckReviewResult: '結果を確認', mcpCheckClearResult: 'クリア',
   mcpCheckCopyRedactedSummary: '伏字済み要約をコピー', mcpCheckSummaryCopied: '伏字済み要約をコピーしました。',

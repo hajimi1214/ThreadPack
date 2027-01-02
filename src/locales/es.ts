@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 
 const es: Record<TranslationKey, string> = {
+  projectTaskClaimOpenResult: 'Abrir el último resultado de la tarea',
   mcpCheckResultLabel: 'Pegar el resultado de la comprobación MCP local (JSON)', mcpCheckResultPlaceholder: 'Pega el JSON completo que genera threadpack mcp --check',
   mcpCheckReviewResult: 'Revisar resultado', mcpCheckClearResult: 'Borrar',
   mcpCheckCopyRedactedSummary: 'Copiar resumen anonimizado', mcpCheckSummaryCopied: 'Resumen anonimizado copiado.',

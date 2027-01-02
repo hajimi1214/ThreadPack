@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n';
 const zh: Record<TranslationKey, string> = {
+  projectTaskClaimOpenResult: '打开最新任务结果',
   mcpCheckResultLabel: '粘贴本地 MCP 检查输出（JSON）', mcpCheckResultPlaceholder: '粘贴 threadpack mcp --check 输出的完整 JSON',
   mcpCheckReviewResult: '查看结果', mcpCheckClearResult: '清除',
   mcpCheckCopyRedactedSummary: '复制脱敏摘要', mcpCheckSummaryCopied: '已复制脱敏摘要。',

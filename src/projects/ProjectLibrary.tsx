@@ -95,11 +95,14 @@ function projectUpdateEvidenceIssueLabel(issue: EvidenceBindingIssue | undefined
   }
 }
 
-function projectTaskResultSummary(proposals: readonly ProjectUpdateProposal[], claim: ProjectTaskClaim,
-  t: Record<TranslationKey, string>): string | undefined {
-  const result = proposals.filter(proposal => proposal.category === 'task' && proposal.taskId === claim.taskId
+function projectTaskResultForClaim(proposals: readonly ProjectUpdateProposal[], claim: ProjectTaskClaim): ProjectUpdateProposal | undefined {
+  return proposals.filter(proposal => proposal.category === 'task' && proposal.taskId === claim.taskId
     && proposal.claimId === claim.claimId && proposal.client === claim.client)
     .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id)).at(-1);
+}
+
+function projectTaskResultSummary(result: ProjectUpdateProposal | undefined, claim: ProjectTaskClaim,
+  t: Record<TranslationKey, string>): string | undefined {
   if (!result) return claim.state === 'active' ? t.projectTaskClaimAwaitingResult : undefined;
   const progress = result.taskState
     ? projectUpdateTaskStateComparison(result, [claim], t) ?? t.memoryTaskProgress + ' · ' + projectUpdateTaskStateLabel(result.taskState, t)
@@ -284,6 +287,13 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
     projectId: selectedProjectId, factId,
     requestId: (current?.projectId === selectedProjectId ? current.requestId : 0) + 1,
   }));
+  const focusProjectUpdateProposal = (proposalId: string) => {
+    const target = Array.from(document.querySelectorAll<HTMLElement>('[data-project-update-proposal-id]'))
+      .find(element => element.dataset.projectUpdateProposalId === proposalId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.focus({ preventScroll: true });
+  };
   useEffect(() => {
     taskClaimCopyMounted.current = true;
     return () => {
@@ -1515,7 +1525,11 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         {!!selectedProjectTaskClaims.length && <section className="project-update-list" aria-label={t.projectTaskCoordination}>
           <h4>{t.projectTaskCoordination}</h4>
           <p className="mcp-setup-note">{t.projectTaskClaimTrustNotice}</p>
-          {selectedProjectTaskClaims.map((claim, index) => <article className="project-update-item" key={claim.claimId + '-' + claim.action + '-' + claim.claimedAt + '-' + index}>
+          {selectedProjectTaskClaims.map((claim, index) => {
+            const taskResult = projectTaskResultForClaim(selectedProjectProposals, claim);
+            const taskResultSummary = projectTaskResultSummary(taskResult, claim, t);
+            return <article className="project-update-item" key={claim.claimId + '-' + claim.action + '-' + claim.claimedAt + '-' + index}
+              data-project-task-claim-id={claim.claimId}>
             <div><strong>{claim.taskTopic ?? claim.taskId}</strong><p>{claim.taskStatement ?? claim.taskId}</p>
               <small>{claim.state === 'active' ? t.projectTaskClaimActive
                 : claim.state === 'released' ? t.projectTaskClaimReleased
@@ -1523,7 +1537,8 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
                 : claim.state === 'superseded' ? t.projectTaskClaimSuperseded : t.projectTaskClaimTaskIneligible}
                 {' · '}{t.projectUpdateClientClaim} · {claim.client} · {formatDate(claim.claimedAt)}
                 {claim.expiresAt ? ` · ${t.projectTaskClaimExpires} ${formatDate(claim.expiresAt)}` : ''}</small>
-              {projectTaskResultSummary(selectedProjectProposals, claim, t) && <small>{projectTaskResultSummary(selectedProjectProposals, claim, t)}</small>}
+              {taskResultSummary && <small>{taskResultSummary}</small>}
+              {taskResult && <button type="button" className="text-button" onClick={() => focusProjectUpdateProposal(taskResult.id)}>{t.projectTaskClaimOpenResult}</button>}
               {claim.releaseSource === 'project-user' && <small>{t.projectTaskClaimReleasedByUser}</small>}
               <button type="button" className="text-button" onClick={() => openMemoryFact(claim.taskId)}>{t.projectTaskClaimOpenTask}</button>
               <button type="button" className="text-button" disabled={taskClaimCopyBusy}
@@ -1542,11 +1557,12 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
               {(claim.state === 'active' || claim.state === 'task-ineligible') && <button type="button" className="text-button" disabled={!!busy}
                 onClick={() => releaseTaskClaim(claim)}>{t.projectTaskClaimRelease}</button>}
             </div>
-          </article>)}
+          </article>;
+          })}
         </section>}
         {selectedProjectProposals.some(proposal => proposal.status === 'pending' || proposal.status === 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateInbox}>
           <h4>{t.projectUpdateReview}</h4>
-          {selectedProjectProposals.filter(proposal => proposal.status === 'pending' || proposal.status === 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
+          {selectedProjectProposals.filter(proposal => proposal.status === 'pending' || proposal.status === 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id} data-project-update-proposal-id={proposal.id} tabIndex={-1}>
             <div>
               {editingProposalId === proposal.id ? <div className="project-update-edit">
                 <label><span>{t.memoryCategory}</span><select value={editingProposalCategory} onChange={event => setEditingProposalCategory(event.target.value as ProjectUpdateProposal['category'])}>{['goal', 'decision', 'preference', 'constraint', 'task', 'risk', 'open-question'].map(category => <option key={category} value={category}>{category}</option>)}</select></label>
@@ -1598,7 +1614,7 @@ export default function ProjectLibrary({ activeSession, t, lang, close, readActi
         </section>}
         {selectedProjectProposals.some(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing') && <section className="project-update-list" aria-label={t.projectUpdateHistory}>
           <h4>{t.projectUpdateHistory}</h4>
-          {selectedProjectProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id}>
+          {selectedProjectProposals.filter(proposal => proposal.status !== 'pending' && proposal.status !== 'reviewing').map(proposal => <article className="project-update-item" key={proposal.id} data-project-update-proposal-id={proposal.id} tabIndex={-1}>
             <div><strong>{proposal.topic} · {proposal.status}</strong><small>{t.projectUpdateClientClaim} · {proposal.client} · {formatDate(proposal.createdAt)}</small>
               {proposal.category === 'task' && proposal.taskState && <small>{t.memoryTaskProgress} · {projectUpdateTaskStateLabel(proposal.taskState, t)}</small>}
               {projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t) && <small>{projectUpdateTaskStateComparison(proposal, selectedProjectTaskClaims, t)}</small>}

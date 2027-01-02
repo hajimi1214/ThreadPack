@@ -403,7 +403,8 @@ test('task claim handoff copies fresh lease state and falls back on clipboard de
   const projectId = await dialog.locator('.project-list-item[aria-pressed="true"]').getAttribute('data-project-id');
   if (!taskId || !projectId) throw new Error('The local project/task fixture is incomplete.');
   const claimId = 'copy-fallback-' + Date.now().toString(36);
-  await page.evaluate(async ({ projectId, taskId, claimId }) => {
+  const resultId = claimId + '-result';
+  await page.evaluate(async ({ projectId, taskId, claimId, resultId }) => {
     const request = indexedDB.open('threadpack-project-library');
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
@@ -412,11 +413,19 @@ test('task claim handoff copies fresh lease state and falls back on clipboard de
     try {
       const now = Date.now();
       const eventId = claimId + '-event';
-      const transaction = database.transaction(['claims'], 'readwrite');
+      const transaction = database.transaction(['claims', 'updates'], 'readwrite');
       transaction.objectStore('claims').add({
         key: projectId + String.fromCharCode(0) + eventId, id: eventId, projectId, claimId, taskId,
         client: 'manual-copy-test', idempotencyKey: claimId + '-key', action: 'claimed', createdAt: now,
         leaseSeconds: 600, expiresAt: now + 600_000,
+      });
+      transaction.objectStore('updates').add({
+        key: projectId + String.fromCharCode(0) + resultId, id: resultId, projectId,
+        client: 'manual-copy-test', idempotencyKey: claimId + '-result-key', taskId, claimId, taskRevision: 1,
+        category: 'task', taskState: 'in-progress', topic: 'Review the candidate package',
+        statement: 'The portable smoke is ready for handoff.', evidenceReference: 'local test fixture',
+        evidenceQuote: 'local test fixture', status: 'pending', statusHistory: [{ status: 'pending', changedAt: now }],
+        auditHistory: [], createdAt: now,
       });
       await new Promise<void>((resolve, reject) => {
         transaction.oncomplete = () => resolve();
@@ -426,13 +435,17 @@ test('task claim handoff copies fresh lease state and falls back on clipboard de
     } finally {
       database.close();
     }
-  }, { projectId, taskId, claimId });
+  }, { projectId, taskId, claimId, resultId });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   const reopened = await openProjects(page);
   await expect(reopened.getByText(/Snapshot files can include task statements and client labels/)).toBeVisible();
-  const claim = reopened.locator('.project-update-item').filter({ hasText: 'manual-copy-test' });
+  const claim = reopened.locator('[data-project-task-claim-id="' + claimId + '"]');
   await expect(claim).toBeVisible();
+  const resultCard = reopened.locator('[data-project-update-proposal-id="' + resultId + '"]');
+  await expect(resultCard).toBeVisible();
+  await claim.getByRole('button', { name: 'Open latest task result', exact: true }).click();
+  await expect(resultCard).toBeFocused();
   const expiresAt = await page.evaluate(async ({ projectId, claimId }) => {
     const request = indexedDB.open('threadpack-project-library');
     const database = await new Promise<IDBDatabase>((resolve, reject) => {

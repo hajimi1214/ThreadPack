@@ -1,4 +1,5 @@
 const en = {
+  projectTaskClaimOpenResult: 'Open latest task result',
   mcpCheckResultLabel: 'Paste local MCP check output (JSON)', mcpCheckResultPlaceholder: 'Paste the complete JSON printed by threadpack mcp --check',
   mcpCheckReviewResult: 'Review result', mcpCheckClearResult: 'Clear',
   mcpCheckCopyRedactedSummary: 'Copy redacted summary', mcpCheckSummaryCopied: 'Redacted summary copied.',
