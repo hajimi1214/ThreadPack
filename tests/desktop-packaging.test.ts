@@ -537,8 +537,9 @@ test('candidate workflow prepares and smoke-tests the portable bundle', async ()
   assert.match(desktopMain, /THREADPACK_DESKTOP_SMOKE_TRACE/);
   assert.match(desktopMain, /appendFileSync\(resolvedTracePath/);
   assert.match(portableExecutableSmoke, /taskkill\.exe/);
-  assert.match(portableExecutableSmoke, /if \(smokePassed\)/);
-  assert.match(portableExecutableSmoke, /isolated diagnostics could not be removed/);
+  assert.match(portableExecutableSmoke, /const preservedFiles = smokePassed \|\| !portableDirectoryProtected \? \[\] : \['smoke-diagnostics\.json'\]/);
+  assert.match(portableExecutableSmoke, /Portable smoke workspace cleanup was incomplete/);
+  assert.match(portableExecutableSmoke, /Portable smoke retained only bounded diagnostics at/);
   assert.match(packageWindowsDesktop, /selectWindowsArtifactPaths\(allArtifacts, target\)/);
   assert.match(packageWindowsDesktop, /target === 'setup' \? 'nsis' : 'portable'/);
   assert.match(workflow, /prepare-portable-bundle\.cjs release\/windows-installer\/win-unpacked/);
