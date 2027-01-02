@@ -21,7 +21,7 @@ test('claim history merges backup and inbox events with current per-client lease
   const limited = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim], [initial, renewal, secondClaim, release, foreign],
     [task], client, 2, 30) as {
     submissions: { action: string; idempotencyKey: string; claimStatusAtSnapshot: string; effectiveActionAtSnapshot?: string; leaseExpiresAtAtSnapshot?: number }[];
-    totalCount: number; offset: number; hasMore: boolean; nextOffset?: number; historySnapshot: string;
+    totalCount: number; offset: number; hasMore: boolean; nextOffset?: number; historySnapshot: string; evaluatedAt: number;
   };
   assert.equal(limited.totalCount, 4);
   assert.equal(limited.offset, 0);
@@ -35,7 +35,7 @@ test('claim history merges backup and inbox events with current per-client lease
   assert.equal(limited.submissions[1]?.effectiveActionAtSnapshot, 'renewed');
 
   const olderPage = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim], [initial, renewal, secondClaim, release, foreign],
-    [task], client, 2, 30, limited.nextOffset!, limited.historySnapshot) as {
+    [task], client, 2, 30_000, limited.nextOffset!, limited.historySnapshot, limited.evaluatedAt) as {
     submissions: { action: string; idempotencyKey: string }[]; offset: number; hasMore: boolean; nextOffset?: number;
   };
   assert.equal(olderPage.offset, 2);
@@ -47,8 +47,8 @@ test('claim history merges backup and inbox events with current per-client lease
 
   const changedTask = { ...task, status: 'needs-review' } as unknown as ProjectMemoryFact;
   const taskChangedPage = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim],
-    [initial, renewal, secondClaim, release, foreign], [changedTask], client, 2, 30,
-    olderPage.offset, limited.historySnapshot) as {
+    [initial, renewal, secondClaim, release, foreign], [changedTask], client, 2, 30_000,
+    olderPage.offset, limited.historySnapshot, limited.evaluatedAt) as {
     submissions: { idempotencyKey: string; claimStatusAtSnapshot: string }[]; offset: number; historySnapshotChanged?: boolean;
   };
   assert.equal(taskChangedPage.historySnapshotChanged, true);
@@ -57,8 +57,8 @@ test('claim history merges backup and inbox events with current per-client lease
 
   const newerClaim = event('claim-event-6', 'claim-3', 'claimed', 'new-claim-key', 40);
   const changedPage = deriveMcpTaskClaimHistory(projectId, 100, [initial, secondClaim],
-    [initial, renewal, secondClaim, release, foreign, newerClaim], [task], client, 2, 30,
-    olderPage.offset, limited.historySnapshot) as {
+    [initial, renewal, secondClaim, release, foreign, newerClaim], [task], client, 2, 30_000,
+    olderPage.offset, limited.historySnapshot, limited.evaluatedAt) as {
     submissions: { idempotencyKey: string }[]; offset: number; historySnapshotChanged?: boolean;
   };
   assert.equal(changedPage.historySnapshotChanged, true);
@@ -101,6 +101,38 @@ test('claim history merges backup and inbox events with current per-client lease
   assert.match(all.trustBoundary, /live presence/);
 });
 
+test('claim history paging pins lease evaluation time until the snapshot changes', () => {
+  const projectId = 'claim-history-project';
+  const client = 'local-client';
+  const task = { id: 'task-1', category: 'task', status: 'confirmed', conflictsWith: [], taskState: 'in-progress' } as unknown as ProjectMemoryFact;
+  const event = (id: string, createdAt: number, expiresAt: number): ProjectTaskClaimEvent => ({
+    key: 'test\0' + id, id, projectId, claimId: id, taskId: task.id, client, idempotencyKey: id,
+    action: 'claimed', createdAt, expiresAt, leaseSeconds: 60,
+  });
+  const first = event('claim-1', 1, 1_050);
+  const second = event('claim-2', 2, 1_100);
+  const initial = deriveMcpTaskClaimHistory(projectId, 100, [first, second], [], [task], client, 1, 1_000) as {
+    submissions: { eventId: string; claimStatusAtSnapshot: string }[]; nextOffset: number; historySnapshot: string; evaluatedAt: number;
+  };
+  assert.equal(initial.submissions[0]?.claimStatusAtSnapshot, 'active');
+  assert.equal(initial.evaluatedAt, 1_000);
+  const next = deriveMcpTaskClaimHistory(projectId, 100, [first, second], [], [task], client, 1, 1_200,
+    initial.nextOffset, initial.historySnapshot, initial.evaluatedAt) as {
+    submissions: { eventId: string; claimStatusAtSnapshot: string }[]; historySnapshot: string; evaluatedAt: number;
+  };
+  assert.equal(next.submissions[0]?.eventId, 'claim-1');
+  assert.equal(next.submissions[0]?.claimStatusAtSnapshot, 'active');
+  assert.equal(next.evaluatedAt, initial.evaluatedAt);
+  assert.equal(next.historySnapshot, initial.historySnapshot);
+  const changed = deriveMcpTaskClaimHistory(projectId, 100, [first, second, event('claim-3', 3, 1_300)], [], [task], client, 1, 1_200,
+    initial.nextOffset, initial.historySnapshot, initial.evaluatedAt) as {
+    offset: number; historySnapshotChanged?: boolean; evaluatedAt: number;
+  };
+  assert.equal(changed.historySnapshotChanged, true);
+  assert.equal(changed.offset, 0);
+  assert.equal(changed.evaluatedAt, 1_200);
+});
+
 test('claim history rejects conflicting backup and inbox copies and invalid limits', () => {
   const projectId = 'claim-history-project';
   const event: ProjectTaskClaimEvent = { key: 'test\0claim-event', id: 'claim-event', projectId, claimId: 'claim-1', taskId: 'task-1',
@@ -109,7 +141,8 @@ test('claim history rejects conflicting backup and inbox copies and invalid limi
   assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 51, 30), /invalid or unauthorized/);
   assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, -1), /invalid or unauthorized/);
   assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, 1), /invalid or unauthorized/);
-  assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, 1, 'invalid-cursor'), /invalid or unauthorized/);
+  assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, 1, 'invalid-cursor', 30), /invalid or unauthorized/);
+  assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, 1, 'a'.repeat(64)), /invalid or unauthorized/);
   assert.throws(() => deriveMcpTaskClaimHistory(projectId, 100, [event], [], [], 'local-client', 20, 30, 1_000_001,
-    'a'.repeat(64)), /invalid or unauthorized/);
+    'a'.repeat(64), 30), /invalid or unauthorized/);
 });

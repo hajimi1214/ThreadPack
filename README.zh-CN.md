@@ -106,7 +106,7 @@ AI 提取默认关闭。使用时需设置 HTTPS Chat Completions 接口和模�
 
 ### 通过 MCP 实时共享本地项目状态
 
-`threadpack_project_claim_history` 与 `threadpack_project_update_history` 可通过有界 `offset`、`nextOffset` 和 `historySnapshot` 分页恢复本客户端近期认领/更新记录。后续页必须回传对应快照指纹；若收件箱或项目快照已变化，响应会从 offset 0 重新开始。记录是每客户端隔离的本地元数据，不证明外部身份、任务已完成或审核状态仍是实时值。
+`threadpack_project_claim_history` 与 `threadpack_project_update_history` 可通过有界 `offset`、`nextOffset` 和 `historySnapshot` 分页恢复本客户端近期认领/更新记录。认领历史还要求后续页回传首屏的 `evaluatedAt`，从而在整次分页中固定租约状态观察时刻；若收件箱或项目快照已变化，响应会从 offset 0 重新开始并给出新观察时刻。记录是每客户端隔离的本地元数据，不证明外部身份、任务已完成或审核状态仍是实时值。
 
 已有 Codex TOML 配置时，只替换 [mcp_servers.threadpack] 及其嵌套的 env 表；如果该服务尚不存在，再追加生成片段。其他 MCP 服务表应保持不变。
 
