@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProjectMemoryFact } from '../src/projects/memory-types';
-import { deriveMcpTaskResultHistory } from '../cli/mcp-server';
+import { deriveMcpTaskResultHistory, projectTaskResultHistory } from '../cli/mcp-server';
 
 test('task result history pages the configured client and restarts after snapshot changes', () => {
   const projectId = 'result-history-project';
@@ -48,6 +48,24 @@ test('task result history pages the configured client and restarts after snapsho
   assert.equal(changed.historySnapshotChanged, true);
   assert.equal(changed.offset, 0);
   assert.equal(changed.receipts[0]?.proposalId, 'latest');
+});
+
+test('task result default and paged history agree on equal-time latest receipt', () => {
+  const projectId = 'result-history-project';
+  const taskId = 'task-1';
+  const client = 'codex-local';
+  const updates = [
+    { id: 'alpha', status: 'accepted', statusChangedAt: 11, client, acceptedFactId: 'alpha', taskId, claimId: 'claim-alpha',
+      taskRevision: 1, taskState: 'in-progress' as const, topic: 'Progress', statement: 'Alpha', createdAt: 10 },
+    { id: 'Zulu', status: 'accepted', statusChangedAt: 11, client, acceptedFactId: 'Zulu', taskId, claimId: 'claim-Zulu',
+      taskRevision: 1, taskState: 'in-progress' as const, topic: 'Progress', statement: 'Zulu', createdAt: 10 },
+  ];
+  const defaultHistory = projectTaskResultHistory(updates, taskId, client);
+  const page = deriveMcpTaskResultHistory(updates, projectId, taskId, client, 100, undefined, 2) as {
+    receipts: { proposalId: string }[];
+  };
+  assert.equal(defaultHistory.receipts.at(-1)?.proposalId, page.receipts[0]?.proposalId);
+  assert.equal(page.receipts[0]?.proposalId, 'alpha');
 });
 
 test('task result history rejects invalid paging bounds and cursors', () => {

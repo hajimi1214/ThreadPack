@@ -1344,6 +1344,14 @@ const MAX_TASK_RESULT_HISTORY = 20;
 const MAX_TASK_RESULT_LIST_PREVIEW = 500;
 const MAX_TASK_RESULT_CONTEXT_PREVIEW = 1000;
 
+function compareTaskResultHistoryChronologically(
+  first: { id: string; createdAt: number },
+  second: { id: string; createdAt: number },
+): number {
+  return first.createdAt - second.createdAt
+    || (first.id < second.id ? -1 : first.id > second.id ? 1 : 0);
+}
+
 function projectTaskResultStatementPreview(statement: string, maxCodePoints: number) {
   const codePoints = Array.from(statement);
   return { resultStatementPreview: codePoints.slice(0, maxCodePoints).join(''),
@@ -1359,7 +1367,7 @@ export function projectTaskResultHistory(
 ) {
   const matchingUpdates = updates
     .filter(update => update.taskId === taskId && update.client === clientId && typeof update.claimId === 'string')
-    .sort((first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id));
+    .sort(compareTaskResultHistoryChronologically);
   const omittedCount = Math.max(0, matchingUpdates.length - MAX_TASK_RESULT_HISTORY);
   const receipts = matchingUpdates.slice(-MAX_TASK_RESULT_HISTORY)
     .map(update => ({ ...projectUpdateStatusReceipt(update, linkedTask),
@@ -1389,8 +1397,7 @@ export function deriveMcpTaskResultHistory(
   }
   const matchingUpdates = updates.filter(update => update.taskId === taskId && update.client === clientId
     && typeof update.claimId === 'string')
-    .sort((first, second) => second.createdAt - first.createdAt
-      || (first.id < second.id ? 1 : first.id > second.id ? -1 : 0));
+    .sort((first, second) => compareTaskResultHistoryChronologically(second, first));
   const receipts = matchingUpdates.map(update => ({ ...projectUpdateStatusReceipt(update, linkedTask),
     ...projectTaskResultStatementPreview(update.statement, MAX_TASK_RESULT_CONTEXT_PREVIEW) }));
   const historySnapshot = fingerprint([projectId, snapshotCreatedAt, taskId,
