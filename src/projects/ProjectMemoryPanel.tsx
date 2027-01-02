@@ -1288,6 +1288,8 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
   };
   const staleCount = (fact: ProjectMemoryFact) => fact.evidence.some(isEvidenceStale);
   const correctingFact = correctingFactId ? facts.find(fact => fact.id === correctingFactId) : undefined;
+  const correctingTerminalFact = !!correctingFact && isTerminalMemoryStatus(correctingFact.status);
+  const reviewOnlyDraft = !!reconsidersId || correctingTerminalFact;
   const correctingCitationNeedsRepair = !!correctingFact?.evidence.some(evidence => evidence.kind === 'conversation'
     && (evidence.bindingStatus !== 'source_matched' || !evidence.sessionId || evidence.version === undefined
       || !currentProjectSession.has(evidence.sessionId)));
@@ -1391,6 +1393,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </>}
     </section>
     {createOpen && <div className="memory-form">
+      {correctingTerminalFact && <p className="memory-unverified-note memory-wide" role="note">{t.memoryTerminalCorrectionNotice}</p>}
       <label><span>{t.memoryCategory}</span><select value={category} onChange={event => setCategory(event.target.value as MemoryCategory)}>{categoryChoices}</select></label>
       <label><span>{t.memoryTopic}</span><input maxLength={160} value={topic} onChange={event => setTopic(event.target.value)} /></label>
       <label className="memory-wide"><span>{t.memoryStatement}</span><textarea rows={3} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
@@ -1404,7 +1407,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       <label><span>{t.memoryEvidenceKind}</span><select value={evidenceKind} onChange={event => setEvidenceKind(event.target.value as MemoryEvidenceInput['kind'])}>
         <option value="conversation">{t.memoryConversation}</option><option value="repository">{t.memoryRepository}</option><option value="test">{t.memoryTest}</option><option value="user">{t.memoryNoCitation}</option>
       </select></label>
-      {resumingTaskFromId === correctingFactId && <p className="memory-wide memory-unverified-note" role="note">{t.memoryTaskResumeHint}</p>}
+      {resumingTaskFromId && resumingTaskFromId === correctingFactId && <p className="memory-wide memory-unverified-note" role="note">{t.memoryTaskResumeHint}</p>}
       {correctingCitationNeedsRepair && <p className="memory-unverified-note memory-wide" role="note">{t.memoryRefreshEvidenceBindingMissing}</p>}
       {evidenceKind === 'conversation' && <>
         <label><span>{t.memorySession}</span><select aria-label={t.memorySession} value={evidenceSessionId} onChange={event => setEvidenceSessionId(event.target.value)}>
@@ -1424,10 +1427,10 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </>}
       <label><span>{t.memoryExpiresAt}</span><input type="date" value={expiresAtDate} min={localDateInputValue(new Date())} onChange={event => setExpiresAtDate(event.target.value)} /></label>
       {expiresAtDate && localDateEndTimestamp(expiresAtDate) <= Date.now() && <p className="memory-unverified-note memory-wide" role="note">{t.memoryExpiredDateNotice}</p>}
-      <label><span>{t.memoryReplaces}</span><select value={replacesId} disabled={!!reconsidersId} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
-      {replacesId && <label className="memory-wide"><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={replacementDecisionNote} onChange={event => setReplacementDecisionNote(event.target.value)} /></label>}
+      <label><span>{t.memoryReplaces}</span><select value={reviewOnlyDraft ? '' : replacesId} disabled={reviewOnlyDraft} onChange={event => setReplacesId(event.target.value)}><option value="">{t.memoryNoReplacement}</option>{selectableReplacements.map(fact => <option key={fact.id} value={fact.id}>{memoryCategoryLabel(fact.category, t)} · {fact.topic}</option>)}</select></label>
+      {!reviewOnlyDraft && replacesId && <label className="memory-wide"><span>{t.memoryDecisionNote}</span><textarea rows={2} maxLength={500} value={replacementDecisionNote} onChange={event => setReplacementDecisionNote(event.target.value)} /></label>}
       {reconsidersId && <><p className="memory-unverified-note memory-wide">{t.memoryReconsideredFrom} · {reconsidersId}</p><p className="memory-wide" role="note">{t.memoryReconsiderationExpiryHint}</p></>}
-      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={!!working || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={!!working || !!reconsidersId || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
+      <div className="memory-form-actions memory-wide"><button className="button secondary small" disabled={!!working} onClick={resetFactForm}><X size={13} />{t.cancel}</button><button className="button secondary small" disabled={!!working || !topic.trim() || !statement.trim()} onClick={() => void saveFact('needs-review')}>{t.memorySaveReview}</button><button className="button primary small" disabled={!!working || reviewOnlyDraft || !trust.readyForConfirmations || !topic.trim() || !statement.trim()} onClick={() => void saveFact('confirmed')}>{working === 'save' ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />}{t.memorySaveConfirmed}</button></div>
     </div>}
 
     {!facts.length && !refreshing && <p className="project-empty">{t.projectMemoryEmpty}</p>}
@@ -1582,7 +1585,7 @@ export default function ProjectMemoryPanel({ project, reloadKey, sessions, t, la
       </div>}
       {!fact.projectionWarnings.includes('ai-origin-claimed-confirmed') && isTerminalMemoryStatus(fact.status) && <div className="memory-fact-actions">
         {fact.status === 'expired' && <button className="text-button" disabled={!!working}
-          onClick={() => void startCorrection(fact)}>{t.memoryCorrectFact}</button>}
+          onClick={() => void startCorrection(fact)}>{t.memoryRefreshEvidence}</button>}
         <button className="text-button" disabled={!!working} onClick={() => startReconsideration(fact)}>{t.memoryReconsiderFact}</button>
       </div>}
       <details className="memory-manual-similarity">

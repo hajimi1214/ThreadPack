@@ -3586,6 +3586,7 @@ test.describe('local calendar dates for memory expiry', () => {
     await expect(reconsiderForm.locator('input[type="date"]')).toHaveValue('');
     await expect(reconsiderForm.getByRole('note').filter({ hasText: 'The old expiry is not carried forward' }))
       .toContainText('The old expiry is not carried forward; choose a new optional date if needed.');
+    await expect(reconsiderForm.getByText('This prepares an in-progress replacement.', { exact: false })).toHaveCount(0);
     await reconsiderForm.locator('textarea').nth(0).fill(reconsideredStatement);
     await reconsiderForm.getByRole('button', { name: 'Save for review', exact: true }).click();
     await expect(dialog.locator('.memory-fact.needs-review').filter({ hasText: reconsideredStatement })).toBeVisible();
@@ -3601,13 +3602,16 @@ test.describe('local calendar dates for memory expiry', () => {
     expect(reconsidered?.expiresAt).toBeUndefined();
 
     const correctionStatement = 'This corrected temporary network rule needs a fresh review.';
-    await expiredFact.getByRole('button', { name: 'Correct or replace', exact: true }).click();
+    await expiredFact.getByRole('button', { name: 'Refresh evidence and review', exact: true }).click();
     const correctionForm = dialog.locator('.memory-form');
+    await expect(correctionForm.getByRole('note').filter({ hasText: 'The historical record stays unchanged.' })).toBeVisible();
+    await expect(correctionForm.getByRole('button', { name: 'Confirm and save', exact: true })).toBeDisabled();
     await expect(correctionForm.locator('input[type="date"]')).toHaveValue('');
     await correctionForm.locator('textarea').nth(0).fill(correctionStatement);
     await correctionForm.getByRole('button', { name: 'Save for review', exact: true }).click();
     await expect(correctionForm).toHaveCount(0);
     const afterCorrection = await readProjectMemorySnapshot(page, projectId!);
+    expect(afterCorrection.facts.find(fact => fact.id === original.id)).toEqual(updatedOriginal);
     const corrected = afterCorrection.facts.find(fact => fact.statement === correctionStatement) as
       { status?: string; expiresAt?: number; reconsiders?: string } | undefined;
     expect(corrected?.status).toBe('needs-review');
