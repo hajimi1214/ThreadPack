@@ -228,6 +228,10 @@ test('Windows desktop package wrapper selects a single artifact target without c
   assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output]), { outputDirectory: output, target: 'all', cleanIntermediates: false });
   assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable', '--out', output]), { outputDirectory: output, target: 'portable', cleanIntermediates: false });
   assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--clean-intermediates']), { outputDirectory: output, target: 'all', cleanIntermediates: true });
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config,
+    ['--clean-intermediates', '--out', output, '--target', 'all', '--clean-intermediates']), {
+    outputDirectory: output, target: 'all', cleanIntermediates: true,
+  });
   assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config, ['--clean-intermediates']), {
     outputDirectory: resolveWindowsOutputDirectory(process.cwd(), config), target: 'all', cleanIntermediates: true,
   });
@@ -237,7 +241,10 @@ test('Windows desktop package wrapper selects a single artifact target without c
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--target', 'portable']), /Use --out/);
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'zip']), /target all, setup, or portable/);
   assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--target', 'portable', '--target', 'setup']), /Use --out/);
-  assert.throws(() => resolveWindowsPackageOptions(process.cwd(), config, ['--out', output, '--clean-intermediates', '--clean-intermediates']), /Use --out/);
+  assert.deepEqual(resolveWindowsPackageOptions(process.cwd(), config,
+    ['--out', output, '--clean-intermediates', '--clean-intermediates']), {
+    outputDirectory: output, target: 'all', cleanIntermediates: true,
+  });
 });
 
 test('Windows packaging cleanup removes only large intermediate directories', async () => {

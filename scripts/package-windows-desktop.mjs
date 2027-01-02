@@ -67,7 +67,7 @@ export function resolveWindowsPackageOptions(projectRoot, config, args = []) {
       target = args[index + 1];
       targetArgumentSeen = true;
       index++;
-    } else if (args[index] === '--clean-intermediates' && !cleanIntermediates) {
+    } else if (args[index] === '--clean-intermediates') {
       cleanIntermediates = true;
     } else {
       throw new Error('Use --out with an absolute output directory and optionally --target all, setup, or portable and --clean-intermediates.');
