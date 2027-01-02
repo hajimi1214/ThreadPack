@@ -1499,6 +1499,15 @@ Setup and single-file Portable were rebuilt from source commit `394e7bd66fc14b70
 - Single-file Portable: `ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe`, **113,656,117 bytes**, SHA-256 `a62a81bbc11b10eef437e552c8ef99b9f60dbf9dcca23575e26cb5c35a5cce9e`.
 - Exact Portable smoke passed adjacent-data persistence, restart, protected ACL and no-desktop-MCP behavior. Exact Setup runtime smoke was **NOT RUN**. Both packages are unsigned; clean-machine, historical upgrade, external-client and formal-release acceptance remain open.
 
+### Current-source desktop Setup and Portable — source 66a81035 — 2027-01-03
+
+The current candidate source built Electron Setup and single-file Portable into D:/ThreadPack-Windows-Candidate-041a3d54/release-66a81035. The packaging wrapper verified both artifacts and wrote SHA256SUMS.txt; independent PowerShell SHA-256 calculations match the manifest. The wrapper's D-drive builder temp and package intermediates were removed.
+
+- Setup: ThreadPack-1.7.2-rc.1-Windows-x64-Setup.exe, **126,160,279 bytes**, SHA-256 4c7e9bdddb223ca897bb0de18cb6706501134a9bfa92f311cd2ee03cb48cb4a0.
+- Single-file Portable: ThreadPack-1.7.2-rc.1-Windows-x64-Portable.exe, **113,629,560 bytes**, SHA-256 46e4be83fcd807bf8ee2cd0ccb3722efc2e58a645678e6406f8059e66096e4ed.
+- The exact Portable smoke using desktop/smoke-portable-executable.cjs passed adjacent-data project creation/restart restoration, protected data-directory ACL and the no-desktop-MCP boundary. Its own isolated run directories were removed by the runner. Exact Setup install/runtime, clean-machine, historical upgrade, signing, real external-client and formal-release acceptance remain **NOT VERIFIED**.
+- A generic installed-app smoke invocation against the single-file Portable timed out after 120 seconds and is not counted as a pass or product failure; the package-specific Portable runner above then passed. The generic invocation left a **416,528,235-byte, 78-file** Electron extraction directory at D:/ThreadPack-Windows-Candidate-041a3d54/temp/3OL5t4ecYqSJZ4dV8eUfHTXQUpI. The host denied the exact recursive cleanup request; this residue is not part of the release directory and requires manual cleanup. No alternate deletion path was used.
+
 ### Current-source localized MCP recovery guidance package — source 1a1d9bfc — 2027-01-01
 
 Setup and single-file Portable were rebuilt from source commit `1a1d9bfc63feedfab8185e515706679328b8cebd` into `D:/ThreadPack-Windows-Candidate-041a3d54/release-1a1d9bfc`. Builder intermediates were removed and independent SHA-256 values match the manifest. The Portable smoke runner removed its per-run executable and temp directories.
